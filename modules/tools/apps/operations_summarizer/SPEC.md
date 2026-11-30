@@ -2,9 +2,9 @@
 
 **App**: Operations Summarizer (`operations-summarizer`)  
 **Status**: Current product  
-**Related**: [PRD.md](./PRD.md) (goals, non-goals, success metrics), [README.md](./README.md#deployment) (deploy and CDF prerequisites)
+**Related**: [PRD.md](./PRD.md) (goals, non-goals), [README.md](./README.md#deployment) (deploy and CDF prerequisites)
 
-This file is the source of truth for **user-visible behavior**. Update it when workflow, CDF reads/writes, or AI agent behavior changes. Implementation details live in code; product intent and constraints live here.
+This file is the source of truth for **user-visible behavior**. Update it when workflow, CDF reads/writes, or AI agent behavior changes.
 
 ---
 
@@ -146,8 +146,6 @@ Identifiers live in `src/types/operations.ts` (`VIEW_IDS`). Change them only whe
 | Agent external ID | `agent.externalId` on the config node (`ops_agent_external_id`, default `operation_summarizer_helper_agent`) |
 | Calls | The app calls `Operations_Summarizer_Function_v2` for summaries and podcasts. The Tests page still calls the agent directly to compare two summaries. |
 | Default model | `agent.defaultLanguageModel` on the config node (used only when the app creates a missing default agent) |
-| Summarizer function | `Operations_Summarizer_Function_v2` (Toolkit module `summarizer_function`) for summaries and podcasts |
-
 ---
 
 ## Constraints

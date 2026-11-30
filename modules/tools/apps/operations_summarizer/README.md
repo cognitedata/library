@@ -8,7 +8,7 @@ Operations teams use this module to summarize assets, files, work orders, time s
 
 Project settings live on one config node. The app bundle does not contain spaces, prompts, or limits. `cdf deploy` overwrites that node, including edits made in Fusion. Two installs of this app in one project are not supported.
 
-Product background is in [PRD.md](./PRD.md), [SPEC.md](./SPEC.md), and [App-Brief.md](./App-Brief.md).
+Product background: [PRD.md](./PRD.md), [SPEC.md](./SPEC.md), [App-Brief.md](./App-Brief.md).
 
 ## Module Components
 
@@ -156,4 +156,3 @@ operations_summarizer/
 
 - [Cognite Toolkit](https://docs.cognite.com/cdf/deploy/cdf_toolkit/)
 - [Cognite Hub](https://hub.cognite.com/)
-- [PRD.md](./PRD.md), [SPEC.md](./SPEC.md), [App-Brief.md](./App-Brief.md)
