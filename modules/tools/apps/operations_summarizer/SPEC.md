@@ -114,7 +114,7 @@ As a user, I want the app to authenticate through Fusion and use the current CDF
 - **FR-007**: Re-run a baseline and persist Similarity, Data Accuracy, and LLM scores plus comparison analysis.
 - **FR-008**: Show score tiers and aggregate test stats.
 - **FR-009**: The agent is identified only by the config node's `agent.externalId` (Toolkit variable `ops_agent_external_id`); there is no lookup by name and no fallback. Prompts change only by editing the config node. The app creates the agent when it is missing and the user has `agents:write`; otherwise a banner explains why Generate is disabled.
-- **FR-010**: Surface loading and error states for generation, save, list, download, delete, test run, and permission checks, with retry where the flow can resume.
+- **FR-010**: Surface loading and error states for generation, save, list, download, delete, test run, and permission checks, with retry (a full rerun of the action) where a rerun is safe. A failed Tests refresh shows its error in a dialog with Retry.
 - **FR-011**: From a saved summary, generate or play a podcast (audio plus transcript) by calling `Operations_Summarizer_Function_v2`.
 
 ---

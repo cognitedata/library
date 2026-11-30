@@ -63,7 +63,7 @@ The app has three pages, accessible from a sticky top navigation bar with a them
 - After generation, the **Summary Result Panel** renders the formatted output and offers:
   - **Save** — persist the summary to CDF as a `CogniteFile` instance in the `ops_summaries` space.
   - **Download Markdown** — download `.md` file locally.
-- If generation fails mid-way, an **Error Recovery Dialog** offers retry (from the failed step) or reset.
+- If generation fails mid-way, an **Error Recovery Dialog** offers retry (re-runs the whole generation, up to three times) or reset.
 
 #### 4.1.2 Manage Past Summaries
 
