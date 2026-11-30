@@ -11,6 +11,7 @@ import { useTestsPageModelDeps } from "@/contexts/testsPageModelDeps";
 import { useEnhancedRefresh } from "@/hooks/useEnhancedRefresh";
 import { useTestingState } from "@/hooks/useTestingState";
 import type { DataTypeName, SummaryInstance } from "@/types/operations";
+import { getRefreshError } from "@/utils/errorHandling";
 import { resolveSummaryFromTestSelection } from "@/utils/summaryInstanceMapping";
 import { deriveComparisonTestResult } from "./testsPageModel/deriveState";
 import {
@@ -79,6 +80,15 @@ export function useTestsPageModel() {
 			refetchTestStats(),
 		]);
 	}, [refetchTestReports, refetchSummariesPicker, refetchTestStats]);
+	// Manual refresh must see failures; TanStack refetch only rejects with throwOnError.
+	const refetchOrThrow = useCallback(async () => {
+		await Promise.all([
+			refetchTestReports({ throwOnError: true }),
+			refetchSummariesPicker({ throwOnError: true }),
+			refetchTestStats({ throwOnError: true }),
+		]);
+	}, [refetchTestReports, refetchSummariesPicker, refetchTestStats]);
+	const [refreshFailure, setRefreshFailure] = useState<string | null>(null);
 
 	const {
 		selectedSummaryId,
@@ -146,12 +156,23 @@ export function useTestsPageModel() {
 		showError: refreshError,
 		message: refreshMessage,
 	} = useEnhancedRefresh({
-		onRefresh: () => {
-			void refetch();
+		onRefresh: async () => {
+			try {
+				await refetchOrThrow();
+			} catch (err) {
+				setRefreshFailure(getRefreshError(err));
+				throw err;
+			}
 		},
 		successMessage: "Tests refreshed",
 		errorMessage: "Failed to refresh tests",
 	});
+
+	const dismissRefreshFailure = () => setRefreshFailure(null);
+	const retryRefresh = () => {
+		setRefreshFailure(null);
+		void enhancedRefresh();
+	};
 
 	const selectedSummary = resolveSummaryFromTestSelection(
 		summaries,
@@ -305,6 +326,9 @@ export function useTestsPageModel() {
 		refreshSuccess,
 		refreshError,
 		refreshMessage,
+		refreshFailure,
+		dismissRefreshFailure,
+		retryRefresh,
 	};
 }
 

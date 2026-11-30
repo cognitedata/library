@@ -538,9 +538,8 @@ describe("SummariesPage", () => {
 		renderPage();
 		fireEvent.click(screen.getByRole("button", { name: /^retry$/i }));
 		await waitFor(() => expect(handleErrorRetry).toHaveBeenCalled());
-		expect(recoverFromGenerationError).toHaveBeenCalled();
+		expect(recoverFromGenerationError).not.toHaveBeenCalled();
 
-		recoverFromGenerationError.mockClear();
 		fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
 		expect(handleResetToIdle).toHaveBeenCalled();
 		expect(recoverFromGenerationError).toHaveBeenCalled();

@@ -542,6 +542,38 @@ describe("useTestsPageModel", () => {
 		expect(result.current.showCreateForm).toBe(false);
 	});
 
+	it("enhancedRefresh requests throwing refetches and exposes the failure until dismissed", async () => {
+		hoisted.refetchList.mockReset();
+		hoisted.refetchPicker.mockReset();
+		hoisted.refetchStats.mockReset();
+		hoisted.refetchList.mockResolvedValue(undefined);
+		hoisted.refetchPicker.mockResolvedValue(undefined);
+		hoisted.refetchStats.mockRejectedValueOnce(new Error("network down"));
+
+		const { Wrapper } = setup();
+		const { result } = renderHook(() => useTestsPageModel(), {
+			wrapper: Wrapper,
+		});
+		expect(result.current.refreshFailure).toBeNull();
+
+		await act(async () => {
+			await result.current.enhancedRefresh();
+		});
+		expect(hoisted.refetchList).toHaveBeenCalledWith({ throwOnError: true });
+		expect(result.current.refreshFailure).toEqual(expect.any(String));
+
+		act(() => {
+			result.current.dismissRefreshFailure();
+		});
+		expect(result.current.refreshFailure).toBeNull();
+
+		hoisted.refetchStats.mockResolvedValue(undefined);
+		await act(async () => {
+			await result.current.enhancedRefresh();
+		});
+		expect(result.current.refreshFailure).toBeNull();
+	});
+
 	it("saveTestResults sets savingError when save fails", async () => {
 		hoisted.saveTestReportToCdf.mockRejectedValueOnce(new Error("cdf"));
 		const { Wrapper } = setup();

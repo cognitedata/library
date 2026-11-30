@@ -98,7 +98,7 @@ export interface UseSummaryListPageResult {
 	isFetching: boolean;
 	isError: boolean;
 	error: Error | null;
-	refetch: () => Promise<unknown>;
+	refetch: (options?: { throwOnError?: boolean }) => Promise<unknown>;
 	pageIndex: number;
 	pageDisplay: number;
 	hasNextPage: boolean;

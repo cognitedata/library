@@ -48,8 +48,8 @@ export function ErrorRecoveryDialog({
 }: ErrorRecoveryDialogProps) {
 	const handleRetry = async () => {
 		try {
+			// The dialog closes itself when a successful run clears the error state.
 			await onRetry();
-			onClose();
 		} catch {
 			// Error handling is done in the hook
 		}

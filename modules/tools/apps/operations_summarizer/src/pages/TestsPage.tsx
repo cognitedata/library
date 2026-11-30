@@ -19,6 +19,7 @@ import {
 	TestsPageToolbar,
 	TestsScoreLegend,
 } from "./tests/TestsPageToolbar";
+import { TestsRefreshErrorDialog } from "./tests/TestsRefreshErrorDialog";
 import { TestsReportsSection } from "./tests/TestsReportsSection";
 
 export function TestsPage() {
@@ -165,6 +166,12 @@ function TestsPageContent() {
 					"Test results and comparison data will be lost",
 					"Historical performance metrics will be removed",
 				]}
+			/>
+
+			<TestsRefreshErrorDialog
+				message={model.refreshFailure}
+				onRetry={model.retryRefresh}
+				onClose={model.dismissRefreshFailure}
 			/>
 
 			<TestingInfoDialog

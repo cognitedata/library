@@ -42,7 +42,8 @@ describe("ErrorRecoveryDialog", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: /^retry$/i }));
 		await vi.waitFor(() => expect(onRetry).toHaveBeenCalled());
-		expect(onClose).toHaveBeenCalled();
+		// The dialog closes when the error state clears, not when retry resolves.
+		expect(onClose).not.toHaveBeenCalled();
 
 		fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
 		expect(onResetToIdle).toHaveBeenCalled();
