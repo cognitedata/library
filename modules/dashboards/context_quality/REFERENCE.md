@@ -168,6 +168,18 @@ They cover the discovery rules, the output against the baseline, the reader and 
 real Cognite SDK data classes, and the write order. `tests/test_context_quality_function_records.py` checks that
 what the function writes fits the containers in this module.
 
+### What the Time Series metrics mean
+
+| Metric | What it measures | Property it reads |
+|---|---|---|
+| `tsToAssetRate` | The share of time series that are linked to an asset. Time series whose name starts with a configured `exclusions.syntheticTsPrefixes` prefix (none by default) are not counted. | `assets` on the time series (`CogniteTimeSeries.assets`): linked when the list is not empty |
+| `freshness` | The share of time series that have a datapoint no older than `metricsFreshnessDays` (default 30) at the time of the run. A time series with no datapoints at all is stale. | the latest datapoint of each series, from the datapoints API (`retrieve_latest`); not a property of the node |
+| `monitoringCoverage` | The share of **assets** that have at least one time series. It counts assets, so its total is the number of assets in scope, not the number of time series. | an asset is covered when some time series lists it in its `assets` |
+
+An asset is **in scope** for `monitoringCoverage` unless it is a root asset, or tiering is on and it is not tier 1 or 2.
+A time series left out by a synthetic prefix still covers its assets. The drill-down `tier1CoverageGaps` lists the assets without a time series (only tier 1 assets while
+tiering is on), and `staleTimeSeries` lists each stale series as "no datapoints" or with the date of its last one.
+
 ### Compatibility
 
 The container and view definitions are those of the first deployment of this backend, with its space, stream and view
