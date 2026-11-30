@@ -5,11 +5,11 @@ The drill-down rows in the stream are capped, so the dashboard can only show a p
 1. Each piece of a run (a shard or a batch, cq.runner) writes its items as a small CSV part to Cognite Files while it
    runs. The part names the sheets its rows belong to, and how many.
 2. After the run is complete, the `export` step reads the parts one at a time and writes the rows of each dimension
-   into workbooks in streaming mode, `cq-unlinked-{dimension}-{runId}-{number}.xlsx`. A workbook holds at most
-   `ROWS_PER_FILE` rows: when it is full it is uploaded and taken off the disk, and the next one is started. What the
-   export holds on disk is therefore one workbook for each dimension, however many rows there are. The first workbook
-   of a dimension has its `Summary` sheet, and the last one has `last: true` in its metadata, which is how a reader
-   knows that the set is complete.
+   into workbooks, `cq-unlinked-{dimension}-{runId}-{number}.xlsx`, each sheet streamed into the compressed file
+   (cq.xlsx_stream). A workbook holds at most `ROWS_PER_FILE` rows: when it is full it is uploaded and taken off the
+   disk, and the next one is started. What the export holds on disk is therefore the compressed rows of one workbook
+   for each dimension, however many rows there are. The first workbook of a dimension has its `Summary` sheet, and the
+   last one has `last: true` in its metadata, which is how a reader knows that the set is complete.
 3. A run can be for some dimensions only (cq.scope). It writes the files of those dimensions and replaces the files of
    the same dimensions from earlier runs, once all of its own have been uploaded; the other dimensions keep the files
    of the run that last measured them.
@@ -19,6 +19,7 @@ The files are a side product: a failure here never fails the run, and the run's 
 """
 
 import csv
+import gzip
 import io
 import json
 import os
@@ -29,20 +30,22 @@ from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from itertools import chain
 from typing import Any
 
-import xlsxwriter
 from cognite.client import CogniteClient
 
 from cq.scope import CONFIGURED
 from cq.types import DrillItem, RunConfig
+from cq.xlsx_stream import Head, Row, SheetSpec, write_workbook
 
 WORKBOOK_PREFIX = "cq-unlinked-"
 PART_PREFIX = "cq-unlinked-part-"
-# The most list rows one workbook holds, over all of its sheets. It is what bounds the disk use of the export: a workbook
-# in streaming mode takes about half a kilobyte of disk for each row until it is finished. It is also well below the
-# 1,048,575 rows an Excel sheet can hold.
-ROWS_PER_FILE = 50_000
+# The most list rows one workbook holds, over all of its sheets. It bounds the disk use of the export: the rows of a
+# workbook wait on the disk compressed (about 20 bytes a row) and the workbook is written compressed (about 50 bytes a
+# row), so a full one takes about 35 MB, and the disk holds one for each dimension at most. It is also below the
+# 1,048,575 rows an Excel sheet can hold, so no sheet is ever cut.
+ROWS_PER_FILE = 500_000
 ITEM, SUMMARY = "item", "summary"
 
 COLUMNS = ("Name", "External ID", "Space", "Facility", "Details", "Owner", "Tier", "Classification")
@@ -283,12 +286,40 @@ def _read_part(client: CogniteClient, external_id: str) -> Iterator[list[str]]:
     yield from reader
 
 
+class _Spool:
+    """The rows of one list of the workbook being written, kept on the disk compressed (about a tenth of their size) until
+    the workbook is built from them."""
+
+    def __init__(self, folder: str, name: str) -> None:
+        self.path = os.path.join(folder, f"{name}.csv.gz")
+        self._handle = gzip.open(self.path, "wt", newline="", encoding="utf-8", compresslevel=1)  # noqa: SIM115
+        self._writer = csv.writer(self._handle)
+        self.rows = 0
+
+    def add(self, row: Iterable[str]) -> None:
+        self._writer.writerow(row)
+        self.rows += 1
+
+    def close(self) -> None:
+        self._handle.close()
+
+    def read(self) -> Iterator[tuple[str, ...]]:
+        with gzip.open(self.path, "rt", newline="", encoding="utf-8") as handle:
+            for row in csv.reader(handle):
+                yield tuple(row)
+
+    def release(self) -> None:
+        os.remove(self.path)
+
+
 class _DimensionFiles:
     """The workbooks of one dimension of a run, written as the rows arrive.
 
-    A workbook that holds `ROWS_PER_FILE` rows is closed, uploaded and removed from the disk before the next is started,
-    so the disk holds one workbook of the dimension at a time. A sheet is added to a workbook when its first row
-    arrives. `summary` writes the first workbook's `Summary` sheet.
+    The rows of each list are spooled compressed; when a workbook holds `ROWS_PER_FILE` rows it is built from them
+    (cq.xlsx_stream, which writes each sheet into the compressed file as it goes, and releases the spool of a sheet as
+    soon as that sheet is written), uploaded and removed from the disk before the next is started. The disk holds the
+    compressed spools and the compressed workbook of one dimension, a small part of what the rows are as text.
+    `summary` gives the rows of the first workbook's `Summary` sheet.
     """
 
     def __init__(
@@ -298,7 +329,7 @@ class _DimensionFiles:
         folder: str,
         dimension: str,
         run_id: str,
-        summary: Callable[[Any, Any], None],
+        summary: Callable[[], list[Row]],
         missing: list[int],
     ) -> None:
         self._client, self._dataset, self._folder = client, dataset, folder
@@ -306,38 +337,24 @@ class _DimensionFiles:
         self.names: list[str] = []
         self.rows = 0
         self._in_file = 0
+        self._spools: dict[str, _Spool] = {}
         self._start()
 
     def _start(self) -> None:
-        name = file_external_id(self._dimension, self._run_id, len(self.names) + 1)
-        self.names.append(name)
-        self._path = os.path.join(self._folder, name)
-        self._book = xlsxwriter.Workbook(self._path, {"constant_memory": True, "tmpdir": self._folder})
-        self._header = self._book.add_format({"bold": True, "bg_color": "#E4E6E8", "bottom": 1})
-        if len(self.names) == 1:
-            self._summary(self._book.add_worksheet("Summary"), self._header)
-        self._sheets: dict[str, Any] = {}
-        self._next_row: dict[str, int] = {}
+        self.names.append(file_external_id(self._dimension, self._run_id, len(self.names) + 1))
+        self._spools = {}
         self._in_file = 0
-
-    def _new_sheet(self, title: str) -> Any:
-        sheet = self._book.add_worksheet(title)
-        sheet.write_row(0, 0, COLUMNS, self._header)
-        sheet.freeze_panes(1, 0)
-        sheet.set_column(0, 1, 34)
-        sheet.set_column(2, 3, 26)
-        sheet.set_column(4, 5, 36)
-        sheet.set_column(6, 7, 16)
-        self._sheets[title], self._next_row[title] = sheet, 1
-        return sheet
 
     def add(self, title: str, row: Iterable[str]) -> None:
         if self._in_file >= ROWS_PER_FILE:
             self._finish(last=False)
             self._start()
-        sheet = self._sheets.get(title) or self._new_sheet(title)
-        sheet.write_row(self._next_row[title], 0, row)
-        self._next_row[title] += 1
+        spool = self._spools.get(title)
+        if spool is None:
+            spool = self._spools[title] = _Spool(
+                self._folder, f"spool-{self._dimension}-{len(self.names)}-{len(self._spools)}"
+            )
+        spool.add(row)
         self._in_file += 1
         self.rows += 1
 
@@ -345,21 +362,41 @@ class _DimensionFiles:
         """Finishes the last workbook, which says that the set is complete."""
         self._finish(last=True)
 
+    def _sheets(self) -> list[SheetSpec]:
+        sheets: list[SheetSpec] = []
+        if len(self.names) == 1:
+            rows = self._summary()
+            sheets.append(SheetSpec("Summary", lambda: iter(rows), len(rows), 7, False, ((1, 3, 30), (4, 7, 14))))
+        header: Row = tuple(Head(column) for column in COLUMNS)
+        for title, spool in self._spools.items():
+            spool.close()
+            sheets.append(
+                SheetSpec(
+                    title,
+                    lambda spool=spool: chain([header], spool.read()),  # type: ignore[misc]
+                    spool.rows + 1,
+                    len(COLUMNS),
+                    True,
+                    ((1, 2, 34), (3, 4, 26), (5, 6, 36), (7, 8, 16)),
+                    spool.release,
+                )
+            )
+        return sheets
+
     def _finish(self, last: bool) -> None:
-        for title, sheet in self._sheets.items():
-            sheet.autofilter(0, 0, self._next_row[title] - 1, len(COLUMNS) - 1)
-        self._book.close()
         name = self.names[-1]
+        path = os.path.join(self._folder, name)
+        write_workbook(path, self._sheets())
         metadata = {
             "runId": self._run_id,
             "dimension": self._dimension,
             "file": str(len(self.names)),
-            "sheets": json.dumps({title: rows - 1 for title, rows in self._next_row.items()}),
+            "sheets": json.dumps({title: spool.rows for title, spool in self._spools.items()}),
             "missingPieces": json.dumps(self._missing),
             **({"last": "true"} if last else {}),
         }
         self._client.files.upload(
-            path=self._path,
+            path=path,
             name=name,
             external_id=name,
             mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -367,7 +404,7 @@ class _DimensionFiles:
             overwrite=True,
             metadata=metadata,
         )
-        os.remove(self._path)
+        os.remove(path)
 
 
 def build_workbook(
@@ -430,7 +467,7 @@ def _build_workbook(
             folder,
             dimension,
             run_id,
-            partial(_write_summary, dimension=dimension, totals=totals, counts=counts, missing=missing, run_id=run_id),
+            partial(_summary_rows, dimension=dimension, totals=totals, counts=counts, missing=missing, run_id=run_id),
             missing,
         )
         for dimension in everything
@@ -467,44 +504,34 @@ def _build_workbook(
     }
 
 
-def _write_summary(
-    sheet: Any,
-    header: Any,
+def _summary_rows(
     *,
     dimension: str,
     totals: dict[tuple[str, str, str], list[int]],
     counts: dict[str, int],
     missing: list[int],
     run_id: str,
-) -> None:
+) -> list[Row]:
     """The `Summary` sheet of a dimension: the numbers of its metric cards, and how many rows each of its lists has."""
-    sheet.write_row(0, 0, ("Dimension", "Metric", "Field", "Eligible", "Passing", "Remaining", "Share passing"), header)
-    sheet.set_column(0, 2, 30)
-    sheet.set_column(3, 6, 14)
-    row = 1
+    rows: list[Row] = [
+        tuple(
+            Head(name) for name in ("Dimension", "Metric", "Field", "Eligible", "Passing", "Remaining", "Share passing")
+        )
+    ]
     for (dim, metric, sub), (eligible, passing, issue) in sorted(
         (item for item in totals.items() if item[0][0] == dimension), key=lambda item: item[0][1:]
     ):
         share = f"{round(100 * passing / eligible)}%" if eligible else ""
-        sheet.write_row(
-            row,
-            0,
-            (DIMENSION_NAMES.get(dim, dim), METRIC_LABELS.get(metric, metric), sub, eligible, passing, issue, share),
+        rows.append(
+            (DIMENSION_NAMES.get(dim, dim), METRIC_LABELS.get(metric, metric), sub, eligible, passing, issue, share)
         )
-        row += 1
-    row += 1
-    sheet.write_row(row, 0, ("List (sheet)", "Rows"), header)
-    for title in _sheet_order(
-        {title: rows for title, rows in counts.items() if SHEET_DIMENSION.get(title, CONFIGURED) == dimension}
-    ):
-        row += 1
-        sheet.write_row(row, 0, (title, counts[title]))
-    row += 2
-    sheet.write(row, 0, f"Run {run_id}")
+    rows += [(), (Head("List (sheet)"), Head("Rows"))]
+    own = {title: rows_ for title, rows_ in counts.items() if SHEET_DIMENSION.get(title, CONFIGURED) == dimension}
+    rows += [(title, counts[title]) for title in _sheet_order(own)]
+    rows += [(), (f"Run {run_id}",)]
     if missing:
-        sheet.write(
-            row + 1, 0, f"Incomplete: the lists of {len(missing)} parts of the run could not be exported ({missing})."
-        )
+        rows.append((f"Incomplete: the lists of {len(missing)} parts of the run could not be exported ({missing}).",))
+    return rows
 
 
 def remove_old_files(client: CogniteClient, cfg: RunConfig, dataset: int, keep: set[str], now: datetime) -> int:

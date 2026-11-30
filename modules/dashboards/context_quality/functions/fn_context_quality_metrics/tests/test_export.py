@@ -315,6 +315,28 @@ def test_the_disk_holds_one_file_of_a_dimension_at_a_time_however_many_rows_ther
     assert all(len(names) == 1 for names in on_disk)  # the file being uploaded: those before it are gone
 
 
+def test_the_rows_wait_on_the_disk_compressed_until_their_workbook_is_built(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = FakeClient()
+    on_disk: list[int] = []
+    build = export.write_workbook
+
+    def watching(path: str, sheets: Any) -> None:
+        folder = os.path.dirname(path)
+        on_disk.append(sum(os.path.getsize(os.path.join(folder, name)) for name in os.listdir(folder)))
+        build(path, sheets)
+
+    monkeypatch.setattr(export, "write_workbook", watching)
+    rows = export.item_rows(
+        [item("unmatchedWithCandidates", f"equipment_{n:06d}", label=f"Pump {n}") for n in range(3000)]
+    )
+    parts(client, rows)
+    as_text = sum(len(",".join(row)) + 2 for row in rows)
+
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert on_disk[0] * 5 < as_text  # a fifth of the text at most; plain text would be all of it
+
+
 def test_the_temporary_folder_is_removed_even_when_an_upload_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     client = FakeClient()
     folders: list[str] = []

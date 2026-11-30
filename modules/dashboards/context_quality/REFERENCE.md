@@ -385,13 +385,15 @@ preview. The full lists are **Excel files in Cognite Files**, so that the append
 - While a run is counted, each piece of it (a shard or a batch) uploads its items as a small CSV part,
   `cq-unlinked-part-{runId}-{piece}.csv`, into the module's data set (`metricsDatasetExternalId`).
 - After the run is complete, a fourth workflow task, `export`, reads the parts one at a time and writes the lists of
-  each dimension into Excel workbooks in streaming mode: `cq-unlinked-{dimension}-{runId}-{number}.xlsx` (`configured`
-  is the configured links). A sheet for every list that has items; a configured link has a sheet named `View.property`.
-  The first file of a dimension starts with a `Summary` sheet, the numbers of the dimension's metric cards and how many
-  rows each list has.
-- **A file holds at most 50,000 rows** (`ROWS_PER_FILE` in `cq/export.py`), over all of its sheets. When it is full it
-  is uploaded and taken off the disk, and the next file is started; a list can continue in the next file. What the
-  export holds on disk at any moment is therefore one file for each dimension, **however many unlinked items there
+  each dimension into Excel workbooks: `cq-unlinked-{dimension}-{runId}-{number}.xlsx` (`configured` is the configured
+  links). A sheet for every list that has items; a configured link has a sheet named `View.property`. The first file of
+  a dimension starts with a `Summary` sheet, the numbers of the dimension's metric cards and how many rows each list has.
+- **A file holds at most 500,000 rows** (`ROWS_PER_FILE` in `cq/export.py`), over all of its sheets, so a list of up to
+  that many items is one sheet in one file, and a bigger one continues in the next file. The rows of a file wait on the
+  disk compressed (about 20 bytes a row) and the file is written by `cq/xlsx_stream.py`, which streams each sheet's XML
+  into the compressed `.xlsx` (about 50 bytes a row) instead of spooling it as plain text first (about 500 bytes a row, which is
+  what ran the function out of disk). When a file is full it is uploaded and taken off the disk, and the next is started.
+  What the export holds on disk is therefore about 35 MB for each dimension at most, **however many unlinked items there
   are**. (A single workbook for a run cannot be made that way: it would have to be whole on the disk before it is
   uploaded, and an Excel sheet cannot hold more than 1,048,575 rows.)
 - The last file of a dimension has `last: true` in its metadata. A set without it was cut short by a failure, and a
@@ -405,7 +407,7 @@ preview. The full lists are **Excel files in Cognite Files**, so that the append
   latest run that measured it, with a "Part n" button for each file when a dimension has several.
 - **Access.** The function group has `filesAcl` READ and WRITE and `datasetsAcl` READ on the data set, and the dashboard
   users group `filesAcl` READ on it. Without them the export is skipped with the warning above.
-- The function needs the `xlsxwriter` package (its `requirements.txt`).
+- The workbooks are written by the function's own `cq/xlsx_stream.py`, which needs no package beyond the standard library.
 
 ### Running with a config file
 
