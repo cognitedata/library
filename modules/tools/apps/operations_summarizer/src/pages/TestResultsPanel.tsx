@@ -3,10 +3,10 @@
  * summary comparison, and YAML export after a comparison test run.
  */
 
+import { SafeMarkdown } from "@/components/common/SafeMarkdown";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Textarea } from "@/components/ui/textarea";
 import type { ComparisonTestResult, DataTypeName } from "@/types/operations";
-import { markdownToHtml } from "@/utils/formatting";
 import {
 	TestDataCountTable,
 	TestResultsHeader,
@@ -44,7 +44,7 @@ export function TestResultsPanel(props: TestResultsPanelProps) {
 				>
 					<div className="mt-3 bg-muted/50 rounded-lg p-4 text-sm">
 						{testResult.comparisonAnalysis ? (
-							<div
+							<SafeMarkdown
 								className="prose prose-sm dark:prose-invert max-w-none
                   prose-headings:font-semibold prose-headings:text-foreground
                   prose-h3:text-base prose-h3:mt-4 prose-h3:mb-2
@@ -53,10 +53,7 @@ export function TestResultsPanel(props: TestResultsPanelProps) {
                   prose-strong:text-foreground
                   prose-table:text-sm prose-th:bg-muted/50 prose-th:px-3 prose-th:py-2
                   prose-td:px-3 prose-td:py-2 prose-td:border-b"
-								// biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by rehype-sanitize in markdownToHtml
-								dangerouslySetInnerHTML={{
-									__html: markdownToHtml(testResult.comparisonAnalysis),
-								}}
+								markdown={testResult.comparisonAnalysis}
 							/>
 						) : (
 							<p className="text-muted-foreground">

@@ -61,20 +61,14 @@ describe("markdownToHtml", () => {
 		expect(html).toContain('align="right"');
 	});
 
-	it("renders raw HTML passthrough and markdown lists together", () => {
-		const md = "<table><tr><td>x</td></tr></table>\n\n- item one";
+	it("drops raw HTML but still renders markdown alongside it", () => {
+		const md =
+			'<iframe src="https://example.invalid"></iframe>\n\n<div>x</div>\n\n- item one\n\n**bold**';
 		const html = markdownToHtml(md);
-		expect(html).toContain("<table");
+		expect(html).not.toMatch(/<iframe|<div/i);
 		expect(html).toContain("item one");
-	});
-
-	it("passes raw HTML through and renders markdown alongside it", () => {
-		const md = '<div><div class="inner">nested</div></div>\n\n**bold**';
-		const html = markdownToHtml(md);
-		expect(html).toContain("nested");
 		expect(html).toContain("<strong");
 	});
-
 	it("strips scripts, event handlers and javascript: links", () => {
 		const html = markdownToHtml(
 			'<script>alert(1)</script><img src="x" onerror="alert(1)">\n\n[l](javascript:alert(1))'

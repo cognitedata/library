@@ -4,12 +4,12 @@
 
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { createContext, useContext } from "react";
+import { SafeMarkdown } from "@/components/common/SafeMarkdown";
 import { Loader } from "@/components/Loader";
 import { Button } from "@/components/ui/button";
 import { usePodcastGeneration } from "@/hooks/usePodcastGeneration";
 import { useSavedPodcast } from "@/hooks/useSavedPodcast";
 import type { SummaryInstance } from "@/types/operations";
-import { markdownToHtml } from "@/utils/formatting";
 
 export interface PodcastTabProps {
 	summary: SummaryInstance;
@@ -138,13 +138,10 @@ export function PodcastTab({ summary }: PodcastTabProps) {
 					<p className="text-xs font-medium text-muted-foreground mb-2">
 						Transcript
 					</p>
-					<div
+					<SafeMarkdown
 						className="prose prose-sm dark:prose-invert max-w-none w-full leading-relaxed
               prose-p:text-sm prose-p:text-muted-foreground prose-p:my-2"
-						/* biome-ignore lint/security/noDangerouslySetInnerHtml: rendered from app-controlled podcast script */
-						dangerouslySetInnerHTML={{
-							__html: markdownToHtml(script),
-						}}
+						markdown={script}
 					/>
 				</div>
 			)}

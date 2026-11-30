@@ -12,17 +12,14 @@ import {
 	FileText,
 	Save,
 } from "lucide-react";
+import { SafeMarkdown } from "@/components/common/SafeMarkdown";
 import { Loader } from "@/components/Loader";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getDisplayName } from "@/config/dataTypes";
 import { cn } from "@/lib/utils";
 import type { DataTypeName, SummaryContents } from "@/types/operations";
-import {
-	formatDateDisplay,
-	formatTimestamp,
-	markdownToHtml,
-} from "@/utils/formatting";
+import { formatDateDisplay, formatTimestamp } from "@/utils/formatting";
 
 export interface SavedPdfInfo {
 	fileName: string;
@@ -193,7 +190,7 @@ export function SummaryResultPanel({
 							</output>
 						)}
 					<div className="bg-background shadow-lg border border-border rounded-lg px-4 py-6 sm:px-10 sm:py-8 min-h-full overflow-x-auto">
-						<div
+						<SafeMarkdown
 							className="prose prose-sm dark:prose-invert max-w-none leading-relaxed
                 prose-headings:font-semibold prose-headings:text-foreground
                 prose-h1:text-xl prose-h1:border-b prose-h1:pb-2 prose-h1:mb-4
@@ -204,10 +201,7 @@ export function SummaryResultPanel({
                 prose-strong:text-foreground
                 prose-table:text-sm prose-th:bg-muted/50 prose-th:px-3 prose-th:py-2
                 prose-td:px-3 prose-td:py-2 prose-td:border-b"
-							// biome-ignore lint/security/noDangerouslySetInnerHtml: app-controlled markdown via markdownToHtml
-							dangerouslySetInnerHTML={{
-								__html: markdownToHtml(generatedSummary.fullText),
-							}}
+							markdown={generatedSummary.fullText}
 						/>
 					</div>
 				</div>

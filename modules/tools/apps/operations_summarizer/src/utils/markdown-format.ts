@@ -2,7 +2,6 @@
  * Markdown and lightweight HTML text helpers for Operations Summarizer.
  */
 
-import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
@@ -59,8 +58,7 @@ const sanitizeSchema = {
 const pipeline = unified()
 	.use(remarkParse)
 	.use(remarkGfm)
-	.use(remarkRehype, { allowDangerousHtml: true })
-	.use(rehypeRaw)
+	.use(remarkRehype)
 	.use(rehypeSanitize, sanitizeSchema)
 	.use(rehypeStringify)
 	.freeze();

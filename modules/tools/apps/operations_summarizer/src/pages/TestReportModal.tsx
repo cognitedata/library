@@ -4,13 +4,13 @@
 
 import { Download, History } from "lucide-react";
 import { useMemo } from "react";
+import { SafeMarkdown } from "@/components/common/SafeMarkdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PAGE_COLUMN_WIDTH_CLASSNAME } from "@/lib/pageColumnWidth";
 import { cn } from "@/lib/utils";
 import type { SummaryInstance } from "@/types/operations";
-import { markdownToHtml } from "@/utils/formatting";
 import {
 	downloadSummaryAsMarkdown,
 	getSummaryDisplayDate,
@@ -152,7 +152,7 @@ export function TestReportModal({
 				{/* Content Area */}
 				<div className="flex-1 min-h-0 overflow-auto bg-muted/30 py-4 px-3 sm:py-6 sm:px-8 lg:px-12">
 					{reportData && (
-						<div
+						<SafeMarkdown
 							className="prose prose-sm dark:prose-invert max-w-none leading-relaxed
                 prose-headings:font-semibold prose-headings:text-foreground
                 prose-h1:text-xl prose-h1:border-b prose-h1:pb-2 prose-h1:mb-4
@@ -163,10 +163,7 @@ export function TestReportModal({
                 prose-strong:text-foreground
                 prose-table:text-sm prose-th:bg-muted/50 prose-th:px-3 prose-th:py-2
                 prose-td:px-3 prose-td:py-2 prose-td:border-b"
-							/* biome-ignore lint/security/noDangerouslySetInnerHtml: rendered from app-controlled markdown */
-							dangerouslySetInnerHTML={{
-								__html: markdownToHtml(reportData.content),
-							}}
+							markdown={reportData.content}
 						/>
 					)}
 				</div>

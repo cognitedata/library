@@ -1,8 +1,8 @@
 import { AlertCircle, FileText, RefreshCw } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import { SafeMarkdown } from "@/components/common/SafeMarkdown";
 import { Loader } from "@/components/Loader";
 import { Button } from "@/components/ui/button";
-import { markdownToHtml } from "@/utils/formatting";
 import { SummaryPdfViewer } from "./SummaryPdfViewer";
 
 export interface SummaryDetailBodyProps {
@@ -98,7 +98,7 @@ export function SummaryDetailBody({
 		return (
 			<div className="max-w-4xl mx-auto py-4 px-3 sm:py-6 sm:px-6">
 				<div className="bg-background shadow-sm border border-border rounded-lg px-4 py-4 sm:px-8 sm:py-6 overflow-x-auto">
-					<div
+					<SafeMarkdown
 						className="prose prose-sm dark:prose-invert max-w-none w-full leading-relaxed
               prose-headings:font-semibold prose-headings:text-foreground
               prose-h1:text-xl prose-h1:border-b prose-h1:pb-2 prose-h1:mb-4
@@ -109,10 +109,7 @@ export function SummaryDetailBody({
               prose-strong:text-foreground
               prose-table:text-sm prose-th:bg-muted/50 prose-th:px-3 prose-th:py-2
               prose-td:px-3 prose-td:py-2 prose-td:border-b"
-						/* biome-ignore lint/security/noDangerouslySetInnerHtml: rendered from app-controlled markdown */
-						dangerouslySetInnerHTML={{
-							__html: markdownToHtml(modalContent),
-						}}
+						markdown={modalContent}
 					/>
 				</div>
 			</div>
