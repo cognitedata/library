@@ -337,6 +337,43 @@ def test_the_rows_wait_on_the_disk_compressed_until_their_workbook_is_built(monk
     assert on_disk[0] * 5 < as_text  # a fifth of the text at most; plain text would be all of it
 
 
+def test_the_export_says_how_much_disk_it_had_and_how_much_it_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(export, "ROWS_PER_FILE", 100)
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", f"e{n}") for n in range(450)]))
+
+    out = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    resources = out["resources"]
+    assert resources["disk"]["totalMb"] > 0
+    assert 0 < resources["disk"]["freeAtStartMb"] <= resources["disk"]["totalMb"]
+    largest = max(len(content) for name, content in client.files.content.items() if name.endswith(".xlsx"))
+    assert resources["peakFolderBytes"] >= largest  # sampled while the workbook is on the disk
+    assert resources["peakMemoryMb"] > 1
+    assert "memoryLimitMb" in resources
+
+
+def test_the_peak_includes_the_moment_when_every_spool_is_on_the_disk_and_no_workbook_is(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def tiny_workbook(path: str, sheets: Any) -> None:
+        for sheet in sheets:  # a workbook that is nothing next to the rows it was made from
+            list(sheet.rows())
+            if sheet.done is not None:
+                sheet.done()
+        with open(path, "wb") as handle:
+            handle.write(b"x")
+
+    monkeypatch.setattr(export, "write_workbook", tiny_workbook)
+    client = FakeClient()
+    ids = [f"{(n * 2654435761) % 2**32:08x}-{(n * 40503) % 2**16:04x}" for n in range(2000)]  # not much to compress
+    parts(client, export.item_rows([item("unmatchedWithCandidates", xid, label=xid[::-1]) for xid in ids]))
+
+    out = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert out["resources"]["peakFolderBytes"] > 1000  # the compressed rows of 2,000 items, not the 1 byte workbook
+
+
 def test_the_temporary_folder_is_removed_even_when_an_upload_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     client = FakeClient()
     folders: list[str] = []

@@ -35,6 +35,7 @@ from typing import Any
 
 from cognite.client import CogniteClient
 
+from cq import measure
 from cq.scope import CONFIGURED
 from cq.types import DrillItem, RunConfig
 from cq.xlsx_stream import Head, Row, SheetSpec, write_workbook
@@ -46,6 +47,8 @@ PART_PREFIX = "cq-unlinked-part-"
 # row), so a full one takes about 35 MB, and the disk holds one for each dimension at most. It is also below the
 # 1,048,575 rows an Excel sheet can hold, so no sheet is ever cut.
 ROWS_PER_FILE = 500_000
+# How often, in rows, the export looks at what its folder holds (see _DiskWatch).
+SAMPLE_EVERY_ROWS = 5000
 ITEM, SUMMARY = "item", "summary"
 
 COLUMNS = ("Name", "External ID", "Space", "Facility", "Details", "Owner", "Tier", "Classification")
@@ -286,6 +289,25 @@ def _read_part(client: CogniteClient, external_id: str) -> Iterator[list[str]]:
     yield from reader
 
 
+class _DiskWatch:
+    """The most the export's folder held at any moment it was looked at: while rows are spooled, and when a workbook has
+    been written and is still on the disk beside the spools that have not been used yet."""
+
+    def __init__(self, folder: str) -> None:
+        self._folder = folder
+        self.peak = 0
+        self._calls = 0
+
+    def sample(self) -> None:
+        self.peak = max(self.peak, measure.folder_bytes(self._folder))
+
+    def tick(self) -> None:
+        """Called for every row; looks at the folder now and then."""
+        self._calls += 1
+        if self._calls % SAMPLE_EVERY_ROWS == 0:
+            self.sample()
+
+
 class _Spool:
     """The rows of one list of the workbook being written, kept on the disk compressed (about a tenth of their size) until
     the workbook is built from them."""
@@ -331,8 +353,9 @@ class _DimensionFiles:
         run_id: str,
         summary: Callable[[], list[Row]],
         missing: list[int],
+        watch: _DiskWatch,
     ) -> None:
-        self._client, self._dataset, self._folder = client, dataset, folder
+        self._client, self._dataset, self._folder, self._watch = client, dataset, folder, watch
         self._dimension, self._run_id, self._summary, self._missing = dimension, run_id, summary, missing
         self.names: list[str] = []
         self.rows = 0
@@ -355,6 +378,7 @@ class _DimensionFiles:
                 self._folder, f"spool-{self._dimension}-{len(self.names)}-{len(self._spools)}"
             )
         spool.add(row)
+        self._watch.tick()
         self._in_file += 1
         self.rows += 1
 
@@ -386,7 +410,9 @@ class _DimensionFiles:
     def _finish(self, last: bool) -> None:
         name = self.names[-1]
         path = os.path.join(self._folder, name)
+        self._watch.sample()  # every spool is on the disk
         write_workbook(path, self._sheets())
+        self._watch.sample()  # the workbook is, with the spools of the other dimensions
         metadata = {
             "runId": self._run_id,
             "dimension": self._dimension,
@@ -460,6 +486,8 @@ def _build_workbook(
                     entry[index] += int(row[4 + index])
     folder = tempfile.mkdtemp()
     cleanup.callback(shutil.rmtree, folder, ignore_errors=True)
+    watch = _DiskWatch(folder)
+    disk = measure.disk_mb(folder)
     files = {
         dimension: _DimensionFiles(
             client,
@@ -469,6 +497,7 @@ def _build_workbook(
             run_id,
             partial(_summary_rows, dimension=dimension, totals=totals, counts=counts, missing=missing, run_id=run_id),
             missing,
+            watch,
         )
         for dimension in everything
         if dimension in this_run
@@ -501,6 +530,12 @@ def _build_workbook(
         "missingPieces": missing,
         "measured": sorted(this_run),
         "removed": removed,
+        # what the export used, to check on a project that it fits: the disk it had, the most its folder held, memory
+        "resources": {
+            **measure.resources(),
+            "disk": {"totalMb": disk["totalMb"], "freeAtStartMb": disk["freeMb"]},
+            "peakFolderBytes": watch.peak,
+        },
     }
 
 

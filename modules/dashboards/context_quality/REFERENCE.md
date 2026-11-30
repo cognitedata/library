@@ -409,6 +409,21 @@ preview. The full lists are **Excel files in Cognite Files**, so that the append
   users group `filesAcl` READ on it. Without them the export is skipped with the warning above.
 - The workbooks are written by the function's own `cq/xlsx_stream.py`, which needs no package beyond the standard library.
 
+### What a call used: memory and disk
+
+A call that succeeds leaves no log, so what it used is in its **output** (in the workflow's run history, the output of the
+task):
+
+- every shard, batch and plan call has `timing.resources`: `peakMemoryMb`, the most memory the process has held since it
+  started (a warm container runs calls in one process, so it can include a call before), and `memoryLimitMb`, what the
+  container may use (null where the container does not say);
+- the `export` call has `resources` with the same two, `disk` (`totalMb` of the disk the export writes to and
+  `freeAtStartMb`), and `peakFolderBytes`, the most its folder held when it was looked at: while rows were spooled and
+  while a workbook was on the disk beside the spools that were not yet used.
+
+On a new project, compare `peakFolderBytes` with `freeAtStartMb` and `peakMemoryMb` with `memoryLimitMb` to see how much
+room a run had. If it is close, lower `ROWS_PER_FILE` (`cq/export.py`) or `LINK_PAGE` (`cq/reader.py`).
+
 ### Running with a config file
 
 A person can start the workflow from the dashboard's Configuration page with an uploaded config file (a list of
