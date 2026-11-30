@@ -145,7 +145,7 @@ export function usePdfBlob({ space, externalId, enabled }: UsePdfBlobParams): {
 				if (!cancelled) setPdfFile(blob);
 			} catch (error) {
 				if (cancelled) return;
-				console.error("Error fetching PDF:", error);
+				console.error("Error fetching PDF");
 				if (!cancelled) {
 					setPdfError(
 						error instanceof Error &&

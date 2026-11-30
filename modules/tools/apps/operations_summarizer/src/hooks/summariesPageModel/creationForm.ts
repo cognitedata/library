@@ -130,8 +130,8 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 					if (resolveFusionFileUrl) {
 						try {
 							fusionUrl = await resolveFusionFileUrl(externalId);
-						} catch (error) {
-							console.error("Failed to build Fusion file URL:", error);
+						} catch {
+							console.error("Failed to build Fusion file URL");
 						}
 					}
 					setSavedPdfInfo({
@@ -143,8 +143,8 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 					});
 				}
 			}
-		} catch (error) {
-			console.error("Error generating summary:", error);
+		} catch {
+			console.error("Error generating summary");
 		}
 	};
 

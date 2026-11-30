@@ -112,8 +112,8 @@ function ConfirmationDialog({
 		try {
 			await onConfirm();
 			// Don't close dialog here - let parent handle success/error states
-		} catch (error) {
-			console.error("Confirmation action failed:", error);
+		} catch {
+			console.error("Confirmation action failed");
 			// Error handling will be done by parent component
 		}
 	};

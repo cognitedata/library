@@ -89,11 +89,8 @@ export function useComparisonTest(): UseComparisonTestResult {
 					});
 					try {
 						await ensureDefaultAgent.mutateAsync();
-					} catch (agentError) {
-						console.warn(
-							"Could not create default agent, will try to proceed:",
-							agentError
-						);
+					} catch {
+						console.warn("Could not create default agent, will try to proceed");
 					}
 				}
 

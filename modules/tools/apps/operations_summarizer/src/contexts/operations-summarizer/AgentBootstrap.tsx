@@ -83,7 +83,7 @@ export function AgentBootstrap({
 					hasInitializedRef.current = false;
 					const message =
 						error instanceof Error ? error.message : "Failed to load agents";
-					console.error("Error initializing agents:", error);
+					console.error("Error initializing agents");
 					dispatch({ type: "SET_AGENT_INIT_ERROR", payload: message });
 				}
 			}

@@ -114,8 +114,8 @@ async function fetchMarkdownViaInstanceRetrieve(
 		if (!first || typeof first !== "object") return null;
 		const mapped = nodeToSummaryInstance(first as NodeDefinition);
 		return getSummaryContentFromProperties(mapped);
-	} catch (error) {
-		console.error("retrieve summary for test baseline failed:", error);
+	} catch {
+		console.error("retrieve summary for test baseline failed");
 		return null;
 	}
 }
@@ -146,8 +146,8 @@ async function fetchFileContentFromCdf(
 		}
 
 		return await contentResponse.text();
-	} catch (error) {
-		console.error("Error fetching file content:", error);
+	} catch {
+		console.error("Error fetching file content");
 		return null;
 	}
 }

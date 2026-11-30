@@ -273,8 +273,8 @@ export async function downloadOperationSummaryPdfWithSignedUrlFirst(
 				document.body.removeChild(link);
 				return;
 			}
-		} catch (error) {
-			console.error("Error downloading PDF via direct URL:", error);
+		} catch {
+			console.error("Error downloading PDF via direct URL");
 		}
 	}
 
