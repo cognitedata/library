@@ -53,13 +53,17 @@ export function useAppShellViewModel(): AppShellViewModel {
   });
   const locations = useMemo(() => locationOptions(locationsQuery.data ?? []), [locationsQuery.data]);
 
+  // a chosen location holds some of the spaces: only those are offered, so a space of another site cannot be picked
+  const locationSpaces = filters.facilityIds;
   const spaces = useMemo(
     () =>
-      (spacesQuery.data ?? []).map((facility) => ({
-        id: facility.id,
-        label: facility.name,
-      })),
-    [spacesQuery.data]
+      (spacesQuery.data ?? [])
+        .filter((facility) => locationSpaces === undefined || locationSpaces.includes(facility.id))
+        .map((facility) => ({
+          id: facility.id,
+          label: facility.name,
+        })),
+    [spacesQuery.data, locationSpaces]
   );
 
   const setPage = useCallback(
@@ -69,11 +73,20 @@ export function useAppShellViewModel(): AppShellViewModel {
     [dispatch]
   );
 
+  const chosenSpace = state.filters.facilityId;
+  const locationList = locationsQuery.data;
   const setFilter = useCallback(
     (key: FilterKey, value?: string) => {
       dispatch({ type: 'setFilter', key, value });
+      if (key === 'locationId' && value !== undefined && chosenSpace !== undefined) {
+        // the chosen space stays only when the new location holds it: a space of another site would show no rows
+        const holds = locationList?.find((location) => location.id === value)?.facilityIds.includes(chosenSpace);
+        if (holds !== true) {
+          dispatch({ type: 'setFilter', key: 'facilityId', value: undefined });
+        }
+      }
     },
-    [dispatch]
+    [dispatch, chosenSpace, locationList]
   );
 
   const setTrendWindow = useCallback(

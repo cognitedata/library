@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -25,6 +25,63 @@ describe(useAppShellViewModel.name, () => {
 
     expect(result.current.pageLabel).toBe('Overview');
     expect(result.current.t('app.shortTitle')).toBe('Contextualization Quality');
+  });
+
+  describe('the spaces of a chosen location', () => {
+    async function ready() {
+      const view = renderHook(() => useAppShellViewModel(), { wrapper: createWrapper(makeMockHostApi()) });
+      await waitFor(() => {
+        expect(view.result.current.spaces.length).toBeGreaterThan(1);
+        expect(view.result.current.locations.length).toBeGreaterThan(0);
+      });
+      return view;
+    }
+    const spaceIds = (spaces: readonly { id: string }[]) => spaces.map((space) => space.id).sort();
+
+    it('are the only spaces offered, and every space again when the location is cleared', async () => {
+      const { result } = await ready();
+      const all = spaceIds(result.current.spaces);
+
+      act(() => result.current.setFilter('locationId', 'demo-north-central'));
+
+      await waitFor(() => expect(spaceIds(result.current.spaces)).toEqual(['demo-central', 'demo-north']));
+      expect(all.length).toBeGreaterThan(2);
+
+      act(() => result.current.setFilter('locationId', undefined));
+
+      await waitFor(() => expect(spaceIds(result.current.spaces)).toEqual(all));
+    });
+
+    it('keep the chosen space when it is one of them', async () => {
+      const { result } = await ready();
+      act(() => result.current.setFilter('facilityId', 'demo-central'));
+
+      act(() => result.current.setFilter('locationId', 'demo-north-central'));
+
+      await waitFor(() => expect(result.current.filters.locationId).toBe('demo-north-central'));
+      expect(result.current.filters.facilityId).toBe('demo-central');
+    });
+
+    it('reset the chosen space to All when the new location does not hold it', async () => {
+      const { result } = await ready();
+      act(() => result.current.setFilter('facilityId', 'demo-central'));
+
+      act(() => result.current.setFilter('locationId', 'demo-north'));
+
+      await waitFor(() => expect(result.current.filters.locationId).toBe('demo-north'));
+      expect(result.current.filters.facilityId).toBeUndefined();
+    });
+
+    it('keep the chosen space when the location is cleared', async () => {
+      const { result } = await ready();
+      act(() => result.current.setFilter('locationId', 'demo-north-central'));
+      act(() => result.current.setFilter('facilityId', 'demo-central'));
+
+      act(() => result.current.setFilter('locationId', undefined));
+
+      await waitFor(() => expect(result.current.filters.locationId).toBeUndefined());
+      expect(result.current.filters.facilityId).toBe('demo-central');
+    });
   });
 });
 
