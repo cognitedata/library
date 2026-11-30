@@ -60,7 +60,7 @@ class CDFHelper:
             print(f"Error creating agent: {e}")
             raise
 
-    def agent_chat(self, external_id: str, messages: list):
+    def agent_chat(self, external_id: str, messages: list[Any]) -> Any:
         sdk_messages = [_to_sdk_message(m) for m in messages]
         return self.client.agents.chat(agent_external_id=external_id, messages=sdk_messages)
 

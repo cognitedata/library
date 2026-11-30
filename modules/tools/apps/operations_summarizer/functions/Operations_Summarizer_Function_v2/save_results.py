@@ -5,6 +5,7 @@ Save podcast script and audio to CDF.
 import os
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 import requests as _requests
 from cdf_helpers import ensure_space_exists
@@ -20,7 +21,7 @@ def _upload_with_retry(
     external_id: str,
     max_retries: int = 4,
     initial_delay: float = 2.0,
-):
+) -> Any:
     """Upload file content with retries to handle eventual consistency after space/node creation."""
     delay = initial_delay
     for attempt in range(max_retries):
@@ -36,6 +37,7 @@ def _upload_with_retry(
                 delay *= 2
             else:
                 raise
+    raise ValueError("max_retries must be at least 1")
 
 
 def fetch_summary_text(

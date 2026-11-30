@@ -69,7 +69,7 @@ def _infer_fusion_domain(project: str, cluster: str, base_url: str) -> str | Non
         if prefix and len(prefix) <= 20:
             return f"{prefix}.fusion.cognite.com"
 
-    if "api.cognitedata.com" in cluster or cluster == "api.cognitedata.com":
+    if cluster == "api.cognitedata.com":
         return "fusion.cognite.com"
 
     return None

@@ -108,7 +108,7 @@ def chunk_instances(instances: list[Any], chunk_size: int | None = None) -> list
     return [instances[i : i + chunk_size] for i in range(0, len(instances), chunk_size)]
 
 
-def _node_prop(node, property_name: str):
+def _node_prop(node: Any, property_name: str) -> Any | None:
     """Read a property from a work-order node across view containers."""
     if not hasattr(node, "properties"):
         return None
@@ -118,7 +118,7 @@ def _node_prop(node, property_name: str):
     return None
 
 
-def _parse_date(value) -> datetime | None:
+def _parse_date(value: Any) -> datetime | None:
     if not value:
         return None
     try:
@@ -131,7 +131,7 @@ def _parse_date(value) -> datetime | None:
         return None
 
 
-def _categorize_work_orders(work_orders: list[Any]):
+def _categorize_work_orders(work_orders: list[Any]) -> list[dict[str, Any]]:
     """Categorize work orders by status (completed, ongoing, scheduled)."""
     now = datetime.now(UTC)
     completed, ongoing, scheduled = [], [], []
@@ -142,10 +142,8 @@ def _categorize_work_orders(work_orders: list[Any]):
 
         if end_time and end_time < now:
             completed.append(wo)
-        elif start_time and start_time <= now and (not end_time or end_time >= now):
+        elif start_time and start_time <= now:
             ongoing.append(wo)
-        elif start_time and start_time > now:
-            scheduled.append(wo)
         else:
             scheduled.append(wo)
 
@@ -219,9 +217,9 @@ def process_work_orders(
     start_time: datetime,
     end_time: datetime,
     client: CogniteClient,
-    cdf_helper: CDFHelper = None,
+    cdf_helper: CDFHelper | None = None,
     selected_agent: str | None = None,
-    summary_prompt: dict | None = None,
+    summary_prompt: dict[str, Any] | None = None,
     chunk_size: int | None = None,
 ) -> tuple[str, str]:
     """Process work orders with subcategory summaries (mirrors generateWorkOrdersSection)."""
@@ -251,10 +249,10 @@ def process_dataset(
     start_time: datetime,
     end_time: datetime,
     client: CogniteClient,
-    cdf_helper: CDFHelper = None,
+    cdf_helper: CDFHelper | None = None,
     selected_agent: str | None = None,
-    summary_prompt: dict | None = None,
-    cfg: dict | None = None,
+    summary_prompt: dict[str, Any] | None = None,
+    cfg: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
     """Process a list of instances into (table_markdown, summary_section)."""
     cfg = cfg or {}

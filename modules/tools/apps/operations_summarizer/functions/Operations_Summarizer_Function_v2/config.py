@@ -6,6 +6,7 @@ Prompts, defaults, view IDs, and table columns come from the config node.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from app_config import AppConfigError, load_app_config
@@ -42,18 +43,16 @@ runtime = Runtime()
 # =============================================================================
 
 
-def format_iso_date(date_str):
+def format_iso_date(date_str: Any) -> str:
     if not date_str:
         return "None"
     try:
-        from datetime import datetime
-
         return datetime.fromisoformat(str(date_str).replace("Z", "+00:00")).strftime("%Y-%m-%d")
-    except Exception:
+    except ValueError:
         return str(date_str)
 
 
-def format_assets_list(assets):
+def format_assets_list(assets: Any) -> str:
     if assets is None or assets == "":
         return "N/A"
     if isinstance(assets, list):

@@ -39,7 +39,7 @@ def _build_created_time_filter(start_dt: datetime, end_dt: datetime) -> filters.
     )
 
 
-def node_property(node, data_type: str, property_name: str, client: CogniteClient | None = None):
+def node_property(node: Any, data_type: str, property_name: str, client: CogniteClient | None = None) -> Any | None:
     """Extract a property value from a CDF node."""
     try:
         view_id = VIEW_ID_MAPPING.get(data_type)

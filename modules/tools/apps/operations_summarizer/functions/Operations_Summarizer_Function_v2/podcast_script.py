@@ -5,13 +5,15 @@ Sends the operations summary to the Podcast Script Generator agent and
 returns the spoken-word script suitable for TTS.
 """
 
+from typing import Any
+
 from cdf_helpers import CDFHelper
 from cognite.client import CogniteClient
 from cognite.client.data_classes.agents import Message, TextContent
 from podcast_config import PODCAST_AGENT_NAME, default_podcast_instructions
 
 
-def extract_ai_content(response) -> str:
+def extract_ai_content(response: Any) -> str:
     """Extract text content from a CDF agent chat response.
 
     Handles AgentChatResponse SDK objects via the text_ property,

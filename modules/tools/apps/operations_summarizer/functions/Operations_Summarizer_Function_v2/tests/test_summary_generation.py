@@ -5,14 +5,13 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-import summary_generation
 from config import runtime
 from summary_generation import process_dataset, process_work_orders
 
 
 @pytest.fixture(autouse=True)
 def _fake_tables_and_templates(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(summary_generation, "generate_table_for_instances", lambda *_args: "TABLE")
+    monkeypatch.setattr("summary_generation.generate_table_for_instances", lambda *_args: "TABLE")
     monkeypatch.setattr(runtime, "prompt_header", "{num_instances} {data_type} {start_time}..{end_time}\n{table_text}")
     monkeypatch.setattr(
         runtime, "holistic_summary_template", "{num_chunks} {total_instances} {data_type}\n{combined_summaries}"
