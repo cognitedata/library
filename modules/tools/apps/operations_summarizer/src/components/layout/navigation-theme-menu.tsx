@@ -7,8 +7,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@cognite/aura/components";
-import { IconMoon, IconSun } from "@tabler/icons-react";
-import { type LucideIcon, Menu, X } from "lucide-react";
+import { type LucideIcon, Menu, Moon, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { NavigationPage } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
@@ -107,7 +106,7 @@ export function NavigationThemeControl({
 						/>
 					}
 				>
-					<IconSun className="size-5" aria-hidden />
+					<Sun className="size-5" aria-hidden />
 				</TooltipTrigger>
 				<TooltipContent side="bottom">Light mode</TooltipContent>
 			</Tooltip>
@@ -125,7 +124,7 @@ export function NavigationThemeControl({
 						/>
 					}
 				>
-					<IconMoon className="size-5" aria-hidden />
+					<Moon className="size-5" aria-hidden />
 				</TooltipTrigger>
 				<TooltipContent side="bottom">Dark mode</TooltipContent>
 			</Tooltip>
