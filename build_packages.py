@@ -12,7 +12,9 @@ import os
 import sys
 import tomllib
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
 
 from validate_packages import parse_packages_registry
 
@@ -20,24 +22,48 @@ PACKAGES_FILE = "packages.toml"
 SKIPPED_DIRS = {"__pycache__", ".pytest_cache", ".git"}
 
 
+@dataclass(frozen=True)
+class ModuleManifest:
+    """The part of a module's `module.toml` that the build needs."""
+
+    extra_resource_locations: tuple[str, ...]
+
+    @classmethod
+    def load(cls, module_toml: Path) -> Self:
+        """Parse a `module.toml`.
+
+        Args:
+            module_toml: Path to the module's `module.toml`.
+
+        Returns:
+            The manifest; its `extra_resource_locations` are relative to the modules folder.
+
+        Raises:
+            ValueError: If `extra_resources` is not a list of tables with a string `location`, or a location is
+                absolute or contains `..`.
+        """
+        with open(module_toml, "rb") as f:
+            entries = tomllib.load(f).get("extra_resources", [])
+        if not isinstance(entries, list):
+            raise ValueError(f"{module_toml}: extra_resources must be a list")
+        locations: list[str] = []
+        for entry in entries:
+            location = entry.get("location") if isinstance(entry, dict) else None
+            if not isinstance(location, str) or not location:
+                raise ValueError(f"{module_toml}: every extra_resources entry needs a string location")
+            if Path(location).is_absolute() or ".." in Path(location).parts:
+                raise ValueError(f"{module_toml}: extra_resources location '{location}' must stay inside modules/")
+            locations.append(location)
+        return cls(extra_resource_locations=tuple(locations))
+
+
 def _walk_files(directory: Path) -> list[Path]:
-    """List every file below a directory, skipping Python/git cache folders."""
+    """List every file below a directory in sorted order, skipping Python/git cache folders."""
     found: list[Path] = []
     for root, dirs, files in os.walk(directory):
-        dirs[:] = [d for d in dirs if d not in SKIPPED_DIRS]
-        found.extend(Path(root) / file for file in files)
+        dirs[:] = sorted(d for d in dirs if d not in SKIPPED_DIRS)
+        found.extend(Path(root) / file for file in sorted(files))
     return found
-
-
-def _extra_resource_locations(module_toml: Path) -> list[str]:
-    """Read the `[[extra_resources]]` locations (relative to the modules folder) of one module."""
-    with open(module_toml, "rb") as f:
-        entries = tomllib.load(f).get("extra_resources", [])
-    if not isinstance(entries, list):
-        return []
-    return [
-        entry["location"] for entry in entries if isinstance(entry, dict) and isinstance(entry.get("location"), str)
-    ]
 
 
 def collect_archive_files(modules_dir: Path) -> list[Path]:
@@ -51,7 +77,7 @@ def collect_archive_files(modules_dir: Path) -> list[Path]:
         module and the files its `extra_resources` point to.
 
     Raises:
-        ValueError: If `packages.toml` is not a valid registry.
+        ValueError: If `packages.toml` is not a valid registry, or a `module.toml` has malformed `extra_resources`.
         FileNotFoundError: If `packages.toml`, a registered module or an extra resource does not exist.
     """
     packages_file = modules_dir / PACKAGES_FILE
@@ -67,7 +93,7 @@ def collect_archive_files(modules_dir: Path) -> list[Path]:
         if not (module_dir / "module.toml").is_file():
             raise FileNotFoundError(f"Registered module '{module_path}' has no module.toml at {module_dir}")
         files.update(dict.fromkeys(_walk_files(module_dir)))
-        for location in _extra_resource_locations(module_dir / "module.toml"):
+        for location in ModuleManifest.load(module_dir / "module.toml").extra_resource_locations:
             extra = modules_dir / location
             if extra.is_dir():
                 files.update(dict.fromkeys(_walk_files(extra)))

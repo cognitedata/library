@@ -112,6 +112,40 @@ def test_extra_resources_outside_registered_modules_are_kept(modules: Path, tmp_
     assert "shared/README.md" not in names
 
 
+def test_the_files_of_a_module_are_added_in_sorted_order(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    for name in ("z.yaml", "b/two.yaml", "a.yaml", "b/one.yaml"):
+        _write(modules / "common/cdf_common" / name)
+
+    names = _build(modules, tmp_path)
+
+    # Sorted per folder: a folder's own files first, then its subfolders.
+    assert [name.removeprefix("common/cdf_common/") for name in names if name.startswith("common/cdf_common/")] == [
+        "README.md",
+        "a.yaml",
+        "module.toml",
+        "z.yaml",
+        "b/one.yaml",
+        "b/two.yaml",
+    ]
+
+
+@pytest.mark.parametrize(
+    "extra_resource",
+    ['path = "shared/one.DataSet.yaml"', 'location = "common/../shared/one.DataSet.yaml"'],
+    ids=["no-location", "parent-dir"],
+)
+def test_malformed_extra_resources_fail_the_build(modules: Path, tmp_path: Path, extra_resource: str) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    _write(modules / "shared" / "one.DataSet.yaml")
+    _write(modules / "common/cdf_common/module.toml", f"[[extra_resources]]\n{extra_resource}\n")
+
+    with pytest.raises(SystemExit) as exit_info:
+        create_modules_zip(str(tmp_path / "packages.zip"), modules_dir=modules)
+
+    assert exit_info.value.code == 1
+
+
 def test_a_missing_registered_module_fails_the_build(modules: Path, tmp_path: Path) -> None:
     _write(modules / "packages.toml", _registry(("common", ["common/cdf_common", "common/does_not_exist"])))
     output = tmp_path / "packages.zip"
@@ -124,7 +158,10 @@ def test_a_missing_registered_module_fails_the_build(modules: Path, tmp_path: Pa
 
 
 def test_a_missing_packages_toml_fails_the_build(modules: Path, tmp_path: Path) -> None:
+    output = tmp_path / "packages.zip"
+
     with pytest.raises(SystemExit) as exit_info:
-        create_modules_zip(str(tmp_path / "packages.zip"), modules_dir=modules)
+        create_modules_zip(str(output), modules_dir=modules)
 
     assert exit_info.value.code == 1
+    assert not output.exists()
