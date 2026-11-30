@@ -46,7 +46,7 @@ sums the rows for the scope the user picked and divides. Nothing is ever updated
 | Part | Status |
 |---|---|
 | Schema, views and stream (this module) | Done; deployed and run on a test deployment |
-| Metrics function (`fn_context_quality_metrics`) | Done: plan, parallel shards and batches, finalize, the workbook of unlinked items and location filters, run end to end on a test deployment |
+| Metrics function (`fn_context_quality_metrics`) | Done: plan, parallel shards and batches, finalize, the Excel files of unlinked items and location filters, run end to end on a test deployment |
 | Workflow | Done; run on a test deployment |
 | Schedule trigger and the two access groups | Done in source and validated by `cdf build`; **not yet deployed**. They need identity-provider inputs (see "Deployment inputs") |
 
@@ -62,7 +62,7 @@ The two container external ids are fixed by the run log and are **not** variable
 | `metricsStreamExternalId` | `context_quality_metrics` | the Records stream |
 | `metricsStreamTemplate` | `BasicArchive` | the stream template; it cannot be changed after the stream is created |
 | `metricsFunctionExternalId` | `fn_context_quality_metrics` | the function; its folder under `functions/` is named after it |
-| `metricsDatasetExternalId` | `ds_context_quality` | the data set of the function's code and of the workbook files |
+| `metricsDatasetExternalId` | `ds_context_quality` | the data set of the function's code and of the Excel files of unlinked items |
 | `metricsWorkflowExternalId`, `metricsWorkflowVersion` | `wf_context_quality_metrics`, `v1` | the workflow |
 | `metricsTriggerExternalId` | `wf_context_quality_metrics_schedule` | the schedule trigger |
 | `metricsWorkflowSchedule`, `metricsWorkflowScheduleTimezone` | `0 4 * * *`, `UTC` | when the trigger starts a run |
@@ -72,7 +72,7 @@ The two container external ids are fixed by the run log and are **not** variable
 | `metricsFacilityNames`, `metricsTierByTypeCode`, `metricsDefaultOwners`, `metricsOwnerPrefixRules`, `metricsExclusions` | empty | the project's rules, as JSON text (Toolkit reads a mapping-valued variable as a namespace, so a mapping or list is written as a string such as `'{"pump": 1}'`) |
 | `metricsTieringEnabled` | `false` | tiering is off by default; set `true` together with `metricsTierByTypeCode` to turn it on |
 | `metricsDivisionTagPrefix`, `metricsRetiredTag`, `metricsFreshnessDays`, `metricsMaxDepth` | `""`, `""`, `30`, `8` | the project's settings |
-| `metricsExportRetentionDays` | `30` | how many days the workbook of unlinked items of a run stays in Files |
+| `metricsExportRetentionDays` | `30` | how many days the Excel files of unlinked items of a run stay in Files |
 | `metricsMaxShards`, `metricsShardTargetEntities`, `metricsShardTargetTimeSeries`, `metricsMaxConcurrentShards` | `150`, `100000`, `20000`, `2` | how a run is divided into parallel function calls, and how many run at once (see "Running in parallel shards") |
 
 A deployment that needs other names sets them in its own `config.<env>.yaml`. Nothing in the function or the workflow
@@ -86,7 +86,7 @@ annotations), counts it at the lowest reporting level and appends one run to the
 | Action | What it does |
 |---|---|
 | `plan`, `compute_shard`, `compute_batch`, `finalize` | A run in parallel pieces, as the workflow runs it (see "Running in parallel shards") |
-| `export` | Builds the Excel workbook of every unlinked item of a run (see "The workbook of unlinked items") |
+| `export` | Builds the Excel files of every unlinked item of a run (see "The Excel files of unlinked items") |
 | `compute_metrics` | Computes and writes a whole run in one call, for small projects and comparison: a `started` marker, the rows, then the `complete` marker last. With `"dry_run": true` it computes and returns counts, and writes nothing; add `"return_rows": true` to get the aggregate, exclusion and classification rows back |
 | `validate` | Computes and returns totals per metric. Never writes |
 
@@ -287,6 +287,11 @@ parallel:
   whether an asset has a time series, and so on) with targeted queries, so a space's batches add up to the numbers of
   counting the space whole.
 
+**Memory does not depend on how wide a configured view is.** A configured view is read a page of 500 instances at a
+time, and each page is reduced to the instance's id, its link properties and its name before the next is asked for, so
+a call holds a page of full instances plus what it keeps of the rest, however many properties the view has or how many
+instances it holds. (An asset, equipment or other Core kind is read whole.)
+
 **Time series are cut smaller.** Reading the latest datapoint of every time series costs far more per series than
 reading an asset or a file, so a call gets at most `metricsShardTargetTimeSeries` of them (default 20,000), whatever
 `metricsShardTargetEntities` is. A space that holds more time series than that is split even when it is under the general
@@ -371,20 +376,33 @@ what had slowed it (failed requests, fallbacks). Read it in the task's response,
 resolves. **Still to confirm**: that `dependsOn` between the generated tasks makes them wait (start a run with
 `metricsMaxConcurrentShards: 1` and read the tasks' start and end times).
 
-### The workbook of unlinked items
+### The Excel files of unlinked items
 
 The drill-down lists in the stream are capped (200 rows per list, space and kind, which is what the dashboard lists of a metric), so the dashboard can show only a
-preview. The full lists are an **Excel workbook in Cognite Files**, one per run, so that the append-only stream does not
-grow with them (records cannot be deleted; files can).
+preview. The full lists are **Excel files in Cognite Files**, so that the append-only stream does not grow with them
+(records cannot be deleted; files can).
 
 - While a run is counted, each piece of it (a shard or a batch) uploads its items as a small CSV part,
   `cq-unlinked-part-{runId}-{piece}.csv`, into the module's data set (`metricsDatasetExternalId`).
-- After the run is complete, a fourth workflow task, `export`, reads the parts one at a time, writes
-  `cq-unlinked-{runId}.xlsx` in streaming mode (a `Summary` sheet with the numbers of the metric cards, and a sheet for
-  every list that has items; a configured link has a sheet named `View.property`), uploads it, deletes the parts and the
-  workbooks older than `metricsExportRetentionDays` (30). A sheet holds at most 1,048,575 items.
+- After the run is complete, a fourth workflow task, `export`, reads the parts one at a time and writes the lists of
+  each dimension into Excel workbooks in streaming mode: `cq-unlinked-{dimension}-{runId}-{number}.xlsx` (`configured`
+  is the configured links). A sheet for every list that has items; a configured link has a sheet named `View.property`.
+  The first file of a dimension starts with a `Summary` sheet, the numbers of the dimension's metric cards and how many
+  rows each list has.
+- **A file holds at most 50,000 rows** (`ROWS_PER_FILE` in `cq/export.py`), over all of its sheets. When it is full it
+  is uploaded and taken off the disk, and the next file is started; a list can continue in the next file. What the
+  export holds on disk at any moment is therefore one file for each dimension, **however many unlinked items there
+  are**. (A single workbook for a run cannot be made that way: it would have to be whole on the disk before it is
+  uploaded, and an Excel sheet cannot hold more than 1,048,575 rows.)
+- The last file of a dimension has `last: true` in its metadata. A set without it was cut short by a failure, and a
+  reader takes the newest run that has it (the dashboard does).
+- The export then deletes the parts, the files of the same dimensions from earlier runs (only after all of the new files
+  are uploaded, so a failed export leaves the earlier files), and every file older than `metricsExportRetentionDays`
+  (30), which is also what removes the single workbooks and dimension files that earlier versions wrote.
 - The task is separate from `finalize` and set to `skipTask` on failure, so a slow or failed export never keeps a run
   from completing. A part that cannot be uploaded adds an `export-failed` warning to the run.
+- **In the dashboard**, "Download all unlinked (Excel)" opens a list of the files, a group for each dimension from the
+  latest run that measured it, with a "Part n" button for each file when a dimension has several.
 - **Access.** The function group has `filesAcl` READ and WRITE and `datasetsAcl` READ on the data set, and the dashboard
   users group `filesAcl` READ on it. Without them the export is skipped with the warning above.
 - The function needs the `xlsxwriter` package (its `requirements.txt`).
@@ -428,12 +446,9 @@ unknown dimension, nothing at all, or the configured links without `extraLinks` 
 dimension is then the latest complete run whose scope covers it; the latest complete run is no longer enough, because
 a run for one dimension holds only that dimension.
 
-**The workbook** of a scoped run still holds every dimension. The rows of the dimensions it measured come from its own
-parts; the others from the **dimension files** the last run that measured them left in the data set
-(`cq-unlinked-dim-{dimension}-{runId}.csv`: the lists and summary lines of that dimension, empty when it had nothing to
-list, which is what lets a run replace older rows). Each export writes the dimension files of what it measured, removes
-the ones they replace, and the Summary sheet names the run each dimension comes from. A dimension no export has left a
-file for yet (everything measured before this) is missing from the workbook of a scoped run until a run measures it.
+**The Excel files** of a scoped run are those of the dimensions it measured. They replace the files of the same
+dimensions from earlier runs; the other dimensions keep the files of the run that last measured them (see "The Excel
+files of unlinked items").
 
 **One run at a time.** The workflow has `maxConcurrentExecutions: 1`. A consumer that starts runs should check for a run in
 progress first and say so, instead of queueing a second one behind it.

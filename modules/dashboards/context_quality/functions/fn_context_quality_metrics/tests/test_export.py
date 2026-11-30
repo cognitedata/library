@@ -3,6 +3,8 @@
 import csv
 import io
 import json
+import os
+import tempfile
 import zipfile
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -219,7 +221,20 @@ def parts(client: FakeClient, *pieces: list[tuple[str, ...]]) -> None:
         export.write_part(client, 77, RUN, index, rows)  # type: ignore[arg-type]
 
 
-def test_the_workbook_has_a_summary_and_a_sheet_for_each_list_with_the_rows_of_all_the_parts() -> None:
+EQUIPMENT, FILES = "equipment-asset", "files"
+RUN2 = "run-20261014T040000-aaaaaa"
+
+
+def name_of(dimension: str, run: str = RUN, number: int = 1) -> str:
+    return export.file_external_id(dimension, run, number)
+
+
+def files_of(client: FakeClient, dimension: str, run: str | None = None) -> list[str]:
+    prefix = f"{export.WORKBOOK_PREFIX}{dimension}-" + (f"{run}-" if run else "")
+    return sorted(name for name in client.files.content if name.startswith(prefix) and name.endswith(".xlsx"))
+
+
+def test_a_dimension_gets_a_file_with_its_summary_and_a_sheet_for_each_of_its_lists() -> None:
     client = FakeClient()
     agg = {("associationRate", "equipment-asset", "sp_a", "alpha", None, None, None, None, None): [10, 8, 2, 0.0]}
     parts(
@@ -233,72 +248,149 @@ def test_the_workbook_has_a_summary_and_a_sheet_for_each_list_with_the_rows_of_a
 
     out = export.build_workbook(client, CFG, RUN, 2)  # type: ignore[arg-type]
 
-    sheets = read_workbook(client.files.content[export.workbook_external_id(RUN)])
-    assert list(sheets) == ["Summary", "Equipment without asset", "Files without asset"]
-    assert [row[1] for row in sheets["Equipment without asset"]] == ["External ID", "e1", "e2"]
-    assert sheets["Equipment without asset"][0] == list(export.COLUMNS)
-    assert sheets["Files without asset"][1][1] == "f1"
-    summary = sheets["Summary"]
-    assert summary[0][:4] == ["Dimension", "Metric", "Field", "Eligible"]
-    assert summary[1][:6] == ["Equipment-Asset", "Equipment linked to an asset", "", "10", "8", "2"]
-    assert ["Equipment without asset", "2"] in summary
-    assert out == {
-        "exported": True,
-        "externalId": export.workbook_external_id(RUN),
-        "sheets": 2,
-        "rows": 3,
-        "missingPieces": [],
-        "measured": sorted([*export.DIMENSION_ORDER, "configured"]),
-        "keptFrom": {},
-        "removed": 0,
-    }
+    equipment = read_workbook(client.files.content[name_of(EQUIPMENT)])
+    assert list(equipment) == ["Summary", "Equipment without asset"]
+    assert [row[1] for row in equipment["Equipment without asset"]] == ["External ID", "e1", "e2"]
+    assert equipment["Equipment without asset"][0] == list(export.COLUMNS)
+    assert equipment["Summary"][0][:4] == ["Dimension", "Metric", "Field", "Eligible"]
+    assert equipment["Summary"][1][:6] == ["Equipment-Asset", "Equipment linked to an asset", "", "10", "8", "2"]
+    assert ["Equipment without asset", "2"] in equipment["Summary"]
+    files = read_workbook(client.files.content[name_of(FILES)])
+    assert [row[1] for row in files["Files without asset"]] == ["External ID", "f1"]
+    meta = client.files.meta[name_of(EQUIPMENT)]
+    assert (meta["runId"], meta["dimension"], meta["file"], meta["last"]) == (RUN, EQUIPMENT, "1", "true")
+    assert json.loads(meta["sheets"]) == {"Equipment without asset": 2}
+    assert out["exported"] is True
+    assert out["rows"] == 3
+    assert out["measured"] == sorted([*export.DIMENSION_ORDER, "configured"])
 
 
-def test_the_parts_are_removed_once_the_workbook_is_uploaded() -> None:
+def test_a_dimension_with_nothing_to_list_still_gets_a_file_with_its_summary() -> None:
+    client = FakeClient()
+    parts(client, [])
+
+    out = export.build_workbook(client, CFG, RUN, 1)  # type: ignore[arg-type]
+
+    assert list(read_workbook(client.files.content[name_of(EQUIPMENT)])) == ["Summary"]
+    assert len(files_of(client, EQUIPMENT)) == 1
+    assert out["rows"] == 0
+    assert out["files"] == len(export.DIMENSION_ORDER) + 1
+
+
+def test_a_file_holds_a_fixed_number_of_rows_and_the_next_file_continues(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(export, "ROWS_PER_FILE", 3)
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", f"e{n}") for n in range(7)]))
+
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert files_of(client, EQUIPMENT, RUN) == [name_of(EQUIPMENT, number=n) for n in (1, 2, 3)]
+    sheets = [read_workbook(client.files.content[name_of(EQUIPMENT, number=n)]) for n in (1, 2, 3)]
+    ids = [[row[1] for row in book["Equipment without asset"][1:]] for book in sheets]
+    assert ids == [["e0", "e1", "e2"], ["e3", "e4", "e5"], ["e6"]]
+    assert all(book["Equipment without asset"][0] == list(export.COLUMNS) for book in sheets)
+    assert [("Summary" in book) for book in sheets] == [True, False, False]
+    assert [client.files.meta[name_of(EQUIPMENT, number=n)].get("last") for n in (1, 2, 3)] == [None, None, "true"]
+
+
+def test_the_disk_holds_one_file_of_a_dimension_at_a_time_however_many_rows_there_are(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(export, "ROWS_PER_FILE", 2)
+    client = FakeClient()
+    on_disk: list[list[str]] = []
+    upload = client.files.upload
+
+    def watching(path: str, external_id: str, metadata: dict[str, str], **kwargs: Any) -> None:
+        folder = os.path.dirname(path)
+        on_disk.append(sorted(os.listdir(folder)))
+        upload(path, external_id, metadata, **kwargs)
+
+    monkeypatch.setattr(client.files, "upload", watching)
+    parts(client, export.item_rows([item("unmatchedWithCandidates", f"e{n}") for n in range(40)]))
+
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert len(on_disk) == 20
+    assert all(len(names) == 1 for names in on_disk)  # the file being uploaded: those before it are gone
+
+
+def test_the_temporary_folder_is_removed_even_when_an_upload_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = FakeClient()
+    folders: list[str] = []
+
+    def failing(path: str, external_id: str, metadata: dict[str, str], **kwargs: Any) -> None:
+        folders.append(os.path.dirname(path))
+        raise OSError("no space left on device")
+
+    monkeypatch.setattr(client.files, "upload", failing)
+    parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]))
+
+    with pytest.raises(OSError, match="no space"):
+        export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert folders
+    assert not any(os.path.exists(folder) for folder in folders)
+
+
+def test_nothing_is_left_on_the_disk_when_a_run_fails_part_way(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    system_temp = tmp_path / "temp"
+    system_temp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(system_temp))
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]), export.item_rows([]))
+    download, calls = client.files.download_bytes, []
+
+    def failing(external_id: str) -> bytes:
+        calls.append(external_id)
+        if len(calls) == 4:  # the first part of the second pass: rows are written, then the next part cannot be read
+            raise OSError("connection lost")
+        return download(external_id)
+
+    monkeypatch.setattr(client.files, "download_bytes", failing)
+
+    with pytest.raises(OSError, match="connection lost"):
+        export.build_workbook(client, CFG, RUN, 2, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert list(system_temp.iterdir()) == []  # what the workbook writer spools is in the folder that is removed
+
+
+def test_the_parts_are_removed_once_the_files_are_uploaded() -> None:
     client = FakeClient()
     parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]))
 
     export.build_workbook(client, CFG, RUN, 1)  # type: ignore[arg-type]
 
     assert not [name for name in client.files.content if name.startswith(export.PART_PREFIX)]
-    assert export.workbook_external_id(RUN) in client.files.content
+    assert files_of(client, EQUIPMENT, RUN)
 
 
-def test_a_part_that_never_arrived_is_named_in_the_workbook_and_does_not_stop_it() -> None:
+def test_a_part_that_never_arrived_is_named_in_the_summary_and_does_not_stop_the_export() -> None:
     client = FakeClient()
     parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]))
 
     out = export.build_workbook(client, CFG, RUN, 3)  # type: ignore[arg-type]
 
-    sheets = read_workbook(client.files.content[export.workbook_external_id(RUN)])
+    sheets = read_workbook(client.files.content[name_of(EQUIPMENT)])
     assert out["missingPieces"] == [1, 2]
     assert any("Incomplete" in cell for row in sheets["Summary"] for cell in row)
-    assert client.files.meta[export.workbook_external_id(RUN)]["missingPieces"] == "[1, 2]"
+    assert client.files.meta[name_of(EQUIPMENT)]["missingPieces"] == "[1, 2]"
 
 
-def test_a_run_with_no_unlinked_items_still_gets_a_workbook_with_a_summary() -> None:
-    client = FakeClient()
-    parts(client, [])
-
-    out = export.build_workbook(client, CFG, RUN, 1)  # type: ignore[arg-type]
-
-    assert list(read_workbook(client.files.content[export.workbook_external_id(RUN)])) == ["Summary"]
-    assert out["rows"] == 0
-
-
-def test_workbooks_older_than_the_retention_are_deleted_and_the_new_one_is_kept() -> None:
+def test_files_older_than_the_retention_are_deleted_and_the_new_ones_are_kept() -> None:
     client = FakeClient()
     now = datetime.now(UTC)
-    for name, age in (("cq-unlinked-run-old.xlsx", 40), ("cq-unlinked-run-recent.xlsx", 5)):
+    old_ones = ("cq-unlinked-run-old.xlsx", "cq-unlinked-dim-files-run-old.csv", f"cq-unlinked-files-{RUN2}-001.xlsx")
+    for name, age in ((old_ones[0], 40), (old_ones[1], 40), (old_ones[2], 40), ("cq-unlinked-run-recent.xlsx", 5)):
         client.files.content[name], client.files.meta[name] = b"x", {}
         client.files.created[name] = int((now - timedelta(days=age)).timestamp() * 1000)
     parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]))
 
-    out = export.build_workbook(client, CFG, RUN, 1, now)  # type: ignore[arg-type]
+    out = export.build_workbook(client, CFG, RUN, 1, now, measured={EQUIPMENT})  # type: ignore[arg-type]
 
-    assert out["removed"] == 1
-    workbooks = [name for name in client.files.content if name.endswith(".xlsx")]
-    assert sorted(workbooks) == sorted(["cq-unlinked-run-recent.xlsx", export.workbook_external_id(RUN)])
+    assert out["removed"] == 3
+    kept = [name for name in client.files.content if not name.startswith(export.PART_PREFIX)]
+    assert sorted(kept) == sorted(["cq-unlinked-run-recent.xlsx", name_of(EQUIPMENT)])
 
 
 def test_nothing_is_exported_without_a_data_set() -> None:
@@ -322,11 +414,8 @@ def test_the_data_set_setting_must_be_text(bad: Any) -> None:
 
 # ---------------------------------------------------------------- a run for some dimensions only
 
-RUN2 = "run-20261014T040000-aaaaaa"
-EQUIPMENT = "equipment-asset"
 
-
-def full_run_then(client: FakeClient, rows: list[tuple[str, ...]], measured: set[str]) -> dict[str, Any]:
+def first_run_then(client: FakeClient, rows: list[tuple[str, ...]], measured: set[str]) -> dict[str, Any]:
     """The first run measured everything (an equipment and a file item); then a run measured only `measured`."""
     export.write_part(
         client,  # type: ignore[arg-type]
@@ -343,63 +432,61 @@ def full_run_then(client: FakeClient, rows: list[tuple[str, ...]], measured: set
     return export.build_workbook(client, CFG, RUN2, 1, measured=measured)  # type: ignore[arg-type]
 
 
-def test_a_run_leaves_one_file_for_each_dimension_it_measured() -> None:
-    client = FakeClient()
-    export.write_part(client, 77, RUN, 0, export.item_rows([item("unmatchedWithCandidates", "e1")]))  # type: ignore[arg-type]
-
-    export.build_workbook(client, CFG, RUN, 1)  # type: ignore[arg-type]
-
-    files = {name: client.files.meta[name] for name in client.files.content if name.startswith(export.DIMENSION_PREFIX)}
-    assert sorted(meta["dimension"] for meta in files.values()) == sorted([*export.DIMENSION_ORDER, "configured"])
-    equipment = files[export.dimension_external_id(EQUIPMENT, RUN)]
-    assert json.loads(equipment["sheets"]) == {"Equipment without asset": 1}
-    assert equipment["runId"] == RUN
-    assert json.loads(files[export.dimension_external_id("files", RUN)]["sheets"]) == {}  # measured, nothing to list
-
-
-def test_a_run_for_one_dimension_keeps_what_the_others_were_last_measured_as() -> None:
+def test_a_run_for_one_dimension_replaces_the_files_of_that_dimension_and_leaves_the_others() -> None:
     client = FakeClient()
 
-    out = full_run_then(
-        client,
-        export.item_rows([item("unmatchedWithCandidates", "e9", label="new equipment")]),
-        {EQUIPMENT},
-    )
+    out = first_run_then(client, export.item_rows([item("unmatchedWithCandidates", "e9")]), {EQUIPMENT})
 
-    sheets = read_workbook(client.files.content[export.workbook_external_id(RUN2)])
-    assert [row[1] for row in sheets["Equipment without asset"]] == ["External ID", "e9"]  # replaced, not added to
-    assert [row[1] for row in sheets["Files without asset"]] == ["External ID", "f1"]  # kept from the first run
+    assert files_of(client, EQUIPMENT) == [name_of(EQUIPMENT, RUN2)]  # replaced, not added to
+    assert [
+        row[1] for row in read_workbook(client.files.content[name_of(EQUIPMENT, RUN2)])["Equipment without asset"]
+    ] == [
+        "External ID",
+        "e9",
+    ]
+    assert files_of(client, FILES) == [name_of(FILES, RUN)]  # not measured, so as the first run left it
     assert out["measured"] == [EQUIPMENT]
-    assert set(out["keptFrom"]) == set(export.DIMENSION_ORDER) - {EQUIPMENT} | {"configured"}
-    assert set(out["keptFrom"].values()) == {RUN}
-    summary = {row[0]: row[1] for row in sheets["Summary"] if len(row) > 1 and row[1].startswith("run-")}
-    assert summary["Equipment-Asset"] == RUN2
-    assert summary["Files"] == RUN
-
-
-def test_the_dimension_files_a_run_replaces_are_removed_and_the_others_are_kept() -> None:
-    client = FakeClient()
-
-    full_run_then(client, export.item_rows([item("unmatchedWithCandidates", "e9")]), {EQUIPMENT})
-
-    dimension_files = sorted(name for name in client.files.content if name.startswith(export.DIMENSION_PREFIX))
-    assert export.dimension_external_id(EQUIPMENT, RUN) not in dimension_files
-    assert export.dimension_external_id(EQUIPMENT, RUN2) in dimension_files
-    assert export.dimension_external_id("files", RUN) in dimension_files
-    assert export.dimension_external_id("files", RUN2) not in dimension_files  # not measured, so nothing new
-    assert len(dimension_files) == len(export.DIMENSION_ORDER) + 1  # one per dimension, and the configured links
-    assert not [name for name in client.files.content if name.startswith(export.PART_PREFIX)]
+    assert out["files"] == 1
 
 
 def test_a_dimension_that_now_has_nothing_to_list_replaces_what_it_listed_before() -> None:
     client = FakeClient()
 
-    full_run_then(client, [], {EQUIPMENT})  # the second run's part holds no row at all
+    first_run_then(client, [], {EQUIPMENT})  # the second run's part holds no row at all
 
-    sheets = read_workbook(client.files.content[export.workbook_external_id(RUN2)])
-    assert "Equipment without asset" not in sheets  # the old row of e1 is gone
-    assert "Files without asset" in sheets
-    assert json.loads(client.files.meta[export.dimension_external_id(EQUIPMENT, RUN2)]["sheets"]) == {}
+    assert files_of(client, EQUIPMENT) == [name_of(EQUIPMENT, RUN2)]
+    assert "Equipment without asset" not in read_workbook(client.files.content[name_of(EQUIPMENT, RUN2)])
+
+
+def test_the_files_of_a_dimension_a_failed_export_replaces_are_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(export, "ROWS_PER_FILE", 1)
+    client = FakeClient()
+    export.write_part(client, 77, RUN, 0, export.item_rows([item("unmatchedWithCandidates", "e1")]))  # type: ignore[arg-type]
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+    upload = client.files.upload
+    uploaded: list[str] = []
+
+    def failing_second(path: str, external_id: str, metadata: dict[str, str], **kwargs: Any) -> None:
+        if uploaded:
+            raise OSError("no space left on device")
+        uploaded.append(external_id)
+        upload(path, external_id, metadata, **kwargs)
+
+    monkeypatch.setattr(client.files, "upload", failing_second)
+    export.write_part(
+        client,  # type: ignore[arg-type]
+        77,
+        RUN2,
+        0,
+        export.item_rows([item("unmatchedWithCandidates", "e8"), item("unmatchedWithCandidates", "e9")]),
+    )
+
+    with pytest.raises(OSError):
+        export.build_workbook(client, CFG, RUN2, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert name_of(EQUIPMENT, RUN) in client.files.content  # the older, complete set is still there
+    assert client.files.meta[name_of(EQUIPMENT, RUN)]["last"] == "true"
+    assert client.files.meta[name_of(EQUIPMENT, RUN2)].get("last") is None  # the new set never got its last file
 
 
 def test_the_rows_a_run_did_not_measure_are_dropped_from_its_parts() -> None:
@@ -417,8 +504,8 @@ def test_the_rows_a_run_did_not_measure_are_dropped_from_its_parts() -> None:
 
     export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
 
-    sheets = read_workbook(client.files.content[export.workbook_external_id(RUN)])
-    assert "Files without asset" not in sheets
+    assert files_of(client, FILES) == []
+    sheets = read_workbook(client.files.content[name_of(EQUIPMENT)])
     assert [row[1] for row in sheets["Equipment without asset"]] == ["External ID", "e1"]
 
 
