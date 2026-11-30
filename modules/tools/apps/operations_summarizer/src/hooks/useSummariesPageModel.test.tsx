@@ -18,7 +18,6 @@ import {
 import type {
 	SummariesListDeleteMutationRef,
 	SummariesListPipelineValue,
-	SummariesListSaveMutationRef,
 } from "@/hooks/useDefaultSummariesListPipeline";
 import { createMockSdk } from "@/test-utils/mockSdk";
 import { createTestQueryClient } from "@/test-utils/wrappers";
@@ -35,10 +34,6 @@ const hoisted = vi.hoisted(() => {
 	];
 	const refetchList = vi.fn();
 	const mutateAsyncDelete = vi.fn().mockResolvedValue(true);
-	const mutateAsyncSave = vi.fn().mockResolvedValue({
-		fileName: "a.pdf",
-		externalId: "new-id",
-	});
 	const generate = vi.fn().mockResolvedValue({
 		markdown: "# Generated",
 		generatedAt: new Date(),
@@ -54,7 +49,6 @@ const hoisted = vi.hoisted(() => {
 		summaryFixtures,
 		refetchList,
 		mutateAsyncDelete,
-		mutateAsyncSave,
 		generate,
 		robustDownloadPdf,
 		robustDownloadMarkdown,
@@ -90,10 +84,6 @@ function useTestSummariesListPipeline(): SummariesListPipelineValue {
 			mutateAsync: hoisted.mutateAsyncDelete,
 			isPending: false,
 		} satisfies SummariesListDeleteMutationRef,
-		saveMutation: {
-			mutateAsync: hoisted.mutateAsyncSave,
-			isPending: false,
-		} satisfies SummariesListSaveMutationRef,
 		clearFilters: vi.fn(),
 	};
 }

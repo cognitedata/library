@@ -19,7 +19,6 @@ Configuration via ``data`` parameter (all fields optional):
         "holistic_summary_template":   str   - template for holistic roll-up
         "save_to_cdf":                 bool  - save result to CDF       (default: True)
         "generate_pdf":                bool  - produce PDF               (default: True)
-        "return_pdf_bytes":            bool  - include PDF bytes in response (default: False)
         "fusion_domain":               str   - for Fusion file URLs
         "task":                        str   - "summary" (default) or "podcast"
         "persona_key":                 str   - optional preset that limits data types
@@ -57,7 +56,7 @@ from config import (
 )
 from data_retrieval import fetch_instances_for_data_type
 from markdown_assembly import compile_summary_markdown
-from pdf_generation import generate_pdf_from_markdown_in_memory, save_summary_to_cdf
+from pdf_generation import save_summary_to_cdf
 from podcast_handler import handle_podcast
 from summary_generation import process_dataset, process_work_orders
 from utils import strip_html_tags
@@ -224,17 +223,6 @@ def _handle_summary(
         )
         full_text = strip_html_tags(full_text)
         result = {"markdown": full_text, "success": True}
-
-        if cfg.get("return_pdf_bytes", False):
-            try:
-                print("\nGenerating PDF bytes...")
-                result["pdf_bytes"] = generate_pdf_from_markdown_in_memory(
-                    full_text,
-                    f"ops_summary_{start_date}_{end_date}",
-                )
-            except Exception as e:
-                print(f"Error generating PDF bytes: {e}")
-                result["pdf_error"] = str(e)
 
         if cfg.get("save_to_cdf", True):
             try:

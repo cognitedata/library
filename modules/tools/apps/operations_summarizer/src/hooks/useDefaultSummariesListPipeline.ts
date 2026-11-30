@@ -2,7 +2,6 @@ import { useCallback, useMemo } from "react";
 import {
 	type SummaryServerListFilters,
 	useDeleteSummary,
-	useSaveSummary,
 	useSummaryListPage,
 } from "@/hooks/useCdfData";
 import { useSummaryFilters } from "@/hooks/useSummaryFilters";
@@ -11,17 +10,6 @@ import type { SummaryInstance } from "@/types/operations";
 /** ViewModel/UI surface for delete summary mutation (tests can satisfy this shape). */
 export interface SummariesListDeleteMutationRef {
 	mutateAsync: (summary: SummaryInstance) => Promise<boolean>;
-	isPending: boolean;
-}
-
-/** ViewModel/UI surface for save summary mutation (tests can satisfy this shape). */
-export interface SummariesListSaveMutationRef {
-	mutateAsync: (args: {
-		content: string;
-		startDate: Date;
-		endDate: Date;
-		contentTypes: string[];
-	}) => Promise<{ fileName: string; externalId: string }>;
 	isPending: boolean;
 }
 
@@ -72,7 +60,6 @@ function useDefaultSummariesListPipelineImpl() {
 	});
 
 	const deleteMutation = useDeleteSummary();
-	const saveMutation = useSaveSummary();
 
 	const clearFilters = useCallback(() => {
 		clearFilterState();
@@ -100,7 +87,6 @@ function useDefaultSummariesListPipelineImpl() {
 		goToNextPage,
 		goToPreviousPage,
 		deleteMutation,
-		saveMutation,
 		clearFilters,
 	};
 }
@@ -111,10 +97,9 @@ type SummariesListPipelineBase = ReturnType<
 
 export type SummariesListPipelineValue = Omit<
 	SummariesListPipelineBase,
-	"deleteMutation" | "saveMutation"
+	"deleteMutation"
 > & {
 	deleteMutation: SummariesListDeleteMutationRef;
-	saveMutation: SummariesListSaveMutationRef;
 };
 
 /**

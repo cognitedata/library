@@ -124,7 +124,6 @@ const hoisted = vi.hoisted(() => {
 		setSelectedContentTypes: vi.fn(),
 		hasActiveFilters: false,
 		generate: noopAsync,
-		saveMutation: { mutateAsync: vi.fn(), isPending: false },
 		dateFilterEnabled: false,
 		dateRange: null as { start: Date; end: Date } | null,
 		setDateRange: vi.fn(),

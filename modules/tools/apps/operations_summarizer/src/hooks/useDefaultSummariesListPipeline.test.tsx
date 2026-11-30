@@ -75,7 +75,6 @@ describe("useDefaultSummariesListPipeline", () => {
 		});
 		expect(result.current.items[0]?.externalId).toBe("ops_summary_pipe");
 		expect(result.current.deleteMutation.mutateAsync).toBeDefined();
-		expect(result.current.saveMutation.mutateAsync).toBeDefined();
 		expect(result.current.dateFilterEnabled).toBe(false);
 
 		act(() => {

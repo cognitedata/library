@@ -16,17 +16,12 @@ import {
 import { getSummarySpace } from "@/config/dataTypes";
 import { useCdfClient } from "@/contexts/CdfClientContext";
 import { summaryInstanceMatchesContentTypes } from "@/hooks/useSummaryFilters";
-import type { DataTypeName, SummaryInstance } from "@/types/operations";
-import { VIEW_IDS } from "@/types/operations";
-import { buildFilesUploadLinkPath } from "@/utils/api";
+import type { SummaryInstance } from "@/types/operations";
 import { sortByCreatedTimeDesc } from "@/utils/array";
 import { withCdfConcurrency } from "@/utils/cdfRequest";
-import { toCalendarIsoDate } from "@/utils/dates";
 import { logError } from "@/utils/errorHandling";
-import { formatDateRangeDisplay } from "@/utils/formatting";
 import {
 	dedupeSummaryInstancesByNodeId,
-	firstSummaryInstanceOrNull,
 	mapNodesToSummaryInstances,
 } from "@/utils/summaryInstanceMapping";
 import { collectFilteredSummaryPage } from "@/utils/summaryListClientFilter";
@@ -35,8 +30,6 @@ import {
 	buildSummaryServerFilterFingerprint,
 	buildTestReportInstancesQueryRequest,
 	fetchOperationSummariesForPicker,
-	formatSummaryContentTypeBitmapLine,
-	getOperationSummaryExternalIdPrefix,
 	getOperationSummaryPickerMax,
 	getSummaryListPageSize,
 	getTestReportExternalIdPrefix,
@@ -284,40 +277,6 @@ export function useSummaryListPage(
 }
 
 // ============================================================
-// Latest instance (dashboard)
-// ============================================================
-
-export function useLatestSummaryInstance(variant: SummaryListVariant) {
-	const { useCdfClient: useClient, withCdfConcurrency } = useSummariesCdfDeps();
-	const { sdk, isAuthLoading } = useClient();
-
-	return useQuery({
-		queryKey: CDF_QUERY_KEYS.summariesLatest(variant),
-		queryFn: async () => {
-			if (!sdk) throw new Error("SDK not available");
-			const buildRequest =
-				variant === "operation"
-					? buildSummaryInstancesQueryRequest
-					: buildTestReportInstancesQueryRequest;
-			const qreq = buildRequest({
-				limit: 1,
-				filters: {
-					dateFilterEnabled: false,
-					dateRange: null,
-					contentTypeFilterEnabled: false,
-					selectedContentTypes: [],
-				},
-			});
-			const qres = await withCdfConcurrency(() => sdk.instances.query(qreq));
-			const { items } = parseSummaryQueryPageResponse(qres);
-			return firstSummaryInstanceOrNull(items);
-		},
-		enabled: !!sdk && !isAuthLoading,
-		staleTime: 2 * 60 * 1000,
-	});
-}
-
-// ============================================================
 // Operation summaries picker (bounded)
 // ============================================================
 
@@ -421,119 +380,6 @@ export function useDeleteSummary() {
 			}
 
 			return true;
-		},
-		onSuccess: () => {
-			queryClient.invalidateQueries({ queryKey: CDF_QUERY_KEYS.summaries });
-		},
-	});
-}
-
-/**
- * Hook to save a summary to CDF as PDF
- */
-export function useSaveSummary() {
-	const { useCdfClient: useClient, withCdfConcurrency } = useSummariesCdfDeps();
-	const { sdk } = useClient();
-	const queryClient = useQueryClient();
-
-	return useMutation({
-		mutationFn: async ({
-			content,
-			startDate,
-			endDate,
-			contentTypes,
-		}: {
-			content: string;
-			startDate: Date;
-			endDate: Date;
-			contentTypes: string[];
-		}) => {
-			if (!sdk) throw new Error("SDK not available");
-
-			const pdfModule = await import("../utils/pdfGenerator").catch(
-				(error: unknown) => {
-					console.error("Failed to load PDF generator:", error);
-					throw new Error("PDF_MODULE_LOAD_FAILED");
-				}
-			);
-			const { generatePdfFromMarkdown } = pdfModule;
-
-			const viewId = VIEW_IDS.SUMMARY_OUTPUT_FILE;
-			const now = new Date();
-			const startStr = toCalendarIsoDate(startDate);
-			const endStr = toCalendarIsoDate(endDate);
-			const nowDateStr = toCalendarIsoDate(now);
-			const nowTimeStr = now.toTimeString().split(" ")[0].replace(/:/g, "_");
-			const externalId = `${getOperationSummaryExternalIdPrefix()}${startStr}_${endStr}_${nowDateStr}_${nowTimeStr}_${now.getTime()}`;
-			const humanReadableName = `Operations summary, ${formatDateRangeDisplay(startDate, endDate)}`;
-			const fileName = `${humanReadableName}.pdf`;
-
-			const pdfBlob = generatePdfFromMarkdown(content, {
-				title: "Operation Summary",
-			});
-
-			await withCdfConcurrency(() =>
-				sdk.instances.upsert({
-					items: [
-						{
-							instanceType: "node",
-							space: getSummarySpace(),
-							externalId,
-							sources: [
-								{
-									source: {
-										type: "view",
-										space: viewId.space,
-										externalId: viewId.externalId,
-										version: viewId.version,
-									},
-									properties: {
-										name: fileName,
-										description: `${formatSummaryContentTypeBitmapLine(contentTypes as DataTypeName[])}${humanReadableName}. Content types: ${contentTypes.join(", ")}`,
-										mimeType: "application/pdf",
-										sourceContext: content,
-									},
-								},
-							],
-						},
-					],
-				})
-			);
-
-			const uploadLinkResponse = await withCdfConcurrency(() =>
-				sdk.post<{
-					items: Array<{
-						instanceId: { space: string; externalId: string };
-						uploadUrl: string;
-					}>;
-				}>(buildFilesUploadLinkPath(sdk.project), {
-					data: {
-						items: [{ instanceId: { space: getSummarySpace(), externalId } }],
-					},
-				})
-			);
-
-			if (!uploadLinkResponse.data?.items?.[0]?.uploadUrl) {
-				throw new Error("Failed to get upload URL");
-			}
-
-			const uploadUrl = uploadLinkResponse.data.items[0].uploadUrl;
-
-			// The upload URL is returned by the CDF SDK; binary content goes directly to S3 per
-			// the CDF Files API upload flow — this is not a raw CDF call.
-			const uploadResponse = await fetch(uploadUrl, {
-				method: "PUT",
-				headers: { "Content-Type": "application/pdf" },
-				body: pdfBlob,
-			});
-
-			if (!uploadResponse.ok) {
-				throw new Error(
-					`Failed to upload PDF: ${uploadResponse.status} ${uploadResponse.statusText}`
-				);
-			}
-
-			return { externalId, fileName };
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: CDF_QUERY_KEYS.summaries });

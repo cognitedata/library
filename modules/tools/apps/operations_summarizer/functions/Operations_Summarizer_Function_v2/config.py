@@ -245,7 +245,6 @@ def get_config(data: dict, client: Any) -> dict:
         "prompt_header": data.get("prompt_header") or runtime.prompt_header,
         "save_to_cdf": data.get("save_to_cdf", True),
         "generate_pdf": data.get("generate_pdf", True),
-        "return_pdf_bytes": data.get("return_pdf_bytes", False),
         "fusion_domain": data.get("fusion_domain"),
         "summary_contents": summary_contents,
         "helper_agent_name": runtime.helper_agent_name,

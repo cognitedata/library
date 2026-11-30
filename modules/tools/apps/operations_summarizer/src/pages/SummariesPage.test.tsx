@@ -87,7 +87,6 @@ function makeDefaultViewModel(
 		recoverFromGenerationError: vi.fn(),
 		retryGeneration: vi.fn(),
 		canRetryGeneration: false,
-		saveMutation: { mutateAsync: vi.fn(), isPending: false },
 		dateFilterEnabled: false,
 		dateRange: null,
 		contentTypeFilterEnabled: false,

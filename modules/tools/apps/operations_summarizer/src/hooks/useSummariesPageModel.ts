@@ -81,7 +81,6 @@ export function useSummariesPageModel() {
 		goToNextPage,
 		goToPreviousPage,
 		deleteMutation,
-		saveMutation,
 		clearFilters,
 	} = deps.useSummariesListPipeline();
 
@@ -204,7 +203,6 @@ export function useSummariesPageModel() {
 		retryGeneration,
 		canRetryGeneration,
 		failedGenerationTypes,
-		saveMutation,
 		dateFilterEnabled,
 		dateRange,
 		contentTypeFilterEnabled,
