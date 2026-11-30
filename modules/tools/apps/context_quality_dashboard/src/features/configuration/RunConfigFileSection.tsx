@@ -1,3 +1,4 @@
+import { ExclusionRulesSection } from '../exclusions/ExclusionRulesSection';
 import { RerunConfigurationSection } from '../runs/RerunConfigurationSection';
 import { sectionHeadingClassName } from '../shell/sectionHeading';
 
@@ -30,6 +31,7 @@ export function RunConfigFileSection() {
 
         <RunConfigEditorCard viewModel={viewModel} />
       </section>
+      <ExclusionRulesSection fileRuleCount={viewModel.result?.ok === true ? viewModel.result.exclusionRules.length : 0} />
       <RerunConfigurationSection />
     </div>
   );

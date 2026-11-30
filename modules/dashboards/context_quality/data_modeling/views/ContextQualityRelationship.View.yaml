@@ -28,7 +28,7 @@ properties:
       type: container
     containerPropertyIdentifier: rowKind
     name: Row kind
-    description: "What the row holds: run, aggregate, exclusion, drilldown, classification, extraLink, extraLinkGap, location or runPart"
+    description: "What the row holds: run, aggregate, exclusion, drilldown, classification, extraLink, extraLinkGap, location, runPart or exclusionRule"
   metricId:
     container:
       space: "{{ metricsSchemaSpace }}"
@@ -277,3 +277,11 @@ properties:
     containerPropertyIdentifier: classificationName
     name: Classification name
     description: "Display name of the classification"
+  ruleDefinition:
+    container:
+      space: "{{ metricsSchemaSpace }}"
+      externalId: ContextQualityRelationship
+      type: container
+    containerPropertyIdentifier: ruleDefinition
+    name: Rule definition
+    description: "JSON of an exclusion rule row: the rule as written, its status (applied or skipped) and, if skipped, why"

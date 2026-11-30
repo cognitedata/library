@@ -3,7 +3,7 @@ externalId: ContextQualityRelationship
 usedFor: record
 name: Context quality relationship
 description: >
-  Immutable log rows for counted metrics, exclusions, drilldown rows and run markers (rowKind). Raw counts only; the app does the division.
+  Immutable log rows for counted metrics, exclusions, the exclusion rules of a run, drilldown rows and run markers (rowKind). Raw counts only; the app does the division.
 properties:
   runId:
     type:
@@ -301,3 +301,12 @@ properties:
     nullable: true
     autoIncrement: false
     name: Classification name
+  ruleDefinition:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: Rule definition

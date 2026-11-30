@@ -46,6 +46,7 @@ import type {
   NotifyOwnerResult,
   OverviewDto,
   RunStatusDto,
+  ExclusionRulesDto,
   RunWarningDto,
   RunWarningsDto,
   ScoreBasis,
@@ -71,6 +72,7 @@ import {
   selectMetricRows,
 } from './dimensionMetrics';
 import { buildExclusionBuckets, buildUserExclusionSummary } from './exclusionBuckets';
+import { buildRuleGroups } from './exclusionRules';
 import {
   matchesRowSlice,
   sumRows,
@@ -364,7 +366,10 @@ export class CdfQualityDashboardService implements QualityDashboardService {
       },
       dimensionCards,
       excludedSummary: buildExclusionBuckets(scopedExclusions).filter((bucket) => bucket.source === 'system'),
-      userExclusionSummary: buildUserExclusionSummary(scopedExclusions),
+      // a rule's rows are one per dimension that counted the entity, so they are not added up across dimensions here
+      userExclusionSummary: buildUserExclusionSummary(
+        scopedExclusions.filter((row) => !row.exclusionCategory.startsWith('rule:'))
+      ),
       // Insights and alerts are not produced by the metrics stream yet.
       insights: [],
       insightIds: [],
@@ -722,6 +727,28 @@ export class CdfQualityDashboardService implements QualityDashboardService {
       });
     }
     return points.sort((left, right) => Date.parse(left.capturedAt) - Date.parse(right.capturedAt));
+  }
+
+  async getExclusionRules(): Promise<ExclusionRulesDto> {
+    const current = await this.reader.currentRuns().catch((error: unknown) => {
+      if (isBackendError(error) && error.kind === 'no-completed-run') {
+        return null;
+      }
+      throw error;
+    });
+    if (current === null) {
+      return { groups: [], differs: false };
+    }
+    const runs = await Promise.all(
+      [...dimensionsByRun(current).values()].map(async ({ run, dimensions }) => {
+        const [rules, exclusions] = await Promise.all([
+          this.reader.exclusionRules(run.runId),
+          this.reader.exclusions(run.runId),
+        ]);
+        return { dimensions: [...dimensions], rules, exclusions };
+      })
+    );
+    return buildRuleGroups(runs);
   }
 
   async getLatestRunConfiguration(): Promise<RunConfigurationDto | null> {

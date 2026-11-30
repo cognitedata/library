@@ -1,4 +1,4 @@
-import type { DimensionId } from '../types';
+import type { DimensionId, RunExclusionRule } from '../types';
 
 export type RunExecutionStatus = 'running' | 'completed' | 'failed';
 
@@ -11,6 +11,8 @@ export type RunScopeInput = {
 /** What a run is started with: the config file's links, and which part of the measurements it is for. */
 export type RunInput = {
   extraLinks: readonly { model: string; links: readonly string[] }[];
+  /** The config file's exclusion rules; added to the deployment's. Empty when the run does not use the file. */
+  exclusionRules: readonly RunExclusionRule[];
   scope: RunScopeInput;
 };
 

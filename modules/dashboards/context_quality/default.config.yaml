@@ -39,6 +39,10 @@ metricsDefaultOwners: '{}'                  # {"dimension id": "owner id"}
 metricsOwnerPrefixRules: '[]'               # [{"prefix": "...", "ownerId": "..."}]
 # Replaces the function's whole exclusion setting. decommissionedTags lists the tags that mark equipment decommissioned.
 metricsExclusions: '{"syntheticTsPrefixes": [], "locationCentricFileCategories": [], "excludedFileExtensions": [], "decommissionedTags": []}'
+# Exclusion rules for every run, whoever starts it (the schedule, Fusion or the dashboard): entities that match are left
+# out of the measurement and counted as excluded. A list of rules, written as JSON text like the other lists. The rules of
+# a config file that a person runs with are added after these. See REFERENCE.md, "Exclusion rules".
+metricsExclusionRules: '[]'                 # [{"label": "Spare parts", "appliesTo": "equipment", "field": "description", "operator": "contains", "value": "spare"}]
 metricsFreshnessDays: 30
 metricsMaxDepth: 8
 # How a run is divided into parallel function calls. A facility space is never split: a shard holds whole spaces.

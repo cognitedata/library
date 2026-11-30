@@ -23,6 +23,11 @@ maxConcurrentShards, which replaces those settings for this run only.
 
 compute_metrics also takes payload["extraLinks"], a list of {"model": "space:externalId:version", "links":
 ["View.property", ...]}. Each link is measured per facility next to the built-in metrics (cq.extra_links).
+
+compute_metrics and validate also take payload["exclusionRules"], a list of exclusion rules ({"label", "appliesTo",
+"field", "operator", "value"}) that is added after the deployment's own (the config's `exclusionRules`). Entities that
+a rule matches are left out of the measurement and counted as excluded (cq.exclusion_rules). validate returns each
+rule's status.
 """
 
 from collections.abc import Callable

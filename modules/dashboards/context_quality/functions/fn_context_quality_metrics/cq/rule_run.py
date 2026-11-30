@@ -1,0 +1,169 @@
+"""Exclusion rules in a run: which rules a run has, what it says about them, and what `validate` reports.
+
+The rules of a run are the deployment's (the `exclusionRules` of its config), then those of the config file a person
+started it with (the payload's `exclusionRules`). A run with neither has no rules: it reads nothing for them and
+writes nothing about them, so it is exactly the run it was without this feature.
+"""
+
+from collections import defaultdict
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from cognite.client import CogniteClient
+from cognite.client.data_classes.data_modeling import ViewId
+
+from cq.exclusion_rules import FieldCatalog, FieldType, ParsedRules, check_count, check_lists, check_size, parse_rules
+from cq.extra_links import ExtraLink, parse_extra_links
+from cq.reader import core_catalog
+from cq.rule_apply import category
+from cq.rule_fields import view_fields
+from cq.types import RunConfig
+from cq.writer import ExclusionRuleRecord
+
+SKIPPED = "exclusion-rule-skipped"
+
+# The dimension that counts each kind of entity first. An asset is counted in three dimensions, so the entities a rule
+# excluded are the rows of its category in this one: in the others the same assets are counted again.
+HOME_DIMENSION = {
+    "assets": "asset-hierarchy",
+    "equipment": "equipment-asset",
+    "timeSeries": "time-series",
+    "files": "files",
+    "objects3d": "model-3d",
+    "workOrders": "maintenance",
+    "notifications": "maintenance",
+    "annotations": "file-annotation",
+}
+
+
+def link_catalog(client: CogniteClient, links: Sequence[ExtraLink]) -> dict[str, dict[str, FieldType]]:
+    """The fields a rule can use on the views that the config file's links name, by `model/View`.
+
+    A model or a view that does not exist is left out here. The links are checked, and a wrong name fails the run, when
+    they are read (`reader.validate_extra_links`); this only builds a catalog.
+    """
+    catalog: dict[str, dict[str, FieldType]] = {}
+    for model in dict.fromkeys(link["model"] for link in links):
+        space, external_id, version = model.split(":")
+        found = client.data_modeling.data_models.retrieve((space, external_id, version), inline_views=True)
+        if not found:
+            continue
+        views = {view.external_id: view for view in found[0].views or [] if not isinstance(view, ViewId)}
+        for name in dict.fromkeys(link["view"] for link in links if link["model"] == model):
+            if name in views:
+                catalog[f"{model}/{name}"] = view_fields(views[name])
+    return catalog
+
+
+def effective_rules(client: CogniteClient, cfg: RunConfig, payload: Mapping[str, Any]) -> ParsedRules | None:
+    """The rules of this run, read and checked against the fields that exist.
+
+    Args:
+        client: Used to read the fields of the Core views and of the views the links name, and only when the run has
+            rules.
+        cfg: The run's config. Its `exclusionRules` are the deployment's.
+        payload: The call's data. Its `exclusionRules` are those of the config file the run was started with, and its
+            `extraLinks` name the views of that file that a rule can be for. They are read only when the run has
+            rules, so a run without rules never looks at them.
+
+    Returns:
+        The rules, or None when both sources are missing, null or empty: then nothing is read for them.
+
+    Raises:
+        RulesTooLargeError: The rules of both sources together are over the cap. Nothing has been read or written yet.
+        ValueError: A source is not a list. Nothing has been read or written yet.
+    """
+    from_file = payload.get("exclusionRules")
+    if isinstance(from_file, str) and from_file.startswith("${"):
+        from_file = (
+            None  # a workflow reference that was not filled in: the run was started without rules, as for `scope`
+        )
+    sources = [cfg["exclusionRules"], from_file]
+    if all(source is None or source == [] for source in sources):
+        return None
+    check_lists(sources)
+    check_size(sources)
+    check_count(sources)
+    return parse_rules(sources, build_catalog(client, sources, lambda: parse_extra_links(payload.get("extraLinks"))))
+
+
+def build_catalog(
+    client: CogniteClient, sources: Sequence[object], links: Callable[[], Sequence[ExtraLink]]
+) -> FieldCatalog:
+    """The fields that rules can use: those of the Core views, and those of the views of the config file when a rule
+    is for something else than a Core kind. `links` is asked for only then, so that the file's models are not looked up
+    for rules that do not need them."""
+    catalog: FieldCatalog = core_catalog(client)
+    if _names_other_than(sources, catalog):
+        catalog = {**catalog, **link_catalog(client, links())}
+    return catalog
+
+
+def _names_other_than(sources: Sequence[object], catalog: Mapping[str, Any]) -> bool:
+    """Whether a rule is for something that is not in `catalog`: a view of the config file, or a mistake."""
+    return any(
+        isinstance(entry, Mapping) and entry.get("appliesTo") not in catalog
+        for source in sources
+        if isinstance(source, list)
+        for entry in source
+    )
+
+
+def rule_records(parsed: ParsedRules) -> list[ExclusionRuleRecord]:
+    """One record per rule, applied or skipped, in the order the rules were written: what the run writes about them.
+    Each holds the rule as it was written."""
+    records = [ExclusionRuleRecord(applied.position, "applied", _written(applied.entry)) for applied in parsed.applied]
+    records += [
+        ExclusionRuleRecord(skipped.position, "skipped", _written(skipped.entry), skipped.code.value, skipped.reason)
+        for skipped in parsed.skipped
+    ]
+    return sorted(records, key=lambda record: record.position)
+
+
+def _written(entry: object) -> Mapping[str, object]:
+    return entry if isinstance(entry, Mapping) else {"entry": entry}
+
+
+def rule_warnings(parsed: ParsedRules) -> list[dict[str, Any]]:
+    """A warning for each rule that was skipped. The run went on without it, so a mistake in a rule must be seen."""
+    return [
+        {
+            "code": SKIPPED,
+            "message": "An exclusion rule was skipped, and the run went on without it.",
+            "subject": (skipped.label or "").strip() or f"rule {skipped.position}",
+            "reason": skipped.reason,
+            "skipCode": skipped.code.value,
+        }
+        for skipped in parsed.skipped
+    ]
+
+
+def rule_summary(parsed: ParsedRules, exclusions: Mapping[tuple[str | None, ...], int]) -> list[dict[str, Any]]:
+    """Each rule with its status and how many entities it excluded, for `validate`.
+
+    The count is that of the rule's exclusion rows in the dimension that counts its kind first (`HOME_DIMENSION`), so
+    an entity is counted once. A rule that was skipped has none.
+    """
+    rows: dict[tuple[str | None, str | None], int] = defaultdict(int)
+    for (dimension, rule_category, *_), count in exclusions.items():
+        rows[(dimension, rule_category)] += count
+    kinds = {applied.position: applied.rule.applies_to for applied in parsed.applied}
+    summary: list[dict[str, Any]] = []
+    for record in rule_records(parsed):
+        written = record.definition.get("label")
+        label = written.strip() if isinstance(written, str) else written
+        entry: dict[str, Any] = {"position": record.position, "label": label, "status": record.status}
+        if record.status == "skipped":
+            entry.update(code=record.code, reason=record.reason, excluded=None)
+        elif kinds[record.position] not in HOME_DIMENSION:
+            entry["excluded"] = None  # a view of the config file: `validate` does not read its nodes
+        else:
+            home = HOME_DIMENSION[kinds[record.position]]
+            wanted = category(str(label))
+            entry["excluded"] = sum(
+                count
+                for (dimension, rule_category), count in rows.items()
+                if rule_category == wanted and dimension == home
+            )
+        summary.append(entry)
+    return summary

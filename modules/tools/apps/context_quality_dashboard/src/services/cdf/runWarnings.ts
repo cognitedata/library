@@ -14,6 +14,7 @@ export const KNOWN_WARNING_CODES: readonly string[] = [
   'export-failed',
   'location-unsupported',
   'locations-unavailable',
+  'exclusion-rule-skipped',
 ];
 
 /** Code for a warnings value that is plain text rather than JSON. */

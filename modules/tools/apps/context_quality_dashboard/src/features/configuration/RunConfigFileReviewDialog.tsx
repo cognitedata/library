@@ -59,6 +59,11 @@ export function RunConfigFileReviewDialog({
                 links: String(result.models.reduce((total, entry) => total + entry.links.length, 0)),
               })}
             </p>
+            {result.exclusionRules.length > 0 ? (
+              <p className="text-sm">
+                {interpolate(t('configuration.file.rulesRead'), { rules: String(result.exclusionRules.length) })}
+              </p>
+            ) : null}
             <Preview models={result.models} t={t} />
           </div>
         ) : (

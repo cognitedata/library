@@ -9,7 +9,7 @@ from typing import Any
 
 from cognite.client import CogniteClient
 from cognite.client.data_classes.aggregations import Count
-from cognite.client.data_classes.data_modeling import DirectRelation, MappedProperty, Node, ViewId
+from cognite.client.data_classes.data_modeling import DirectRelation, Edge, MappedProperty, Node, ViewId
 from cognite.client.data_classes.data_modeling import filters as f
 from cognite.client.data_classes.data_modeling.instances import InstanceSort
 from cognite.client.data_classes.filters import Filter
@@ -17,8 +17,10 @@ from cognite.client.exceptions import CogniteAPIError
 
 from cq.batching import CHARSET, CountLeaves, Leaf, SampleId, counter, leaf_filter, split_leaves
 from cq.discovery import ENTITY_KEYS, count_entities_by_space, discover_facility_spaces
+from cq.exclusion_rules import BUILT_IN_KINDS, FieldType
 from cq.extra_links import ExtraLink, ViewNodes
 from cq.resilience import limited, note, retrying, slice_label, time_left, working_on
+from cq.rule_fields import extra_values, instant, view_fields
 from cq.types import (
     LoadedData,
     Ref,
@@ -45,9 +47,10 @@ PAGE_STEP_SECONDS = 60.0
 # before the next is asked for, so what a call holds at once is a page, however many instances the view has.
 LINK_PAGE = 500
 
-# What to keep of an instance: (space, external id, its properties in the view) -> the value to keep. Used where only a
-# few of an instance's properties are needed, so that the rest is never held: a configured view can be wide.
-type Keep = Callable[[str, str, Mapping[str, Any]], Any]
+# What to keep of an instance: (space, external id, its properties in the view, its created and last updated times in
+# milliseconds, None when the service did not say) -> the value to keep. Used where only a few of an instance's
+# properties are needed, so that the rest is never held: a configured view can be wide.
+type Keep = Callable[[str, str, Mapping[str, Any], tuple[int | None, int | None]], Any]
 
 
 def _list_slice(
@@ -125,7 +128,8 @@ def _list_slice_reduced(
         for item in response["items"]:
             props = item.get("properties", {}).get(view.space, {}).get(key)
             if props is not None:
-                kept.append(keep(item["space"], item["externalId"], props))
+                times = (item.get("createdTime"), item.get("lastUpdatedTime"))
+                kept.append(keep(item["space"], item["externalId"], props, times))
         cursor = response.get("nextCursor")
         if not cursor:
             return kept
@@ -271,7 +275,7 @@ def _retrieve(
         if keep is None:
             return list(nodes)
         return [
-            keep(node.space, node.external_id, props)
+            keep(node.space, node.external_id, props, (node.created_time, node.last_updated_time))
             for node in nodes
             if node.properties and (props := node.properties.get(view))
         ]
@@ -429,16 +433,48 @@ def _only[T: dict[str, Any]](entities: list[T], facility_spaces: dict[str, str])
     return [e for e in entities if e["space"] in facility_spaces]
 
 
+def _with_extra[T: dict[str, Any]](row: T, instance: Node | Edge, props: dict[str, Any], names: frozenset[str]) -> T:
+    """The row, with the values of the fields that rules name (cq.rule_fields) when there are any."""
+    if names:
+        row["extra"] = extra_values(instance, props, names)
+    return row
+
+
+def core_catalog(client: CogniteClient) -> dict[str, dict[str, FieldType]]:
+    """The fields a rule can use, per kind of entity, under the names a rule gives the kinds. A kind whose view the
+    project does not have (the maintenance views are optional) is left out."""
+    ids = {name: _view(*KIND_VIEWS[kind][:2]) for name, kind in BUILT_IN_KINDS.items()}
+    found = {
+        (view.space, view.external_id): view
+        for view in client.data_modeling.views.retrieve(
+            list(ids.values()), include_inherited_properties=True, all_versions=False
+        )
+    }
+    return {
+        name: view_fields(found[(view_id.space, view_id.external_id)])
+        for name, view_id in ids.items()
+        if (view_id.space, view_id.external_id) in found
+    }
+
+
 def _load(
-    client: CogniteClient, spaces: list[str] | None, kinds: frozenset[str] | None = None, flt: Filter | None = None
+    client: CogniteClient,
+    spaces: list[str] | None,
+    kinds: frozenset[str] | None = None,
+    flt: Filter | None = None,
+    fields: Mapping[str, frozenset[str]] | None = None,
 ) -> dict[str, Any]:
     """The reference nodes, and the entities of `spaces` (every space when None), as plain dicts.
 
     `kinds` limits which entity lists are read (all when None) and `flt` narrows them to a slice by external id.
+    `fields` says, per kind, which more properties to keep on the rows, for the exclusion rules (cq.rule_fields).
     """
 
     def want(kind: str) -> bool:
         return kinds is None or kind in kinds
+
+    def named(kind: str) -> frozenset[str]:
+        return (fields or {}).get(kind, frozenset())
 
     d: dict[str, Any] = {}
     unavailable: list[str] = []
@@ -457,71 +493,101 @@ def _load(
         "fileCategory": _labels(client, "CogniteFileCategory"),
     }
     d["assets"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "tags": p.get("tags") or [],
-            "parent": _ref(p.get("parent")),
-            "type": _ref(p.get("type")),
-            "aclass": _ref(p.get("assetClass")),
-            "object3d": _ref(p.get("object3D")),
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "tags": p.get("tags") or [],
+                "parent": _ref(p.get("parent")),
+                "type": _ref(p.get("type")),
+                "aclass": _ref(p.get("assetClass")),
+                "object3d": _ref(p.get("object3D")),
+            },
+            n,
+            p,
+            named("assets"),
+        )
         for n, p in (_nodes(client, CDM, "CogniteAsset", spaces, flt) if want("assets") else [])
     ]
     d["equipment"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "tags": p.get("tags") or [],
-            "asset": _ref(p.get("asset")),
-            "etype": _ref(p.get("equipmentType")),
-            "serial": p.get("serialNumber"),
-            "manufacturer": p.get("manufacturer"),
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "tags": p.get("tags") or [],
+                "asset": _ref(p.get("asset")),
+                "etype": _ref(p.get("equipmentType")),
+                "serial": p.get("serialNumber"),
+                "manufacturer": p.get("manufacturer"),
+            },
+            n,
+            p,
+            named("equipment"),
+        )
         for n, p in (_nodes(client, CDM, "CogniteEquipment", spaces, flt) if want("equipment") else [])
     ]
     d["timeseries"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "description": p.get("description"),
-            "assets": _refs(p.get("assets")),
-            "unit": p.get("sourceUnit"),
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "description": p.get("description"),
+                "assets": _refs(p.get("assets")),
+                "unit": p.get("sourceUnit"),
+            },
+            n,
+            p,
+            named("timeseries"),
+        )
         for n, p in (_nodes(client, CDM, "CogniteTimeSeries", spaces, flt) if want("timeseries") else [])
     ]
     d["files"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "description": p.get("description"),
-            "source_id": p.get("sourceId"),
-            "category": _ref(p.get("category")),
-            "assets": _refs(p.get("assets")),
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "description": p.get("description"),
+                "source_id": p.get("sourceId"),
+                "category": _ref(p.get("category")),
+                "assets": _refs(p.get("assets")),
+            },
+            n,
+            p,
+            named("files"),
+        )
         for n, p in (_nodes(client, CDM, "CogniteFile", spaces, flt) if want("files") else [])
     ]
     d["objects3d"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "bbox": all(p.get(k) is not None for k in ("xMin", "xMax", "yMin", "yMax", "zMin", "zMax")),
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "bbox": all(p.get(k) is not None for k in ("xMin", "xMax", "yMin", "yMax", "zMin", "zMax")),
+            },
+            n,
+            p,
+            named("objects3d"),
+        )
         for n, p in (_nodes(client, CDM, "Cognite3DObject", spaces, flt) if want("objects3d") else [])
     ]
     d["work_orders"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "main_asset": _ref(p.get("mainAsset")),
-            "completed": p.get("endTime") is not None,
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "main_asset": _ref(p.get("mainAsset")),
+                "completed": p.get("endTime") is not None,
+            },
+            n,
+            p,
+            named("work_orders"),
+        )
         for n, p in (
             _optional_nodes(client, IDM, "CogniteMaintenanceOrder", unavailable, spaces, flt)
             if want("work_orders")
@@ -529,13 +595,18 @@ def _load(
         )
     ]
     d["notifications"] = [
-        {
-            "space": n.space,
-            "id": n.external_id,
-            "name": p.get("name"),
-            "asset": _ref(p.get("asset")),
-            "work_order": _ref(p.get("maintenanceOrder")),
-        }
+        _with_extra(
+            {
+                "space": n.space,
+                "id": n.external_id,
+                "name": p.get("name"),
+                "asset": _ref(p.get("asset")),
+                "work_order": _ref(p.get("maintenanceOrder")),
+            },
+            n,
+            p,
+            named("notifications"),
+        )
         for n, p in (
             _optional_nodes(client, IDM, "CogniteNotification", unavailable, spaces, flt)
             if want("notifications")
@@ -550,24 +621,30 @@ def _load(
         if p is None:
             continue
         d["annotations"].append(
-            {
-                "space": e.space,
-                "id": e.external_id,
-                "file": (e.start_node.space, e.start_node.external_id),
-                "asset": (e.end_node.space, e.end_node.external_id),
-                "confidence": p.get("confidence"),
-                "status": p.get("status"),
-                "created": _ts(p.get("sourceCreatedTime")),
-            }
+            _with_extra(
+                {
+                    "space": e.space,
+                    "id": e.external_id,
+                    "file": (e.start_node.space, e.start_node.external_id),
+                    "asset": (e.end_node.space, e.end_node.external_id),
+                    "confidence": p.get("confidence"),
+                    "status": p.get("status"),
+                    "created": _ts(p.get("sourceCreatedTime")),
+                },
+                e,
+                p,
+                named("annotations"),
+            )
         )
     d["unavailable_sources"] = unavailable
     d["entity_counts_by_space"] = count_entities_by_space(d)
     return d
 
 
-def load_all(client: CogniteClient, cfg: RunConfig) -> LoadedData:
-    """Every entity of the project, with the facilities discovered from where they live. One call reads everything."""
-    d = _load(client, None)
+def load_all(client: CogniteClient, cfg: RunConfig, fields: Mapping[str, frozenset[str]] | None = None) -> LoadedData:
+    """Every entity of the project, with the facilities discovered from where they live. One call reads everything.
+    `fields` are the more properties the rows keep for the exclusion rules, per kind (see `_load`)."""
+    d = _load(client, None, None, None, fields)
     # facilities come from where the entities are; everything outside them is dropped from scoring
     d["facility_spaces"] = discover_facility_spaces(d["entity_counts_by_space"], cfg)
     for key in ENTITY_KEYS:
@@ -576,25 +653,33 @@ def load_all(client: CogniteClient, cfg: RunConfig) -> LoadedData:
 
 
 def load_batch(
-    client: CogniteClient, space: str, facility: str, kinds: frozenset[str], flt: Filter | None = None
+    client: CogniteClient,
+    space: str,
+    facility: str,
+    kinds: frozenset[str],
+    flt: Filter | None = None,
+    fields: Mapping[str, frozenset[str]] | None = None,
 ) -> LoadedData:
     """The entities of some kinds in one space, optionally only those that match `flt`: what one batch counts.
 
     The kinds not asked for are empty lists. What the batch's entities link to outside it is answered separately
     (cq.lookups).
     """
-    d = _load(client, [space], kinds, flt)
+    d = _load(client, [space], kinds, flt, fields)
     d["facility_spaces"] = {space: facility}
     return d  # type: ignore[return-value]
 
 
 def load_shard(
-    client: CogniteClient, facility_spaces: dict[str, str], kinds: frozenset[str] | None = None
+    client: CogniteClient,
+    facility_spaces: dict[str, str],
+    kinds: frozenset[str] | None = None,
+    fields: Mapping[str, frozenset[str]] | None = None,
 ) -> LoadedData:
     """The entities of the given facility spaces only: what one shard of a run counts. The facilities were found by the
     plan, so nothing is discovered here. An entity that links to one outside these spaces has no such entity loaded.
     `kinds` limits which kinds are read (all when None), for a run that is for some dimensions only."""
-    d = _load(client, list(facility_spaces), kinds)
+    d = _load(client, list(facility_spaces), kinds, None, fields)
     d["facility_spaces"] = dict(facility_spaces)
     return d  # type: ignore[return-value]
 
@@ -724,9 +809,16 @@ def count_extra_link_instances(
 
 
 def load_extra_links(
-    client: CogniteClient, links: list[ExtraLink], spaces: list[str] | None = None, flt: Filter | None = None
+    client: CogniteClient,
+    links: list[ExtraLink],
+    spaces: list[str] | None = None,
+    flt: Filter | None = None,
+    fields: Mapping[str, frozenset[str]] | None = None,
 ) -> ViewNodes:
     """The nodes of every view the extra links name, from `spaces` (every space when None), narrowed by `flt`.
+
+    `fields` says, per `model/View`, which more values the exclusion rules need: the times of a node, which are not
+    properties, are added to its properties when a rule names them (a property of the view with that name wins).
 
     Every space is readable, not only the Core facilities, because the models in the config can hold their instances in
     spaces that have no Core entity (see extra_links.extra_facility_spaces, which decides which become facilities).
@@ -735,11 +827,24 @@ def load_extra_links(
     view_ids = validate_extra_links(client, links)
     nodes: ViewNodes = {}
     for key, view_id in view_ids.items():
-        # what the counts and the lists read of a node: its links, and its name for the label
-        wanted = {link["property"] for link in links if (link["model"], link["view"]) == key} | {"name"}
+        rule_names = (fields or {}).get(f"{key[0]}/{key[1]}") or frozenset()
+        # what the counts, the lists and the rules read of a node: its links, its name for the label, and the values
+        # the rules name
+        wanted = {link["property"] for link in links if (link["model"], link["view"]) == key} | {"name"} | rule_names
 
-        def keep(space: str, external_id: str, props: Mapping[str, Any], wanted: set[str] = wanted) -> Any:
-            return space, external_id, {name: props[name] for name in wanted if name in props}
+        def keep(
+            space: str,
+            external_id: str,
+            props: Mapping[str, Any],
+            times: tuple[int | None, int | None],
+            wanted: frozenset[str] | set[str] = wanted,
+            rule_names: frozenset[str] = rule_names,
+        ) -> Any:
+            kept = {name: props[name] for name in wanted if name in props}
+            for name, milliseconds in zip(("createdTime", "lastUpdatedTime"), times, strict=True):
+                if name in rule_names and name not in props:  # a property of the view with that name wins
+                    kept[name] = None if milliseconds is None else instant(milliseconds)
+            return space, external_id, kept
 
         nodes[key] = _list_instances(client, "node", view_id, spaces, flt, keep)
     return nodes

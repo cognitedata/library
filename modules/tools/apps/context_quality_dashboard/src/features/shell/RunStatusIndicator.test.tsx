@@ -141,6 +141,7 @@ describe('refresh behavior', () => {
     await waitFor(() => {
       expect(start).toHaveBeenCalledWith({
         extraLinks: [],
+        exclusionRules: [],
         scope: { dimensions: ['asset-hierarchy'], configured: false },
       });
     });
@@ -204,7 +205,7 @@ describe('refresh behavior', () => {
   it('says a run is already in progress instead of starting a second one', async () => {
     const user = userEvent.setup();
     const runService = new MockRunService();
-    await runService.start({ extraLinks: [], scope: { dimensions: 'all', configured: false } }); // started elsewhere
+    await runService.start({ extraLinks: [], exclusionRules: [], scope: { dimensions: 'all', configured: false } }); // started elsewhere
     const start = vi.spyOn(runService, 'start');
     const services = { ...createMockServices({ latency: 0 }), runService };
 

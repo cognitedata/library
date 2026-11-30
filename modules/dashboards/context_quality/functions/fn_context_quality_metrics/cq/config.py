@@ -37,6 +37,9 @@ DEFAULT_CONFIG: RunConfig = {
     # data owner by name / externalId prefix (first match wins), per dimension default otherwise
     "ownerPrefixRules": [],
     "defaultOwners": {},
+    # Exclusion rules of the deployment, applied to every run (cq.exclusion_rules). The rules of a config file come in
+    # the payload as `exclusionRules` and are added after these.
+    "exclusionRules": [],
     "exclusions": {
         "syntheticTsPrefixes": ["CALC-", "VIRTUAL-", "SYNTH-"],
         "locationCentricFileCategories": ["safety_log", "procedure"],

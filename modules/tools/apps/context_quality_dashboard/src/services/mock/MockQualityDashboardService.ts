@@ -15,6 +15,8 @@ import type {
   CustomQualityMetricDto,
   CustomRuleDrilldownDto,
   DimensionDto,
+  ExclusionRuleDto,
+  ExclusionRulesDto,
   DimensionId,
   DrilldownDto,
   DrilldownSummaryDto,
@@ -165,6 +167,12 @@ const HEADLINE_METRIC: Record<DimensionId, MetricId> = {
   'model-3d': 'threeDToAssetRate',
   files: 'fileToAssetRate',
 };
+
+const DEMO_RULES: ExclusionRuleDto[] = [
+  { label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-', status: 'applied', reason: null, excluded: 42, matchedNothing: false },
+  { label: 'Old PI series', appliesTo: 'timeSeries', field: 'source', operator: 'equals', value: 'PI-OLD', status: 'applied', reason: null, excluded: 0, matchedNothing: true },
+  { label: 'Misspelled field', appliesTo: 'assets', field: 'nme', operator: 'equals', value: 'x', status: 'skipped', reason: 'The field "nme" does not exist. Fields: name, description, tags.', excluded: null, matchedNothing: false },
+];
 
 export class MockQualityDashboardService implements QualityDashboardService {
   private readonly dataset: MockDataset;
@@ -505,6 +513,17 @@ export class MockQualityDashboardService implements QualityDashboardService {
 
   getConfiguredMetricTrends(): Promise<ConfiguredMetricTrendPointDto[]> {
     return withLatency(() => [], this.latency);
+  }
+
+  /** Demo rules, so that the screens that show rules can be tried: one that excluded entities, one that matched nothing, one that was skipped. */
+  getExclusionRules(): Promise<ExclusionRulesDto> {
+    return withLatency(
+      () => ({
+        differs: false,
+        groups: [{ dimensionIds: [...ALL_DIMENSION_IDS], rules: DEMO_RULES }],
+      }),
+      this.latency
+    );
   }
 
   /** The demo data has no config file, so no run was started with one. */

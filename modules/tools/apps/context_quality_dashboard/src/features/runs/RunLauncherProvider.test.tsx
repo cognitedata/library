@@ -27,12 +27,30 @@ describe(RunLauncherProvider.name, () => {
 
     expect(runService.start).toHaveBeenCalledWith({
       extraLinks: [],
+      exclusionRules: [],
       scope: { dimensions: ['files'], configured: false },
     });
     await waitFor(() => expect(screen.getByTestId('phase')).toHaveTextContent('running'));
     await waitFor(() => expect(screen.getByTestId('phase')).toHaveTextContent('completed'));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId('request')).toHaveTextContent('dimension-files');
+  });
+
+  it('sends the rules of the stored config file with a run that uses the file, and none with one that does not', async () => {
+    const user = userEvent.setup();
+    const runService = runServiceWith(['completed']);
+    const store = createRunConfigFileStore(null);
+    store.save({ fileName: 'c.yaml', text: JSON.stringify({ exclusionRules: [RULE] }) });
+    renderLauncher({ ...createMockServices({ latency: 0 }), runService }, store);
+
+    await user.click(screen.getByRole('button', { name: 'start configured' }));
+    await waitFor(() => expect(runService.start).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId('phase')).toHaveTextContent('completed'));
+    await user.click(screen.getByRole('button', { name: 'start files' }));
+
+    await waitFor(() => expect(runService.start).toHaveBeenCalledTimes(2));
+    expect(runService.start).toHaveBeenNthCalledWith(1, expect.objectContaining({ exclusionRules: [RULE] }));
+    expect(runService.start).toHaveBeenNthCalledWith(2, expect.objectContaining({ exclusionRules: [] }));
   });
 
   it('is busy, and says the run is not its own, while a run it did not start is going on', async () => {
@@ -69,9 +87,11 @@ describe(RunLauncherProvider.name, () => {
   });
 });
 
-function renderLauncher(services: ReturnType<typeof createMockServices>) {
+const RULE = { label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-' };
+
+function renderLauncher(services: ReturnType<typeof createMockServices>, store = createRunConfigFileStore(null)) {
   return renderOverview(
-    <RunConfigFileContext.Provider value={{ store: createRunConfigFileStore(null), pollMs: 5 }}>
+    <RunConfigFileContext.Provider value={{ store, pollMs: 5 }}>
       <RunLauncherProvider runningCheckMs={5}>
         <Probe />
       </RunLauncherProvider>
@@ -92,6 +112,9 @@ function Probe() {
       <span data-testid="error">{launcher?.startError?.message ?? ''}</span>
       <button type="button" onClick={() => launcher?.start({ kind: 'dimension', dimensionId: 'files' }, null)}>
         start files
+      </button>
+      <button type="button" onClick={() => launcher?.start({ kind: 'configured' }, [])}>
+        start configured
       </button>
     </div>
   );

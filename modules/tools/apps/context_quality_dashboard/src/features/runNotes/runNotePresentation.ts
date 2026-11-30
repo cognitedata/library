@@ -54,7 +54,13 @@ function textFor(warning: RunWarningDto, t: Translate): string {
       : (warning.subject ?? '');
   return interpolate(
     template,
-    { ...counts, subject, reason: reasonText(warning.reason, t), message: warning.message },
+    {
+      ...counts,
+      subject,
+      // a skipped rule's reason is the function's own sentence; the others are codes for the dashboard to word
+      reason: warning.code === 'exclusion-rule-skipped' ? (warning.reason ?? '') : reasonText(warning.reason, t),
+      message: warning.message,
+    },
     missing
   );
 }

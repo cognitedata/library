@@ -5,6 +5,7 @@ Datapoints, ViewId, NodeId), so a change in how the installed SDK 7.x shapes the
 """
 
 import inspect
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -12,12 +13,15 @@ import pytest
 from cognite.client import ClientConfig, CogniteClient, global_config
 from cognite.client.credentials import Token
 from cognite.client.data_classes import Datapoints
-from cognite.client.data_classes.data_modeling import Edge, Node, NodeId, ViewId
+from cognite.client.data_classes.data_modeling import ContainerId, Edge, MappedProperty, Node, NodeId, View, ViewId
+from cognite.client.data_classes.data_modeling.data_types import Float64, PropertyType, Text
 from cognite.client.data_classes.data_modeling.instances import Properties
+from cognite.client.data_classes.data_modeling.views import ViewProperty
 from cognite.client.exceptions import CogniteAPIError
 from cq import resilience
 from cq.config import build_config
-from cq.reader import load_all
+from cq.discovery import ENTITY_KEYS
+from cq.reader import core_catalog, load_all, load_batch, load_shard
 from cq.runner import latest_datapoints
 
 CDM, IDM = "cdf_cdm", "cdf_idm"
@@ -475,3 +479,86 @@ def test_a_chunk_of_ids_that_times_out_is_read_again_in_halves() -> None:
     client.data_modeling.instances.retrieve.side_effect = CogniteAPIError("Graph query timed out", code=408)
     with pytest.raises(CogniteAPIError):
         _retrieve(client, "node", ViewId("cdf_cdm", "CogniteEquipment", "v1"), pairs[:RETRIEVE_MIN_CHUNK])
+
+
+# ---- what exclusion rules can see: the fields of the Core views, and the values on the loaded rows
+
+
+class FakeViews:
+    def __init__(self, views: list[View]) -> None:
+        self.views = views
+
+    def retrieve(
+        self, ids: Sequence[ViewId], include_inherited_properties: bool = True, all_versions: bool = True
+    ) -> list[View]:
+        wanted = {(i.space, i.external_id, i.version) for i in ids}
+        return [v for v in self.views if (v.space, v.external_id, v.version) in wanted]
+
+
+def mapped_property(property_type: PropertyType) -> MappedProperty:
+    return MappedProperty(ContainerId(CDM, "Container"), "prop", property_type, True, False, False)
+
+
+def core_view(xid: str, properties: dict[str, ViewProperty]) -> View:
+    return View(CDM, xid, "v1", properties, 0, 0, None, None, None, None, True, "node", True)
+
+
+def test_the_catalog_of_the_core_views_lists_the_fields_a_rule_can_use_under_the_rule_names_of_the_kinds() -> None:
+    views = [
+        core_view("CogniteAsset", {"name": mapped_property(Text()), "tags": mapped_property(Text(is_list=True))}),
+        core_view("CogniteTimeSeries", {"description": mapped_property(Text())}),
+        core_view(
+            "CogniteDiagramAnnotation", {"status": mapped_property(Text()), "confidence": mapped_property(Float64())}
+        ),
+    ]
+    client = type("Client", (), {"data_modeling": type("DataModeling", (), {"views": FakeViews(views)})()})()
+
+    catalog = core_catalog(client)  # type: ignore[arg-type]
+
+    # a view that the project does not have (here, every other kind) has no entry: a rule for it is skipped
+    assert catalog == {
+        "assets": {"name": "text", "tags": "textList"},
+        "timeSeries": {"description": "text"},
+        "annotations": {"status": "text", "confidence": "number"},
+    }
+
+
+RULE_FIELDS = {
+    "assets": frozenset({"name", "lastUpdatedTime"}),
+    "timeseries": frozenset({"sourceUnit"}),
+    "annotations": frozenset({"status"}),
+    "space_a:ModelA:v1/Pump": frozenset({"facilityCode"}),  # a custom view is read elsewhere: not an error here
+}
+
+
+def test_rows_carry_the_fields_rules_name_and_only_those() -> None:
+    client = FakeClient(source_instances())
+    cfg = build_config({"minFacilityEntities": 1, "excludeSpaces": [REF, "shared", "cdf_cdm"]})
+
+    data = load_all(client, cfg, RULE_FIELDS)  # type: ignore[arg-type]
+
+    assert data["assets"][0].get("extra") == {"name": "A-1", "lastUpdatedTime": datetime(1970, 1, 1, tzinfo=UTC)}
+    assert data["timeseries"][0].get("extra") == {"sourceUnit": "bar"}
+    assert data["annotations"][0].get("extra") == {"status": "Approved"}
+    for kind in ("equipment", "files", "objects3d", "work_orders", "notifications"):
+        assert data[kind] and all("extra" not in row for row in data[kind])
+
+
+def test_without_rule_fields_no_row_has_an_extra() -> None:
+    client = FakeClient(source_instances())
+    cfg = build_config({"minFacilityEntities": 1, "excludeSpaces": [REF, "shared", "cdf_cdm"]})
+
+    for fields in (None, {}, {"assets": frozenset()}):
+        data = load_all(client, cfg, fields)  # type: ignore[arg-type]
+        assert all("extra" not in row for kind in ENTITY_KEYS for row in data[kind])
+
+
+def test_a_shard_and_a_batch_read_the_fields_too() -> None:
+    client = FakeClient(source_instances())
+
+    shard = load_shard(client, {PLANT: PLANT}, None, RULE_FIELDS)  # type: ignore[arg-type]
+    batch = load_batch(client, PLANT, PLANT, frozenset({"assets"}), None, RULE_FIELDS)  # type: ignore[arg-type]
+
+    assert shard["assets"][0].get("extra") == {"name": "A-1", "lastUpdatedTime": datetime(1970, 1, 1, tzinfo=UTC)}
+    assert batch["assets"][0].get("extra") == {"name": "A-1", "lastUpdatedTime": datetime(1970, 1, 1, tzinfo=UTC)}
+    assert batch["timeseries"] == []  # a batch reads only the kinds it was asked for

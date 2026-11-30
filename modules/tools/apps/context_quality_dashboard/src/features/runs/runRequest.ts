@@ -1,5 +1,5 @@
 import type { RunInput } from '../../services/RunService';
-import type { DimensionId } from '../../types';
+import type { DimensionId, RunExclusionRule } from '../../types';
 import type { RunConfigModel } from '../configuration/runConfigFile';
 
 import { selectedLinksToRunConfigModels } from './configuredGroupRunRequest';
@@ -39,8 +39,16 @@ function groupLinks(links: readonly SelectedLink[]): RunConfigModel[] {
   return selectedLinksToRunConfigModels(links);
 }
 
-/** The input the workflow is started with for a request. */
-export function toRunInput(request: RunRequest, models: readonly RunConfigModel[] | null): RunInput {
+/**
+ * The input the workflow is started with for a request. The file's rules go with a run that uses the file, and a run
+ * that does not use it carries none: it measures with the deployment's rules only.
+ */
+export function toRunInput(
+  request: RunRequest,
+  models: readonly RunConfigModel[] | null,
+  rules: readonly RunExclusionRule[] = []
+): RunInput {
+  const exclusionRules = requestNeedsConfigFile(request) ? rules.map((rule) => ({ ...rule, ...(Array.isArray(rule.value) ? { value: [...rule.value] } : {}) })) : [];
   const extraLinks = (models ?? []).map((entry) => ({ model: entry.model, links: [...entry.links] }));
   if (requestNeedsConfigFile(request) && models === null) {
     throw new Error('This run measures the metrics of the configuration file, and there is none.');
@@ -52,23 +60,25 @@ export function toRunInput(request: RunRequest, models: readonly RunConfigModel[
       }
       return {
         extraLinks: groupLinks(request.links),
+        exclusionRules,
         scope: { dimensions: [...request.dimensionIds], configured: request.links.length > 0 },
       };
     }
     case 'everything':
-      return { extraLinks, scope: { dimensions: 'all', configured: true } };
+      return { extraLinks, exclusionRules, scope: { dimensions: 'all', configured: true } };
     case 'dimensions':
-      return { extraLinks: [], scope: { dimensions: 'all', configured: false } };
+      return { extraLinks: [], exclusionRules, scope: { dimensions: 'all', configured: false } };
     case 'configured':
-      return { extraLinks, scope: { dimensions: [], configured: true } };
+      return { extraLinks, exclusionRules, scope: { dimensions: [], configured: true } };
     case 'dimension':
-      return { extraLinks: [], scope: { dimensions: [request.dimensionId], configured: false } };
+      return { extraLinks: [], exclusionRules, scope: { dimensions: [request.dimensionId], configured: false } };
     case 'configuredView':
       if (request.links.length === 0) {
         throw new Error('Nothing is selected to run.');
       }
       return {
         extraLinks: groupLinks(request.links),
+        exclusionRules,
         scope: { dimensions: [], configured: true },
       };
   }

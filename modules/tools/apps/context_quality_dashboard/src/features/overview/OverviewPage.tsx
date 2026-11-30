@@ -10,6 +10,7 @@ import { interpolate } from '../../i18n/interpolate';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useBackend, useRunService } from '../../services/useServices';
 import type { TrendWindow } from '../../types';
+import { OverviewExclusionRulesNote } from '../exclusions/ExclusionRulesSection';
 import { formatLastSuccessfulRun } from '../shell/formatLastSuccessfulRun';
 import {
   sectionHeadingClassName,
@@ -69,6 +70,7 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-8">
+      <OverviewExclusionRulesNote />
       <DimensionsSection viewModel={viewModel} presentation={presentation} />
       <ConfiguredMetricsSection
         models={viewModel.configuredModels}

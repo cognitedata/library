@@ -30,6 +30,7 @@ is:
 | `classification` | Counts per type, class or category | `cls:` |
 | `extraLink`, `extraLinkGap` | Counts for the links of a configuration file, and the instances without the link | `xlink:`, `xgap:` |
 | `location` | A location filter that can be used as a scope: its name, parent and the facilities it covers | `loc:` |
+| `exclusionRule` | One exclusion rule of the run (only when the run has rules): the rule as written (`ruleDefinition`), and whether it applied or was skipped and why. It has no count; the counts are in the `exclusion` rows of the same category, `rule:<label>` | `rule:` |
 | `runPart` | What one parallel piece of a run reports to `finalize`; read only by the function | `part:` |
 
 Rows are raw counts, never percentages. Nothing is ever updated or deleted by the backend, and new properties are only
@@ -69,6 +70,7 @@ The two container external ids are fixed by the run log and are **not** variable
 | `metricsFunctionGroupName`, `metricsDashboardGroupName` | `producer_context_quality_function_dev`, `consumer_context_quality_dashboard_dev` | the access groups |
 | `metricsSourceSpaces` | `cdf_cdm`, `cdf_idm` | the spaces the function may read; add the facility instance spaces |
 | `metricsFunctionGroupSourceId`, `metricsDashboardGroupSourceId`, `metricsFunctionClientId`, `metricsFunctionClientSecret` | `${CQ_FUNCTION_GROUP_SOURCE_ID}`, `${CQ_DASHBOARD_GROUP_SOURCE_ID}`, `${CQ_FUNCTION_CLIENT_ID}`, `${CQ_FUNCTION_CLIENT_SECRET}` | environment values; **required**, see "Deployment inputs" |
+| `metricsExclusionRules` | `'[]'` | exclusion rules for every run, as JSON text; see "Exclusion rules" |
 | `metricsFacilityNames`, `metricsTierByTypeCode`, `metricsDefaultOwners`, `metricsOwnerPrefixRules`, `metricsExclusions` | empty | the project's rules, as JSON text (Toolkit reads a mapping-valued variable as a namespace, so a mapping or list is written as a string such as `'{"pump": 1}'`) |
 | `metricsTieringEnabled` | `false` | tiering is off by default; set `true` together with `metricsTierByTypeCode` to turn it on |
 | `metricsDivisionTagPrefix`, `metricsRetiredTag`, `metricsFreshnessDays`, `metricsMaxDepth` | `""`, `""`, `30`, `8` | the project's settings |
@@ -445,7 +447,8 @@ earlier export of it replaces them, so a smaller `ROWS_PER_FILE` leaves no file 
 A person can start the workflow from the dashboard's Configuration page with an uploaded config file (a list of
 `space:externalId:version` models, each with `View.property` links). The dashboard passes the links as the execution
 input, `{"extraLinks": [...]}`, and the workflow hands them to the function (see "The metrics function"). The schedule
-passes `{"extraLinks": []}`, so it never measures extra links.
+passes `{"extraLinks": []}`, so it never measures extra links. An `exclusionRules` section of the file is passed the same
+way, as `exclusionRules` (see "Exclusion rules"); the schedule passes an empty list.
 
 The run executes as the person who started it (the dashboard opens a session from their own token), so that person
 needs, in addition to the read-only dashboard group: `workflowOrchestrationAcl` WRITE, `sessionsAcl` CREATE, and what
@@ -485,6 +488,108 @@ files of unlinked items").
 
 **One run at a time.** The workflow has `maxConcurrentExecutions: 1`. A consumer that starts runs should check for a run in
 progress first and say so, instead of queueing a second one behind it.
+
+### Exclusion rules
+
+Exclusion rules take chosen entities out of the measurement, so that the denominator is what should be measured: test
+assets, spare parts, anything a project does not want to count. An excluded entity is never dropped silently. It is
+counted as excluded, under the name of the rule that took it, and the run records which rules it used.
+
+**Where the rules come from.** Two places, added together (the deployment's first):
+
+- the module variable `metricsExclusionRules`, which applies to **every** run, whoever starts it (the schedule, a run in
+  Fusion, the dashboard);
+- the `exclusionRules` section of a config file that a person runs with on the dashboard's Configuration page, for that
+  run only.
+
+A rule in the file never replaces one of the deployment's. A run started without a config file, or with one that has no
+such section, applies the deployment's rules only, so the numbers do not depend on who started the run.
+
+**The shape of a rule.** In a config file:
+
+```yaml
+exclusionRules:
+  - label: Test assets          # a name, shown in the dashboard; each is used once
+    appliesTo: assets           # the kind of entity, or a view of the file (below)
+    field: externalId           # a property of that view, or externalId, space, createdTime, lastUpdatedTime
+    operator: startsWith
+    value: "TEST_"
+```
+
+In the variable, the same list is written as JSON text, like the module's other lists:
+`metricsExclusionRules: '[{"label": "Test assets", "appliesTo": "assets", "field": "externalId", "operator": "startsWith", "value": "TEST_"}]'`.
+
+`appliesTo` is one of `assets`, `equipment`, `timeSeries`, `files`, `objects3d`, `workOrders`, `notifications` or
+`annotations`. It can also name a view of one of the models in the config file, as `View` or
+`space:model:version/View`, but only when a link of the file names that view.
+
+| Type of the field | Operators |
+|---|---|
+| Text | `equals`, `notEquals`, `startsWith`, `endsWith`, `contains`, `in` (a list of values) |
+| List of text, such as `tags` | `includes` (one element equals the value), `in`, `isEmpty`, `isNotEmpty` |
+| Number | `equals`, `notEquals`, `greaterThan`, `lessThan`, `in` |
+| True or false | `equals` |
+| Date or time | `before`, `after`: an ISO 8601 date or date-time. A date alone is the start of that day in UTC; no offset means UTC |
+| Direct relation | `equals`, `in`, compared by the external id of its target |
+| Any | `isEmpty`, `isNotEmpty` |
+
+Text is compared **without case and without surrounding spaces**. A property that is missing or empty matches **only**
+`isEmpty`: `source notEquals "PI"` does not exclude entities that have no source. To exclude everything that is not from
+PI, including entities with no source, write two rules (with different labels), `isEmpty` and `notEquals "PI"`. Lists of numbers, lists of
+relations, JSON and enumerations are not offered, because they have no operator.
+
+**What an exclusion does.**
+
+- The entity leaves the eligible count and the linked count of every metric of its kind, and the lists of gaps and the
+  workbook. It is counted as excluded under `rule:<label>`. The built-in exclusions come first, and an entity that two
+  rules match is counted once, under the first.
+- It is left out **while counting**, after the lookups are built, so it stays in what other entities look at: an excluded
+  asset is still the parent of its children, which do not become orphans, and a link to it is still a link.
+- **An excluded time series still counts towards "asset has a time series".** Coverage is built from every time series,
+  as it is for the built-in synthetic time series exclusion. Excluding a `TEST_` time series therefore does not make its
+  asset look uncovered, and does not make it look covered by something real either: it only removes the series from the
+  time series metrics.
+- An asset is counted in three dimensions (`asset-hierarchy`, `time-series` through `monitoringCoverage`, and `model-3d`
+  through `asset3dCoverage`) and leaves all of them (with tiering on, only the dimensions that would have counted it). The coverage metrics do not measure root assets, so an excluded root
+  leaves only `asset-hierarchy`. The counts per type, class and category leave the excluded entities too.
+- The number of entities a rule excluded is its count of exclusion rows in the dimension that counts its kind first
+  (`asset-hierarchy` for assets, `equipment-asset`, `time-series`, `files`, `model-3d`, `maintenance`, `file-annotation`),
+  not the sum over dimensions, which would count an asset three times.
+
+**A rule that cannot be applied is skipped, and the run goes on.** The reasons: the field does not exist in the view,
+the operator does not suit the type of the field, the value is missing or has the wrong shape, `appliesTo` names nothing,
+a label is already used by an earlier rule that applies (the deployment's and the file's rules share one set of labels,
+compared without case), or the rule is not an object, lacks a key, or has an unknown operator. Each skipped rule gives the run a warning,
+`exclusion-rule-skipped`, with the rule's name and the reason (the available fields are listed), so a misspelled field is
+easy to find. A rule that was applied and matched nothing is not a warning here: the dashboard shows it as matched
+nothing.
+
+**In the run log.** Each rule, applied or skipped, has one `exclusionRule` row (see "The run log"): the rule as it was
+written, whether it was applied, and why not if it was skipped. A run therefore says which rules it used, and an older
+run can be read after the rules have changed.
+
+**Limits.** At most 900 rules in a run, and 100 kB of rules together; a run with more stops before it writes anything.
+A rule can use the properties of the Core views and of the views of the config file's models, and the id, space and times
+of an entity. A rule on a view that no link of the file names is skipped.
+
+**Runs in parallel shards.** The rules are not copied into the shard tasks, which would cost their size once per shard.
+The plan writes them once, as the `exclusionRule` rows, before any shard starts. Each task carries only how many rules
+apply and a short hash of them. Every shard rebuilds the rules from the stream and **does not count** unless it has
+exactly the rules the plan decided; it waits up to 30 seconds for the stream, then fails, and the workflow runs a failed
+task once more. `finalize` does not complete a run whose rule rows are missing. A run with no rules is exactly the run it
+was: no rows, nothing read, the same tasks.
+
+**`validate`** returns each rule with its status and the number of entities it excluded (`null` for a skipped rule and for a
+rule on a view of the config file, which `validate` does not read), and writes nothing.
+
+**A workflow input without the key.** A `${workflow.input.exclusionRules}` reference that was not filled in (a run started
+by an older dashboard, or from Fusion without an `exclusionRules` input) is read as "no rules from a file", as it is for
+`scope`. **Not yet verified on a deployed project:** that a missing key arrives as that text, as nothing, or as `null`;
+all three are handled.
+
+**Upgrading a deployed backend.** `metricsExclusionRules` is a new variable. Add `metricsExclusionRules: '[]'` to the
+`variables.modules.dashboards.context_quality` block of every `config.<env>.yaml`, or `cdf build` stops with
+`Unresolved variable 'metricsExclusionRules'`.
 
 ### Location filters as a scope
 

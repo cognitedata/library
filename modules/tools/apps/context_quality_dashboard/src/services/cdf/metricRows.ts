@@ -149,6 +149,79 @@ export type RowTotals = {
   valueSum: number;
 };
 
+/** What a run says about one exclusion rule (an `exclusionRule` row): the rule as written and whether it was applied. */
+export type ExclusionRuleRow = {
+  label: string;
+  status: 'applied' | 'skipped';
+  code: string | null;
+  reason: string | null;
+  appliesTo: string | null;
+  field: string | null;
+  operator: string | null;
+  /** The value as text: a list is joined; null when the rule has none. For showing, not for comparing. */
+  value: string | null;
+  /** The value as written, as JSON: what two rules are compared by. */
+  valueKey: string;
+};
+
+const RULE_CATEGORY_PREFIX = 'rule:';
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function definitionOf(bag: PropertyBag): Record<string, unknown> {
+  const text = bag.ruleDefinition;
+  if (typeof text !== 'string') {
+    return {};
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isPlainRecord(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function valueText(value: unknown): string | null {
+  if (Array.isArray(value)) {
+    return value.map(String).join(', ');
+  }
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : null;
+}
+
+function textOf(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function trimmed(value: unknown): string | null {
+  const text = textOf(value)?.trim();
+  return text === undefined || text === '' ? null : text;
+}
+
+/** A rule's row. One whose definition cannot be read is kept as a skipped rule, so that it is not lost. */
+export function parseExclusionRuleRow(bag: PropertyBag): ExclusionRuleRow | null {
+  const category = str(bag, 'exclusionCategory');
+  const definition = definitionOf(bag);
+  const rule = isPlainRecord(definition.rule) ? definition.rule : {};
+  // a rule with no label has no category: it is kept, as a skipped rule, with the label it was written with if any
+  const label =
+    category !== null && category.startsWith(RULE_CATEGORY_PREFIX)
+      ? category.slice(RULE_CATEGORY_PREFIX.length)
+      : (textOf(rule.label)?.trim() ?? '');
+  return {
+    label,
+    status: definition.status === 'applied' ? 'applied' : 'skipped',
+    code: textOf(definition.code),
+    reason: textOf(definition.reason),
+    appliesTo: trimmed(rule.appliesTo ?? rule.applies_to),
+    field: trimmed(rule.field),
+    operator: trimmed(rule.operator),
+    value: valueText(rule.value),
+    valueKey: JSON.stringify(rule.value ?? null),
+  };
+}
+
 function str(bag: PropertyBag, key: string): string | null {
   const value = bag[key];
   return typeof value === 'string' ? value : null;

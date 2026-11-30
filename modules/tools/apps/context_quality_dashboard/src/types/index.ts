@@ -63,6 +63,8 @@ export type {
   InsightSource,
   ExclusionRule,
   ExclusionRuleKind,
+  RunExclusionOperator,
+  RunExclusionRule,
   ExclusionBucket,
   ExclusionBucketKind,
 } from './quality';
@@ -74,6 +76,9 @@ export type {
   NotApplicableReasonKind,
   NotApplicableReasonDto,
   RunWarningDto,
+  ExclusionRuleDto,
+  ExclusionRuleGroupDto,
+  ExclusionRulesDto,
   RunWarningsDto,
   DimensionQualityStatus,
   DimensionCardDto,
