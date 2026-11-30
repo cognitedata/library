@@ -1,4 +1,4 @@
-import { markdownToHtml } from "@/utils/formatting";
+import { markdownToReact } from "@/utils/markdown-format";
 
 interface SafeMarkdownProps {
 	markdown: string;
@@ -6,15 +6,9 @@ interface SafeMarkdownProps {
 }
 
 /**
- * Renders markdown as HTML. `markdownToHtml` sanitizes its output with rehype-sanitize
- * (raw HTML is dropped), so this is the only place that injects markup into the DOM.
+ * Renders markdown as sanitized React elements (raw HTML is dropped), so no
+ * HTML string is ever injected into the DOM.
  */
 export function SafeMarkdown({ markdown, className }: SafeMarkdownProps) {
-	return (
-		<div
-			className={className}
-			// biome-ignore lint/security/noDangerouslySetInnerHtml: markdownToHtml output is sanitized
-			dangerouslySetInnerHTML={{ __html: markdownToHtml(markdown) }}
-		/>
-	);
+	return <div className={className}>{markdownToReact(markdown)}</div>;
 }

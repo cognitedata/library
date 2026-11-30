@@ -2,6 +2,9 @@
  * Markdown and lightweight HTML text helpers for Operations Summarizer.
  */
 
+import type { ReactElement } from "react";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import rehypeReact from "rehype-react";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
@@ -55,12 +58,17 @@ const sanitizeSchema = {
 	},
 };
 
-const pipeline = unified()
-	.use(remarkParse)
-	.use(remarkGfm)
-	.use(remarkRehype)
-	.use(rehypeSanitize, sanitizeSchema)
-	.use(rehypeStringify)
+const sanitizedHast = () =>
+	unified()
+		.use(remarkParse)
+		.use(remarkGfm)
+		.use(remarkRehype)
+		.use(rehypeSanitize, sanitizeSchema);
+
+const htmlPipeline = sanitizedHast().use(rehypeStringify).freeze();
+
+const reactPipeline = sanitizedHast()
+	.use(rehypeReact, { Fragment, jsx, jsxs })
 	.freeze();
 
 /**
@@ -81,5 +89,13 @@ export function markdownToHtml(
 	_options?: MarkdownToHtmlOptions
 ): string {
 	if (!markdown) return "";
-	return String(pipeline.processSync(markdown));
+	return String(htmlPipeline.processSync(markdown));
+}
+
+/**
+ * Convert markdown text to sanitized React elements (no HTML string injection).
+ */
+export function markdownToReact(markdown: string): ReactElement | null {
+	if (!markdown) return null;
+	return reactPipeline.processSync(markdown).result as ReactElement;
 }
