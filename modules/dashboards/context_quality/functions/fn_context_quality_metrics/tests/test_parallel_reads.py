@@ -14,7 +14,7 @@ VIEW = ViewId("cdf_cdm", "CogniteAsset", "v1")
 def test_the_slices_of_a_batch_are_read_together_and_returned_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
     together = threading.Barrier(2, timeout=2)  # a read that waits for another one only finishes if they overlap
 
-    def read_slice(_client: Any, _type: str, _view: ViewId, _spaces: Any, part: Any) -> list[str]:
+    def read_slice(_client: Any, _type: str, _view: ViewId, _spaces: Any, part: Any, _keep: Any) -> list[str]:
         together.wait()
         return [f"from {part['prefix']['value']}"]
 
@@ -31,7 +31,9 @@ def test_the_chunks_of_ids_are_read_together_and_returned_in_order(monkeypatch: 
     pairs = [("sp", f"id-{index}") for index in range(reader.RETRIEVE_CHUNK + 1)]
     monkeypatch.setattr(reader, "_id_pairs", lambda *_args: pairs)
 
-    def retrieve(_client: Any, _type: str, _view: ViewId, chunk: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    def retrieve(
+        _client: Any, _type: str, _view: ViewId, chunk: list[tuple[str, str]], _keep: Any
+    ) -> list[tuple[str, str]]:
         together.wait()
         return chunk
 
@@ -64,7 +66,9 @@ def test_a_slice_the_service_times_out_on_unsorted_is_read_sorted_before_it_is_c
 
     calls: list[Any] = []
 
-    def list_slice(_c: Any, _t: str, _v: ViewId, _s: Any, _p: Any, in_index_order: bool | None = None) -> list[str]:
+    def list_slice(
+        _c: Any, _t: str, _v: ViewId, _s: Any, _p: Any, in_index_order: bool | None = None, keep: Any = None
+    ) -> list[str]:
         calls.append(in_index_order)
         if not in_index_order:
             raise CogniteAPIError("timed out", code=408)
