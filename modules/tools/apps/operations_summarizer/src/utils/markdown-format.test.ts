@@ -15,6 +15,14 @@ describe("stripHtmlTags", () => {
 		expect(stripHtmlTags("&amp;")).toBe("&");
 		expect(stripHtmlTags("&lt;")).toBe("<");
 	});
+	it("does not leave tags behind when stripping nested fragments", () => {
+		expect(
+			stripHtmlTags("<scr<script>ipt>alert(1)</scr</script>ipt>")
+		).not.toMatch(/<\/?script/i);
+	});
+	it("does not double-unescape entities", () => {
+		expect(stripHtmlTags("&amp;lt;b&amp;gt;")).toBe("&lt;b&gt;");
+	});
 	it("returns empty string for empty input", () => {
 		expect(stripHtmlTags("")).toBe("");
 	});

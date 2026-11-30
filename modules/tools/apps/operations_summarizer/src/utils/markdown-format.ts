@@ -18,15 +18,22 @@ import { unified } from "unified";
 export function stripHtmlTags(text: string): string {
 	if (!text) return text;
 
-	let cleanText = text.replace(/<\/?[a-zA-Z][\w:-]*[^>]*>/gi, "");
+	// Repeat until stable so nested fragments like `<scr<script>ipt>` cannot reassemble a tag.
+	let cleanText = text;
+	let previous: string;
+	do {
+		previous = cleanText;
+		cleanText = cleanText.replace(/<\/?[a-zA-Z][\w:-]*[^>]*>/gi, "");
+	} while (cleanText !== previous);
 
+	// Decode `&amp;` last so `&amp;lt;` becomes `&lt;` rather than `<`.
 	cleanText = cleanText
 		.replace(/&nbsp;/g, " ")
-		.replace(/&amp;/g, "&")
 		.replace(/&lt;/g, "<")
 		.replace(/&gt;/g, ">")
 		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'");
+		.replace(/&#39;/g, "'")
+		.replace(/&amp;/g, "&");
 
 	cleanText = cleanText
 		.replace(/[ \t]+/g, " ")
