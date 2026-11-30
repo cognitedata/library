@@ -39,8 +39,7 @@ class ModuleManifest:
             The manifest; its `extra_resource_locations` are relative to the modules folder.
 
         Raises:
-            ValueError: If `extra_resources` is not a list of tables with a string `location`, or a location is
-                absolute or contains `..`.
+            ValueError: If `extra_resources` is not a list of tables with a string `location`.
         """
         with open(module_toml, "rb") as f:
             entries = tomllib.load(f).get("extra_resources", [])
@@ -51,14 +50,43 @@ class ModuleManifest:
             location = entry.get("location") if isinstance(entry, dict) else None
             if not isinstance(location, str) or not location:
                 raise ValueError(f"{module_toml}: every extra_resources entry needs a string location")
-            if Path(location).is_absolute() or ".." in Path(location).parts:
-                raise ValueError(f"{module_toml}: extra_resources location '{location}' must stay inside modules/")
             locations.append(location)
         return cls(extra_resource_locations=tuple(locations))
 
 
+def _path_inside(root: Path, relative: str, what: str) -> Path:
+    """Join a path read from the registry or a module.toml to `root`, rejecting any path that leaves it.
+
+    Args:
+        root: The modules folder.
+        relative: The path as written in `packages.toml` or `module.toml`.
+        what: What the path is, for the error message.
+
+    Returns:
+        `root / relative`.
+
+    Raises:
+        ValueError: If the path has a root or drive (`/x`, `C:x`), contains `..`, is `root` itself (`.`), or
+            resolves outside `root` (for example through a symlink).
+    """
+    relative_path = Path(relative)
+    path = root / relative_path
+    resolved, resolved_root = path.resolve(), root.resolve()
+    if (
+        relative_path.anchor
+        or ".." in relative_path.parts
+        or resolved == resolved_root
+        or not resolved.is_relative_to(resolved_root)
+    ):
+        raise ValueError(f"{what} '{relative}' must point to something inside {root}")
+    return path
+
+
 def _walk_files(directory: Path) -> list[Path]:
-    """List every file below a directory in sorted order, skipping Python/git cache folders."""
+    """List every file below a directory in sorted order, skipping Python/git cache folders.
+
+    Like `os.walk`, it does not descend into symlinked folders; symlinked files are listed.
+    """
     found: list[Path] = []
     for root, dirs, files in os.walk(directory):
         dirs[:] = sorted(d for d in dirs if d not in SKIPPED_DIRS)
@@ -77,8 +105,10 @@ def collect_archive_files(modules_dir: Path) -> list[Path]:
         module and the files its `extra_resources` point to.
 
     Raises:
-        ValueError: If `packages.toml` is not a valid registry, or a `module.toml` has malformed `extra_resources`.
+        ValueError: If `packages.toml` is not a valid registry, a `module.toml` has malformed `extra_resources`, or a
+            module path, extra resource or file (through a symlink) points outside `modules_dir`.
         FileNotFoundError: If `packages.toml`, a registered module or an extra resource does not exist.
+        tomllib.TOMLDecodeError: If `packages.toml` or a `module.toml` is not valid TOML.
     """
     packages_file = modules_dir / PACKAGES_FILE
     with open(packages_file, "rb") as f:
@@ -89,18 +119,23 @@ def collect_archive_files(modules_dir: Path) -> list[Path]:
     files: dict[Path, None] = {packages_file: None}
     module_paths = dict.fromkeys(path for package in registry.packages.values() for path in package.modules)
     for module_path in module_paths:
-        module_dir = modules_dir / module_path
+        module_dir = _path_inside(modules_dir, module_path, "Registered module")
         if not (module_dir / "module.toml").is_file():
             raise FileNotFoundError(f"Registered module '{module_path}' has no module.toml at {module_dir}")
         files.update(dict.fromkeys(_walk_files(module_dir)))
         for location in ModuleManifest.load(module_dir / "module.toml").extra_resource_locations:
-            extra = modules_dir / location
+            extra = _path_inside(modules_dir, location, f"Extra resource of module '{module_path}'")
             if extra.is_dir():
                 files.update(dict.fromkeys(_walk_files(extra)))
             elif extra.is_file():
                 files[extra] = None
             else:
                 raise FileNotFoundError(f"Extra resource '{location}' of module '{module_path}' does not exist")
+
+    root = modules_dir.resolve()
+    for file in files:
+        if not file.resolve().is_relative_to(root):
+            raise ValueError(f"'{file}' is a symlink to a file outside {modules_dir}")
     return list(files)
 
 
@@ -153,6 +188,7 @@ def create_modules_zip(output_name: str | None = None, modules_dir: Path = Path(
         return str(output_path)
 
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
+        output_path.unlink(missing_ok=True)  # never leave a partial archive behind
         print(f"ERROR: Failed to create zip file: {e}")
         sys.exit(1)
 

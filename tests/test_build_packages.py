@@ -132,18 +132,83 @@ def test_the_files_of_a_module_are_added_in_sorted_order(modules: Path, tmp_path
 
 @pytest.mark.parametrize(
     "extra_resource",
-    ['path = "shared/one.DataSet.yaml"', 'location = "common/../shared/one.DataSet.yaml"'],
-    ids=["no-location", "parent-dir"],
+    [
+        'path = "shared/one.DataSet.yaml"',
+        'location = "common/../shared/one.DataSet.yaml"',
+        'location = "/etc/hosts"',
+        'location = "."',
+    ],
+    ids=["no-location", "parent-dir", "absolute", "modules-root"],
 )
-def test_malformed_extra_resources_fail_the_build(modules: Path, tmp_path: Path, extra_resource: str) -> None:
+def test_malformed_or_escaping_extra_resources_fail_the_build(
+    modules: Path, tmp_path: Path, extra_resource: str
+) -> None:
     _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
     _write(modules / "shared" / "one.DataSet.yaml")
     _write(modules / "common/cdf_common/module.toml", f"[[extra_resources]]\n{extra_resource}\n")
+    output = tmp_path / "packages.zip"
 
     with pytest.raises(SystemExit) as exit_info:
-        create_modules_zip(str(tmp_path / "packages.zip"), modules_dir=modules)
+        create_modules_zip(str(output), modules_dir=modules)
 
     assert exit_info.value.code == 1
+    assert not output.exists()
+
+
+def test_a_failure_while_writing_leaves_no_partial_zip(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    (modules / "common/cdf_common/broken.txt").symlink_to("does_not_exist.txt")
+    output = tmp_path / "packages.zip"
+
+    with pytest.raises(SystemExit) as exit_info:
+        create_modules_zip(str(output), modules_dir=modules)
+
+    assert exit_info.value.code == 1
+    assert not output.exists()
+
+
+def test_a_symlinked_modules_folder_still_builds(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    linked = tmp_path / "linked_modules"
+    linked.symlink_to(modules, target_is_directory=True)
+
+    names = _build(linked, tmp_path)
+
+    assert "common/cdf_common/module.toml" in names
+
+
+def test_a_registered_module_outside_the_modules_folder_fails_the_build(modules: Path, tmp_path: Path) -> None:
+    _write(tmp_path / "outside" / "module.toml", MODULE_TOML)
+    _write(modules / "packages.toml", _registry(("common", ["../outside"])))
+    output = tmp_path / "packages.zip"
+
+    with pytest.raises(SystemExit) as exit_info:
+        create_modules_zip(str(output), modules_dir=modules)
+
+    assert exit_info.value.code == 1
+    assert not output.exists()
+
+
+def test_a_symlink_to_a_file_outside_the_modules_folder_fails_the_build(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    _write(tmp_path / "secret.txt")
+    (modules / "common/cdf_common/linked.txt").symlink_to(tmp_path / "secret.txt")
+    output = tmp_path / "packages.zip"
+
+    with pytest.raises(SystemExit) as exit_info:
+        create_modules_zip(str(output), modules_dir=modules)
+
+    assert exit_info.value.code == 1
+    assert not output.exists()
+
+
+def test_a_symlink_inside_the_modules_folder_is_kept(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    (modules / "common/cdf_common/CLAUDE.md").symlink_to("README.md")
+
+    names = _build(modules, tmp_path)
+
+    assert {"common/cdf_common/CLAUDE.md", "common/cdf_common/README.md"} <= set(names)
 
 
 def test_a_missing_registered_module_fails_the_build(modules: Path, tmp_path: Path) -> None:
