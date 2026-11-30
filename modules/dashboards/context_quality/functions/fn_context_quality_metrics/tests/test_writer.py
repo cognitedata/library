@@ -275,6 +275,16 @@ def test_an_applied_rule_row_holds_its_category_and_its_definition_and_no_count(
     }
 
 
+def test_a_rule_row_names_the_kind_the_rule_resolved_to_when_it_has_one() -> None:
+    record = writer.ExclusionRuleRecord(0, "applied", {"label": "A", "appliesTo": "m:M:v1/V"}, kind="timeSeries")
+
+    [(_, props)] = writer.exclusion_rule_rows([record])
+
+    assert json.loads(props["ruleDefinition"])["kind"] == "timeSeries"
+    [(_, plain)] = writer.exclusion_rule_rows([rule_record(0)])
+    assert "kind" not in json.loads(plain["ruleDefinition"])
+
+
 def test_a_skipped_rule_row_says_why() -> None:
     skipped = rule_record(
         3, "skipped", {"label": "Spare parts", "field": "descripton"}, "field-not-found", "field 'descripton' not found"

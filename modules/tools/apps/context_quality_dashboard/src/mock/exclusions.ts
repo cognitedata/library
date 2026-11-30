@@ -1,4 +1,4 @@
-import type { ExclusionBucket, ExclusionRule } from '../types';
+import type { ExclusionBucket } from '../types';
 
 export const SYSTEM_EXCLUSION_BUCKETS: readonly ExclusionBucket[] = [
   {
@@ -32,50 +32,3 @@ export const SYSTEM_EXCLUSION_BUCKETS: readonly ExclusionBucket[] = [
     source: 'system',
   },
 ];
-
-export const DEFAULT_EXCLUSION_RULES: readonly ExclusionRule[] = [
-  {
-    id: 'user-exclude-png',
-    kind: 'file-extension',
-    label: 'Exclude .png images',
-    pattern: '.png',
-    enabled: true,
-    source: 'user',
-    excludedCount: 2,
-  },
-  {
-    id: 'user-exclude-calc',
-    kind: 'tag-pattern',
-    label: 'Exclude CALC-* tags',
-    pattern: 'CALC-*',
-    enabled: true,
-    source: 'user',
-    excludedCount: 1,
-  },
-  {
-    id: 'user-exclude-virtual',
-    kind: 'tag-pattern',
-    label: 'Exclude VIRTUAL-* tags',
-    pattern: 'VIRTUAL-*',
-    enabled: true,
-    source: 'user',
-    excludedCount: 1,
-  },
-  {
-    id: 'user-exclude-decommissioned',
-    kind: 'lifecycle-status',
-    label: 'Exclude decommissioned equipment',
-    pattern: 'decommissioned',
-    enabled: true,
-    source: 'user',
-    excludedCount: 1,
-  },
-];
-
-export const EXCLUSION_PREVIEW_DELTAS: Readonly<Record<string, number>> = {
-  '.jpg': 3,
-  '.png': 4,
-  'CALC-*': 5,
-  'VIRTUAL-*': 4,
-  decommissioned: 1,
-};

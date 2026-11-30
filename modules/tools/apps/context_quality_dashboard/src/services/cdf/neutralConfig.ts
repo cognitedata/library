@@ -15,7 +15,6 @@ export const NEUTRAL_CONFIG: AppConfigDto = {
   tieringEnabled: false,
   viewBindings: [],
   ownerMappings: [],
-  exclusionRules: [],
   scheduleLabel: '',
   notificationRecipients: [],
 };

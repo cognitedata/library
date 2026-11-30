@@ -2,8 +2,6 @@ import type { SliceFilters } from './filters';
 import type { DimensionId, MetricId, TrendWindow } from './ids';
 import type {
   ExclusionBucket,
-  ExclusionRule,
-  ExclusionRuleKind,
   InsightSource,
   QualityIssueKind,
 } from './quality';
@@ -477,14 +475,8 @@ export type AppConfigDto = {
   tieringEnabled: boolean;
   viewBindings: ViewBindingDto[];
   ownerMappings: OwnerMappingDto[];
-  exclusionRules: ExclusionRule[];
   scheduleLabel: string;
   notificationRecipients: string[];
-};
-
-export type ExclusionRuleDraft = {
-  kind: ExclusionRuleKind;
-  pattern: string;
 };
 
 export type NotifyOwnerInput = {

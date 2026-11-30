@@ -166,8 +166,21 @@ otherwise also match files), and so that "the field exists in no view the rule a
   names it. The nodes the rule excludes leave the view's link counts (`extraLink` rows) and its gap lists, and are
   counted as `exclusion` rows whose dimension is `model/View`, **once per node**, however many links the view has.
   Facility discovery for the file's models still counts the excluded nodes, as it does for the Core entities, and a
-  view whose nodes are all excluded is not treated as empty. `validate` does not read the file's links, so it gives
+  view whose nodes are all excluded is not treated as empty: a facility that holds such nodes still gets a count of zero
+  (found when testing on a project: without a row the dashboard showed an older run's figure for the link). `validate` does not read the file's links, so it gives
   no excluded count for such a rule (`null`).
+- **One view, one rule.** An exclusion is about **nodes**, so it applies wherever those nodes are counted. A built-in
+  kind is a name for its Core view (`timeSeries` is `cdf_cdm:CogniteTimeSeries:v1`), so a rule for the kind and a rule
+  for that view among the file's links (`cdf_cdm:CogniteCore:v1/CogniteTimeSeries`, or `CogniteTimeSeries`) are the
+  **same rule**: it removes the nodes from the built-in dimension and from the link counts and gap lists. The kinds
+  that are nodes have Core views (`assets`, `equipment`, `timeSeries`, `files`, `objects3d`, `workOrders`,
+  `notifications`); annotations are edges, which links do not count. A view is the Core view only by its identity
+  (space, external id and version), so a view of the same name in another space is another view and needs its own
+  rule. A rule for a Core view is counted for its kind as for any rule (the home dimension), and the `exclusionRule`
+  row records the kind the function resolved the rule to (`kind`). The file's models are read for this whenever a rule
+  is for a Core kind and the run has links, so that the link counts and the built-in counts never disagree about a
+  node; a rule for a kind in a run without links, or with links that are not well formed (`validate`), reads nothing of
+  the file.
 - **Built-in exclusions come first.** An entity that a built-in exclusion removes is not tested against the rules and
   not counted under a rule. Existing categories and counts, and the parity test, are unchanged.
 - An entity that matches several rules is counted once, under the **first** matching rule in order: the deployment's
@@ -346,7 +359,7 @@ same way:
 - All new text in `en.json` and `ja.json`.
 
 There is **no preview** in this feature. The function's `validate` action runs the whole project in one call (the path
-the shards exist to avoid), never reads `extraLinks` (so it could not preview rules on custom views), and the app
+the shards exist to avoid), reads `extraLinks` only to know the fields of the views, and never loads their nodes (so it could not preview rules on custom views), and the app
 cannot call a function (dashboard users have no `functionsAcl`; runs go through the workflow with a session). A preview
 needs a dry-run mode of the workflow itself and is a follow-up (section 12). Until then, a run reports the effect of
 each rule after the fact, as above.

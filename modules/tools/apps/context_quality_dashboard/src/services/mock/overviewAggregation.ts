@@ -53,7 +53,7 @@ export function computePortfolioTierScores(
 
     const scores = enabledDimensions
       .map((dimensionId) => {
-        const { tierScores } = computeTierScores(dataset, config, dimensionId, filters);
+        const { tierScores } = computeTierScores(dataset, dimensionId, filters);
         const tierScore = tierScores.find((entry) => entry.tier === tier);
         return tierScore?.scorePercent;
       })

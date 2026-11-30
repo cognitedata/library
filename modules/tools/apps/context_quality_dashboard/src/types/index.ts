@@ -61,8 +61,6 @@ export type {
   TrendSnapshot,
   Insight,
   InsightSource,
-  ExclusionRule,
-  ExclusionRuleKind,
   RunExclusionOperator,
   RunExclusionRule,
   ExclusionBucket,
@@ -120,7 +118,6 @@ export type {
   ViewBindingDto,
   OwnerMappingDto,
   AppConfigDto,
-  ExclusionRuleDraft,
   NotifyOwnerInput,
   NotifyOwnerResult,
 } from './dto';

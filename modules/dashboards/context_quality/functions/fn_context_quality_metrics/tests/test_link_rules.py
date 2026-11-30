@@ -24,7 +24,7 @@ from cq.exclusion_rules import FieldCatalog, ParsedRules, parse_rules
 from cq.extra_links import ExtraLink, ViewNodes, count_links, excluded_link_nodes, find_gaps, link_exclusion_counts
 from cq.metrics import compute
 from cq.reader import load_extra_links
-from cq.rule_run import effective_rules, link_catalog, rule_summary
+from cq.rule_run import effective_rules, link_views, rule_records, rule_summary
 from parity_dataset import build_dataset
 from sample_rules import SAMPLE_RESOURCES
 
@@ -136,7 +136,7 @@ def rules_of(*raw: dict[str, object]) -> ParsedRules:
 def test_the_catalog_has_the_usable_fields_of_the_views_the_links_name() -> None:
     client = FakeClient([plant([pump_view(), view("Valve", {"x": prop(Text())})])])
 
-    catalog = link_catalog(client, links("Pump", "owner"))  # type: ignore[arg-type]
+    catalog, _same = link_views(client, links("Pump", "owner"))  # type: ignore[arg-type]
 
     # only the view the links name, under `model/View`; the list of relations is not a field a rule can use
     assert catalog == {PUMP: {"facilityCode": "text", "owner": "relation", "installed": "timestamp"}}
@@ -145,7 +145,7 @@ def test_the_catalog_has_the_usable_fields_of_the_views_the_links_name() -> None
 def test_each_model_is_looked_up_once_with_its_views_inlined() -> None:
     client = FakeClient([plant()])
 
-    link_catalog(client, links("Pump", "owner") + links("Pump", "parts"))  # type: ignore[arg-type]
+    link_views(client, links("Pump", "owner") + links("Pump", "parts"))  # type: ignore[arg-type]
 
     assert client.data_modeling.data_models.calls == [(("plant", "Plant", "v1"), True)]
 
@@ -155,9 +155,9 @@ def test_a_model_or_view_that_does_not_exist_is_left_out_and_does_not_fail_here(
     client = FakeClient([plant()])
     missing_model: list[ExtraLink] = [{"model": "plant:Other:v1", "view": "Pump", "property": "owner"}]
 
-    assert link_catalog(client, missing_model) == {}  # type: ignore[arg-type]
-    assert link_catalog(client, links("Nope", "owner")) == {}  # type: ignore[arg-type]
-    assert link_catalog(client, []) == {}  # type: ignore[arg-type]
+    assert link_views(client, missing_model) == ({}, {})  # type: ignore[arg-type]
+    assert link_views(client, links("Nope", "owner")) == ({}, {})  # type: ignore[arg-type]
+    assert link_views(client, []) == ({}, {})  # type: ignore[arg-type]
     assert client.data_modeling.data_models.calls == [
         (("plant", "Other", "v1"), True),
         (("plant", "Plant", "v1"), True),
@@ -277,14 +277,17 @@ def test_an_excluded_node_leaves_the_counts_of_the_link_and_the_list_of_gaps() -
     ]
 
 
-def test_a_view_whose_nodes_are_all_excluded_is_not_treated_as_empty() -> None:
+def test_a_facility_whose_nodes_are_all_excluded_still_gets_a_count_of_zero() -> None:
+    # without a row the dashboard would show the figure of an older run for this link, as if it still held
     link = links("Pump", "owner")
     nodes = {(MODEL, "Pump"): [(FACILITY, "p1", {"facilityCode": "North"})]}
     excluded = excluded_link_nodes(link, nodes, rules_of(rule("North", "facilityCode", "equals", "north")))
 
     counts = count_links(link, nodes, {FACILITY: "alpha", "sp_b": "beta"}, None, excluded)
 
-    assert counts == {}  # nothing is eligible, and no zero rows are made up for the facilities: the view has nodes
+    # the facility that holds the node has a row of zeros; the one that holds none of the view's nodes has none, as
+    # it never had: the view is not empty, so no rows are made up for the facilities that have nothing of it
+    assert counts == {(MODEL, "Pump", "owner", FACILITY): [0, 0, 0]}
 
 
 def test_an_excluded_node_is_counted_once_in_the_exclusion_rows_however_many_links_the_view_has() -> None:
@@ -362,7 +365,7 @@ def canned(monkeypatch: pytest.MonkeyPatch, core_loader_takes_fields: bool) -> L
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"equipment": {}})
-    monkeypatch.setattr(rule_run, "link_catalog", lambda _client, _links: CATALOG)
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: (CATALOG, {}))
     monkeypatch.setattr(
         runner, "load_extra_links", load_with_fields if core_loader_takes_fields else load_without_fields
     )
@@ -475,7 +478,7 @@ def test_rules_only_for_core_kinds_never_look_at_the_links(monkeypatch: pytest.M
     def not_called(_client: Any, _links: Any) -> dict[str, Any]:
         raise AssertionError("the file's models were looked up for rules that are only for Core kinds")
 
-    monkeypatch.setattr(rule_run, "link_catalog", not_called)
+    monkeypatch.setattr(rule_run, "link_views", not_called)
     payload = {"exclusionRules": [CORE_RULE], "extraLinks": "x"}  # extraLinks that validate has never read
 
     response = check(payload)
@@ -497,7 +500,7 @@ def test_a_property_of_a_view_with_a_system_name_is_typed_by_the_view_not_by_the
     # `load_extra_links` keeps the view's own `createdTime`, so the rule must read it as the view declares it: as text
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {})
     own = {PUMP: {"createdTime": "text"}}
-    monkeypatch.setattr(rule_run, "link_catalog", lambda _client, _links: own)
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: (own, {}))
     cfg = build_config({**SAMPLE_RESOURCES, "exclusionRules": [rule("Own", "createdTime", "equals", "abc")]})
 
     rules = effective_rules(RecordingClient(), cfg, PAYLOAD_LINKS)  # type: ignore[arg-type]
@@ -512,3 +515,156 @@ def test_the_summary_has_no_count_for_a_rule_on_a_view_of_the_file() -> None:
     )
 
     assert (entry["status"], entry["excluded"]) == ("applied", None)
+
+
+# ---- one view, one rule: a kind and its Core view are the same nodes (spec 001, section 5.1)
+
+CORE_MODEL = "cdf_cdm:CogniteCore:v1"
+CORE_SERIES = f"{CORE_MODEL}/CogniteTimeSeries"
+SERIES_ID = ViewId("cdf_cdm", "CogniteTimeSeries", "v1")
+SERIES_FIELDS: FieldCatalog = {"timeSeries": {"unit": "relation"}, CORE_SERIES: {"unit": "relation"}}
+
+
+def series_view(space: str = "cdf_cdm") -> View:
+    return View(
+        space,
+        "CogniteTimeSeries",
+        "v1",
+        {"unit": prop(DirectRelation())},
+        0,
+        0,
+        None,
+        None,
+        None,
+        None,
+        True,
+        "node",
+        True,
+    )
+
+
+def core_model(views: list[View]) -> DataModel[View]:
+    return DataModel("cdf_cdm", "CogniteCore", "v1", False, 0, 0, None, None, views)
+
+
+def series_links() -> list[ExtraLink]:
+    return [{"model": CORE_MODEL, "view": "CogniteTimeSeries", "property": "unit"}]
+
+
+def series_rule(target: str, label: str = "No unit") -> dict[str, object]:
+    return {"label": label, "appliesTo": target, "field": "unit", "operator": "isEmpty"}
+
+
+def test_the_core_views_among_the_views_of_the_file_are_known_by_the_kind_they_stand_for() -> None:
+    client = FakeClient([core_model([series_view()]), plant([series_view("plant")])])
+    both = [*series_links(), {"model": MODEL, "view": "CogniteTimeSeries", "property": "unit"}]
+
+    catalog, same = link_views(client, both)  # type: ignore[arg-type]
+
+    assert set(catalog) == {CORE_SERIES, f"{MODEL}/CogniteTimeSeries"}
+    # the view of the same name in another space is another view: it has no kind
+    assert same == {CORE_SERIES: "timeSeries"}
+
+
+@pytest.mark.parametrize("target", ["timeSeries", CORE_SERIES, "CogniteTimeSeries"])
+def test_a_rule_for_a_kind_or_for_its_core_view_applies_to_both(target: str) -> None:
+    parsed = parse_rules([[series_rule(target)]], SERIES_FIELDS, {CORE_SERIES: "timeSeries"})
+
+    [applied] = parsed.applied
+    assert set(applied.targets) == {"timeSeries", CORE_SERIES}
+
+
+def test_a_view_of_another_space_with_the_same_name_is_not_the_core_view() -> None:
+    other = f"{MODEL}/CogniteTimeSeries"
+    catalog = {**SERIES_FIELDS, other: {"unit": "relation"}}
+
+    [applied] = parse_rules([[series_rule("timeSeries")]], catalog, {CORE_SERIES: "timeSeries"}).applied
+
+    assert other not in applied.targets
+
+
+def test_without_the_core_views_among_the_links_a_rule_is_as_it_was() -> None:
+    [applied] = parse_rules([[series_rule("timeSeries")]], SERIES_FIELDS).applied
+
+    assert set(applied.targets) == {"timeSeries"}
+
+
+def test_a_kind_the_project_does_not_have_is_not_added_as_a_target() -> None:
+    catalog: FieldCatalog = {CORE_SERIES: {"unit": "relation"}}  # the kind is not in the catalog
+
+    [applied] = parse_rules([[series_rule(CORE_SERIES)]], catalog, {CORE_SERIES: "timeSeries"}).applied
+
+    assert set(applied.targets) == {CORE_SERIES}
+
+
+def series_nodes() -> ViewNodes:
+    return {(CORE_MODEL, "CogniteTimeSeries"): [("sp_a", "ts-1", {"unit": REF}), ("sp_a", "ts-2", {})]}
+
+
+def test_a_rule_for_the_kind_removes_the_nodes_of_its_core_view_from_the_link_counts() -> None:
+    parsed = parse_rules([[series_rule("timeSeries")]], SERIES_FIELDS, {CORE_SERIES: "timeSeries"})
+
+    removed = excluded_link_nodes(series_links(), series_nodes(), parsed)
+
+    assert removed == {(CORE_MODEL, "CogniteTimeSeries"): {("sp_a", "ts-2"): "rule:No unit"}}
+
+
+def test_a_rule_for_the_core_view_records_the_kind_it_resolved_to() -> None:
+    parsed = parse_rules([[series_rule(CORE_SERIES)]], SERIES_FIELDS, {CORE_SERIES: "timeSeries"})
+
+    [record] = rule_records(parsed)
+
+    assert record.kind == "timeSeries"
+    assert record.definition["appliesTo"] == CORE_SERIES  # as written, whatever it resolved to
+
+
+def test_a_rule_for_a_view_named_in_full_removes_those_nodes_and_is_counted_for_the_kind() -> None:
+    parsed = parse_rules([[series_rule(CORE_SERIES)]], SERIES_FIELDS, {CORE_SERIES: "timeSeries"})
+    exclusions = {("time-series", "rule:No unit", "sp_a", None, None, None): 7}
+
+    [entry] = rule_summary(parsed, exclusions)
+
+    assert entry["excluded"] == 7  # the nodes the built-in dimension counted: no longer unknown for a Core view
+
+
+def test_the_models_of_the_file_are_read_for_a_rule_for_a_kind_when_a_link_names_its_core_view(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = FakeClient([core_model([series_view()])])
+    monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"timeSeries": {"unit": "relation"}})
+    payload = {
+        "exclusionRules": [series_rule("timeSeries")],
+        "extraLinks": [{"model": CORE_MODEL, "links": ["CogniteTimeSeries.unit"]}],
+    }
+
+    rules = effective_rules(client, build_config(SAMPLE_RESOURCES), payload)  # type: ignore[arg-type]
+
+    assert rules is not None
+    assert set(rules.applied[0].targets) == {"timeSeries", CORE_SERIES}
+
+
+def test_a_rule_for_a_kind_does_not_read_the_models_of_a_run_that_has_no_links(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = FakeClient([core_model([series_view()])])
+    monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"timeSeries": {"unit": "relation"}})
+
+    rules = effective_rules(client, build_config(SAMPLE_RESOURCES), {"exclusionRules": [series_rule("timeSeries")]})  # type: ignore[arg-type]
+
+    assert rules is not None
+    assert client.data_modeling.data_models.calls == []
+
+
+def test_a_run_counts_the_links_without_the_nodes_that_a_rule_for_the_kind_excludes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    canned(monkeypatch, core_loader_takes_fields=True)
+    monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"equipment": {}})
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: (CATALOG, {PUMP: "equipment"}))
+    client = RecordingClient()
+    by_kind = {"label": "P", "appliesTo": "equipment", "field": "externalId", "operator": "startsWith", "value": "p-1"}
+
+    start(client, {**PAYLOAD_LINKS, "exclusionRules": [by_kind]})
+
+    [counted] = props_of(client, "extraLink")
+    assert counted["eligibleCount"] == 2  # `p-1` is a node of the view that the kind stands for
+    custom = [row for row in props_of(client, "exclusion") if row["dimensionId"] == PUMP]
+    assert [(row["exclusionCategory"], row["excludedCount"]) for row in custom] == [("rule:P", 1)]

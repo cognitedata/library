@@ -195,12 +195,14 @@ def check_lists(sources: Sequence[object]) -> None:
         _entries(source)
 
 
-def parse_rules(sources: Sequence[object], catalog: FieldCatalog) -> ParsedRules:
+def parse_rules(sources: Sequence[object], catalog: FieldCatalog, same: Mapping[str, str] | None = None) -> ParsedRules:
     """Read the rules of every source, in order (the deployment's first, then the file's), and check them.
 
     Args:
         sources: Each is the raw `exclusionRules` of one source: a list of rules, or None when it has none.
         catalog: The kinds and views that exist, with their fields.
+        same: The views of the config file that are a kind's own Core view, by the kind's name. A rule for one is a
+            rule for the other, because they are the same nodes.
 
     Returns:
         The rules that apply, in order, and the ones that were skipped, each with its reason.
@@ -213,7 +215,7 @@ def parse_rules(sources: Sequence[object], catalog: FieldCatalog) -> ParsedRules
     labels: set[str] = set()
     entries = [entry for source in sources for entry in _entries(source)]
     for position, entry in enumerate(entries):
-        result = _read(entry, catalog, labels)
+        result = _read(entry, catalog, labels, same or {})
         if isinstance(result, SkippedRule):
             skipped.append(replace(result, position=position, entry=entry))
         else:
@@ -307,7 +309,7 @@ def _entries(source: object) -> Sequence[object]:
     return source
 
 
-def _read(entry: object, catalog: FieldCatalog, labels: set[str]) -> AppliedRule | SkippedRule:
+def _read(entry: object, catalog: FieldCatalog, labels: set[str], same: Mapping[str, str]) -> AppliedRule | SkippedRule:
     """One rule, read and checked: the rule with what it means for each kind or view, or why it is skipped.
 
     `labels` holds the labels already used, case-folded; a label read here is added to it.
@@ -325,6 +327,8 @@ def _read(entry: object, catalog: FieldCatalog, labels: set[str]) -> AppliedRule
         return SkippedRule(rule.label, SkipCode.DUPLICATE_LABEL, "the label is used by an earlier rule that applies")
 
     targets = _targets(rule.applies_to, catalog)
+    if targets:
+        targets = _with_same_nodes(targets, catalog, same)
     if not targets:
         known = describe_fields(catalog)
         return SkippedRule(
@@ -364,6 +368,18 @@ def _targets(applies_to: str, catalog: FieldCatalog) -> list[str]:
     if "/" in applies_to:
         return []
     return [name for name in catalog if "/" in name and name.rsplit("/", 1)[1] == applies_to]
+
+
+def _with_same_nodes(targets: list[str], catalog: FieldCatalog, same: Mapping[str, str]) -> list[str]:
+    """The targets, and every other target that holds the same nodes: a kind and the views of the file that are its Core
+    view. An exclusion is about the nodes, so it applies wherever they are counted."""
+    kinds = {same[target] for target in targets if target in same} | {
+        target for target in targets if target in same.values()
+    }
+    also = [kind for kind in kinds if kind in catalog] + [
+        key for key, kind in same.items() if kind in kinds and key in catalog
+    ]
+    return list(dict.fromkeys([*targets, *also]))
 
 
 def _fields(catalog: FieldCatalog, target: str) -> Mapping[str, FieldType]:

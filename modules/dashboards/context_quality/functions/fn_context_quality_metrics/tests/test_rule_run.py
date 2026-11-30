@@ -207,6 +207,12 @@ def test_an_applied_rule_is_recorded_as_it_was_written_too() -> None:
     assert record.definition == written  # the padding of the label and the extra key are kept
 
 
+def test_an_applied_rule_records_the_kind_it_is_for_and_a_skipped_one_none() -> None:
+    records = rule_records(parse_rules([[EQUIPMENT, TYPO]], CATALOG))
+
+    assert [(record.status, record.kind) for record in records] == [("applied", "equipment"), ("skipped", None)]
+
+
 def test_a_skipped_rule_is_a_warning_with_its_reason() -> None:
     warnings = rule_warnings(parse_rules([[EQUIPMENT, TYPO, "x"]], CATALOG))
 

@@ -14,7 +14,6 @@ describe(CdfConfigurationService.name, () => {
     const config = await service().getConfig();
 
     expect(config.ownerMappings).toEqual([]);
-    expect(config.exclusionRules).toEqual([]);
     expect(config.notificationRecipients).toEqual([]);
     expect(config.viewBindings).toEqual([]);
     expect(config.scheduleLabel).toBe('');
@@ -49,8 +48,5 @@ describe(CdfConfigurationService.name, () => {
     await expect(configuration.updateQualityRule(draft)).rejects.toMatchObject({ kind: 'unsupported-operation' });
     await expect(configuration.deleteQualityRule('r1')).rejects.toMatchObject({ kind: 'unsupported-operation' });
     await expect(configuration.previewQualityRule(draft)).rejects.toMatchObject({ kind: 'unsupported-operation' });
-    await expect(configuration.previewExclusion({ kind: 'file-extension', pattern: '.png' })).rejects.toMatchObject({
-      kind: 'unsupported-operation',
-    });
   });
 });

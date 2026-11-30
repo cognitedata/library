@@ -99,8 +99,8 @@ def rules_for_piece(
                 "This piece did not count, so that it never counts with other rules than the rest."
             )
         time.sleep(RULE_POLL_SECONDS)
-    catalog = build_catalog(client, [applied], lambda: parse_extra_links(payload.get("extraLinks")))
-    rules = parse_rules([applied], catalog)
+    catalog, same = build_catalog(client, [applied], lambda: parse_extra_links(payload.get("extraLinks")))
+    rules = parse_rules([applied], catalog, same)
     if (rules.count, rules.digest) != (check.count, check.digest):
         raise RuleMismatchError(
             f"The rules this piece read ({rules.count}, hash {rules.digest}) are not those of the plan "

@@ -67,7 +67,7 @@ def reads(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runner, "load_shard", lambda _client, spaces, kinds=None, fields=None: data_of(spaces))
     monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: latest)
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: CATALOG)
-    monkeypatch.setattr(rule_run, "link_catalog", lambda _client, _links: {})
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: ({}, {}))
     monkeypatch.setattr(rule_store, "RULE_WAIT_SECONDS", 0.0)
     monkeypatch.setattr(rule_store, "RULE_POLL_SECONDS", 0.0)
 
@@ -257,7 +257,7 @@ def test_a_plan_started_without_the_key_has_no_rules_from_a_file(monkeypatch: py
 
 def test_the_plan_gives_the_rules_the_links_the_shards_will_have(monkeypatch: pytest.MonkeyPatch) -> None:
     asked: list[Any] = []
-    monkeypatch.setattr(rule_run, "link_catalog", lambda _client, links: asked.append(list(links)) or {})
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, links: (asked.append(list(links)) or {}, {}))
     links = [{"model": "plant:Plant:v1", "links": ["Pump.owner"]}]
     view_rule = {**FILES, "label": "Pumps", "appliesTo": "Pump"}  # a view of the file
 
@@ -505,7 +505,7 @@ def with_pumps(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         return pump_nodes()
 
     monkeypatch.setattr(runner, "load_extra_links", load)
-    monkeypatch.setattr(rule_run, "link_catalog", lambda _client, _links: PUMPS)
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: (PUMPS, {}))
     return asked
 
 
@@ -514,6 +514,35 @@ def stored_for_pumps() -> tuple[StoreClient, RuleCheck]:
     client = StoreClient()
     store_rules(client, CFG, RUN_ID, RUN_AT, parsed)  # type: ignore[arg-type]
     return client, check_of(parsed)
+
+
+def test_a_shard_rebuilds_a_rule_for_a_kind_so_that_it_also_reaches_that_kinds_core_view_among_the_links(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked = with_pumps(monkeypatch)
+    same = {PUMP: "equipment"}  # the file's `Pump` view stands, here, for the kind `equipment`
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: (PUMPS, same))
+    by_kind = {**EQUIPMENT, "label": "E", "value": "p-1"}
+    parsed = parse_rules([[by_kind]], {**CATALOG, **PUMPS}, same)
+    client = StoreClient()
+    store_rules(client, CFG, RUN_ID, RUN_AT, parsed)  # type: ignore[arg-type]
+    payload = {
+        "runId": RUN_ID,
+        "runTimestamp": RUN_TS,
+        "shard": 1,
+        "shardCount": 2,
+        "spaces": {},
+        "extraSpaces": {A: FACILITIES[A]},
+        "extraLinks": LINKS,
+        "ruleCheck": check_of(parsed).shared(),
+    }
+
+    runner.compute_shard(client, CFG, payload)  # type: ignore[arg-type]
+
+    link_row = next(iter(rows_of(client, "extraLink")))
+    assert link_row["eligibleCount"] == 2  # `p-1` is a node of the view that the kind stands for
+    assert exclusion_counts(client) == {(PUMP, "rule:E"): 1}
+    assert asked  # the piece did read the nodes
 
 
 def test_a_shard_counts_the_views_of_the_file_without_the_excluded_nodes(monkeypatch: pytest.MonkeyPatch) -> None:

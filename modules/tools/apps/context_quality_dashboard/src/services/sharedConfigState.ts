@@ -7,7 +7,7 @@ export type SharedConfigState = {
 
 export function createSharedConfigState(initial: AppConfigDto): SharedConfigState {
   return {
-    current: { ...initial, exclusionRules: [...initial.exclusionRules] },
+    current: { ...initial },
     qualityRules: [],
   };
 }

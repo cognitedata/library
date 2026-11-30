@@ -1,7 +1,6 @@
 import { computeValuePercent } from '../../domain/metricMath';
 import type { MockDataset } from '../../mock/dataset';
 import type {
-  AppConfigDto,
   MetricId,
   QualityIssue,
   SliceFilters,
@@ -10,7 +9,6 @@ import type {
 
 import { filterIssues, sliceFilter } from './aggregation';
 import {
-  isEligibleEquipment,
   isEligibleFile,
   isEligibleTimeSeries,
 } from './exclusionLogic';
@@ -27,7 +25,6 @@ export { computeValuePercent };
 
 type PoolContext = {
   dataset: MockDataset;
-  config: AppConfigDto;
   filters: SliceFilters;
 };
 
@@ -38,7 +35,7 @@ type PoolResult = {
 
 function defaultPoolForDimension(
   dimensionId: ReturnType<typeof getMetricDimension>,
-  { dataset, config, filters }: PoolContext
+  { dataset, filters }: PoolContext
 ): PoolResult {
   switch (dimensionId) {
     case 'asset-hierarchy': {
@@ -47,15 +44,13 @@ function defaultPoolForDimension(
       return { eligibleCount: assets.length, passingCount: passing };
     }
     case 'equipment-asset': {
-      const equipment = sliceFilter(dataset.equipment, filters).filter((eq) =>
-        isEligibleEquipment(eq, config)
-      );
+      const equipment = sliceFilter(dataset.equipment, filters);
       const passing = equipment.filter((eq) => eq.linkedAssetId !== null).length;
       return { eligibleCount: equipment.length, passingCount: passing };
     }
     case 'time-series': {
       const series = sliceFilter(dataset.timeSeries, filters).filter((ts) =>
-        isEligibleTimeSeries(ts, config)
+        isEligibleTimeSeries(ts)
       );
       const passing = series.filter((ts) => ts.linkedAssetId !== null).length;
       return { eligibleCount: series.length, passingCount: passing };
@@ -77,7 +72,7 @@ function defaultPoolForDimension(
     }
     case 'files': {
       const files = sliceFilter(dataset.files, filters).filter((file) =>
-        isEligibleFile(file, config)
+        isEligibleFile(file)
       );
       const passing = files.filter((file) => file.linkedAssetId !== null).length;
       return { eligibleCount: files.length, passingCount: passing };
@@ -116,13 +111,11 @@ const RATE_METRIC_IDS: ReadonlySet<MetricId> = new Set([
 ]);
 
 function computeRateMetricPool(metricId: MetricId, context: PoolContext): PoolResult {
-  const { dataset, config, filters } = context;
+  const { dataset, filters } = context;
 
   switch (metricId) {
     case 'serialMfrCompleteness': {
-      const equipment = sliceFilter(dataset.equipment, filters).filter((eq) =>
-        isEligibleEquipment(eq, config)
-      );
+      const equipment = sliceFilter(dataset.equipment, filters);
       const emerson = equipment.filter((eq) => eq.manufacturer === 'Emerson');
       const passing = emerson.filter((eq) => eq.serialNumber !== null).length;
       return { eligibleCount: emerson.length, passingCount: passing };
@@ -165,14 +158,14 @@ function computeRateMetricPool(metricId: MetricId, context: PoolContext): PoolRe
     }
     case 'metadataCompleteness': {
       const files = sliceFilter(dataset.files, filters).filter((file) =>
-        isEligibleFile(file, config)
+        isEligibleFile(file)
       );
       const passing = files.filter((file) => file.category !== null).length;
       return { eligibleCount: files.length, passingCount: passing };
     }
     case 'freshness': {
       const series = sliceFilter(dataset.timeSeries, filters).filter((ts) =>
-        isEligibleTimeSeries(ts, config)
+        isEligibleTimeSeries(ts)
       );
       const referenceMs = Date.parse('2026-09-01T00:00:00.000Z');
       const passing = series.filter((ts) => {
@@ -191,13 +184,12 @@ function computeRateMetricPool(metricId: MetricId, context: PoolContext): PoolRe
 export function computeMetricCounts(
   metricId: MetricId,
   dataset: MockDataset,
-  config: AppConfigDto,
   filters: SliceFilters,
   issues: readonly QualityIssue[]
 ): MetricCounts {
   const dimensionId = getMetricDimension(metricId);
   const issueCount = filterIssues(issues, filters, dimensionId, metricId).length;
-  const context: PoolContext = { dataset, config, filters };
+  const context: PoolContext = { dataset, filters };
 
   if (RATE_METRIC_IDS.has(metricId)) {
     const { eligibleCount, passingCount } = computeRateMetricPool(metricId, context);
