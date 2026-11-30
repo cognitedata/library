@@ -12,9 +12,19 @@ from typing import Any
 from cognite.client import CogniteClient
 from cognite.client.data_classes.data_modeling import ViewId
 
-from cq.exclusion_rules import FieldCatalog, FieldType, ParsedRules, check_count, check_lists, check_size, parse_rules
+from cq.exclusion_rules import (
+    BUILT_IN_KINDS,
+    AppliedRule,
+    FieldCatalog,
+    FieldType,
+    ParsedRules,
+    check_count,
+    check_lists,
+    check_size,
+    parse_rules,
+)
 from cq.extra_links import ExtraLink, parse_extra_links
-from cq.reader import core_catalog
+from cq.reader import KIND_VIEWS, core_catalog
 from cq.rule_apply import category
 from cq.rule_fields import view_fields
 from cq.types import RunConfig
@@ -36,13 +46,26 @@ HOME_DIMENSION = {
 }
 
 
-def link_catalog(client: CogniteClient, links: Sequence[ExtraLink]) -> dict[str, dict[str, FieldType]]:
-    """The fields a rule can use on the views that the config file's links name, by `model/View`.
+# The Core view of each kind a rule can name (the kinds whose instances are nodes), by view: what a view of the config
+# file has to be to be that kind's nodes.
+CORE_VIEW_KINDS = {
+    (*KIND_VIEWS[function_kind][:2], "v1"): name
+    for name, function_kind in BUILT_IN_KINDS.items()
+    if not KIND_VIEWS[function_kind][2]
+}
+
+
+def link_views(
+    client: CogniteClient, links: Sequence[ExtraLink]
+) -> tuple[dict[str, dict[str, FieldType]], dict[str, str]]:
+    """The views that the config file's links name: their fields a rule can use, by `model/View`, and which of them are
+    the Core view of a kind (`model/View` -> the kind's name), because a rule for the kind is then a rule for the view.
 
     A model or a view that does not exist is left out here. The links are checked, and a wrong name fails the run, when
     they are read (`reader.validate_extra_links`); this only builds a catalog.
     """
     catalog: dict[str, dict[str, FieldType]] = {}
+    same: dict[str, str] = {}
     for model in dict.fromkeys(link["model"] for link in links):
         space, external_id, version = model.split(":")
         found = client.data_modeling.data_models.retrieve((space, external_id, version), inline_views=True)
@@ -52,7 +75,10 @@ def link_catalog(client: CogniteClient, links: Sequence[ExtraLink]) -> dict[str,
         for name in dict.fromkeys(link["view"] for link in links if link["model"] == model):
             if name in views:
                 catalog[f"{model}/{name}"] = view_fields(views[name])
-    return catalog
+                kind = CORE_VIEW_KINDS.get((views[name].space, name, views[name].version))
+                if kind is not None:
+                    same[f"{model}/{name}"] = kind
+    return catalog, same
 
 
 def effective_rules(client: CogniteClient, cfg: RunConfig, payload: Mapping[str, Any]) -> ParsedRules | None:
@@ -84,19 +110,32 @@ def effective_rules(client: CogniteClient, cfg: RunConfig, payload: Mapping[str,
     check_lists(sources)
     check_size(sources)
     check_count(sources)
-    return parse_rules(sources, build_catalog(client, sources, lambda: parse_extra_links(payload.get("extraLinks"))))
+    catalog, same = build_catalog(client, sources, lambda: parse_extra_links(payload.get("extraLinks")))
+    return parse_rules(sources, catalog, same)
 
 
 def build_catalog(
     client: CogniteClient, sources: Sequence[object], links: Callable[[], Sequence[ExtraLink]]
-) -> FieldCatalog:
-    """The fields that rules can use: those of the Core views, and those of the views of the config file when a rule
-    is for something else than a Core kind. `links` is asked for only then, so that the file's models are not looked up
-    for rules that do not need them."""
+) -> tuple[FieldCatalog, dict[str, str]]:
+    """The fields that rules can use, and which views of the config file are a kind's Core view.
+
+    The Core views are always read. The file's models are read when a rule is for something else than a Core kind (a
+    view of the file, or a mistake), and then the links must be well formed. They are also read, when the links are
+    well formed, so that a rule for a kind reaches that kind's Core view among the links. Rules for Core kinds that
+    meet no links, or links that are not well formed, need nothing of the file.
+    """
     catalog: FieldCatalog = core_catalog(client)
-    if _names_other_than(sources, catalog):
-        catalog = {**catalog, **link_catalog(client, links())}
-    return catalog
+    required = _names_other_than(sources, catalog)
+    try:
+        asked = links()
+    except ValueError:
+        if required:
+            raise
+        asked = []
+    if not (required or asked):
+        return catalog, {}
+    link_catalog, same = link_views(client, asked)
+    return {**catalog, **link_catalog}, same
 
 
 def _names_other_than(sources: Sequence[object], catalog: Mapping[str, Any]) -> bool:
@@ -109,10 +148,19 @@ def _names_other_than(sources: Sequence[object], catalog: Mapping[str, Any]) -> 
     )
 
 
+def rule_kind(applied: AppliedRule) -> str | None:
+    """The kind of entity an applied rule is for: its own, or the kind whose Core view it names. None for a rule that is
+    only for views of the config file."""
+    return next((target for target in applied.targets if target in HOME_DIMENSION), None)
+
+
 def rule_records(parsed: ParsedRules) -> list[ExclusionRuleRecord]:
     """One record per rule, applied or skipped, in the order the rules were written: what the run writes about them.
     Each holds the rule as it was written."""
-    records = [ExclusionRuleRecord(applied.position, "applied", _written(applied.entry)) for applied in parsed.applied]
+    records = [
+        ExclusionRuleRecord(applied.position, "applied", _written(applied.entry), kind=rule_kind(applied))
+        for applied in parsed.applied
+    ]
     records += [
         ExclusionRuleRecord(skipped.position, "skipped", _written(skipped.entry), skipped.code.value, skipped.reason)
         for skipped in parsed.skipped
@@ -147,7 +195,7 @@ def rule_summary(parsed: ParsedRules, exclusions: Mapping[tuple[str | None, ...]
     rows: dict[tuple[str | None, str | None], int] = defaultdict(int)
     for (dimension, rule_category, *_), count in exclusions.items():
         rows[(dimension, rule_category)] += count
-    kinds = {applied.position: applied.rule.applies_to for applied in parsed.applied}
+    kinds = {applied.position: rule_kind(applied) for applied in parsed.applied}
     summary: list[dict[str, Any]] = []
     for record in rule_records(parsed):
         written = record.definition.get("label")
@@ -155,10 +203,10 @@ def rule_summary(parsed: ParsedRules, exclusions: Mapping[tuple[str | None, ...]
         entry: dict[str, Any] = {"position": record.position, "label": label, "status": record.status}
         if record.status == "skipped":
             entry.update(code=record.code, reason=record.reason, excluded=None)
-        elif kinds[record.position] not in HOME_DIMENSION:
+        elif (kind := kinds[record.position]) is None:
             entry["excluded"] = None  # a view of the config file: `validate` does not read its nodes
         else:
-            home = HOME_DIMENSION[kinds[record.position]]
+            home = HOME_DIMENSION[kind]
             wanted = category(str(label))
             entry["excluded"] = sum(
                 count

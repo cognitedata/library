@@ -156,6 +156,8 @@ export type ExclusionRuleRow = {
   code: string | null;
   reason: string | null;
   appliesTo: string | null;
+  /** The kind of entity the function resolved the rule to (a rule for a Core view of the file is for its kind); null when it did not say. */
+  kind: string | null;
   field: string | null;
   operator: string | null;
   /** The value as text: a list is joined; null when the rule has none. For showing, not for comparing. */
@@ -215,6 +217,7 @@ export function parseExclusionRuleRow(bag: PropertyBag): ExclusionRuleRow | null
     code: textOf(definition.code),
     reason: textOf(definition.reason),
     appliesTo: trimmed(rule.appliesTo ?? rule.applies_to),
+    kind: trimmed(definition.kind),
     field: trimmed(rule.field),
     operator: trimmed(rule.operator),
     value: valueText(rule.value),

@@ -108,6 +108,9 @@ class ExclusionRuleRecord:
     definition: Mapping[str, object]
     code: str | None = None
     reason: str | None = None
+    kind: str | None = (
+        None  # the kind of entity an applied rule is for, as its views resolve (a view of the file may be one)
+    )
 
 
 # A rule is a few levels deep at most. A definition deeper than this, or one that contains itself, is cut with "...".
@@ -141,6 +144,7 @@ def exclusion_rule_rows(records: Sequence[ExclusionRuleRecord]) -> list[Row]:
             "status": record.status,
             "code": record.code,
             "reason": record.reason,
+            "kind": record.kind,
         }
         rows.append(
             (

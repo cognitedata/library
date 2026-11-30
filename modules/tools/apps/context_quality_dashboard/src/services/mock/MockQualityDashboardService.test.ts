@@ -104,15 +104,6 @@ describe('MockQualityDashboardService', () => {
 describe('MockConfigurationService', () => {
   const { configurationService } = createMockServices({ latency: 0 });
 
-  it('returns canned preview delta for exclusion rules', async () => {
-    const preview = await configurationService.previewExclusion({
-      kind: 'file-extension',
-      pattern: '.png',
-    });
-
-    expect(preview.additionalExcluded).toBe(4);
-  });
-
   it('persists configuration patches in memory', async () => {
     await configurationService.updateConfig({ maintenanceDimensionEnabled: false });
     const config = await configurationService.getConfig();

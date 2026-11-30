@@ -117,21 +117,8 @@ export type ExclusionBucketKind =
   | 'historical-retired'
   | 'location-centric-files'
   | 'user-file-extension'
-  | 'user-tag-pattern'
   | 'user-rule'
   | 'user-decommissioned-equipment';
-
-export type ExclusionRuleKind = 'file-extension' | 'tag-pattern' | 'lifecycle-status' | 'id-prefix';
-
-export type ExclusionRule = {
-  id: string;
-  kind: ExclusionRuleKind;
-  label: string;
-  pattern: string;
-  enabled: boolean;
-  source: 'system' | 'user';
-  excludedCount: number;
-};
 
 /** The operators of an exclusion rule. The function decides which of them a field's type allows. */
 export const EXCLUSION_RULE_OPERATORS = [

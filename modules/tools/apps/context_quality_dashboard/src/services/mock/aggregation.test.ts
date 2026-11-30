@@ -10,20 +10,14 @@ import {
   getEnabledDimensions,
 } from './aggregation';
 import {
+  isEligibleFile,
   isEligibleTimeSeries,
   isSyntheticTimeSeries,
-  isUserExcludedEquipment,
-  matchesTagPattern,
 } from './exclusionLogic';
 
 describe('metric aggregation', () => {
   it('computes tier scores for asset hierarchy', () => {
-    const { tierScores, overallPercent } = computeTierScores(
-      MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
-      'asset-hierarchy',
-      {}
-    );
+    const { tierScores, overallPercent } = computeTierScores(MOCK_DATASET, 'asset-hierarchy', {});
 
     expect(tierScores).toHaveLength(3);
     expect(tierScores[0]?.tier).toBe(1);
@@ -58,27 +52,24 @@ describe('issue filtering', () => {
   });
 });
 
-describe('exclusion rule application', () => {
-  it('matches tag patterns for user exclusion rules', () => {
-    expect(matchesTagPattern('CALC-LOAD-01', 'CALC-*')).toBe(true);
-    expect(matchesTagPattern('TI-12.PV', 'CALC-*')).toBe(false);
-  });
-
-  it('treats synthetic and user-excluded time series as ineligible', () => {
+describe('eligibility', () => {
+  it('treats synthetic time series as ineligible', () => {
     const calcSeries = MOCK_DATASET.timeSeries.find((ts) => ts.externalId === 'CALC-LOAD-01');
     const physicalSeries = MOCK_DATASET.timeSeries.find((ts) => ts.externalId === 'PI-COMP3-001.PV');
 
     expect(calcSeries).toBeDefined();
     expect(physicalSeries).toBeDefined();
     expect(isSyntheticTimeSeries(calcSeries!)).toBe(true);
-    expect(isEligibleTimeSeries(calcSeries!, DEFAULT_APP_CONFIG)).toBe(false);
-    expect(isEligibleTimeSeries(physicalSeries!, DEFAULT_APP_CONFIG)).toBe(true);
+    expect(isEligibleTimeSeries(calcSeries!)).toBe(false);
+    expect(isEligibleTimeSeries(physicalSeries!)).toBe(true);
   });
 
-  it('excludes decommissioned equipment when lifecycle rule is enabled', () => {
-    const decommissioned = MOCK_DATASET.equipment.find((eq) => eq.status === 'decommissioned');
-    expect(decommissioned).toBeDefined();
-    expect(isUserExcludedEquipment(decommissioned!, DEFAULT_APP_CONFIG)).toBe(true);
+  it('treats location-centric and user-excluded files as ineligible', () => {
+    const files = MOCK_DATASET.files;
+
+    expect(files.some((file) => file.userExcluded && !isEligibleFile(file))).toBe(true);
+    expect(files.some((file) => file.isLocationCentric && !isEligibleFile(file))).toBe(true);
+    expect(files.some((file) => !file.userExcluded && !file.isLocationCentric && isEligibleFile(file))).toBe(true);
   });
 });
 

@@ -1,8 +1,6 @@
 import { MOCK_DATASET } from '../../mock/dataset';
-import { EXCLUSION_PREVIEW_DELTAS } from '../../mock/exclusions';
 import type {
   AppConfigDto,
-  ExclusionRuleDraft,
   QualityRule,
   QualityRuleDraft,
   QualityRulePreviewResult,
@@ -68,18 +66,10 @@ export class MockConfigurationService implements ConfigurationService {
       this.configState.current = {
         ...this.configState.current,
         ...patch,
-        exclusionRules: patch.exclusionRules ?? this.configState.current.exclusionRules,
         viewBindings: patch.viewBindings ?? this.configState.current.viewBindings,
         ownerMappings: patch.ownerMappings ?? this.configState.current.ownerMappings,
       };
       return this.cloneConfig();
-    }, this.latency);
-  }
-
-  previewExclusion(rule: ExclusionRuleDraft): Promise<{ additionalExcluded: number }> {
-    return withLatency(() => {
-      const delta = EXCLUSION_PREVIEW_DELTAS[rule.pattern] ?? 2;
-      return { additionalExcluded: delta };
     }, this.latency);
   }
 
@@ -175,7 +165,6 @@ export class MockConfigurationService implements ConfigurationService {
   private cloneConfig(): AppConfigDto {
     return {
       ...this.configState.current,
-      exclusionRules: [...this.configState.current.exclusionRules],
       viewBindings: [...this.configState.current.viewBindings],
       ownerMappings: [...this.configState.current.ownerMappings],
       notificationRecipients: [...this.configState.current.notificationRecipients],

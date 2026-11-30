@@ -405,6 +405,7 @@ def test_exclusion_rule_rows_fit_the_container() -> None:
 
 def test_a_run_with_exclusion_rules_writes_records_that_fit_the_containers(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"equipment": {}, "files": {}})
+    monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: ({}, {}))  # the run has links: no model to read
     rules = [
         {
             "label": "Old equipment",

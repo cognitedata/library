@@ -108,8 +108,9 @@ def count_links(
     A shard sees only some of the facilities, so it cannot tell by itself that a view is empty everywhere: the plan
     does, and passes those (model, view) pairs as `empty_views`. Without it the view is judged from `nodes`.
 
-    `excluded` holds the nodes that exclusion rules remove: they are not counted. A view whose nodes are all excluded is
-    not empty, as the plan does not count it so either.
+    `excluded` holds the nodes that exclusion rules remove: they are not counted. A facility whose nodes of the view are
+    all excluded still has a count, of zero: without one the dashboard would show an older run's figure for it. The view
+    is not empty, as the plan does not count it so either, so a facility that holds none of its nodes has no count.
     """
     counts: dict[LinkKey, list[int]] = defaultdict(lambda: [0, 0, 0])
     for link in links:
@@ -119,9 +120,10 @@ def count_links(
             if space not in facility_spaces:
                 continue
             found = True
+            # a facility that holds nodes of the view has a row, even when they are all excluded
+            row = counts[(link["model"], link["view"], link["property"], space)]
             if (space, external_id) in removed:
                 continue
-            row = counts[(link["model"], link["view"], link["property"], space)]
             row[0] += 1
             row[1 if is_set(props.get(link["property"])) else 2] += 1
         empty = (link["model"], link["view"]) in empty_views if empty_views is not None else not found

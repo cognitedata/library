@@ -11,7 +11,6 @@ const BUCKETS: Readonly<Record<string, BucketDefinition>> = {
   'historical-retired': { kind: 'historical-retired', labelKey: 'exclusion.historicalRetired', source: 'system' },
   'location-centric-files': { kind: 'location-centric-files', labelKey: 'exclusion.locationCentricFiles', source: 'system' },
   'user:file-extension': { kind: 'user-file-extension', labelKey: 'exclusion.userFileExtension', source: 'user' },
-  'user:tag-pattern': { kind: 'user-tag-pattern', labelKey: 'exclusion.userTagPattern', source: 'user' },
   'user:decommissioned': { kind: 'user-decommissioned-equipment', labelKey: 'exclusion.userDecommissionedEquipment', source: 'user' },
 };
 

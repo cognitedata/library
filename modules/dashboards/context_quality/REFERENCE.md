@@ -30,7 +30,7 @@ is:
 | `classification` | Counts per type, class or category | `cls:` |
 | `extraLink`, `extraLinkGap` | Counts for the links of a configuration file, and the instances without the link | `xlink:`, `xgap:` |
 | `location` | A location filter that can be used as a scope: its name, parent and the facilities it covers | `loc:` |
-| `exclusionRule` | One exclusion rule of the run (only when the run has rules): the rule as written (`ruleDefinition`), and whether it applied or was skipped and why. It has no count; the counts are in the `exclusion` rows of the same category, `rule:<label>` | `rule:` |
+| `exclusionRule` | One exclusion rule of the run (only when the run has rules): the rule as written (`ruleDefinition`), whether it applied or was skipped and why, and for an applied rule the `kind` of entity it resolved to. It has no count; the counts are in the `exclusion` rows of the same category, `rule:<label>` | `rule:` |
 | `runPart` | What one parallel piece of a run reports to `finalize`; read only by the function | `part:` |
 
 Rows are raw counts, never percentages. Nothing is ever updated or deleted by the backend, and new properties are only
@@ -572,6 +572,14 @@ run can be read after the rules have changed.
 A rule can use the properties of the Core views and of the views of the config file's models, and the id, space and times
 of an entity. A rule on a view that no link of the file names is skipped.
 
+**A rule is about nodes, so it applies wherever they are counted.** A built-in kind is a name for its Core view:
+`timeSeries` is `cdf_cdm:CogniteTimeSeries:v1`. So `appliesTo: timeSeries` and `appliesTo:
+cdf_cdm:CogniteCore:v1/CogniteTimeSeries` are the same rule, and it removes the time series from the built-in Time Series
+dimension **and** from a configured link on that view (such as `CogniteTimeSeries.unit`). The same holds for `assets`,
+`equipment`, `files`, `objects3d`, `workOrders` and `notifications`. A view is the Core view by its identity, so a view of
+the same name in another space is a different view and needs its own rule. The excluded count of such a rule is the one
+of its kind.
+
 **Runs in parallel shards.** The rules are not copied into the shard tasks, which would cost their size once per shard.
 The plan writes them once, as the `exclusionRule` rows, before any shard starts. Each task carries only how many rules
 apply and a short hash of them. Every shard rebuilds the rules from the stream and **does not count** unless it has
@@ -580,7 +588,7 @@ task once more. `finalize` does not complete a run whose rule rows are missing. 
 was: no rows, nothing read, the same tasks.
 
 **`validate`** returns each rule with its status and the number of entities it excluded (`null` for a skipped rule and for a
-rule on a view of the config file, which `validate` does not read), and writes nothing.
+rule only for views of the config file that are not Core views, which `validate` does not read), and writes nothing.
 
 **A workflow input without the key.** A `${workflow.input.exclusionRules}` reference that was not filled in (a run started
 by an older dashboard, or from Fusion without an `exclusionRules` input) is read as "no rules from a file", as it is for

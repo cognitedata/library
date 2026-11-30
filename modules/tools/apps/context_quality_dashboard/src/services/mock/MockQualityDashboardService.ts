@@ -302,13 +302,6 @@ export class MockQualityDashboardService implements QualityDashboardService {
         };
       });
 
-      const userExclusionSummary = config.exclusionRules
-        .filter((rule) => rule.enabled)
-        .map((rule) => ({
-          id: rule.id,
-          label: rule.label,
-          count: rule.excludedCount,
-        }));
 
       const headlineMetrics = HEADLINE_METRIC_IDS.map((metricId) => ({
         metricId,
@@ -345,7 +338,7 @@ export class MockQualityDashboardService implements QualityDashboardService {
         },
         dimensionCards,
         excludedSummary: [...this.dataset.systemExclusionBuckets],
-        userExclusionSummary,
+        userExclusionSummary: [],
         insights,
         insightIds,
         alertSummaries,
@@ -359,13 +352,6 @@ export class MockQualityDashboardService implements QualityDashboardService {
     return withLatency(() => {
       const config = this.getConfig();
       const optional = isOptionalDimension(dimensionId);
-      const userExclusionSummary = config.exclusionRules
-        .filter((rule) => rule.enabled)
-        .map((rule) => ({
-          id: rule.id,
-          label: rule.label,
-          count: rule.excludedCount,
-        }));
 
       if (!isDimensionEnabled(config, dimensionId)) {
         return {
@@ -381,7 +367,7 @@ export class MockQualityDashboardService implements QualityDashboardService {
           overallPercent: null,
           aggregateRows: [],
           excludedBuckets: [...this.dataset.systemExclusionBuckets],
-          userExclusionSummary,
+          userExclusionSummary: [],
           insightIds: [],
           extendedMetricsAvailable: false,
         };
@@ -404,7 +390,7 @@ export class MockQualityDashboardService implements QualityDashboardService {
           aggregateRows: [],
           drilldownSummaries: [],
           excludedBuckets: [...this.dataset.systemExclusionBuckets],
-          userExclusionSummary,
+          userExclusionSummary: [],
           lifecycleWarnings: [],
           insightIds: [],
           extendedMetricsAvailable: config.failureTaxonomyAvailable,
@@ -433,7 +419,7 @@ export class MockQualityDashboardService implements QualityDashboardService {
         overallPercent: breakdown.overallPercent,
         aggregateRows,
         excludedBuckets: [...this.dataset.systemExclusionBuckets],
-        userExclusionSummary,
+        userExclusionSummary: [],
         insightIds,
         extendedMetricsAvailable: config.failureTaxonomyAvailable,
       };
@@ -674,7 +660,7 @@ export class MockQualityDashboardService implements QualityDashboardService {
     );
 
     return metricIds.map((metricId) => {
-      const counts = computeMetricCounts(metricId, this.dataset, config, filters, issues);
+      const counts = computeMetricCounts(metricId, this.dataset, filters, issues);
       const fixtureReason = this.dataset.states.notApplicableMetrics[metricId] ?? null;
       const notApplicable = fixtureReason !== null || counts.eligibleCount === 0;
       const direction =
@@ -707,8 +693,8 @@ export class MockQualityDashboardService implements QualityDashboardService {
     filters: SliceFilters,
     pool: ReturnType<typeof untieredPool>
   ) {
-    const { tierScores, overallPercent } = computeTierScores(this.dataset, config, dimensionId, filters);
-    const headline = computeMetricCounts(HEADLINE_METRIC[dimensionId], this.dataset, config, filters, []);
+    const { tierScores, overallPercent } = computeTierScores(this.dataset, dimensionId, filters);
+    const headline = computeMetricCounts(HEADLINE_METRIC[dimensionId], this.dataset, filters, []);
     const breakdown = buildBreakdown({
       tierScores,
       overallPercent,

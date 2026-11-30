@@ -26,7 +26,8 @@ const HOME_DIMENSION: Readonly<Record<string, DimensionId>> = {
 };
 
 function excludedBy(rule: ExclusionRuleRow, run: RunRules): number | null {
-  const home = rule.appliesTo === null ? undefined : HOME_DIMENSION[rule.appliesTo];
+  const named = rule.kind ?? rule.appliesTo;
+  const home = named === null ? undefined : HOME_DIMENSION[named];
   if (rule.status !== 'applied' || home === undefined || !run.dimensions.includes(home)) {
     return null;
   }

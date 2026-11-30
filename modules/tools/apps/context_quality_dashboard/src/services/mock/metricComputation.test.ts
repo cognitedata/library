@@ -13,7 +13,6 @@ describe('metricComputation', () => {
     const counts = computeMetricCounts(
       'hierarchyCompletionRate',
       MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
       {},
       issues
     );
@@ -32,7 +31,6 @@ describe('metricComputation', () => {
     const counts = computeMetricCounts(
       'hierarchyCompletionRate',
       MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
       { facilityId: 'missing-facility' },
       issues
     );
@@ -45,7 +43,6 @@ describe('metricComputation', () => {
     const counts = computeMetricCounts(
       'depthOutliers',
       MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
       { facilityId: 'demo-south' },
       []
     );
@@ -61,14 +58,12 @@ describe('metricComputation', () => {
     const first = computeMetricCounts(
       'tsToAssetRate',
       MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
       { facilityId: 'demo-north' },
       issues
     );
     const second = computeMetricCounts(
       'tsToAssetRate',
       MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
       { facilityId: 'demo-north' },
       issues
     );
@@ -80,7 +75,6 @@ describe('metricComputation', () => {
     const counts = computeMetricCounts(
       'orphansByTier',
       MOCK_DATASET,
-      DEFAULT_APP_CONFIG,
       {},
       issues
     );

@@ -14,6 +14,7 @@ describe(parseExclusionRuleRow.name, () => {
       code: null,
       reason: null,
       appliesTo: 'assets',
+      kind: null,
       field: 'name',
       operator: 'in',
       value: 'a, b',
@@ -33,6 +34,11 @@ describe(parseExclusionRuleRow.name, () => {
     const row = parseExclusionRuleRow({ rowKind: 'exclusionRule', exclusionCategory: 'rule:Odd', ruleDefinition: '{not json' });
 
     expect(row).toMatchObject({ label: 'Odd', status: 'skipped', appliesTo: null, field: null, operator: null });
+  });
+
+  it('reads the kind the function resolved the rule to, and none when it did not say', () => {
+    expect(parseExclusionRuleRow(exclusionRuleRow({ label: 'A', kind: 'timeSeries' }))?.kind).toBe('timeSeries');
+    expect(parseExclusionRuleRow(exclusionRuleRow({ label: 'A' }))?.kind).toBeNull();
   });
 
   it('keeps a rule that has no label, as a skipped rule, so that it is not lost', () => {
@@ -74,6 +80,7 @@ function rule(label: string, overrides: Partial<ExclusionRuleRow> = {}): Exclusi
     code: null,
     reason: null,
     appliesTo: 'assets',
+    kind: null,
     field: 'name',
     operator: 'startsWith',
     value: 'TEST-',
@@ -167,6 +174,18 @@ describe(buildRuleGroups.name, () => {
       // a view of the config file is counted in no fixed dimension
       expect.objectContaining({ label: 'Pump', excluded: null, matchedNothing: false }),
     ]);
+  });
+
+  it('counts a rule written for a Core view of the file by the kind the function resolved it to', () => {
+    const result = buildRuleGroups([
+      run(
+        ['time-series'],
+        [rule('No unit', { appliesTo: 'cdf_cdm:CogniteCore:v1/CogniteTimeSeries', kind: 'timeSeries' })],
+        [exclusion('time-series', 'rule:No unit', 9)]
+      ),
+    ]);
+
+    expect(result.groups[0]?.rules[0]).toMatchObject({ excluded: 9, matchedNothing: false });
   });
 
   it('shows a skipped rule with its reason and no count', () => {
