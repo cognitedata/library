@@ -67,11 +67,7 @@ export function createCdfServices(deps: CdfServicesDeps): AppServices {
     }),
     configurationService: new CdfConfigurationService({ configState }),
     catalogService: new CdfCatalogService({ reader }),
-    exportService: new HttpExportService({
-      getHostApi: deps.getHostApi,
-      fetchFn: deps.fetchFn,
-      latestRunId: async () => (await reader.latestRun()).runId,
-    }),
+    exportService: new HttpExportService({ getHostApi: deps.getHostApi, fetchFn: deps.fetchFn }),
     runService:
       deps.workflow === null
         ? null
