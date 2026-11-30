@@ -11,7 +11,6 @@ import {
 } from "@cognite/aura/components";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -190,54 +189,5 @@ export function MultiSelectDropdown({
 				)}
 			</DropdownMenuContent>
 		</DropdownMenu>
-	);
-}
-
-/**
- * Compact multiselect with badge display
- */
-export interface MultiSelectWithBadgesProps extends MultiSelectDropdownProps {
-	/** Maximum number of badges to show */
-	maxBadges?: number;
-	/** Show badge for selected count when collapsed */
-	showCount?: boolean;
-}
-
-export function MultiSelectWithBadges({
-	maxBadges = 2,
-	showCount = true,
-	...props
-}: MultiSelectWithBadgesProps) {
-	const { options, selectedValues } = props;
-
-	const selectedOptions = options.filter((opt) =>
-		selectedValues.includes(opt.value)
-	);
-	const visibleBadges = selectedOptions.slice(0, maxBadges);
-	const remainingCount = selectedOptions.length - maxBadges;
-
-	return (
-		<div className="flex items-center gap-2">
-			<MultiSelectDropdown {...props} />
-
-			{selectedValues.length > 0 && (
-				<div className="flex items-center gap-1 flex-wrap">
-					{visibleBadges.map((option) => (
-						<Badge
-							key={option.value}
-							variant="secondary"
-							className="text-xs px-1.5 py-0.5"
-						>
-							{option.label}
-						</Badge>
-					))}
-					{remainingCount > 0 && showCount && (
-						<Badge variant="outline" className="text-xs px-1.5 py-0.5">
-							+{remainingCount}
-						</Badge>
-					)}
-				</div>
-			)}
-		</div>
 	);
 }

@@ -1,9 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-	MultiSelectDropdown,
-	MultiSelectWithBadges,
-} from "@/components/ui/multiselect-dropdown";
+import { MultiSelectDropdown } from "@/components/ui/multiselect-dropdown";
 
 const options = [
 	{ value: "a", label: "Alpha" },
@@ -75,20 +72,5 @@ describe("MultiSelectDropdown", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: /alpha/i }));
 		expect(screen.getByText("1 of 3 selected")).toBeInTheDocument();
-	});
-});
-
-describe("MultiSelectWithBadges", () => {
-	it("truncates badges with +N when over maxBadges", () => {
-		render(
-			<MultiSelectWithBadges
-				options={options}
-				selectedValues={["a", "b"]}
-				onSelectionChange={vi.fn()}
-				maxBadges={1}
-			/>
-		);
-		expect(screen.getByText("Alpha")).toBeInTheDocument();
-		expect(screen.getByText("+1")).toBeInTheDocument();
 	});
 });

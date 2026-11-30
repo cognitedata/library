@@ -81,11 +81,3 @@ export function mapNodesToSummaryInstances(
 	const list = items ?? [];
 	return list.filter(isNodeDefinition).map(nodeToSummaryInstance);
 }
-
-export function firstSummaryInstanceOrNull(
-	items: unknown[] | undefined | null
-): SummaryInstance | null {
-	const list = items ?? [];
-	const first = list.find(isNodeDefinition);
-	return first ? nodeToSummaryInstance(first) : null;
-}

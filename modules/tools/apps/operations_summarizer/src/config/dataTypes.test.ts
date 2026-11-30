@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	DATA_TYPE_CONFIGS,
 	formatAssetsList,
 	getDataTypeConfig,
 	getDefaultPromptTemplates,
@@ -9,10 +8,8 @@ import {
 	getEnabledDataTypes,
 	getPodcastPrefix,
 	getPromptMapping,
-	getSelectedContentTypeKeys,
 	getSummarizerFunctionExternalId,
 	getSummarySpace,
-	getViewIdMapping,
 } from "./dataTypes";
 
 describe("dataTypes constants", () => {
@@ -53,14 +50,6 @@ describe("getEnabledDataTypes", () => {
 		expect(types).toContain("time_series");
 		expect(types).toContain("equipment");
 		expect(types.length).toBe(5);
-	});
-});
-
-describe("getViewIdMapping", () => {
-	it("returns view id per data type", () => {
-		const mapping = getViewIdMapping();
-		expect(mapping.assets).toEqual(DATA_TYPE_CONFIGS.assets.viewId);
-		expect(mapping.files).toEqual(DATA_TYPE_CONFIGS.files.viewId);
 	});
 });
 
@@ -107,38 +96,6 @@ describe("getDefaultPromptTemplates", () => {
 			expect(typeof v).toBe("string");
 			expect(v.length).toBeGreaterThan(0);
 		});
-	});
-});
-
-describe("getSelectedContentTypeKeys", () => {
-	it("returns keys where value is true", () => {
-		const contents = getDefaultSummaryContents();
-		const keys = getSelectedContentTypeKeys(contents);
-		expect(keys).toContain("assets");
-		expect(keys).toContain("equipment");
-		expect(keys.length).toBe(5);
-	});
-
-	it("returns only enabled keys when some are false", () => {
-		const keys = getSelectedContentTypeKeys({
-			assets: true,
-			files: false,
-			work_orders: true,
-			time_series: false,
-			equipment: true,
-		});
-		expect(keys).toEqual(["assets", "work_orders", "equipment"]);
-	});
-
-	it("returns empty array when all false", () => {
-		const keys = getSelectedContentTypeKeys({
-			assets: false,
-			files: false,
-			work_orders: false,
-			time_series: false,
-			equipment: false,
-		});
-		expect(keys).toEqual([]);
 	});
 });
 

@@ -280,24 +280,3 @@ export async function downloadOperationSummaryPdfWithSignedUrlFirst(
 
 	await options.fallback(summary);
 }
-
-export function getSummaryPreview(
-	summary: SummaryInstance,
-	maxLength = 200
-): string {
-	const { content } = extractSummaryContent(summary);
-
-	// Remove markdown formatting for preview
-	let preview = content
-		.replace(/^#{1,6}\s+/gm, "") // Remove headers
-		.replace(/\*\*|__|`/g, "") // Remove bold/code markers
-		.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // Convert links to text
-		.replace(/\n+/g, " ") // Convert newlines to spaces
-		.trim();
-
-	if (preview.length > maxLength) {
-		preview = `${preview.substring(0, maxLength).trim()}...`;
-	}
-
-	return preview;
-}

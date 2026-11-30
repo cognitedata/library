@@ -3,7 +3,6 @@
  */
 
 import {
-	differenceInCalendarDays,
 	format,
 	isSameDay,
 	isSameMonth,
@@ -35,23 +34,6 @@ export function parseCalendarIsoToUtcDate(isoYmd: string): Date {
 	return isValid(date) && date.toISOString().startsWith(`${isoYmd}T`)
 		? date
 		: new Date(Number.NaN);
-}
-
-/** True when `value` is a non-empty YYYY-MM-DD that parses to a valid calendar day. */
-export function isCalendarIsoDateString(value: string): boolean {
-	return isValid(parseCalendarIsoToUtcDate(value));
-}
-
-/** Whole-day span between two calendar ISO strings (inclusive-oriented; non-negative). */
-export function calendarIsoDateSpanDays(
-	startIso: string,
-	endIso: string
-): number {
-	const start = parseCalendarIsoToUtcDate(startIso);
-	const end = parseCalendarIsoToUtcDate(endIso);
-
-	if (!isValid(start) || !isValid(end)) return 0;
-	return Math.max(0, differenceInCalendarDays(end, start));
 }
 
 /**

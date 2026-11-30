@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	getLatestByCreatedTime,
-	sortByCreatedTimeDesc,
-	type WithCreatedTime,
-} from "./array";
+import { sortByCreatedTimeDesc, type WithCreatedTime } from "./array";
 
 describe("sortByCreatedTimeDesc", () => {
 	it("returns new array sorted by createdTime descending", () => {
@@ -38,25 +34,5 @@ describe("sortByCreatedTimeDesc", () => {
 		const sorted = sortByCreatedTimeDesc(items);
 		expect(sorted).toEqual([]);
 		expect(sorted).not.toBe(items);
-	});
-});
-
-describe("getLatestByCreatedTime", () => {
-	it("returns latest item by createdTime", () => {
-		const items: WithCreatedTime[] = [
-			{ createdTime: 100 },
-			{ createdTime: 300 },
-			{ createdTime: 200 },
-		];
-		expect(getLatestByCreatedTime(items)?.createdTime).toBe(300);
-	});
-
-	it("returns null for empty array", () => {
-		expect(getLatestByCreatedTime([])).toBeNull();
-	});
-
-	it("returns only item for single-element array", () => {
-		const items = [{ createdTime: 42 }];
-		expect(getLatestByCreatedTime(items)).toEqual(items[0]);
 	});
 });

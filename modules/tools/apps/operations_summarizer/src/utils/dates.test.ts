@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	calendarIsoDateSpanDays,
 	extractDateRangeFromContent,
 	formatDateDisplay,
 	formatDateRangeDisplay,
@@ -8,7 +7,6 @@ import {
 	formatDateTimeShort,
 	formatIsoDate,
 	formatTimestamp,
-	isCalendarIsoDateString,
 	parseCalendarIsoToUtcDate,
 	toCalendarIsoDate,
 } from "./dates";
@@ -37,25 +35,6 @@ describe("parseCalendarIsoToUtcDate", () => {
 		expect(
 			Number.isNaN(parseCalendarIsoToUtcDate("2024-02-31").getTime())
 		).toBe(true);
-	});
-});
-
-describe("isCalendarIsoDateString", () => {
-	it("accepts a real day and rejects an impossible one", () => {
-		expect(isCalendarIsoDateString("2024-02-29")).toBe(true);
-		expect(isCalendarIsoDateString("2023-02-29")).toBe(false);
-	});
-});
-
-describe("calendarIsoDateSpanDays", () => {
-	it("returns whole days between two dates", () => {
-		expect(calendarIsoDateSpanDays("2024-01-01", "2024-01-11")).toBe(10);
-	});
-
-	it("returns 0 for an inverted or invalid range", () => {
-		expect(calendarIsoDateSpanDays("2024-01-11", "2024-01-01")).toBe(0);
-		expect(calendarIsoDateSpanDays("nope", "2024-01-01")).toBe(0);
-		expect(calendarIsoDateSpanDays("2024-01-01", "nope")).toBe(0);
 	});
 });
 

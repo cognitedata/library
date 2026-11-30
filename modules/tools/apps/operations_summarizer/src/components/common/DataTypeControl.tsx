@@ -6,7 +6,6 @@
  */
 
 import { useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
 import {
 	MultiSelectDropdown,
 	type MultiSelectOption,
@@ -128,77 +127,6 @@ export function DataTypeControl({
 				maxWidth={layout === "grid" ? "min(100%, 300px)" : "min(100%, 280px)"}
 				className="w-full min-w-0 sm:min-w-40"
 			/>
-		</div>
-	);
-}
-
-/**
- * Compact badge-only display variant for read-only scenarios
- */
-export interface DataTypeBadgesProps {
-	/** Selected data types to display */
-	selectedTypes: string[];
-	/** Maximum number of badges to show before truncation */
-	maxVisible?: number;
-	/** Size variant */
-	size?: "sm" | "md";
-	/** Custom className */
-	className?: string;
-	/** Available data types (defaults to enabled types) */
-	availableTypes?: string[];
-}
-
-export function DataTypeBadges({
-	selectedTypes,
-	maxVisible = 3,
-	size = "sm",
-	className,
-	availableTypes,
-}: DataTypeBadgesProps) {
-	const enabledDataTypes = useMemo(
-		() => availableTypes || getEnabledDataTypes(),
-		[availableTypes]
-	);
-
-	// Filter selected types to only include enabled ones
-	const filteredSelectedTypes = selectedTypes.filter((type) =>
-		enabledDataTypes.includes(type)
-	);
-
-	if (filteredSelectedTypes.length === 0) {
-		return (
-			<span className={cn("text-xs text-muted-foreground", className)}>
-				None selected
-			</span>
-		);
-	}
-
-	const visibleTypes = filteredSelectedTypes.slice(0, maxVisible);
-	const remainingCount = filteredSelectedTypes.length - maxVisible;
-
-	return (
-		<div className={cn("flex gap-1 flex-wrap", className)}>
-			{visibleTypes.map((dataType) => (
-				<Badge
-					key={dataType}
-					variant="secondary"
-					className={cn(
-						size === "sm" ? "text-xs px-1.5 py-0.5" : "text-sm px-2 py-1"
-					)}
-				>
-					{getDisplayName(dataType)}
-				</Badge>
-			))}
-			{remainingCount > 0 && (
-				<Badge
-					variant="outline"
-					className={cn(
-						size === "sm" ? "text-xs px-1.5 py-0.5" : "text-sm px-2 py-1"
-					)}
-				>
-					+{remainingCount}
-				</Badge>
-			)}
 		</div>
 	);
 }

@@ -20,7 +20,6 @@ import {
 	extractDataVolumeFromContent,
 	extractScoreFromContent,
 	getScoreCategory,
-	type TestReportStats,
 } from "@/utils/testReportUtils";
 
 /** Raw counters from a full test-report scan. Averages are derived when persisting. */
@@ -112,32 +111,5 @@ export async function computeTestReportStatsRollup(sdk: {
 		excellentCount: excellent,
 		goodCount: good,
 		poorCount: poor,
-	};
-}
-
-/**
- * Aggregate test report statistics by streaming DMS pages (O(1) retained instances).
- */
-export async function computeTestReportStatsStreaming(sdk: {
-	instances: Pick<CogniteClient["instances"], "list">;
-}): Promise<TestReportStats> {
-	const sums = await computeTestReportStatsRollup(sdk);
-	if (sums.totalTests === 0) {
-		return {
-			totalTests: 0,
-			averageScore: 0,
-			excellentCount: 0,
-			goodCount: 0,
-			poorCount: 0,
-			averageDataVolume: 0,
-		};
-	}
-	return {
-		totalTests: sums.totalTests,
-		averageScore: sums.totalScore / sums.totalTests,
-		excellentCount: sums.excellentCount,
-		goodCount: sums.goodCount,
-		poorCount: sums.poorCount,
-		averageDataVolume: sums.totalVolume / sums.totalTests,
 	};
 }

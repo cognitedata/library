@@ -4,7 +4,6 @@ import type { SummaryInstance } from "@/types/operations";
 import {
 	dedupeSummaryInstancesByNodeId,
 	encodeTestBaselineSelectionKey,
-	firstSummaryInstanceOrNull,
 	mapNodesToSummaryInstances,
 	nodeToSummaryInstance,
 	resolveSummaryFromTestSelection,
@@ -53,14 +52,6 @@ describe("summaryInstanceMapping", () => {
 	it("mapNodesToSummaryInstances handles nullish input", () => {
 		expect(mapNodesToSummaryInstances(undefined)).toEqual([]);
 		expect(mapNodesToSummaryInstances(null)).toEqual([]);
-	});
-
-	it("firstSummaryInstanceOrNull returns first node or null", () => {
-		expect(firstSummaryInstanceOrNull([])).toBeNull();
-		expect(
-			firstSummaryInstanceOrNull([{ foo: 1 }, makeNode({ externalId: "z" })])
-				?.externalId
-		).toBe("z");
 	});
 
 	it("summaryInstanceNodeKey combines space and externalId", () => {

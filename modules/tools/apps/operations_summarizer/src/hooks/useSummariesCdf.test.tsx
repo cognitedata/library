@@ -8,9 +8,7 @@ import { SUMMARY_LIST_QUERY_RESULT_SET } from "@/utils/summaryListQuery";
 import {
 	UseSummariesCdfContext,
 	useDeleteSummary,
-	useLatestSummaryInstance,
 	useOperationSummariesPicker,
-	useSaveSummary,
 	useSummaryListPage,
 	useTestReportStatsStreaming,
 } from "./useSummariesCdf";
@@ -235,46 +233,6 @@ describe("useSummariesCdf hooks", () => {
 		expect(result.current.items[0]?.externalId).toContain(
 			"2026-11-01_2026-11-24"
 		);
-	});
-
-	it("useLatestSummaryInstance returns first node", async () => {
-		const query = vi
-			.fn()
-			.mockResolvedValue(queryPageResponse([fileNode("ops_summary_x")]));
-		const { Wrapper } = setupWrapper({
-			project: "p",
-			instances: { list: vi.fn(), query },
-			post: vi.fn(),
-		});
-
-		const { result } = renderHook(() => useLatestSummaryInstance("operation"), {
-			wrapper: Wrapper,
-		});
-
-		await waitFor(() => {
-			expect(result.current.data?.externalId).toBe("ops_summary_x");
-		});
-	});
-
-	it("useLatestSummaryInstance uses instances.query for test reports", async () => {
-		const query = vi
-			.fn()
-			.mockResolvedValue(queryPageResponse([fileNode("test_report_x")]));
-		const list = vi.fn();
-		const { Wrapper } = setupWrapper({
-			project: "p",
-			instances: { list, query },
-			post: vi.fn(),
-		});
-
-		const { result } = renderHook(() => useLatestSummaryInstance("test"), {
-			wrapper: Wrapper,
-		});
-
-		await waitFor(() => {
-			expect(result.current.data?.externalId).toBe("test_report_x");
-		});
-		expect(list).not.toHaveBeenCalled();
 	});
 
 	it("useOperationSummariesPicker maps and sorts", async () => {
@@ -519,44 +477,5 @@ describe("useSummariesCdf hooks", () => {
 			expect(retrieve).not.toHaveBeenCalled();
 			expect(upsert).not.toHaveBeenCalled();
 		});
-	});
-
-	it("useSaveSummary uploads PDF when module loads", async () => {
-		const upsert = vi.fn().mockResolvedValue({});
-		const post = vi.fn().mockResolvedValueOnce({
-			data: {
-				items: [
-					{
-						instanceId: { space: "ops_summaries", externalId: "x" },
-						uploadUrl: "https://upload.example/put",
-					},
-				],
-			},
-		});
-		global.fetch = vi.fn().mockResolvedValue({
-			ok: true,
-			status: 200,
-			statusText: "OK",
-		});
-
-		const { Wrapper } = setupWrapper({
-			project: "proj",
-			instances: { list: vi.fn(), delete: vi.fn(), upsert },
-			post,
-		});
-
-		const { result } = renderHook(() => useSaveSummary(), { wrapper: Wrapper });
-
-		await act(async () => {
-			await result.current.mutateAsync({
-				content: "# Hello",
-				startDate: new Date("2024-01-01"),
-				endDate: new Date("2024-01-31"),
-				contentTypes: ["assets"],
-			});
-		});
-
-		expect(upsert).toHaveBeenCalled();
-		expect(post).toHaveBeenCalled();
 	});
 });

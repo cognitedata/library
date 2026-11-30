@@ -8,7 +8,6 @@ import {
 	downloadSummaryAsPdf,
 	extractSummaryContent,
 	getSummaryDisplayDate,
-	getSummaryPreview,
 } from "./summaryDownload";
 
 // withCdfConcurrency waits on a shared queue. Tests run the task immediately.
@@ -216,22 +215,6 @@ describe("downloadSummaryAsMarkdown", () => {
 		downloadSummaryAsMarkdown(summary);
 
 		expect(click).toHaveBeenCalled();
-	});
-});
-
-describe("getSummaryPreview", () => {
-	it("truncates content and strips markdown", () => {
-		const summary = makeSummary({
-			properties: {
-				[viewKey]: {
-					content:
-						"# H1\n\nThis is a long body that should be truncated when we ask for a short preview.",
-				},
-			},
-		});
-		const preview = getSummaryPreview(summary, 20);
-		expect(preview.length).toBeLessThanOrEqual(23);
-		expect(preview).not.toMatch(/^#/);
 	});
 });
 

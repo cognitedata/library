@@ -3,10 +3,7 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DeleteConfirmation } from "@/components/common/ConfirmationDialog";
-import {
-	DataTypeBadges,
-	DataTypeControl,
-} from "@/components/common/DataTypeControl";
+import { DataTypeControl } from "@/components/common/DataTypeControl";
 import { DownloadErrorDialog } from "@/components/common/DownloadErrorDialog";
 import { ErrorRecoveryDialog } from "@/components/common/ErrorRecoveryDialog";
 import { ProgressBar } from "@/components/common/ProgressBar";
@@ -32,11 +29,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-	MultiSelectDropdown,
-	MultiSelectWithBadges,
-} from "@/components/ui/multiselect-dropdown";
+import { MultiSelectDropdown } from "@/components/ui/multiselect-dropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { CdfClientProvider } from "@/contexts/CdfClientContext";
@@ -125,15 +118,13 @@ describe("components smoke", () => {
 		expect(screen.getByText("T")).toBeInTheDocument();
 	});
 
-	it("Label Input Textarea", () => {
+	it("Input Textarea", () => {
 		render(
 			<div>
-				<Label htmlFor="i">L</Label>
 				<Input id="i" />
 				<Textarea defaultValue="hi" />
 			</div>
 		);
-		expect(screen.getByLabelText("L")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("hi")).toBeInTheDocument();
 	});
 
@@ -159,7 +150,7 @@ describe("components smoke", () => {
 		expect(screen.getByText("Dtitle")).toBeInTheDocument();
 	});
 
-	it("MultiSelectDropdown and MultiSelectWithBadges", () => {
+	it("MultiSelectDropdown", () => {
 		const opts = [
 			{ value: "a", label: "A" },
 			{ value: "b", label: "B" },
@@ -172,16 +163,9 @@ describe("components smoke", () => {
 					onSelectionChange={() => {}}
 					placeholder="Pick"
 				/>
-				<MultiSelectWithBadges
-					options={opts}
-					selectedValues={[]}
-					onSelectionChange={() => {}}
-					placeholder="Pick2"
-				/>
 			</div>
 		);
 		expect(screen.getByText("A")).toBeInTheDocument();
-		expect(screen.getByText("Pick2")).toBeInTheDocument();
 	});
 
 	it("ProgressBar ResponsiveTable Pagination", () => {
@@ -216,7 +200,7 @@ describe("components smoke", () => {
 		expect(screen.getByText("t")).toBeInTheDocument();
 	});
 
-	it("DataTypeControl and DataTypeBadges", () => {
+	it("DataTypeControl", () => {
 		render(
 			<div>
 				<DataTypeControl
@@ -224,7 +208,6 @@ describe("components smoke", () => {
 					onToggle={() => {}}
 					availableTypes={["assets", "files"]}
 				/>
-				<DataTypeBadges selectedTypes={["assets"]} />
 			</div>
 		);
 		expect(screen.getByText(/data types/i)).toBeInTheDocument();

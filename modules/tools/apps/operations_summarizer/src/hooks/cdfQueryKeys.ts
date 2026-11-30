@@ -21,8 +21,6 @@ export const CDF_QUERY_KEYS = {
 			pageSize,
 			cursorKey,
 		] as const,
-	summariesLatest: (variant: string) =>
-		["summaries", "latest", variant] as const,
 	summariesPicker: () => ["summaries", "picker", "operation"] as const,
 	testReportStatsStreaming: () =>
 		["summaries", "testStats", "streaming"] as const,

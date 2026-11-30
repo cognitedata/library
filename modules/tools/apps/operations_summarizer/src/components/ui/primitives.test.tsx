@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { Card, CardContent, CardHeader, CardTitle } from "./card";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { Input } from "./input";
-import { Label } from "./label";
 import { Textarea } from "./textarea";
 
 describe("ui primitives", () => {
@@ -14,7 +13,7 @@ describe("ui primitives", () => {
 					<CardTitle>Title</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<Label htmlFor="name">Name</Label>
+					<label htmlFor="name">Name</label>
 					<Input id="name" defaultValue="pump" />
 					<Textarea defaultValue="notes" />
 				</CardContent>

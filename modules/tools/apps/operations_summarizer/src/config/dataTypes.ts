@@ -157,15 +157,6 @@ export function getEnabledDataTypes(): DataTypeName[] {
 	return Object.keys(DATA_TYPE_CONFIGS) as DataTypeName[];
 }
 
-export function getViewIdMapping(): Record<DataTypeName, ViewId> {
-	return Object.fromEntries(
-		Object.entries(DATA_TYPE_CONFIGS).map(([name, config]) => [
-			name,
-			config.viewId,
-		])
-	) as Record<DataTypeName, ViewId>;
-}
-
 export function getPromptMapping(): Record<DataTypeName, string> {
 	return Object.fromEntries(
 		Object.entries(DATA_TYPE_CONFIGS).map(([name, config]) => [
@@ -190,15 +181,6 @@ export function getDefaultSummaryContents(): SummaryContents {
 		time_series: dataTypes.time_series.enabledByDefault,
 		equipment: dataTypes.equipment.enabledByDefault,
 	};
-}
-
-/** Keys of data types that are currently selected (enabled) in summary contents. */
-export function getSelectedContentTypeKeys(
-	contents: SummaryContents
-): DataTypeName[] {
-	return (
-		Object.entries(contents).filter(([, v]) => v) as [DataTypeName, boolean][]
-	).map(([key]) => key);
 }
 
 /** Prompt templates from the config node, keyed by data type. */

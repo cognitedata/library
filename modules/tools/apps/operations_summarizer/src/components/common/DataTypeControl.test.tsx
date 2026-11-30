@@ -1,9 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-	DataTypeBadges,
-	DataTypeControl,
-} from "@/components/common/DataTypeControl";
+import { DataTypeControl } from "@/components/common/DataTypeControl";
 
 // The dropdown is a portal widget. This test checks the control that wraps it.
 vi.mock("@/components/ui/multiselect-dropdown", () => ({
@@ -110,23 +107,5 @@ describe("DataTypeControl", () => {
 		fireEvent.click(screen.getByRole("button", { name: /clear-all/i }));
 		expect(onToggle).toHaveBeenCalledWith("assets");
 		expect(onToggle).toHaveBeenCalledWith("files");
-	});
-});
-
-describe("DataTypeBadges", () => {
-	it("shows None selected when nothing is selected", () => {
-		render(<DataTypeBadges selectedTypes={[]} />);
-		expect(screen.getByText("None selected")).toBeInTheDocument();
-	});
-
-	it("truncates with a +N badge when over maxVisible", () => {
-		render(
-			<DataTypeBadges
-				selectedTypes={["assets", "files", "work_orders", "time_series"]}
-				maxVisible={2}
-				availableTypes={["assets", "files", "work_orders", "time_series"]}
-			/>
-		);
-		expect(screen.getByText("+2")).toBeInTheDocument();
 	});
 });

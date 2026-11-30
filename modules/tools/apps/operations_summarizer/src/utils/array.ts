@@ -22,18 +22,3 @@ export function sortByCreatedTimeDesc<T extends WithCreatedTime>(
 		(a, b) => toEpochMs(b.createdTime) - toEpochMs(a.createdTime)
 	);
 }
-
-/**
- * Returns the latest item by createdTime (descending). Returns null if the array is empty.
- * Single-pass O(n); does not allocate a copy of the array.
- */
-export function getLatestByCreatedTime<T extends WithCreatedTime>(
-	items: T[]
-): T | null {
-	if (items.length === 0) return null;
-	return items.reduce((latest, current) =>
-		toEpochMs(current.createdTime) > toEpochMs(latest.createdTime)
-			? current
-			: latest
-	);
-}
