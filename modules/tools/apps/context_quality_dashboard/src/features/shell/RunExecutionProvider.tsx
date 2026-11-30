@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState, type Rea
 
 import { isBackendError } from '../../services/cdf/backendErrors';
 import { useQualityDashboardService, useRunService } from '../../services/useServices';
-import { type RunConfigModel } from '../configuration/runConfigFile';
+import { exclusionRulesOfFile, type RunConfigModel } from '../configuration/runConfigFile';
 import { DEFAULT_POLL_MS, RunConfigFileContext } from '../configuration/runConfigFileContext';
 import type { RunPhase } from '../configuration/useRunConfigFileViewModel';
 import { toRunInput, type RunRequest } from '../runs/runRequest';
@@ -39,8 +39,10 @@ export function RunExecutionProvider({ children, pollMs: pollMsProp }: RunExecut
       if (runService === null) {
         throw new Error('No workflow is configured.');
       }
-      const request: RunRequest = models.length === 0 ? { kind: 'dimensions' } : { kind: 'everything' };
-      return runService.start(toRunInput(request, models.length === 0 ? null : models));
+      const rules = exclusionRulesOfFile(fileContext.store.getSnapshot());
+      const noFile = models.length === 0 && rules.length === 0;
+      const request: RunRequest = noFile ? { kind: 'dimensions' } : { kind: 'everything' };
+      return runService.start(toRunInput(request, noFile ? null : models, rules));
     },
     onMutate: () => {
       setConfigTerminalDismissed(false);

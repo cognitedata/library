@@ -35,6 +35,16 @@ describe(ConfigurationPage.name, () => {
     expect(screen.queryByLabelText('Custom Quality Rules')).not.toBeInTheDocument();
   });
 
+  it('shows the exclusion rules the latest runs used, with what each did', async () => {
+    renderConfiguration();
+
+    expect(await screen.findByText('Test assets')).toBeInTheDocument();
+    expect(screen.getByText('42 excluded')).toBeInTheDocument();
+    expect(screen.getByText('Matched nothing')).toBeInTheDocument();
+    expect(screen.getByText(/Skipped: The field "nme" does not exist/)).toBeInTheDocument();
+    expect(screen.getByTestId('exclusion-rules-ts-hint')).toBeInTheDocument();
+  });
+
   it('renders when mounted directly', () => {
     renderOverview(<ConfigurationPage />, {
       services: createMockServices({ latency: 0 }),

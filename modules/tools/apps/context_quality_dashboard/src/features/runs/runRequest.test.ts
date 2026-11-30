@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RunExclusionRule } from '../../types';
+
 import { requestKey, requestNeedsConfigFile, toRunInput, type RunRequest } from './runRequest';
 
 const MODELS = [{ model: 'cdf_cdm:CogniteCore:v1', links: ['CogniteAsset.type'] }];
@@ -8,6 +10,7 @@ describe(toRunInput.name, () => {
   it('runs everything: every dimension and the configuration file', () => {
     expect(toRunInput({ kind: 'everything' }, MODELS)).toEqual({
       extraLinks: MODELS,
+      exclusionRules: [],
       scope: { dimensions: 'all', configured: true },
     });
   });
@@ -15,6 +18,7 @@ describe(toRunInput.name, () => {
   it('runs every dimension without the configuration file, even when there is one', () => {
     expect(toRunInput({ kind: 'dimensions' }, MODELS)).toEqual({
       extraLinks: [],
+      exclusionRules: [],
       scope: { dimensions: 'all', configured: false },
     });
   });
@@ -22,6 +26,7 @@ describe(toRunInput.name, () => {
   it('runs only the configured metrics: no dimension', () => {
     expect(toRunInput({ kind: 'configured' }, MODELS)).toEqual({
       extraLinks: MODELS,
+      exclusionRules: [],
       scope: { dimensions: [], configured: true },
     });
   });
@@ -29,6 +34,7 @@ describe(toRunInput.name, () => {
   it('runs one dimension and nothing else', () => {
     expect(toRunInput({ kind: 'dimension', dimensionId: 'asset-hierarchy' }, null)).toEqual({
       extraLinks: [],
+      exclusionRules: [],
       scope: { dimensions: ['asset-hierarchy'], configured: false },
     });
   });
@@ -55,6 +61,7 @@ describe(toRunInput.name, () => {
           links: ['CogniteEquipment.equipmentClass', 'CogniteEquipment.files'],
         },
       ],
+      exclusionRules: [],
       scope: { dimensions: [], configured: true },
     });
   });
@@ -79,6 +86,7 @@ describe(toRunInput.name, () => {
         { model: 'a:B:v1', links: ['V.p', 'V.r'] },
         { model: 'c:D:v1', links: ['W.q'] },
       ],
+      exclusionRules: [],
       scope: { dimensions: ['files', 'asset-hierarchy'], configured: true },
     });
   });
@@ -86,6 +94,7 @@ describe(toRunInput.name, () => {
   it('runs picked dimensions alone without configured metrics or a configuration file', () => {
     expect(toRunInput({ kind: 'selection', dimensionIds: ['files'], links: [] }, null)).toEqual({
       extraLinks: [],
+      exclusionRules: [],
       scope: { dimensions: ['files'], configured: false },
     });
   });
@@ -106,6 +115,35 @@ describe(toRunInput.name, () => {
     const input = toRunInput({ kind: 'everything' }, MODELS);
 
     expect(input.extraLinks[0]?.links).not.toBe(MODELS[0]?.links);
+  });
+});
+
+describe('the rules of the configuration file', () => {
+  const RULES: RunExclusionRule[] = [{ label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-' }];
+
+  it.each<RunRequest>([
+    { kind: 'everything' },
+    { kind: 'configured' },
+    { kind: 'configuredView', groupId: 'g', viewLabel: 'V', links: [{ model: 'a:B:v1', link: 'V.p' }] },
+    { kind: 'selection', dimensionIds: ['files'], links: [{ model: 'a:B:v1', link: 'V.p' }] },
+  ])('go with a run that uses the file: %j', (request) => {
+    expect(toRunInput(request, MODELS, RULES).exclusionRules).toEqual(RULES);
+  });
+
+  it.each<RunRequest>([
+    { kind: 'dimensions' },
+    { kind: 'dimension', dimensionId: 'files' },
+    { kind: 'selection', dimensionIds: ['files'], links: [] },
+  ])('stay out of a run that does not use the file: %j', (request) => {
+    expect(toRunInput(request, null, RULES).exclusionRules).toEqual([]);
+  });
+
+  it('are copied, so that the run input does not share them with the file', () => {
+    const list: RunExclusionRule[] = [{ label: 'a', appliesTo: 'assets', field: 'source', operator: 'in', value: ['PI'] }];
+    const sent = toRunInput({ kind: 'everything' }, MODELS, list).exclusionRules[0];
+
+    expect(sent).not.toBe(list[0]);
+    expect(sent?.value).not.toBe(list[0]?.value);
   });
 });
 

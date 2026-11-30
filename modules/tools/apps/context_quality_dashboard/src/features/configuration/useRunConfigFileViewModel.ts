@@ -83,7 +83,8 @@ export function useRunConfigFileViewModel(): RunConfigFileViewModel {
 
   const models = result?.ok === true ? result.models : null;
   const configChangedSinceLatestRun =
-    models !== null && hasPendingRunConfig(models, latest.data);
+    models !== null &&
+    hasPendingRunConfig(models, latest.data, result?.ok === true && result.exclusionRules.length > 0);
   const phase = launcher?.phase ?? 'idle';
   const showViewConfiguration = result?.ok === true;
 

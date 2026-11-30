@@ -11,6 +11,19 @@ function warning(partial: Partial<RunWarningDto> & { code: string }): RunWarning
   return { message: '', subject: null, reason: null, counts: {}, codes: [], ...partial };
 }
 
+describe('the note for a skipped exclusion rule', () => {
+  it('names the rule and gives the reason as the function wrote it, not as a metric reason', () => {
+    const notes = presentRunNotes(
+      [warning({ code: 'exclusion-rule-skipped', subject: 'Misspelled', reason: 'The field "nme" does not exist.' })],
+      t
+    );
+
+    expect(notes[0]?.text).toBe(
+      'The exclusion rule "Misspelled" was skipped, and the run went on without it: The field "nme" does not exist.'
+    );
+  });
+});
+
 describe(presentRunNotes.name, () => {
   it('writes a sentence with the counts for each known code', () => {
     const notes = presentRunNotes(

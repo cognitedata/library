@@ -38,6 +38,38 @@ describe('OverviewPage', () => {
     expect(screen.getByLabelText('Loading overview')).toBeInTheDocument();
   });
 
+  it('says in one line when the dimensions were measured under different exclusion rules, and not otherwise', async () => {
+    const services = createMockServices({ latency: 0 });
+    const rule = {
+      label: 'Test assets',
+      appliesTo: 'assets',
+      field: 'name',
+      operator: 'startsWith',
+      value: 'TEST-',
+      status: 'applied' as const,
+      reason: null,
+      excluded: 3,
+      matchedNothing: false,
+    };
+    const differing = vi.spyOn(services.qualityDashboardService, 'getExclusionRules').mockResolvedValue({
+      differs: true,
+      groups: [
+        { dimensionIds: ['asset-hierarchy'], rules: [rule] },
+        { dimensionIds: ['files'], rules: [] },
+      ],
+    });
+    const { unmount } = renderOverview(<OverviewPage />, { services });
+
+    expect(await screen.findByTestId('exclusion-rules-note')).toHaveTextContent('Asset Hierarchy: 1 rule(s); Files: no rules');
+
+    unmount();
+    differing.mockResolvedValue({ differs: false, groups: [] });
+    renderOverview(<OverviewPage />, { services });
+    await screen.findByLabelText('Dimension overview');
+
+    expect(screen.queryByTestId('exclusion-rules-note')).not.toBeInTheDocument();
+  });
+
   it('says when a card was measured only when its run is older than the freshest card', async () => {
     const services = createMockServices({ latency: 0 });
     const base = await services.qualityDashboardService.getOverview({});

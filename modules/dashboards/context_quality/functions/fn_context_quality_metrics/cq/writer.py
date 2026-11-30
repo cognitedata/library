@@ -4,8 +4,10 @@ import hashlib
 import json
 import uuid
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from cognite.client import CogniteClient
 
@@ -69,11 +71,14 @@ def run_row(
     )
 
 
-def run_part_row(shard: int | None, detail: str, warnings: str | None, rows_written: int) -> tuple[str, RowProps]:
+def run_part_row(
+    shard: int | None, detail: str, warnings: str | None, rows_written: int, cells_json: str | None = None
+) -> tuple[str, RowProps]:
     """What one piece of a run reports to `finalize`: `shard` is its number, or None for the plan's own record.
 
     `detail` is `shard` for whole spaces, `batch` for a slice of one space and `plan` for the plan; `rowsWritten`
-    counts the piece's rows, not this record."""
+    counts the piece's rows, not this record. `cells_json` is for what a piece says besides: the plan's check of the
+    rules (cq.rule_store)."""
     return (
         "part:plan" if shard is None else f"part:{shard:04d}",
         _clean(
@@ -83,9 +88,80 @@ def run_part_row(shard: int | None, detail: str, warnings: str | None, rows_writ
                 "detail": detail,
                 "warnings": warnings,
                 "rowsWritten": rows_written,
+                "cellsJson": cells_json,
             }
         ),
     )
+
+
+@dataclass(frozen=True)
+class ExclusionRuleRecord:
+    """What a run says about one exclusion rule: the rule as it was written, and whether it was applied.
+
+    `position` is the rule's place among all the rules of the run, in order. It is the key of the row, because a
+    label is not unique: a skipped rule and one that applies can share it. `definition` is the rule as written, and
+    `code` and `reason` say why a skipped rule was skipped.
+    """
+
+    position: int
+    status: Literal["applied", "skipped"]
+    definition: Mapping[str, object]
+    code: str | None = None
+    reason: str | None = None
+
+
+# A rule is a few levels deep at most. A definition deeper than this, or one that contains itself, is cut with "...".
+_MAX_DEFINITION_DEPTH = 50
+
+
+def _text_keys(value: object, path: frozenset[int] = frozenset(), depth: int = 0) -> object:
+    """The value with every key of every mapping in it written as text, so that it can be sorted and dumped as JSON
+    whatever the keys were (a rule from a YAML file can have a number or a date as a key). `path` holds the containers
+    being copied, so that one that contains itself is cut instead of followed for ever."""
+    if not isinstance(value, Mapping | list | tuple):
+        return value
+    if id(value) in path or depth >= _MAX_DEFINITION_DEPTH:
+        return "..."
+    inside = path | {id(value)}
+    if isinstance(value, Mapping):
+        return {str(key): _text_keys(item, inside, depth + 1) for key, item in value.items()}
+    return [_text_keys(item, inside, depth + 1) for item in value]
+
+
+def exclusion_rule_rows(records: Sequence[ExclusionRuleRecord]) -> list[Row]:
+    """One row per exclusion rule of a run, applied or skipped. `exclusionCategory` is `rule:<label>`, the category of
+    the run's exclusion rows for that rule, and `ruleDefinition` holds the rule, its status and, if skipped, why. A row
+    has no count: the counts are those of the exclusion rows. The key is the position, because two rules can share a
+    label (a skipped one and one that applies)."""
+    rows: list[Row] = []
+    for record in records:
+        label = record.definition.get("label")
+        definition = {
+            "rule": _text_keys(record.definition),
+            "status": record.status,
+            "code": record.code,
+            "reason": record.reason,
+        }
+        rows.append(
+            (
+                f"rule:{record.position:04d}",
+                _clean(
+                    {
+                        "rowKind": "exclusionRule",
+                        "exclusionCategory": f"rule:{label.strip()}"
+                        if isinstance(label, str) and label.strip()
+                        else None,
+                        "ruleDefinition": json.dumps(
+                            {key: value for key, value in definition.items() if value is not None},
+                            sort_keys=True,
+                            separators=(",", ":"),
+                            default=str,
+                        ),
+                    }
+                ),
+            )
+        )
+    return rows
 
 
 def location_rows(locations: list[dict[str, Any]]) -> list[Row]:

@@ -15,6 +15,13 @@ const BUCKETS: Readonly<Record<string, BucketDefinition>> = {
   'user:decommissioned': { kind: 'user-decommissioned-equipment', labelKey: 'exclusion.userDecommissionedEquipment', source: 'user' },
 };
 
+const RULE_PREFIX = 'rule:';
+
+/** A rule's bucket is named by the rule's label: the category is `rule:` and the label as the function wrote it. */
+function ruleBucket(category: string, count: number): ExclusionBucket {
+  return { kind: 'user-rule', labelKey: '', label: category.slice(RULE_PREFIX.length), source: 'user', count };
+}
+
 export function buildExclusionBuckets(rows: readonly ExclusionRow[]): ExclusionBucket[] {
   const counts = new Map<string, number>();
   for (const row of rows) {
@@ -25,6 +32,8 @@ export function buildExclusionBuckets(rows: readonly ExclusionRow[]): ExclusionB
     const definition = BUCKETS[category];
     if (definition !== undefined) {
       buckets.push({ ...definition, count });
+    } else if (category.startsWith(RULE_PREFIX) && category.length > RULE_PREFIX.length) {
+      buckets.push(ruleBucket(category, count));
     }
   }
   return buckets;
@@ -44,5 +53,9 @@ export function buildUserExclusionSummary(
 ): { id: string; label: string; count: number }[] {
   return buildExclusionBuckets(rows)
     .filter((bucket) => bucket.source === 'user')
-    .map((bucket) => ({ id: bucket.kind, label: titleCase(bucket.kind), count: bucket.count }));
+    .map((bucket) =>
+      bucket.kind === 'user-rule' && bucket.label !== undefined
+        ? { id: `${RULE_PREFIX}${bucket.label}`, label: bucket.label, count: bucket.count }
+        : { id: bucket.kind, label: titleCase(bucket.kind), count: bucket.count }
+    );
 }

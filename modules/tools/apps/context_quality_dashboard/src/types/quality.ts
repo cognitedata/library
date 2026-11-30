@@ -118,6 +118,7 @@ export type ExclusionBucketKind =
   | 'location-centric-files'
   | 'user-file-extension'
   | 'user-tag-pattern'
+  | 'user-rule'
   | 'user-decommissioned-equipment';
 
 export type ExclusionRuleKind = 'file-extension' | 'tag-pattern' | 'lifecycle-status' | 'id-prefix';
@@ -132,9 +133,41 @@ export type ExclusionRule = {
   excludedCount: number;
 };
 
+/** The operators of an exclusion rule. The function decides which of them a field's type allows. */
+export const EXCLUSION_RULE_OPERATORS = [
+  'equals',
+  'notEquals',
+  'startsWith',
+  'endsWith',
+  'contains',
+  'includes',
+  'in',
+  'greaterThan',
+  'lessThan',
+  'before',
+  'after',
+  'isEmpty',
+  'isNotEmpty',
+] as const;
+
+export type RunExclusionOperator = (typeof EXCLUSION_RULE_OPERATORS)[number];
+
+/** A rule the config file gives a run (spec 001): it removes entities from the measurement. */
+export type RunExclusionRule = {
+  label: string;
+  /** A kind of entity (`assets`, `timeSeries`, ...) or a view of the config file's models. */
+  appliesTo: string;
+  field: string;
+  operator: RunExclusionOperator;
+  /** Left out for `isEmpty` and `isNotEmpty`; a list for `in`. */
+  value?: string | number | boolean | readonly (string | number)[];
+};
+
 export type ExclusionBucket = {
   kind: ExclusionBucketKind;
   labelKey: string;
+  /** The text to show when it is not a translation: the label of a rule, as the person wrote it. */
+  label?: string;
   count: number;
   source: 'system' | 'user';
 };

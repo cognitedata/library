@@ -5,6 +5,7 @@ containers this module deploys, and every run ends with its complete marker.
 """
 
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,7 @@ FUNCTION_DIR = (
 sys.path.insert(0, str(FUNCTION_DIR))
 sys.path.insert(0, str(FUNCTION_DIR / "tests"))
 
-from cq import locations, runner
+from cq import locations, rule_run, runner
 from cq.config import DEFAULT_CONFIG, build_config, require_resources
 from cq.metrics import compute
 from parity_dataset import build_dataset
@@ -41,6 +42,8 @@ ROW_KINDS = {
     "location",
     "runPart",
 }
+# `exclusionRule` rows exist only when a run has exclusion rules, so a run without rules does not write them
+KNOWN_ROW_KINDS = ROW_KINDS | {"exclusionRule"}
 RECORD_KEY_PREFIXES = (
     "run:started",
     "run:complete",
@@ -52,6 +55,7 @@ RECORD_KEY_PREFIXES = (
     "xgap:",
     "loc:",
     "part:",
+    "rule:",
 )
 RUN_STATUSES = {"started", "complete"}
 
@@ -68,9 +72,9 @@ class RecordingClient:
 def write_a_run(
     monkeypatch: pytest.MonkeyPatch, overrides: dict[str, Any] | None = None
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    def compute_run(_client: Any, cfg: Any) -> tuple[Any, dict[str, Any]]:
+    def compute_run(_client: Any, cfg: Any, rules: Any = None, _fields: Any = None) -> tuple[Any, dict[str, Any]]:
         data, latest, now = build_dataset()
-        return data, compute(data, cfg, latest, now=now)
+        return data, compute(data, cfg, latest, now=now, rules=rules)
 
     def load_extra_links(_client: Any, _links: Any) -> dict[tuple[str, str], list[Any]]:
         return {
@@ -194,7 +198,7 @@ def test_a_fanned_out_run_writes_records_that_fit_the_containers(
     for item in items:
         source = item["sources"][0]
         properties = source["properties"]
-        assert properties["rowKind"] in ROW_KINDS
+        assert properties["rowKind"] in KNOWN_ROW_KINDS
         assert properties_fit_container(properties, CONTAINER_KEY_BY_NAME[source["source"]["externalId"]]) == []
         assert item["externalId"].split(":", 1)[1].startswith(RECORD_KEY_PREFIXES)
 
@@ -319,7 +323,7 @@ def test_every_record_is_of_a_known_row_kind_and_in_the_container_that_kind_belo
 
     for item in items:
         properties = item["sources"][0]["properties"]
-        assert properties["rowKind"] in ROW_KINDS, item["externalId"]
+        assert properties["rowKind"] in KNOWN_ROW_KINDS, item["externalId"]
         assert item["sources"][0]["source"]["externalId"] == CONTAINERS["relationship"], item["externalId"]
 
 
@@ -363,3 +367,68 @@ def test_not_applicable_rows_and_run_warnings_fit_the_existing_container_without
         assert properties["eligibleCount"] == 0
     assert isinstance(marker["warnings"], str) and marker["warnings"].startswith("[")
     assert marker["rowsWritten"] == len([i for i in items if i["sources"][0]["properties"]["rowKind"] != "run"])
+
+
+def test_exclusion_rule_rows_fit_the_container() -> None:
+    applied = runner.writer.ExclusionRuleRecord(
+        0, "applied", {"label": "Test assets", "appliesTo": "assets", "field": "externalId", "value": "TEST_"}
+    )
+    skipped = runner.writer.ExclusionRuleRecord(
+        1, "skipped", {"label": "Spare parts", "field": "descripton"}, "field-not-found", "no such field"
+    )
+    cfg = build_config(
+        {
+            "stream": DEFAULTS["metricsStreamExternalId"],
+            "schemaSpace": DEFAULTS["metricsSchemaSpace"],
+            "instanceSpace": DEFAULTS["metricsInstanceSpace"],
+        }
+    )
+    client = RecordingClient()
+
+    runner.writer.ingest(
+        client,  # type: ignore[arg-type]
+        cfg,
+        "relationshipContainer",
+        "run-20261013T053425-c2326a",
+        datetime(2026, 10, 13, 5, 34, 25, tzinfo=UTC),
+        runner.writer.exclusion_rule_rows([applied, skipped]),
+    )
+
+    items = [item for _, body in client.calls for item in body["items"]]
+    assert len(items) == 2
+    for item in items:
+        properties = item["sources"][0]["properties"]
+        assert properties["rowKind"] == "exclusionRule"
+        assert properties_fit_container(properties, "relationship") == []
+        assert item["externalId"].split(":", 1)[1].startswith("rule:")
+
+
+def test_a_run_with_exclusion_rules_writes_records_that_fit_the_containers(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"equipment": {}, "files": {}})
+    rules = [
+        {
+            "label": "Old equipment",
+            "appliesTo": "equipment",
+            "field": "externalId",
+            "operator": "startsWith",
+            "value": "e-1",
+        },
+        {"label": "Typo", "appliesTo": "files", "field": "nope", "operator": "equals", "value": "x"},
+    ]
+
+    items, _ = write_a_run(monkeypatch, {"exclusionRules": rules})
+
+    assert len(items) > 2
+    kinds = [item["sources"][0]["properties"]["rowKind"] for item in items]
+    assert kinds.count("exclusionRule") == 2  # one per rule, applied or skipped
+    for item in items:
+        properties = item["sources"][0]["properties"]
+        assert properties["rowKind"] in KNOWN_ROW_KINDS
+        assert properties_fit_container(properties, "relationship") == [], item["externalId"]
+        assert item["externalId"].split(":", 1)[1].startswith(RECORD_KEY_PREFIXES)
+    categories = {
+        item["sources"][0]["properties"].get("exclusionCategory")
+        for item in items
+        if item["sources"][0]["properties"]["rowKind"] == "exclusion"
+    }
+    assert "rule:Old equipment" in categories

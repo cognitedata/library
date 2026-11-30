@@ -56,6 +56,7 @@ describe(configuredGroupRunRequest.name, () => {
           links: ['CogniteAsset.assetClass', 'CogniteAsset.type'],
         },
       ],
+      exclusionRules: [],
       scope: { dimensions: [], configured: true },
     });
   });
