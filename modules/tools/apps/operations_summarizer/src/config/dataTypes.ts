@@ -5,7 +5,11 @@
 
 import { getAppConfig } from "@/config/appConfig";
 import { VIEW_IDS } from "@/config/viewIds";
-import type { AppConfig, FormatterName } from "@/types/appConfig";
+import type {
+	AppConfig,
+	AppConfigDataType,
+	FormatterName,
+} from "@/types/appConfig";
 import type {
 	DataTypeConfig,
 	DataTypeName,
@@ -78,13 +82,20 @@ const FORMATTERS: Record<FormatterName, (value: unknown) => string> = {
 //     before summarisation
 // ============================================================
 
-const VIEW_ID_BY_CONFIG_KEY = {
-	asset: () => VIEW_IDS.ASSET,
-	file: () => VIEW_IDS.FILE,
-	activity: () => VIEW_IDS.ACTIVITY,
-	timeSeries: () => VIEW_IDS.TIME_SERIES,
-	equipment: () => VIEW_IDS.EQUIPMENT,
-} as const;
+function getViewId(view: AppConfigDataType["view"]): ViewId {
+	switch (view) {
+		case "asset":
+			return VIEW_IDS.ASSET;
+		case "file":
+			return VIEW_IDS.FILE;
+		case "activity":
+			return VIEW_IDS.ACTIVITY;
+		case "timeSeries":
+			return VIEW_IDS.TIME_SERIES;
+		case "equipment":
+			return VIEW_IDS.EQUIPMENT;
+	}
+}
 
 let cachedConfig: AppConfig | undefined;
 let cachedDataTypes: Record<DataTypeName, DataTypeConfig> | undefined;
@@ -115,7 +126,7 @@ function buildDataTypeConfig(
 	return {
 		name,
 		displayName: source.displayName,
-		viewId: VIEW_ID_BY_CONFIG_KEY[source.view](),
+		viewId: getViewId(source.view),
 		promptTemplate: config.prompts.dataTypes[name],
 		tableColumns: source.tableColumns.map((column) => ({
 			header: column.header,

@@ -2,6 +2,7 @@
  * Period, data type, and volume extraction from test report content.
  */
 
+import { findDateRangeAfterPrefix } from "@/utils/externalIdDates";
 import { getTestReportExternalIdPrefix } from "@/utils/summaryListQuery";
 
 /**
@@ -49,14 +50,12 @@ export function extractPeriodFromContent(content: string): string {
 	);
 	if (dateRangeMatch) return `${dateRangeMatch[1]} — ${dateRangeMatch[2]}`;
 
-	const prefix = getTestReportExternalIdPrefix().replace(
-		/[.*+?^${}()|[\]\\]/g,
-		"\\$&"
+	const idRange = findDateRangeAfterPrefix(
+		content,
+		getTestReportExternalIdPrefix(),
+		true
 	);
-	const idMatch = content.match(
-		new RegExp(`${prefix}(\\d{4}-\\d{2}-\\d{2})_(\\d{4}-\\d{2}-\\d{2})`, "i")
-	);
-	if (idMatch) return `${idMatch[1]} — ${idMatch[2]}`;
+	if (idRange) return `${idRange.start} — ${idRange.end}`;
 
 	return "";
 }
