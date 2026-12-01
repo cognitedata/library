@@ -25,9 +25,10 @@ import json
 import os
 import shutil
 import tempfile
+import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import chain
@@ -281,9 +282,26 @@ def _sheet_order(counts: dict[str, int]) -> list[str]:
     return known + sorted(sheet for sheet in counts if sheet not in known)
 
 
-def _read_part(client: CogniteClient, external_id: str) -> Iterator[list[str]]:
+class _Steps:
+    """The seconds the export spent in each of its steps, for its output: a run that is close to the call's time limit
+    can then be seen to be, and the step that takes the time named."""
+
+    def __init__(self) -> None:
+        self.seconds: dict[str, float] = defaultdict(float)
+
+    @contextmanager
+    def track(self, name: str) -> Iterator[None]:
+        started = time.monotonic()
+        try:
+            yield
+        finally:
+            self.seconds[name] += time.monotonic() - started
+
+
+def _read_part(client: CogniteClient, external_id: str, steps: _Steps) -> Iterator[list[str]]:
     """The rows of a part, one at a time, without the header."""
-    content = client.files.download_bytes(external_id=external_id).decode("utf-8")
+    with steps.track("download"):
+        content = client.files.download_bytes(external_id=external_id).decode("utf-8")
     reader = csv.reader(io.StringIO(content))
     next(reader, None)
     yield from reader
@@ -354,8 +372,10 @@ class _DimensionFiles:
         summary: Callable[[], list[Row]],
         missing: list[int],
         watch: _DiskWatch,
+        steps: _Steps,
     ) -> None:
-        self._client, self._dataset, self._folder, self._watch = client, dataset, folder, watch
+        self._client, self._dataset, self._folder, self._watch, self._steps = client, dataset, folder, watch, steps
+        self.uploaded_bytes = 0
         self._dimension, self._run_id, self._summary, self._missing = dimension, run_id, summary, missing
         self.names: list[str] = []
         self.rows = 0
@@ -411,7 +431,8 @@ class _DimensionFiles:
         name = self.names[-1]
         path = os.path.join(self._folder, name)
         self._watch.sample()  # every spool is on the disk
-        write_workbook(path, self._sheets())
+        with self._steps.track("building"):
+            write_workbook(path, self._sheets())
         self._watch.sample()  # the workbook is, with the spools of the other dimensions
         metadata = {
             "runId": self._run_id,
@@ -421,15 +442,17 @@ class _DimensionFiles:
             "missingPieces": json.dumps(self._missing),
             **({"last": "true"} if last else {}),
         }
-        self._client.files.upload(
-            path=path,
-            name=name,
-            external_id=name,
-            mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            data_set_id=self._dataset,
-            overwrite=True,
-            metadata=metadata,
-        )
+        self.uploaded_bytes += os.path.getsize(path)
+        with self._steps.track("uploading"):
+            self._client.files.upload(
+                path=path,
+                name=name,
+                external_id=name,
+                mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                data_set_id=self._dataset,
+                overwrite=True,
+                metadata=metadata,
+            )
         os.remove(path)
 
 
@@ -440,13 +463,16 @@ def build_workbook(
     pieces: int,
     now: datetime | None = None,
     measured: Iterable[str] | None = None,
+    keep_parts: bool = False,
 ) -> dict[str, Any]:
     """Writes the files of a run from its parts, uploads them, and tidies up. -> what was done.
 
     `measured` names the dimensions the run measured (CONFIGURED for the configured links); every dimension when None.
+    `keep_parts` leaves the parts where they are, which is for trying the export again on the same run: they are
+    otherwise removed once the files are written, and an export of a run needs them.
     """
     with ExitStack() as cleanup:
-        return _build_workbook(client, cfg, run_id, pieces, now, measured, cleanup)
+        return _build_workbook(client, cfg, run_id, pieces, now, measured, keep_parts, cleanup)
 
 
 def _build_workbook(
@@ -456,6 +482,7 @@ def _build_workbook(
     pieces: int,
     now: datetime | None,
     measured: Iterable[str] | None,
+    keep_parts: bool,
     cleanup: ExitStack,
 ) -> dict[str, Any]:
     """The work of `build_workbook`. What it creates on disk is removed by `cleanup`, whether it succeeds or fails."""
@@ -468,6 +495,16 @@ def _build_workbook(
     found = client.files.retrieve_multiple(external_ids=wanted, ignore_unknown_ids=True)
     present = {file.external_id: file for file in found}
     missing = [piece for piece, name in enumerate(wanted) if name not in present]
+    if not present:
+        # An export removes the parts it used, so a run that was exported has none, and writing its files again from
+        # nothing would put empty ones over the real ones.
+        return {
+            "exported": False,
+            "reason": f"None of the {pieces} parts of run {run_id} exist (an export removes them when it succeeds)",
+            "missingPieces": missing,
+        }
+    steps = _Steps()
+    started = time.monotonic()
     counts: dict[str, int] = defaultdict(int)
     for file in present.values():
         for sheet, count in json.loads((file.metadata or {}).get("sheets", "{}")).items():
@@ -476,14 +513,15 @@ def _build_workbook(
     # The numbers of the metric cards are small: they are read from the parts first, so that the first workbook of a
     # dimension can start with them. The lists are then read in a second pass and never held.
     totals: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
-    for name in wanted:
-        if name not in present:
-            continue
-        for row in _read_part(client, name):
-            if row[0] == SUMMARY and row[1] in this_run:
-                entry = totals[(row[1], row[2], row[3])]
-                for index in range(3):
-                    entry[index] += int(row[4 + index])
+    with steps.track("totals"):
+        for name in wanted:
+            if name not in present:
+                continue
+            for row in _read_part(client, name, steps):
+                if row[0] == SUMMARY and row[1] in this_run:
+                    entry = totals[(row[1], row[2], row[3])]
+                    for index in range(3):
+                        entry[index] += int(row[4 + index])
     folder = tempfile.mkdtemp()
     cleanup.callback(shutil.rmtree, folder, ignore_errors=True)
     watch = _DiskWatch(folder)
@@ -498,31 +536,41 @@ def _build_workbook(
             partial(_summary_rows, dimension=dimension, totals=totals, counts=counts, missing=missing, run_id=run_id),
             missing,
             watch,
+            steps,
         )
         for dimension in everything
         if dimension in this_run
     }
-    for name in wanted:
-        if name not in present:
-            continue
-        for row in _read_part(client, name):
-            if row[0] == ITEM and row_dimension(row) in this_run:
-                files[row_dimension(row)].add(row[1], row[2:10])
-    for dimension_files in files.values():
-        dimension_files.close()
-    if present:
-        client.files.delete(external_id=list(present), ignore_unknown_ids=True)
+    with steps.track("rows"):  # reading, spooling, and the building and uploading that the rows lead to
+        for name in wanted:
+            if name not in present:
+                continue
+            for row in _read_part(client, name, steps):
+                if row[0] == ITEM and row_dimension(row) in this_run:
+                    files[row_dimension(row)].add(row[1], row[2:10])
+        for dimension_files in files.values():
+            dimension_files.close()
     uploaded = {name for dimension_files in files.values() for name in dimension_files.names}
-    replaced = [
-        file.external_id
-        for file in client.files.list(external_id_prefix=WORKBOOK_PREFIX, data_set_ids=[dataset], limit=-1)
-        if file.external_id
-        and (file.metadata or {}).get("dimension") in this_run
-        and (file.metadata or {}).get("runId") != run_id
-    ]
-    if replaced:
-        client.files.delete(external_id=replaced, ignore_unknown_ids=True)
-    removed = remove_old_files(client, cfg, dataset, uploaded, now or datetime.now(UTC))
+    with steps.track("tidying"):
+        if present and not keep_parts:
+            client.files.delete(external_id=list(present), ignore_unknown_ids=True)
+        # what an export of this dimension left that this one did not write: its earlier runs, and the files of this run
+        # that an earlier export of it wrote (a smaller `ROWS_PER_FILE` writes more)
+        replaced = [
+            file.external_id
+            for file in client.files.list(external_id_prefix=WORKBOOK_PREFIX, data_set_ids=[dataset], limit=-1)
+            if file.external_id
+            and file.external_id not in uploaded
+            and (file.metadata or {}).get("dimension") in this_run
+        ]
+        if replaced:
+            client.files.delete(external_id=replaced, ignore_unknown_ids=True)
+        removed = remove_old_files(client, cfg, dataset, uploaded, now or datetime.now(UTC))
+    seconds = dict(steps.seconds)
+    seconds["reading"] = max(
+        0.0, seconds.pop("rows", 0.0) - seconds.get("building", 0.0) - seconds.get("uploading", 0.0)
+    )
+    seconds["total"] = time.monotonic() - started
     return {
         "exported": True,
         "files": len(uploaded),
@@ -530,6 +578,13 @@ def _build_workbook(
         "missingPieces": missing,
         "measured": sorted(this_run),
         "removed": removed,
+        "uploadedBytes": sum(f.uploaded_bytes for f in files.values()),
+        # where the time went, in seconds: the totals pass, the rows (reading and spooling), building and uploading the
+        # workbooks, and tidying up; `download` is the part of the first two spent fetching the parts
+        "seconds": {
+            name: round(seconds.get(name, 0.0), 2)
+            for name in ("totals", "reading", "building", "uploading", "tidying", "download", "total")
+        },
         # what the export used, to check on a project that it fits: the disk it had, the most its folder held, memory
         "resources": {
             **measure.resources(),

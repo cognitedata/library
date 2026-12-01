@@ -5,13 +5,14 @@ import io
 import json
 import os
 import tempfile
+import time
 import zipfile
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from xml.etree import ElementTree
 
 import pytest
-from cq import export
+from cq import export, runner
 from cq.config import build_config
 from cq.types import DrillItem
 
@@ -372,6 +373,95 @@ def test_the_peak_includes_the_moment_when_every_spool_is_on_the_disk_and_no_wor
     out = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
 
     assert out["resources"]["peakFolderBytes"] > 1000  # the compressed rows of 2,000 items, not the 1 byte workbook
+
+
+def test_the_export_says_how_long_each_step_took_and_how_much_it_uploaded(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", f"e{n}") for n in range(50)]))
+    build, upload, download = export.write_workbook, client.files.upload, client.files.download_bytes
+
+    def slow_build(path: str, sheets: Any) -> None:
+        time.sleep(0.05)
+        build(path, sheets)
+
+    def slow_upload(path: str, external_id: str, metadata: dict[str, str], **kwargs: Any) -> None:
+        time.sleep(0.03)
+        upload(path, external_id, metadata, **kwargs)
+
+    def slow_download(external_id: str) -> bytes:
+        time.sleep(0.02)
+        return download(external_id)
+
+    monkeypatch.setattr(export, "write_workbook", slow_build)
+    monkeypatch.setattr(client.files, "upload", slow_upload)
+    monkeypatch.setattr(client.files, "download_bytes", slow_download)
+
+    out = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT, FILES})  # type: ignore[arg-type]
+
+    seconds = out["seconds"]
+    assert set(seconds) == {"totals", "reading", "building", "uploading", "tidying", "download", "total"}
+    assert seconds["building"] >= 0.1  # two dimensions, a workbook each
+    assert seconds["uploading"] >= 0.06
+    assert seconds["download"] >= 0.04  # the one part, read twice
+    assert seconds["total"] >= seconds["building"] + seconds["uploading"]
+    assert 0 <= seconds["reading"] < seconds["total"]  # what is left of the second pass without the two above
+    assert out["uploadedBytes"] > 0
+
+
+def test_nothing_is_exported_when_none_of_the_parts_exist_and_the_files_of_the_run_are_left_as_they_are() -> None:
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", "e1", label="the real one")]))
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]  # removes the parts
+    before = dict(client.files.content)
+    uploads = len(client.files.uploads)
+
+    out = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert out["exported"] is False
+    assert "parts" in out["reason"]
+    assert out["missingPieces"] == [0]
+    assert client.files.content == before  # the real files were not written over with empty ones
+    assert len(client.files.uploads) == uploads
+
+
+def test_the_parts_are_kept_when_asked_so_that_the_export_can_be_run_again() -> None:
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]))
+
+    first = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT}, keep_parts=True)  # type: ignore[arg-type]
+    kept = [name for name in client.files.content if name.startswith(export.PART_PREFIX)]
+    second = export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert first["exported"] is True
+    assert kept == [export.part_external_id(RUN, 0)]
+    assert second["exported"] is True  # it could be run again
+    assert not [name for name in client.files.content if name.startswith(export.PART_PREFIX)]  # and then it tidies up
+
+
+def test_an_export_of_a_run_again_leaves_no_file_of_the_earlier_export_that_the_new_one_does_not_write(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", f"e{n}") for n in range(3)]))
+    monkeypatch.setattr(export, "ROWS_PER_FILE", 1)
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT}, keep_parts=True)  # type: ignore[arg-type]
+    assert files_of(client, EQUIPMENT, RUN) == [name_of(EQUIPMENT, number=n) for n in (1, 2, 3)]
+
+    monkeypatch.setattr(export, "ROWS_PER_FILE", 100)
+    export.build_workbook(client, CFG, RUN, 1, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    assert files_of(client, EQUIPMENT, RUN) == [name_of(EQUIPMENT)]
+
+
+def test_the_export_action_passes_keep_parts_on() -> None:
+    client = FakeClient()
+    parts(client, export.item_rows([item("unmatchedWithCandidates", "e1")]))
+    payload = {"runId": RUN, "shardCount": 1, "scope": "all", "keepParts": True}
+
+    out = runner.export_workbook(client, CFG, payload)  # type: ignore[arg-type]
+
+    assert out["exported"] is True
+    assert [name for name in client.files.content if name.startswith(export.PART_PREFIX)]
 
 
 def test_the_temporary_folder_is_removed_even_when_an_upload_fails(monkeypatch: pytest.MonkeyPatch) -> None:

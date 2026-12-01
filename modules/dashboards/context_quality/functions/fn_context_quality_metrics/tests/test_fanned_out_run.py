@@ -586,16 +586,18 @@ def test_a_failed_upload_is_a_warning_and_never_fails_the_run(monkeypatch: pytes
 
 
 def test_the_export_step_builds_the_workbook_of_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    seen: list[tuple[str, int]] = []
+    seen: list[tuple[str, int, bool]] = []
     monkeypatch.setattr(
         runner.export,
         "build_workbook",
-        lambda _c, _cfg, run_id, pieces, measured=None: seen.append((run_id, pieces)) or {"exported": True},
+        lambda _c, _cfg, run_id, pieces, measured=None, keep_parts=False: (
+            seen.append((run_id, pieces, keep_parts)) or {"exported": True}
+        ),
     )
 
     out = runner.export_workbook(RecordingClient(), CFG, {"runId": RUN_ID, "shardCount": "5"})  # type: ignore[arg-type]
 
-    assert seen == [(RUN_ID, 5)]
+    assert seen == [(RUN_ID, 5, False)]  # the parts are removed unless it is asked not to
     assert out == {"status": "succeeded", "action": "export", "exported": True}
 
 

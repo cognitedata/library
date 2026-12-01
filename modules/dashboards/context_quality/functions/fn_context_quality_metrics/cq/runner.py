@@ -582,7 +582,14 @@ def export_workbook(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
     It is separate from `finalize` so that a slow or failed export never keeps a run from completing.
     """
     scope = parse_scope(payload.get("scope"), links_given=None)
-    built = export.build_workbook(client, cfg, payload["runId"], int(payload["shardCount"]), measured=scope.measured)
+    built = export.build_workbook(
+        client,
+        cfg,
+        payload["runId"],
+        int(payload["shardCount"]),
+        measured=scope.measured,
+        keep_parts=bool(payload.get("keepParts")),
+    )
     return {"status": "succeeded", "action": "export", **built}
 
 

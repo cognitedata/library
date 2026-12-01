@@ -421,8 +421,24 @@ task):
   `freeAtStartMb`), and `peakFolderBytes`, the most its folder held when it was looked at: while rows were spooled and
   while a workbook was on the disk beside the spools that were not yet used.
 
+- the `export` call also has `seconds`, where its time went: `totals` (the first pass over the parts, for the numbers of the
+  summary), `reading` (the second pass: fetching, parsing and spooling the rows), `building` and `uploading` (the workbooks),
+  `tidying` (deleting the parts and the files that are replaced), `download` (the part of the first two spent fetching the
+  parts) and `total`; and `uploadedBytes`. The call has about nine minutes (ten on some clouds): when `total` is near that,
+  a run with more rows will not fit.
+
 On a new project, compare `peakFolderBytes` with `freeAtStartMb` and `peakMemoryMb` with `memoryLimitMb` to see how much
 room a run had. If it is close, lower `ROWS_PER_FILE` (`cq/export.py`) or `LINK_PAGE` (`cq/reader.py`).
+
+### Trying the export again on a run
+
+The export needs the run's parts, and removes them once it has written the files, so a run that was exported cannot be
+exported again: called for such a run, the export writes nothing and says so (`exported: false`, with the reason), and
+the files of the run are left as they are. To try the export more than once on the same run, call it with `keepParts: true`
+and the parts stay. In Fusion, copy the **Input** of the run's `export` task and call the function with it (Functions →
+`fn_context_quality_metrics` → Call function), with `"keepParts": true` added. The parts of a run whose export failed are
+still there, so that run can be exported again with or without the option. An export of a run that has files from an
+earlier export of it replaces them, so a smaller `ROWS_PER_FILE` leaves no file of the earlier one.
 
 ### Running with a config file
 
