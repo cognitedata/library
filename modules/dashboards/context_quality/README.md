@@ -81,6 +81,35 @@ Only these need attention; the rest have working defaults (full list in [`REFERE
 | `metricsWorkflowSchedule` | Cron for the daily run (default `0 4 * * *`, UTC) |
 | `metricsStreamTemplate` | Stream template, default `BasicArchive`. **Cannot be changed after the stream exists** |
 
+A minimal `config.dev.yaml` (the module is listed under `variables.modules` by the key Toolkit wrote in Step 1; keep
+that key if it differs from the one shown):
+
+```yaml
+environment:
+  name: dev
+  project: <your-cdf-project>
+  type: dev
+  selected:
+    - modules/
+
+variables:
+  modules:
+    context_quality:
+      # Required: the spaces that hold your entities. The function can read only these.
+      metricsSourceSpaces:
+        - cdf_cdm
+        - cdf_idm
+        - <your-instance-space>
+      # Optional. These are the defaults, shown so you know where to change them.
+      metricsWorkflowSchedule: "0 4 * * *"
+      metricsWorkflowScheduleTimezone: UTC
+      metricsFacilityNames: '{"<your-instance-space>": "<Display name>"}'
+      metricsTieringEnabled: false
+```
+
+The identity-provider values (`CQ_FUNCTION_GROUP_SOURCE_ID` and the others from Step 2) are read from `.env` by the
+module's defaults, so they do not go into this file.
+
 The names the dashboard needs to know are `metricsStreamExternalId`, `metricsSchemaSpace`, `metricsWorkflowExternalId` and
 `metricsWorkflowVersion`. Keep the defaults, or copy your values into the dashboard's `.env.local`.
 
