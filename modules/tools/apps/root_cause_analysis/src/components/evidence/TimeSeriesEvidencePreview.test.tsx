@@ -21,7 +21,7 @@ const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
 const LATEST_TIMESTAMP = Date.parse('2024-03-15T10:30:00Z');
 
 describe(TimeSeriesEvidencePreview.name, () => {
-  const timeSeries = { space: 'atlas-demo', externalId: 'ts-pressure-001' };
+  const timeSeries = { space: 'test-space', externalId: 'ts-pressure-001' };
 
   beforeEach(() => {
     mockUseCogniteSdk.mockReturnValue(mockSdk as never);
@@ -112,8 +112,8 @@ describe(TimeSeriesEvidencePreview.name, () => {
   });
 
   it('shows loading state when switching to a different time series', async () => {
-    const first = { space: 'atlas-demo', externalId: 'ts-pressure-001' };
-    const second = { space: 'atlas-demo', externalId: 'ts-pressure-002' };
+    const first = { space: 'test-space', externalId: 'ts-pressure-001' };
+    const second = { space: 'test-space', externalId: 'ts-pressure-002' };
 
     const { rerender } = render(<TimeSeriesEvidencePreview timeSeries={first} />);
 

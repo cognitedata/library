@@ -1,7 +1,7 @@
 /**
  * CDF view definitions for canvas FDM cards and preview metadata.
  *
- * Targeted to Cognite Core (`cdf_cdm`) for Valhall assets/files/time series,
+ * Targeted to Cognite Core (`cdf_cdm`) for assets/files/time series,
  * plus IDM `CogniteNotification` and `CogniteMaintenanceOrder` (`cdf_idm`).
  * Related equipment is a CogniteAsset parent-equals (children) hop. Swap view
  * spaces/externalIds here when retargeting.
@@ -306,7 +306,7 @@ export function getRelatedAssetView(type: RelatedAssetInstanceType): RelatedInst
 }
 
 /**
- * Valhall equipment-like tags are CogniteAsset children. The equipment role
+ * Equipment-like tags are CogniteAsset children in the shipped Cognite Core mapping. The equipment role
  * keeps its UI label while resolving through the asset view.
  */
 export const EQUIPMENT_TAG_VIEW = EQUIPMENT_VIEW;

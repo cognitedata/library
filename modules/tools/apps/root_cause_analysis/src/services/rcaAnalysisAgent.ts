@@ -35,7 +35,7 @@ function buildSourceReferencingBlock(): string[] {
     '  - Equipment: [Display Name](https://cdf-source-ref/equipment/<space>/<externalId>)',
     '',
     'Use the exact space and externalId from the evidence sections below. Prefer asset for functional',
-    'locations and CogniteAsset instances. In the default Valhall mapping, equipment-like children',
+    'locations and CogniteAsset instances. In the shipped Cognite Core mapping, equipment-like children',
     'are also CogniteAsset instances and use the equipment URL segment. If unsure, either segment',
     'is acceptable — the UI resolves the configured view.',
     '',

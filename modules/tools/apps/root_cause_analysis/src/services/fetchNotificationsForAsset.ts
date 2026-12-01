@@ -126,7 +126,7 @@ export function buildNotificationAssetRelationFilters(
  * List NOTIFICATION_VIEW instances linked to an asset for the canvas timeline.
  *
  * Queries NOTIFICATION_VIEW where configured asset-relation properties
- * reference the investigation asset. For Valhall this is CogniteNotification.asset
+ * reference the investigation asset. In the shipped Cognite Core mapping this is CogniteNotification.asset
  * (a single direct relation — `equals`).
  *
  * Returns an empty list (with optional warning) when the view is unavailable or

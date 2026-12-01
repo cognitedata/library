@@ -1,17 +1,16 @@
 {
-  "name": "RCA - Template",
+  "name": "Root Cause Analysis",
   "description": "A Flows app to perform Root Cause Analysis",
-  "externalId": "rca-troubleshooting",
+  "externalId": "root-cause-analysis",
   "versionTag": "0.0.5",
   "infra": "appsApi",
   "deployments": [
     {
-      "org": "cog-demos",
-      "project": "atlas-demo",
-      "baseUrl": "https://az-eastus-1.cognitedata.com",
-      "published": false,
-      "deployClientId": "",
-      "deploySecretName": "COG_DEMOS_ATLAS_DEMO_AZ_EASTUS_1"
+      "org": "ORG",
+      "project": "PROJECT",
+      "baseUrl": "BASE_URL",
+      "deployClientId": "CLIENT_ID",
+      "deploySecretName": "SECRET_NAME"
     }
   ],
   "application": {

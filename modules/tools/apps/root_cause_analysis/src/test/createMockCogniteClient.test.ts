@@ -7,7 +7,7 @@ describe(createMockCogniteClient.name, () => {
   it('provides defaults used by agent API helpers', async () => {
     const client = createMockCogniteClient();
 
-    expect(client.project).toBe('atlas-demo');
+    expect(client.project).toBe('test-project');
     await expect(getClientConfig(client)).resolves.toEqual({
       baseUrl: 'https://api.cognitedata.com',
       headers: { Authorization: 'Bearer test-token' },

@@ -9,7 +9,7 @@ export type MockCogniteClientShape = {
 };
 
 const defaultMockCogniteClient: MockCogniteClientShape = {
-  project: 'atlas-demo',
+  project: 'test-project',
   authenticate: async () => 'test-token',
   getBaseUrl: () => 'https://api.cognitedata.com',
   getDefaultRequestHeaders: () => ({ Authorization: 'Bearer test-token' }),

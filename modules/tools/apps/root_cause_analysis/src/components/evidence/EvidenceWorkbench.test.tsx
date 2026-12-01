@@ -550,6 +550,7 @@ describe(EvidenceWorkbench.name, () => {
     );
 
     expect(screen.getByTestId('evidence-preview-content')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /open in cognite fusion/i })).not.toBeInTheDocument();
   });
 });
 

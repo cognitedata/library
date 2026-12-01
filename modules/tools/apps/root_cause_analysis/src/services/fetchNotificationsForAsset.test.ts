@@ -22,7 +22,7 @@ describe('fetchNotificationsForAsset', () => {
       version: NOTIFICATION_VIEW.version,
     });
 
-    await fetchNotificationsForAsset(sdk, 'valhall-assets', 'pump-1');
+    await fetchNotificationsForAsset(sdk, 'test-space', 'pump-1');
 
     expect(list).toHaveBeenCalledOnce();
     const request = list.mock.calls[0]?.[0] as {
@@ -32,7 +32,7 @@ describe('fetchNotificationsForAsset', () => {
     expect(request.filter).toEqual({
       equals: {
         property: [NOTIFICATION_VIEW.space, viewKey, 'asset'],
-        value: { space: 'valhall-assets', externalId: 'pump-1' },
+        value: { space: 'test-space', externalId: 'pump-1' },
       },
     });
   });

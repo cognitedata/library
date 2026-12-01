@@ -7,10 +7,10 @@ import { useHostApp } from './useHostApp';
 
 function createMockHostApi(): HostAppAPI {
   return {
-    getProject: vi.fn(async () => 'atlas-demo'),
+    getProject: vi.fn(async () => 'test-project'),
     getBaseUrl: vi.fn(),
     getAccessToken: vi.fn(),
-    getAppId: vi.fn(async () => 'rca-troubleshooting'),
+    getAppId: vi.fn(async () => 'root-cause-analysis'),
     syncInternalState: vi.fn(),
     navigateInternal: vi.fn(),
     navigateExternal: vi.fn(),
@@ -33,7 +33,7 @@ describe(useHostApp.name, () => {
       expect(result.current).toBe(api);
     });
     expect(connectToHostApp).toHaveBeenCalledWith({
-      applicationName: 'rca-troubleshooting',
+      applicationName: 'root-cause-analysis',
     });
   });
 

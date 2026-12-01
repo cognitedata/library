@@ -12,7 +12,7 @@ describe('views', () => {
     }
   });
 
-  it('targets Cognite Core and IDM notification views for Valhall', () => {
+  it('targets Cognite Core and IDM notification views', () => {
     expect(VIEWS.asset).toMatchObject({
       space: 'cdf_cdm',
       externalId: 'CogniteAsset',

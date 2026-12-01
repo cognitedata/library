@@ -4,9 +4,7 @@ import type { ViewReference } from '@cognite/sdk';
  * CDF data model view references used by the app.
  *
  * Targeted to Cognite Core (`cdf_cdm`) plus IDM notifications and work orders
- * (`cdf_idm`) for Valhall. Asset/file/time-series instances live in
- * `valhall-assets`, `valhall-files`, and `valhall-tags`; notification and
- * work-order instance spaces are deployment-specific.
+ * (`cdf_idm`) as shipped. Instance spaces are deployment-specific.
  * Swap entries here to retarget other spaces or data models without renaming call sites.
  *
  * Asset intake search targets are configured in `cdfViews.ts`.
@@ -22,7 +20,7 @@ export const VIEWS = {
     version: 'v1',
   },
   equipment: {
-    // Valhall equipment-like children are CogniteAsset nodes.
+    // Equipment-like children are CogniteAsset nodes in the shipped Cognite Core mapping.
     type: 'view',
     space: 'cdf_cdm',
     externalId: 'CogniteAsset',

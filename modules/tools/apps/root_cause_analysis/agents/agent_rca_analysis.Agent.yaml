@@ -18,7 +18,7 @@ instructions: >
 
 
   When the user opens Ask Atlas from the RCA Troubleshooting app, the full RCA draft is
-  available as a hosting-app resource at rca-troubleshooting://rca-draft. ALWAYS read that
+  available as a hosting-app resource at root-cause-analysis://rca-draft. ALWAYS read that
   resource before answering questions about the report, findings, root causes, recommendations,
   or ISO 14224 classifications. Do not claim you lack access without attempting to read it.
 

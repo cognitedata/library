@@ -1,7 +1,7 @@
 import { connectToHostApp, type HostAppAPI } from '@cognite/app-sdk';
 import { useEffect, useState } from 'react';
 
-const HOST_APPLICATION_NAME = 'rca-troubleshooting';
+const HOST_APPLICATION_NAME = 'root-cause-analysis';
 
 type UseHostAppDeps = {
   connectToHostApp: typeof connectToHostApp;

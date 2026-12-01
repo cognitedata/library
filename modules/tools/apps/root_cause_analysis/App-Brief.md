@@ -1,16 +1,16 @@
 ---
 appName: "Asset RCA"
-externalId: "rca-troubleshooting"
+externalId: "root-cause-analysis"
 infra: "appsApi"
 customer: "Templated Flows Apps template — deployable to any CDM customer"
 tier: "Tier 2: Operational support"
-owner: "Dave Schneider <dave.schneider@cognite.com>"
-maintainer: "@davidaschneider"
+owner: "<deployer GitHub handle>"
+maintainer: "<ootb-apps-maintainer alias>"
 supportPath: "unset"
 userCount: ""
 businessValue: ""
 milestones: ""
-repoUrl: "https://github.com/cognitedata/flows-OOTB-apps.git"
+repoUrl: "https://github.com/cognitedata/library.git"
 userRole: "Reliability engineer at a process plant. Works at a desk in Fusion on a desktop. Investigates equipment failures by selecting an asset or maintenance notification, curating CDF evidence, and reviewing an ISO 14224-oriented AI draft before export."
 currentProblem: "When investigating an equipment failure, the reliability engineer must manually search many different source systems (maintenance, operations, lab, documents, etc.) to gather evidence for an RCA. That means repeated logins, inconsistent formats, and no single place to curate findings before writing the report. Asset RCA reduces that by automatically searching CDF for the same kinds of data that engineers previously had to pull from those source systems — files, time series, notifications, work orders, and related assets — in one guided workflow."
 oneSentenceStory: "As a reliability engineer, I want an AI-generated draft RCA from my problem statement and evidence so that I have a first-pass analysis to review before export."
@@ -29,14 +29,14 @@ reviewedSections:
 
 - **Customer:** Templated Flows Apps template — deployable to any CDM customer
 - **Tier:** Tier 2: Operational support
-- **Owner:** Dave Schneider <dave.schneider@cognite.com>
-- **Maintainer:** @davidaschneider (confirm with the person named in CODEOWNERS)
+- **Owner:** <deployer GitHub handle>
+- **Maintainer:** <ootb-apps-maintainer alias> (confirm with the person named in CODEOWNERS)
 - **Support path:** unset — set when built for a customer. See [Support and ownership](../Documentation/Support-and-Ownership.md).
 - **Expected users:**
 - **Business value:**
 - **Milestones:**
-- **Repository:** https://github.com/cognitedata/flows-OOTB-apps.git
-- **App externalId:** rca-troubleshooting
+- **Repository:** https://github.com/cognitedata/library.git
+- **App externalId:** root-cause-analysis
 - **Infra:** appsApi
 
 ## Who is this app for?

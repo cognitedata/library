@@ -4,35 +4,42 @@ app.json.*
 
 # Build output
 dist
-toolkit/build
-toolkit/dist
-toolkit/deploy_logs_*
+coverage
+reviews
+qa
 .cognite-bundles
 .vite
 .pnpm-store
 
 # Environment variables
 .env
+.*.env
 .env.local
 
 # Environment variables for specific environments
 .env-*
 
+# Agent / assistant tooling (local only)
+.agents/
+.claude
+.cursor/
+.gemini/
+skills-lock.json
+components.json
+knip.json
+graphify-out
+
 # Editor directories
 .vscode
 .idea
 
+# Logs & caches
+*.log
+.cache/
+
+# Local archives / exports
+*.zip
+
 # OS files
 .DS_Store
 Thumbs.db
-
-graphify-out
-coverage
-
-.claude
-.agents
-
-
-# debug logs
-src/.cursor 
-

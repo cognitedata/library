@@ -47,7 +47,7 @@ function fusionUrlForView(
   linkConfig: DmsFusionLinkConfig,
   externalId: string,
   instanceSpace: string,
-): string {
+): string | null {
   return generateDmsInstanceFusionUrl(externalId, instanceSpace, view, linkConfig);
 }
 

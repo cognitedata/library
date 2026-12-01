@@ -37,7 +37,7 @@ describe(chatWithAgent.name, () => {
     expect(result.text).toBe('Analysis complete');
     expect(result.conversation).toHaveLength(2);
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      'https://api.cognitedata.com/api/v1/projects/atlas-demo/ai/internal/agents/chat',
+      'https://api.cognitedata.com/api/v1/projects/test-project/ai/internal/agents/chat',
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({

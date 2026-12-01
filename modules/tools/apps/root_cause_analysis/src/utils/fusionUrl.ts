@@ -2,20 +2,18 @@
  * Cognite Fusion URL utilities for deep-linking to CDF resources.
  *
  * URL format examples:
- * - File (numeric ID): https://cog-demos.fusion.cognite.com/atlas-demo/search/file/123?cluster=az-eastus-1.cognitedata.com
- * - DMS file instance: https://cog-demos.fusion.cognite.com/atlas-demo/search/file/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...
- * - DMS generic view (e.g. notification): https://cog-demos.fusion.cognite.com/atlas-demo/search/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=…&searchQuery=…&searchCategory=…
+ * - File (numeric ID): https://<org>.fusion.cognite.com/<project>/search/file/123?cluster=<cluster>.cognitedata.com
+ * - DMS file instance: https://<org>.fusion.cognite.com/<project>/search/file/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...
+ * Links are built only when the org and project are known (from the Fusion URL or the options); otherwise the\n * generators return null and callers hide the link.\n * - DMS generic view (e.g. notification): https://<org>.fusion.cognite.com/<project>/search/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=…&searchQuery=…&searchCategory=…
  */
-
-import appConfig from '../../app.json';
 
 import { FILE_VIEW } from '@/services/cdfViews';
 import type { ViewRef } from '@/services/views';
 
 interface FusionUrlOptions {
-  /** Fusion subdomain (e.g., "cog-demos", "westeurope-1") */
+  /** Fusion subdomain (e.g., "my-org") */
   subdomain?: string;
-  /** CDF cluster URL (e.g., "az-eastus-1.cognitedata.com") */
+  /** CDF cluster URL (e.g., "my-cluster.cognitedata.com") */
   cluster?: string;
   /** CDF project name */
   project?: string;
@@ -51,75 +49,32 @@ const FUSION_DOMAIN = 'fusion.cognite.com';
 /** Fusion Search fallback workspace when not embedded in Fusion. */
 const FUSION_SEARCH_WORKSPACE = 'industrial-tools';
 
-function extractClusterFromBaseUrl(baseUrl: string): string {
-  try {
-    const url = new URL(baseUrl);
-    return url.hostname;
-  } catch {
-    return baseUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  }
-}
-
-function getClusterFromConfig(): string {
-  const deployment = appConfig.deployments?.[0];
-
-  if (deployment && 'cluster' in deployment && deployment.cluster) {
-    const cluster = deployment.cluster as string;
-    if (cluster.includes('.')) {
-      return cluster;
-    }
-    return `${cluster}.cognitedata.com`;
-  }
-
-  if (deployment?.baseUrl) {
-    return extractClusterFromBaseUrl(deployment.baseUrl);
-  }
-
-  return 'az-eastus-1.cognitedata.com';
-}
-
-const deployment = appConfig.deployments?.[0];
-const APP_CONFIG = {
-  org: deployment?.org || 'cog-demos',
-  project: deployment?.project || '',
-  cluster: getClusterFromConfig(),
-};
-
-function getDefaultConfig(): {
-  subdomain: string;
-  cluster: string;
-  project: string;
+interface DefaultConfig {
+  subdomain?: string;
+  cluster?: string;
+  project?: string;
   workspace?: string;
-} {
-  if (typeof window !== 'undefined') {
-    const hostname = window.location.hostname;
-    const searchParams = new URLSearchParams(window.location.search);
+}
 
-    if (hostname.includes('fusion.cognite.com')) {
-      const subdomainMatch = hostname.match(/^([^.]+)\.fusion\.cognite\.com/);
-      const pathMatch = window.location.pathname.match(/^\/([^/]+)/);
-      const cluster = searchParams.get('cluster') || APP_CONFIG.cluster;
-      const workspace = searchParams.get('workspace') || undefined;
-
-      if (subdomainMatch && pathMatch) {
-        return {
-          subdomain: subdomainMatch[1],
-          project: pathMatch[1],
-          cluster,
-          workspace,
-        };
-      }
-    }
+function getDefaultConfig(): DefaultConfig {
+  if (typeof window === 'undefined') {
+    return {};
   }
 
+  const { hostname, pathname, search } = window.location;
+  const subdomain = hostname.match(/^([^.]+)\.fusion\.cognite\.com$/)?.[1];
+  if (!subdomain) {
+    return {};
+  }
+
+  const searchParams = new URLSearchParams(search);
   return {
-    subdomain: APP_CONFIG.org,
-    cluster: APP_CONFIG.cluster,
-    project: APP_CONFIG.project,
-    workspace: undefined,
+    subdomain,
+    project: pathname.match(/^\/([^/]+)/)?.[1],
+    cluster: searchParams.get('cluster') || undefined,
+    workspace: searchParams.get('workspace') || undefined,
   };
 }
-
 function resolveFusionWorkspace(
   path: string,
   options: FusionUrlOptions,
@@ -140,11 +95,14 @@ function resolveFusionWorkspace(
   return undefined;
 }
 
-function buildFusionUrl(path: string, options: FusionUrlOptions = {}): string {
+function buildFusionUrl(path: string, options: FusionUrlOptions = {}): string | null {
   const config = getDefaultConfig();
   const subdomain = options.subdomain || config.subdomain;
   const project = options.project || config.project;
   const cluster = options.cluster || config.cluster;
+  if (!subdomain || !project) {
+    return null;
+  }
   const workspace = resolveFusionWorkspace(path, options, config.workspace);
 
   const baseUrl = `https://${subdomain}.${FUSION_DOMAIN}/${project}${path}`;
@@ -160,10 +118,13 @@ function buildFusionUrl(path: string, options: FusionUrlOptions = {}): string {
 function generateFileFusionUrl(
   fileId: number | string,
   options: FileUrlOptions = {},
-): string {
+): string | null {
   const numericFileId =
     typeof fileId === 'string' ? Number.parseInt(fileId, 10) : fileId;
   const baseUrl = buildFusionUrl(`/search/file/${numericFileId}`, options);
+  if (!baseUrl) {
+    return null;
+  }
 
   const hashParts: string[] = [];
 
@@ -244,9 +205,12 @@ export function generateDmsInstanceFusionUrl(
   view: ViewRef,
   linkConfig: DmsFusionLinkConfig,
   options: FusionUrlOptions = {},
-): string {
+): string | null {
   const path = buildDmsSearchPath(externalId, instanceSpace, view, linkConfig);
   const baseUrl = buildFusionUrl(path, options);
+  if (!baseUrl) {
+    return null;
+  }
   const hash = buildDmsPreviewHash(externalId, instanceSpace, view, linkConfig);
   return `${baseUrl}#${hash}`;
 }
@@ -258,7 +222,7 @@ export function generateDmsFileFusionUrl(
   viewVersion: string = FILE_VIEW.version,
   viewExternalId: string = FILE_VIEW.externalId,
   options: FusionUrlOptions = {},
-): string {
+): string | null {
   return generateDmsInstanceFusionUrl(
     externalId,
     instanceSpace,
@@ -277,7 +241,7 @@ export function generateFilePreviewUrl(
   fileId: number | string,
   fileName?: string,
   options: FusionUrlOptions = {},
-): string {
+): string | null {
   return generateFileFusionUrl(fileId, {
     ...options,
     searchQuery: fileName,

@@ -55,7 +55,7 @@ describe(getRelatedAssetView.name, () => {
     expect(RELATED_ASSET_VIEWS.equipment.entityLabel).toBe('Equipment');
   });
 
-  it('uses the asset view for Valhall equipment-like children', () => {
+  it('uses the asset view for equipment-like children', () => {
     expect(EQUIPMENT_VIEW.space).toBe(ASSET_VIEW.space);
     expect(EQUIPMENT_VIEW.externalId).toBe(ASSET_VIEW.externalId);
     expect(EQUIPMENT_VIEW.version).toBe(ASSET_VIEW.version);

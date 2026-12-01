@@ -38,7 +38,7 @@ function AvailabilityProbe() {
 
 describe(useAgentAvailability.name, () => {
   beforeEach(() => {
-    mockUseCogniteSdk.mockReturnValue({ project: 'atlas-demo' } as never);
+    mockUseCogniteSdk.mockReturnValue({ project: 'test-project' } as never);
     mockCheckAgentAvailability.mockReset();
   });
 
@@ -50,7 +50,7 @@ describe(useAgentAvailability.name, () => {
     await waitFor(() => {
       expect(screen.getByTestId('ok').textContent).toBe('true');
     });
-    expect(mockCheckAgentAvailability).toHaveBeenCalledWith({ project: 'atlas-demo' });
+    expect(mockCheckAgentAvailability).toHaveBeenCalledWith({ project: 'test-project' });
   });
 
   it('does not call the service when sdk is missing', () => {

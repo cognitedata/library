@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EvidencePreviewPanel } from './EvidencePreviewPanel';
 
 import { useEvidencePreview } from '@/hooks/useEvidencePreview';
+import { getEvidencePreviewFusionUrl } from '@/utils/evidenceFusionUrl';
 
 vi.mock('@/hooks/useEvidencePreview', () => ({
   useEvidencePreview: vi.fn(),
@@ -32,6 +33,14 @@ vi.mock('@/utils/evidenceFusionUrl', () => ({
 const mockUseEvidencePreview = vi.mocked(useEvidencePreview);
 
 describe(EvidencePreviewPanel.name, () => {
+  beforeEach(() => {
+    vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue('https://fusion.test/dms-file');
+  });
+
+  beforeEach(() => {
+    vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue('https://fusion.test/dms-file');
+  });
+
   it('shows Open in Cognite Fusion link when preview is open', () => {
     mockUseEvidencePreview.mockReturnValue({
       preview: {
@@ -49,6 +58,24 @@ describe(EvidencePreviewPanel.name, () => {
     expect(
       screen.getByRole('link', { name: /open in cognite fusion/i }),
     ).toHaveAttribute('href', 'https://fusion.test/dms-file');
+  });
+
+  it('hides the Open in Cognite Fusion link when no Fusion URL can be built', () => {
+    vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue(null);
+    mockUseEvidencePreview.mockReturnValue({
+      preview: {
+        kind: 'file',
+        ref: { space: 'cdf_cdm', externalId: 'file-1', name: 'Manual' },
+      },
+      closePreview: vi.fn(),
+      openPreview: vi.fn(),
+      togglePreview: vi.fn(),
+      isPreviewOpen: vi.fn(),
+    });
+
+    render(<EvidencePreviewPanel />);
+
+    expect(screen.queryByRole('link', { name: /open in cognite fusion/i })).not.toBeInTheDocument();
   });
 
   it('applies resizing styles and wires resize handle', () => {

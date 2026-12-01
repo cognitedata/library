@@ -42,7 +42,7 @@ function RelatedInstanceProbe({
 
 describe(useRelatedInstanceDetails.name, () => {
   beforeEach(() => {
-    mockUseCogniteSdk.mockReturnValue({ project: 'atlas-demo' } as never);
+    mockUseCogniteSdk.mockReturnValue({ project: 'test-project' } as never);
     mockFetchRelatedInstanceDetails.mockReset();
   });
 
@@ -66,7 +66,7 @@ describe(useRelatedInstanceDetails.name, () => {
       expect(screen.getByTestId('name').textContent).toBe('Feed line');
     });
     expect(mockFetchRelatedInstanceDetails).toHaveBeenCalledWith(
-      { project: 'atlas-demo' },
+      { project: 'test-project' },
       { space: 'cdf_cdm', externalId: 'asset-1', type: 'asset' },
     );
   });

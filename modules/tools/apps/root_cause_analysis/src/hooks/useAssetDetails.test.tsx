@@ -38,7 +38,7 @@ function AssetDetailsProbe({ assetRef }: { assetRef: { space: string; externalId
 
 describe(useAssetDetails.name, () => {
   beforeEach(() => {
-    mockUseCogniteSdk.mockReturnValue({ project: 'atlas-demo' } as never);
+    mockUseCogniteSdk.mockReturnValue({ project: 'test-project' } as never);
     mockFetchAssetDetails.mockReset();
   });
 
@@ -59,7 +59,7 @@ describe(useAssetDetails.name, () => {
       expect(screen.getByTestId('name').textContent).toBe('Feed Pump');
     });
     expect(mockFetchAssetDetails).toHaveBeenCalledWith(
-      { project: 'atlas-demo' },
+      { project: 'test-project' },
       { space: 'cdf_cdm', externalId: 'pump-1' },
     );
   });

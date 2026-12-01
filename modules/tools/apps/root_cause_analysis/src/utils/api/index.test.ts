@@ -40,14 +40,14 @@ describe(getClientConfig.name, () => {
 
 describe('API path builders', () => {
   it('builds the chat completions path for a project', () => {
-    expect(buildChatCompletionsPath('atlas-demo')).toBe(
-      '/api/v1/projects/atlas-demo/ai/openai/chat/completions',
+    expect(buildChatCompletionsPath('test-project')).toBe(
+      '/api/v1/projects/test-project/ai/openai/chat/completions',
     );
   });
 
   it('builds the full chat completions URL from base URL and project', () => {
-    expect(buildChatCompletionsUrl('atlas-demo', 'https://api.cognitedata.com')).toBe(
-      'https://api.cognitedata.com/api/v1/projects/atlas-demo/ai/openai/chat/completions',
+    expect(buildChatCompletionsUrl('test-project', 'https://api.cognitedata.com')).toBe(
+      'https://api.cognitedata.com/api/v1/projects/test-project/ai/openai/chat/completions',
     );
   });
 });

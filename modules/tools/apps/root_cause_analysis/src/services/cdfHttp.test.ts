@@ -40,13 +40,13 @@ describe(authenticatedPost.name, () => {
       post,
     });
 
-    await authenticatedPost(client, '/api/v1/projects/atlas-demo/ai/agents/byids', {
+    await authenticatedPost(client, '/api/v1/projects/test-project/ai/agents/byids', {
       data: { items: [{ externalId: 'agent_rca_analysis' }] },
       headers: { 'cdf-version': 'beta' },
     });
 
     expect(authenticate).toHaveBeenCalledOnce();
-    expect(post).toHaveBeenCalledWith('/api/v1/projects/atlas-demo/ai/agents/byids', {
+    expect(post).toHaveBeenCalledWith('/api/v1/projects/test-project/ai/agents/byids', {
       data: { items: [{ externalId: 'agent_rca_analysis' }] },
       headers: { 'cdf-version': 'beta' },
     });
