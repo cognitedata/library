@@ -1,6 +1,6 @@
 ---
 name: context-quality-install
-description: Install, configure, deploy, update or upgrade the Contextualization Quality Dashboard (Context Quality dashboard, `dp:context_quality`) - its backend module and its Fusion app - as a short interview. Use when the user asks to install, deploy, set up, update or upgrade the context quality dashboard, the "context quality dashboard app", or the `dp:context_quality` pack. Do NOT use for generic Toolkit project setup or upgrades (use `cdf-toolkit-setup`) or for any other deployment pack (use `cdf-deployment-packs`).
+description: Install, configure, deploy, update or upgrade the Contextualization Quality Dashboard (Context Quality dashboard, `dp:context_quality`) - its backend module and its Fusion app - as a short interview. Use when the user asks to install, deploy, set up, update or upgrade the context quality dashboard, the "context quality dashboard app", or the `dp:context_quality` pack. Do NOT use for generic Toolkit project setup or upgrades (use `cdf-toolkit-setup`) or for any other deployment pack (use `cdf-deployment-packs`), both from the `cog-deliver-project-setup` plugin of the Cognite AI tooling marketplace.
 ---
 
 # Install the Contextualization Quality Dashboard
