@@ -85,7 +85,7 @@ Run these read-only checks from the folder the user opened. Report what you foun
 | Environments | `<org_dir>/config.*.yaml` | `<env>` (ask which one if there are several) |
 | Backend in the project | `<org_dir>/modules/dashboards/context_quality/module.toml` | pack already added |
 | App folder | `app.json` with `"externalId": "context-quality-dashboard"` (outside `node_modules/`) | `<app_dir>` |
-| `.env` names | `grep -c '^CQ_FUNCTION_GROUP_SOURCE_ID=.\+' .env` and the same for the other three | which values are still missing |
+| `.env` names | the `CQ_* variables` row of `scripts/preflight.py` (see below); it handles `export` and empty values | which values are still missing |
 | Node | `node --version` | app prerequisite |
 
 Optional, same checks in one table (never prints values):
@@ -177,10 +177,10 @@ install left (`config.*.backup.yaml`, `*.yaml.bak`). If the project was just sca
 **Ask** the user to add the four lines to the `.env` in the project root themselves, and give them the **full path** of
 that file (a second `.env` in another project folder is easy to edit by mistake). Never ask for the values in chat.
 
-**Verify** presence only, one name at a time:
+**Verify** presence only. Run the preflight; its `CQ_* variables` row lists any name that is missing or empty:
 
 ```bash
-grep -c '^CQ_FUNCTION_CLIENT_SECRET=.\+' .env    # 1 = set, 0 = missing or empty
+python3 <skill-dir>/scripts/preflight.py --project-dir <project root> --scope backend
 ```
 
 Also check `.env` is in `.gitignore` (and `.cursorignore` if they use Cursor); if not, propose the line and add it
