@@ -2,9 +2,10 @@ import { useCogniteSdk } from '@cognite/app-sdk/react';
 import { Button } from '@cognite/aura/components/button';
 import { Loader } from '@cognite/aura/components/loader';
 import { IconZoomIn, IconZoomOut } from '@tabler/icons-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { clearAllFileCache, CogniteFileViewer } from '@/cognite-file-viewer';
+import { useOnValueChange } from '@/hooks/useOnValueChange';
 import type { InstanceRef } from '@/services/dataRetrievalTypes';
 
 const INITIAL_PAGE = 1;
@@ -29,13 +30,12 @@ export function FileEvidencePreview({ file }: { file: InstanceRef }) {
     [file.space, file.externalId],
   );
 
-  useEffect(() => {
+  useOnValueChange(fileKey, () => {
     clearAllFileCache();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset viewer when switching files
     setPage(INITIAL_PAGE);
     setNumPages(0);
     setZoom(INITIAL_ZOOM);
-  }, [fileKey]);
+  });
 
   const zoomIn = useCallback(() => {
     setZoom((currentZoom) => Math.min(currentZoom + ZOOM_STEP, MAX_ZOOM));

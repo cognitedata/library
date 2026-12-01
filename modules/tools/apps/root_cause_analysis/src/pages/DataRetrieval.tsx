@@ -17,6 +17,7 @@ import { AgentAvailabilityAlert } from '@/components/layout/AgentAvailabilityAle
 import { StreamingActionBar } from '@/components/ui/StreamingText';
 import { EvidencePreviewProvider } from '@/contexts/EvidencePreviewProvider';
 import { useAgentAvailability } from '@/hooks/useAgentAvailability';
+import { useOnValueChange } from '@/hooks/useOnValueChange';
 import { useEvidencePreview } from '@/hooks/useEvidencePreview';
 import { useEvidenceRetrieval } from '@/hooks/useEvidenceRetrieval';
 import { useInvestigationSessionKey } from '@/hooks/useInvestigationSessionKey';
@@ -89,10 +90,10 @@ function DataRetrievalContent() {
   const skipSilentHydrateRef = useRef(false);
   const [isSilentHydrating, setIsSilentHydrating] = useState(false);
 
-  useEffect(() => {
+  useOnValueChange(sessionKey, () => {
     silentHydrateAttemptedRef.current = false;
     skipSilentHydrateRef.current = false;
-  }, [sessionKey]);
+  });
 
   useEffect(() => {
     if (activeFlow !== 'investigation' || !evidenceEntryMode) return;
@@ -175,13 +176,20 @@ function DataRetrievalContent() {
 
   const data = retrievalResult?.evidence;
 
-  useEffect(() => {
-    if (!data || !sessionKey || !sdk) return;
+  // A refresh re-runs enrichment even when the refetched data is structurally identical.
+  const enrichmentRequest = useMemo(
+    () => (data && sessionKey && sdk ? { data, sessionKey, sdk, refreshKey: evidenceRefreshKey } : null),
+    [data, sessionKey, sdk, evidenceRefreshKey],
+  );
 
-    void enrichEvidence(sdk, data).then((enriched) => {
-      setInvestigationEvidence(sessionKey, enriched);
+  useEffect(() => {
+    if (!enrichmentRequest) return;
+    const { data: evidence, sessionKey: key, sdk: client } = enrichmentRequest;
+
+    void enrichEvidence(client, evidence).then((enriched) => {
+      setInvestigationEvidence(key, enriched);
     });
-  }, [data, sessionKey, sdk, setInvestigationEvidence, evidenceRefreshKey]);
+  }, [enrichmentRequest, setInvestigationEvidence]);
 
   if (activeFlow !== 'investigation' || !selectedAsset || !sessionKey) {
     return (

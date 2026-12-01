@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EvidencePreviewPanel } from './EvidencePreviewPanel';
@@ -11,11 +11,13 @@ vi.mock('@/hooks/useEvidencePreview', () => ({
 }));
 
 const mockStartResize = vi.fn();
+const mockResizeBy = vi.fn();
 const mockUseResizablePanel = vi.fn(() => ({
   width: 420,
   isResizing: false,
   resizeRef: { current: null },
   startResize: mockStartResize,
+  resizeBy: mockResizeBy,
 }));
 
 vi.mock('@/hooks/useResizablePanel', () => ({
@@ -33,10 +35,6 @@ vi.mock('@/utils/evidenceFusionUrl', () => ({
 const mockUseEvidencePreview = vi.mocked(useEvidencePreview);
 
 describe(EvidencePreviewPanel.name, () => {
-  beforeEach(() => {
-    vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue('https://fusion.test/dms-file');
-  });
-
   beforeEach(() => {
     vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue('https://fusion.test/dms-file');
   });
@@ -84,6 +82,7 @@ describe(EvidencePreviewPanel.name, () => {
       isResizing: true,
       resizeRef: { current: null },
       startResize: mockStartResize,
+      resizeBy: mockResizeBy,
     });
     mockUseEvidencePreview.mockReturnValue({
       preview: {
@@ -101,6 +100,12 @@ describe(EvidencePreviewPanel.name, () => {
     const panel = screen.getByLabelText('Evidence preview');
     expect(panel).toHaveStyle({ width: '500px' });
     expect(panel.querySelector('.bg-primary\\/40')).toBeInTheDocument();
+
+    const handle = screen.getByRole('button', { name: 'Resize evidence preview' });
+    fireEvent.mouseDown(handle);
+    expect(mockStartResize).toHaveBeenCalled();
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(mockResizeBy).toHaveBeenCalledWith(16);
   });
 
   it('renders nothing when preview is closed', () => {

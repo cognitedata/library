@@ -120,7 +120,6 @@ export function UnifiedIntakeSearch({
           className={cn(
             'absolute top-full z-50 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-border bg-background shadow-md',
           )}
-          role="listbox"
           aria-label="Intake search results"
         >
           {INTAKE_SELECTION_KINDS.map((kind) => {
@@ -142,7 +141,7 @@ export function UnifiedIntakeSearch({
                       : `${result.notification.space}:${result.notification.externalId}`;
 
                   return (
-                    <li key={resultKey} role="option">
+                    <li key={resultKey}>
                       {result.kind === 'asset' ? (
                         <AssetResultButton
                           asset={result.asset}

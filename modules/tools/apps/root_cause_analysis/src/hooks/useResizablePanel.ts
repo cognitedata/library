@@ -32,11 +32,13 @@ interface ResizablePanelResult {
   /** Whether the panel is currently being resized */
   isResizing: boolean;
   /** Ref to attach to the resize handle element */
-  resizeRef: React.RefObject<HTMLDivElement | null>;
+  resizeRef: React.RefObject<HTMLButtonElement | null>;
   /** Mouse down handler for the resize handle */
   startResize: (e: React.MouseEvent) => void;
   /** Manually set the panel width */
   setWidth: (width: number) => void;
+  /** Change the panel width by a signed number of pixels (clamped), e.g. for keyboard resizing */
+  resizeBy: (deltaPx: number) => void;
   /** Reset to default width */
   resetWidth: () => void;
 }
@@ -67,7 +69,7 @@ const DEFAULT_WIDTH = 480;
  *
  * return (
  *   <div style={{ width }}>
- *     <div ref={resizeRef} onMouseDown={startResize} className="resize-handle" />
+ *     <ResizeHandle ref={resizeRef} onMouseDown={startResize} ... />
  *     {children}
  *   </div>
  * );
@@ -84,7 +86,7 @@ export function useResizablePanel(
     resizeFrom = 'left',
   } = options;
 
-  const resizeRef = useRef<HTMLDivElement>(null);
+  const resizeRef = useRef<HTMLButtonElement>(null);
 
   // Initialize width from localStorage or default
   const [width, setWidthState] = useState<number>(() => {
@@ -126,6 +128,13 @@ export function useResizablePanel(
       }
     },
     [clampWidth, storageKey],
+  );
+
+  const resizeBy = useCallback(
+    (deltaPx: number) => {
+      setWidth(width + deltaPx);
+    },
+    [width, setWidth],
   );
 
   // Reset to default
@@ -191,6 +200,7 @@ export function useResizablePanel(
     resizeRef,
     startResize,
     setWidth,
+    resizeBy,
     resetWidth,
   };
 }

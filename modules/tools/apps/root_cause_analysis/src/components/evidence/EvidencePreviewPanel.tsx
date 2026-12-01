@@ -1,4 +1,5 @@
 import { EvidencePreviewChrome } from './EvidencePreviewChrome';
+import { ResizeHandle } from '@/components/layout/ResizeHandle';
 
 import { useEvidencePreview } from '@/hooks/useEvidencePreview';
 import { useResizablePanel } from '@/hooks/useResizablePanel';
@@ -6,7 +7,7 @@ import { useResizablePanel } from '@/hooks/useResizablePanel';
 
 export function EvidencePreviewPanel() {
   const { preview, closePreview } = useEvidencePreview();
-  const { width, isResizing, resizeRef, startResize } = useResizablePanel({
+  const { width, isResizing, resizeRef, startResize, resizeBy } = useResizablePanel({
     minWidth: 320,
     maxWidth: 720,
     defaultWidth: 420,
@@ -22,13 +23,15 @@ export function EvidencePreviewPanel() {
       style={{ width }}
       aria-label="Evidence preview"
     >
-      <div
+      <ResizeHandle
         ref={resizeRef}
+        label="Resize evidence preview"
+        edge="left"
+        isResizing={isResizing}
         onMouseDown={startResize}
-        title="Drag to resize"
-        className={`absolute top-0 left-0 z-10 h-full w-1.5 cursor-ew-resize hover:bg-primary/30 ${
-          isResizing ? 'bg-primary/40' : ''
-        }`}
+        onResizeBy={resizeBy}
+        className="hover:bg-primary/30"
+        activeClassName="bg-primary/40"
       />
       <EvidencePreviewChrome
         preview={preview}

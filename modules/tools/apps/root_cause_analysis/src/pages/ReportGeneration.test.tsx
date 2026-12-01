@@ -10,6 +10,7 @@ import { buildInvestigationSessionKey } from '@/services/investigationSessionKey
 import { createMockNavigation } from '@/test/createMockNavigation';
 
 import '@/test/mockStreamingText';
+import { defined } from '@/test/defined';
 
 vi.mock('@/hooks/useNavigation');
 vi.mock('@/hooks/useInvestigationSessionKey');
@@ -51,11 +52,11 @@ const selectedAsset = {
 
 const problemDescription = 'High vibration on bearing';
 
-const sessionKey = buildInvestigationSessionKey({
+const sessionKey = defined(buildInvestigationSessionKey({
   assetSpace: selectedAsset.space,
   assetExternalId: selectedAsset.externalId,
   problemDescription,
-})!;
+}));
 
 describe('ReportGeneration', () => {
   beforeEach(() => {

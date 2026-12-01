@@ -1,5 +1,6 @@
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOnValueChange } from '@/hooks/useOnValueChange';
 import { Document, Page, pdfjs } from 'react-pdf';
 import type { PageCallback } from 'react-pdf/dist/shared/types.js';
 import 'react-pdf/dist/Page/TextLayer.css';
@@ -74,7 +75,6 @@ export function PdfRenderer(props: PdfRendererProps) {
     containerDims,
     viewportRef,
     cursor,
-    handleMouseDown,
     handlePanChange,
   } = useViewport(props);
 
@@ -89,9 +89,9 @@ export function PdfRenderer(props: PdfRendererProps) {
     [onPageChange],
   );
 
-  useEffect(() => {
+  useOnValueChange(currentPage, () => {
     handlePanChange({ x: 0, y: 0 });
-  }, [currentPage, handlePanChange]);
+  });
 
   const [pageDims, setPageDims] = useState({ width: 0, height: 0 });
   const pageObserverRef = useRef<ResizeObserver | null>(null);
@@ -169,7 +169,6 @@ export function PdfRenderer(props: PdfRendererProps) {
     <div
       ref={viewportRef}
       style={{ overflow: currentZoom > 1 ? 'hidden' : 'auto', cursor, height: '100%' }}
-      onMouseDown={handleMouseDown}
     >
       <Document
         key={documentKey}

@@ -188,7 +188,12 @@ function TimeSeriesEvidencePreviewContent({ timeSeries }: { timeSeries: Instance
         </p>
       ) : null}
       <div className="space-y-1">
-        <svg viewBox="0 0 480 160" className="h-40 w-full rounded-md border border-border bg-muted/20">
+        <svg
+          viewBox="0 0 480 160"
+          role="img"
+          aria-label="Time series preview"
+          className="h-40 w-full rounded-md border border-border bg-muted/20"
+        >
           <path d={path} fill="none" stroke="currentColor" strokeWidth="2" className="text-primary" />
         </svg>
         <div className="flex justify-between text-xs text-muted-foreground">

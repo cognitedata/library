@@ -310,13 +310,14 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     if (!activeSessionKey) return false;
     try {
       const session = await getSession(activeSessionKey);
-      if (!session?.rca) return false;
+      const rca = session?.rca;
+      if (!rca) return false;
       setRcaCache((prev) => ({
         ...prev,
-        [activeSessionKey]: session.rca!.text,
+        [activeSessionKey]: rca.text,
       }));
       restoreCauseMapSnapshots({
-        [activeSessionKey]: session.rca.causeMapLevels ?? [],
+        [activeSessionKey]: rca.causeMapLevels ?? [],
       });
       await touchSession(activeSessionKey);
       return true;

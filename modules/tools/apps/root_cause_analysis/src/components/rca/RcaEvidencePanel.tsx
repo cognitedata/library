@@ -1,12 +1,14 @@
 import type { MouseEvent, RefObject } from 'react';
 
 import { EvidencePreviewChrome } from '@/components/evidence/EvidencePreviewChrome';
+import { ResizeHandle } from '@/components/layout/ResizeHandle';
 import { useEvidencePreview } from '@/hooks/useEvidencePreview';
 
 export interface RcaEvidencePanelProps {
   width: number;
-  resizeRef: RefObject<HTMLDivElement | null>;
+  resizeRef: RefObject<HTMLButtonElement | null>;
   startResize: (event: MouseEvent) => void;
+  onResizeBy: (deltaPx: number) => void;
   isResizing: boolean;
   onClose: () => void;
 }
@@ -15,6 +17,7 @@ export function RcaEvidencePanel({
   width,
   resizeRef,
   startResize,
+  onResizeBy,
   isResizing,
   onClose,
 }: RcaEvidencePanelProps) {
@@ -30,13 +33,15 @@ export function RcaEvidencePanel({
       style={{ width }}
       aria-label="Evidence preview"
     >
-      <div
+      <ResizeHandle
         ref={resizeRef}
+        label="Resize evidence preview"
+        edge="left"
+        isResizing={isResizing}
         onMouseDown={startResize}
-        title="Drag to resize"
-        className={`absolute top-0 left-0 z-10 h-full w-1.5 cursor-ew-resize hover:bg-blue-400/30 ${
-          isResizing ? 'bg-blue-400/40' : ''
-        }`}
+        onResizeBy={onResizeBy}
+        className="hover:bg-blue-400/30"
+        activeClassName="bg-blue-400/40"
       />
       <EvidencePreviewChrome preview={preview} onClose={onClose} className="px-4 py-3" />
     </aside>

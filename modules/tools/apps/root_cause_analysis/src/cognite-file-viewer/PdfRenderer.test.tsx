@@ -58,7 +58,6 @@ vi.mock('./useViewport', () => ({
     containerDims: { width: 1024, height: 768 },
     viewportRef: () => {},
     cursor: 'grab',
-    handleMouseDown: vi.fn(),
     handleZoomChange: vi.fn(),
     handlePanChange: vi.fn(),
   })),
@@ -247,16 +246,11 @@ describe(PdfRenderer.name, () => {
       expect(screen.getByTestId('mock-pdf-page')).toBeInTheDocument();
     });
 
-    // The document annotation overlay uses an SVG with rects
-    // Let's assert that there is a rect element inside
-    const titleNode = await screen.findByText('PUMP-001');
-    expect(titleNode).toBeInTheDocument();
+    // The document annotation overlay renders each annotation as a labelled button
+    const annotationButton = await screen.findByRole('button', { name: 'PUMP-001' });
+    expect(annotationButton).toBeInTheDocument();
 
-    const rect = titleNode.parentElement!;
-    expect(rect.tagName.toLowerCase()).toBe('rect');
-
-    // Trigger click on rect
-    fireEvent.click(rect);
+    fireEvent.click(annotationButton);
     expect(onAnnotationClick).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'ann-1',
@@ -278,6 +272,6 @@ describe(PdfRenderer.name, () => {
       expect(screen.getByTestId('mock-pdf-page')).toBeInTheDocument();
     });
 
-    expect(screen.queryByTitle('PUMP-001')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'PUMP-001' })).not.toBeInTheDocument();
   });
 });

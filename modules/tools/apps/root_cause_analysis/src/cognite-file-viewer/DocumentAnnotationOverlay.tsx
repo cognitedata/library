@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 
 import { getAnnotationColor } from './annotationColors';
 import type { AnnotationResourceType, BoundingRect, DocumentAnnotation } from './types';
@@ -38,7 +39,7 @@ function getStyle(
   const colors = getAnnotationColor(resourceType);
   return {
     stroke: colors.stroke,
-    fill: isHovered ? colors.hoverFill : 'none',
+    fill: isHovered ? colors.hoverFill : 'transparent',
     strokeWidth: isHovered ? 2 : 1.5,
   };
 }
@@ -112,7 +113,7 @@ export const DocumentAnnotationOverlay: React.FC<
 
   return (
     <>
-      <svg
+      <div
         style={{
           position: 'absolute',
           top: 0,
@@ -123,7 +124,6 @@ export const DocumentAnnotationOverlay: React.FC<
           overflow: 'visible',
           zIndex: 10,
         }}
-        viewBox={`0 0 ${containerWidth} ${containerHeight}`}
       >
         {annotations.map((annotation) => {
           const isHovered = hoveredId === annotation.id;
@@ -134,40 +134,47 @@ export const DocumentAnnotationOverlay: React.FC<
             containerHeight,
             rotation,
           );
+          const activate = () => {
+            setHoveredId(annotation.id);
+            onAnnotationHover?.(annotation);
+          };
+          const deactivate = () => {
+            setHoveredId(null);
+            onAnnotationHover?.(null);
+          };
 
           return (
-            <rect
+            <button
               key={annotation.id}
-              x={rect.x}
-              y={rect.y}
-              width={rect.width}
-              height={rect.height}
-              fill={style.fill}
-              stroke={style.stroke}
-              strokeWidth={style.strokeWidth}
-              rx={1}
-              ry={1}
-              style={{ pointerEvents: 'auto', cursor: 'pointer' }}
-              onMouseEnter={() => {
-                setHoveredId(annotation.id);
-                onAnnotationHover?.(annotation);
+              type="button"
+              aria-label={annotation.text || `${annotation.resourceType} annotation`}
+              title={renderAnnotationTooltip ? undefined : annotation.text}
+              style={{
+                position: 'absolute',
+                left: rect.x,
+                top: rect.y,
+                width: rect.width,
+                height: rect.height,
+                boxSizing: 'border-box',
+                padding: 0,
+                background: style.fill,
+                border: `${style.strokeWidth}px solid ${style.stroke}`,
+                borderRadius: 1,
+                pointerEvents: 'auto',
+                cursor: 'pointer',
               }}
-              onMouseLeave={() => {
-                setHoveredId(null);
-                onAnnotationHover?.(null);
-              }}
+              onMouseEnter={activate}
+              onMouseLeave={deactivate}
+              onFocus={activate}
+              onBlur={deactivate}
               onClick={(e) => {
                 e.stopPropagation();
                 onAnnotationClick?.(annotation);
               }}
-            >
-              {!renderAnnotationTooltip && annotation.text && (
-                <title>{annotation.text}</title>
-              )}
-            </rect>
+            />
           );
         })}
-      </svg>
+      </div>
       {renderAnnotationTooltip && hoveredAnnotation && hoveredRect && (
         renderAnnotationTooltip(hoveredAnnotation, hoveredRect)
       )}

@@ -13,6 +13,7 @@ import { restoreCauseMapSnapshots, resetCauseMap } from '@/stores/causeMapStore'
 import { createMockNavigation } from '@/test/createMockNavigation';
 
 import '@/test/mockStreamingText';
+import { defined } from '@/test/defined';
 
 vi.mock('@/hooks/useRCAAgent');
 vi.mock('@/hooks/useAskAtlasPaia');
@@ -27,11 +28,11 @@ const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
 
 const selectedAsset = { space: 'cdf_cdm', externalId: 'pump-1', name: 'Pump 1' };
 const problemDescription = 'High vibration';
-const sessionKey = buildInvestigationSessionKey({
+const sessionKey = defined(buildInvestigationSessionKey({
   assetSpace: selectedAsset.space,
   assetExternalId: selectedAsset.externalId,
   problemDescription,
-})!;
+}));
 
 describe('RCAAnalysis', () => {
   beforeEach(() => {

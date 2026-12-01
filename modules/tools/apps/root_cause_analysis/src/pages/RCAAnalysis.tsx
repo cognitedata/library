@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { DevAgentConversationButton } from '@/components/dev/DevAgentConversationButton';
+import { ResizeHandle } from '@/components/layout/ResizeHandle';
 import { AgentResolvingLoader } from '@/components/rca/AgentResolvingLoader';
 import {
   CauseMapThinkingPanel,
@@ -25,6 +26,7 @@ import { EvidencePreviewProvider } from '@/contexts/EvidencePreviewProvider';
 import { useAskAtlasPaia } from '@/hooks/useAskAtlasPaia';
 import { useCauseMapStore } from '@/hooks/useCauseMapStore';
 import { useEvidencePreview } from '@/hooks/useEvidencePreview';
+import { useOnValueChange } from '@/hooks/useOnValueChange';
 import { useInvestigationSessionKey } from '@/hooks/useInvestigationSessionKey';
 import { useNavigation } from '@/hooks/useNavigation';
 import { useRCAAgent } from '@/hooks/useRCAAgent';
@@ -65,10 +67,10 @@ function RCAAnalysisContent() {
   const evidenceHydrateAttemptedRef = useRef(false);
   const [isHydratingEvidence, setIsHydratingEvidence] = useState(false);
 
-  useEffect(() => {
+  useOnValueChange(sessionKey, () => {
     evidenceHydrateAttemptedRef.current = false;
     silentHydrateAttemptedRef.current = false;
-  }, [sessionKey]);
+  });
 
   useEffect(() => {
     if (activeFlow !== 'investigation' || !sessionKey || rawEvidence || rcaEntryMode) {
@@ -235,6 +237,7 @@ function RCAAnalysisContent() {
     isResizing: isCauseMapResizing,
     resizeRef: causeMapResizeRef,
     startResize: startCauseMapResize,
+    resizeBy: resizeCauseMapBy,
   } = useResizablePanel({
     minWidth: 260,
     maxWidth: 520,
@@ -248,6 +251,7 @@ function RCAAnalysisContent() {
     isResizing: isEvidenceResizing,
     resizeRef: evidenceResizeRef,
     startResize: startEvidenceResize,
+    resizeBy: resizeEvidenceBy,
   } = useResizablePanel({
     minWidth: 280,
     maxWidth: 560,
@@ -341,13 +345,15 @@ function RCAAnalysisContent() {
               )}
             </div>
 
-            <div
+            <ResizeHandle
               ref={causeMapResizeRef}
+              label="Resize cause map"
+              edge="right"
+              isResizing={isCauseMapResizing}
               onMouseDown={startCauseMapResize}
-              title="Drag to resize"
-              className={`absolute top-0 right-0 z-10 h-full w-1.5 cursor-ew-resize hover:bg-blue-400/30 ${
-                isCauseMapResizing ? 'bg-blue-400/40' : ''
-              }`}
+              onResizeBy={resizeCauseMapBy}
+              className="hover:bg-blue-400/30"
+              activeClassName="bg-blue-400/40"
             />
           </div>
         )}
@@ -485,6 +491,7 @@ function RCAAnalysisContent() {
             width={evidenceWidth}
             resizeRef={evidenceResizeRef}
             startResize={startEvidenceResize}
+            onResizeBy={resizeEvidenceBy}
             isResizing={isEvidenceResizing}
             onClose={closePreview}
           />

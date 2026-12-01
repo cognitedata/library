@@ -16,6 +16,7 @@ import {
   upsertRcaLayer,
 } from '@/services/investigationSessionStore';
 import { EMPTY_REMOVED_EVIDENCE } from '@/utils/curateEvidence';
+import { defined } from '@/test/defined';
 
 function makeSessionInput(suffix: string): SessionInput {
   return {
@@ -45,7 +46,7 @@ describe('investigationSessionStore', () => {
 
   it('persists independent evidence and RCA layers for the same session', async () => {
     const input = makeSessionInput('1');
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
 
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),
@@ -69,7 +70,7 @@ describe('investigationSessionStore', () => {
       upsertRcaLayer(input, { text: 'Latest result', causeMapLevels: [] }),
     ]);
 
-    const session = await getSession(buildInvestigationSessionKey(input.identity)!);
+    const session = await getSession(defined(buildInvestigationSessionKey(input.identity)));
     expect(session?.rca?.text).toBe('Latest result');
   });
 
@@ -79,7 +80,7 @@ describe('investigationSessionStore', () => {
       assetDescription: 'Feed pump tag',
       assetSourceId: 'SRC-1',
     };
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
 
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),
@@ -118,7 +119,7 @@ describe('investigationSessionStore', () => {
 
   it('deleteRcaLayer removes RCA while keeping evidence', async () => {
     const input = makeSessionInput('rca-only');
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),
       removed: EMPTY_REMOVED_EVIDENCE,
@@ -137,7 +138,7 @@ describe('investigationSessionStore', () => {
 
   it('clearEvidenceAndRcaLayers removes both layers', async () => {
     const input = makeSessionInput('rca-inv');
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),
       removed: EMPTY_REMOVED_EVIDENCE,
@@ -155,7 +156,7 @@ describe('investigationSessionStore', () => {
 
   it('does not recreate a session when clearing during a debounced write', async () => {
     const input = makeSessionInput('pending-delete');
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
 
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),

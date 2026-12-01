@@ -71,7 +71,7 @@ describe(UnifiedIntakeSearch.name, () => {
 
     render(<UnifiedIntakeSearch enabled onSelectResult={onSelectResult} />);
 
-    expect(screen.getByRole('listbox', { name: 'Intake search results' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Intake search results' })).toBeInTheDocument();
     expect(screen.getByText('Leak alarm')).toBeInTheDocument();
     expect(screen.getByText('Feed Pump')).toBeInTheDocument();
 

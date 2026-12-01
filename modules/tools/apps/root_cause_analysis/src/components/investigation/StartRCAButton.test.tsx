@@ -11,6 +11,7 @@ import {
   type InvestigationSessionRecord,
 } from '@/services/investigationSessionStore';
 import { createMockNavigation } from '@/test/createMockNavigation';
+import { defined } from '@/test/defined';
 
 vi.mock('@/hooks/useNavigation');
 vi.mock('@/hooks/useInvestigationSessionKey');
@@ -20,11 +21,11 @@ const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
 
 const selectedAsset = { space: 'cdf_cdm', externalId: 'pump-1', name: 'Pump 1' };
 const problemDescription = 'High vibration';
-const sessionKey = buildInvestigationSessionKey({
+const sessionKey = defined(buildInvestigationSessionKey({
   assetSpace: selectedAsset.space,
   assetExternalId: selectedAsset.externalId,
   problemDescription,
-})!;
+}));
 
 function createStoredSessionWithRca(): InvestigationSessionRecord {
   return {

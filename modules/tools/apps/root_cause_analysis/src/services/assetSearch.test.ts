@@ -9,15 +9,16 @@ import {
 } from './assetSearch';
 
 import * as cdfInstanceQuery from '@/services/cdfInstanceQuery';
-import { type CdfListNode } from '@/services/cdfInstanceQuery';
+import type { CdfListNode } from '@/services/cdfInstanceQuery';
 import { ASSET_SEARCH_VIEWS } from '@/services/cdfViews';
 import { searchInstances } from '@/services/instancesSearch';
+import { defined } from '@/test/defined';
 
 vi.mock('@/services/instancesSearch', () => ({
   searchInstances: vi.fn(),
 }));
 
-const ASSET_VIEW = ASSET_SEARCH_VIEWS[0]!.view;
+const ASSET_VIEW = defined(ASSET_SEARCH_VIEWS[0]).view;
 const ASSET_VIEW_KEY = `${ASSET_VIEW.externalId}/${ASSET_VIEW.version}`;
 const sdk = {} as CogniteClient;
 
@@ -146,7 +147,7 @@ describe(searchAssetsWithOr.name, () => {
 
 describe(mapNodeToAsset.name, () => {
   it('maps listed node properties to an asset search result', () => {
-    const config = ASSET_SEARCH_VIEWS[0]!;
+    const config = defined(ASSET_SEARCH_VIEWS[0]);
 
     expect(
       mapNodeToAsset(

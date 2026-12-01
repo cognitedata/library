@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { useOnValueChange } from '@/hooks/useOnValueChange';
+
 const DEFAULT_MIN_QUERY_LENGTH = 2;
 
 export function shouldAutoselectSingleSearchResult(options: {
@@ -42,9 +44,9 @@ export function useAutoselectSingleSearchResult<T>(options: {
 
   const consumedQueryRef = useRef<string | null>(null);
 
-  useEffect(() => {
+  useOnValueChange(resetKey, () => {
     consumedQueryRef.current = null;
-  }, [resetKey]);
+  });
 
   useEffect(() => {
     if (

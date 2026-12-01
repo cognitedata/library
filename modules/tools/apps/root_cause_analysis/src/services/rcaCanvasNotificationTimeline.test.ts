@@ -19,6 +19,7 @@ import {
 } from '@/canvas-builder/services/canvas-layout';
 import { buildCanvasNodesAndEdges } from '@/canvas-builder/utils/canvas-helpers';
 import type { CatalogInstanceRef, RcaDataCatalog } from '@/services/rcaDataCatalog';
+import { defined } from '@/test/defined';
 
 function notification(
   externalId: string,
@@ -147,7 +148,7 @@ describe(buildNotificationTimelineSection.name, () => {
           .annotationType === TEXT_ANNOTATION_TYPE,
     );
     expect(titleNode).toBeDefined();
-    const titleProps = titleNode!.sources[0].properties as {
+    const titleProps = defined(titleNode).sources[0].properties as {
       properties?: { style?: { fontSize?: string; fill?: string } };
     };
     expect(titleProps.properties?.style).toEqual({

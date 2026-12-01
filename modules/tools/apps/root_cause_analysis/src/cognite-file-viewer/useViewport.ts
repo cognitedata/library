@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import type React from 'react';
 
 const ZERO_PAN = { x: 0, y: 0 };
 
@@ -83,6 +82,11 @@ export function useViewport(options: ViewportOptions) {
     handleZoomChangeRef.current = handleZoomChange;
     handlePanChangeRef.current = handlePanChange;
   }, [currentZoom, currentPan, clampZoom, handleZoomChange, handlePanChange]);
+
+  // -- Drag to pan (middle mouse button, when zoomed in) --
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStart = useRef(ZERO_PAN);
+  const panStart = useRef(ZERO_PAN);
 
   // -- Container dimensions --
   const [containerDims, setContainerDims] = useState({ width: 0, height: 0 });
@@ -193,7 +197,17 @@ export function useViewport(options: ViewportOptions) {
         touchStateRef.current = null;
       };
 
+      const mouseDownHandler = (e: MouseEvent) => {
+        if (currentZoomRef.current <= 1) return;
+        if (e.button !== 1) return; // middle-click only
+        e.preventDefault();
+        setIsDragging(true);
+        dragStart.current = { x: e.clientX, y: e.clientY };
+        panStart.current = currentPanRef.current;
+      };
+
       node.addEventListener('wheel', wheelHandler, { passive: false });
+      node.addEventListener('mousedown', mouseDownHandler);
       node.addEventListener('touchstart', touchStartHandler, { passive: false });
       node.addEventListener('touchmove', touchMoveHandler, { passive: false });
       node.addEventListener('touchend', touchEndHandler);
@@ -201,6 +215,7 @@ export function useViewport(options: ViewportOptions) {
 
       eventCleanupRef.current = () => {
         node.removeEventListener('wheel', wheelHandler);
+        node.removeEventListener('mousedown', mouseDownHandler);
         node.removeEventListener('touchstart', touchStartHandler);
         node.removeEventListener('touchmove', touchMoveHandler);
         node.removeEventListener('touchend', touchEndHandler);
@@ -214,20 +229,6 @@ export function useViewport(options: ViewportOptions) {
       eventCleanupRef.current?.();
       viewportObserverRef.current?.disconnect();
     };
-  }, []);
-
-  // -- Drag to pan (when zoomed in) --
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStart = useRef(ZERO_PAN);
-  const panStart = useRef(ZERO_PAN);
-
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (currentZoomRef.current <= 1) return;
-    if (e.button !== 1) return; // middle-click only
-    e.preventDefault();
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX, y: e.clientY };
-    panStart.current = currentPanRef.current;
   }, []);
 
   useEffect(() => {
@@ -255,7 +256,6 @@ export function useViewport(options: ViewportOptions) {
     containerDims,
     viewportRef,
     cursor,
-    handleMouseDown,
     handleZoomChange,
     handlePanChange,
   };

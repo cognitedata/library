@@ -6,6 +6,7 @@ import { IconCheck, IconDots, IconX } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AgentResolvingLoaderCompact } from '@/components/rca/AgentResolvingLoader';
+import { useStableByKey } from '@/hooks/useStableByKey';
 import { cn } from '@/lib/utils';
 import type { CauseMapLevel } from '@/stores/causeMapStore';
 
@@ -203,11 +204,12 @@ function AnimatingLevelBody({ level }: { level: CauseMapLevel }) {
   const [done, setDone] = useState(false);
   const levelKey = `${level.name}-${level.selectedKey}-${level.evaluations.map((e) => e.key).join(',')}`;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: levelKey is a stable derived string intentionally used as the sole trigger
+  // Re-run the animation only when the level's contents change, not on every new level object.
+  const stableLevel = useStableByKey(level, levelKey);
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDone(false);
-    const items: AnimatedItem[] = level.evaluations.map((e) => ({
+    const items: AnimatedItem[] = stableLevel.evaluations.map((e) => ({
       ...e,
       status: 'idle' as CardStatus,
     }));
@@ -215,12 +217,12 @@ function AnimatingLevelBody({ level }: { level: CauseMapLevel }) {
 
     const staggerMs = Math.min(
       380,
-      2400 / Math.max(level.evaluations.length, 1),
+      2400 / Math.max(stableLevel.evaluations.length, 1),
     );
     const evalDurationMs = 380;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
-    level.evaluations.forEach((evaluation, idx) => {
+    stableLevel.evaluations.forEach((evaluation, idx) => {
       const startDelay = idx * staggerMs;
       timers.push(
         setTimeout(() => {
@@ -248,12 +250,11 @@ function AnimatingLevelBody({ level }: { level: CauseMapLevel }) {
     });
 
     const totalDuration =
-      (level.evaluations.length - 1) * staggerMs + evalDurationMs + 320;
+      (stableLevel.evaluations.length - 1) * staggerMs + evalDurationMs + 320;
     timers.push(setTimeout(() => setDone(true), totalDuration));
 
     return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [levelKey]);
+  }, [stableLevel]);
 
   const selected = level.evaluations.find((e) => e.key === level.selectedKey);
   const isFlashing = useXedFlash(animatedItems);

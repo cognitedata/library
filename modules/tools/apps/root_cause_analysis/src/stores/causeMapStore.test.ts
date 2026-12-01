@@ -10,6 +10,7 @@ import {
   restoreCauseMapSnapshots,
   subscribeCauseMap,
 } from './causeMapStore';
+import { defined } from '@/test/defined';
 
 beforeEach(() => {
   resetCauseMap();
@@ -99,7 +100,7 @@ describe('commitCauseMapSnapshot / getCauseMapInspectionSnapshot', () => {
 
     const snapshot = getCauseMapInspectionSnapshot('session-123');
     expect(snapshot).toHaveLength(1);
-    expect(snapshot![0].name).toBe('Root Cause');
+    expect(defined(snapshot)[0].name).toBe('Root Cause');
   });
 
   it('bumps snapshotVersion on commit', () => {

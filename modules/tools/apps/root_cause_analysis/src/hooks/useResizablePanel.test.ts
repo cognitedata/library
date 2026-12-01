@@ -70,6 +70,27 @@ describe(useResizablePanel.name, () => {
     expect(result.current.width).toBe(360);
   });
 
+  it('resizeBy changes the width by a signed delta and clamps to the bounds', () => {
+    const { result } = renderHook(() =>
+      useResizablePanel({ defaultWidth: 400, minWidth: 300, maxWidth: 450 }),
+    );
+
+    act(() => {
+      result.current.resizeBy(30);
+    });
+    expect(result.current.width).toBe(430);
+
+    act(() => {
+      result.current.resizeBy(100);
+    });
+    expect(result.current.width).toBe(450);
+
+    act(() => {
+      result.current.resizeBy(-500);
+    });
+    expect(result.current.width).toBe(300);
+  });
+
   it('updates width while dragging from the left edge', () => {
     const { result } = renderHook(() =>
       useResizablePanel({

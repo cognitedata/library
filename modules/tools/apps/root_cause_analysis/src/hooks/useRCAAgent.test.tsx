@@ -12,6 +12,7 @@ import { buildInvestigationSessionKey } from '@/services/investigationSessionKey
 import { getSession, resetInvestigationDbForTests } from '@/services/investigationSessionStore';
 import { callRcaAnalysisAgent } from '@/services/rcaAnalysisAgent';
 import { pushCauseMapLevel, resetCauseMap } from '@/stores/causeMapStore';
+import { defined } from '@/test/defined';
 
 vi.mock('@/services/rcaAnalysisAgent', () => ({
   callRcaAnalysisAgent: vi.fn(),
@@ -88,9 +89,9 @@ describe('useRCAAgent', () => {
     expect(result.current.agent.isLoading).toBe(false);
     expect(result.current.agent.error).toBeNull();
 
-    const activeSessionKey = result.current.navigation.activeSessionKey;
+    const activeSessionKey = defined(result.current.navigation.activeSessionKey);
     expect(activeSessionKey).toBeTruthy();
-    expect(result.current.navigation.rcaCache[activeSessionKey!]).toContain(
+    expect(result.current.navigation.rcaCache[activeSessionKey]).toContain(
       'Root cause identified',
     );
   });
@@ -140,7 +141,7 @@ describe('useRCAAgent', () => {
     expect(activeSessionKey).toBeTruthy();
 
     await waitFor(async () => {
-      const session = await getSession(activeSessionKey!);
+      const session = await getSession(defined(activeSessionKey));
       expect(session?.rca?.causeMapLevels).toHaveLength(1);
       expect(session?.rca?.causeMapLevels[0]?.evaluations[0]?.label).toBe(
         'Centrifugal pump',
@@ -170,11 +171,11 @@ describe('useRCAAgent', () => {
   });
 
   it('uses cached RCA without calling the agent on first load', async () => {
-    const sessionKey = buildInvestigationSessionKey({
+    const sessionKey = defined(buildInvestigationSessionKey({
       assetSpace: asset.space,
       assetExternalId: asset.externalId,
       problemDescription: 'High vibration',
-    })!;
+    }));
 
     const { result, rerender } = renderHook(
       (props: { evidence: ParsedEvidence | undefined }) => ({
@@ -204,11 +205,11 @@ describe('useRCAAgent', () => {
   });
 
   it('defers the agent while entry mode is being applied', async () => {
-    const sessionKey = buildInvestigationSessionKey({
+    const sessionKey = defined(buildInvestigationSessionKey({
       assetSpace: asset.space,
       assetExternalId: asset.externalId,
       problemDescription: 'High vibration',
-    })!;
+    }));
 
     const { result, rerender } = renderHook(
       (props: { evidence: ParsedEvidence | undefined }) => ({

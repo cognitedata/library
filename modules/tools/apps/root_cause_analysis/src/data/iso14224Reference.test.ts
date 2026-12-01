@@ -5,6 +5,7 @@ import {
   SEVERITY_CLASSES,
   getEquipmentProfile,
 } from './iso14224Reference';
+import { defined } from '@/test/defined';
 
 describe('SEVERITY_CLASSES', () => {
   it('is a non-empty array', () => {
@@ -83,7 +84,7 @@ describe(getEquipmentProfile.name, () => {
   it('each failure mode has id (code), name, description, and severity (frequencyRange) fields', () => {
     const profile = getEquipmentProfile('pump');
 
-    for (const mode of profile!.failureModes) {
+    for (const mode of defined(profile).failureModes) {
       expect(mode).toMatchObject({
         code: expect.any(String),
         name: expect.any(String),

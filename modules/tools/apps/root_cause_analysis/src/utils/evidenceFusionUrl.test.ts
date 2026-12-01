@@ -34,29 +34,6 @@ describe(getEvidencePreviewFusionUrl.name, () => {
     ).toBeNull();
   });
 
-  beforeEach(() => {
-    vi.stubGlobal('location', {
-      hostname: 'test-org.fusion.cognite.com',
-      pathname: '/test-project/apps',
-      search: '',
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('returns null when the page is not served from Fusion', () => {
-    vi.stubGlobal('location', { hostname: 'localhost', pathname: '/', search: '' });
-
-    expect(
-      getEvidencePreviewFusionUrl({
-        kind: 'file',
-        ref: { space: 'cdf_cdm', externalId: 'file-1', name: 'Manual' },
-      }),
-    ).toBeNull();
-  });
-
   it('builds a DMS file fusion URL', () => {
     const url = getEvidencePreviewFusionUrl({
       kind: 'file',

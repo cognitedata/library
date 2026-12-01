@@ -6,6 +6,7 @@ export type MockCogniteClientShape = {
   getBaseUrl?: () => string;
   getDefaultRequestHeaders?: () => Record<string, string>;
   post?: CogniteClient['post'];
+  files?: { retrieve: (ids: object[]) => Promise<object[]> };
 };
 
 const defaultMockCogniteClient: MockCogniteClientShape = {

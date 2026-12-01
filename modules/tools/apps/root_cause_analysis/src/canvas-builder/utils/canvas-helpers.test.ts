@@ -21,6 +21,7 @@ import {
 } from './canvas-helpers';
 
 import { ASSET_VIEW, FILE_VIEW, TIMESERIES_VIEW } from '@/services/cdfViews';
+import { defined } from '@/test/defined';
 
 const config: CanvasConfig = {
   canvasSpaceCanvas: 'canvas-space',
@@ -66,12 +67,12 @@ describe('createCanvasNode', () => {
   it('creates a node for fdmInstance type item', () => {
     const node = createCanvasNode('canvas-01', 'node-01', fdmItem, config);
     expect(node).not.toBeNull();
-    expect(node!.instanceType).toBe('node');
-    expect(node!.space).toBe('instance-space');
-    expect(node!.externalId).toBe('canvas-01_node-01');
-    expect(node!.sources).toHaveLength(1);
-    expect(node!.sources[0].source.externalId).toBe('FileContainer');
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    expect(defined(node).instanceType).toBe('node');
+    expect(defined(node).space).toBe('instance-space');
+    expect(defined(node).externalId).toBe('canvas-01_node-01');
+    expect(defined(node).sources).toHaveLength(1);
+    expect(defined(node).sources[0].source.externalId).toBe('FileContainer');
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props.instanceExternalId).toBe('file-001');
     expect(props.label).toBe('Pump Manual');
     expect(props.x).toBe(100);
@@ -81,7 +82,7 @@ describe('createCanvasNode', () => {
   it('creates a node for CanvasAnnotation type item', () => {
     const node = createCanvasNode('canvas-01', 'node-02', annotationItem, config);
     expect(node).not.toBeNull();
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props.annotationType).toBe(TEXT_ANNOTATION_TYPE);
     expect(props.isDraggable).toBe(true);
     const nested = props.properties as Record<string, unknown>;
@@ -108,7 +109,7 @@ describe('createCanvasNode', () => {
       },
     };
     const node = createCanvasNode('canvas-01', 'node-sticky', stickyItem, config);
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props).toMatchObject({
       id: 'node-sticky',
       annotationType: STICKY_NOTE_ANNOTATION_TYPE,
@@ -141,7 +142,7 @@ describe('createCanvasNode', () => {
       },
     };
     const node = createCanvasNode('canvas-01', 'node-box', boxItem, config);
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props).toMatchObject({
       id: 'node-box',
       annotationType: BOX_ANNOTATION_TYPE,
@@ -176,7 +177,7 @@ describe('createCanvasNode', () => {
       },
     };
     const node = createCanvasNode('canvas-01', 'node-arrow', arrowItem, config);
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props).toMatchObject({
       id: 'node-arrow',
       annotationType: POLYLINE_ANNOTATION_TYPE,
@@ -203,7 +204,7 @@ describe('createCanvasNode', () => {
       properties: { text: 'Legacy' },
     };
     const node = createCanvasNode('canvas-01', 'node-legacy', noteItem, config);
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props.annotationType).toBe('note');
     expect(props.properties).toEqual({ text: 'Legacy' });
     expect(props.containerId).toBeUndefined();
@@ -222,7 +223,7 @@ describe('createCanvasNode', () => {
       instanceExternalId: 'f-001',
     };
     const node = createCanvasNode('c', 'n', minimalItem, config);
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props.x).toBe(0);
     expect(props.y).toBe(0);
     expect(props.width).toBe(600);
@@ -235,7 +236,7 @@ describe('createCanvasNode', () => {
       properties: { zIndex: 0 },
     };
     const node = createCanvasNode('canvas-01', 'node-z', item, config);
-    const props = node!.sources[0].properties as Record<string, unknown>;
+    const props = defined(node).sources[0].properties as Record<string, unknown>;
     expect(props.properties).toEqual({ zIndex: 0 });
   });
 });
@@ -287,8 +288,8 @@ describe('buildCanvasNodesAndEdges', () => {
       properties: { text: 'Step', x: 0, y: 0, width: 280, height: 160 },
     };
     const { nodes } = buildCanvasNodesAndEdges([stickyWithId], 'canvas-01', config);
-    const props = nodes[0]!.sources[0].properties as Record<string, unknown>;
+    const props = defined(nodes[0]).sources[0].properties as Record<string, unknown>;
     expect(props.id).toBe('preset-id');
-    expect(nodes[0]!.externalId).toBe('canvas-01_preset-id');
+    expect(defined(nodes[0]).externalId).toBe('canvas-01_preset-id');
   });
 });

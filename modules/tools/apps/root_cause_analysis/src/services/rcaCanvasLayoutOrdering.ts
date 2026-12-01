@@ -36,7 +36,7 @@ export function buildEquipmentTagLinks(
     if (!tagRef) continue;
 
     const tag = byKey.get(catalogInstanceKey(tagRef.space, tagRef.externalId));
-    if (!tag || tag.entityType !== 'equipmentTag') continue;
+    if (tag?.entityType !== 'equipmentTag') continue;
 
     links.push({
       equipmentSpace: asset.space,
@@ -137,10 +137,8 @@ export function orderCanvasEntriesForEquipmentTags(
   }
 
   const reordered: ColumnLayoutEntry[] = [];
-  for (const columnIndex of [...byColumn.keys()].sort((a, b) => a - b)) {
-    reordered.push(
-      ...reorderColumnEntries(byColumn.get(columnIndex)!, equipmentToTag),
-    );
+  for (const [, columnEntries] of [...byColumn.entries()].sort(([a], [b]) => a - b)) {
+    reordered.push(...reorderColumnEntries(columnEntries, equipmentToTag));
   }
 
   return reordered;

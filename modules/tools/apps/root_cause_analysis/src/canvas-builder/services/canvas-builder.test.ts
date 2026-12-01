@@ -22,6 +22,7 @@ import {
   WORK_ORDER_VIEW,
 } from '@/services/cdfViews';
 import { cdfTaskRunner } from '@/shared/utils/semaphore';
+import { defined } from '@/test/defined';
 
 vi.spyOn(cdfTaskRunner, 'schedule').mockImplementation((fn) => fn());
 
@@ -467,7 +468,7 @@ describe('appendPlacedCanvasItems', () => {
       return items[0]?.externalId === 'canvas-01';
     });
     expect(rootUpsert).toBeDefined();
-    const { items } = rootUpsert![0] as {
+    const { items } = defined(rootUpsert)[0] as {
       items: Array<{
         externalId?: string;
         sources?: Array<{ properties?: Record<string, unknown> }>;
@@ -478,7 +479,7 @@ describe('appendPlacedCanvasItems', () => {
     }>;
 
     expect(context[0]?.payload.filters[0]?.properties).toEqual([
-      ...WORK_ORDER_VIEW.canvas!.displayProperties,
+      ...defined(WORK_ORDER_VIEW.canvas).displayProperties,
     ]);
   });
 });

@@ -10,6 +10,7 @@ import {
 } from './canvas-context';
 
 import { ASSET_VIEW, WORK_ORDER_VIEW } from '@/services/cdfViews';
+import { defined } from '@/test/defined';
 
 function fdmItem(overrides: Partial<CanvasItem> = {}): CanvasItem {
   return {
@@ -30,7 +31,7 @@ describe(buildFilterForFdmPlacement.name, () => {
     const filter = buildFilterForFdmPlacement('card-id', fdmItem());
 
     expect(filter).toEqual({
-      properties: [...WORK_ORDER_VIEW.canvas!.displayProperties],
+      properties: [...defined(WORK_ORDER_VIEW.canvas).displayProperties],
       containerId: 'card-id',
       appliesToInstanceType: {
         source: 'fdm',
@@ -83,7 +84,7 @@ describe(buildFiltersContextFromPlacements.name, () => {
           filters: [
             expect.objectContaining({
               containerId: 'asset-card',
-              properties: [...ASSET_VIEW.canvas!.displayProperties],
+              properties: [...defined(ASSET_VIEW.canvas).displayProperties],
             }),
           ],
         },

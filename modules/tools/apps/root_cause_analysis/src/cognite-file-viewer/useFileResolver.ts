@@ -5,6 +5,8 @@ import { resolveFileDownloadConfig } from './fileResolution';
 import { inferMimeTypeFromUrl } from './mimeTypes';
 import type { FileSource, UseFileResolverResult } from './types';
 
+import { useStableByKey } from '@/hooks/useStableByKey';
+
 // ============================================================================
 // Helpers
 // ============================================================================
@@ -41,7 +43,8 @@ export function useFileResolver(
   client?: CogniteClient,
 ): UseFileResolverResult {
   const [result, setResult] = useState<UseFileResolverResult>(INITIAL);
-  const sourceKey = getSourceKey(source);
+  // Callers may pass a fresh source object every render; only re-resolve when its contents change.
+  const stableSource = useStableByKey(source, getSourceKey(source));
   const cancelRef = useRef(0);
   const clientRef = useRef(client);
 
@@ -62,11 +65,11 @@ export function useFileResolver(
 
       try {
         // ----- URL source: no client needed -----
-        if (source.type === 'url') {
-          const mimeType = source.mimeType ?? inferMimeTypeFromUrl(source.url);
+        if (stableSource.type === 'url') {
+          const mimeType = stableSource.mimeType ?? inferMimeTypeFromUrl(stableSource.url);
           if (cancelled()) return;
           setResult({
-            url: source.url,
+            url: stableSource.url,
             mimeType: mimeType ?? '',
             isLoading: false,
             error: null,
@@ -84,12 +87,12 @@ export function useFileResolver(
 
         // Build the lookup identifier the SDK expects
         const idParam =
-          source.type === 'internalId'
-            ? { id: source.id }
+          stableSource.type === 'internalId'
+            ? { id: stableSource.id }
             : {
                 instanceId: {
-                  space: source.space,
-                  externalId: source.externalId,
+                  space: stableSource.space,
+                  externalId: stableSource.externalId,
                 },
               };
 
@@ -106,8 +109,8 @@ export function useFileResolver(
               space: fileInfo.instanceId.space,
               externalId: fileInfo.instanceId.externalId,
             }
-          : source.type === 'instanceId'
-            ? { space: source.space, externalId: source.externalId }
+          : stableSource.type === 'instanceId'
+            ? { space: stableSource.space, externalId: stableSource.externalId }
             : undefined;
 
         setResult({
@@ -129,9 +132,7 @@ export function useFileResolver(
     }
 
     resolve();
-    // sourceKey encodes every FileSource field; listing union members breaks TS narrowing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceKey]);
+  }, [stableSource]);
 
   return result;
 }

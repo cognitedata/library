@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DevAgentConversationButton } from '@/components/dev/DevAgentConversationButton';
 
@@ -77,5 +77,66 @@ describe(DevAgentConversationButton.name, () => {
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('dialog keyboard controls', () => {
+  beforeEach(() => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1600);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(1000);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function openDialog() {
+    const user = userEvent.setup();
+    render(<DevAgentConversationButton conversation={sampleConversation} title="Test conversation" />);
+    await user.click(screen.getByRole('button', { name: /conversation json/i }));
+    return screen.getByRole('dialog');
+  }
+
+  it('resizes the width with the arrow keys on the width handle', async () => {
+    const dialog = await openDialog();
+    const before = Number.parseInt(dialog.style.width, 10);
+    const handle = screen.getByRole('button', { name: 'Resize dialog width' });
+
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(dialog.style.width).toBe(`${before + 16}px`);
+
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(dialog.style.width).toBe(`${before}px`);
+  });
+
+  it('resizes the height with the arrow keys on the height handle', async () => {
+    const dialog = await openDialog();
+    const before = Number.parseInt(dialog.style.height, 10);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Resize dialog height' }), { key: 'ArrowDown' });
+
+    expect(dialog.style.height).toBe(`${before + 16}px`);
+  });
+
+  it('resizes both dimensions from the corner handle', async () => {
+    const dialog = await openDialog();
+    const width = Number.parseInt(dialog.style.width, 10);
+    const height = Number.parseInt(dialog.style.height, 10);
+    const handle = screen.getByRole('button', { name: 'Resize dialog' });
+
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+
+    expect(dialog.style.width).toBe(`${width + 16}px`);
+    expect(dialog.style.height).toBe(`${height + 16}px`);
+  });
+
+  it('moves the dialog with the arrow keys on the title handle', async () => {
+    const dialog = await openDialog();
+    const left = Number.parseInt(dialog.style.left, 10);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Test conversation' }), { key: 'ArrowLeft' });
+
+    expect(dialog.style.left).toBe(`${left - 16}px`);
   });
 });

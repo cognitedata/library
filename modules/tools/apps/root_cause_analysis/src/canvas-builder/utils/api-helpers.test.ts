@@ -17,7 +17,7 @@ describe('cdfApiFetch', () => {
 
     const [, options] = mockFetch.mock.calls[0] as [string, RequestInit];
     const headers = options.headers as Record<string, string>;
-    expect(headers['Authorization']).toBe('Bearer test-token-abc');
+    expect(headers.Authorization).toBe('Bearer test-token-abc');
     expect(headers['Content-Type']).toBe('application/json');
     expect(headers['cdf-version']).toBe('20250919-alpha');
 

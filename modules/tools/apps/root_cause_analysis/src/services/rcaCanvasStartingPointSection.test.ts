@@ -21,6 +21,7 @@ import {
   NOTIFICATION_CARD_HEIGHT,
 } from '@/canvas-builder/services/canvas-layout';
 import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
+import { defined } from '@/test/defined';
 
 const catalog: RcaDataCatalog = {
   primaryAsset: { space: 'asset-sp', externalId: 'PRIMARY', name: 'Feed Pump' },
@@ -55,7 +56,7 @@ describe(buildStartingPointSection.name, () => {
       zIndex: NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
     });
 
-    const titleHeight = textAnnotationLayoutHeight(header!);
+    const titleHeight = textAnnotationLayoutHeight(defined(header));
     const cards = items.filter((item) => item.type === 'fdmInstance');
     expect(cards).toHaveLength(1);
     expect(cards[0]?.instanceExternalId).toBe('PRIMARY');
@@ -88,7 +89,7 @@ describe(buildStartingPointSection.name, () => {
         item.type === 'CanvasAnnotation' &&
         item.annotationType === TEXT_ANNOTATION_TYPE,
     );
-    const titleHeight = textAnnotationLayoutHeight(header!);
+    const titleHeight = textAnnotationLayoutHeight(defined(header));
 
     const sticky = items.find(
       (item) =>
@@ -141,7 +142,7 @@ describe(buildStartingPointSection.name, () => {
         item.type === 'CanvasAnnotation' &&
         item.annotationType === TEXT_ANNOTATION_TYPE,
     );
-    const titleHeight = textAnnotationLayoutHeight(header!);
+    const titleHeight = textAnnotationLayoutHeight(defined(header));
 
     const sticky = items.find(
       (item) =>
@@ -181,7 +182,7 @@ describe(buildStartingPointSection.name, () => {
         item.type === 'CanvasAnnotation' &&
         item.annotationType === TEXT_ANNOTATION_TYPE,
     );
-    const titleHeight = textAnnotationLayoutHeight(header!);
+    const titleHeight = textAnnotationLayoutHeight(defined(header));
 
     expect(
       items.some(

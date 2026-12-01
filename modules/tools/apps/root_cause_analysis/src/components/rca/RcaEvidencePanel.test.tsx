@@ -21,8 +21,9 @@ vi.mock('@/utils/evidenceFusionUrl', () => ({
 
 const defaultProps = {
   width: 360,
-  resizeRef: { current: null } satisfies RefObject<HTMLDivElement | null>,
+  resizeRef: { current: null } satisfies RefObject<HTMLButtonElement | null>,
   startResize: vi.fn(),
+  onResizeBy: vi.fn(),
   isResizing: false,
   onClose: vi.fn(),
 };

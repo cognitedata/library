@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from 'react';
@@ -23,6 +24,8 @@ const MIN_WIDTH = 480;
 const MIN_HEIGHT = 320;
 const PREFERRED_WIDTH = 1100;
 const PREFERRED_HEIGHT = 640;
+/** Pixels the dialog moves or resizes per arrow-key press. */
+const KEY_STEP_PX = 16;
 
 interface DialogLayout {
   x: number;
@@ -37,6 +40,30 @@ interface ViewportBounds {
 }
 
 type ResizeMode = 'both' | 'width' | 'height';
+
+interface LayoutChange {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
+const ARROW_DIRECTIONS: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
+
+/** Pixel change for an arrow key press, or null for any other key. Stops the page from scrolling. */
+function arrowKeyDelta(event: ReactKeyboardEvent): { x: number; y: number } | null {
+  const direction = ARROW_DIRECTIONS[event.key];
+  if (!direction) {
+    return null;
+  }
+  event.preventDefault();
+  return { x: direction.x * KEY_STEP_PX, y: direction.y * KEY_STEP_PX };
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -126,12 +153,19 @@ function useDraggableResizableDialog(
     [layout],
   );
 
+  const nudgeLayout = useCallback((change: LayoutChange) => {
+    setLayout((current) =>
+      clampLayout({
+        x: current.x + (change.x ?? 0),
+        y: current.y + (change.y ?? 0),
+        width: current.width + (change.width ?? 0),
+        height: current.height + (change.height ?? 0),
+      }),
+    );
+  }, []);
+
   const startDrag = useCallback(
     (event: ReactMouseEvent) => {
-      if ((event.target as HTMLElement).closest('button')) {
-        return;
-      }
-
       const rect = dialogRef.current?.getBoundingClientRect();
       if (!rect) {
         return;
@@ -212,7 +246,16 @@ function useDraggableResizableDialog(
     };
   }, [isDragging, isResizing]);
 
-  return { layout, handleSetOpen, isOpen, startResize, startDrag, isResizing, isDragging };
+  return {
+    layout,
+    handleSetOpen,
+    isOpen,
+    startResize,
+    startDrag,
+    nudgeLayout,
+    isResizing,
+    isDragging,
+  };
 }
 
 export interface DevAgentConversationButtonProps {
@@ -227,8 +270,16 @@ export function DevAgentConversationButton({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const { layout, handleSetOpen, isOpen, startResize, startDrag, isResizing, isDragging } =
-    useDraggableResizableDialog(dialogRef);
+  const {
+    layout,
+    handleSetOpen,
+    isOpen,
+    startResize,
+    startDrag,
+    nudgeLayout,
+    isResizing,
+    isDragging,
+  } = useDraggableResizableDialog(dialogRef);
 
   const formattedJson = useMemo(
     () => (conversation?.length ? JSON.stringify(conversation, null, 2) : ''),
@@ -279,20 +330,27 @@ export function DevAgentConversationButton({
                 maxHeight: layout.height,
               }}
             >
-              <div
-                className={`flex shrink-0 cursor-grab items-center justify-between gap-4 border-b border-border px-6 py-4 ${
-                  isDragging ? 'cursor-move' : ''
-                }`}
-                onMouseDown={startDrag}
-              >
-                <h2 id={titleId} className="min-w-0 text-xl font-semibold select-none">
-                  {title}
+              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-4">
+                <h2 id={titleId} className="min-w-0 flex-1 text-xl font-semibold">
+                  <button
+                    type="button"
+                    title="Drag or use the arrow keys to move the dialog"
+                    className={`w-full cursor-grab truncate text-left select-none ${
+                      isDragging ? 'cursor-move' : ''
+                    }`}
+                    onMouseDown={startDrag}
+                    onKeyDown={(event) => {
+                      const delta = arrowKeyDelta(event);
+                      if (delta) nudgeLayout({ x: delta.x, y: delta.y });
+                    }}
+                  >
+                    {title}
+                  </button>
                 </h2>
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    onMouseDown={(event) => event.stopPropagation()}
                     onClick={() => void handleCopy()}
                   >
                     <IconCopy className="mr-2 h-4 w-4" aria-hidden />
@@ -306,7 +364,6 @@ export function DevAgentConversationButton({
                     variant="ghost"
                     size="icon-sm"
                     aria-label="Close"
-                    onMouseDown={(event) => event.stopPropagation()}
                     onClick={() => handleSetOpen(false)}
                   >
                     <IconX className="h-4 w-4" aria-hidden />
@@ -314,29 +371,41 @@ export function DevAgentConversationButton({
                 </div>
               </div>
               <CollapsibleJsonViewer value={conversation} />
-              <div
-                role="separator"
+              <button
+                type="button"
                 aria-label="Resize dialog width"
-                title="Drag to resize width"
+                title="Drag or use the left and right arrow keys to resize the width"
                 onMouseDown={(event) => startResize(event, 'width')}
+                onKeyDown={(event) => {
+                  const delta = arrowKeyDelta(event);
+                  if (delta?.x) nudgeLayout({ width: delta.x });
+                }}
                 className={`absolute top-0 right-0 z-10 h-full w-2 cursor-ew-resize ${
                   isResizing ? 'bg-primary/10' : 'hover:bg-muted/60'
                 }`}
               />
-              <div
-                role="separator"
+              <button
+                type="button"
                 aria-label="Resize dialog height"
-                title="Drag to resize height"
+                title="Drag or use the up and down arrow keys to resize the height"
                 onMouseDown={(event) => startResize(event, 'height')}
+                onKeyDown={(event) => {
+                  const delta = arrowKeyDelta(event);
+                  if (delta?.y) nudgeLayout({ height: delta.y });
+                }}
                 className={`absolute right-2 bottom-0 left-0 z-10 h-2 cursor-ns-resize ${
                   isResizing ? 'bg-primary/10' : 'hover:bg-muted/60'
                 }`}
               />
-              <div
-                role="separator"
+              <button
+                type="button"
                 aria-label="Resize dialog"
-                title="Drag to resize"
+                title="Drag or use the arrow keys to resize"
                 onMouseDown={(event) => startResize(event, 'both')}
+                onKeyDown={(event) => {
+                  const delta = arrowKeyDelta(event);
+                  if (delta) nudgeLayout({ width: delta.x, height: delta.y });
+                }}
                 className={`absolute right-0 bottom-0 z-20 h-5 w-5 cursor-nwse-resize rounded-tl-sm border-t border-l border-border bg-background ${
                   isResizing ? 'bg-primary/10' : 'hover:bg-muted'
                 }`}

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { NavigationProvider } from '@/contexts/NavigationProvider';
@@ -21,6 +21,7 @@ import {
   restoreCauseMapSnapshots,
 } from '@/stores/causeMapStore';
 import { EMPTY_REMOVED_EVIDENCE } from '@/utils/curateEvidence';
+import { defined } from '@/test/defined';
 
 const asset = {
   space: 'sp',
@@ -54,7 +55,7 @@ describe('NavigationProvider persistence', () => {
       },
       assetName: asset.name,
     };
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
     const evidence = {
       ...createEmptyParsedEvidence(),
       files: [{ space: 'f', externalId: 'doc-1', name: 'Report' }],
@@ -98,7 +99,7 @@ describe('NavigationProvider persistence', () => {
       },
       assetName: asset.name,
     };
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),
       removed: EMPTY_REMOVED_EVIDENCE,
@@ -168,7 +169,7 @@ describe('NavigationProvider persistence', () => {
       },
       assetName: asset.name,
     };
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
     await upsertEvidenceLayer(input, {
       data: createEmptyParsedEvidence(),
       removed: EMPTY_REMOVED_EVIDENCE,
@@ -202,7 +203,7 @@ describe('NavigationProvider persistence', () => {
       },
       assetName: asset.name,
     };
-    const key = buildInvestigationSessionKey(input.identity)!;
+    const key = defined(buildInvestigationSessionKey(input.identity));
     const evidence = {
       ...createEmptyParsedEvidence(),
       files: [

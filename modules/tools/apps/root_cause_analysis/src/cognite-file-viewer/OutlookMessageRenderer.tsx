@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { parseOutlookMsg, type ParsedOutlookMessage } from './parseOutlookMsg';
 
@@ -54,16 +54,24 @@ function MetadataRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Renders untrusted email HTML as sanitized DOM nodes, without going through an HTML string. */
+function SanitizedHtml({ html }: { html: string }) {
+  // A ref callback runs during commit, so the sanitized nodes are in the DOM together with the rest of the message.
+  const attachContent = useCallback(
+    (node: HTMLDivElement | null) => {
+      node?.replaceChildren(
+        DOMPurify.sanitize(html, { ...EMAIL_BODY_SANITIZE_OPTIONS, RETURN_DOM_FRAGMENT: true }),
+      );
+    },
+    [html],
+  );
+
+  return <div ref={attachContent} style={{ lineHeight: 1.5, fontSize: 14 }} />;
+}
+
 function MessageBody({ message }: { message: ParsedOutlookMessage }) {
   if (message.bodyHtml) {
-    return (
-      <div
-        style={{ lineHeight: 1.5, fontSize: 14 }}
-        dangerouslySetInnerHTML={{
-          __html: DOMPurify.sanitize(message.bodyHtml, EMAIL_BODY_SANITIZE_OPTIONS),
-        }}
-      />
-    );
+    return <SanitizedHtml html={message.bodyHtml} />;
   }
 
   if (message.bodyText) {

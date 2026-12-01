@@ -146,7 +146,9 @@ export default class QueuedTaskRunner<
       if (options.key !== undefined) {
         this.pendingTasks
           .filter((task) => task.key === options.key)
-          .forEach((task) => task.reject(new AbortError()));
+          .forEach((task) => {
+            task.reject(new AbortError());
+          });
         this.pendingTasks = this.pendingTasks.filter((task) => task.key !== options.key);
       }
 

@@ -25,9 +25,9 @@ import {
   estimateStickyHeight,
   textAnnotationItem,
 } from '@/services/rcaCanvasLayoutResolver';
-import {
-  type CatalogInstanceRef,
-  type RcaDataCatalog,
+import type {
+  CatalogInstanceRef,
+  RcaDataCatalog,
 } from '@/services/rcaDataCatalog';
 
 export interface NotificationTimelineSectionResult {

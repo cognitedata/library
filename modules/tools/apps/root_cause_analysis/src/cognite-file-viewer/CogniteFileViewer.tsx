@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import type React from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 
 import { decodeTiffFirstPage } from './decodeTiff';
 import { loadPdfRendererModule } from './loadPdfRenderer';
@@ -126,7 +127,7 @@ function ImageRenderer(props: ImageRendererProps) {
     renderError,
     renderOverlay,
   } = props;
-  const { currentZoom, effectivePan, containerDims, viewportRef, cursor, handleMouseDown } =
+  const { currentZoom, effectivePan, containerDims, viewportRef, cursor } =
     useViewport(props);
 
   const { displayUrl, naturalSize: decodedSize, error } = useImageDisplay(url, mimeType);
@@ -184,7 +185,7 @@ function ImageRenderer(props: ImageRendererProps) {
   const visualH = (isSwapped ? imgWidth : imgHeight) * currentZoom;
 
   return (
-    <div ref={viewportRef} style={{ overflow: currentZoom > 1 ? 'hidden' : 'auto', cursor }} onMouseDown={handleMouseDown}>
+    <div ref={viewportRef} style={{ overflow: currentZoom > 1 ? 'hidden' : 'auto', cursor }}>
       <div
         style={{
           display: 'inline-block',
@@ -318,6 +319,11 @@ export const CogniteFileViewer: React.FC<CogniteFileViewerProps> = (props) => {
 
   // -- Render by type --
   const renderContent = () => {
+    const missingUrl = renderError ? (
+      renderError(new Error('No URL resolved'))
+    ) : (
+      <DefaultError error={new Error('No URL resolved')} />
+    );
     switch (viewerType) {
       case 'pdf':
         return (
@@ -332,18 +338,22 @@ export const CogniteFileViewer: React.FC<CogniteFileViewerProps> = (props) => {
           </Suspense>
         );
       case 'image':
-        return (
-          <ImageRenderer {...props} url={url!} mimeType={mimeType ?? ''} rotation={rotation} />
+        return url ? (
+          <ImageRenderer {...props} url={url} mimeType={mimeType ?? ''} rotation={rotation} />
+        ) : (
+          missingUrl
         );
       case 'text':
-        return <TextRenderer url={url!} />;
+        return url ? <TextRenderer url={url} /> : missingUrl;
       case 'email':
-        return (
+        return url ? (
           <OutlookMessageRenderer
-            url={url!}
+            url={url}
             renderLoading={renderLoading}
             renderError={renderError}
           />
+        ) : (
+          missingUrl
         );
       default:
         return renderUnsupported ? renderUnsupported(mimeType) : <DefaultUnsupported mimeType={mimeType} />;

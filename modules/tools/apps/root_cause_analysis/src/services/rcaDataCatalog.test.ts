@@ -32,6 +32,7 @@ import type { EnrichedInstance } from '@/services/fetchInstanceDetails';
 import type { ResolvedAssetResult } from '@/services/notificationAssetAgent';
 import type { EnrichedRelatedAsset } from '@/services/relatedAssets';
 import type { AssetSummary } from '@/types/asset';
+import { defined } from '@/test/defined';
 
 
 describe(parseAssetPath.name, () => {
@@ -197,9 +198,9 @@ describe(computePathDistanceFromPrimary.name, () => {
 
   it('uses path segments when available', () => {
     const catalog = catalogWithEquipmentHierarchy();
-    const child = catalog.assetsAndEquipment.find(
-      (a) => a.externalId === 'unit-1',
-    )!;
+    const child = defined(
+      catalog.assetsAndEquipment.find((a) => a.externalId === 'unit-1'),
+    );
 
     expect(computePathDistanceFromPrimary(catalog, child)).toBe(1);
   });
@@ -219,9 +220,9 @@ describe(sortFlocsByPathDistance.name, () => {
 describe(partitionResourcesForFloc.name, () => {
   it('assigns time series to equipment rows when linked to tags', () => {
     const catalog = catalogWithEquipmentHierarchy();
-    const floc = catalog.assetsAndEquipment.find(
-      (a) => a.externalId === 'unit-1',
-    )!;
+    const floc = defined(
+      catalog.assetsAndEquipment.find((a) => a.externalId === 'unit-1'),
+    );
     const assignedKeys = new Set<string>();
 
     const partition = partitionResourcesForFloc(catalog, floc, assignedKeys);
@@ -249,7 +250,7 @@ describe(collectFlocTimeSeries.name, () => {
     const catalog = catalogWithEquipmentHierarchy();
     const partition = partitionResourcesForFloc(
       catalog,
-      catalog.assetsAndEquipment.find((a) => a.externalId === 'unit-1')!,
+      defined(catalog.assetsAndEquipment.find((a) => a.externalId === 'unit-1')),
       new Set(),
     );
 

@@ -15,6 +15,7 @@ import { buildInvestigationSessionKey } from '@/services/investigationSessionKey
 import { createMockNavigation } from '@/test/createMockNavigation';
 
 import '@/test/mockStreamingText';
+import { defined } from '@/test/defined';
 
 vi.mock('@/hooks/useEvidenceRetrieval');
 vi.mock('@/hooks/useAgentAvailability');
@@ -39,11 +40,11 @@ const selectedAsset = {
 
 const problemDescription = 'Leak detected';
 
-const sessionKey = buildInvestigationSessionKey({
+const sessionKey = defined(buildInvestigationSessionKey({
   assetSpace: selectedAsset.space,
   assetExternalId: selectedAsset.externalId,
   problemDescription,
-})!;
+}));
 
 const evidence: ParsedEvidence = {
   files: [{ space: 'cdf_cdm', externalId: 'file-1', name: 'Manual' }],

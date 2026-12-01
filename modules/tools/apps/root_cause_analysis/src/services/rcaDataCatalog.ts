@@ -452,7 +452,7 @@ export function getEquipmentPairsForFloc(
     const equipment = assetByKey.get(
       catalogInstanceKey(link.equipmentSpace, link.equipmentExternalId),
     );
-    if (!equipment || equipment.type !== 'equipment') continue;
+    if (equipment?.type !== 'equipment') continue;
 
     pairs.push({ tag, equipment });
   }
