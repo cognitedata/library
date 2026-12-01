@@ -1,7 +1,0 @@
-[module]
-title = "RCA Troubleshooting Agents"
-id = "rca_troubleshooting"
-package_id = "custom"
-
-[dependencies]
-modules = []

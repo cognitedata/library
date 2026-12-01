@@ -32,7 +32,7 @@ describe(chatWithAgent.name, () => {
       ),
     );
 
-    const result = await chatWithAgent(client, 'rca-analysis', 'Analyze the pump');
+    const result = await chatWithAgent(client, 'agent_rca_analysis', 'Analyze the pump');
 
     expect(result.text).toBe('Analysis complete');
     expect(result.conversation).toHaveLength(2);
@@ -63,7 +63,7 @@ describe(chatWithAgent.name, () => {
       new Response('server error', { status: 500 }),
     );
 
-    await expect(chatWithAgent(client, 'rca-analysis', 'hello')).rejects.toThrow(
+    await expect(chatWithAgent(client, 'agent_rca_analysis', 'hello')).rejects.toThrow(
       'Agent chat API error: 500',
     );
   });
@@ -89,7 +89,7 @@ describe(chatWithAgent.name, () => {
     );
 
     const onProgress = vi.fn();
-    const result = await chatWithAgent(client, 'rca-analysis', 'hello', { onProgress });
+    const result = await chatWithAgent(client, 'agent_rca_analysis', 'hello', { onProgress });
 
     expect(result.text).toBe('streamed');
   });
@@ -152,7 +152,7 @@ describe(chatWithAgent.name, () => {
       );
 
     const onProgress = vi.fn();
-    const result = await chatWithAgent(client, 'rca-analysis', 'Walk the cause map', {
+    const result = await chatWithAgent(client, 'agent_rca_analysis', 'Walk the cause map', {
       onProgress,
     });
 
@@ -196,7 +196,7 @@ describe(chatWithAgent.name, () => {
         }),
       );
 
-    const result = await chatWithAgent(client, 'rca-analysis', 'confirm tools');
+    const result = await chatWithAgent(client, 'agent_rca_analysis', 'confirm tools');
 
     expect(result.text).toBe('Approved');
   });
@@ -219,7 +219,7 @@ describe(chatWithRcaAgent.name, () => {
       ),
     );
 
-    await chatWithRcaAgent(client, 'rca-analysis', 'start RCA');
+    await chatWithRcaAgent(client, 'agent_rca_analysis', 'start RCA');
 
     const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const body = JSON.parse(String(requestInit.body)) as { actions: unknown[] };

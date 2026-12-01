@@ -34,7 +34,7 @@ describe(extractAllActions.name, () => {
   it('collects actions from all agent messages', () => {
     const raw: InternalAgentResponse = {
       agentId: 'agent-1',
-      agentExternalId: 'rca-analysis',
+      agentExternalId: 'agent_rca_analysis',
       response: {
         type: 'result',
         messages: [
@@ -61,7 +61,7 @@ describe(extractAllActions.name, () => {
   it('returns an empty array when no actions are present', () => {
     const raw: InternalAgentResponse = {
       agentId: 'agent-1',
-      agentExternalId: 'rca-analysis',
+      agentExternalId: 'agent_rca_analysis',
       response: {
         type: 'result',
         messages: [{ role: 'agent', content: { type: 'text', text: 'done' } }],
@@ -104,7 +104,7 @@ describe(handleStreamingResponse.name, () => {
     const response = createStreamResponse([
       'data: {"response":{"type":"progress","content":"Thinking"}}\n',
       'data: {"response":{"type":"responseChunk","content":"Hello"}}\n',
-      'data: {"agentId":"agent-1","agentExternalId":"rca-analysis","response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"Hello world"}}]}}\n',
+      'data: {"agentId":"agent-1","agentExternalId":"agent_rca_analysis","response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"Hello world"}}]}}\n',
       'data: [DONE]\n',
     ]);
 
@@ -115,7 +115,7 @@ describe(handleStreamingResponse.name, () => {
 
     expect(onProgress).toHaveBeenCalledWith('Thinking');
     expect(onChunk).toHaveBeenCalledWith('Hello');
-    expect(result.agentExternalId).toBe('rca-analysis');
+    expect(result.agentExternalId).toBe('agent_rca_analysis');
     expect(result.response.messages[0]?.content.text).toBe('Hello world');
   });
 

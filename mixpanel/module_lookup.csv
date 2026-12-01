@@ -48,6 +48,7 @@ dp:sourcesystem:cdf_sharepoint_data_dump,SharePoint Source System (CFIHOS)
 dp:sourcesystem:cdf_sharepoint_industry_data_dump,SharePoint Source System (Industry)
 dp:tool:qualitizer,CDF Qualitizer Application
 dp:work_package_generator:work_package_generator,Work Package Generator Application
+dp:root_cause_analysis:root_cause_analysis,Root Cause Analysis Application
 dp:acc:cdf_oid_sync,Open Industrial Data Sync
 dp:atlas_ai_extractor,AI Property Extractor Function
 dp:cdf_common,CDF Common

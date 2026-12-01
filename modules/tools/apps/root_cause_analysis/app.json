@@ -20,8 +20,8 @@
       "RCA analysis agent — produces draft root cause analysis report"
     ],
     "defaultAgentIds": {
-      "dataRetrieval": "rca-data-retrieval",
-      "rcaAnalysis": "rca-analysis"
+      "dataRetrieval": "agent_rca_data_retrieval",
+      "rcaAnalysis": "agent_rca_analysis"
     }
   }
 }

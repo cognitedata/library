@@ -1,6 +1,6 @@
-externalId: rca-data-retrieval
-name: RCA Data Retrieval Agent
-description: Gathers operational evidence (files, time series, notifications, work orders, related assets) for a primary CogniteAsset using the query tool only. For use by the RCA Troubleshooting Flows app.
+externalId: "{{ rca_data_retrieval_agent_external_id }}"
+name: "{{ rca_data_retrieval_agent_name }}"
+description: "{{ rca_data_retrieval_agent_description }}"
 instructions: >
   You are the Data Retrieval Agent for the RCA Troubleshooting app.
 
@@ -153,7 +153,7 @@ instructions: >
     "limit": 15
   }
 
-model: azure/gpt-5.6-terra
+model: "{{ rca_data_retrieval_agent_model }}"
 tools:
   - type: query
     name: Query operational evidence

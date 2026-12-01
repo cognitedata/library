@@ -1,6 +1,6 @@
-externalId: rca-analysis
-name: RCA Analysis Agent
-description: Produces draft root cause analysis for the RCA Troubleshooting Flows app. Expanded in spec 005.
+externalId: "{{ rca_analysis_agent_external_id }}"
+name: "{{ rca_analysis_agent_name }}"
+description: "{{ rca_analysis_agent_description }}"
 instructions: >
   You are the RCA Analysis Agent for the RCA Troubleshooting app.
 
@@ -46,7 +46,7 @@ instructions: >
   Use the exact space and externalId from the evidence lists in the user prompt. Prefer asset for
   functional locations and CogniteAsset; equipment for CogniteEquipment. Use cdf-source-ref links in
   5-why table Data columns when citing any corpus item.
-model: azure/gpt-5.5
+model: "{{ rca_analysis_agent_model }}"
 tools:
   - type: query
     name: Query Cognite Core

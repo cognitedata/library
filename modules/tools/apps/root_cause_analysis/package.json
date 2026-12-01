@@ -10,10 +10,9 @@
   "scripts": {
     "start": "vite",
     "dev": "vite",
-    "build": "npx vite-node src/config/runValidateAgentIdsCli.ts && tsc && vite build",
-    "validate:agents": "npx vite-node src/config/runValidateAgentIdsCli.ts",
+    "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "npx vite-node src/config/runValidateAgentIdsCli.ts && vitest run",
+    "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",

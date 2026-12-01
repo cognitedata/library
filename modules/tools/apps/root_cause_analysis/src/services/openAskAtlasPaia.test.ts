@@ -16,7 +16,7 @@ function createTestDeps(
   overrides: Partial<Parameters<typeof openAskAtlasPaia>[2]> = {},
 ): NonNullable<Parameters<typeof openAskAtlasPaia>[2]> {
   return {
-    getRcaAnalysisAgentId: () => 'rca-analysis',
+    getRcaAnalysisAgentId: () => 'agent_rca_analysis',
     isSeeded: () => false,
     markSeeded: vi.fn(),
     buildVisibleSeedMessage: vi.fn(() => 'visible-seed'),
@@ -55,7 +55,7 @@ describe(openAskAtlasPaia.name, () => {
     expect(ensureAgentServerRegistered).toHaveBeenCalledWith(api);
     expect(api.sendAgentLayoutMode).toHaveBeenCalledWith({
       mode: 'sidebar',
-      agentExternalId: 'rca-analysis',
+      agentExternalId: 'agent_rca_analysis',
     });
     expect(buildVisibleSeedMessage).toHaveBeenCalled();
     expect(api.sendAgentMessage).toHaveBeenCalledWith({
@@ -77,7 +77,7 @@ describe(openAskAtlasPaia.name, () => {
 
     expect(api.sendAgentLayoutMode).toHaveBeenCalledWith({
       mode: 'sidebar',
-      agentExternalId: 'rca-analysis',
+      agentExternalId: 'agent_rca_analysis',
     });
     expect(api.sendAgentMessage).not.toHaveBeenCalled();
   });

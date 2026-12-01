@@ -27,7 +27,7 @@ describe(checkAgentAvailability.name, () => {
   it('reports missing agents when byids returns a subset', async () => {
     const client = createAvailabilityTestClient(
       vi.fn().mockResolvedValue({
-        data: { items: [{ externalId: 'rca-data-retrieval' }] },
+        data: { items: [{ externalId: 'agent_rca_data_retrieval' }] },
       }),
     );
 
@@ -35,14 +35,14 @@ describe(checkAgentAvailability.name, () => {
 
     expect(result.ok).toBe(false);
     expect(result.issues).toEqual([
-      { kind: 'missing', agentIds: ['rca-analysis'] },
+      { kind: 'missing', agentIds: ['agent_rca_analysis'] },
     ]);
   });
 
   it('returns ok when both configured agents exist', async () => {
     const post = vi.fn().mockResolvedValue({
       data: {
-        items: [{ externalId: 'rca-data-retrieval' }, { externalId: 'rca-analysis' }],
+        items: [{ externalId: 'agent_rca_data_retrieval' }, { externalId: 'agent_rca_analysis' }],
       },
     });
     const client = createAvailabilityTestClient(post);
@@ -91,7 +91,7 @@ describe(ApiAgentAvailabilityService.name, () => {
     const authenticate = vi.fn().mockResolvedValue('token');
     const post = vi.fn().mockResolvedValue({
       data: {
-        items: [{ externalId: 'rca-data-retrieval' }, { externalId: 'rca-analysis' }],
+        items: [{ externalId: 'agent_rca_data_retrieval' }, { externalId: 'agent_rca_analysis' }],
       },
     });
     const client = createMockCogniteClient({ authenticate, post });

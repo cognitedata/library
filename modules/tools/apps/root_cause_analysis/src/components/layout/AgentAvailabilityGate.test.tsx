@@ -34,7 +34,7 @@ describe(AgentAvailabilityGate.name, () => {
     mockUseAgentAvailability.mockReturnValue({
       data: {
         ok: false,
-        issues: [{ kind: 'missing', agentIds: ['rca-analysis'] }],
+        issues: [{ kind: 'missing', agentIds: ['agent_rca_analysis'] }],
       },
       isLoading: false,
       isFetching: false,
@@ -50,7 +50,7 @@ describe(AgentAvailabilityGate.name, () => {
     );
 
     expect(screen.getByText('CDF agents unavailable')).toBeInTheDocument();
-    expect(screen.getByText(/rca-analysis/)).toBeInTheDocument();
+    expect(screen.getByText(/agent_rca_analysis/)).toBeInTheDocument();
     expect(screen.queryByText('App content')).not.toBeInTheDocument();
   });
 
