@@ -34,7 +34,7 @@ deploys its own space structure.
 | Module | What it deploys | Selected by default |
 |---|---|---|
 | [`cdf_maintain_config_base`](cdf_maintain_config_base/README.md) | The `APM_Config` space, container, view, and data model that Maintain reads its configuration from | Yes |
-| [`cdf_maintain_solution_model`](cdf_maintain_solution_model/README.md) | The `Maintain` data model: `Plan`, `MaintainLayout`, `MaintainCanvas`, `MaintainWorkOrder`, `ManualMappings3D`, `FileGridZoneAnnotation`, `APM_Comment`, `APM_Optimisation`, plus global nodes | Yes |
+| [`cdf_maintain_solution_model`](cdf_maintain_solution_model/README.md) | The `Maintain` data model: `Plan`, `MaintainLayout`, `MaintainCanvas`, `ManualMappings3D`, `FileGridZoneAnnotation`, `APM_Comment`, `APM_Optimisation`, plus global nodes | Yes |
 | [`cdf_maintain_source_data_model`](cdf_maintain_source_data_model/README.md) | The `MaintainSource` data model: the `SourceMaintenanceOrder` container and view, plus the CDM/IDM views Maintain reads | Yes |
 | [`cdf_maintain_location`](cdf_maintain_location/README.md) | A `LocationFilter` and the `default-maintain-config` APM config node that connects the location to the source and solution spaces | Yes |
 | [`cdf_sample_data`](cdf_sample_data/README.md) | A root asset, one equipment asset, two maintenance activities, grid zone annotations, and a demo PDF | No |

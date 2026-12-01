@@ -17,7 +17,6 @@ plans, layouts, canvases, comments, and 3D mappings. Source system data lives in
 | `Plan` | Maintenance plans and the work orders linked to them |
 | `MaintainLayout` | Saved layouts: filters, grouping, and sorting of activities |
 | `MaintainCanvas` | Canvas state |
-| `MaintainWorkOrder` | Maintain-specific work order properties |
 | `ManualMappings3D` | Manual mappings between assets and 3D objects |
 | `FileGridZoneAnnotation` | Grid zones on files, used to place activities on drawings |
 | `APM_Comment` | Comments |
@@ -46,7 +45,7 @@ cdf_maintain_solution_model/
     ├── maintain_solution_model.Space.yaml
     ├── Maintain.DataModel.yaml
     ├── containers/                    # One container per view, see above
-    ├── views/                         # Plan, MaintainLayout, MaintainCanvas, MaintainWorkOrder, ...
+    ├── views/                         # Plan, MaintainLayout, MaintainCanvas, ManualMappings3D, ...
     └── nodes/globalNodes.Node.yaml
 ```
 
