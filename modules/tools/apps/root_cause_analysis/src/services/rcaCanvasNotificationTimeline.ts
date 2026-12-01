@@ -2,6 +2,20 @@
  * Horizontal notification timeline between RCA rows and the primary-asset section.
  */
 
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
+import {
+  DEFAULT_POLYLINE_Z_INDEX,
+  DEFAULT_RCA_STEP_ARROW_STYLE,
+  NOTIFICATION_FDM_Z_INDEX,
+  NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
+  POLYLINE_ANNOTATION_TYPE,
+} from '@/canvas-builder/constants';
+import {
+  CARD_WIDTH,
+  NOTIFICATION_CARD_HEIGHT,
+} from '@/canvas-builder/services/canvas-layout';
+import type { CanvasItem } from '@/canvas-builder/types';
+import { generateUuid } from '@/canvas-builder/utils/uuid';
 import { NOTIFICATION_VIEW } from '@/services/cdfViews';
 import {
   ROW_HEADER_GAP,
@@ -15,20 +29,6 @@ import {
   type CatalogInstanceRef,
   type RcaDataCatalog,
 } from '@/services/rcaDataCatalog';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
-import {
-  DEFAULT_POLYLINE_Z_INDEX,
-  DEFAULT_RCA_STEP_ARROW_STYLE,
-  NOTIFICATION_FDM_Z_INDEX,
-  NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-  POLYLINE_ANNOTATION_TYPE,
-} from '@/work_package_backend/constants';
-import {
-  CARD_WIDTH,
-  NOTIFICATION_CARD_HEIGHT,
-} from '@/work_package_backend/services/canvas-layout';
-import type { CanvasItem } from '@/work_package_backend/types';
-import { generateUuid } from '@/work_package_backend/utils/uuid';
 
 export interface NotificationTimelineSectionResult {
   items: CanvasItem[];

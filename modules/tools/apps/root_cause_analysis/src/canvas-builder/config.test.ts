@@ -4,7 +4,6 @@ import {
   CANVAS_INSTANCE_VIEW_ID,
   CANVAS_VIEW_ID,
   DEFAULT_CANVAS_CONFIG,
-  getResourceConfigs,
   getViewKey,
   viewIdToSource,
 } from './config';
@@ -19,28 +18,6 @@ describe('CANVAS_VIEW_ID', () => {
 describe('CANVAS_INSTANCE_VIEW_ID', () => {
   it('has the correct externalId', () => {
     expect(CANVAS_INSTANCE_VIEW_ID.externalId).toBe('FdmInstanceContainerReference');
-  });
-});
-
-describe('getResourceConfigs', () => {
-  it('returns a non-empty object', () => {
-    const configs = getResourceConfigs();
-    expect(Object.keys(configs).length).toBeGreaterThan(0);
-  });
-
-  it('each resource config has required fields', () => {
-    const configs = getResourceConfigs();
-    for (const config of Object.values(configs)) {
-      expect(config).toHaveProperty('name');
-      expect(config).toHaveProperty('displayName');
-      expect(config).toHaveProperty('viewId');
-      expect(config).toHaveProperty('properties');
-    }
-  });
-
-  it('includes file resource type', () => {
-    const configs = getResourceConfigs();
-    expect(configs).toHaveProperty('file');
   });
 });
 

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CanvasNameConflictDialog } from './CanvasNameConflictDialog';
 
-import type { CanvasSummary } from '@/work_package_backend';
+import type { CanvasSummary } from '@/canvas-builder';
 
 const mockConflicts: CanvasSummary[] = [
   {

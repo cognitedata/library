@@ -1,13 +1,9 @@
 /**
- * Work Package Backend Configuration
+ * Canvas builder configuration
  * Centralized view IDs and configuration - no React dependencies
  */
 
-import type {
-  CanvasConfig,
-  DataTypeConfig,
-  ResourceConfig,
-} from './types';
+import type { CanvasConfig } from './types';
 
 import { ASSET_VIEW, FILE_VIEW, TIMESERIES_VIEW } from '@/services/cdfViews';
 import type { ViewRef } from '@/services/views';
@@ -47,52 +43,6 @@ export const CANVAS_ANNOTATION_VIEW_ID: ViewRef = {
   externalId: 'CanvasAnnotation',
   version: 'v1',
 };
-
-// ============================================================================
-// Data Type Registry
-// ============================================================================
-
-const DATA_TYPE_CONFIGS: Record<string, DataTypeConfig> = {
-  file: {
-    displayName: 'Files',
-    viewId: FILE_VIEW_ID,
-    properties: ['name', 'description', 'mimeType'],
-    assetRelationProperty: 'assets',
-    assetRelationIsArray: true,
-  },
-  timeseries: {
-    displayName: 'Time Series',
-    viewId: TIME_SERIES_VIEW_ID,
-    properties: ['name', 'description', 'sourceUnit', 'engunits'],
-    assetRelationProperty: 'assets',
-    assetRelationIsArray: true,
-  },
-};
-
-// ============================================================================
-// Resource Configuration
-// ============================================================================
-
-export function getResourceConfigs(): Record<string, ResourceConfig> {
-  const result: Record<string, ResourceConfig> = {};
-
-  for (const [typeKey, cfg] of Object.entries(DATA_TYPE_CONFIGS)) {
-    const displayNameLower = cfg.displayName.toLowerCase().replace(/ /g, '_');
-
-    result[typeKey] = {
-      name: typeKey,
-      displayName: cfg.displayName,
-      viewId: cfg.viewId,
-      properties: cfg.properties,
-      resourceName: displayNameLower,
-      trackingKey: displayNameLower,
-      assetRelationProperty: cfg.assetRelationProperty,
-      assetRelationIsArray: cfg.assetRelationIsArray,
-    };
-  }
-
-  return result;
-}
 
 // ============================================================================
 // Canvas Configuration

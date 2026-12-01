@@ -2,14 +2,7 @@
  * Position RCA canvas layout slots into absolute x/y coordinates.
  */
 
-import type { RcaCanvasLayoutSlot } from '@/services/rcaCanvasLayoutResolver';
-import {
-  RCA_SUMMARY_TEXT_WIDTH,
-  STICKY_WIDTH,
-  estimateStickyHeight,
-  textAnnotationLayoutHeight,
-} from '@/services/rcaCanvasLayoutResolver';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
 import {
   BOX_ANNOTATION_TYPE,
   DEFAULT_BOX_Z_INDEX,
@@ -17,14 +10,21 @@ import {
   DEFAULT_RCA_STEP_ARROW_STYLE,
   POLYLINE_ANNOTATION_TYPE,
   TEXT_ANNOTATION_TYPE,
-} from '@/work_package_backend/constants';
+} from '@/canvas-builder/constants';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
   ROW_GAP,
-} from '@/work_package_backend/services/canvas-layout';
-import type { CanvasItem } from '@/work_package_backend/types';
-import { generateUuid } from '@/work_package_backend/utils/uuid';
+} from '@/canvas-builder/services/canvas-layout';
+import type { CanvasItem } from '@/canvas-builder/types';
+import { generateUuid } from '@/canvas-builder/utils/uuid';
+import {
+  RCA_SUMMARY_TEXT_WIDTH,
+  STICKY_WIDTH,
+  estimateStickyHeight,
+  textAnnotationLayoutHeight,
+} from '@/services/rcaCanvasLayoutResolver';
+import type { RcaCanvasLayoutSlot } from '@/services/rcaCanvasLayoutResolver';
 
 export const STEP_GAP = 40;
 export const STEP_DATA_GAP = 40;

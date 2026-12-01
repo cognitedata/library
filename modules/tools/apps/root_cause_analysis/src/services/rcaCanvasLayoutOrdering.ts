@@ -3,11 +3,11 @@
  */
 
 
+import type { ColumnLayoutEntry } from '@/canvas-builder';
+import type { CanvasItem } from '@/canvas-builder/types';
 import { catalogInstanceKey } from '@/services/rcaDataCatalog';
 import type { EnrichedRelatedAsset } from '@/services/relatedAssets';
 import { parseInstanceDirectRef } from '@/utils/cdfDirectRef';
-import type { ColumnLayoutEntry } from '@/work_package_backend';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 export interface EquipmentTagLink {
   equipmentSpace: string;

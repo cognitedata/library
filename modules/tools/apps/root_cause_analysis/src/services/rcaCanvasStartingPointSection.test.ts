@@ -8,19 +8,19 @@ import {
 } from './rcaCanvasLayoutResolver';
 import { buildStartingPointSection } from './rcaCanvasStartingPointSection';
 
-import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
 import {
   DEFAULT_FDM_CARD_Z_INDEX,
   NOTIFICATION_FDM_Z_INDEX,
   NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
   STICKY_NOTE_ANNOTATION_TYPE,
   TEXT_ANNOTATION_TYPE,
-} from '@/work_package_backend/constants';
+} from '@/canvas-builder/constants';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
   NOTIFICATION_CARD_HEIGHT,
-} from '@/work_package_backend/services/canvas-layout';
+} from '@/canvas-builder/services/canvas-layout';
+import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
 
 const catalog: RcaDataCatalog = {
   primaryAsset: { space: 'asset-sp', externalId: 'PRIMARY', name: 'Feed Pump' },

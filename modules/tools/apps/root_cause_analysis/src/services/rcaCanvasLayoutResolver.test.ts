@@ -20,13 +20,6 @@ import {
 } from './rcaCanvasLayoutResolver';
 
 import {
-  BOX_PADDING,
-  ROW_HEADER_GAP,
-  layoutRcaCanvasSlots,
-} from '@/services/rcaCanvasLayoutGeometry';
-import type { RcaCanvasLayoutPlan } from '@/services/rcaCanvasLayoutTypes';
-import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
-import {
   BOX_ANNOTATION_TYPE,
   DEFAULT_FDM_CARD_Z_INDEX,
   RCA_HYPOTHESIS_LABEL_FILL,
@@ -36,7 +29,14 @@ import {
   RCA_SUMMARY_Z_INDEX,
   STICKY_NOTE_ANNOTATION_TYPE,
   TEXT_ANNOTATION_TYPE,
-} from '@/work_package_backend/constants';
+} from '@/canvas-builder/constants';
+import {
+  BOX_PADDING,
+  ROW_HEADER_GAP,
+  layoutRcaCanvasSlots,
+} from '@/services/rcaCanvasLayoutGeometry';
+import type { RcaCanvasLayoutPlan } from '@/services/rcaCanvasLayoutTypes';
+import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
 
 
 describe(estimateStickyHeight.name, () => {

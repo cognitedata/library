@@ -6,6 +6,16 @@ import { useCogniteSdk } from '@cognite/app-sdk/react';
 import type { CogniteClient } from '@cognite/sdk';
 import { useCallback, useMemo, useState } from 'react';
 
+import {
+  DEFAULT_CANVAS_CONFIG,
+  createEmptyCanvas,
+  findCanvasesByNamePrefix,
+  resetCanvasShell,
+  resolveCanvasFusionLink,
+  selectUniqueCanvasName,
+  uniqueCanvasName,
+} from '@/canvas-builder';
+import type { CanvasSummary } from '@/canvas-builder';
 import type { ParsedEvidence } from '@/services/dataRetrievalTypes';
 import { populateRcaCanvasFromReport } from '@/services/populateRcaCanvas';
 import {
@@ -17,16 +27,6 @@ import {
   type RcaDataCatalog,
 } from '@/services/rcaDataCatalog';
 import type { StartingPointData } from '@/types/startingPoint';
-import {
-  DEFAULT_CANVAS_CONFIG,
-  createEmptyCanvas,
-  findCanvasesByNamePrefix,
-  resetCanvasShell,
-  resolveCanvasFusionLink,
-  selectUniqueCanvasName,
-  uniqueCanvasName,
-} from '@/work_package_backend';
-import type { CanvasSummary } from '@/work_package_backend';
 
 export type RcaCanvasExportStatus =
   | 'idle'

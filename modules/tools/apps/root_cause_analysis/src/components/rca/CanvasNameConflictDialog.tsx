@@ -13,9 +13,9 @@ import {
 } from '@cognite/aura/components';
 import { IconAlertTriangle } from '@tabler/icons-react';
 
+import type { CanvasSummary } from '@/canvas-builder';
 import { RcaCanvasExportProgressIndicator } from '@/components/rca/RcaCanvasExportProgressIndicator';
 import type { RcaCanvasExportProgress } from '@/services/rcaCanvasExportProgress';
-import type { CanvasSummary } from '@/work_package_backend';
 
 export interface CanvasNameConflictDialogProps {
   open: boolean;

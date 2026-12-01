@@ -6,18 +6,14 @@
 import type { CogniteClient } from '@cognite/sdk';
 
 import {
-  CANVAS_INSTANCE_VIEW_ID,
   CANVAS_VIEW_ID,
   getViewKey,
   viewIdToSource,
 } from '../config';
 import type {
-  Asset,
   CanvasConfig,
   CanvasItem,
   CanvasSummary,
-  ResourceInstance,
-  ValidationResult,
 } from '../types';
 import { cdfApiFetch, parseJsonResponse } from '../utils/api-helpers';
 import {
@@ -40,12 +36,6 @@ import { resolveCanvasUserId } from '../utils/canvas-user';
 import { extractInstanceProperties } from '../utils/cdf-helpers';
 import { nowIsoMs } from '../utils/datetime';
 import { generateUuid } from '../utils/uuid';
-
-import {
-  type ColumnLayoutEntry,
-  layoutItemsInColumns,
-  loadExistingCanvasRects,
-} from './canvas-layout';
 
 import { cdfTaskRunner } from '@/shared/utils/semaphore';
 
@@ -562,45 +552,6 @@ export async function resolveCanvasFusionLink(
 }
 
 /**
- * Append layout-placed items to an existing canvas.
- */
-export async function appendCanvasItems(
-  client: CogniteClient,
-  config: CanvasConfig,
-  canvasId: string,
-  entries: ColumnLayoutEntry[],
-): Promise<number> {
-  if (entries.length === 0) {
-    return 0;
-  }
-
-  const existingRects = await loadExistingCanvasRects(client, canvasId);
-  const items = layoutItemsInColumns(entries, existingRects);
-  const { nodes, edges, placements } = buildCanvasNodesAndEdges(
-    items,
-    canvasId,
-    config,
-  );
-
-  for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
-    await cdfTaskRunner.schedule(() =>
-      client.instances.upsert({
-        items: toUpsertItems(batch),
-      }),
-    );
-  }
-
-  const root = await loadCanvasRootProperties(client, canvasId);
-  const context = mergeCanvasContext(
-    Array.isArray(root?.context) ? root.context : undefined,
-    buildFiltersContextFromPlacements(placements),
-  );
-  await upsertCanvasRootContext(client, config, canvasId, context);
-
-  return items.length;
-}
-
-/**
  * Append canvas items that already have absolute x/y positions.
  */
 export async function appendPlacedCanvasItems(
@@ -635,174 +586,6 @@ export async function appendPlacedCanvasItems(
   await upsertCanvasRootContext(client, config, canvasId, context);
 
   return { nodesWritten: nodes.length, itemsRequested: items.length };
-}
-
-/**
- * Build canvas items by placing all resources on a blank canvas in a grid layout.
- * No template required - each resource gets its own tile.
- */
-function buildCanvasItemsFromResources(
-  resources: Record<string, ResourceInstance[]>,
-  asset: Asset,
-  config: CanvasConfig,
-): CanvasItem[] {
-  const items: CanvasItem[] = [];
-
-  const TILE_WIDTH = 600;
-  const TILE_HEIGHT = 400;
-  const GAP = 40;
-  const COLS = 4;
-
-  let index = 0;
-  const tilePosition = () => {
-    const col = index % COLS;
-    const row = Math.floor(index / COLS);
-    const x = col * (TILE_WIDTH + GAP);
-    const y = row * (TILE_HEIGHT + GAP);
-    index++;
-    return { x, y };
-  };
-
-  const assetPos = tilePosition();
-  items.push({
-    type: 'fdmInstance',
-    containerId: config.canvasInstanceContainerId,
-    instanceExternalId: asset.assetExternalId,
-    instanceSpace: asset.space,
-    viewExternalId: config.assetView.externalId,
-    viewSpace: config.assetView.space,
-    viewVersion: config.assetView.version,
-    label: asset.assetName || asset.assetExternalId,
-    properties: {},
-    ...assetPos,
-    width: TILE_WIDTH,
-    height: TILE_HEIGHT,
-    maxWidth: 600,
-    maxHeight: 600,
-  });
-
-  for (const [resourceType, instances] of Object.entries(resources)) {
-    const viewId = config.resourceViews[resourceType];
-    if (!viewId) continue;
-
-    for (const inst of instances) {
-      const pos = tilePosition();
-      items.push({
-        type: 'fdmInstance',
-        containerId: config.canvasInstanceContainerId,
-        instanceExternalId: inst.externalId,
-        instanceSpace: inst.space,
-        viewExternalId: viewId.externalId,
-        viewSpace: viewId.space,
-        viewVersion: viewId.version,
-        label: inst.name || inst.externalId,
-        properties: {},
-        ...pos,
-        width: TILE_WIDTH,
-        height: TILE_HEIGHT,
-        maxWidth: 600,
-        maxHeight: 600,
-      });
-    }
-  }
-
-  return items;
-}
-
-/**
- * Create a new canvas from resources placed directly (no template).
- */
-export async function createCanvasFromResources(
-  client: CogniteClient,
-  config: CanvasConfig,
-  canvasName: string,
-  resources: Record<string, ResourceInstance[]>,
-  asset: Asset,
-): Promise<string> {
-  const items = buildCanvasItemsFromResources(resources, asset, config);
-
-  if (!items.length) {
-    throw new Error('No resources found to place on canvas.');
-  }
-
-  return createCanvasFromItems(client, config, canvasName, items);
-}
-
-/**
- * Validate that a canvas was created correctly.
- */
-export async function validateCanvasCreation(
-  client: CogniteClient,
-  _config: CanvasConfig,
-  canvasId: string,
-  expectedItemsCount: number,
-): Promise<ValidationResult> {
-  try {
-    const canvasResponse = await cdfTaskRunner.schedule(() =>
-      client.instances.list({
-        instanceType: 'node',
-        sources: [viewIdToSource(CANVAS_VIEW_ID)],
-        filter: {
-          equals: {
-            property: ['node', 'externalId'],
-            value: canvasId,
-          },
-        },
-        limit: 1,
-      }),
-    );
-
-    const canvasExists = (canvasResponse.items?.length || 0) > 0;
-
-    const itemsResponse = await cdfTaskRunner.schedule(() =>
-      client.instances.list({
-        instanceType: 'node',
-        sources: [viewIdToSource(CANVAS_INSTANCE_VIEW_ID)],
-        filter: {
-          prefix: {
-            property: ['node', 'externalId'],
-            value: `${canvasId}_`,
-          },
-        },
-        limit: 1000,
-      }),
-    );
-
-    const itemsCount = itemsResponse.items?.length || 0;
-
-    const result: ValidationResult = {
-      success: canvasExists && itemsCount === expectedItemsCount,
-      canvasExists,
-      itemsCount,
-      expectedItemsCount,
-      itemsMatchExpected: itemsCount === expectedItemsCount,
-      canvasId,
-      errors: [],
-    };
-
-    if (!canvasExists) {
-      result.errors.push('Canvas node not found');
-    }
-
-    if (!result.itemsMatchExpected && expectedItemsCount >= 0) {
-      result.errors.push(
-        `Item count mismatch: expected ${expectedItemsCount}, found ${itemsCount}`,
-      );
-    }
-
-    return result;
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return {
-      success: false,
-      canvasExists: false,
-      itemsCount: 0,
-      expectedItemsCount,
-      itemsMatchExpected: false,
-      canvasId,
-      errors: [`Validation error: ${errorMessage}`],
-    };
-  }
 }
 
 /**

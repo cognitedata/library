@@ -2,6 +2,13 @@
  * LIMS results section grouped by sample point on the industrial canvas.
  */
 
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
+import { DEFAULT_FDM_CARD_Z_INDEX } from '@/canvas-builder/constants';
+import {
+  CARD_HEIGHT,
+  CARD_WIDTH,
+} from '@/canvas-builder/services/canvas-layout';
+import type { CanvasItem } from '@/canvas-builder/types';
 import { LIMS_RESULT_VIEW, LIMS_SAMPLE_POINT_VIEW } from '@/services/cdfViews';
 import {
   ROW_HEADER_GAP,
@@ -18,13 +25,6 @@ import {
   type RcaDataCatalog,
   groupLimsResultsBySamplePoint,
 } from '@/services/rcaDataCatalog';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
-import { DEFAULT_FDM_CARD_Z_INDEX } from '@/work_package_backend/constants';
-import {
-  CARD_HEIGHT,
-  CARD_WIDTH,
-} from '@/work_package_backend/services/canvas-layout';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 export interface LimsResultsSectionResult {
   items: CanvasItem[];

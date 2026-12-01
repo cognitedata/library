@@ -2,6 +2,14 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  createEmptyCanvas,
+  findCanvasesByNamePrefix,
+  resetCanvasShell,
+  resolveCanvasFusionLink,
+  selectUniqueCanvasName,
+  uniqueCanvasName,
+} from '@/canvas-builder';
+import {
   buildRcaCanvasName,
   openCanvasLink,
   useRcaCanvasExportViewModel,
@@ -9,16 +17,8 @@ import {
 import { createEmptyParsedEvidence } from '@/services/dataRetrievalTypes';
 import { populateRcaCanvasFromReport } from '@/services/populateRcaCanvas';
 import type { StartingPointData } from '@/types/startingPoint';
-import {
-  createEmptyCanvas,
-  findCanvasesByNamePrefix,
-  resetCanvasShell,
-  resolveCanvasFusionLink,
-  selectUniqueCanvasName,
-  uniqueCanvasName,
-} from '@/work_package_backend';
 
-vi.mock('@/work_package_backend', () => ({
+vi.mock('@/canvas-builder', () => ({
   DEFAULT_CANVAS_CONFIG: { canvasInstanceContainerId: 'instances' },
   createEmptyCanvas: vi.fn(),
   findCanvasesByName: vi.fn(),

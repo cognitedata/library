@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPrimaryAssetSection } from './rcaCanvasPrimarySection';
 
+import { BOX_ANNOTATION_TYPE } from '@/canvas-builder/constants';
 import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
-import { BOX_ANNOTATION_TYPE } from '@/work_package_backend/constants';
 
 
 describe(buildPrimaryAssetSection.name, () => {

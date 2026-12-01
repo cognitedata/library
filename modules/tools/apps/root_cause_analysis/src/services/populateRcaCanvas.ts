@@ -5,6 +5,11 @@
 import type { CogniteClient } from '@cognite/sdk';
 
 import {
+  DEFAULT_CANVAS_CONFIG,
+  appendPlacedCanvasItems,
+} from '@/canvas-builder';
+import type { CanvasItem } from '@/canvas-builder/types';
+import {
   populateProgressStep,
   type RcaCanvasExportProgress,
 } from '@/services/rcaCanvasExportProgress';
@@ -24,11 +29,6 @@ import {
 } from '@/services/rcaCanvasStartingPointSection';
 import { selectSupplementaryTimeSeries } from '@/services/rcaCanvasTimeSeriesSelectionLLM';
 import type { RcaDataCatalog } from '@/services/rcaDataCatalog';
-import {
-  DEFAULT_CANVAS_CONFIG,
-  appendPlacedCanvasItems,
-} from '@/work_package_backend';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 export interface PopulateRcaCanvasInput {
   rcaText: string;

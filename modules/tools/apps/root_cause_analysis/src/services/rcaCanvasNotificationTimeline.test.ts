@@ -6,19 +6,19 @@ import {
   sortNotificationsBySourceCreatedTime,
 } from './rcaCanvasNotificationTimeline';
 
-import type { CatalogInstanceRef, RcaDataCatalog } from '@/services/rcaDataCatalog';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
 import {
   NOTIFICATION_FDM_Z_INDEX,
   NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
   POLYLINE_ANNOTATION_TYPE,
   TEXT_ANNOTATION_TYPE,
-} from '@/work_package_backend/constants';
+} from '@/canvas-builder/constants';
 import {
   CARD_WIDTH,
   NOTIFICATION_CARD_HEIGHT,
-} from '@/work_package_backend/services/canvas-layout';
-import { buildCanvasNodesAndEdges } from '@/work_package_backend/utils/canvas-helpers';
+} from '@/canvas-builder/services/canvas-layout';
+import { buildCanvasNodesAndEdges } from '@/canvas-builder/utils/canvas-helpers';
+import type { CatalogInstanceRef, RcaDataCatalog } from '@/services/rcaDataCatalog';
 
 function notification(
   externalId: string,

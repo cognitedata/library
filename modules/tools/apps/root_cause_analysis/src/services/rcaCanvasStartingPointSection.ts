@@ -6,6 +6,18 @@
  * is visible before 5-whys pathways.
  */
 
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
+import {
+  DEFAULT_FDM_CARD_Z_INDEX,
+  NOTIFICATION_FDM_Z_INDEX,
+  NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
+} from '@/canvas-builder/constants';
+import {
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  NOTIFICATION_CARD_HEIGHT,
+} from '@/canvas-builder/services/canvas-layout';
+import type { CanvasItem } from '@/canvas-builder/types';
 import { NOTIFICATION_VIEW } from '@/services/cdfViews';
 import {
   HYPOTHESIS_LABEL_GAP,
@@ -25,18 +37,6 @@ import type {
   StartingPointData,
   StartingPointNotification,
 } from '@/types/startingPoint';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
-import {
-  DEFAULT_FDM_CARD_Z_INDEX,
-  NOTIFICATION_FDM_Z_INDEX,
-  NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-} from '@/work_package_backend/constants';
-import {
-  CARD_HEIGHT,
-  CARD_WIDTH,
-  NOTIFICATION_CARD_HEIGHT,
-} from '@/work_package_backend/services/canvas-layout';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 export type RcaCanvasStartingPoint = Partial<StartingPointData>;
 

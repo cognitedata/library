@@ -7,8 +7,8 @@ import {
   orderFdmCanvasItemsForEquipmentTags,
 } from './rcaCanvasLayoutOrdering';
 
+import type { CanvasItem } from '@/canvas-builder/types';
 import type { EnrichedRelatedAsset } from '@/services/relatedAssets';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 function fdmItem(space: string, externalId: string): CanvasItem {
   return {

@@ -2,6 +2,19 @@
  * Build and position the primary-asset section below RCA rows.
  */
 
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
+import {
+  BOX_ANNOTATION_TYPE,
+  DEFAULT_BOX_Z_INDEX,
+  DEFAULT_FDM_CARD_Z_INDEX,
+  defaultFdmCardProperties,
+} from '@/canvas-builder/constants';
+import {
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  ROW_GAP,
+} from '@/canvas-builder/services/canvas-layout';
+import type { CanvasItem } from '@/canvas-builder/types';
 import {
   FILE_VIEW,
   INCIDENT_VIEW,
@@ -31,19 +44,6 @@ import {
   sortFlocsByPathDistance,
 } from '@/services/rcaDataCatalog';
 import type { AgentAssetsAndEquipmentRef } from '@/services/relatedAssets';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
-import {
-  BOX_ANNOTATION_TYPE,
-  DEFAULT_BOX_Z_INDEX,
-  DEFAULT_FDM_CARD_Z_INDEX,
-  defaultFdmCardProperties,
-} from '@/work_package_backend/constants';
-import {
-  CARD_HEIGHT,
-  CARD_WIDTH,
-  ROW_GAP,
-} from '@/work_package_backend/services/canvas-layout';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 export interface PrimaryAssetSectionResult {
   items: CanvasItem[];

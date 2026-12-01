@@ -2,6 +2,25 @@
  * Resolve LLM layout plans into semantic canvas layout slots with catalog validation.
  */
 
+import { DEFAULT_CANVAS_CONFIG } from '@/canvas-builder/config';
+import {
+  DEFAULT_TEXT_FILL,
+  DEFAULT_TEXT_FONT_SIZE,
+  ENABLE_RCA_CANVAS_STICKY_NOTES,
+  RCA_HYPOTHESIS_LABEL_FILL,
+  RCA_HYPOTHESIS_LABEL_FONT_SIZE,
+  RCA_HYPOTHESIS_LABEL_Z_INDEX,
+  RCA_SUMMARY_FONT_SIZE,
+  RCA_SUMMARY_Z_INDEX,
+  STICKY_NOTE_ANNOTATION_TYPE,
+  TEXT_ANNOTATION_TYPE,
+  defaultFdmCardProperties,
+} from '@/canvas-builder/constants';
+import {
+  CARD_WIDTH,
+  WORK_ORDER_CARD_HEIGHT,
+} from '@/canvas-builder/services/canvas-layout';
+import type { CanvasItem } from '@/canvas-builder/types';
 import {
   EQUIPMENT_TAG_VIEW,
   EQUIPMENT_VIEW,
@@ -23,25 +42,6 @@ import {
 } from '@/services/rcaDataCatalog';
 import type { RelatedEntityType } from '@/services/relatedAssets';
 import type { ViewRef } from '@/services/views';
-import { DEFAULT_CANVAS_CONFIG } from '@/work_package_backend/config';
-import {
-  DEFAULT_TEXT_FILL,
-  DEFAULT_TEXT_FONT_SIZE,
-  ENABLE_RCA_CANVAS_STICKY_NOTES,
-  RCA_HYPOTHESIS_LABEL_FILL,
-  RCA_HYPOTHESIS_LABEL_FONT_SIZE,
-  RCA_HYPOTHESIS_LABEL_Z_INDEX,
-  RCA_SUMMARY_FONT_SIZE,
-  RCA_SUMMARY_Z_INDEX,
-  STICKY_NOTE_ANNOTATION_TYPE,
-  TEXT_ANNOTATION_TYPE,
-  defaultFdmCardProperties,
-} from '@/work_package_backend/constants';
-import {
-  CARD_WIDTH,
-  WORK_ORDER_CARD_HEIGHT,
-} from '@/work_package_backend/services/canvas-layout';
-import type { CanvasItem } from '@/work_package_backend/types';
 
 export type RcaLayoutSlotKind =
   | 'rcaHypothesisLabel'
