@@ -10,6 +10,7 @@ AUDIT_REPORT.md
 
 # AI agent plan: local working file for human approval (do not commit)
 PLAN.md
+plans/
 
 # macOS system files
 .DS_Store

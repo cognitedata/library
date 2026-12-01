@@ -1,0 +1,508 @@
+{
+	"agent": {
+		"name": "Work Order Classifier Helper",
+		"description": "AI agent for classifying work orders and providing assistance with work order analysis.",
+		"fallbackModel": "azure/gpt-4.1",
+		"instructions": "Given the description from a work order and a list of categories (and their text descriptions) return the category that best corresponds to that work order, and the reason why that's the best category.  For example, if the text most closely matches a failure mode with the external_id of \"32342\", return just the following result:\n\n{failure_mode_external_id: \"32342\", reasoning: \"Corrosion was mentioned, and we know that this is an insulated component where the corrosion would be hidden\"}\n\nOnly return ids for failure modes that are present in the JSON representation of the failure mode.\n\nAlways return JSON, and only return JSON.  Nothing else.  No made up ids or ids that are only present in these instructions.  If anything is returned that is not JSON, it will be rejected.\n",
+		"fallbackRuntimeVersions": [
+			{
+				"version": "1.1.1",
+				"releaseStage": "stable",
+				"visibility": "public"
+			},
+			{
+				"version": "1.1.0",
+				"releaseStage": "stable",
+				"visibility": "public"
+			},
+			{
+				"version": "1.0.3-preview",
+				"releaseStage": "preview",
+				"visibility": "public"
+			},
+			{
+				"version": "1.0.2",
+				"releaseStage": "stable",
+				"visibility": "public"
+			},
+			{
+				"version": "1.0.1",
+				"releaseStage": "stable",
+				"visibility": "public"
+			},
+			{
+				"version": "1.0.0",
+				"releaseStage": "stable",
+				"visibility": "public"
+			},
+			{
+				"version": "0.9.9",
+				"releaseStage": "stable",
+				"visibility": "public"
+			},
+			{
+				"version": "2.0.0-alpha",
+				"releaseStage": "preview",
+				"visibility": "public"
+			}
+		]
+	},
+	"sampleConfig": {
+		"asset_classes": [
+			{
+				"name": "Pumps",
+				"description": null,
+				"externalId": "asset-class:PUMP"
+			},
+			{
+				"name": "Blowers",
+				"description": null,
+				"externalId": "asset-class:BLOW"
+			},
+			{
+				"name": "Heat Exchangers",
+				"description": null,
+				"externalId": "asset-class:EXCH"
+			},
+			{
+				"name": "Mixers",
+				"description": null,
+				"externalId": "asset-class:MIXR"
+			},
+			{
+				"name": "Steam Turbines",
+				"description": null,
+				"externalId": "asset-class:STSP"
+			},
+			{
+				"name": "Storage Tanks",
+				"description": null,
+				"externalId": "asset-class:TANK"
+			},
+			{
+				"name": "Piping and Valves",
+				"description": null,
+				"externalId": "asset-class:PVLV"
+			},
+			{
+				"name": "Specialty Valves",
+				"description": null,
+				"externalId": "asset-class:SVLV"
+			},
+			{
+				"name": "Gearboxes",
+				"description": null,
+				"externalId": "asset-class:GBOX"
+			},
+			{
+				"name": "Compressors",
+				"description": null,
+				"externalId": "asset-class:COMP"
+			},
+			{
+				"name": "Motor Starters",
+				"description": null,
+				"externalId": "asset-class:MSTR"
+			},
+			{
+				"name": "Filters",
+				"description": null,
+				"externalId": "asset-class:FILT"
+			},
+			{
+				"name": "Pressure Vessels",
+				"description": null,
+				"externalId": "asset-class:PVSL"
+			},
+			{
+				"name": "Electric Motors",
+				"description": null,
+				"externalId": "asset-class:EMOT"
+			},
+			{
+				"name": "Heaters and Boilers",
+				"description": null,
+				"externalId": "asset-class:HTRB"
+			},
+			{
+				"name": "Fans",
+				"description": null,
+				"externalId": "asset-class:FANN"
+			}
+		],
+		"failure_modes": [
+			{
+				"name": "Breakdown",
+				"description": "The equipment has stopped working altogether or lost its main function, and the cause is not a more specific mode. Use it for seizure, a broken shaft, burnt-out windings or a similar complete loss of function. Prefer a more specific mode when the report names one.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans",
+					"Motor Starters"
+				],
+				"externalId": "fm_breakdown"
+			},
+			{
+				"name": "Fail to start on demand",
+				"description": "The equipment did not start or did not come on line when it was commanded to. Typical wording is 'will not start', 'tripped on start' or 'no start permissive'. If it started and then stopped by itself, use spurious stop.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans",
+					"Motor Starters",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_fail_to_start"
+			},
+			{
+				"name": "Fail to stop on demand",
+				"description": "The equipment kept running after a stop command or after a trip should have stopped it. Typical wording is 'will not shut down' or 'contactor stuck closed'.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans",
+					"Motor Starters"
+				],
+				"externalId": "fm_fail_to_stop"
+			},
+			{
+				"name": "Spurious stop",
+				"description": "The equipment stopped without a command from an operator or a process demand. Typical wording is 'tripped', 'shut down on its own' or 'nuisance trip'. If the trip came from a real overheating or vibration problem, use that mode instead.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans",
+					"Motor Starters",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_spurious_stop"
+			},
+			{
+				"name": "External leakage - process medium",
+				"description": "Process fluid or gas escapes to the outside through a seal, gasket, flange, packing, weld or crack. Use it when the leaking substance is the process product. Leaks of lube oil, cooling water or steam utility belong to the utility leakage mode.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Heat Exchangers",
+					"Steam Turbines",
+					"Storage Tanks",
+					"Piping and Valves",
+					"Specialty Valves",
+					"Compressors",
+					"Filters",
+					"Pressure Vessels",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_ext_leak_process"
+			},
+			{
+				"name": "External leakage - utility medium",
+				"description": "A utility fluid escapes to the outside, such as lube oil, hydraulic oil, seal oil, cooling water, instrument air or heating steam. Typical wording is 'oil leak at the bearing housing' or 'cooling water leak'.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Heat Exchangers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_ext_leak_utility"
+			},
+			{
+				"name": "Internal leakage",
+				"description": "Fluid passes between two sides that should be separate, for example a tube leak between shell and tube side or a passing seat inside a valve body. The leak is not visible from outside; it shows up as contamination, pressure loss or lost duty.",
+				"relevant_asset_classes": [
+					"Heat Exchangers",
+					"Piping and Valves",
+					"Specialty Valves",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_internal_leak"
+			},
+			{
+				"name": "Leakage in closed position",
+				"description": "A valve that is fully closed still lets fluid through. Typical wording is 'passing', 'will not hold' or 'does not seal'. Use internal leakage instead if the report is about a vessel or exchanger and not a valve.",
+				"relevant_asset_classes": ["Piping and Valves", "Specialty Valves"],
+				"externalId": "fm_closed_leak"
+			},
+			{
+				"name": "Fail to open on demand",
+				"description": "A valve did not open, or did not open fully, when commanded. Typical wording is 'stuck closed', 'will not stroke open' or 'actuator failed to open'.",
+				"relevant_asset_classes": ["Piping and Valves", "Specialty Valves"],
+				"externalId": "fm_fail_to_open"
+			},
+			{
+				"name": "Fail to close on demand",
+				"description": "A valve did not close, or did not close fully, when commanded. Typical wording is 'stuck open', 'will not stroke closed' or 'failed to isolate'.",
+				"relevant_asset_classes": ["Piping and Valves", "Specialty Valves"],
+				"externalId": "fm_fail_to_close"
+			},
+			{
+				"name": "Overheating",
+				"description": "A temperature is above its normal or allowed value. Examples are a hot bearing, a hot motor winding, a hot contactor or a high outlet temperature. Use it when heat is the main symptom and not a side effect of another failure.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans",
+					"Heat Exchangers",
+					"Motor Starters",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_overheating"
+			},
+			{
+				"name": "Vibration",
+				"description": "Vibration is higher than normal, or a vibration trip or alarm occurred. Typical wording is 'high vibes', 'shaking' or 'vibration alarm'. Balancing, alignment and looseness work often belong here.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans"
+				],
+				"externalId": "fm_vibration"
+			},
+			{
+				"name": "Noise",
+				"description": "The equipment makes an abnormal sound, such as grinding, squealing, knocking or rattling, with no other more specific failure described.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Mixers",
+					"Steam Turbines",
+					"Gearboxes",
+					"Compressors",
+					"Electric Motors",
+					"Fans"
+				],
+				"externalId": "fm_noise"
+			},
+			{
+				"name": "Plugged or choked",
+				"description": "Flow is blocked or reduced by deposits, fouling, debris or a clogged element. Typical wording is 'plugged', 'fouled', 'high differential pressure' or 'cleaned out'.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Heat Exchangers",
+					"Piping and Valves",
+					"Specialty Valves",
+					"Filters",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_plugged"
+			},
+			{
+				"name": "Structural deficiency",
+				"description": "Physical damage to the body or supports, such as corrosion, cracks, wall thinning, a damaged weld, a broken support or a missing part. Use it when the damage is the finding, even if it has not yet caused a leak.",
+				"relevant_asset_classes": [
+					"Heat Exchangers",
+					"Storage Tanks",
+					"Piping and Valves",
+					"Filters",
+					"Pressure Vessels",
+					"Heaters and Boilers",
+					"Mixers",
+					"Fans"
+				],
+				"externalId": "fm_structural"
+			},
+			{
+				"name": "Low output",
+				"description": "The equipment runs but delivers less than required, for example low flow, low pressure, low speed, low torque or low heat duty. Typical wording is 'not making rate', 'weak flow' or 'low discharge pressure'.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Heat Exchangers",
+					"Steam Turbines",
+					"Compressors",
+					"Electric Motors",
+					"Heaters and Boilers",
+					"Fans"
+				],
+				"externalId": "fm_low_output"
+			},
+			{
+				"name": "Abnormal instrument reading",
+				"description": "A gauge, transmitter or indicator on the equipment reads wrong, drifts or is stuck, while the equipment itself works. Typical wording is 'level transmitter reading high', 'gauge not reading' or 'calibration drift'.",
+				"relevant_asset_classes": [
+					"Heat Exchangers",
+					"Steam Turbines",
+					"Storage Tanks",
+					"Specialty Valves",
+					"Compressors",
+					"Filters",
+					"Pressure Vessels",
+					"Heaters and Boilers"
+				],
+				"externalId": "fm_abnormal_reading"
+			},
+			{
+				"name": "Erratic output",
+				"description": "Speed, current, voltage or control response swings or hunts with no clear cause. Typical wording is 'hunting', 'unstable' or 'intermittent'.",
+				"relevant_asset_classes": [
+					"Steam Turbines",
+					"Motor Starters",
+					"Electric Motors"
+				],
+				"externalId": "fm_erratic_output"
+			},
+			{
+				"name": "Minor in-service problem",
+				"description": "A small problem fixed during operation without a shutdown, such as tightening a fitting, topping up lubricant, adjusting a setting or cleaning a strainer. Use it only when no other failure mode describes the finding.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Heat Exchangers",
+					"Mixers",
+					"Steam Turbines",
+					"Storage Tanks",
+					"Piping and Valves",
+					"Specialty Valves",
+					"Gearboxes",
+					"Compressors",
+					"Motor Starters",
+					"Filters",
+					"Pressure Vessels",
+					"Electric Motors",
+					"Heaters and Boilers",
+					"Fans"
+				],
+				"externalId": "fm_minor_in_service"
+			},
+			{
+				"name": "Other",
+				"description": "Anything that is clearly a failure but fits none of the other modes. Use it rarely, and not for work orders that lack enough detail to classify.",
+				"relevant_asset_classes": [
+					"Pumps",
+					"Blowers",
+					"Heat Exchangers",
+					"Mixers",
+					"Steam Turbines",
+					"Storage Tanks",
+					"Piping and Valves",
+					"Specialty Valves",
+					"Gearboxes",
+					"Compressors",
+					"Motor Starters",
+					"Filters",
+					"Pressure Vessels",
+					"Electric Motors",
+					"Heaters and Boilers",
+					"Fans"
+				],
+				"externalId": "fm_other"
+			}
+		],
+		"header_color": "rgb(190, 149, 255)",
+		"logo_url": null,
+		"header_text_color": "black",
+		"model_space": "cdf_cdm",
+		"model_external_id": "CogniteCore",
+		"model_version": "v1",
+		"asset_class_external_id": "CogniteAssetClass",
+		"work_order_view_external_id": "CogniteActivity",
+		"work_order_instance_space": "",
+		"work_order_text_fields": ["name", "description"],
+		"work_order_classification_field": "",
+		"work_order_lookup_fields": ["externalId"],
+		"work_orders_query": "{items {\n          externalId\n          space\n          name\n          description\n          assets {\n            items {\n            assetClass {\n              name\n              externalId\n            }\n          }\n}\n    }\n}",
+		"path_to_asset_class_work_orders": "assets, assetClass, name",
+		"work_orders_filter": "assets: {\n  assetClass: {\n     name: {\n       in: {work_order_filter_classes}\n     }\n   }\n}",
+		"last_updated": null
+	},
+	"sampleWorkOrders": [
+		{
+			"label": "Valve Leak",
+			"text": "Work Order\nWork Order Details\nWork Order #: WO-2025-08-04-001\nDate Issued: 08/04/2025\nDate Required: 08/07/2025\nPriority: High\nDepartment: Maintenance\nRequested By: Jane Doe\nApproved By: John Smith\n\nProblem Description\nThe valve on the main chemical feed line to Tank 3 is leaking. A recent inspection revealed the valve's insulation was wet, likely from a small, continuous acid drip from the adjacent acid supply valve (part number: AB-1234). The prolonged exposure of the valve to that acid under the insulation caused the severe corrosion, which has now compromised the valve's integrity and led to the current leak.\n\nLocation: Building C, Second Floor, near Tank 3.\nEquipment ID: VLV-102\nSystem: Chemical Feed Line\nObserved Issues: Leaking valve, damaged insulation, and significant corrosion on the valve body after the insulation was removed.\n\nAction Plan\nSafety First: Implement a Lockout/Tagout (LOTO) procedure on the chemical feed system and confirm a zero-energy state.\nIsolate & Drain: Isolate the section of the pipeline containing valve VLV-102 and drain any remaining fluid into a designated containment vessel.\nRemove Insulation & Corroded Valve: Carefully remove the insulation from the valve and surrounding pipe. Then, remove the corroded valve (VLV-102).\nInspect & Clean: Inspect the connecting flanges and pipeline for any signs of damage or corrosion. Thoroughly clean the flange faces.\nReplace Valve: Install the new replacement valve (part number XYZ-5678), ensuring the proper gasket and torque specifications are used.\nAddress Root Cause: Inspect and replace the adjacent acid supply valve (AB-1234) that caused the original leak. Use a corrosion-resistant valve and ensure proper sealing to prevent future drips.\nRe-insulate: Apply new insulation to the replaced valve and any other affected components, ensuring it is properly sealed to prevent moisture ingress.\nTest System: Slowly repressurize the line and check for leaks at the new valve and the replaced acid valve.\nComplete & Close: Remove LOTO, return the system to service, and document all work performed. Clean up the work area.\n\nMaterials & Equipment\nPart #    Item Description                      Quantity\nXYZ-5678  New chemical line valve               1\nAB-1234   New acid supply valve                 1\nG-201     Flange gaskets (for both valves)      2\nI-405     High-temperature pipe insulation      1 roll"
+		},
+		{
+			"label": "Oil Leak",
+			"text": "Work Order Number: 250918-PUMP-001\nDate Created: 2025-09-18\nPriority: High (Potential Production Impact)\nStatus: Open\nRequester: John Smith, Operations\nDepartment: Maintenance\n\nEquipment Information\nEquipment ID: PUMP-LUBE-105A\nEquipment Description: Lube Oil Pump\nLocation: Unit 3, P-105A\nManufacturer: Example Pump Co.\nModel: 3316\nSerial Number: G-12345-A\n\nProblem Description\nThe lube oil pump is exhibiting a high-pitched grinding noise and has a noticeable vibration. The pump's discharge pressure is fluctuating, and oil is observed leaking from the shaft seal. Operations has reported an increase in motor amperage. The pump must be repaired to prevent catastrophic failure and ensure proper lubrication to critical rotating equipment."
+		}
+	],
+	"defaults": {
+		"asset_classes": [],
+		"failure_modes": [],
+		"header_color": "#2E8B57",
+		"logo_url": null,
+		"header_text_color": "white",
+		"model_space": null,
+		"model_external_id": null,
+		"model_version": null,
+		"asset_class_external_id": null,
+		"work_order_view_external_id": "WorkOrder",
+		"work_order_instance_space": null,
+		"work_order_text_fields": ["name", "description"],
+		"work_order_classification_field": null,
+		"work_order_lookup_fields": ["name", "description", "externalId"],
+		"work_orders_query": null,
+		"path_to_asset_class_work_orders": null,
+		"work_orders_filter": null,
+		"last_updated": null
+	},
+	"dataModel": {
+		"defaultSpace": "cdf_cdm",
+		"defaultVersion": "v1"
+	},
+	"workOrders": {
+		"defaultPathToAssetClass": "assets,assetClass,name",
+		"resultSetName": "workOrders",
+		"extraDisplayProperties": [
+			"startTime",
+			"endTime",
+			"scheduledStartTime",
+			"scheduledEndTime",
+			"sourceId",
+			"tags",
+			"aliases"
+		],
+		"emptyLookupFields": ["externalId"]
+	},
+	"fetch": {
+		"lookupLimit": 1,
+		"pageLimit": 1000
+	},
+	"api": {
+		"cdfApiVersion": "alpha",
+		"defaultBaseUrl": "https://api.cognitedata.com",
+		"maxMessagesPerTurn": 100,
+		"agentsCacheTtlMs": 300000
+	},
+	"cache": {
+		"shortMs": 10000,
+		"mediumMs": 30000,
+		"longMs": 60000,
+		"veryLongMs": 300000
+	},
+	"evalSet": {
+		"externalIdBase": "work_order_classifier_eval_set"
+	}
+}

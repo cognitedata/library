@@ -1,0 +1,160 @@
+import { Alert, AlertDescription } from "@cognite/aura/components";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+	Button,
+	Separator,
+} from "@/components/ui";
+import type { WorkOrder } from "../types";
+
+export function ResultsFollowUp({
+	failureModeName,
+	selectedWorkOrder,
+	classificationField,
+	evalSetSize,
+	alreadyInEvalSet,
+	evalSetError,
+	writingBack,
+	writeBackResult,
+	onAddToEvalSet,
+	onDownloadEvalYaml,
+	onWriteBack,
+}: {
+	failureModeName: string;
+	selectedWorkOrder: WorkOrder;
+	classificationField: string | null | undefined;
+	evalSetSize: number | null;
+	alreadyInEvalSet: boolean;
+	evalSetError: string | null;
+	writingBack: boolean;
+	writeBackResult: "ok" | "err" | null;
+	onAddToEvalSet: () => void;
+	onDownloadEvalYaml: () => void;
+	onWriteBack: () => void;
+}) {
+	return (
+		<>
+			<Separator />
+			<div className="flex flex-wrap items-start gap-8">
+				<div className="flex min-w-0 flex-1 flex-col gap-2">
+					<p className="text-sm font-medium text-muted-foreground">
+						Evaluation dataset
+					</p>
+					<div className="flex flex-wrap items-center gap-2">
+						<span
+							className={
+								alreadyInEvalSet
+									? "group/eval relative cursor-not-allowed"
+									: undefined
+							}
+						>
+							<Button
+								variant="secondary"
+								size="sm"
+								onClick={onAddToEvalSet}
+								disabled={alreadyInEvalSet}
+								className={alreadyInEvalSet ? "pointer-events-none" : undefined}
+							>
+								{alreadyInEvalSet ? "Added to eval set" : "Add to eval set"}
+							</Button>
+							{alreadyInEvalSet && (
+								<span
+									role="tooltip"
+									className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-xs text-background opacity-0 shadow transition-opacity group-hover/eval:opacity-100"
+								>
+									This work order is already in the eval set
+								</span>
+							)}
+						</span>
+						<Button variant="outline" size="sm" onClick={onDownloadEvalYaml}>
+							Download eval set YAML
+						</Button>
+					</div>
+					{evalSetError && (
+						<Alert variant="error" aria-live="polite">
+							<AlertDescription>{evalSetError}</AlertDescription>
+						</Alert>
+					)}
+					<p className="text-sm text-muted-foreground">
+						Current eval set size: {evalSetSize ?? "—"} tests
+					</p>
+				</div>
+
+				{classificationField && (
+					<div className="flex min-w-0 flex-1 flex-col gap-2 border-l border-border pl-8">
+						<p className="text-sm font-medium text-muted-foreground">
+							Write-back
+						</p>
+						<div className="flex flex-wrap items-center gap-2">
+							<AlertDialog>
+								<AlertDialogTrigger asChild>
+									<Button
+										size="sm"
+										disabled={writingBack}
+										aria-label="Save classification back to work order in CDF"
+										aria-busy={writingBack}
+									>
+										{writingBack ? "Saving..." : "Save classification to CDF"}
+									</Button>
+								</AlertDialogTrigger>
+								<AlertDialogContent>
+									<AlertDialogHeader>
+										<AlertDialogTitle>
+											Save classification to CDF?
+										</AlertDialogTitle>
+										<AlertDialogDescription>
+											This will write{" "}
+											<span className="font-medium text-foreground">
+												{failureModeName}
+											</span>{" "}
+											to field{" "}
+											<code className="rounded bg-muted px-1 py-0.5 text-xs">
+												{classificationField}
+											</code>{" "}
+											on work order{" "}
+											<span className="font-medium text-foreground">
+												{selectedWorkOrder?.externalId ?? selectedWorkOrder?.id}
+											</span>{" "}
+											in Cognite Data Fusion. This may affect downstream
+											processes.
+										</AlertDialogDescription>
+									</AlertDialogHeader>
+									<AlertDialogFooter>
+										<AlertDialogCancel>Cancel</AlertDialogCancel>
+										<AlertDialogAction onClick={onWriteBack}>
+											Save classification
+										</AlertDialogAction>
+									</AlertDialogFooter>
+								</AlertDialogContent>
+							</AlertDialog>
+						</div>
+						{writeBackResult === "ok" && (
+							<Alert aria-live="polite">
+								<AlertDescription>
+									Classification saved successfully.
+								</AlertDescription>
+							</Alert>
+						)}
+						{writeBackResult === "err" && (
+							<Alert variant="error" aria-live="polite">
+								<AlertDescription>
+									Update failed. Please try again.
+								</AlertDescription>
+							</Alert>
+						)}
+						<p className="text-xs text-muted-foreground">
+							Field: {classificationField}
+						</p>
+					</div>
+				)}
+			</div>
+		</>
+	);
+}

@@ -1,0 +1,10 @@
+space: dm_sol_woc_app
+externalId: WOCConfig_SOL
+name: WOC config SOL
+description: Solution data model that exposes the Work Order Classifier config view.
+version: "{{ woc_config_version }}"
+views:
+  - space: dm_sol_woc_app
+    externalId: WOCConfig
+    version: "{{ woc_config_version }}"
+    type: view
