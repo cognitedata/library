@@ -1,0 +1,6 @@
+environment:
+  name: prod
+  project: atlas-demo
+  validation-type: prod
+  selected:
+    - rca_troubleshooting

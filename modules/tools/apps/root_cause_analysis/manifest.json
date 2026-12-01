@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 1,
+  "permissions": {
+    "network": [
+      {
+        "sources": [
+          "https://az-eastus-1.cognitedata.com"
+        ],
+        "directives": [
+          "frame-src"
+        ]
+      }
+    ]
+  }
+}

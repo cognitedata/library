@@ -1,0 +1,283 @@
+/*
+ * Accent ramp themes — remap Aura semantic tokens to a selected decorative ramp.
+ * Applied via data-color-ramp on <html> (see src/lib/colorRampTheme.ts).
+ *
+ * Inactive tabs (Button variant="secondary") use a subtle ramp tint via color-mix
+ * so backgrounds stay close to the page surface instead of full decorative saturation.
+ */
+
+@theme inline {
+  --color-primary: var(--primary-background);
+  --color-primary-foreground: var(--foreground-on-primary);
+}
+
+/* Investigation stepper progress — dark-to-light gradient along the active color ramp */
+html[data-color-ramp] {
+  --workflow-progress-start: var(--primary-background);
+  --workflow-progress-end: var(--ring);
+  --workflow-step-current-background: color-mix(
+    in srgb,
+    var(--primary-background) 18%,
+    var(--background)
+  );
+  --workflow-step-unreachable-background: color-mix(
+    in srgb,
+    var(--muted-background) 28%,
+    var(--background)
+  );
+  --workflow-step-unreachable-foreground: color-mix(
+    in srgb,
+    var(--muted-foreground) 52%,
+    var(--background)
+  );
+  --app-header-foreground: var(--mountain-white);
+  --app-header-muted-foreground: color-mix(in srgb, var(--mountain-white) 68%, transparent);
+  --app-header-border: color-mix(in srgb, var(--mountain-white) 14%, transparent);
+  --app-header-hover-background: color-mix(in srgb, var(--mountain-white) 12%, transparent);
+  --app-header-gradient: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--app-header-background) 72%, var(--primary-background)) 0%,
+    var(--app-header-background) 42%,
+    color-mix(in srgb, var(--app-header-background) 78%, black) 100%
+  );
+}
+
+/* Secondary buttons: subtle ramp fill + primary border for clearer edges */
+@layer components {
+  .app-header {
+    background-color: var(--app-header-background);
+    background-image: var(--app-header-gradient);
+  }
+
+  [data-slot='button'].bg-secondary-background:not(:disabled) {
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--primary-background);
+  }
+}
+
+/* Mountain — Aura default neutral chrome with grayscale links */
+html[data-color-ramp='mountain'] {
+  --link-foreground: var(--mountain-700);
+  --primary-background: var(--mountain-900);
+  --primary-background-hover: var(--mountain-700);
+  --foreground-on-primary: var(--mountain-50);
+  --ring: var(--gray-500);
+  --ring-muted: var(--mountain-200);
+  --border-active: var(--mountain-950);
+  --active-background: var(--mountain-950);
+  --active-background-hover: var(--mountain-800);
+  --secondary-background: var(--mountain-100);
+  --secondary-background-hover: var(--mountain-200);
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--mountain-900);
+}
+
+html.dark[data-color-ramp='mountain'] {
+  --link-foreground: var(--mountain-400);
+  --primary-background: var(--mountain-10);
+  --primary-background-hover: var(--mountain-100);
+  --foreground-on-primary: var(--mountain-950);
+  --ring: var(--gray-500);
+  --ring-muted: var(--mountain-800);
+  --border-active: var(--mountain-10);
+  --active-background: var(--mountain-10);
+  --active-background-hover: var(--mountain-50);
+  --secondary-background: var(--mountain-700);
+  --secondary-background-hover: var(--mountain-600);
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--mountain-800);
+}
+
+/* Colored ramps share the same semantic mapping pattern in light / dark */
+html[data-color-ramp='fjord'] {
+  --link-foreground: var(--fjord-550);
+  --primary-background: var(--fjord-700);
+  --primary-background-hover: var(--fjord-600);
+  --foreground-on-primary: var(--mountain-white);
+  --ring: var(--fjord-400);
+  --ring-muted: var(--fjord-200);
+  --border-active: var(--fjord-700);
+  --active-background: var(--fjord-800);
+  --active-background-hover: var(--fjord-700);
+  --secondary-background: color-mix(in srgb, var(--fjord-100) 22%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--fjord-100) 34%, var(--background));
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--fjord-800);
+}
+
+html.dark[data-color-ramp='fjord'] {
+  --link-foreground: var(--fjord-450);
+  --primary-background: var(--fjord-500);
+  --primary-background-hover: var(--fjord-400);
+  --foreground-on-primary: var(--fjord-950);
+  --ring: var(--fjord-550);
+  --ring-muted: var(--fjord-800);
+  --border-active: var(--fjord-400);
+  --active-background: var(--fjord-300);
+  --active-background-hover: var(--fjord-200);
+  --secondary-background: color-mix(in srgb, var(--fjord-700) 28%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--fjord-600) 38%, var(--background));
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--fjord-700);
+}
+
+html[data-color-ramp='nordic'] {
+  --link-foreground: var(--nordic-550);
+  --primary-background: var(--nordic-700);
+  --primary-background-hover: var(--nordic-600);
+  --foreground-on-primary: var(--mountain-white);
+  --ring: var(--nordic-400);
+  --ring-muted: var(--nordic-200);
+  --border-active: var(--nordic-700);
+  --active-background: var(--nordic-800);
+  --active-background-hover: var(--nordic-700);
+  --secondary-background: color-mix(in srgb, var(--nordic-100) 22%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--nordic-100) 34%, var(--background));
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--nordic-800);
+}
+
+html.dark[data-color-ramp='nordic'] {
+  --link-foreground: var(--nordic-450);
+  --primary-background: var(--nordic-500);
+  --primary-background-hover: var(--nordic-400);
+  --foreground-on-primary: var(--nordic-950);
+  --ring: var(--nordic-550);
+  --ring-muted: var(--nordic-800);
+  --border-active: var(--nordic-400);
+  --active-background: var(--nordic-300);
+  --active-background-hover: var(--nordic-200);
+  --secondary-background: color-mix(in srgb, var(--nordic-700) 28%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--nordic-600) 38%, var(--background));
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--nordic-700);
+}
+
+html[data-color-ramp='aurora'] {
+  --link-foreground: var(--aurora-550);
+  --primary-background: var(--aurora-700);
+  --primary-background-hover: var(--aurora-600);
+  --foreground-on-primary: var(--mountain-white);
+  --ring: var(--aurora-400);
+  --ring-muted: var(--aurora-200);
+  --border-active: var(--aurora-700);
+  --active-background: var(--aurora-800);
+  --active-background-hover: var(--aurora-700);
+  --secondary-background: color-mix(in srgb, var(--aurora-100) 22%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--aurora-100) 34%, var(--background));
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--aurora-800);
+}
+
+html.dark[data-color-ramp='aurora'] {
+  --link-foreground: var(--aurora-450);
+  --primary-background: var(--aurora-500);
+  --primary-background-hover: var(--aurora-400);
+  --foreground-on-primary: var(--aurora-950);
+  --ring: var(--aurora-550);
+  --ring-muted: var(--aurora-800);
+  --border-active: var(--aurora-400);
+  --active-background: var(--aurora-300);
+  --active-background-hover: var(--aurora-200);
+  --secondary-background: color-mix(in srgb, var(--aurora-700) 28%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--aurora-600) 38%, var(--background));
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--aurora-700);
+}
+
+html[data-color-ramp='dusk'] {
+  --link-foreground: var(--dusk-550);
+  --primary-background: var(--dusk-700);
+  --primary-background-hover: var(--dusk-600);
+  --foreground-on-primary: var(--mountain-white);
+  --ring: var(--dusk-400);
+  --ring-muted: var(--dusk-200);
+  --border-active: var(--dusk-700);
+  --active-background: var(--dusk-800);
+  --active-background-hover: var(--dusk-700);
+  --secondary-background: color-mix(in srgb, var(--dusk-100) 22%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--dusk-100) 34%, var(--background));
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--dusk-800);
+}
+
+html.dark[data-color-ramp='dusk'] {
+  --link-foreground: var(--dusk-450);
+  --primary-background: var(--dusk-500);
+  --primary-background-hover: var(--dusk-400);
+  --foreground-on-primary: var(--dusk-950);
+  --ring: var(--dusk-550);
+  --ring-muted: var(--dusk-800);
+  --border-active: var(--dusk-400);
+  --active-background: var(--dusk-300);
+  --active-background-hover: var(--dusk-200);
+  --secondary-background: color-mix(in srgb, var(--dusk-700) 28%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--dusk-600) 38%, var(--background));
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--dusk-700);
+}
+
+html[data-color-ramp='orange'] {
+  --link-foreground: var(--orange-550);
+  --primary-background: var(--orange-700);
+  --primary-background-hover: var(--orange-600);
+  --foreground-on-primary: var(--mountain-white);
+  --ring: var(--orange-400);
+  --ring-muted: var(--orange-200);
+  --border-active: var(--orange-700);
+  --active-background: var(--orange-800);
+  --active-background-hover: var(--orange-700);
+  --secondary-background: color-mix(in srgb, var(--orange-100) 22%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--orange-100) 34%, var(--background));
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--orange-800);
+}
+
+html.dark[data-color-ramp='orange'] {
+  --link-foreground: var(--orange-450);
+  --primary-background: var(--orange-500);
+  --primary-background-hover: var(--orange-400);
+  --foreground-on-primary: var(--orange-950);
+  --ring: var(--orange-550);
+  --ring-muted: var(--orange-800);
+  --border-active: var(--orange-400);
+  --active-background: var(--orange-300);
+  --active-background-hover: var(--orange-200);
+  --secondary-background: color-mix(in srgb, var(--orange-700) 28%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--orange-600) 38%, var(--background));
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--orange-700);
+}
+
+html[data-color-ramp='sky'] {
+  --link-foreground: var(--sky-550);
+  --primary-background: var(--sky-700);
+  --primary-background-hover: var(--sky-600);
+  --foreground-on-primary: var(--mountain-white);
+  --ring: var(--sky-400);
+  --ring-muted: var(--sky-200);
+  --border-active: var(--sky-700);
+  --active-background: var(--sky-800);
+  --active-background-hover: var(--sky-700);
+  --secondary-background: color-mix(in srgb, var(--sky-100) 22%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--sky-100) 34%, var(--background));
+  --secondary-foreground: var(--mountain-700);
+  --app-header-background: var(--sky-800);
+}
+
+html.dark[data-color-ramp='sky'] {
+  --link-foreground: var(--sky-450);
+  --primary-background: var(--sky-500);
+  --primary-background-hover: var(--sky-400);
+  --foreground-on-primary: var(--sky-950);
+  --ring: var(--sky-550);
+  --ring-muted: var(--sky-800);
+  --border-active: var(--sky-400);
+  --active-background: var(--sky-300);
+  --active-background-hover: var(--sky-200);
+  --secondary-background: color-mix(in srgb, var(--sky-700) 28%, var(--background));
+  --secondary-background-hover: color-mix(in srgb, var(--sky-600) 38%, var(--background));
+  --secondary-foreground: var(--mountain-200);
+  --app-header-background: var(--sky-700);
+}

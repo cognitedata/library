@@ -1,0 +1,38 @@
+# Dependencies
+node_modules
+app.json.*
+
+# Build output
+dist
+toolkit/build
+toolkit/dist
+toolkit/deploy_logs_*
+.cognite-bundles
+.vite
+.pnpm-store
+
+# Environment variables
+.env
+.env.local
+
+# Environment variables for specific environments
+.env-*
+
+# Editor directories
+.vscode
+.idea
+
+# OS files
+.DS_Store
+Thumbs.db
+
+graphify-out
+coverage
+
+.claude
+.agents
+
+
+# debug logs
+src/.cursor 
+

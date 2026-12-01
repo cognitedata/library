@@ -1,0 +1,27 @@
+{
+  "name": "RCA - Template",
+  "description": "A Flows app to perform Root Cause Analysis",
+  "externalId": "rca-troubleshooting",
+  "versionTag": "0.0.5",
+  "infra": "appsApi",
+  "deployments": [
+    {
+      "org": "cog-demos",
+      "project": "atlas-demo",
+      "baseUrl": "https://az-eastus-1.cognitedata.com",
+      "published": false,
+      "deployClientId": "",
+      "deploySecretName": "COG_DEMOS_ATLAS_DEMO_AZ_EASTUS_1"
+    }
+  ],
+  "application": {
+    "agentComments": [
+      "Data retrieval agent — gathers CogniteFile and CogniteTimeSeries for selected asset",
+      "RCA analysis agent — produces draft root cause analysis report"
+    ],
+    "defaultAgentIds": {
+      "dataRetrieval": "rca-data-retrieval",
+      "rcaAnalysis": "rca-analysis"
+    }
+  }
+}

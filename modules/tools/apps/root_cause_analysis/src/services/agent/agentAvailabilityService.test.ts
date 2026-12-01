@@ -1,0 +1,117 @@
+import type { CogniteClient } from '@cognite/sdk';
+import { CogniteError } from '@cognite/sdk';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  ApiAgentAvailabilityService,
+  checkAgentAvailability,
+} from './agentAvailabilityService';
+
+import { createMockCogniteClient } from '@/test/createMockCogniteClient';
+
+
+function createAvailabilityTestClient(
+  post: CogniteClient['post'] = vi.fn(),
+): CogniteClient {
+  return createMockCogniteClient({
+    post,
+    authenticate: vi.fn().mockResolvedValue('token'),
+  });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe(checkAgentAvailability.name, () => {
+  it('reports missing agents when byids returns a subset', async () => {
+    const client = createAvailabilityTestClient(
+      vi.fn().mockResolvedValue({
+        data: { items: [{ externalId: 'rca-data-retrieval' }] },
+      }),
+    );
+
+    const result = await checkAgentAvailability(client);
+
+    expect(result.ok).toBe(false);
+    expect(result.issues).toEqual([
+      { kind: 'missing', agentIds: ['rca-analysis'] },
+    ]);
+  });
+
+  it('returns ok when both configured agents exist', async () => {
+    const post = vi.fn().mockResolvedValue({
+      data: {
+        items: [{ externalId: 'rca-data-retrieval' }, { externalId: 'rca-analysis' }],
+      },
+    });
+    const client = createAvailabilityTestClient(post);
+
+    const result = await checkAgentAvailability(client);
+
+    expect(result).toEqual({ ok: true, issues: [] });
+    expect(client.authenticate).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledOnce();
+  });
+
+  it('surfaces request errors from the agents API', async () => {
+    const client = createAvailabilityTestClient(
+      vi.fn().mockRejectedValue(new CogniteError('not found', 404)),
+    );
+
+    const result = await checkAgentAvailability(client);
+
+    expect(result.ok).toBe(false);
+    expect(result.issues[0]).toMatchObject({
+      kind: 'request',
+      message: expect.stringContaining('404'),
+    });
+    expect(result.issues[0]).toMatchObject({
+      message: expect.stringContaining('Deploy toolkit agents'),
+    });
+  });
+
+  it('includes permission guidance for unauthorized agent lookup', async () => {
+    const client = createAvailabilityTestClient(
+      vi.fn().mockRejectedValue(new CogniteError('Unauthorized', 401)),
+    );
+
+    const result = await checkAgentAvailability(client);
+
+    expect(result.ok).toBe(false);
+    expect(result.issues[0]).toMatchObject({
+      kind: 'request',
+      message: expect.stringContaining('agents:read'),
+    });
+  });
+});
+
+describe(ApiAgentAvailabilityService.name, () => {
+  it('authenticates before calling the agents byids API', async () => {
+    const authenticate = vi.fn().mockResolvedValue('token');
+    const post = vi.fn().mockResolvedValue({
+      data: {
+        items: [{ externalId: 'rca-data-retrieval' }, { externalId: 'rca-analysis' }],
+      },
+    });
+    const client = createMockCogniteClient({ authenticate, post });
+
+    await new ApiAgentAvailabilityService().checkAvailability(client);
+
+    expect(authenticate).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledOnce();
+  });
+
+  it('reports network failures as request issues', async () => {
+    const client = createAvailabilityTestClient(
+      vi.fn().mockRejectedValue(new Error('network down')),
+    );
+
+    const result = await new ApiAgentAvailabilityService().checkAvailability(client);
+
+    expect(result.ok).toBe(false);
+    expect(result.issues).toEqual([
+      { kind: 'request', message: expect.stringContaining('network down') },
+    ]);
+  });
+});
