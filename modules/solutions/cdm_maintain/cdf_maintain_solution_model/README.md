@@ -29,7 +29,7 @@ The global node `plans.MaintenanceOrdersLink` is the edge type that links plans 
 
 | Variable | Default | Description |
 |---|---|---|
-| `schemaSpace` | `maintain_solution_model` | Space for the containers, views, data model, and global nodes |
+| `schemaSpace` | `maintain_solution_model` | Space for the containers, views, data model, and global nodes. Fixed: Maintain reads its app data model from `maintain_solution_model`. Do not change |
 | `sourceDataSpace` | `maintain_source_data` | Must match `schemaSpace` in `cdf_maintain_source_data_model` |
 
 ## Deployment
