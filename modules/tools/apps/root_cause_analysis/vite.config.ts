@@ -1,21 +1,26 @@
 import path from 'node:path';
 
-import { fusionOpenPlugin, manifestCspPlugin } from '@cognite/app-sdk/vite';
+import { fusionOpenPlugin, manifestCspPlugin, mkcertPlugin } from '@cognite/app-sdk/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import mkcert from 'vite-plugin-mkcert';
 
 export default defineConfig({
   base: './',
-  // manifestCspPlugin() must stay first — its middleware sets the
-  // Content-Security-Policy header before any HTML response is sent.
-  plugins: [manifestCspPlugin(), react(), mkcert(), fusionOpenPlugin(), tailwindcss()],
+  plugins: [
+    // The SDK reporter is an inline <script>. Fusion production CSP is
+    // script-src 'self', which blocks it. Dev server only.
+    { ...manifestCspPlugin(), apply: 'serve' },
+    react(),
+    mkcertPlugin(),
+    fusionOpenPlugin(),
+    tailwindcss(),
+  ],
   resolve: {
     dedupe: ['pdfjs-dist'],
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@app.json': path.resolve(__dirname, './app.json'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@app.json': path.resolve(import.meta.dirname, './app.json'),
     },
   },
   optimizeDeps: {
@@ -24,11 +29,13 @@ export default defineConfig({
   },
   server: {
     port: 3001,
+    headers: {
+      'Permissions-Policy': 'clipboard-write=*',
+    },
     watch: {
       ignored: [
         '**/*.md',
         '**/specs/**',
-        '**/toolkit/**',
         '**/.cursor/**',
         '**/dist/**',
         '**/*.test.{ts,tsx}',

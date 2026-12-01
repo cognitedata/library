@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
 
@@ -28,11 +28,13 @@
       "@testing-library/jest-dom/vitest",
       "node"
     ],
-    "baseUrl": ".",
+
+    /* Path aliases (relative to this config; `baseUrl` is a hard error in TypeScript 7) */
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@app.json": ["./app.json"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/build-script.test.ts"]
 }
-
