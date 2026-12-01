@@ -1,38 +1,40 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { NavigationProvider } from "@/contexts/NavigationProvider";
+import { useNavigation } from "@/hooks/useNavigation";
+import { IncidentIntake } from "@/pages/IncidentIntake";
+import { LandingPage } from "./LandingPage";
 
-import { LandingPage } from './LandingPage';
-
-import { NavigationProvider } from '@/contexts/NavigationProvider';
-import { useNavigation } from '@/hooks/useNavigation';
-import { IncidentIntake } from '@/pages/IncidentIntake';
-
-vi.mock('@/pages/IncidentIntake', () => ({
-  IncidentIntake: () => <div>Start investigation</div>,
+vi.mock("@/pages/IncidentIntake", () => ({
+	IncidentIntake: () => <div>Start investigation</div>,
 }));
 
 function TestApp() {
-  const { currentPage } = useNavigation();
-  return currentPage === 'landing' ? <LandingPage /> : <IncidentIntake />;
+	const { currentPage } = useNavigation();
+	return currentPage === "landing" ? <LandingPage /> : <IncidentIntake />;
 }
 
 function wrapper({ children }: { children: ReactNode }) {
-  return <NavigationProvider>{children}</NavigationProvider>;
+	return <NavigationProvider>{children}</NavigationProvider>;
 }
 
 describe(LandingPage.name, () => {
-  it('renders branding headline and CTA', () => {
-    render(<LandingPage />, { wrapper });
-    expect(screen.getByText('Investigate equipment failures')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New Investigation' })).toBeInTheDocument();
-  });
+	it("renders branding headline and CTA", () => {
+		render(<LandingPage />, { wrapper });
+		expect(
+			screen.getByText("Investigate equipment failures")
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "New Investigation" })
+		).toBeInTheDocument();
+	});
 
-  it('navigates to incident intake when CTA is clicked', async () => {
-    const user = userEvent.setup();
-    render(<TestApp />, { wrapper });
-    await user.click(screen.getByRole('button', { name: 'New Investigation' }));
-    expect(screen.getByText('Start investigation')).toBeInTheDocument();
-  });
+	it("navigates to incident intake when CTA is clicked", async () => {
+		const user = userEvent.setup();
+		render(<TestApp />, { wrapper });
+		await user.click(screen.getByRole("button", { name: "New Investigation" }));
+		expect(screen.getByText("Start investigation")).toBeInTheDocument();
+	});
 });

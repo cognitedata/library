@@ -7,31 +7,31 @@
  */
 
 export interface CauseMapEvaluation {
-  key: string;
-  label: string;
-  failureRate?: number;
-  relevant: boolean;
-  reason: string;
+	key: string;
+	label: string;
+	failureRate?: number;
+	relevant: boolean;
+	reason: string;
 }
 
 export interface CauseMapLevel {
-  name: string;
-  evaluations: CauseMapEvaluation[];
-  selectedKey: string;
+	name: string;
+	evaluations: CauseMapEvaluation[];
+	selectedKey: string;
 }
 
 export interface CauseMapState {
-  levels: CauseMapLevel[];
-  /** Bumps when a snapshot is saved — triggers re-subscribe for inspection link. */
-  snapshotVersion: number;
+	levels: CauseMapLevel[];
+	/** Bumps when a snapshot is saved — triggers re-subscribe for inspection link. */
+	snapshotVersion: number;
 }
 
 function cloneLevels(levels: CauseMapLevel[]): CauseMapLevel[] {
-  return levels.map((l) => ({
-    name: l.name,
-    selectedKey: l.selectedKey,
-    evaluations: l.evaluations.map((e) => ({ ...e })),
-  }));
+	return levels.map((l) => ({
+		name: l.name,
+		selectedKey: l.selectedKey,
+		evaluations: l.evaluations.map((e) => ({ ...e })),
+	}));
 }
 
 const snapshotsByCacheKey = new Map<string, CauseMapLevel[]>();
@@ -42,64 +42,64 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 
 function emit() {
-  for (const fn of listeners) fn();
+	for (const fn of listeners) fn();
 }
 
 export function getCauseMapSnapshot(): CauseMapState {
-  return state;
+	return state;
 }
 
 export function subscribeCauseMap(onStoreChange: Listener): () => void {
-  listeners.add(onStoreChange);
-  return () => listeners.delete(onStoreChange);
+	listeners.add(onStoreChange);
+	return () => listeners.delete(onStoreChange);
 }
 
 export function resetCauseMap(): void {
-  state = { ...state, levels: [] };
-  emit();
+	state = { ...state, levels: [] };
+	emit();
 }
 
 /** Persist tree for this RCA session key (notification or asset id). */
 export function commitCauseMapSnapshot(cacheKey: string): void {
-  if (state.levels.length === 0) return;
-  snapshotsByCacheKey.set(cacheKey, cloneLevels(state.levels));
-  state = {
-    ...state,
-    snapshotVersion: state.snapshotVersion + 1,
-  };
-  emit();
+	if (state.levels.length === 0) return;
+	snapshotsByCacheKey.set(cacheKey, cloneLevels(state.levels));
+	state = {
+		...state,
+		snapshotVersion: state.snapshotVersion + 1,
+	};
+	emit();
 }
 
 export function getCauseMapInspectionSnapshot(
-  cacheKey: string | undefined,
+	cacheKey: string | undefined
 ): CauseMapLevel[] | null {
-  if (!cacheKey) return null;
-  const s = snapshotsByCacheKey.get(cacheKey);
-  return s && s.length > 0 ? s : null;
+	if (!cacheKey) return null;
+	const s = snapshotsByCacheKey.get(cacheKey);
+	return s && s.length > 0 ? s : null;
 }
 
 export function exportCauseMapSnapshots(): Record<string, CauseMapLevel[]> {
-  const out: Record<string, CauseMapLevel[]> = {};
-  for (const [key, levels] of snapshotsByCacheKey) {
-    out[key] = cloneLevels(levels);
-  }
-  return out;
+	const out: Record<string, CauseMapLevel[]> = {};
+	for (const [key, levels] of snapshotsByCacheKey) {
+		out[key] = cloneLevels(levels);
+	}
+	return out;
 }
 
 export function restoreCauseMapSnapshots(
-  snapshots: Record<string, CauseMapLevel[]>,
+	snapshots: Record<string, CauseMapLevel[]>
 ): void {
-  snapshotsByCacheKey.clear();
-  for (const [key, levels] of Object.entries(snapshots)) {
-    if (levels.length > 0) {
-      snapshotsByCacheKey.set(key, cloneLevels(levels));
-    }
-  }
-  state = { levels: [], snapshotVersion: state.snapshotVersion + 1 };
-  emit();
+	snapshotsByCacheKey.clear();
+	for (const [key, levels] of Object.entries(snapshots)) {
+		if (levels.length > 0) {
+			snapshotsByCacheKey.set(key, cloneLevels(levels));
+		}
+	}
+	state = { levels: [], snapshotVersion: state.snapshotVersion + 1 };
+	emit();
 }
 
 export function pushCauseMapLevel(level: CauseMapLevel): void {
-  state = { ...state, levels: [...state.levels, level] };
-  emit();
+	state = { ...state, levels: [...state.levels, level] };
+	emit();
 }

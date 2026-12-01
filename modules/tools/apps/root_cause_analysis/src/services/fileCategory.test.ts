@@ -1,131 +1,128 @@
-import type { CogniteClient } from '@cognite/sdk';
-import { describe, expect, it, vi } from 'vitest';
-
+import type { CogniteClient } from "@cognite/sdk";
+import { describe, expect, it, vi } from "vitest";
+import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
 import {
-  enrichInstancesWithFileCategories,
-  extractFileCategoryRef,
-  mergeNodeViewProperties,
-  normalizeCategoryCode,
-} from './fileCategory';
-
-import type { EnrichedInstance } from '@/services/fetchInstanceDetails';
-
+	enrichInstancesWithFileCategories,
+	extractFileCategoryRef,
+	mergeNodeViewProperties,
+	normalizeCategoryCode,
+} from "./fileCategory";
 
 const mockSchedule = vi.fn((task: () => Promise<unknown>) => task());
 
-vi.mock('@/shared/utils/semaphore', () => ({
-  cdfTaskRunner: {
-    schedule: (task: () => Promise<unknown>) => mockSchedule(task),
-  },
+vi.mock("@/shared/utils/semaphore", () => ({
+	cdfTaskRunner: {
+		schedule: (task: () => Promise<unknown>) => mockSchedule(task),
+	},
 }));
 
 describe(mergeNodeViewProperties.name, () => {
-  it('merges scalar props from nested view blocks', () => {
-    const merged = mergeNodeViewProperties({
-      cdf_cdm: {
-        'CogniteFile/v1': { name: 'Manual', mimeType: 'application/pdf' },
-      },
-      custom: {
-        'OtherView/v1': { code: 42 },
-      },
-    });
+	it("merges scalar props from nested view blocks", () => {
+		const merged = mergeNodeViewProperties({
+			cdf_cdm: {
+				"CogniteFile/v1": { name: "Manual", mimeType: "application/pdf" },
+			},
+			custom: {
+				"OtherView/v1": { code: 42 },
+			},
+		});
 
-    expect(merged).toEqual({
-      name: 'Manual',
-      mimeType: 'application/pdf',
-      code: 42,
-    });
-  });
+		expect(merged).toEqual({
+			name: "Manual",
+			mimeType: "application/pdf",
+			code: 42,
+		});
+	});
 
-  it('returns empty object for missing properties', () => {
-    expect(mergeNodeViewProperties(undefined)).toEqual({});
-  });
+	it("returns empty object for missing properties", () => {
+		expect(mergeNodeViewProperties(undefined)).toEqual({});
+	});
 });
 
 describe(extractFileCategoryRef.name, () => {
-  it('parses category direct ref from merged node properties', () => {
-    const ref = extractFileCategoryRef({
-      cdf_cdm: {
-        'CogniteFile/v1': {
-          category: { space: 'cat-space', externalId: 'drawings' },
-        },
-      },
-    });
+	it("parses category direct ref from merged node properties", () => {
+		const ref = extractFileCategoryRef({
+			cdf_cdm: {
+				"CogniteFile/v1": {
+					category: { space: "cat-space", externalId: "drawings" },
+				},
+			},
+		});
 
-    expect(ref).toEqual({ space: 'cat-space', externalId: 'drawings' });
-  });
+		expect(ref).toEqual({ space: "cat-space", externalId: "drawings" });
+	});
 });
 
 describe(normalizeCategoryCode.name, () => {
-  it('normalizes supported scalar codes', () => {
-    expect(normalizeCategoryCode('  A1 ')).toBe('A1');
-    expect(normalizeCategoryCode(7)).toBe('7');
-    expect(normalizeCategoryCode(1.5)).toBe('1.5');
-  });
+	it("normalizes supported scalar codes", () => {
+		expect(normalizeCategoryCode("  A1 ")).toBe("A1");
+		expect(normalizeCategoryCode(7)).toBe("7");
+		expect(normalizeCategoryCode(1.5)).toBe("1.5");
+	});
 
-  it('returns undefined for empty or boolean values', () => {
-    expect(normalizeCategoryCode('')).toBeUndefined();
-    expect(normalizeCategoryCode(true)).toBeUndefined();
-    expect(normalizeCategoryCode(null)).toBeUndefined();
-  });
+	it("returns undefined for empty or boolean values", () => {
+		expect(normalizeCategoryCode("")).toBeUndefined();
+		expect(normalizeCategoryCode(true)).toBeUndefined();
+		expect(normalizeCategoryCode(null)).toBeUndefined();
+	});
 });
 
 describe(enrichInstancesWithFileCategories.name, () => {
-  it('returns instances unchanged when no category refs are provided', async () => {
-    const instances: EnrichedInstance[] = [
-      { space: 'sp', externalId: 'file-1', properties: {} },
-    ];
+	it("returns instances unchanged when no category refs are provided", async () => {
+		const instances: EnrichedInstance[] = [
+			{ space: "sp", externalId: "file-1", properties: {} },
+		];
 
-    const result = await enrichInstancesWithFileCategories(
-      {} as CogniteClient,
-      instances,
-      new Map(),
-    );
+		const result = await enrichInstancesWithFileCategories(
+			{} as CogniteClient,
+			instances,
+			new Map()
+		);
 
-    expect(result).toBe(instances);
-    expect(mockSchedule).not.toHaveBeenCalled();
-  });
+		expect(result).toBe(instances);
+		expect(mockSchedule).not.toHaveBeenCalled();
+	});
 
-  it('attaches resolved category metadata to matching files', async () => {
-    const client = {
-      instances: {
-        retrieve: vi.fn().mockResolvedValue({
-          items: [
-            {
-              space: 'cat-space',
-              externalId: 'drawings',
-              properties: {
-                cdf_cdm: {
-                  'CogniteFileCategory/v1': {
-                    code: 'DRW',
-                    name: ' Drawings ',
-                  },
-                },
-              },
-            },
-          ],
-        }),
-      },
-    } as unknown as CogniteClient;
+	it("attaches resolved category metadata to matching files", async () => {
+		const client = {
+			instances: {
+				retrieve: vi.fn().mockResolvedValue({
+					items: [
+						{
+							space: "cat-space",
+							externalId: "drawings",
+							properties: {
+								cdf_cdm: {
+									"CogniteFileCategory/v1": {
+										code: "DRW",
+										name: " Drawings ",
+									},
+								},
+							},
+						},
+					],
+				}),
+			},
+		} as unknown as CogniteClient;
 
-    const instances: EnrichedInstance[] = [
-      { space: 'sp', externalId: 'file-1', properties: {} },
-    ];
-    const categoryRefByInstanceKey = new Map([
-      ['sp:file-1', { space: 'cat-space', externalId: 'drawings' }],
-    ]);
+		const instances: EnrichedInstance[] = [
+			{ space: "sp", externalId: "file-1", properties: {} },
+		];
+		const categoryRefByInstanceKey = new Map([
+			["sp:file-1", { space: "cat-space", externalId: "drawings" }],
+		]);
 
-    const result = await enrichInstancesWithFileCategories(
-      client,
-      instances,
-      categoryRefByInstanceKey,
-    );
+		const result = await enrichInstancesWithFileCategories(
+			client,
+			instances,
+			categoryRefByInstanceKey
+		);
 
-    expect(result[0]?.fileCategory).toEqual({
-      space: 'cat-space',
-      externalId: 'drawings',
-      code: 'DRW',
-      name: 'Drawings',
-    });
-  });
+		expect(result[0]?.fileCategory).toEqual({
+			space: "cat-space",
+			externalId: "drawings",
+			code: "DRW",
+			name: "Drawings",
+		});
+	});
 });

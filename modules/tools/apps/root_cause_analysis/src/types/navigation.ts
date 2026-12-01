@@ -1,11 +1,11 @@
 export type Page =
-  | 'landing'
-  | 'incident'
-  | 'equipment-overview'
-  | 'data-retrieval'
-  | 'analysis-rca'
-  | 'report-generation';
+	| "landing"
+	| "incident"
+	| "equipment-overview"
+	| "data-retrieval"
+	| "analysis-rca"
+	| "report-generation";
 
-export type WorkflowType = 'investigation' | null;
+export type WorkflowType = "investigation" | null;
 
-export type { AssetSummary } from '@/types/asset';
+export type { AssetSummary } from "@/types/asset";

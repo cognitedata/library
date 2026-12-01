@@ -1,20 +1,20 @@
-import type { CogniteClient } from '@cognite/sdk';
+import type { CogniteClient } from "@cognite/sdk";
 
 export type AuthenticatedRequestOptions = {
-  data?: unknown;
-  headers?: Record<string, string>;
-  params?: Record<string, unknown>;
+	data?: unknown;
+	headers?: Record<string, string>;
+	params?: Record<string, unknown>;
 };
 
 export async function getClientConfig(client: CogniteClient): Promise<{
-  baseUrl: string;
-  headers: Record<string, string>;
+	baseUrl: string;
+	headers: Record<string, string>;
 }> {
-  await client.authenticate();
-  return {
-    baseUrl: client.getBaseUrl(),
-    headers: client.getDefaultRequestHeaders() as Record<string, string>,
-  };
+	await client.authenticate();
+	return {
+		baseUrl: client.getBaseUrl(),
+		headers: client.getDefaultRequestHeaders() as Record<string, string>,
+	};
 }
 
 /**
@@ -24,10 +24,10 @@ export async function getClientConfig(client: CogniteClient): Promise<{
  * Authorization header after `authenticate()`; high-level APIs do that internally.
  */
 export async function authenticatedPost<T>(
-  client: CogniteClient,
-  path: string,
-  options: AuthenticatedRequestOptions = {},
+	client: CogniteClient,
+	path: string,
+	options: AuthenticatedRequestOptions = {}
 ) {
-  await client.authenticate();
-  return client.post<T>(path, options);
+	await client.authenticate();
+	return client.post<T>(path, options);
 }

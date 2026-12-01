@@ -14,32 +14,32 @@
 // ============================================================================
 
 export interface InternalAgentResponse {
-  agentId: string;
-  agentExternalId: string;
-  response: {
-    type: 'result';
-    cursor?: string;
-    messages: Array<{
-      content: { type: 'text'; text: string };
-      role: 'agent' | 'user' | 'action';
-      data?: Array<Record<string, unknown>>;
-      actions?: Array<{
-        type: string;
-        id?: string;
-        actionId?: string;
-        clientTool?: {
-          name: string;
-          arguments: string | Record<string, unknown>;
-        };
-        [key: string]: unknown;
-      }>;
-    }>;
-  };
+	agentId: string;
+	agentExternalId: string;
+	response: {
+		type: "result";
+		cursor?: string;
+		messages: Array<{
+			content: { type: "text"; text: string };
+			role: "agent" | "user" | "action";
+			data?: Array<Record<string, unknown>>;
+			actions?: Array<{
+				type: string;
+				id?: string;
+				actionId?: string;
+				clientTool?: {
+					name: string;
+					arguments: string | Record<string, unknown>;
+				};
+				[key: string]: unknown;
+			}>;
+		}>;
+	};
 }
 
 interface SSECallbacks {
-  onProgress?: (progress: string) => void;
-  onChunk?: (chunk: string) => void;
+	onProgress?: (progress: string) => void;
+	onChunk?: (chunk: string) => void;
 }
 
 // ============================================================================
@@ -50,17 +50,17 @@ interface SSECallbacks {
  * Parses a single SSE data line and returns the parsed JSON or null
  */
 function parseSSEDataLine(line: string): unknown | null {
-  if (!line.startsWith('data: ')) return null;
+	if (!line.startsWith("data: ")) return null;
 
-  const dataStr = line.slice(6).trim();
+	const dataStr = line.slice(6).trim();
 
-  if (dataStr === '[DONE]') return { done: true };
+	if (dataStr === "[DONE]") return { done: true };
 
-  try {
-    return JSON.parse(dataStr);
-  } catch {
-    return null;
-  }
+	try {
+		return JSON.parse(dataStr);
+	} catch {
+		return null;
+	}
 }
 
 /**
@@ -69,43 +69,43 @@ function parseSSEDataLine(line: string): unknown | null {
  * @returns The final response if this is a result event, null otherwise
  */
 function processSSEData(
-  data: Record<string, unknown>,
-  agentId: string,
-  callbacks: SSECallbacks,
+	data: Record<string, unknown>,
+	agentId: string,
+	callbacks: SSECallbacks
 ): InternalAgentResponse | null {
-  const sseResponse = data.response as Record<string, unknown> | undefined;
+	const sseResponse = data.response as Record<string, unknown> | undefined;
 
-  if (!sseResponse) return null;
+	if (!sseResponse) return null;
 
-  const type = sseResponse.type as string | undefined;
+	const type = sseResponse.type as string | undefined;
 
-  switch (type) {
-    case 'progress':
-      if (sseResponse.content) {
-        callbacks.onProgress?.(String(sseResponse.content));
-      }
-      break;
+	switch (type) {
+		case "progress":
+			if (sseResponse.content) {
+				callbacks.onProgress?.(String(sseResponse.content));
+			}
+			break;
 
-    case 'responseChunk':
-      if (sseResponse.content) {
-        callbacks.onChunk?.(String(sseResponse.content));
-      }
-      break;
+		case "responseChunk":
+			if (sseResponse.content) {
+				callbacks.onChunk?.(String(sseResponse.content));
+			}
+			break;
 
-    case 'result':
-      return {
-        agentId: (data.agentId as string) || agentId,
-        agentExternalId: (data.agentExternalId as string) || agentId,
-        response: {
-          type: 'result',
-          cursor: sseResponse.cursor as string | undefined,
-          messages: (sseResponse.messages ||
-            []) as InternalAgentResponse['response']['messages'],
-        },
-      };
-  }
+		case "result":
+			return {
+				agentId: (data.agentId as string) || agentId,
+				agentExternalId: (data.agentExternalId as string) || agentId,
+				response: {
+					type: "result",
+					cursor: sseResponse.cursor as string | undefined,
+					messages: (sseResponse.messages ||
+						[]) as InternalAgentResponse["response"]["messages"],
+				},
+			};
+	}
 
-  return null;
+	return null;
 }
 
 // ============================================================================
@@ -124,75 +124,75 @@ function processSSEData(
  * @throws Error if no result is received or stream fails
  */
 export async function handleStreamingResponse(
-  response: Response,
-  agentId: string,
-  callbacks: SSECallbacks = {},
+	response: Response,
+	agentId: string,
+	callbacks: SSECallbacks = {}
 ): Promise<InternalAgentResponse> {
-  const reader = response.body?.getReader();
-  if (!reader) {
-    throw new Error('Response body is not readable');
-  }
+	const reader = response.body?.getReader();
+	if (!reader) {
+		throw new Error("Response body is not readable");
+	}
 
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let finalResponse: InternalAgentResponse | null = null;
-  let isDone = false;
+	const decoder = new TextDecoder();
+	let buffer = "";
+	let finalResponse: InternalAgentResponse | null = null;
+	let isDone = false;
 
-  try {
-    while (!isDone) {
-      const { done, value } = await reader.read();
+	try {
+		while (!isDone) {
+			const { done, value } = await reader.read();
 
-      if (done) {
-        isDone = true;
-        // Flush remaining bytes from the decoder
-        buffer += decoder.decode(new Uint8Array(), { stream: false });
-      } else {
-        buffer += decoder.decode(value, { stream: true });
-      }
+			if (done) {
+				isDone = true;
+				// Flush remaining bytes from the decoder
+				buffer += decoder.decode(new Uint8Array(), { stream: false });
+			} else {
+				buffer += decoder.decode(value, { stream: true });
+			}
 
-      const lines = buffer.split('\n');
-      // When the stream is done, process ALL lines (including the last);
-      // otherwise keep the last partial line in the buffer.
-      buffer = isDone ? '' : lines.pop() || '';
+			const lines = buffer.split("\n");
+			// When the stream is done, process ALL lines (including the last);
+			// otherwise keep the last partial line in the buffer.
+			buffer = isDone ? "" : lines.pop() || "";
 
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
+			for (const line of lines) {
+				const trimmed = line.trim();
+				if (!trimmed) continue;
 
-        const parsed = parseSSEDataLine(trimmed);
+				const parsed = parseSSEDataLine(trimmed);
 
-        if (!parsed) continue;
+				if (!parsed) continue;
 
-        if (
-          typeof parsed === 'object' &&
-          parsed !== null &&
-          'done' in parsed &&
-          (parsed as { done: boolean }).done
-        ) {
-          isDone = true;
-          break;
-        }
+				if (
+					typeof parsed === "object" &&
+					parsed !== null &&
+					"done" in parsed &&
+					(parsed as { done: boolean }).done
+				) {
+					isDone = true;
+					break;
+				}
 
-        const result = processSSEData(
-          parsed as Record<string, unknown>,
-          agentId,
-          callbacks,
-        );
+				const result = processSSEData(
+					parsed as Record<string, unknown>,
+					agentId,
+					callbacks
+				);
 
-        if (result) {
-          finalResponse = result;
-        }
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
+				if (result) {
+					finalResponse = result;
+				}
+			}
+		}
+	} finally {
+		reader.releaseLock();
+	}
 
-  if (!finalResponse) {
-    throw new Error('No result response received from streaming API');
-  }
+	if (!finalResponse) {
+		throw new Error("No result response received from streaming API");
+	}
 
-  return finalResponse;
+	return finalResponse;
 }
 
 // ============================================================================
@@ -203,50 +203,50 @@ export async function handleStreamingResponse(
  * Extracts all actions from an internal chat response
  */
 export function extractAllActions(
-  rawResponse: InternalAgentResponse,
+	rawResponse: InternalAgentResponse
 ): Array<Record<string, unknown>> {
-  const actions: Array<Record<string, unknown>> = [];
+	const actions: Array<Record<string, unknown>> = [];
 
-  try {
-    const messages = rawResponse.response?.messages || [];
-    for (const msg of messages) {
-      for (const act of msg.actions || []) {
-        actions.push(act as Record<string, unknown>);
-      }
-    }
-  } catch {
-    // Action extraction failed - not critical
-  }
+	try {
+		const messages = rawResponse.response?.messages || [];
+		for (const msg of messages) {
+			for (const act of msg.actions || []) {
+				actions.push(act as Record<string, unknown>);
+			}
+		}
+	} catch {
+		// Action extraction failed - not critical
+	}
 
-  return actions;
+	return actions;
 }
 
 /**
  * Creates an action reply message for the API
  */
 export function createActionReplyMessage(
-  actionType: string,
-  actionId: string,
-  text?: string,
+	actionType: string,
+	actionId: string,
+	text?: string
 ): Record<string, unknown> {
-  if (actionType === 'clientTool') {
-    return {
-      role: 'action',
-      type: 'clientTool',
-      actionId,
-      content: { type: 'text', text: text || '' },
-      data: [],
-    };
-  }
+	if (actionType === "clientTool") {
+		return {
+			role: "action",
+			type: "clientTool",
+			actionId,
+			content: { type: "text", text: text || "" },
+			data: [],
+		};
+	}
 
-  if (actionType === 'toolConfirmation') {
-    return {
-      role: 'action',
-      type: 'toolConfirmation',
-      actionId,
-      status: 'ALLOW',
-    };
-  }
+	if (actionType === "toolConfirmation") {
+		return {
+			role: "action",
+			type: "toolConfirmation",
+			actionId,
+			status: "ALLOW",
+		};
+	}
 
-  return {};
+	return {};
 }

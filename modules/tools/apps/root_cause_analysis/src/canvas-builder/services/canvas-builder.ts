@@ -3,328 +3,322 @@
  * Create, update, and validate CDF industrial canvases
  */
 
-import type { CogniteClient } from '@cognite/sdk';
-
+import type { CogniteClient } from "@cognite/sdk";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import { CANVAS_VIEW_ID, getViewKey, viewIdToSource } from "../config";
+import type { CanvasConfig, CanvasItem, CanvasSummary } from "../types";
+import { cdfApiFetch, parseJsonResponse } from "../utils/api-helpers";
 import {
-  CANVAS_VIEW_ID,
-  getViewKey,
-  viewIdToSource,
-} from '../config';
-import type {
-  CanvasConfig,
-  CanvasItem,
-  CanvasSummary,
-} from '../types';
-import { cdfApiFetch, parseJsonResponse } from '../utils/api-helpers';
+	buildFiltersContextFromPlacements,
+	mergeCanvasContext,
+} from "../utils/canvas-context";
 import {
-  buildFiltersContextFromPlacements,
-  mergeCanvasContext,
-} from '../utils/canvas-context';
+	type CanvasDmsInstanceRef,
+	toDeleteItems,
+	toUpsertItems,
+} from "../utils/canvas-dms-write";
+import { buildCanvasNodesAndEdges } from "../utils/canvas-helpers";
 import {
-  toDeleteItems,
-  toUpsertItems,
-  type CanvasDmsInstanceRef,
-} from '../utils/canvas-dms-write';
-import { buildCanvasNodesAndEdges } from '../utils/canvas-helpers';
-import {
-  ensureRcaSolutionTag,
-  rcaSolutionTagInstanceRef,
-  readSolutionTagsFromRootProperties,
-  type SolutionTagInstanceRef,
-} from '../utils/canvas-solution-tags';
-import { resolveCanvasUserId } from '../utils/canvas-user';
-import { extractInstanceProperties } from '../utils/cdf-helpers';
-import { nowIsoMs } from '../utils/datetime';
-import { generateUuid } from '../utils/uuid';
-
-import { cdfTaskRunner } from '@/shared/utils/semaphore';
+	ensureRcaSolutionTag,
+	rcaSolutionTagInstanceRef,
+	readSolutionTagsFromRootProperties,
+	type SolutionTagInstanceRef,
+} from "../utils/canvas-solution-tags";
+import { resolveCanvasUserId } from "../utils/canvas-user";
+import { extractInstanceProperties } from "../utils/cdf-helpers";
+import { nowIsoMs } from "../utils/datetime";
+import { generateUuid } from "../utils/uuid";
 
 const UPSERT_BATCH_SIZE = 1000;
 const DELETE_BATCH_SIZE = 1000;
 
 function chunk<T>(items: T[], size: number): T[][] {
-  const batches: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    batches.push(items.slice(i, i + size));
-  }
-  return batches;
+	const batches: T[][] = [];
+	for (let i = 0; i < items.length; i += size) {
+		batches.push(items.slice(i, i + size));
+	}
+	return batches;
 }
 
 function canvasViewPropertyPath(property: string): string[] {
-  return [CANVAS_VIEW_ID.space, getViewKey(CANVAS_VIEW_ID), property];
+	return [CANVAS_VIEW_ID.space, getViewKey(CANVAS_VIEW_ID), property];
 }
 
 /** Container/view externalId path used by canvas-sdk list filters (no version suffix). */
 function canvasContainerPropertyPath(property: string): string[] {
-  return [CANVAS_VIEW_ID.space, CANVAS_VIEW_ID.externalId, property];
+	return [CANVAS_VIEW_ID.space, CANVAS_VIEW_ID.externalId, property];
 }
 
 function canvasNamePropertyPath(): string[] {
-  return canvasViewPropertyPath('name');
+	return canvasViewPropertyPath("name");
 }
 
 /** Exclude auto-save and other historical versions (see Fusion `getHistoricalVersions`). */
 function primaryCanvasRootsFilter(canvasName: string) {
-  return {
-    and: [
-      {
-        equals: {
-          property: canvasNamePropertyPath(),
-          value: canvasName,
-        },
-      },
-      {
-        not: {
-          exists: {
-            property: canvasContainerPropertyPath('sourceCanvasId'),
-          },
-        },
-      },
-    ],
-  };
+	return {
+		and: [
+			{
+				equals: {
+					property: canvasNamePropertyPath(),
+					value: canvasName,
+				},
+			},
+			{
+				not: {
+					exists: {
+						property: canvasContainerPropertyPath("sourceCanvasId"),
+					},
+				},
+			},
+		],
+	};
 }
 
 /** Prefix variant: all primary roots whose display name starts with `prefix`. */
 function primaryCanvasRootsPrefixFilter(prefix: string) {
-  return {
-    and: [
-      {
-        prefix: {
-          property: canvasNamePropertyPath(),
-          value: prefix,
-        },
-      },
-      {
-        not: {
-          exists: {
-            property: canvasContainerPropertyPath('sourceCanvasId'),
-          },
-        },
-      },
-    ],
-  };
+	return {
+		and: [
+			{
+				prefix: {
+					property: canvasNamePropertyPath(),
+					value: prefix,
+				},
+			},
+			{
+				not: {
+					exists: {
+						property: canvasContainerPropertyPath("sourceCanvasId"),
+					},
+				},
+			},
+		],
+	};
 }
 
-function extractCanvasName(
-  node: { properties?: unknown },
-): string | undefined {
-  const props = extractInstanceProperties(node, CANVAS_VIEW_ID);
-  const name = props.name;
-  return typeof name === 'string' ? name : undefined;
+function extractCanvasName(node: { properties?: unknown }): string | undefined {
+	const props = extractInstanceProperties(node, CANVAS_VIEW_ID);
+	const name = props.name;
+	return typeof name === "string" ? name : undefined;
 }
 
 interface CanvasRootNodeOptions {
-  visibility?: unknown;
-  createdBy?: unknown;
-  context?: unknown[];
-  solutionTags?: SolutionTagInstanceRef[];
+	visibility?: unknown;
+	createdBy?: unknown;
+	context?: unknown[];
+	solutionTags?: SolutionTagInstanceRef[];
 }
 
 function buildCanvasRootNode(
-  config: CanvasConfig,
-  canvasId: string,
-  name: string,
-  userId: string,
-  timestamp: string,
-  options?: CanvasRootNodeOptions,
+	config: CanvasConfig,
+	canvasId: string,
+	name: string,
+	userId: string,
+	timestamp: string,
+	options?: CanvasRootNodeOptions
 ) {
-  return {
-    instanceType: 'node' as const,
-    space: config.canvasSpaceInstance,
-    externalId: canvasId,
-    sources: [
-      {
-        source: {
-          type: 'container' as const,
-          space: config.canvasSpaceCanvas,
-          externalId: config.canvasContainerCanvas,
-        },
-        properties: {
-          name,
-          visibility: options?.visibility ?? 'public',
-          updatedAt: timestamp,
-          createdBy: options?.createdBy ?? userId,
-          updatedBy: userId,
-          ...(options?.context !== undefined ? { context: options.context } : {}),
-          ...(options?.solutionTags !== undefined
-            ? { solutionTags: options.solutionTags }
-            : {}),
-        },
-      },
-    ],
-  };
+	return {
+		instanceType: "node" as const,
+		space: config.canvasSpaceInstance,
+		externalId: canvasId,
+		sources: [
+			{
+				source: {
+					type: "container" as const,
+					space: config.canvasSpaceCanvas,
+					externalId: config.canvasContainerCanvas,
+				},
+				properties: {
+					name,
+					visibility: options?.visibility ?? "public",
+					updatedAt: timestamp,
+					createdBy: options?.createdBy ?? userId,
+					updatedBy: userId,
+					...(options?.context !== undefined
+						? { context: options.context }
+						: {}),
+					...(options?.solutionTags !== undefined
+						? { solutionTags: options.solutionTags }
+						: {}),
+				},
+			},
+		],
+	};
 }
 
 async function buildRcaCanvasRootNode(
-  client: CogniteClient,
-  config: CanvasConfig,
-  canvasId: string,
-  name: string,
-  context: unknown[],
-  existing?: Record<string, unknown>,
+	client: CogniteClient,
+	config: CanvasConfig,
+	canvasId: string,
+	name: string,
+	context: unknown[],
+	existing?: Record<string, unknown>
 ) {
-  await ensureRcaSolutionTag(client);
-  const userId = await resolveCanvasUserId(client);
+	await ensureRcaSolutionTag(client);
+	const userId = await resolveCanvasUserId(client);
 
-  return buildCanvasRootNode(
-    config,
-    canvasId,
-    name.trim(),
-    userId,
-    nowIsoMs(),
-    {
-      ...(existing
-        ? {
-            visibility: existing.visibility,
-            createdBy: existing.createdBy,
-          }
-        : {}),
-      context,
-      solutionTags:
-        (existing ? readSolutionTagsFromRootProperties(existing) : undefined) ??
-        [rcaSolutionTagInstanceRef()],
-    },
-  );
+	return buildCanvasRootNode(
+		config,
+		canvasId,
+		name.trim(),
+		userId,
+		nowIsoMs(),
+		{
+			...(existing
+				? {
+						visibility: existing.visibility,
+						createdBy: existing.createdBy,
+					}
+				: {}),
+			context,
+			solutionTags: (existing
+				? readSolutionTagsFromRootProperties(existing)
+				: undefined) ?? [rcaSolutionTagInstanceRef()],
+		}
+	);
 }
 
 async function loadCanvasRootProperties(
-  client: CogniteClient,
-  canvasId: string,
+	client: CogniteClient,
+	canvasId: string
 ): Promise<Record<string, unknown> | null> {
-  const response = await cdfTaskRunner.schedule(() =>
-    client.instances.list({
-      instanceType: 'node',
-      sources: [viewIdToSource(CANVAS_VIEW_ID)],
-      filter: {
-        equals: {
-          property: ['node', 'externalId'],
-          value: canvasId,
-        },
-      },
-      limit: 1,
-    }),
-  );
+	const response = await cdfTaskRunner.schedule(() =>
+		client.instances.list({
+			instanceType: "node",
+			sources: [viewIdToSource(CANVAS_VIEW_ID)],
+			filter: {
+				equals: {
+					property: ["node", "externalId"],
+					value: canvasId,
+				},
+			},
+			limit: 1,
+		})
+	);
 
-  const item = response.items?.[0];
-  if (!item) return null;
-  return extractInstanceProperties(item, CANVAS_VIEW_ID);
+	const item = response.items?.[0];
+	if (!item) return null;
+	return extractInstanceProperties(item, CANVAS_VIEW_ID);
 }
 
 async function upsertCanvasRootContext(
-  client: CogniteClient,
-  config: CanvasConfig,
-  canvasId: string,
-  context: unknown[],
+	client: CogniteClient,
+	config: CanvasConfig,
+	canvasId: string,
+	context: unknown[]
 ): Promise<void> {
-  const existing = await loadCanvasRootProperties(client, canvasId);
-  if (!existing) {
-    throw new Error(`Canvas not found: ${canvasId}`);
-  }
+	const existing = await loadCanvasRootProperties(client, canvasId);
+	if (!existing) {
+		throw new Error(`Canvas not found: ${canvasId}`);
+	}
 
-  const name = typeof existing.name === 'string' ? existing.name : '';
-  const canvasNode = await buildRcaCanvasRootNode(
-    client,
-    config,
-    canvasId,
-    name,
-    context,
-    existing,
-  );
+	const name = typeof existing.name === "string" ? existing.name : "";
+	const canvasNode = await buildRcaCanvasRootNode(
+		client,
+		config,
+		canvasId,
+		name,
+		context,
+		existing
+	);
 
-  await cdfTaskRunner.schedule(() =>
-    client.instances.upsert({
-      items: toUpsertItems([canvasNode]),
-    }),
-  );
+	await cdfTaskRunner.schedule(() =>
+		client.instances.upsert({
+			items: toUpsertItems([canvasNode]),
+		})
+	);
 }
 
 async function listCanvasChildInstances(
-  client: CogniteClient,
-  canvasId: string,
-  instanceType: 'node' | 'edge',
+	client: CogniteClient,
+	canvasId: string,
+	instanceType: "node" | "edge"
 ): Promise<CanvasDmsInstanceRef[]> {
-  const matches: CanvasDmsInstanceRef[] = [];
-  let cursor: string | undefined;
+	const matches: CanvasDmsInstanceRef[] = [];
+	let cursor: string | undefined;
 
-  do {
-    const response = await cdfTaskRunner.schedule(() =>
-      client.instances.list({
-        instanceType,
-        filter: {
-          prefix: {
-            property: [instanceType, 'externalId'],
-            value: `${canvasId}_`,
-          },
-        },
-        limit: 1000,
-        cursor,
-      }),
-    );
+	do {
+		const response = await cdfTaskRunner.schedule(() =>
+			client.instances.list({
+				instanceType,
+				filter: {
+					prefix: {
+						property: [instanceType, "externalId"],
+						value: `${canvasId}_`,
+					},
+				},
+				limit: 1000,
+				cursor,
+			})
+		);
 
-    for (const item of response.items ?? []) {
-      if (item.externalId && item.space) {
-        matches.push({ instanceType, space: item.space, externalId: item.externalId });
-      }
-    }
-    cursor = response.nextCursor;
-  } while (cursor);
+		for (const item of response.items ?? []) {
+			if (item.externalId && item.space) {
+				matches.push({
+					instanceType,
+					space: item.space,
+					externalId: item.externalId,
+				});
+			}
+		}
+		cursor = response.nextCursor;
+	} while (cursor);
 
-  return matches;
+	return matches;
 }
 
 async function deleteInstancesInBatches(
-  client: CogniteClient,
-  instances: CanvasDmsInstanceRef[],
+	client: CogniteClient,
+	instances: CanvasDmsInstanceRef[]
 ): Promise<void> {
-  for (const batch of chunk(instances, DELETE_BATCH_SIZE)) {
-    if (batch.length === 0) continue;
-    await cdfTaskRunner.schedule(() =>
-      client.instances.delete(toDeleteItems(batch)),
-    );
-  }
+	for (const batch of chunk(instances, DELETE_BATCH_SIZE)) {
+		if (batch.length === 0) continue;
+		await cdfTaskRunner.schedule(() =>
+			client.instances.delete(toDeleteItems(batch))
+		);
+	}
 }
 
 /**
  * Create a new canvas from a list of items.
  */
 async function createCanvasFromItems(
-  client: CogniteClient,
-  config: CanvasConfig,
-  name: string,
-  items: CanvasItem[],
+	client: CogniteClient,
+	config: CanvasConfig,
+	name: string,
+	items: CanvasItem[]
 ): Promise<string> {
-  const canvasId = generateUuid();
+	const canvasId = generateUuid();
 
-  const { nodes: itemNodes, edges, placements } = buildCanvasNodesAndEdges(
-    items,
-    canvasId,
-    config,
-  );
+	const {
+		nodes: itemNodes,
+		edges,
+		placements,
+	} = buildCanvasNodesAndEdges(items, canvasId, config);
 
-  const context = mergeCanvasContext(
-    undefined,
-    buildFiltersContextFromPlacements(placements),
-  );
+	const context = mergeCanvasContext(
+		undefined,
+		buildFiltersContextFromPlacements(placements)
+	);
 
-  const canvasNode = await buildRcaCanvasRootNode(
-    client,
-    config,
-    canvasId,
-    name,
-    context,
-  );
+	const canvasNode = await buildRcaCanvasRootNode(
+		client,
+		config,
+		canvasId,
+		name,
+		context
+	);
 
-  const nodes = [canvasNode, ...itemNodes];
+	const nodes = [canvasNode, ...itemNodes];
 
-  for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
-    await cdfTaskRunner.schedule(() =>
-      client.instances.upsert({
-        items: toUpsertItems(batch),
-      }),
-    );
-  }
+	for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
+		await cdfTaskRunner.schedule(() =>
+			client.instances.upsert({
+				items: toUpsertItems(batch),
+			})
+		);
+	}
 
-  return canvasId;
+	return canvasId;
 }
 
 /**
@@ -332,44 +326,40 @@ async function createCanvasFromItems(
  * Excludes auto-save and other version copies linked via `sourceCanvasId`.
  */
 export async function findCanvasesByName(
-  client: CogniteClient,
-  canvasName: string,
+	client: CogniteClient,
+	canvasName: string
 ): Promise<CanvasSummary[]> {
-  const trimmed = canvasName.trim();
-  if (!trimmed) return [];
+	const trimmed = canvasName.trim();
+	if (!trimmed) return [];
 
-  const matches: CanvasSummary[] = [];
-  let cursor: string | undefined;
+	const matches: CanvasSummary[] = [];
+	let cursor: string | undefined;
 
-  do {
-    const response = await cdfTaskRunner.schedule(() =>
-      client.instances.list({
-        instanceType: 'node',
-        sources: [viewIdToSource(CANVAS_VIEW_ID)],
-        filter: primaryCanvasRootsFilter(trimmed),
-        limit: 1000,
-        cursor,
-      }),
-    );
+	do {
+		const response = await cdfTaskRunner.schedule(() =>
+			client.instances.list({
+				instanceType: "node",
+				sources: [viewIdToSource(CANVAS_VIEW_ID)],
+				filter: primaryCanvasRootsFilter(trimmed),
+				limit: 1000,
+				cursor,
+			})
+		);
 
-    for (const item of response.items ?? []) {
-      const name = extractCanvasName(item);
-      if (
-        item.externalId &&
-        item.space &&
-        name?.trim() === trimmed
-      ) {
-        matches.push({
-          externalId: item.externalId,
-          space: item.space,
-          name: name.trim(),
-        });
-      }
-    }
-    cursor = response.nextCursor;
-  } while (cursor);
+		for (const item of response.items ?? []) {
+			const name = extractCanvasName(item);
+			if (item.externalId && item.space && name?.trim() === trimmed) {
+				matches.push({
+					externalId: item.externalId,
+					space: item.space,
+					name: name.trim(),
+				});
+			}
+		}
+		cursor = response.nextCursor;
+	} while (cursor);
 
-  return matches;
+	return matches;
 }
 
 /**
@@ -382,44 +372,40 @@ export async function findCanvasesByName(
  * calls. Callers filter the result in memory (exact match vs `base (n)`).
  */
 export async function findCanvasesByNamePrefix(
-  client: CogniteClient,
-  namePrefix: string,
+	client: CogniteClient,
+	namePrefix: string
 ): Promise<CanvasSummary[]> {
-  const trimmed = namePrefix.trim();
-  if (!trimmed) return [];
+	const trimmed = namePrefix.trim();
+	if (!trimmed) return [];
 
-  const matches: CanvasSummary[] = [];
-  let cursor: string | undefined;
+	const matches: CanvasSummary[] = [];
+	let cursor: string | undefined;
 
-  do {
-    const response = await cdfTaskRunner.schedule(() =>
-      client.instances.list({
-        instanceType: 'node',
-        sources: [viewIdToSource(CANVAS_VIEW_ID)],
-        filter: primaryCanvasRootsPrefixFilter(trimmed),
-        limit: 1000,
-        cursor,
-      }),
-    );
+	do {
+		const response = await cdfTaskRunner.schedule(() =>
+			client.instances.list({
+				instanceType: "node",
+				sources: [viewIdToSource(CANVAS_VIEW_ID)],
+				filter: primaryCanvasRootsPrefixFilter(trimmed),
+				limit: 1000,
+				cursor,
+			})
+		);
 
-    for (const item of response.items ?? []) {
-      const name = extractCanvasName(item);
-      if (
-        item.externalId &&
-        item.space &&
-        name?.trim().startsWith(trimmed)
-      ) {
-        matches.push({
-          externalId: item.externalId,
-          space: item.space,
-          name: name.trim(),
-        });
-      }
-    }
-    cursor = response.nextCursor;
-  } while (cursor);
+		for (const item of response.items ?? []) {
+			const name = extractCanvasName(item);
+			if (item.externalId && item.space && name?.trim().startsWith(trimmed)) {
+				matches.push({
+					externalId: item.externalId,
+					space: item.space,
+					name: name.trim(),
+				});
+			}
+		}
+		cursor = response.nextCursor;
+	} while (cursor);
 
-  return matches;
+	return matches;
 }
 
 /**
@@ -428,30 +414,30 @@ export async function findCanvasesByNamePrefix(
  * Names that merely share the prefix (e.g. `base Station`) never block.
  */
 export function selectUniqueCanvasName(
-  takenNames: readonly string[],
-  baseName: string,
+	takenNames: readonly string[],
+	baseName: string
 ): string {
-  const trimmed = baseName.trim();
-  if (!trimmed) {
-    throw new Error('Canvas name cannot be empty');
-  }
+	const trimmed = baseName.trim();
+	if (!trimmed) {
+		throw new Error("Canvas name cannot be empty");
+	}
 
-  const taken = new Set(
-    takenNames.map((name) => name.trim()).filter((name) => name.length > 0),
-  );
+	const taken = new Set(
+		takenNames.map((name) => name.trim()).filter((name) => name.length > 0)
+	);
 
-  if (!taken.has(trimmed)) {
-    return trimmed;
-  }
+	if (!taken.has(trimmed)) {
+		return trimmed;
+	}
 
-  for (let n = 2; n < 1000; n++) {
-    const candidate = `${trimmed} (${n})`;
-    if (!taken.has(candidate)) {
-      return candidate;
-    }
-  }
+	for (let n = 2; n < 1000; n++) {
+		const candidate = `${trimmed} (${n})`;
+		if (!taken.has(candidate)) {
+			return candidate;
+		}
+	}
 
-  throw new Error('Could not find unique canvas name');
+	throw new Error("Could not find unique canvas name");
 }
 
 /**
@@ -459,152 +445,152 @@ export function selectUniqueCanvasName(
  * Single prefix fetch + in-memory selection (no per-candidate queries).
  */
 export async function uniqueCanvasName(
-  client: CogniteClient,
-  baseName: string,
-  preFetchedCandidates?: CanvasSummary[],
+	client: CogniteClient,
+	baseName: string,
+	preFetchedCandidates?: CanvasSummary[]
 ): Promise<string> {
-  const trimmed = baseName.trim();
-  if (!trimmed) {
-    throw new Error('Canvas name cannot be empty');
-  }
+	const trimmed = baseName.trim();
+	if (!trimmed) {
+		throw new Error("Canvas name cannot be empty");
+	}
 
-  const candidates =
-    preFetchedCandidates ?? (await findCanvasesByNamePrefix(client, trimmed));
-  return selectUniqueCanvasName(
-    candidates.map((candidate) => candidate.name),
-    trimmed,
-  );
+	const candidates =
+		preFetchedCandidates ?? (await findCanvasesByNamePrefix(client, trimmed));
+	return selectUniqueCanvasName(
+		candidates.map((candidate) => candidate.name),
+		trimmed
+	);
 }
 
 /**
  * Create an empty industrial canvas (root node only).
  */
 export async function createEmptyCanvas(
-  client: CogniteClient,
-  config: CanvasConfig,
-  name: string,
+	client: CogniteClient,
+	config: CanvasConfig,
+	name: string
 ): Promise<string> {
-  return createCanvasFromItems(client, config, name, []);
+	return createCanvasFromItems(client, config, name, []);
 }
 
 /**
  * Clear all child nodes/edges and refresh the root canvas metadata.
  */
 export async function resetCanvasShell(
-  client: CogniteClient,
-  config: CanvasConfig,
-  canvasId: string,
-  name: string,
+	client: CogniteClient,
+	config: CanvasConfig,
+	canvasId: string,
+	name: string
 ): Promise<void> {
-  const trimmedName = name.trim();
-  if (!trimmedName) {
-    throw new Error('Canvas name cannot be empty');
-  }
+	const trimmedName = name.trim();
+	if (!trimmedName) {
+		throw new Error("Canvas name cannot be empty");
+	}
 
-  const childNodes = await listCanvasChildInstances(client, canvasId, 'node');
-  const childEdges = await listCanvasChildInstances(client, canvasId, 'edge');
+	const childNodes = await listCanvasChildInstances(client, canvasId, "node");
+	const childEdges = await listCanvasChildInstances(client, canvasId, "edge");
 
-  await deleteInstancesInBatches(client, [...childEdges, ...childNodes]);
+	await deleteInstancesInBatches(client, [...childEdges, ...childNodes]);
 
-  const canvasNode = await buildRcaCanvasRootNode(
-    client,
-    config,
-    canvasId,
-    trimmedName,
-    [],
-  );
+	const canvasNode = await buildRcaCanvasRootNode(
+		client,
+		config,
+		canvasId,
+		trimmedName,
+		[]
+	);
 
-  await cdfTaskRunner.schedule(() =>
-    client.instances.upsert({
-      items: toUpsertItems([canvasNode]),
-    }),
-  );
+	await cdfTaskRunner.schedule(() =>
+		client.instances.upsert({
+			items: toUpsertItems([canvasNode]),
+		})
+	);
 }
 
 /**
  * Build a Fusion deep link for a canvas, resolving cluster and organization from CDF.
  */
 export async function resolveCanvasFusionLink(
-  client: CogniteClient,
-  project: string,
-  canvasId: string,
+	client: CogniteClient,
+	project: string,
+	canvasId: string
 ): Promise<string> {
-  let cluster: string;
-  try {
-    cluster = extractClusterFromUrl(client.getBaseUrl());
-  } catch {
-    cluster = 'westeurope-1';
-  }
+	let cluster: string;
+	try {
+		cluster = extractClusterFromUrl(client.getBaseUrl());
+	} catch {
+		cluster = "westeurope-1";
+	}
 
-  let organization = 'cognite';
-  try {
-    const projectUrl = `${client.getBaseUrl()}/api/v1/projects/${project}`;
-    const response = await cdfApiFetch(client, projectUrl, { method: 'GET' });
-    if (response.ok) {
-      const data = await parseJsonResponse<{ organization?: string }>(response);
-      organization = data.organization ?? organization;
-    }
-  } catch {
-    // Use default organization
-  }
+	let organization = "cognite";
+	try {
+		const projectUrl = `${client.getBaseUrl()}/api/v1/projects/${project}`;
+		const response = await cdfApiFetch(client, projectUrl, { method: "GET" });
+		if (response.ok) {
+			const data = await parseJsonResponse<{ organization?: string }>(response);
+			organization = data.organization ?? organization;
+		}
+	} catch {
+		// Use default organization
+	}
 
-  return generateCanvasLink(canvasId, project, cluster, organization);
+	return generateCanvasLink(canvasId, project, cluster, organization);
 }
 
 /**
  * Append canvas items that already have absolute x/y positions.
  */
 export async function appendPlacedCanvasItems(
-  client: CogniteClient,
-  config: CanvasConfig,
-  canvasId: string,
-  items: CanvasItem[],
+	client: CogniteClient,
+	config: CanvasConfig,
+	canvasId: string,
+	items: CanvasItem[]
 ): Promise<{ nodesWritten: number; itemsRequested: number }> {
-  if (items.length === 0) {
-    return { nodesWritten: 0, itemsRequested: 0 };
-  }
+	if (items.length === 0) {
+		return { nodesWritten: 0, itemsRequested: 0 };
+	}
 
-  const { nodes, edges, placements } = buildCanvasNodesAndEdges(
-    items,
-    canvasId,
-    config,
-  );
+	const { nodes, edges, placements } = buildCanvasNodesAndEdges(
+		items,
+		canvasId,
+		config
+	);
 
-  for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
-    await cdfTaskRunner.schedule(() =>
-      client.instances.upsert({
-        items: toUpsertItems(batch),
-      }),
-    );
-  }
+	for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
+		await cdfTaskRunner.schedule(() =>
+			client.instances.upsert({
+				items: toUpsertItems(batch),
+			})
+		);
+	}
 
-  const root = await loadCanvasRootProperties(client, canvasId);
-  const context = mergeCanvasContext(
-    Array.isArray(root?.context) ? root.context : undefined,
-    buildFiltersContextFromPlacements(placements),
-  );
-  await upsertCanvasRootContext(client, config, canvasId, context);
+	const root = await loadCanvasRootProperties(client, canvasId);
+	const context = mergeCanvasContext(
+		Array.isArray(root?.context) ? root.context : undefined,
+		buildFiltersContextFromPlacements(placements)
+	);
+	await upsertCanvasRootContext(client, config, canvasId, context);
 
-  return { nodesWritten: nodes.length, itemsRequested: items.length };
+	return { nodesWritten: nodes.length, itemsRequested: items.length };
 }
 
 /**
  * Generate a Fusion link to the canvas.
  */
 export function generateCanvasLink(
-  canvasId: string,
-  project: string,
-  cluster: string,
-  organization: string,
-  workspace = 'industrial-tools',
+	canvasId: string,
+	project: string,
+	cluster: string,
+	organization: string,
+	workspace = "industrial-tools"
 ): string {
-  const host = `${organization}.fusion.cognite.com`;
-  return `https://${host}/${project}/industrial-canvas/canvas?canvasId=${canvasId}&cluster=${cluster}.cognitedata.com&workspace=${workspace}`;
+	const host = `${organization}.fusion.cognite.com`;
+	return `https://${host}/${project}/industrial-canvas/canvas?canvasId=${canvasId}&cluster=${cluster}.cognitedata.com&workspace=${workspace}`;
 }
 
 /**
  * Extract the cluster name from a CDF base URL.
  */
 export function extractClusterFromUrl(baseUrl: string): string {
-  return baseUrl.replace('https://', '').replace('.cognitedata.com', '');
+	return baseUrl.replace("https://", "").replace(".cognitedata.com", "");
 }

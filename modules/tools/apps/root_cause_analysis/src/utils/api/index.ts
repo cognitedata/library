@@ -23,7 +23,7 @@
  * }
  * ```
  */
-export const CDF_API_VERSION = 'alpha';
+export const CDF_API_VERSION = "alpha";
 
 /**
  * Maximum messages per agent conversation turn
@@ -43,15 +43,15 @@ export const AGENTS_CACHE_TTL_MS = 5 * 60 * 1000;
  * Builds the chat completions API path (for use with authenticatedPost)
  */
 export function buildChatCompletionsPath(project: string): string {
-  return `/api/v1/projects/${project}/ai/openai/chat/completions`;
+	return `/api/v1/projects/${project}/ai/openai/chat/completions`;
 }
 
 /**
  * @deprecated Use buildChatCompletionsPath with authenticatedPost instead
  */
 export function buildChatCompletionsUrl(
-  project: string,
-  baseUrl: string,
+	project: string,
+	baseUrl: string
 ): string {
-  return `${baseUrl}${buildChatCompletionsPath(project)}`;
+	return `${baseUrl}${buildChatCompletionsPath(project)}`;
 }

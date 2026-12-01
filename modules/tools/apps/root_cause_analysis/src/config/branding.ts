@@ -1,4 +1,4 @@
-import cogniteLogo from '@/assets/branding/logomark-small.svg';
+import cogniteLogo from "@/assets/branding/logomark-small.svg";
 
 /**
  * Central branding configuration.
@@ -7,22 +7,22 @@ import cogniteLogo from '@/assets/branding/logomark-small.svg';
  * logo assets under `src/assets/branding/`.
  */
 export const branding = {
-  appName: 'Asset RCA',
-  tagline: 'Root cause analysis for industrial assets',
-  productName: 'RCA',
-  logo: {
-    light: cogniteLogo,
-    dark: null as string | null,
-    alt: 'Cognite',
-  },
-  landing: {
-    headline: 'Investigate equipment failures',
-    subheadline: 'Gather evidence, analyze root causes, and export findings.',
-    ctaLabel: 'New Investigation',
-  },
-  agent: {
-    displayName: 'RCA Assistant',
-  },
+	appName: "Asset RCA",
+	tagline: "Root cause analysis for industrial assets",
+	productName: "RCA",
+	logo: {
+		light: cogniteLogo,
+		dark: null as string | null,
+		alt: "Cognite",
+	},
+	landing: {
+		headline: "Investigate equipment failures",
+		subheadline: "Gather evidence, analyze root causes, and export findings.",
+		ctaLabel: "New Investigation",
+	},
+	agent: {
+		displayName: "RCA Assistant",
+	},
 } as const;
 
 export type Branding = typeof branding;

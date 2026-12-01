@@ -1,51 +1,52 @@
-import type { HostAppAPI } from '@cognite/app-sdk';
-import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import type { HostAppAPI } from "@cognite/app-sdk";
+import { renderHook, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
-import { useHostApp } from './useHostApp';
-
+import { useHostApp } from "./useHostApp";
 
 function createMockHostApi(): HostAppAPI {
-  return {
-    getProject: vi.fn(async () => 'test-project'),
-    getBaseUrl: vi.fn(),
-    getAccessToken: vi.fn(),
-    getAppId: vi.fn(async () => 'root-cause-analysis'),
-    syncInternalState: vi.fn(),
-    navigateInternal: vi.fn(),
-    navigateExternal: vi.fn(),
-    registerAgentServer: vi.fn(),
-    unregisterAgentServer: vi.fn(),
-    sendAgentLayoutMode: vi.fn(),
-    sendAgentMessage: vi.fn(),
-    sendAgentTheme: vi.fn(),
-    setActiveAgent: vi.fn(),
-    setHideShell: vi.fn(),
-  };
+	return {
+		getProject: vi.fn(async () => "test-project"),
+		getBaseUrl: vi.fn(),
+		getAccessToken: vi.fn(),
+		getAppId: vi.fn(async () => "root-cause-analysis"),
+		syncInternalState: vi.fn(),
+		navigateInternal: vi.fn(),
+		navigateExternal: vi.fn(),
+		registerAgentServer: vi.fn(),
+		unregisterAgentServer: vi.fn(),
+		sendAgentLayoutMode: vi.fn(),
+		sendAgentMessage: vi.fn(),
+		sendAgentTheme: vi.fn(),
+		setActiveAgent: vi.fn(),
+		setHideShell: vi.fn(),
+	};
 }
 
 describe(useHostApp.name, () => {
-  it('resolves the host API from connectToHostApp', async () => {
-    const api = createMockHostApi();
-    const connectToHostApp = vi.fn().mockResolvedValue({ api });
+	it("resolves the host API from connectToHostApp", async () => {
+		const api = createMockHostApi();
+		const connectToHostApp = vi.fn().mockResolvedValue({ api });
 
-    const { result } = renderHook(() => useHostApp({ connectToHostApp }));
+		const { result } = renderHook(() => useHostApp({ connectToHostApp }));
 
-    await waitFor(() => {
-      expect(result.current).toBe(api);
-    });
-    expect(connectToHostApp).toHaveBeenCalledWith({
-      applicationName: 'root-cause-analysis',
-    });
-  });
+		await waitFor(() => {
+			expect(result.current).toBe(api);
+		});
+		expect(connectToHostApp).toHaveBeenCalledWith({
+			applicationName: "root-cause-analysis",
+		});
+	});
 
-  it('returns null when the host connection fails', async () => {
-    const connectToHostApp = vi.fn().mockRejectedValue(new Error('host unavailable'));
+	it("returns null when the host connection fails", async () => {
+		const connectToHostApp = vi
+			.fn()
+			.mockRejectedValue(new Error("host unavailable"));
 
-    const { result } = renderHook(() => useHostApp({ connectToHostApp }));
+		const { result } = renderHook(() => useHostApp({ connectToHostApp }));
 
-    await waitFor(() => {
-      expect(result.current).toBeNull();
-    });
-  });
+		await waitFor(() => {
+			expect(result.current).toBeNull();
+		});
+	});
 });

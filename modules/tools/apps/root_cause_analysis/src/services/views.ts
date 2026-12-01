@@ -1,4 +1,4 @@
-import type { ViewReference } from '@cognite/sdk';
+import type { ViewReference } from "@cognite/sdk";
 
 /**
  * CDF data model view references used by the app.
@@ -13,49 +13,49 @@ import type { ViewReference } from '@cognite/sdk';
 export type ViewRef = ViewReference;
 
 export const VIEWS = {
-  asset: {
-    type: 'view',
-    space: 'cdf_cdm',
-    externalId: 'CogniteAsset',
-    version: 'v1',
-  },
-  equipment: {
-    // Equipment-like children are CogniteAsset nodes in the shipped Cognite Core mapping.
-    type: 'view',
-    space: 'cdf_cdm',
-    externalId: 'CogniteAsset',
-    version: 'v1',
-  },
-  file: {
-    type: 'view',
-    space: 'cdf_cdm',
-    externalId: 'CogniteFile',
-    version: 'v1',
-  },
-  fileCategory: {
-    type: 'view',
-    space: 'cdf_cdm',
-    externalId: 'CogniteFileCategory',
-    version: 'v1',
-  },
-  timeSeries: {
-    type: 'view',
-    space: 'cdf_cdm',
-    externalId: 'CogniteTimeSeries',
-    version: 'v1',
-  },
-  notification: {
-    type: 'view',
-    space: 'cdf_idm',
-    externalId: 'CogniteNotification',
-    version: 'v1',
-  },
-  workOrder: {
-    type: 'view',
-    space: 'cdf_idm',
-    externalId: 'CogniteMaintenanceOrder',
-    version: 'v1',
-  },
+	asset: {
+		type: "view",
+		space: "cdf_cdm",
+		externalId: "CogniteAsset",
+		version: "v1",
+	},
+	equipment: {
+		// Equipment-like children are CogniteAsset nodes in the shipped Cognite Core mapping.
+		type: "view",
+		space: "cdf_cdm",
+		externalId: "CogniteAsset",
+		version: "v1",
+	},
+	file: {
+		type: "view",
+		space: "cdf_cdm",
+		externalId: "CogniteFile",
+		version: "v1",
+	},
+	fileCategory: {
+		type: "view",
+		space: "cdf_cdm",
+		externalId: "CogniteFileCategory",
+		version: "v1",
+	},
+	timeSeries: {
+		type: "view",
+		space: "cdf_cdm",
+		externalId: "CogniteTimeSeries",
+		version: "v1",
+	},
+	notification: {
+		type: "view",
+		space: "cdf_idm",
+		externalId: "CogniteNotification",
+		version: "v1",
+	},
+	workOrder: {
+		type: "view",
+		space: "cdf_idm",
+		externalId: "CogniteMaintenanceOrder",
+		version: "v1",
+	},
 } as const satisfies Record<string, ViewRef>;
 
 export type ViewKey = keyof typeof VIEWS;
@@ -64,16 +64,16 @@ export type ViewKey = keyof typeof VIEWS;
 export type DmsViewSource = ViewRef;
 
 export function toDmsViewSource(
-  view: Pick<ViewRef, 'space' | 'externalId' | 'version'>,
+	view: Pick<ViewRef, "space" | "externalId" | "version">
 ): ViewRef {
-  return {
-    type: 'view',
-    space: view.space,
-    externalId: view.externalId,
-    version: view.version,
-  };
+	return {
+		type: "view",
+		space: view.space,
+		externalId: view.externalId,
+		version: view.version,
+	};
 }
 
 export function getViewPropertyKey(view: ViewRef): string {
-  return `${view.externalId}/${view.version}`;
+	return `${view.externalId}/${view.version}`;
 }

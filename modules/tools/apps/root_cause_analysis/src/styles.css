@@ -1,177 +1,178 @@
-@import '@cognite/aura/styles.source.css';
-@import './styles/color-ramp-themes.css';
+@import "@cognite/aura/styles.source.css";
+@import "./styles/color-ramp-themes.css";
 
-@source '../node_modules/@cognite/aura/dist/components';
+@source "../node_modules/@cognite/aura/dist/components";
 
 :root {
-  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-source-code-pro: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+	--font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+	--font-source-code-pro:
+		"Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+		"Liberation Mono", "Courier New", monospace;
 }
 
 /* Agent loader animations */
 .agent-ring-expand {
-  animation: agent-ring 2.5s ease-out infinite;
+	animation: agent-ring 2.5s ease-out infinite;
 }
 @keyframes agent-ring {
-  0% {
-    transform: scale(0.8);
-    opacity: 0.6;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
+	0% {
+		transform: scale(0.8);
+		opacity: 0.6;
+	}
+	100% {
+		transform: scale(2.2);
+		opacity: 0;
+	}
 }
 .agent-ring-expand-delay {
-  animation: agent-ring 2.5s ease-out infinite 0.8s;
+	animation: agent-ring 2.5s ease-out infinite 0.8s;
 }
 .agent-ring-expand-delay-2 {
-  animation: agent-ring 2.5s ease-out infinite 1.6s;
+	animation: agent-ring 2.5s ease-out infinite 1.6s;
 }
 
 .agent-orbit-ring {
-  animation: agent-spin 8s linear infinite;
+	animation: agent-spin 8s linear infinite;
 }
 .agent-orbit-ring-reverse {
-  animation: agent-spin 6s linear infinite reverse;
+	animation: agent-spin 6s linear infinite reverse;
 }
 @keyframes agent-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .agent-orbit-dot-1 {
-  animation: agent-spin 3s linear infinite;
+	animation: agent-spin 3s linear infinite;
 }
 
 .agent-core-pulse {
-  animation: agent-core 2s ease-in-out infinite;
+	animation: agent-core 2s ease-in-out infinite;
 }
 @keyframes agent-core {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.5;
-    box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
-  }
-  50% {
-    transform: scale(1.4);
-    opacity: 1;
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
-  }
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 0.5;
+		box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+	}
+	50% {
+		transform: scale(1.4);
+		opacity: 1;
+		box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+	}
 }
 
 /* Cause map panel animations */
 @keyframes cause-map-eval-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0);
-  }
+	0%,
+	100% {
+		box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.3);
+	}
+	50% {
+		box-shadow: 0 0 0 4px rgba(56, 189, 248, 0);
+	}
 }
 
 .cause-map-evaluating {
-  animation: cause-map-eval-pulse 0.8s ease-in-out infinite;
+	animation: cause-map-eval-pulse 0.8s ease-in-out infinite;
 }
 
 @keyframes cause-map-level-slide {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 .cause-map-level-enter {
-  animation: cause-map-level-slide 0.35s ease-out both;
+	animation: cause-map-level-slide 0.35s ease-out both;
 }
 
 /* Canvas export progress — animate the filled portion while a step is running */
 @keyframes canvas-export-progress-fill {
-  0% {
-    background-position: 160% 0;
-  }
-  100% {
-    background-position: -60% 0;
-  }
+	0% {
+		background-position: 160% 0;
+	}
+	100% {
+		background-position: -60% 0;
+	}
 }
 
-.canvas-export-progress [data-slot='progress-indicator'] {
-  background-image: linear-gradient(
-    90deg,
-    var(--color-active-background) 0%,
-    var(--color-active-background) 32%,
-    color-mix(in srgb, var(--color-active-background) 58%, white) 50%,
-    var(--color-active-background) 68%,
-    var(--color-active-background) 100%
-  );
-  background-size: 220% 100%;
-  animation: canvas-export-progress-fill 1.5s ease-in-out infinite;
+.canvas-export-progress [data-slot="progress-indicator"] {
+	background-image: linear-gradient(
+		90deg,
+		var(--color-active-background) 0%,
+		var(--color-active-background) 32%,
+		color-mix(in srgb, var(--color-active-background) 58%, white) 50%,
+		var(--color-active-background) 68%,
+		var(--color-active-background) 100%
+	);
+	background-size: 220% 100%;
+	animation: canvas-export-progress-fill 1.5s ease-in-out infinite;
 }
 
 /* Report export — print / PDF */
 @media print {
-  html,
-  body,
-  #root {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    display: block !important;
-    background: white !important;
-    color: black !important;
-  }
+	html,
+	body,
+	#root {
+		height: auto !important;
+		min-height: 0 !important;
+		max-height: none !important;
+		overflow: visible !important;
+		display: block !important;
+		background: white !important;
+		color: black !important;
+	}
 
-  header.sticky,
-  nav[aria-label='Investigation workflow'],
-  .report-export-actions {
-    display: none !important;
-  }
+	header.sticky,
+	nav[aria-label="Investigation workflow"],
+	.report-export-actions {
+		display: none !important;
+	}
 
-  /* App shell wrappers (h-screen / overflow-hidden flex containers in
+	/* App shell wrappers (h-screen / overflow-hidden flex containers in
      App.tsx) must not clip paged output to the first viewport. */
-  #root > div,
-  main,
-  .report-export,
-  .report-export-scroll,
-  .report-export-document {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    display: block !important;
-    flex: none !important;
-  }
+	#root > div,
+	main,
+	.report-export,
+	.report-export-scroll,
+	.report-export-document {
+		height: auto !important;
+		min-height: 0 !important;
+		max-height: none !important;
+		overflow: visible !important;
+		display: block !important;
+		flex: none !important;
+	}
 
-  /* Markdown tables / code blocks often render inside overflow containers
+	/* Markdown tables / code blocks often render inside overflow containers
      (e.g. overflow-x-auto wrappers, max-height code panes). Let them paginate
      instead of clipping after the first page. */
-  .report-export-document pre,
-  .report-export-document figure,
-  .report-export-document table,
-  .report-export-document div[class*='overflow'] {
-    overflow: visible !important;
-    max-height: none !important;
-  }
+	.report-export-document pre,
+	.report-export-document figure,
+	.report-export-document table,
+	.report-export-document div[class*="overflow"] {
+		overflow: visible !important;
+		max-height: none !important;
+	}
 
-  .report-export-document pre {
-    white-space: pre-wrap !important;
-    word-break: break-word !important;
-  }
+	.report-export-document pre {
+		white-space: pre-wrap !important;
+		word-break: break-word !important;
+	}
 
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
+	* {
+		-webkit-print-color-adjust: exact !important;
+		print-color-adjust: exact !important;
+	}
 }

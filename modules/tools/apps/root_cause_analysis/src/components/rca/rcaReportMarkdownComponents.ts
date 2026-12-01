@@ -1,8 +1,8 @@
-import type { Components } from 'streamdown';
+import type { Components } from "streamdown";
 
-import { SourceRefLink } from '@/components/rca/SourceRefLink';
+import { SourceRefLink } from "@/components/rca/SourceRefLink";
 
 /** Streamdown component map — use inside `ValidSourceRefsProvider`. */
 export const RCA_REPORT_MARKDOWN_COMPONENTS = {
-  a: SourceRefLink,
+	a: SourceRefLink,
 } as Components;

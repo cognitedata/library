@@ -6,18 +6,16 @@
  * See README.md in this folder.
  */
 
+export { DEFAULT_CANVAS_CONFIG } from "./config";
 export {
-  appendPlacedCanvasItems,
-  createEmptyCanvas,
-  findCanvasesByNamePrefix,
-  resetCanvasShell,
-  resolveCanvasFusionLink,
-  selectUniqueCanvasName,
-  uniqueCanvasName,
-} from './services/canvas-builder';
+	appendPlacedCanvasItems,
+	createEmptyCanvas,
+	findCanvasesByNamePrefix,
+	resetCanvasShell,
+	resolveCanvasFusionLink,
+	selectUniqueCanvasName,
+	uniqueCanvasName,
+} from "./services/canvas-builder";
+export type { ColumnLayoutEntry } from "./services/canvas-layout";
 
-export type { ColumnLayoutEntry } from './services/canvas-layout';
-
-export { DEFAULT_CANVAS_CONFIG } from './config';
-
-export type { CanvasSummary } from './types';
+export type { CanvasSummary } from "./types";

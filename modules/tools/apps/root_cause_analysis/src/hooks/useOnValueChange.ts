@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
 /**
  * Runs `onChange` after render on mount and whenever `value` changes. Re-renders that keep `value` the same do
@@ -9,19 +9,25 @@ import { useEffect, useRef } from 'react';
  * @param value - the key to watch
  * @param onChange - called with the new value
  */
-export function useOnValueChange<T>(value: T, onChange: (value: T) => void): void {
-  const onChangeRef = useRef(onChange);
-  const previousRef = useRef<{ value: T } | null>(null);
+export function useOnValueChange<T>(
+	value: T,
+	onChange: (value: T) => void
+): void {
+	const onChangeRef = useRef(onChange);
+	const previousRef = useRef<{ value: T } | null>(null);
 
-  useEffect(() => {
-    onChangeRef.current = onChange;
-  });
+	useEffect(() => {
+		onChangeRef.current = onChange;
+	});
 
-  useEffect(() => {
-    if (previousRef.current !== null && Object.is(previousRef.current.value, value)) {
-      return;
-    }
-    previousRef.current = { value };
-    onChangeRef.current(value);
-  }, [value]);
+	useEffect(() => {
+		if (
+			previousRef.current !== null &&
+			Object.is(previousRef.current.value, value)
+		) {
+			return;
+		}
+		previousRef.current = { value };
+		onChangeRef.current(value);
+	}, [value]);
 }

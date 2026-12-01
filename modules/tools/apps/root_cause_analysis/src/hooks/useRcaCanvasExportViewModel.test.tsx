@@ -1,36 +1,36 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  createEmptyCanvas,
-  findCanvasesByNamePrefix,
-  resetCanvasShell,
-  resolveCanvasFusionLink,
-  selectUniqueCanvasName,
-  uniqueCanvasName,
-} from '@/canvas-builder';
+	createEmptyCanvas,
+	findCanvasesByNamePrefix,
+	resetCanvasShell,
+	resolveCanvasFusionLink,
+	selectUniqueCanvasName,
+	uniqueCanvasName,
+} from "@/canvas-builder";
 import {
-  buildRcaCanvasName,
-  openCanvasLink,
-  useRcaCanvasExportViewModel,
-} from '@/hooks/useRcaCanvasExportViewModel';
-import { createEmptyParsedEvidence } from '@/services/dataRetrievalTypes';
-import { populateRcaCanvasFromReport } from '@/services/populateRcaCanvas';
-import type { StartingPointData } from '@/types/startingPoint';
+	buildRcaCanvasName,
+	openCanvasLink,
+	useRcaCanvasExportViewModel,
+} from "@/hooks/useRcaCanvasExportViewModel";
+import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
+import { populateRcaCanvasFromReport } from "@/services/populateRcaCanvas";
+import type { StartingPointData } from "@/types/startingPoint";
 
-vi.mock('@/canvas-builder', () => ({
-  DEFAULT_CANVAS_CONFIG: { canvasInstanceContainerId: 'instances' },
-  createEmptyCanvas: vi.fn(),
-  findCanvasesByName: vi.fn(),
-  findCanvasesByNamePrefix: vi.fn(),
-  selectUniqueCanvasName: vi.fn(),
-  uniqueCanvasName: vi.fn(),
-  resolveCanvasFusionLink: vi.fn(),
-  resetCanvasShell: vi.fn(),
+vi.mock("@/canvas-builder", () => ({
+	DEFAULT_CANVAS_CONFIG: { canvasInstanceContainerId: "instances" },
+	createEmptyCanvas: vi.fn(),
+	findCanvasesByName: vi.fn(),
+	findCanvasesByNamePrefix: vi.fn(),
+	selectUniqueCanvasName: vi.fn(),
+	uniqueCanvasName: vi.fn(),
+	resolveCanvasFusionLink: vi.fn(),
+	resetCanvasShell: vi.fn(),
 }));
 
-vi.mock('@/services/populateRcaCanvas', () => ({
-  populateRcaCanvasFromReport: vi.fn(),
+vi.mock("@/services/populateRcaCanvas", () => ({
+	populateRcaCanvasFromReport: vi.fn(),
 }));
 
 const mockCreateEmptyCanvas = vi.mocked(createEmptyCanvas);
@@ -42,445 +42,522 @@ const mockResetCanvasShell = vi.mocked(resetCanvasShell);
 const mockPopulateRcaCanvasFromReport = vi.mocked(populateRcaCanvasFromReport);
 
 const startingPoint: StartingPointData = {
-  asset: {
-    space: 'cdf_cdm',
-    externalId: 'pump-1',
-    name: 'Feed Pump',
-    description: 'Main pump',
-  },
-  problemDescription: 'High vibration on bearing',
+	asset: {
+		space: "cdf_cdm",
+		externalId: "pump-1",
+		name: "Feed Pump",
+		description: "Main pump",
+	},
+	problemDescription: "High vibration on bearing",
 };
 
 const evidence = createEmptyParsedEvidence();
-const rcaText = '# Root cause analysis report';
+const rcaText = "# Root cause analysis report";
 
-function defaultParams(overrides: Partial<Parameters<typeof useRcaCanvasExportViewModel>[0]> = {}) {
-  return {
-    startingPoint,
-    rcaText,
-    evidence,
-    ...overrides,
-  };
+function defaultParams(
+	overrides: Partial<Parameters<typeof useRcaCanvasExportViewModel>[0]> = {}
+) {
+	return {
+		startingPoint,
+		rcaText,
+		evidence,
+		...overrides,
+	};
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  mockFindCanvasesByNamePrefix.mockResolvedValue([]);
-  mockSelectUniqueCanvasName.mockImplementation((taken: readonly string[], base: string) => {
-    const trimmed = base.trim();
-    return taken.includes(trimmed) ? `${trimmed} (2)` : trimmed;
-  });
-  mockCreateEmptyCanvas.mockResolvedValue('canvas-new');
-  mockResolveCanvasFusionLink.mockResolvedValue('https://fusion.test/canvas/canvas-new');
-  mockPopulateRcaCanvasFromReport.mockResolvedValue({
-    warnings: [],
-    itemsPlaced: 0,
-    nodesWritten: 0,
-  });
+	vi.clearAllMocks();
+	mockFindCanvasesByNamePrefix.mockResolvedValue([]);
+	mockSelectUniqueCanvasName.mockImplementation(
+		(taken: readonly string[], base: string) => {
+			const trimmed = base.trim();
+			return taken.includes(trimmed) ? `${trimmed} (2)` : trimmed;
+		}
+	);
+	mockCreateEmptyCanvas.mockResolvedValue("canvas-new");
+	mockResolveCanvasFusionLink.mockResolvedValue(
+		"https://fusion.test/canvas/canvas-new"
+	);
+	mockPopulateRcaCanvasFromReport.mockResolvedValue({
+		warnings: [],
+		itemsPlaced: 0,
+		nodesWritten: 0,
+	});
 });
 
 describe(buildRcaCanvasName.name, () => {
-  it('prefixes asset name with RCA label', () => {
-    expect(buildRcaCanvasName('Feed Pump')).toBe('RCA - Feed Pump');
-  });
+	it("prefixes asset name with RCA label", () => {
+		expect(buildRcaCanvasName("Feed Pump")).toBe("RCA - Feed Pump");
+	});
 });
 
 describe(openCanvasLink.name, () => {
-  it('opens the canvas link in a new tab and clears opener', () => {
-    const popup = createMockPopup();
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(popup);
+	it("opens the canvas link in a new tab and clears opener", () => {
+		const popup = createMockPopup();
+		const openSpy = vi.spyOn(window, "open").mockReturnValue(popup);
 
-    expect(openCanvasLink('https://fusion.test/canvas/1')).toBe(popup);
-    expect(openSpy).toHaveBeenCalledWith('https://fusion.test/canvas/1', '_blank');
-    expect(popup.opener).toBeNull();
+		expect(openCanvasLink("https://fusion.test/canvas/1")).toBe(popup);
+		expect(openSpy).toHaveBeenCalledWith(
+			"https://fusion.test/canvas/1",
+			"_blank"
+		);
+		expect(popup.opener).toBeNull();
 
-    openSpy.mockRestore();
-  });
+		openSpy.mockRestore();
+	});
 });
 
 describe(useRcaCanvasExportViewModel.name, () => {
-  it('creates and populates a canvas when no name conflict exists', async () => {
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-
-    expect(result.current.progress).toEqual({
-      message: 'Canvas ready',
-      percent: 100,
-    });
-
-    expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
-      expect.anything(),
-      buildRcaCanvasName('Feed Pump'),
-    );
-    expect(mockCreateEmptyCanvas).toHaveBeenCalled();
-    expect(mockPopulateRcaCanvasFromReport).toHaveBeenCalled();
-    expect(result.current.result).toEqual({
-      canvasId: 'canvas-new',
-      canvasLink: 'https://fusion.test/canvas/canvas-new',
-    });
-    expect(result.current.showOpenPrompt).toBe(true);
-    expect(result.current.error).toBeNull();
-  });
-
-  it('passes starting-point problem and notification into canvas population', async () => {
-    const notification = {
-      space: 'ops',
-      externalId: 'notif-001',
-      title: 'Vibration alarm',
-      description: 'Exceeded threshold',
-    };
-    const startingPoint = {
-      asset: {
-        space: 'cdf_cdm',
-        externalId: 'pump-1',
-        name: 'Feed Pump',
-      },
-      problemDescription: 'High vibration on bearing',
-      notification,
-    };
-    const { result } = renderHook(() =>
-      useRcaCanvasExportViewModel(
-        defaultParams({
-          startingPoint,
-        }),
-      ),
-    );
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-
-    expect(mockPopulateRcaCanvasFromReport).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'canvas-new',
-      expect.objectContaining({
-        startingPoint,
-      }),
-    );
-  });
-
-  it('surfaces conflict when a canvas with the same name already exists', async () => {
-    mockFindCanvasesByNamePrefix.mockResolvedValue([
-      { externalId: 'canvas-existing', space: 'canvas-space', name: 'RCA - Feed Pump' },
-    ]);
-    mockSelectUniqueCanvasName.mockReturnValue('RCA - Feed Pump (2)');
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isConflictDialogOpen).toBe(true);
-    });
-
-    expect(result.current.conflict).toHaveLength(1);
-    expect(result.current.suggestedNewName).toBe('RCA - Feed Pump (2)');
-    expect(result.current.canOverwrite).toBe(true);
-    expect(mockCreateEmptyCanvas).not.toHaveBeenCalled();
-  });
-
-  it('checks the name with a single prefix fetch on conflict', async () => {
-    mockFindCanvasesByNamePrefix.mockResolvedValue([
-      { externalId: 'canvas-existing', space: 'canvas-space', name: 'RCA - Feed Pump' },
-      { externalId: 'canvas-existing-2', space: 'canvas-space', name: 'RCA - Feed Pump (2)' },
-    ]);
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isConflictDialogOpen).toBe(true);
-    });
-
-    expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledTimes(1);
-    expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
-      expect.anything(),
-      buildRcaCanvasName('Feed Pump'),
-    );
-    expect(mockSelectUniqueCanvasName).toHaveBeenCalledWith(
-      ['RCA - Feed Pump', 'RCA - Feed Pump (2)'],
-      buildRcaCanvasName('Feed Pump'),
-    );
-    expect(mockUniqueCanvasName).not.toHaveBeenCalled();
-  });
-
-  it('overwrites a single existing canvas when confirmed', async () => {
-    mockFindCanvasesByNamePrefix.mockResolvedValue([
-      { externalId: 'canvas-existing', space: 'canvas-space', name: 'RCA - Feed Pump' },
-    ]);
-    mockSelectUniqueCanvasName.mockReturnValue('RCA - Feed Pump (2)');
-    mockResolveCanvasFusionLink.mockResolvedValue('https://fusion.test/canvas/canvas-existing');
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isConflictDialogOpen).toBe(true);
-    });
-
-    act(() => {
-      result.current.confirmOverwrite();
-    });
-
-    expect(result.current.isConflictDialogOpen).toBe(false);
-    expect(result.current.isBusy).toBe(true);
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-
-    expect(mockResetCanvasShell).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'canvas-existing',
-      buildRcaCanvasName('Feed Pump'),
-    );
-    expect(mockCreateEmptyCanvas).not.toHaveBeenCalled();
-    expect(result.current.result?.canvasId).toBe('canvas-existing');
-  });
-
-  it('creates a canvas with a unique name when conflict is resolved with a new name', async () => {
-    mockFindCanvasesByNamePrefix.mockResolvedValue([
-      { externalId: 'canvas-existing', space: 'canvas-space', name: 'RCA - Feed Pump' },
-      { externalId: 'canvas-existing-dup', space: 'canvas-space', name: 'RCA - Feed Pump' },
-      { externalId: 'canvas-existing-2', space: 'canvas-space', name: 'RCA - Feed Pump (2)' },
-    ]);
-    mockSelectUniqueCanvasName.mockReturnValue('RCA - Feed Pump (3)');
-    mockCreateEmptyCanvas.mockResolvedValue('canvas-unique');
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isConflictDialogOpen).toBe(true);
-    });
-
-    expect(result.current.canOverwrite).toBe(false);
-
-    act(() => {
-      result.current.confirmNewName();
-    });
-
-    expect(result.current.isConflictDialogOpen).toBe(false);
-    expect(result.current.isBusy).toBe(true);
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-
-    expect(mockCreateEmptyCanvas).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'RCA - Feed Pump (3)',
-    );
-  });
-
-  it('cancels conflict dialog and returns to idle', async () => {
-    mockFindCanvasesByNamePrefix.mockResolvedValue([
-      { externalId: 'canvas-existing', space: 'canvas-space', name: 'RCA - Feed Pump' },
-    ]);
-    mockSelectUniqueCanvasName.mockReturnValue('RCA - Feed Pump (2)');
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isConflictDialogOpen).toBe(true);
-    });
-
-    act(() => {
-      result.current.cancelConflict();
-    });
-
-    expect(result.current.isConflictDialogOpen).toBe(false);
-    expect(result.current.conflict).toBeNull();
-    expect(result.current.status).toBe('idle');
-    expect(result.current.progress).toBeNull();
-    expect(result.current.showOpenPrompt).toBe(false);
-  });
-
-  it('reports population failure after canvas creation', async () => {
-    mockPopulateRcaCanvasFromReport.mockRejectedValue(new Error('Layout failed'));
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('error');
-    });
-
-    expect(result.current.error?.message).toContain('Canvas created but population failed');
-    expect(result.current.showOpenPrompt).toBe(true);
-    expect(result.current.result?.canvasId).toBe('canvas-new');
-  });
-
-  it('skips population when RCA text is empty', async () => {
-    const { result } = renderHook(() =>
-      useRcaCanvasExportViewModel(defaultParams({ rcaText: '   ' })),
-    );
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('error');
-    });
-
-    expect(result.current.error?.message).toContain('RCA analysis and evidence are required');
-    expect(mockFindCanvasesByNamePrefix).not.toHaveBeenCalled();
-  });
-
-  it('sets error when asset name is missing', async () => {
-    const { result } = renderHook(() =>
-      useRcaCanvasExportViewModel(
-        defaultParams({
-          startingPoint: {
-            ...startingPoint,
-            asset: { ...startingPoint.asset, name: '' },
-          },
-        }),
-      ),
-    );
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    expect(result.current.status).toBe('error');
-    expect(result.current.error?.message).toBe('No primary asset selected');
-  });
-
-  it('reports progress while export is running', async () => {
-    let resolveFind: ((value: Awaited<ReturnType<typeof findCanvasesByNamePrefix>>) => void) | undefined;
-    mockFindCanvasesByNamePrefix.mockImplementation(
-      () =>
-        new Promise<Awaited<ReturnType<typeof findCanvasesByNamePrefix>>>((resolve) => {
-          resolveFind = resolve;
-        }),
-    );
-
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.progress?.message).toBe('Checking for existing canvases…');
-    });
-
-    act(() => {
-      resolveFind?.([]);
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-  });
-
-  it('resets state back to idle', async () => {
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-
-    act(() => {
-      result.current.reset();
-    });
-
-    expect(result.current.status).toBe('idle');
-    expect(result.current.result).toBeNull();
-    expect(result.current.error).toBeNull();
-    expect(result.current.conflict).toBeNull();
-    expect(result.current.progress).toBeNull();
-    expect(result.current.showOpenPrompt).toBe(false);
-  });
-
-  it('opens the result canvas link and dismisses the prompt', async () => {
-    const popup = createMockPopup();
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(popup);
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    act(() => {
-      result.current.startCreate();
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('success');
-    });
-
-    let opened = false;
-    act(() => {
-      opened = result.current.openResultCanvas();
-    });
-
-    expect(opened).toBe(true);
-    expect(openSpy).toHaveBeenCalledWith(
-      'https://fusion.test/canvas/canvas-new',
-      '_blank',
-    );
-    expect(popup.opener).toBeNull();
-    expect(result.current.showOpenPrompt).toBe(false);
-
-    openSpy.mockRestore();
-  });
-
-  it('does not open a window when there is no canvas result', () => {
-    const openSpy = vi.spyOn(window, 'open');
-    const { result } = renderHook(() => useRcaCanvasExportViewModel(defaultParams()));
-
-    let opened = true;
-    act(() => {
-      opened = result.current.openResultCanvas();
-    });
-
-    expect(opened).toBe(false);
-    expect(openSpy).not.toHaveBeenCalled();
-
-    openSpy.mockRestore();
-  });
+	it("creates and populates a canvas when no name conflict exists", async () => {
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		expect(result.current.progress).toEqual({
+			message: "Canvas ready",
+			percent: 100,
+		});
+
+		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
+			expect.anything(),
+			buildRcaCanvasName("Feed Pump")
+		);
+		expect(mockCreateEmptyCanvas).toHaveBeenCalled();
+		expect(mockPopulateRcaCanvasFromReport).toHaveBeenCalled();
+		expect(result.current.result).toEqual({
+			canvasId: "canvas-new",
+			canvasLink: "https://fusion.test/canvas/canvas-new",
+		});
+		expect(result.current.showOpenPrompt).toBe(true);
+		expect(result.current.error).toBeNull();
+	});
+
+	it("passes starting-point problem and notification into canvas population", async () => {
+		const notification = {
+			space: "ops",
+			externalId: "notif-001",
+			title: "Vibration alarm",
+			description: "Exceeded threshold",
+		};
+		const startingPoint = {
+			asset: {
+				space: "cdf_cdm",
+				externalId: "pump-1",
+				name: "Feed Pump",
+			},
+			problemDescription: "High vibration on bearing",
+			notification,
+		};
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(
+				defaultParams({
+					startingPoint,
+				})
+			)
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		expect(mockPopulateRcaCanvasFromReport).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.anything(),
+			"canvas-new",
+			expect.objectContaining({
+				startingPoint,
+			})
+		);
+	});
+
+	it("surfaces conflict when a canvas with the same name already exists", async () => {
+		mockFindCanvasesByNamePrefix.mockResolvedValue([
+			{
+				externalId: "canvas-existing",
+				space: "canvas-space",
+				name: "RCA - Feed Pump",
+			},
+		]);
+		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.isConflictDialogOpen).toBe(true);
+		});
+
+		expect(result.current.conflict).toHaveLength(1);
+		expect(result.current.suggestedNewName).toBe("RCA - Feed Pump (2)");
+		expect(result.current.canOverwrite).toBe(true);
+		expect(mockCreateEmptyCanvas).not.toHaveBeenCalled();
+	});
+
+	it("checks the name with a single prefix fetch on conflict", async () => {
+		mockFindCanvasesByNamePrefix.mockResolvedValue([
+			{
+				externalId: "canvas-existing",
+				space: "canvas-space",
+				name: "RCA - Feed Pump",
+			},
+			{
+				externalId: "canvas-existing-2",
+				space: "canvas-space",
+				name: "RCA - Feed Pump (2)",
+			},
+		]);
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.isConflictDialogOpen).toBe(true);
+		});
+
+		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledTimes(1);
+		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
+			expect.anything(),
+			buildRcaCanvasName("Feed Pump")
+		);
+		expect(mockSelectUniqueCanvasName).toHaveBeenCalledWith(
+			["RCA - Feed Pump", "RCA - Feed Pump (2)"],
+			buildRcaCanvasName("Feed Pump")
+		);
+		expect(mockUniqueCanvasName).not.toHaveBeenCalled();
+	});
+
+	it("overwrites a single existing canvas when confirmed", async () => {
+		mockFindCanvasesByNamePrefix.mockResolvedValue([
+			{
+				externalId: "canvas-existing",
+				space: "canvas-space",
+				name: "RCA - Feed Pump",
+			},
+		]);
+		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
+		mockResolveCanvasFusionLink.mockResolvedValue(
+			"https://fusion.test/canvas/canvas-existing"
+		);
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.isConflictDialogOpen).toBe(true);
+		});
+
+		act(() => {
+			result.current.confirmOverwrite();
+		});
+
+		expect(result.current.isConflictDialogOpen).toBe(false);
+		expect(result.current.isBusy).toBe(true);
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		expect(mockResetCanvasShell).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.anything(),
+			"canvas-existing",
+			buildRcaCanvasName("Feed Pump")
+		);
+		expect(mockCreateEmptyCanvas).not.toHaveBeenCalled();
+		expect(result.current.result?.canvasId).toBe("canvas-existing");
+	});
+
+	it("creates a canvas with a unique name when conflict is resolved with a new name", async () => {
+		mockFindCanvasesByNamePrefix.mockResolvedValue([
+			{
+				externalId: "canvas-existing",
+				space: "canvas-space",
+				name: "RCA - Feed Pump",
+			},
+			{
+				externalId: "canvas-existing-dup",
+				space: "canvas-space",
+				name: "RCA - Feed Pump",
+			},
+			{
+				externalId: "canvas-existing-2",
+				space: "canvas-space",
+				name: "RCA - Feed Pump (2)",
+			},
+		]);
+		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (3)");
+		mockCreateEmptyCanvas.mockResolvedValue("canvas-unique");
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.isConflictDialogOpen).toBe(true);
+		});
+
+		expect(result.current.canOverwrite).toBe(false);
+
+		act(() => {
+			result.current.confirmNewName();
+		});
+
+		expect(result.current.isConflictDialogOpen).toBe(false);
+		expect(result.current.isBusy).toBe(true);
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		expect(mockCreateEmptyCanvas).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.anything(),
+			"RCA - Feed Pump (3)"
+		);
+	});
+
+	it("cancels conflict dialog and returns to idle", async () => {
+		mockFindCanvasesByNamePrefix.mockResolvedValue([
+			{
+				externalId: "canvas-existing",
+				space: "canvas-space",
+				name: "RCA - Feed Pump",
+			},
+		]);
+		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.isConflictDialogOpen).toBe(true);
+		});
+
+		act(() => {
+			result.current.cancelConflict();
+		});
+
+		expect(result.current.isConflictDialogOpen).toBe(false);
+		expect(result.current.conflict).toBeNull();
+		expect(result.current.status).toBe("idle");
+		expect(result.current.progress).toBeNull();
+		expect(result.current.showOpenPrompt).toBe(false);
+	});
+
+	it("reports population failure after canvas creation", async () => {
+		mockPopulateRcaCanvasFromReport.mockRejectedValue(
+			new Error("Layout failed")
+		);
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("error");
+		});
+
+		expect(result.current.error?.message).toContain(
+			"Canvas created but population failed"
+		);
+		expect(result.current.showOpenPrompt).toBe(true);
+		expect(result.current.result?.canvasId).toBe("canvas-new");
+	});
+
+	it("skips population when RCA text is empty", async () => {
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams({ rcaText: "   " }))
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("error");
+		});
+
+		expect(result.current.error?.message).toContain(
+			"RCA analysis and evidence are required"
+		);
+		expect(mockFindCanvasesByNamePrefix).not.toHaveBeenCalled();
+	});
+
+	it("sets error when asset name is missing", async () => {
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(
+				defaultParams({
+					startingPoint: {
+						...startingPoint,
+						asset: { ...startingPoint.asset, name: "" },
+					},
+				})
+			)
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		expect(result.current.status).toBe("error");
+		expect(result.current.error?.message).toBe("No primary asset selected");
+	});
+
+	it("reports progress while export is running", async () => {
+		let resolveFind:
+			| ((value: Awaited<ReturnType<typeof findCanvasesByNamePrefix>>) => void)
+			| undefined;
+		mockFindCanvasesByNamePrefix.mockImplementation(
+			() =>
+				new Promise<Awaited<ReturnType<typeof findCanvasesByNamePrefix>>>(
+					(resolve) => {
+						resolveFind = resolve;
+					}
+				)
+		);
+
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.progress?.message).toBe(
+				"Checking for existing canvases…"
+			);
+		});
+
+		act(() => {
+			resolveFind?.([]);
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+	});
+
+	it("resets state back to idle", async () => {
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		act(() => {
+			result.current.reset();
+		});
+
+		expect(result.current.status).toBe("idle");
+		expect(result.current.result).toBeNull();
+		expect(result.current.error).toBeNull();
+		expect(result.current.conflict).toBeNull();
+		expect(result.current.progress).toBeNull();
+		expect(result.current.showOpenPrompt).toBe(false);
+	});
+
+	it("opens the result canvas link and dismisses the prompt", async () => {
+		const popup = createMockPopup();
+		const openSpy = vi.spyOn(window, "open").mockReturnValue(popup);
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		let opened = false;
+		act(() => {
+			opened = result.current.openResultCanvas();
+		});
+
+		expect(opened).toBe(true);
+		expect(openSpy).toHaveBeenCalledWith(
+			"https://fusion.test/canvas/canvas-new",
+			"_blank"
+		);
+		expect(popup.opener).toBeNull();
+		expect(result.current.showOpenPrompt).toBe(false);
+
+		openSpy.mockRestore();
+	});
+
+	it("does not open a window when there is no canvas result", () => {
+		const openSpy = vi.spyOn(window, "open");
+		const { result } = renderHook(() =>
+			useRcaCanvasExportViewModel(defaultParams())
+		);
+
+		let opened = true;
+		act(() => {
+			opened = result.current.openResultCanvas();
+		});
+
+		expect(opened).toBe(false);
+		expect(openSpy).not.toHaveBeenCalled();
+
+		openSpy.mockRestore();
+	});
 });
 
 function createMockPopup(): Window {
-  const popup: Partial<Window> = {
-    closed: false,
-    opener: window,
-    close: vi.fn(),
-  };
-  return popup as Window;
+	const popup: Partial<Window> = {
+		closed: false,
+		opener: window,
+		close: vi.fn(),
+	};
+	return popup as Window;
 }

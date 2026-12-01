@@ -1,238 +1,253 @@
-import 'fake-indexeddb/auto';
+import "fake-indexeddb/auto";
 
-import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NavigationProvider } from '@/contexts/NavigationProvider';
-import { useNavigation } from '@/hooks/useNavigation';
-import { useRCAAgent } from '@/hooks/useRCAAgent';
-import type { ParsedEvidence } from '@/services/dataRetrievalTypes';
-import { buildInvestigationSessionKey } from '@/services/investigationSessionKey';
-import { getSession, resetInvestigationDbForTests } from '@/services/investigationSessionStore';
-import { callRcaAnalysisAgent } from '@/services/rcaAnalysisAgent';
-import { pushCauseMapLevel, resetCauseMap } from '@/stores/causeMapStore';
-import { defined } from '@/test/defined';
+import { NavigationProvider } from "@/contexts/NavigationProvider";
+import { useNavigation } from "@/hooks/useNavigation";
+import { useRCAAgent } from "@/hooks/useRCAAgent";
+import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
+import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
+import {
+	getSession,
+	resetInvestigationDbForTests,
+} from "@/services/investigationSessionStore";
+import { callRcaAnalysisAgent } from "@/services/rcaAnalysisAgent";
+import { pushCauseMapLevel, resetCauseMap } from "@/stores/causeMapStore";
+import { defined } from "@/test/defined";
 
-vi.mock('@/services/rcaAnalysisAgent', () => ({
-  callRcaAnalysisAgent: vi.fn(),
+vi.mock("@/services/rcaAnalysisAgent", () => ({
+	callRcaAnalysisAgent: vi.fn(),
 }));
 
 const mockCallRca = vi.mocked(callRcaAnalysisAgent);
 
-const asset = { space: 'cdf_cdm', externalId: 'pump-1', name: 'Pump 1' };
+const asset = { space: "cdf_cdm", externalId: "pump-1", name: "Pump 1" };
 const evidence = {
-  files: [{ space: 'cdf_cdm', externalId: 'f1' }],
-  timeSeries: [{ space: 'cdf_cdm', externalId: 'ts1' }],
-  assets: [],
-  workOrders: [],
-  notifications: [],
+	files: [{ space: "cdf_cdm", externalId: "f1" }],
+	timeSeries: [{ space: "cdf_cdm", externalId: "ts1" }],
+	assets: [],
+	workOrders: [],
+	notifications: [],
 };
 
 function wrapper({ children }: { children: ReactNode }) {
-  return <NavigationProvider>{children}</NavigationProvider>;
+	return <NavigationProvider>{children}</NavigationProvider>;
 }
 
 beforeEach(() => {
-  resetCauseMap();
-  resetInvestigationDbForTests();
-  mockCallRca.mockReset();
-  mockCallRca.mockResolvedValue({ text: '', conversation: [] });
-  sessionStorage.clear();
+	resetCauseMap();
+	resetInvestigationDbForTests();
+	mockCallRca.mockReset();
+	mockCallRca.mockResolvedValue({ text: "", conversation: [] });
+	sessionStorage.clear();
 });
 
-describe('useRCAAgent', () => {
-  it('calls the RCA agent and stores the draft text', async () => {
-    mockCallRca.mockResolvedValue({
-      text: '# RCA Report\n\nRoot cause identified.',
-      conversation: [
-        {
-          role: 'user',
-          content: { type: 'text', text: 'Analyze pump failure' },
-        },
-      ],
-    });
+describe("useRCAAgent", () => {
+	it("calls the RCA agent and stores the draft text", async () => {
+		mockCallRca.mockResolvedValue({
+			text: "# RCA Report\n\nRoot cause identified.",
+			conversation: [
+				{
+					role: "user",
+					content: { type: "text", text: "Analyze pump failure" },
+				},
+			],
+		});
 
-    const { result } = renderHook(
-      () => ({
-        navigation: useNavigation(),
-        agent: useRCAAgent(asset, evidence, 'High vibration'),
-      }),
-      { wrapper },
-    );
+		const { result } = renderHook(
+			() => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, evidence, "High vibration"),
+			}),
+			{ wrapper }
+		);
 
-    await act(async () => {
-      result.current.navigation.startInvestigationFlow({
-        startingPoint: {
-          asset,
-          problemDescription: 'High vibration',
-        },
-      });
-    });
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: {
+					asset,
+					problemDescription: "High vibration",
+				},
+			});
+		});
 
-    await waitFor(() => {
-      expect(result.current.agent.rcaText).toContain('Root cause identified');
-    });
+		await waitFor(() => {
+			expect(result.current.agent.rcaText).toContain("Root cause identified");
+		});
 
-    expect(result.current.agent.conversation).toHaveLength(1);
+		expect(result.current.agent.conversation).toHaveLength(1);
 
-    expect(mockCallRca).toHaveBeenCalledWith(
-      expect.objectContaining({ project: 'test-project' }),
-      expect.objectContaining({
-        assetExternalId: 'pump-1',
-        problemDescription: 'High vibration',
-        evidence,
-      }),
-      expect.any(Function),
-      expect.any(AbortSignal),
-    );
-    expect(result.current.agent.isLoading).toBe(false);
-    expect(result.current.agent.error).toBeNull();
+		expect(mockCallRca).toHaveBeenCalledWith(
+			expect.objectContaining({ project: "test-project" }),
+			expect.objectContaining({
+				assetExternalId: "pump-1",
+				problemDescription: "High vibration",
+				evidence,
+			}),
+			expect.any(Function),
+			expect.any(AbortSignal)
+		);
+		expect(result.current.agent.isLoading).toBe(false);
+		expect(result.current.agent.error).toBeNull();
 
-    const activeSessionKey = defined(result.current.navigation.activeSessionKey);
-    expect(activeSessionKey).toBeTruthy();
-    expect(result.current.navigation.rcaCache[activeSessionKey]).toContain(
-      'Root cause identified',
-    );
-  });
+		const activeSessionKey = defined(
+			result.current.navigation.activeSessionKey
+		);
+		expect(activeSessionKey).toBeTruthy();
+		expect(result.current.navigation.rcaCache[activeSessionKey]).toContain(
+			"Root cause identified"
+		);
+	});
 
-  it('persists cause map levels to IndexedDB after agent success', async () => {
-    mockCallRca.mockImplementation(async () => {
-      pushCauseMapLevel({
-        name: 'Equipment Class',
-        selectedKey: 'pump',
-        evaluations: [
-          {
-            key: 'pump',
-            label: 'Centrifugal pump',
-            relevant: true,
-            reason: 'Asset type',
-          },
-        ],
-      });
-      return {
-        text: '# RCA Report\n\nRoot cause identified.',
-        conversation: [],
-      };
-    });
+	it("persists cause map levels to IndexedDB after agent success", async () => {
+		mockCallRca.mockImplementation(async () => {
+			pushCauseMapLevel({
+				name: "Equipment Class",
+				selectedKey: "pump",
+				evaluations: [
+					{
+						key: "pump",
+						label: "Centrifugal pump",
+						relevant: true,
+						reason: "Asset type",
+					},
+				],
+			});
+			return {
+				text: "# RCA Report\n\nRoot cause identified.",
+				conversation: [],
+			};
+		});
 
-    const { result } = renderHook(
-      () => ({
-        navigation: useNavigation(),
-        agent: useRCAAgent(asset, evidence, 'High vibration'),
-      }),
-      { wrapper },
-    );
+		const { result } = renderHook(
+			() => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, evidence, "High vibration"),
+			}),
+			{ wrapper }
+		);
 
-    await act(async () => {
-      result.current.navigation.startInvestigationFlow({
-        startingPoint: {
-          asset,
-          problemDescription: 'High vibration',
-        },
-      });
-    });
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: {
+					asset,
+					problemDescription: "High vibration",
+				},
+			});
+		});
 
-    await waitFor(() => {
-      expect(result.current.agent.rcaText).toContain('Root cause identified');
-    });
+		await waitFor(() => {
+			expect(result.current.agent.rcaText).toContain("Root cause identified");
+		});
 
-    const activeSessionKey = result.current.navigation.activeSessionKey;
-    expect(activeSessionKey).toBeTruthy();
+		const activeSessionKey = result.current.navigation.activeSessionKey;
+		expect(activeSessionKey).toBeTruthy();
 
-    await waitFor(async () => {
-      const session = await getSession(defined(activeSessionKey));
-      expect(session?.rca?.causeMapLevels).toHaveLength(1);
-      expect(session?.rca?.causeMapLevels[0]?.evaluations[0]?.label).toBe(
-        'Centrifugal pump',
-      );
-    });
-  });
+		await waitFor(async () => {
+			const session = await getSession(defined(activeSessionKey));
+			expect(session?.rca?.causeMapLevels).toHaveLength(1);
+			expect(session?.rca?.causeMapLevels[0]?.evaluations[0]?.label).toBe(
+				"Centrifugal pump"
+			);
+		});
+	});
 
-  it('does not call the agent when evidence is missing', async () => {
-    const { result } = renderHook(
-      () => ({
-        navigation: useNavigation(),
-        agent: useRCAAgent(asset, undefined, 'High vibration'),
-      }),
-      { wrapper },
-    );
+	it("does not call the agent when evidence is missing", async () => {
+		const { result } = renderHook(
+			() => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, undefined, "High vibration"),
+			}),
+			{ wrapper }
+		);
 
-    await act(async () => {
-      result.current.navigation.startInvestigationFlow({
-        startingPoint: {
-          asset,
-          problemDescription: 'High vibration',
-        },
-      });
-    });
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: {
+					asset,
+					problemDescription: "High vibration",
+				},
+			});
+		});
 
-    expect(mockCallRca).not.toHaveBeenCalled();
-  });
+		expect(mockCallRca).not.toHaveBeenCalled();
+	});
 
-  it('uses cached RCA without calling the agent on first load', async () => {
-    const sessionKey = defined(buildInvestigationSessionKey({
-      assetSpace: asset.space,
-      assetExternalId: asset.externalId,
-      problemDescription: 'High vibration',
-    }));
+	it("uses cached RCA without calling the agent on first load", async () => {
+		const sessionKey = defined(
+			buildInvestigationSessionKey({
+				assetSpace: asset.space,
+				assetExternalId: asset.externalId,
+				problemDescription: "High vibration",
+			})
+		);
 
-    const { result, rerender } = renderHook(
-      (props: { evidence: ParsedEvidence | undefined }) => ({
-        navigation: useNavigation(),
-        agent: useRCAAgent(asset, props.evidence, 'High vibration'),
-      }),
-      { wrapper, initialProps: { evidence: undefined as ParsedEvidence | undefined } },
-    );
+		const { result, rerender } = renderHook(
+			(props: { evidence: ParsedEvidence | undefined }) => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, props.evidence, "High vibration"),
+			}),
+			{
+				wrapper,
+				initialProps: { evidence: undefined as ParsedEvidence | undefined },
+			}
+		);
 
-    await act(async () => {
-      result.current.navigation.startInvestigationFlow({
-        startingPoint: {
-          asset,
-          problemDescription: 'High vibration',
-        },
-      });
-      result.current.navigation.cacheRCA(sessionKey, '# Cached RCA');
-    });
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: {
+					asset,
+					problemDescription: "High vibration",
+				},
+			});
+			result.current.navigation.cacheRCA(sessionKey, "# Cached RCA");
+		});
 
-    rerender({ evidence: evidence as ParsedEvidence });
+		rerender({ evidence: evidence as ParsedEvidence });
 
-    await waitFor(() => {
-      expect(result.current.agent.rcaText).toBe('# Cached RCA');
-    });
-    expect(result.current.agent.isLoading).toBe(false);
-    expect(mockCallRca).not.toHaveBeenCalled();
-  });
+		await waitFor(() => {
+			expect(result.current.agent.rcaText).toBe("# Cached RCA");
+		});
+		expect(result.current.agent.isLoading).toBe(false);
+		expect(mockCallRca).not.toHaveBeenCalled();
+	});
 
-  it('defers the agent while entry mode is being applied', async () => {
-    const sessionKey = defined(buildInvestigationSessionKey({
-      assetSpace: asset.space,
-      assetExternalId: asset.externalId,
-      problemDescription: 'High vibration',
-    }));
+	it("defers the agent while entry mode is being applied", async () => {
+		const sessionKey = defined(
+			buildInvestigationSessionKey({
+				assetSpace: asset.space,
+				assetExternalId: asset.externalId,
+				problemDescription: "High vibration",
+			})
+		);
 
-    const { result, rerender } = renderHook(
-      (props: { evidence: ParsedEvidence | undefined }) => ({
-        navigation: useNavigation(),
-        agent: useRCAAgent(asset, props.evidence, 'High vibration', true),
-      }),
-      { wrapper, initialProps: { evidence: undefined as ParsedEvidence | undefined } },
-    );
+		const { result, rerender } = renderHook(
+			(props: { evidence: ParsedEvidence | undefined }) => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, props.evidence, "High vibration", true),
+			}),
+			{
+				wrapper,
+				initialProps: { evidence: undefined as ParsedEvidence | undefined },
+			}
+		);
 
-    await act(async () => {
-      result.current.navigation.startInvestigationFlow({
-        startingPoint: {
-          asset,
-          problemDescription: 'High vibration',
-        },
-      });
-      result.current.navigation.cacheRCA(sessionKey, '# Deferred RCA');
-    });
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: {
+					asset,
+					problemDescription: "High vibration",
+				},
+			});
+			result.current.navigation.cacheRCA(sessionKey, "# Deferred RCA");
+		});
 
-    rerender({ evidence: evidence as ParsedEvidence });
+		rerender({ evidence: evidence as ParsedEvidence });
 
-    expect(result.current.agent.rcaText).toBe('# Deferred RCA');
-    expect(result.current.agent.isLoading).toBe(false);
-    expect(mockCallRca).not.toHaveBeenCalled();
-  });
+		expect(result.current.agent.rcaText).toBe("# Deferred RCA");
+		expect(result.current.agent.isLoading).toBe(false);
+		expect(mockCallRca).not.toHaveBeenCalled();
+	});
 });

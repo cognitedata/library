@@ -2,9 +2,9 @@
  * Resolve the CDF user identity stored on industrial canvas root nodes.
  */
 
-import type { CogniteClient } from '@cognite/sdk';
+import type { CogniteClient } from "@cognite/sdk";
 
-import { DEFAULT_USER_ID } from '../constants';
+import { DEFAULT_USER_ID } from "../constants";
 
 let cachedCanvasUserId: Promise<string> | undefined;
 
@@ -16,34 +16,31 @@ let cachedCanvasUserId: Promise<string> | undefined;
  * Result is cached for the lifetime of the module (one profile lookup per session).
  */
 export async function resolveCanvasUserId(
-  client: CogniteClient,
+	client: CogniteClient
 ): Promise<string> {
-  cachedCanvasUserId ??= fetchCanvasUserId(client);
-  return cachedCanvasUserId;
+	cachedCanvasUserId ??= fetchCanvasUserId(client);
+	return cachedCanvasUserId;
 }
 
 async function fetchCanvasUserId(client: CogniteClient): Promise<string> {
-  try {
-    const profile = await client.profiles.me();
+	try {
+		const profile = await client.profiles.me();
 
-    const userIdentifier =
-      typeof profile.userIdentifier === 'string'
-        ? profile.userIdentifier.trim()
-        : '';
-    if (userIdentifier) return userIdentifier;
+		const userIdentifier =
+			typeof profile.userIdentifier === "string"
+				? profile.userIdentifier.trim()
+				: "";
+		if (userIdentifier) return userIdentifier;
 
-    const displayName =
-      typeof profile.displayName === 'string'
-        ? profile.displayName.trim()
-        : '';
-    if (displayName) return displayName;
+		const displayName =
+			typeof profile.displayName === "string" ? profile.displayName.trim() : "";
+		if (displayName) return displayName;
 
-    const email =
-      typeof profile.email === 'string' ? profile.email.trim() : '';
-    if (email) return email;
-  } catch {
-    // Use default when running without profile scope or offline
-  }
+		const email = typeof profile.email === "string" ? profile.email.trim() : "";
+		if (email) return email;
+	} catch {
+		// Use default when running without profile scope or offline
+	}
 
-  return DEFAULT_USER_ID;
+	return DEFAULT_USER_ID;
 }
