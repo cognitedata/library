@@ -1,4 +1,4 @@
-import { Loader } from '@cognite/aura/components';
+import { Loader } from '@cognite/aura/components/loader';
 import type { ReactNode } from 'react';
 
 import { AgentAvailabilityAlert } from '@/components/layout/AgentAvailabilityAlert';

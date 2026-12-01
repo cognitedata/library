@@ -1,4 +1,4 @@
-import { Button } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
 import { IconX } from '@tabler/icons-react';
 
 import { EvidencePreviewContent } from '@/components/evidence/EvidencePreviewContent';

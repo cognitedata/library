@@ -1,5 +1,5 @@
 import { useCogniteSdk } from '@cognite/app-sdk/react';
-import { Loader } from '@cognite/aura/components';
+import { Loader } from '@cognite/aura/components/loader';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { InstanceRef } from '@/services/dataRetrievalTypes';

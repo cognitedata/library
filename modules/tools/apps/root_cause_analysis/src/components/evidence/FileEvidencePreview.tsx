@@ -1,5 +1,6 @@
 import { useCogniteSdk } from '@cognite/app-sdk/react';
-import { Button, Loader } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Loader } from '@cognite/aura/components/loader';
 import { IconZoomIn, IconZoomOut } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 

@@ -1,13 +1,7 @@
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Label, 
-  Textarea,
-} from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@cognite/aura/components/dialog';
+import { Label } from '@cognite/aura/components/label';
+import { Textarea } from '@cognite/aura/components/textarea';
 
 import {
   AssetResolvingBadge,

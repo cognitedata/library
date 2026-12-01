@@ -2,15 +2,9 @@
  * Prompts the user when an industrial canvas with the same name already exists.
  */
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Loader,
-} from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@cognite/aura/components/dialog';
+import { Loader } from '@cognite/aura/components/loader';
 import { IconAlertTriangle } from '@tabler/icons-react';
 
 import type { CanvasSummary } from '@/canvas-builder';

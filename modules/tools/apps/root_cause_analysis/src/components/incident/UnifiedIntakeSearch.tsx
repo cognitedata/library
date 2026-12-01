@@ -1,4 +1,6 @@
-import { Input, Label, Loader } from '@cognite/aura/components';
+import { Input } from '@cognite/aura/components/input';
+import { Label } from '@cognite/aura/components/label';
+import { Loader } from '@cognite/aura/components/loader';
 import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useAutoselectSingleSearchResult } from '@/hooks/useAutoselectSingleSearchResult';

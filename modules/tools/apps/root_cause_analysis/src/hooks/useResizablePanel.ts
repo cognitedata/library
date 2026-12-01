@@ -32,7 +32,7 @@ interface ResizablePanelResult {
   /** Whether the panel is currently being resized */
   isResizing: boolean;
   /** Ref to attach to the resize handle element */
-  resizeRef: React.RefObject<HTMLDivElement>;
+  resizeRef: React.RefObject<HTMLDivElement | null>;
   /** Mouse down handler for the resize handle */
   startResize: (e: React.MouseEvent) => void;
   /** Manually set the panel width */

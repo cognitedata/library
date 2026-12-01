@@ -1,4 +1,5 @@
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@cognite/aura/components/card';
 
 import { branding } from '@/config/branding';
 import { useNavigation } from '@/hooks/useNavigation';

@@ -1,14 +1,7 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-  Badge,
-  Button,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@cognite/aura/components';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@cognite/aura/components/accordion';
+import { Badge } from '@cognite/aura/components/badge';
+import { Button } from '@cognite/aura/components/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@cognite/aura/components/tooltip';
 import { IconArrowBackUp, IconX } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';

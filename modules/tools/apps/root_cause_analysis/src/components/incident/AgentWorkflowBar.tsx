@@ -1,4 +1,4 @@
-import { Button } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
 import {
   IconBrain,
   IconCalculator,

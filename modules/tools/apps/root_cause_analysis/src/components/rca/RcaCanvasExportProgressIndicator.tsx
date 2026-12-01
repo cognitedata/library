@@ -1,4 +1,4 @@
-import { Progress } from '@cognite/aura/components';
+import { Progress } from '@cognite/aura/components/progress';
 
 import { cn } from '@/lib/utils';
 import type { RcaCanvasExportProgress } from '@/services/rcaCanvasExportProgress';

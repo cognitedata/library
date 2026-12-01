@@ -1,4 +1,4 @@
-import { Badge } from '@cognite/aura/components';
+import { Badge } from '@cognite/aura/components/badge';
 import { IconLoader2, IconX } from '@tabler/icons-react';
 import { createElement, type ReactNode } from 'react';
 

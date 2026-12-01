@@ -1,12 +1,5 @@
-import {
-  buttonVariants,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuHeader,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@cognite/aura/components';
+import { buttonVariants } from '@cognite/aura/components/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuHeader, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@cognite/aura/components/dropdown-menu';
 import { IconPalette } from '@tabler/icons-react';
 
 import { useColorRampTheme } from '@/hooks/useColorRampTheme';

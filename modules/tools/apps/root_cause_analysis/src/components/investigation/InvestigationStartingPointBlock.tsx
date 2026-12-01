@@ -1,4 +1,4 @@
-import { Button } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
 import { IconPencil } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';

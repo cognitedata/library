@@ -1,4 +1,5 @@
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@cognite/aura/components/dialog';
 import { IconExternalLink } from '@tabler/icons-react';
 
 import { RcaCanvasExportProgressIndicator } from '@/components/rca/RcaCanvasExportProgressIndicator';

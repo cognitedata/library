@@ -1,4 +1,4 @@
-import { buttonVariants } from '@cognite/aura/components';
+import { buttonVariants } from '@cognite/aura/components/button';
 import { IconExternalLink } from '@tabler/icons-react';
 
 import { cn } from '@/lib/utils';

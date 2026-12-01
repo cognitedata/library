@@ -1,4 +1,4 @@
-import { Loader } from '@cognite/aura/components';
+import { Loader } from '@cognite/aura/components/loader';
 
 import { AssetPropertyList } from '@/components/equipment/AssetPropertyList';
 import { useRelatedInstanceDetails } from '@/hooks/useRelatedInstanceDetails';

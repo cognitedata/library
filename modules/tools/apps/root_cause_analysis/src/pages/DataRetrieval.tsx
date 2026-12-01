@@ -1,5 +1,6 @@
 import { useCogniteSdk } from '@cognite/app-sdk/react';
-import { Button, Loader } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Loader } from '@cognite/aura/components/loader';
 import { IconAlertCircle, IconRefresh } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 

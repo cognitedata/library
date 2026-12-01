@@ -1,11 +1,5 @@
-import {
-  Button,
-  buttonVariants,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@cognite/aura/components';
+import { Button, buttonVariants } from '@cognite/aura/components/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@cognite/aura/components/dropdown-menu';
 import { IconArrowRight, IconChevronDown, IconRefresh } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 

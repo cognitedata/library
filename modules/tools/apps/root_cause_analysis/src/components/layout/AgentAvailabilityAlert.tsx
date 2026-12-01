@@ -1,4 +1,4 @@
-import { Button } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
 import { IconAlertCircle, IconRefresh } from '@tabler/icons-react';
 
 import type { AgentAvailabilityIssue } from '@/services/agent/agentAvailabilityService';

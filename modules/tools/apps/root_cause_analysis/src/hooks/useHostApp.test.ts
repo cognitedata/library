@@ -19,6 +19,8 @@ function createMockHostApi(): HostAppAPI {
     sendAgentLayoutMode: vi.fn(),
     sendAgentMessage: vi.fn(),
     sendAgentTheme: vi.fn(),
+    setActiveAgent: vi.fn(),
+    setHideShell: vi.fn(),
   };
 }
 

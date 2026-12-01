@@ -1,4 +1,4 @@
-import { Button } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
 import { IconCode, IconCopy, IconX } from '@tabler/icons-react';
 import {
   useCallback,

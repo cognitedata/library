@@ -1,4 +1,6 @@
-import { Button, Loader, MessageResponse } from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Loader } from '@cognite/aura/components/loader';
+import { MessageResponse } from '@cognite/aura/components/message';
 import {
   IconAlertCircle,
   IconArrowRight,

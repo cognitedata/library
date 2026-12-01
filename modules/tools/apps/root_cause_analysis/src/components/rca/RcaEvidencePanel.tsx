@@ -5,7 +5,7 @@ import { useEvidencePreview } from '@/hooks/useEvidencePreview';
 
 export interface RcaEvidencePanelProps {
   width: number;
-  resizeRef: RefObject<HTMLDivElement>;
+  resizeRef: RefObject<HTMLDivElement | null>;
   startResize: (event: MouseEvent) => void;
   isResizing: boolean;
   onClose: () => void;

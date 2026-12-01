@@ -1,12 +1,5 @@
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@cognite/aura/components';
+import { Button } from '@cognite/aura/components/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@cognite/aura/components/dialog';
 import type { ReactNode } from 'react';
 
 export interface InvestigationProgressConfirmDialogProps {

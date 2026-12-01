@@ -1,6 +1,6 @@
 import { CogniteSdkProvider } from '@cognite/app-sdk/react';
-import { Loader } from '@cognite/aura/components';
-import { lazy, Suspense } from 'react';
+import { Loader } from '@cognite/aura/components/loader';
+import { lazy, type ReactElement, Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import { AgentWorkflowBar } from '@/components/incident/AgentWorkflowBar';
@@ -47,7 +47,7 @@ function PageLoadingFallback() {
 function AppContent() {
   const { currentPage } = useNavigation();
 
-  let page: JSX.Element;
+  let page: ReactElement;
   switch (currentPage) {
     case 'landing':
       page = <LandingPage />;
