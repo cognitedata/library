@@ -19,23 +19,25 @@ which features are on, and which root asset defines the location.
     and the app and source data instance spaces.
 
 The node externalId is fixed, so deploying the module again for a second location overwrites the first. To add
-locations, add entries to `rootLocationConfigurations` in the node instead. See
+locations, add entries to both `featureConfiguration.rootLocationConfigurations` and
+`rootLocationsConfiguration.locations` in the node instead. See
 [Configure locations](https://docs.cognite.com/cdf/maintain/guides/config#configure-locations).
 
 ## Variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `location` | *(required)* | `LocationFilter` externalId and root asset prefix (`<location>_root`). Lowercase, no spaces |
+| `location` | *(required)* | `LocationFilter` externalId. Also used for the root asset, `<location>_root`, in the config node. Lowercase, no spaces |
 | `location_name` | *(required)* | Location name shown in Maintain |
 | `appDataSpace` | `maintain_solution_model` | Must match `schemaSpace` in `cdf_maintain_solution_model` |
 | `sourceDataSpace` | `maintain_source_data` | Must match `schemaSpace` in `cdf_maintain_source_data_model` |
 
 ## Deployment
 
-Deployed as part of the pack. See the [pack README](../README.md#deployment) for prerequisites and steps. The root
-asset `<location>_root` must exist in the source data space, either from your ingestion or from
-[`cdf_sample_data`](../cdf_sample_data/README.md).
+Deployed as part of the pack. See the [pack README](../README.md#deployment) for prerequisites and steps. The config
+node points to the root asset `<location>_root`. It must exist in the source data space, either from your ingestion
+or from [`cdf_sample_data`](../cdf_sample_data/README.md). If your root asset is named differently, edit
+`assetExternalId` and `assetSubtreeExternalIds` in the node.
 
 ## Module Structure
 

@@ -34,7 +34,7 @@ deploys its own space structure.
 | Module | What it deploys | Selected by default |
 |---|---|---|
 | [`cdf_maintain_config_base`](cdf_maintain_config_base/README.md) | The `APM_Config` space, container, view, and data model that Maintain reads its configuration from | Yes |
-| [`cdf_maintain_solution_model`](cdf_maintain_solution_model/README.md) | The `Maintain` data model: `Plan`, `MaintainLayout`, `MaintainCanvas`, `MaintainWorkOrder`, `ManualMappings3D`, `FileGridZoneAnnotation`, `APM_Comment`, `APM_Optimisation`, plus global nodes | Yes |
+| [`cdf_maintain_solution_model`](cdf_maintain_solution_model/README.md) | The `Maintain` data model: `Plan`, `MaintainLayout`, `MaintainCanvas`, `ManualMappings3D`, `FileGridZoneAnnotation`, `APM_Comment`, `APM_Optimisation`, plus global nodes | Yes |
 | [`cdf_maintain_source_data_model`](cdf_maintain_source_data_model/README.md) | The `MaintainSource` data model: the `SourceMaintenanceOrder` container and view, plus the CDM/IDM views Maintain reads | Yes |
 | [`cdf_maintain_location`](cdf_maintain_location/README.md) | A `LocationFilter` and the `default-maintain-config` APM config node that connects the location to the source and solution spaces | Yes |
 | [`cdf_sample_data`](cdf_sample_data/README.md) | A root asset, one equipment asset, two maintenance activities, grid zone annotations, and a demo PDF | No |
@@ -43,8 +43,11 @@ deploys its own space structure.
 
 ### Prerequisites
 
-- Cognite Toolkit 0.7.0 or later, which reads this library by default. On older versions, see the
-  [Toolkit documentation](https://docs.cognite.com/cdf/deploy/cdf_toolkit/) to enable external libraries.
+- Cognite Toolkit 0.7.131 or later.
+- A CDF project in data-modeling-only (DM-only) mode.
+- CDM mode for Maintain enabled in the project. Ask your Cognite contact to turn it on. Without it, Maintain looks for
+  the legacy APM views instead of the ones this pack deploys, and fails to load with "Failed to retrieve or create a
+  user".
 - A Toolkit project with a `cdf.toml`, authenticated to your CDF project (`cdf auth init`, then `cdf auth verify`).
 - Access to create spaces, containers, views, data models, nodes, and location filters. For the sample data, also
   access to create files.
@@ -84,7 +87,7 @@ but the cross-module values must match each other, as noted in the comments.
 variables:
   modules:
     cdf_maintain_solution_model:
-      schemaSpace: maintain_solution_model
+      schemaSpace: maintain_solution_model   # fixed, do not change
       sourceDataSpace: maintain_source_data   # = cdf_maintain_source_data_model.schemaSpace
     cdf_maintain_source_data_model:
       schemaSpace: maintain_source_data
@@ -100,7 +103,11 @@ variables:
       location_name: <Your Location Name>     # = cdf_maintain_location.location_name
 ```
 
-`location` is the `LocationFilter` externalId and the prefix of the root asset, `<location>_root`.
+`location` is the `LocationFilter` externalId. The config node also uses it to point at the root asset,
+`<location>_root`. If your root asset is named differently, see [Known limitations](#known-limitations).
+
+Keep `schemaSpace` in `cdf_maintain_solution_model` as `maintain_solution_model`. In CDM mode, Maintain always reads
+its app data model from that space.
 
 ### Build and deploy
 
@@ -128,7 +135,7 @@ the manifest for `cdf data upload`, not for `cdf deploy`.
 ### Verify
 
 1. In **Data management → Data models**, the spaces `APM_Config`, `maintain_solution_model`, and
-   `maintain_source_data` (or your values) exist.
+   `maintain_source_data` (or your value for the source data space) exist.
 2. In **Data management → Locations**, a location with the externalId from `location` exists.
 3. In the `APM_Config` view, there is one node, `default-maintain-config`, with your spaces and location.
 4. If you deployed the sample data, the source data space holds the `CogniteAsset` nodes `<location>_root` and
@@ -138,25 +145,34 @@ the manifest for `cdf data upload`, not for `cdf deploy`.
 ## Known limitations
 
 - **One location per deployment.** The APM config node has a fixed externalId, `default-maintain-config`, so deploying
-  the module again for a second location overwrites the first. To add locations, add entries to
-  `rootLocationConfigurations` in the node instead. See
-  [Configure locations](https://docs.cognite.com/cdf/maintain/guides/config#configure-locations).
-- **Root asset naming.** The location's root asset must have the externalId `<location>_root` in the source data
-  space.
-- **Shared `APM_Config` space.** InField also uses `APM_Config`. In a project that already runs InField, review the
-  dry run before deploying, and do not run `cdf clean` on `cdf_maintain_config_base`.
+  the module again with a different `location` overwrites it. Maintain itself supports several locations. To add one,
+  add an entry to both lists in the node:
+  - `featureConfiguration.rootLocationConfigurations`, which drives the location selector.
+  - `rootLocationsConfiguration.locations`, which plan location filters and 3D model selection use.
+
+  See [Configure locations](https://docs.cognite.com/cdf/maintain/guides/config#configure-locations).
+- **Root asset name comes from the template.** The config node points to the root asset `<location>_root`, both in
+  `assetExternalId` and in the `assetSubtreeExternalIds` data filters. Maintain uses whatever values are in the node,
+  so if your root asset has a different externalId, edit them in `apm_config_node.Node.yaml`.
+- **Shared `APM_Config` space.** InField also uses `APM_Config`. InField's `APM_Config` view (version `1`) has the same
+  properties as the one in this pack, so in an InField project the deploy normally changes nothing. Confirm that in
+  the dry run, and do not run `cdf clean` on `cdf_maintain_config_base`.
 - **Instances share the schema spaces.** By default, data instances are written to the same spaces as the data models.
 - **Sample data uses the real spaces.** `cdf_sample_data` writes to the same spaces as your real data. Leave it out of
   production deployments.
-- **Fixed identifiers.** Maintain expects the view and container externalIds, the `v1` versions, and the `APM_Config`
-  names as shipped. Do not rename them.
+- **Fixed identifiers.** Maintain expects the view and container externalIds and the `APM_Config` names as shipped.
+  The `APM_Config` view version is `1` (not `v1`); the solution model views are `v1`. Do not rename or re-version
+  them.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `UnresolvedVariableWarning` during `cdf build` | A variable is missing from `config.<env>.yaml` | Add it under the module key shown in [Configure](#configure) |
-| Location does not appear in Maintain | `location` differs between modules, or `<location>_root` does not exist | Use the same `location` in `cdf_maintain_location` and `cdf_sample_data`, and check the root asset exists in the source data space |
+| `Failed to find configuration: Could not find view definition` | The `APM_Config` view version `1` does not exist, or the user has no `dataModels:read` on the `APM_Config` space | Deploy `cdf_maintain_config_base`, and grant read access on `APM_Config` |
+| `Failed to retrieve or create a user. This might be due to a missing data model` | CDM mode for Maintain is not enabled in the project | Ask your Cognite contact to enable it |
+| Location does not appear in Maintain | The config node has no entry in `featureConfiguration.rootLocationConfigurations`, or Maintain picked a different `APM_Config` node | Check the entries in `default-maintain-config`, and select that config in Maintain |
+| Location appears, but shows no assets | The root asset in the node does not exist in the source data space | Create `<location>_root` there, or edit `assetExternalId` in the node |
 | Maintain shows no data | Instances are in a different space from the one the location points to | Make `cdf_sample_data.instanceSpace` (or your ingestion target) match `cdf_maintain_location.sourceDataSpace` |
 | Asset tab in the activity inspector is empty | The activity's `mainAsset` is empty, or points to an asset outside the source data space | See below |
 
