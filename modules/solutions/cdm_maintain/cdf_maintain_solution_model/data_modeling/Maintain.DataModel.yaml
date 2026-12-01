@@ -18,10 +18,6 @@ views:
     version: v1
   - type: view
     space: {{schemaSpace}}
-    externalId: MaintainWorkOrder
-    version: v1
-  - type: view
-    space: {{schemaSpace}}
     externalId: ManualMappings3D
     version: v1
   - type: view

@@ -100,9 +100,7 @@
             enabled: true
           rootLocationConfigurations:
             - displayName: "{{location_name}}"
-              templateAdmins: []
               assetExternalId: "{{location}}_root"
-              checklistAdmins: []
               dataFilters:
                 files:
                   assetSubtreeExternalIds:
