@@ -6,13 +6,11 @@ import { AgentSection } from "./AgentSection";
 import { AssetClassesSection } from "./AssetClassesSection";
 import { FailureModesSection } from "./FailureModesSection";
 import { GeneralSection } from "./GeneralSection";
-import { WorkOrdersQuerySection } from "./WorkOrdersQuerySection";
 import { WorkOrdersSection } from "./WorkOrdersSection";
 
 export type ConfigSection =
 	| "general"
 	| "work-orders"
-	| "work-orders-query"
 	| "asset-classes"
 	| "failure-modes"
 	| "ai-agent";
@@ -82,10 +80,6 @@ export function ConfigActiveSection({
 
 			{activeSection === "work-orders" && (
 				<WorkOrdersSection config={config} updateConfig={updateConfig} />
-			)}
-
-			{activeSection === "work-orders-query" && (
-				<WorkOrdersQuerySection config={config} updateConfig={updateConfig} />
 			)}
 
 			{activeSection === "asset-classes" && (

@@ -54,8 +54,39 @@ describe("configFromDict", () => {
 		expect(config.model_space).toBeNull();
 		expect(config.asset_classes).toEqual([]);
 		expect(config.failure_modes).toEqual([]);
-		expect(config.work_order_view_external_id).toBe("WorkOrder");
+		expect(config.work_order_view_external_id).toBe("CogniteActivity");
 		expect(config.work_order_text_fields).toEqual([]);
+	});
+
+	it("does not throw on non-array asset_classes or null failure modes", () => {
+		const config = configFromDict({
+			asset_classes: "bad",
+			failure_modes: [null],
+		});
+		expect(config.asset_classes).toEqual([]);
+		expect(config.failure_modes).toEqual([]);
+	});
+
+	it("drops non-record entries but keeps valid ones", () => {
+		const config = configFromDict({
+			asset_classes: [null, "x", [], { name: "Pump" }],
+			failure_modes: [1, { name: "Leak" }],
+		});
+		expect(config.asset_classes.map((a) => a.name)).toEqual(["Pump"]);
+		expect(config.failure_modes.map((f) => f.name)).toEqual(["Leak"]);
+	});
+
+	it("tolerates legacy keys on import but never writes them", () => {
+		const config = configFromDict({
+			model_external_id: "Legacy",
+			work_orders_query: "{items{}}",
+			work_orders_filter: "assets: {}",
+		});
+		expect(config.model_external_id).toBe("Legacy");
+		const dict = configToDict(config);
+		expect(dict).not.toHaveProperty("model_external_id");
+		expect(dict).not.toHaveProperty("work_orders_query");
+		expect(dict).not.toHaveProperty("work_orders_filter");
 	});
 
 	it("parses path_to_asset_class_related_views", () => {

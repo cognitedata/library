@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type React from "react";
 import { createRef, type ReactNode } from "react";
 import { describe, expect, it, type Mock, vi } from "vitest";
-import type { WorkOrder } from "../../types";
+import type { FailureMode, WorkOrder } from "../../types";
 
 // App config double so the panel test does not read the data model.
 vi.mock("@/app-config/runtime", () => ({
@@ -114,14 +114,16 @@ vi.mock("../../components", () => ({
 	WorkOrderRow: ({
 		workOrder,
 		onClassify,
+		canClassify,
 	}: {
 		workOrder: WorkOrder;
 		onClassify: () => void;
+		canClassify: boolean;
 	}) => (
 		<tr>
 			<td>{workOrder.text}</td>
 			<td>
-				<button type="button" onClick={onClassify}>
+				<button type="button" disabled={!canClassify} onClick={onClassify}>
 					Classify row
 				</button>
 			</td>
@@ -153,6 +155,15 @@ const virtualizer = {
 
 const workOrder: WorkOrder = { externalId: "wo-1", text: "Replace seal" };
 
+const failureModes: FailureMode[] = [
+	{
+		name: "Leak",
+		description: "Leaking",
+		relevant_asset_classes: [],
+		externalId: "leak",
+	},
+];
+
 function renderPanel(
 	overrides: Partial<React.ComponentProps<typeof RecentWorkOrdersPanel>> = {}
 ) {
@@ -172,6 +183,7 @@ function renderPanel(
 		fetchError: null,
 		hasFetchedRecent: false,
 		recentWorkOrders: [],
+		failureModes,
 		listRef: createRef<HTMLDivElement>(),
 		rowVirtualizer: virtualizer,
 		onClassifyWorkOrder: vi.fn(),
@@ -246,5 +258,32 @@ describe("RecentWorkOrdersPanel", () => {
 		expect(limit).toHaveValue(null);
 		fireEvent.change(limit, { target: { value: "4" } });
 		expect(onRecentLimitChange).toHaveBeenCalledWith(4);
+	});
+
+	it.each([
+		["above the page limit", 51],
+		["below one", 0],
+	])(
+		"disables Fetch Recent when the number to show is %s",
+		(_label, recentLimit) => {
+			renderPanel({ recentLimit });
+			expect(
+				screen.getByRole("button", { name: "Fetch Recent" })
+			).toBeDisabled();
+		}
+	);
+
+	it("enables Fetch Recent at the page limit", () => {
+		renderPanel({ recentLimit: 50 });
+		expect(screen.getByRole("button", { name: "Fetch Recent" })).toBeEnabled();
+	});
+
+	it("forwards failure modes so rows without a matching mode cannot be classified", () => {
+		renderPanel({
+			hasFetchedRecent: true,
+			recentWorkOrders: [workOrder],
+			failureModes: [],
+		});
+		expect(screen.getByRole("button", { name: "Classify row" })).toBeDisabled();
 	});
 });

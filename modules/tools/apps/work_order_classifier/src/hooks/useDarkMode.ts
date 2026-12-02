@@ -4,8 +4,12 @@ const STORAGE_KEY = "work-order-classifier-theme";
 
 function getInitialDark(): boolean {
 	if (typeof window === "undefined") return false;
-	const stored = localStorage.getItem(STORAGE_KEY);
-	if (stored === "dark" || stored === "light") return stored === "dark";
+	try {
+		const stored = localStorage.getItem(STORAGE_KEY);
+		if (stored === "dark" || stored === "light") return stored === "dark";
+	} catch {
+		// Storage can be blocked (e.g. SecurityError in sandboxed iframes); fall back to the OS preference.
+	}
 	return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
@@ -17,11 +21,14 @@ export function useDarkMode(): { isDark: boolean; toggle: () => void } {
 		if (isDark) {
 			root.classList.add("dark");
 			root.setAttribute("data-theme", "dark");
-			localStorage.setItem(STORAGE_KEY, "dark");
 		} else {
 			root.classList.remove("dark");
 			root.setAttribute("data-theme", "light");
-			localStorage.setItem(STORAGE_KEY, "light");
+		}
+		try {
+			localStorage.setItem(STORAGE_KEY, isDark ? "dark" : "light");
+		} catch {
+			// Persisting the theme is best-effort.
 		}
 	}, [isDark]);
 

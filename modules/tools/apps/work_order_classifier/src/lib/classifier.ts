@@ -18,9 +18,7 @@ export function getNestedValue(
 	pathStr: string | null | undefined
 ): unknown {
 	if (!pathStr || !obj) return null;
-	const pathParts = pathStr.includes(",")
-		? pathStr.split(",").map((p) => p.trim())
-		: pathStr.split(".").map((p) => p.trim());
+	const pathParts = pathStr.split(/[,.]/).map((p) => p.trim());
 	let current: unknown = obj;
 	for (const part of pathParts) {
 		if (
@@ -72,15 +70,12 @@ export function constructAgentMessageText(
 }
 
 /**
- * Extract the first complete JSON object from text by brace matching.
- * Avoids capturing multiple blocks or trailing text that the greedy /\{[\s\S]*\}/
- * would include. Returns null if no balanced { } is found.
+ * Find the end index of the balanced {...} block starting at `start`, or -1.
+ * Only double quotes delimit strings, so apostrophes in prose never break matching.
  */
-function extractFirstJsonObject(text: string): string | null {
-	const start = text.indexOf("{");
-	if (start === -1) return null;
+function findBalancedEnd(text: string, start: number): number {
 	let depth = 0;
-	let inString: "'" | '"' | null = null;
+	let inString = false;
 	let isEscaped = false;
 	for (let i = start; i < text.length; i++) {
 		const c = text[i];
@@ -90,42 +85,87 @@ function extractFirstJsonObject(text: string): string | null {
 		}
 		if (inString) {
 			if (c === "\\") isEscaped = true;
-			else if (c === inString) inString = null;
+			else if (c === '"') inString = false;
 			continue;
 		}
-		if (c === '"' || c === "'") {
-			inString = c;
-			continue;
-		}
-		if (c === "{") depth++;
+		if (c === '"') inString = true;
+		else if (c === "{") depth++;
 		else if (c === "}") {
 			depth--;
-			if (depth === 0) return text.slice(start, i + 1);
+			if (depth === 0) return i;
 		}
+	}
+	return -1;
+}
+
+/** Extract all top-level balanced {...} blocks from text. */
+function extractJsonObjects(text: string): string[] {
+	const blocks: string[] = [];
+	let from = text.indexOf("{");
+	while (from !== -1) {
+		const end = findBalancedEnd(text, from);
+		if (end === -1) {
+			from = text.indexOf("{", from + 1);
+			continue;
+		}
+		blocks.push(text.slice(from, end + 1));
+		from = text.indexOf("{", end + 1);
+	}
+	return blocks;
+}
+
+function parseJsonObject(jsonText: string): Record<string, unknown> | null {
+	try {
+		const parsed: unknown = JSON.parse(jsonText);
+		if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+			return parsed as Record<string, unknown>;
+		}
+	} catch {
+		// Not JSON; the caller tries the next candidate.
 	}
 	return null;
 }
 
 /**
+ * Pick the first candidate object with failure_mode_external_id or reasoning,
+ * else the last parseable one. Returns null if no candidate parses.
+ */
+function pickClassificationObject(
+	text: string
+): Record<string, unknown> | null {
+	const parsed = extractJsonObjects(text)
+		.map(parseJsonObject)
+		.filter((o): o is Record<string, unknown> => o !== null);
+	return (
+		parsed.find((o) => "failure_mode_external_id" in o || "reasoning" in o) ??
+		parsed.at(-1) ??
+		null
+	);
+}
+
+/**
  * Extract classification result from raw agent response.
- * Uses brace-balanced extraction so a single JSON object is parsed even when
- * the agent returns multiple JSON-like blocks or extra text with braces.
+ * Scans all balanced JSON blocks so prose containing braces does not break parsing.
  */
 export function extractClassificationResult(
 	response: RawAgentResponse,
 	findFailureModeById: (id: string) => FailureMode | null
 ): ClassificationResult {
+	if (response.error) return { error: response.error };
 	const text = response.text ?? "";
 	try {
-		const jsonText = extractFirstJsonObject(text) ?? text.trim();
-		const data = jsonText
-			? (JSON.parse(jsonText) as Record<string, unknown>)
-			: {};
+		const data =
+			pickClassificationObject(text) ??
+			(text.trim() ? (JSON.parse(text.trim()) as Record<string, unknown>) : {});
 		if (!data || Object.keys(data).length === 0) {
 			return { error: "Unable to classify" };
 		}
-		const failureModeId = data.failure_mode_external_id as string | undefined;
-		if (failureModeId == null) {
+		const rawId = data.failure_mode_external_id;
+		const failureModeId =
+			rawId != null && String(rawId).trim() !== ""
+				? String(rawId).trim()
+				: undefined;
+		if (failureModeId === undefined) {
 			const reasoning = (data.reasoning as string) ?? "";
 			return {
 				error: reasoning
@@ -158,8 +198,11 @@ export function getFailureModeById(
 	failureModes: FailureMode[],
 	failureModeId: string
 ): FailureMode | null {
-	const idStr = String(failureModeId);
-	return failureModes.find((m) => (m.externalId ?? "") === idStr) ?? null;
+	const idStr = String(failureModeId ?? "").trim();
+	if (!idStr) return null;
+	return (
+		failureModes.find((m) => (m.externalId ?? "").trim() === idStr) ?? null
+	);
 }
 
 /**

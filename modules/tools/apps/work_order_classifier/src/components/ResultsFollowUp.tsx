@@ -21,9 +21,11 @@ export function ResultsFollowUp({
 	classificationField,
 	evalSetSize,
 	alreadyInEvalSet,
+	addingToEvalSet,
 	evalSetError,
 	writingBack,
 	writeBackResult,
+	writeBackError,
 	onAddToEvalSet,
 	onDownloadEvalYaml,
 	onWriteBack,
@@ -33,14 +35,17 @@ export function ResultsFollowUp({
 	classificationField: string | null | undefined;
 	evalSetSize: number | null;
 	alreadyInEvalSet: boolean;
+	addingToEvalSet: boolean;
 	evalSetError: string | null;
 	writingBack: boolean;
 	writeBackResult: "ok" | "err" | null;
+	writeBackError: string | null;
 	onAddToEvalSet: () => void;
 	onDownloadEvalYaml: () => void;
 	onWriteBack: () => void;
 }) {
 	const addedDescriptionId = useId();
+	const field = classificationField?.trim();
 	return (
 		<>
 			<Separator />
@@ -56,6 +61,7 @@ export function ResultsFollowUp({
 							<Button
 								variant="secondary"
 								size="sm"
+								disabled={addingToEvalSet}
 								aria-disabled={alreadyInEvalSet ? true : undefined}
 								aria-describedby={
 									alreadyInEvalSet ? addedDescriptionId : undefined
@@ -68,7 +74,11 @@ export function ResultsFollowUp({
 									onAddToEvalSet();
 								}}
 							>
-								{alreadyInEvalSet ? "Added to eval set" : "Add to eval set"}
+								{alreadyInEvalSet
+									? "Added to eval set"
+									: addingToEvalSet
+										? "Adding to eval set..."
+										: "Add to eval set"}
 							</Button>
 							{alreadyInEvalSet && (
 								<>
@@ -98,7 +108,7 @@ export function ResultsFollowUp({
 					</p>
 				</div>
 
-				{classificationField && (
+				{field && (
 					<div className="flex min-w-0 flex-1 flex-col gap-2 border-l border-border pl-8">
 						<p className="text-sm font-medium text-muted-foreground">
 							Write-back
@@ -127,7 +137,7 @@ export function ResultsFollowUp({
 											</span>{" "}
 											to field{" "}
 											<code className="rounded bg-muted px-1 py-0.5 text-xs">
-												{classificationField}
+												{field}
 											</code>{" "}
 											on work order{" "}
 											<span className="font-medium text-foreground">
@@ -156,13 +166,11 @@ export function ResultsFollowUp({
 						{writeBackResult === "err" && (
 							<Alert variant="error" aria-live="polite">
 								<AlertDescription>
-									Update failed. Please try again.
+									{writeBackError ?? "Update failed. Please try again."}
 								</AlertDescription>
 							</Alert>
 						)}
-						<p className="text-xs text-muted-foreground">
-							Field: {classificationField}
-						</p>
+						<p className="text-xs text-muted-foreground">Field: {field}</p>
 					</div>
 				)}
 			</div>

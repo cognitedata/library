@@ -78,6 +78,13 @@ describe("Navigation", () => {
 		expect(screen.getByText("Work Order Classifier")).toBeInTheDocument();
 	});
 
+	it("renders the app title as a level-1 heading", () => {
+		render(<Navigation />);
+		expect(
+			screen.getByRole("heading", { level: 1, name: "Work Order Classifier" })
+		).toBeInTheDocument();
+	});
+
 	it("shows subtitle", () => {
 		render(<Navigation />);
 		expect(

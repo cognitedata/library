@@ -12,13 +12,21 @@ const makeWO = (overrides: Partial<WorkOrder> = {}): WorkOrder => ({
 });
 
 describe("getWorkOrderText", () => {
-	it("returns name + text when both present", () => {
+	it("returns text without prepending name when both present", () => {
 		expect(
 			getWorkOrderText(makeWO({ name: "WO-001", text: "Pump noise" }))
-		).toBe("WO-001\nPump noise");
+		).toBe("Pump noise");
 	});
 
-	it("returns name only when text is empty", () => {
+	it("does not duplicate name already contained in text", () => {
+		expect(
+			getWorkOrderText(
+				makeWO({ name: "Pump leak", text: "Pump leak\nSeal dripping" })
+			)
+		).toBe("Pump leak\nSeal dripping");
+	});
+
+	it("returns name as fallback when text is empty", () => {
 		expect(getWorkOrderText(makeWO({ name: "WO-001", text: "" }))).toBe(
 			"WO-001"
 		);

@@ -36,6 +36,7 @@ export function ClassifierPage() {
 		canClassifyManual,
 		isConnected,
 		classify,
+		clearResults,
 		writeBackClassification,
 	} = useClassification();
 
@@ -70,7 +71,7 @@ export function ClassifierPage() {
 		() => ["Unknown", ...(config.asset_classes ?? []).map((ac) => ac.name)],
 		[config.asset_classes]
 	);
-	const canFetch = Boolean(config.work_order_instance_space);
+	const canFetch = Boolean(config.work_order_instance_space?.trim());
 
 	const { classifySelected, classifyWorkOrder, rowVirtualizer } =
 		useClassifierWorkOrderActions({
@@ -80,6 +81,27 @@ export function ClassifierPage() {
 			recentWorkOrders,
 			recentListRef,
 		});
+
+	const handleInputMethodChange = (method: InputMethod) => {
+		if (method === "manual") setSelectedWorkOrder(null);
+		setInputMethod(method);
+	};
+
+	const classifyManual = () => {
+		setSelectedWorkOrder(null);
+		return classify(workOrderText, selectedAssetClass);
+	};
+
+	const fetchWorkOrderById = () => {
+		clearResults();
+		return fetchById();
+	};
+
+	const fetchRecentWorkOrders = () => {
+		clearResults();
+		setHasFetchedRecent(true);
+		return fetchRecent();
+	};
 
 	return (
 		<div className="flex min-h-full w-full min-w-0 flex-1 flex-col gap-8">
@@ -91,7 +113,7 @@ export function ClassifierPage() {
 			>
 				<InputWorkOrderCard
 					inputMethod={inputMethod}
-					onInputMethodChange={setInputMethod}
+					onInputMethodChange={handleInputMethodChange}
 					workOrderText={workOrderText}
 					onWorkOrderTextChange={setWorkOrderText}
 					assetClassNames={assetClassNames}
@@ -99,12 +121,12 @@ export function ClassifierPage() {
 					onAssetClassChange={setSelectedAssetClass}
 					canClassifyManual={canClassifyManual}
 					isClassifying={isClassifying}
-					onClassifyManual={() => classify(workOrderText, selectedAssetClass)}
+					onClassifyManual={classifyManual}
 					workOrderId={workOrderIdLookup}
 					onWorkOrderIdChange={setWorkOrderIdLookup}
 					canFetch={canFetch}
 					isFetching={isFetching}
-					onFetchById={fetchById}
+					onFetchById={fetchWorkOrderById}
 					selectedWorkOrder={selectedWorkOrder}
 					onClassifySelected={classifySelected}
 					onClearSelected={() => setSelectedWorkOrder(null)}
@@ -112,13 +134,11 @@ export function ClassifierPage() {
 					onRecentLimitChange={setRecentLimit}
 					recentAssetClasses={recentAssetClasses}
 					onRecentAssetClassesChange={setRecentAssetClasses}
-					onFetchRecent={() => {
-						setHasFetchedRecent(true);
-						fetchRecent();
-					}}
+					onFetchRecent={fetchRecentWorkOrders}
 					fetchError={fetchError}
 					hasFetchedRecent={hasFetchedRecent}
 					recentWorkOrders={recentWorkOrders}
+					failureModes={failureModes}
 					listRef={recentListRef}
 					rowVirtualizer={rowVirtualizer}
 					onClassifyWorkOrder={classifyWorkOrder}
@@ -130,7 +150,9 @@ export function ClassifierPage() {
 					rawAgentResponse={rawAgentResponse}
 					failureModes={failureModes}
 					classifiedText={classifiedText}
-					selectedWorkOrder={selectedWorkOrder}
+					selectedWorkOrder={
+						inputMethod === "manual" ? null : selectedWorkOrder
+					}
 					config={config}
 					isConnected={isConnected}
 					evalSetSize={evalSetSize}

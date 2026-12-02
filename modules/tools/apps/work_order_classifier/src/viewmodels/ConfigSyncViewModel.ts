@@ -74,13 +74,12 @@ export class ConfigSyncViewModel extends BaseViewModel<ConfigSyncState> {
 	async resetConfig(fallbackConfig: ConfigData): Promise<void> {
 		try {
 			const loaded = await this.configService.loadFromCdf();
-			if (loaded) {
-				this.setConfig(loaded);
-			} else {
-				this.setConfig(fallbackConfig);
-			}
-		} catch {
-			this.setConfig(fallbackConfig);
+			this.setConfig(loaded ?? fallbackConfig);
+		} catch (err) {
+			// A failed read is not "no saved file": keep the current config.
+			this.setError(
+				err instanceof Error ? err.message : "Failed to load from Cognite."
+			);
 		}
 	}
 }

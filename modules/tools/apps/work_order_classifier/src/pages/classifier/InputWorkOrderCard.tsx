@@ -1,7 +1,7 @@
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { FileText } from "lucide-react";
 import { BentoCell, DataCard } from "../../components";
-import type { WorkOrder } from "../../types";
+import type { FailureMode, WorkOrder } from "../../types";
 import { type InputMethod, InputMethodToggle } from "./InputMethodToggle";
 import { LookupWorkOrderInput } from "./LookupWorkOrderInput";
 import { ManualWorkOrderInput } from "./ManualWorkOrderInput";
@@ -36,6 +36,7 @@ interface InputWorkOrderCardProps {
 	fetchError: string | null;
 	hasFetchedRecent: boolean;
 	recentWorkOrders: WorkOrder[];
+	failureModes: FailureMode[];
 	listRef: React.RefObject<HTMLDivElement | null>;
 	rowVirtualizer: Virtualizer<HTMLDivElement, Element>;
 	onClassifyWorkOrder: (workOrder: WorkOrder) => void;
@@ -69,6 +70,7 @@ export function InputWorkOrderCard({
 	fetchError,
 	hasFetchedRecent,
 	recentWorkOrders,
+	failureModes,
 	listRef,
 	rowVirtualizer,
 	onClassifyWorkOrder,
@@ -104,6 +106,7 @@ export function InputWorkOrderCard({
 							onWorkOrderIdChange={onWorkOrderIdChange}
 							canFetch={canFetch}
 							isFetching={isFetching}
+							fetchError={fetchError}
 							onFetch={onFetchById}
 							selectedWorkOrder={selectedWorkOrder}
 							onClassify={onClassifySelected}
@@ -128,6 +131,7 @@ export function InputWorkOrderCard({
 							fetchError={fetchError}
 							hasFetchedRecent={hasFetchedRecent}
 							recentWorkOrders={recentWorkOrders}
+							failureModes={failureModes}
 							listRef={listRef}
 							rowVirtualizer={rowVirtualizer}
 							onClassifyWorkOrder={onClassifyWorkOrder}

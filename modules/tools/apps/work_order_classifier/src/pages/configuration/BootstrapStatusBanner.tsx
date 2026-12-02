@@ -53,7 +53,6 @@ export function BootstrapStatusBanner() {
 							size="sm"
 							onClick={retry}
 							className="h-7 gap-1 text-xs"
-							aria-label="Retry agent setup"
 						>
 							<RefreshCw className="size-3" aria-hidden />
 							Retry setup
@@ -75,17 +74,17 @@ export function BootstrapStatusBanner() {
 			/>
 			<div className="min-w-0">
 				<p className="font-medium">Agent ready</p>
-				<p className="text-xs opacity-80">{message}</p>
+				<p className="text-xs text-foreground">{message}</p>
 				{agentExternalId && (
 					<p
-						className="mt-1 font-mono text-xs opacity-60 truncate"
+						className="mt-1 font-mono text-xs text-muted-foreground truncate"
 						title={agentExternalId}
 					>
 						{agentExternalId}
 					</p>
 				)}
 				{timeLabel && (
-					<p className="mt-0.5 flex items-center gap-1 text-xs opacity-60">
+					<p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
 						<Clock className="size-3" aria-hidden />
 						{timeLabel}
 					</p>

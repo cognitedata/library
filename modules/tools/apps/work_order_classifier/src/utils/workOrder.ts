@@ -4,11 +4,11 @@
 
 import type { WorkOrder } from "../types";
 
-/** Build full text used for classification (name + text). */
+/** Text used for classification: `text`, falling back to `name` when text is empty. */
 export function getWorkOrderText(workOrder: WorkOrder): string {
 	const name = (workOrder.name ?? "").trim();
 	const text = (workOrder.text ?? "").trim();
-	return name ? (text ? `${name}\n${text}` : name) : text;
+	return text || name;
 }
 
 /** Whether the work order has a specified (non-unknown) asset class. */

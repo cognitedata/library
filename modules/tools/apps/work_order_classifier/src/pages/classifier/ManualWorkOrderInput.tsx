@@ -57,11 +57,11 @@ export function ManualWorkOrderInput({
 					className="text-[11px] text-muted-foreground"
 				>
 					Press{" "}
-					<kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]">
+					<kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground">
 						Ctrl
 					</kbd>
 					+
-					<kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]">
+					<kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground">
 						↵ Enter
 					</kbd>{" "}
 					to classify
@@ -111,11 +111,6 @@ export function ManualWorkOrderInput({
 						className="shrink-0 min-w-[7.5rem]"
 						disabled={!canClassify || isClassifying}
 						onClick={onClassify}
-						aria-label={
-							isClassifying
-								? "Classification in progress"
-								: "Classify work order"
-						}
 					>
 						{isClassifying ? "Classifying..." : "Classify"}
 					</Button>

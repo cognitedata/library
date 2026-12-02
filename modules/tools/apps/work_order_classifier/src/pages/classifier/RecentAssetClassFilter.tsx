@@ -38,7 +38,7 @@ export function RecentAssetClassFilter({
 						buttonVariants({ variant: "outline", size: "default" }),
 						"mt-1 min-w-48 justify-between font-normal"
 					)}
-					aria-label="Filter by asset class"
+					aria-label={`Asset filter: ${filterLabel(recentAssetClasses)}`}
 				>
 					<span className="truncate">{filterLabel(recentAssetClasses)}</span>
 					<ChevronDown

@@ -31,7 +31,7 @@ describe("getClientConfig", () => {
 describe("buildAgentChatUrl", () => {
 	it("builds the correct URL", () => {
 		expect(buildAgentChatUrl("my-proj", "https://api.cdf.com")).toBe(
-			"https://api.cdf.com/api/v1/projects/my-proj/ai/internal/agents/chat"
+			"https://api.cdf.com/api/v1/projects/my-proj/ai/agents/chat"
 		);
 	});
 });

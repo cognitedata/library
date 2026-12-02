@@ -133,6 +133,74 @@ describe("WorkOrderFetchViewModel", () => {
 		);
 	});
 
+	it("fetchById sets a not-found error and clears the selection when the lookup returns null", async () => {
+		vm.setSelectedWorkOrder({ externalId: "WO-OLD", name: "Old" });
+		vi.mocked(classifier.getWorkOrderById).mockResolvedValue(null);
+
+		vm.setWorkOrderIdLookup("  WO-404 ");
+		await vm.fetchById();
+
+		expect(vm.getSnapshot().selectedWorkOrder).toBeNull();
+		expect(vm.getSnapshot().fetchError).toBe(
+			'No matching work order found for "WO-404".'
+		);
+		expect(vm.getSnapshot().isFetching).toBe(false);
+	});
+
+	it("fetchById clears the previous selection when the lookup throws", async () => {
+		vm.setSelectedWorkOrder({ externalId: "WO-OLD", name: "Old" });
+		vi.mocked(classifier.getWorkOrderById).mockRejectedValue(new Error("boom"));
+
+		vm.setWorkOrderIdLookup("WO-1");
+		await vm.fetchById();
+
+		expect(vm.getSnapshot().selectedWorkOrder).toBeNull();
+		expect(vm.getSnapshot().fetchError).toBe("boom");
+	});
+
+	it("fetchRecent clears the selected work order", async () => {
+		vm.setSelectedWorkOrder({ externalId: "WO-OLD", name: "Old" });
+		vi.mocked(classifier.getWorkOrdersWithAssetFilter).mockResolvedValue([]);
+
+		await vm.fetchRecent();
+
+		expect(vm.getSnapshot().selectedWorkOrder).toBeNull();
+	});
+
+	it.each([
+		["zero", 0],
+		["negative", -3],
+		["fractional", 2.5],
+		["above the page limit", 1001],
+	])(
+		"fetchRecent rejects a %s recentLimit without calling the service",
+		async (_label, limit) => {
+			vm.setRecentLimit(limit);
+
+			await vm.fetchRecent();
+
+			expect(classifier.getWorkOrdersWithAssetFilter).not.toHaveBeenCalled();
+			expect(vm.getSnapshot().fetchError).toBe(
+				"Number to show must be a whole number between 1 and 1000."
+			);
+			expect(vm.getSnapshot().isFetching).toBe(false);
+		}
+	);
+
+	it("fetchRecent accepts the page limit boundary", async () => {
+		vi.mocked(classifier.getWorkOrdersWithAssetFilter).mockResolvedValue([]);
+		vm.setRecentLimit(1000);
+
+		await vm.fetchRecent();
+
+		expect(classifier.getWorkOrdersWithAssetFilter).toHaveBeenCalledWith(
+			TEST_CONFIG,
+			1000,
+			[]
+		);
+		expect(vm.getSnapshot().fetchError).toBeNull();
+	});
+
 	it("setRecentAssetClasses accepts a function updater", () => {
 		vm.setRecentAssetClasses(["Pump"]);
 		vm.setRecentAssetClasses((prev) => [...prev, "Valve"]);

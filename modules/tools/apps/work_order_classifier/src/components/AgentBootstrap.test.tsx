@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceProvider } from "@/contexts/ServiceContext";
@@ -29,13 +30,17 @@ vi.mock("@/contexts/AgentBootstrapContext", () => ({
 
 import { AgentBootstrap } from "./AgentBootstrap";
 
+let queryClient = new QueryClient();
+
 function bootstrapTree() {
 	const agents = createMockAgents();
 	agents.ensureDefaultAgent = mockEnsureDefaultAgent;
 	return (
-		<ServiceProvider container={createMockContainer({ agents })}>
-			<AgentBootstrap />
-		</ServiceProvider>
+		<QueryClientProvider client={queryClient}>
+			<ServiceProvider container={createMockContainer({ agents })}>
+				<AgentBootstrap />
+			</ServiceProvider>
+		</QueryClientProvider>
 	);
 }
 
@@ -49,7 +54,41 @@ describe("AgentBootstrap", () => {
 	beforeEach(() => {
 		mockSdk = {};
 		mockRetryToken = 0;
+		queryClient = new QueryClient();
 		vi.clearAllMocks();
+	});
+
+	it("invalidates the agents list query when bootstrap succeeds, including on retry", async () => {
+		mockEnsureDefaultAgent.mockResolvedValue({ externalId: "eid" });
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+		const { rerender } = renderBootstrap();
+		await waitFor(() =>
+			expect(invalidate).toHaveBeenCalledWith({
+				queryKey: ["work-order-classifier", "agents"],
+			})
+		);
+
+		invalidate.mockClear();
+		mockRetryToken = 1;
+		rerender(bootstrapTree());
+		await waitFor(() =>
+			expect(invalidate).toHaveBeenCalledWith({
+				queryKey: ["work-order-classifier", "agents"],
+			})
+		);
+	});
+
+	it("does not invalidate the agents list query when bootstrap fails", async () => {
+		mockEnsureDefaultAgent.mockRejectedValue(new Error("boom"));
+		const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+		renderBootstrap();
+		await waitFor(() =>
+			expect(mockUpdate).toHaveBeenCalledWith(
+				expect.objectContaining({ status: "error" })
+			)
+		);
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
 	it("renders nothing (returns null)", () => {

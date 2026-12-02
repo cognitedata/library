@@ -5,13 +5,16 @@
  * Returns null – purely a side-effect component.
  */
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAgentBootstrapStatus } from "@/contexts/AgentBootstrapContext";
 import { useServices } from "@/contexts/ServiceContext";
+import { AGENTS_QUERY_KEY } from "@/hooks/useAgents";
 import { useSDK } from "@/utils/react";
 
 export function AgentBootstrap() {
 	const { sdk } = useSDK();
+	const queryClient = useQueryClient();
 	const { agents } = useServices();
 	const { update, retryToken } = useAgentBootstrapStatus();
 	const hasInitialized = useRef(false);
@@ -39,6 +42,7 @@ export function AgentBootstrap() {
 			.ensureDefaultAgent()
 			.then(({ externalId }) => {
 				if (cancelled) return;
+				void queryClient.invalidateQueries({ queryKey: AGENTS_QUERY_KEY });
 				update({
 					status: "exists",
 					message: "Agent already exists in CDF.",
@@ -66,7 +70,7 @@ export function AgentBootstrap() {
 			cancelled = true;
 			hasInitialized.current = false;
 		};
-	}, [sdk, agents, update, retryToken]);
+	}, [sdk, agents, update, retryToken, queryClient]);
 
 	return null;
 }

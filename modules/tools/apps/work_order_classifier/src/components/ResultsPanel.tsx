@@ -36,7 +36,7 @@ interface ResultsPanelProps {
 	onWriteBack: (
 		workOrderExternalId: string,
 		failureModeId: string
-	) => Promise<{ success: boolean }>;
+	) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function ResultsPanel({
@@ -61,11 +61,15 @@ export function ResultsPanel({
 	const [writeBackResult, setWriteBackResult] = useState<"ok" | "err" | null>(
 		null
 	);
+	const [writeBackError, setWriteBackError] = useState<string | null>(null);
+	const [addingToEvalSet, setAddingToEvalSet] = useState(false);
 	const [evalSetError, setEvalSetError] = useState<string | null>(null);
+	const classificationField = config.work_order_classification_field?.trim();
 
 	const handleAddToEvalSet = async () => {
-		if (!selectedWorkOrder) return;
+		if (!selectedWorkOrder || addingToEvalSet) return;
 		setEvalSetError(null);
+		setAddingToEvalSet(true);
 		try {
 			const res = await onAddToEvalSet(
 				selectedWorkOrder,
@@ -80,6 +84,19 @@ export function ResultsPanel({
 			setEvalSetError(
 				err instanceof Error ? err.message : "Failed to add to eval set"
 			);
+		} finally {
+			setAddingToEvalSet(false);
+		}
+	};
+
+	const handleDownloadEvalYaml = async () => {
+		setEvalSetError(null);
+		try {
+			await onDownloadEvalYaml();
+		} catch (err) {
+			setEvalSetError(
+				err instanceof Error ? err.message : "Failed to download eval set"
+			);
 		}
 	};
 
@@ -87,12 +104,17 @@ export function ResultsPanel({
 		if (!selectedWorkOrder || !failureModeId) return;
 		setWritingBack(true);
 		setWriteBackResult(null);
+		setWriteBackError(null);
 		try {
 			const res = await onWriteBack(
 				selectedWorkOrder.externalId ?? selectedWorkOrder.id ?? "",
 				failureModeId
 			);
 			setWriteBackResult(res.success ? "ok" : "err");
+			setWriteBackError(res.success ? null : (res.error ?? null));
+		} catch (err) {
+			setWriteBackResult("err");
+			setWriteBackError(err instanceof Error ? err.message : null);
 		} finally {
 			setWritingBack(false);
 		}
@@ -121,14 +143,16 @@ export function ResultsPanel({
 						fm?.name ?? result.failure_mode_name ?? failureModeId
 					}
 					selectedWorkOrder={selectedWorkOrder}
-					classificationField={config.work_order_classification_field}
+					classificationField={classificationField}
 					evalSetSize={evalSetSize}
 					alreadyInEvalSet={alreadyInEvalSet}
+					addingToEvalSet={addingToEvalSet}
 					evalSetError={evalSetError}
 					writingBack={writingBack}
 					writeBackResult={writeBackResult}
+					writeBackError={writeBackError}
 					onAddToEvalSet={handleAddToEvalSet}
-					onDownloadEvalYaml={onDownloadEvalYaml}
+					onDownloadEvalYaml={handleDownloadEvalYaml}
 					onWriteBack={handleWriteBack}
 				/>
 			)}

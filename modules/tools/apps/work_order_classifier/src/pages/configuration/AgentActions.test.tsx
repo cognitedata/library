@@ -180,7 +180,7 @@ describe("AgentActions", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockUseAgentBootstrapStatus.mockReturnValue({
-			agentExternalId: "boot-agent",
+			agentExternalId: "agent-from-list",
 		});
 		mockUseAgentsList.mockReturnValue({ data: [agent] });
 		idleHooks();
@@ -210,10 +210,25 @@ describe("AgentActions", () => {
 		expect(mockUpdateAgent).not.toHaveBeenCalled();
 	});
 
-	it("falls back to the first listed agent and the default model", () => {
+	it("never targets an unrelated listed agent when no bootstrap id is known", () => {
 		mockUseAgentBootstrapStatus.mockReturnValue({ agentExternalId: null });
 		mockUseAgentsList.mockReturnValue({
-			data: [{ externalId: "fallback-agent", name: "Fallback" }],
+			data: [{ externalId: "unrelated_agent", name: "Unrelated" }],
+		});
+		render(<AgentActions />);
+		expect(
+			screen.getByRole("button", { name: /update model and runtime/i })
+		).toHaveAttribute("data-disabled", "true");
+		fireEvent.click(
+			screen.getByRole("button", { name: /update model and runtime/i })
+		);
+		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
+		expect(mockUpdateAgent).not.toHaveBeenCalled();
+	});
+
+	it("uses the default model and shows success when the update resolves true", () => {
+		mockUseAgentBootstrapStatus.mockReturnValue({
+			agentExternalId: "agent-from-list",
 		});
 		mockUseSupportedModels.mockReturnValue({ data: [], isLoading: true });
 		mockUseSupportedRuntimeVersions.mockReturnValue({
@@ -221,7 +236,8 @@ describe("AgentActions", () => {
 			isLoading: true,
 		});
 		mockUpdateAgent.mockImplementation(
-			(_args: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
+			(_args: unknown, opts: { onSuccess?: (ok: boolean) => void }) =>
+				opts.onSuccess?.(true)
 		);
 		render(<AgentActions />);
 		fireEvent.click(
@@ -230,8 +246,8 @@ describe("AgentActions", () => {
 		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
 		expect(mockUpdateAgent).toHaveBeenCalledWith(
 			{
-				externalId: "fallback-agent",
-				params: { model: "azure/gpt-4o", runtimeVersion: undefined },
+				externalId: "agent-from-list",
+				params: { model: "azure/gpt-4o", runtimeVersion: "1.1.1" },
 			},
 			expect.any(Object)
 		);
@@ -244,6 +260,28 @@ describe("AgentActions", () => {
 		);
 		expect(
 			screen.queryByLabelText(/update model options/i)
+		).not.toBeInTheDocument();
+	});
+
+	it("shows an error instead of success when the update resolves false (agent not found)", () => {
+		mockUpdateAgent.mockImplementation(
+			(_args: unknown, opts: { onSuccess?: (ok: boolean) => void }) =>
+				opts.onSuccess?.(false)
+		);
+		render(<AgentActions />);
+		fireEvent.click(
+			screen.getByRole("button", { name: /update model and runtime/i })
+		);
+		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
+		expect(
+			screen.getByText("Agent was not found in Cognite.")
+		).toBeInTheDocument();
+		expect(screen.getByTestId("alert")).toHaveAttribute(
+			"data-variant",
+			"error"
+		);
+		expect(
+			screen.queryByText("Agent model and runtime updated.")
 		).not.toBeInTheDocument();
 	});
 
@@ -264,7 +302,7 @@ describe("AgentActions", () => {
 		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
 		expect(mockUpdateAgent).toHaveBeenCalledWith(
 			expect.objectContaining({
-				externalId: "boot-agent",
+				externalId: "agent-from-list",
 				params: expect.objectContaining({ model: "azure/gpt-4o" }),
 			}),
 			expect.any(Object)
@@ -357,9 +395,9 @@ describe("AgentActions", () => {
 		);
 	});
 
-	it("preselects the first listed agent when the bootstrap id is absent from the list", () => {
+	it("does not borrow another agent's settings or target it when the bootstrap id is absent from the list", () => {
 		mockUseAgentBootstrapStatus.mockReturnValue({
-			agentExternalId: "boot-agent",
+			agentExternalId: "agent-from-list",
 		});
 		mockUseAgentsList.mockReturnValue({
 			data: [
@@ -370,24 +408,19 @@ describe("AgentActions", () => {
 				},
 			],
 		});
-		mockUpdateAgent.mockImplementation(
-			(_args: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
-		);
 		render(<AgentActions />);
+		expect(
+			screen.getByRole("button", { name: /update model and runtime/i })
+		).toHaveAttribute("data-disabled", "true");
 		fireEvent.click(
 			screen.getByRole("button", { name: /update model and runtime/i })
 		);
-		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
-		expect(mockUpdateAgent).toHaveBeenCalledWith(
-			expect.objectContaining({
-				externalId: "boot-agent",
-				params: expect.objectContaining({
-					model: "azure/gpt-4.1-mini",
-					runtimeVersion: undefined,
-				}),
-			}),
-			expect.any(Object)
+		expect(screen.getAllByTestId("select")[0]).toHaveAttribute(
+			"data-value",
+			"azure/gpt-4o"
 		);
+		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
+		expect(mockUpdateAgent).not.toHaveBeenCalled();
 	});
 
 	it("offers no Delete Agent action", () => {
@@ -433,7 +466,7 @@ describe("AgentActions", () => {
 		fireEvent.click(screen.getByRole("button", { name: /save model/i }));
 		expect(mockUpdateAgent).toHaveBeenCalledWith(
 			{
-				externalId: "boot-agent",
+				externalId: "agent-from-list",
 				params: { model: "azure/gpt-4o", runtimeVersion: undefined },
 			},
 			expect.any(Object)

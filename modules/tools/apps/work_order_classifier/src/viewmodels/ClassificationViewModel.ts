@@ -25,6 +25,9 @@ export interface ClassificationVMState {
 }
 
 export class ClassificationViewModel extends BaseViewModel<ClassificationVMState> {
+	/** Bumped by every classify() and clearResults(); older in-flight calls are ignored. */
+	private classifySeq = 0;
+
 	constructor(
 		private classifierService: IClassifierService,
 		private agentsService: IAgentsService,
@@ -70,6 +73,8 @@ export class ClassificationViewModel extends BaseViewModel<ClassificationVMState
 		if (!text.trim()) return;
 		const config = this.getConfig();
 		const agentId = this.agentsService.getDefaultAgentExternalId();
+		this.classifySeq += 1;
+		const seq = this.classifySeq;
 		this.setState({
 			isClassifying: true,
 			classificationResults: null,
@@ -83,6 +88,7 @@ export class ClassificationViewModel extends BaseViewModel<ClassificationVMState
 				assetClass,
 				agentId
 			);
+			if (seq !== this.classifySeq) return;
 			const result = this.classifierService.extractResult(raw, config);
 			this.setState({
 				rawAgentResponse: raw,
@@ -91,6 +97,7 @@ export class ClassificationViewModel extends BaseViewModel<ClassificationVMState
 				isClassifying: false,
 			});
 		} catch (err) {
+			if (seq !== this.classifySeq) return;
 			this.setState({
 				classifyError:
 					err instanceof Error ? err.message : "Classification failed",
@@ -99,10 +106,22 @@ export class ClassificationViewModel extends BaseViewModel<ClassificationVMState
 		}
 	}
 
+	/** Drops current results and discards any classify() call that is still in flight. */
+	clearResults(): void {
+		this.classifySeq += 1;
+		this.setState({
+			classificationResults: null,
+			rawAgentResponse: null,
+			classifiedText: "",
+			classifyError: null,
+			isClassifying: false,
+		});
+	}
+
 	async writeBackClassification(
 		workOrderExternalId: string,
 		failureModeId: string
-	): Promise<{ success: boolean }> {
+	): Promise<{ success: boolean; error?: string }> {
 		const config = this.getConfig();
 		return this.classifierService.updateClassification(
 			config,

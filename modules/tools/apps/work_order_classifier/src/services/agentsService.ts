@@ -264,7 +264,7 @@ export async function updateAgent(
 		instructions: params.instructions ?? existing.instructions,
 		model: params.model ?? existing.model ?? getAppConfig().agent.fallbackModel,
 		runtimeVersion: params.runtimeVersion ?? existing.runtimeVersion,
-		tools: params.tools ?? [],
+		tools: params.tools ?? existing.tools ?? [],
 	});
 	return true;
 }
@@ -287,6 +287,7 @@ export async function getAgentDetails(
 	model?: string;
 	runtimeVersion?: string;
 	instructions?: string;
+	tools?: unknown[];
 } | null> {
 	const cfg = getClientConfigOrNull(client);
 	if (!cfg) return null;
@@ -310,6 +311,7 @@ export async function getAgentDetails(
 		model: agent.model,
 		runtimeVersion: agent.runtimeVersion,
 		instructions: agent.instructions,
+		tools: agent.tools,
 	};
 }
 

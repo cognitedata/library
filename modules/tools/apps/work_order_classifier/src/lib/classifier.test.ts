@@ -48,6 +48,10 @@ describe("getNestedValue", () => {
 		expect(getNestedValue({ a: { b: 99 } }, "a.b")).toBe(99);
 	});
 
+	it("accepts mixed comma and dot separators", () => {
+		expect(getNestedValue({ a: { b: { c: 7 } } }, "a, b.c")).toBe(7);
+	});
+
 	it("returns null if path does not exist", () => {
 		expect(getNestedValue({ a: 1 }, "b")).toBeNull();
 		expect(getNestedValue({ a: { b: 1 } }, "a,c")).toBeNull();
@@ -166,9 +170,76 @@ describe("extractClassificationResult", () => {
 		);
 		expect(result.error).toBeDefined();
 	});
+
+	it("surfaces response.error exactly, even when text is present", () => {
+		expect(
+			extractClassificationResult(
+				{ text: "", error: "429: Rate limit" },
+				findById
+			)
+		).toEqual({ error: "429: Rate limit" });
+		expect(
+			extractClassificationResult(
+				{
+					text: '{"failure_mode_external_id": "bearing_failure"}',
+					error: "429: Rate limit",
+				},
+				findById
+			)
+		).toEqual({ error: "429: Rate limit" });
+	});
+
+	it("parses JSON after prose containing {braces}", () => {
+		const result = extractClassificationResult(
+			{
+				text: 'Valve {VLV-102} leaks. {"failure_mode_external_id": "bearing_failure", "reasoning": "ok"}',
+			},
+			findById
+		);
+		expect(result.failure_mode_external_id).toBe("bearing_failure");
+	});
+
+	it("is not broken by apostrophes in prose before the JSON", () => {
+		const result = extractClassificationResult(
+			{
+				text: 'I don\'t know {x} but: {"failure_mode_external_id": "bearing_failure", "reasoning": "it\'s worn"}',
+			},
+			findById
+		);
+		expect(result.failure_mode_external_id).toBe("bearing_failure");
+		expect(result.reasoning).toBe("it's worn");
+	});
+
+	it("prefers the candidate with classification keys over earlier JSON", () => {
+		const result = extractClassificationResult(
+			{
+				text: '{"note": 1} then {"failure_mode_external_id": "bearing_failure"} {"z": 2}',
+			},
+			findById
+		);
+		expect(result.failure_mode_external_id).toBe("bearing_failure");
+	});
+
+	it("coerces numeric failure_mode_external_id", () => {
+		const result = extractClassificationResult(
+			{ text: '{"failure_mode_external_id": 32342, "reasoning": "r"}' },
+			(id) => (id === "32342" ? FM_PUMP : null)
+		);
+		expect(result.failure_mode_external_id).toBe("32342");
+		expect(result.failure_mode_name).toBe("Bearing Failure");
+	});
 });
 
 describe("getFailureModeById", () => {
+	it("returns null for empty id even when a mode has null/empty externalId", () => {
+		const modes: FailureMode[] = [
+			{ ...FM_PUMP, externalId: null },
+			{ ...FM_GENERIC, externalId: "" },
+		];
+		expect(getFailureModeById(modes, "")).toBeNull();
+		expect(getFailureModeById(modes, "  ")).toBeNull();
+	});
+
 	it("finds mode by externalId", () => {
 		expect(getFailureModeById([FM_PUMP, FM_GENERIC], "bearing_failure")).toBe(
 			FM_PUMP

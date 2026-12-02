@@ -1,18 +1,23 @@
 import { Alert, AlertDescription } from "@cognite/aura/components";
 import { useState } from "react";
 import { Button, Input } from "@/components/ui";
+import { slugifyExternalId, validateExternalId } from "./failureModeExternalId";
 import { parseRelevantAssetClasses } from "./parseRelevantAssetClasses";
 
 export function AddFailureModeForm({
 	onAdd,
 }: {
+	/** Returns an error message when the failure mode is rejected, otherwise null. */
 	onAdd: (
 		name: string,
 		description: string,
-		relevantAssetClasses: string[]
-	) => void;
+		relevantAssetClasses: string[],
+		externalId: string
+	) => string | null;
 }) {
 	const [name, setName] = useState("");
+	const [externalId, setExternalId] = useState("");
+	const [isExternalIdEdited, setIsExternalIdEdited] = useState(false);
 	const [description, setDescription] = useState("");
 	const [relevantStr, setRelevantStr] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -30,9 +35,25 @@ export function AddFailureModeForm({
 					value={name}
 					onChange={(e) => {
 						setName(e.target.value);
+						if (!isExternalIdEdited) {
+							setExternalId(slugifyExternalId(e.target.value));
+						}
 						setError(null);
 					}}
 					aria-label="Failure mode name"
+					aria-required="true"
+				/>
+				<Input
+					type="text"
+					placeholder="External ID"
+					className="h-9 min-w-[120px] flex-1 text-sm"
+					value={externalId}
+					onChange={(e) => {
+						setExternalId(e.target.value);
+						setIsExternalIdEdited(true);
+						setError(null);
+					}}
+					aria-label="Failure mode external ID"
 					aria-required="true"
 				/>
 				<Input
@@ -63,12 +84,24 @@ export function AddFailureModeForm({
 							setError("Name and description are required.");
 							return;
 						}
-						onAdd(
+						const idError = validateExternalId(externalId);
+						if (idError) {
+							setError(idError);
+							return;
+						}
+						const addError = onAdd(
 							name.trim(),
 							description.trim(),
-							parseRelevantAssetClasses(relevantStr)
+							parseRelevantAssetClasses(relevantStr),
+							externalId.trim()
 						);
+						if (addError) {
+							setError(addError);
+							return;
+						}
 						setName("");
+						setExternalId("");
+						setIsExternalIdEdited(false);
 						setDescription("");
 						setRelevantStr("");
 						setError(null);

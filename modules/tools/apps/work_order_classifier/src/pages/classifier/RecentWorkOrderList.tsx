@@ -1,10 +1,13 @@
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { RefObject } from "react";
 import { WorkOrderRow, WorkOrderTableHeader } from "../../components";
-import type { WorkOrder } from "../../types";
+import { filterFailureModesByAssetClass } from "../../lib/classifier";
+import type { FailureMode, WorkOrder } from "../../types";
+import { getAssetClassForClassification } from "../../utils/workOrder";
 
 interface RecentWorkOrderListProps {
 	recentWorkOrders: WorkOrder[];
+	failureModes: FailureMode[];
 	listRef: RefObject<HTMLDivElement | null>;
 	rowVirtualizer: Virtualizer<HTMLDivElement, Element>;
 	onClassifyWorkOrder: (workOrder: WorkOrder) => void;
@@ -13,6 +16,7 @@ interface RecentWorkOrderListProps {
 
 export function RecentWorkOrderList({
 	recentWorkOrders,
+	failureModes,
 	listRef,
 	rowVirtualizer,
 	onClassifyWorkOrder,
@@ -47,7 +51,12 @@ export function RecentWorkOrderList({
 								key={virtualRow.key}
 								workOrder={workOrder}
 								onClassify={() => onClassifyWorkOrder(workOrder)}
-								canClassify={true}
+								canClassify={
+									filterFailureModesByAssetClass(
+										failureModes,
+										getAssetClassForClassification(workOrder)
+									).length > 0
+								}
 								isClassifying={isClassifying}
 							/>
 						);

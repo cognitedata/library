@@ -238,6 +238,90 @@ describe("ConfigContext", () => {
 		);
 	});
 
+	it.each([
+		["failure_modes", { failure_modes: [{ name: "Local mode" }] }],
+		["work_order_instance_space", { work_order_instance_space: "my_space" }],
+		[
+			"work_order_classification_field",
+			{ work_order_classification_field: "sourceContext" },
+		],
+		["model_version", { model_version: "v9" }],
+		["work_order_view_external_id", { work_order_view_external_id: "Custom" }],
+	])(
+		"preserves local %s edits instead of auto-loading from CDF",
+		async (_name, stored) => {
+			sdkState.sdk = { project: "demo" };
+			localStorage.setItem(
+				"work_order_classifier_config",
+				JSON.stringify(stored)
+			);
+
+			renderHook(() => useConfig(), { wrapper: createWrapper() });
+
+			await act(async () => {
+				await Promise.resolve();
+			});
+			expect(loadConfigFromCdf).not.toHaveBeenCalled();
+		}
+	);
+
+	it("clears the load notice once the user applies settings", async () => {
+		sdkState.sdk = { project: "demo" };
+		vi.mocked(loadConfigFromCdf).mockRejectedValueOnce(new Error("network"));
+
+		const { result } = renderHook(() => useConfig(), {
+			wrapper: createWrapper(),
+		});
+		expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+		act(() => {
+			result.current.setConfig({ ...result.current.config, model_space: "x" });
+		});
+
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("clears the load notice when saveToStorage is called", async () => {
+		sdkState.sdk = { project: "demo" };
+		vi.mocked(loadConfigFromCdf).mockRejectedValueOnce(new Error("network"));
+
+		const { result } = renderHook(() => useConfig(), {
+			wrapper: createWrapper(),
+		});
+		expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+		act(() => {
+			result.current.saveToStorage({
+				...result.current.config,
+				model_space: "y",
+			});
+		});
+
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("does not throw when localStorage rejects the write", () => {
+		const { result } = renderHook(() => useConfig(), {
+			wrapper: createWrapper(),
+		});
+		const spy = vi
+			.spyOn(Storage.prototype, "setItem")
+			.mockImplementation(() => {
+				throw new DOMException("quota", "QuotaExceededError");
+			});
+
+		expect(() =>
+			act(() => {
+				result.current.setConfig({
+					...result.current.config,
+					model_space: "q",
+				});
+			})
+		).not.toThrow();
+		expect(result.current.config.model_space).toBe("q");
+		spy.mockRestore();
+	});
+
 	it("persists the sample config when CDF has no saved file", async () => {
 		sdkState.sdk = { project: "demo" };
 		vi.mocked(loadConfigFromCdf).mockResolvedValueOnce(null);

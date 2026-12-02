@@ -28,6 +28,7 @@ const harness = vi.hoisted(() => {
 	const calls = {
 		classify: vi.fn(async () => {}),
 		writeBack: vi.fn(async () => ({ success: true })),
+		clearResults: vi.fn(),
 		setError: vi.fn(),
 		syncToCdf: vi.fn(async () => {}),
 		loadFromCdf: vi.fn(async () => {}),
@@ -103,6 +104,7 @@ vi.mock("../viewmodels/ClassificationViewModel", () => ({
 		setSelectedAssetClass = harness.calls.setSelectedAssetClass;
 		classify = harness.calls.classify;
 		writeBackClassification = harness.calls.writeBack;
+		clearResults = harness.calls.clearResults;
 	},
 }));
 
@@ -176,8 +178,12 @@ describe("hook adapters", () => {
 			signedOut.result.current.writeBackClassification("wo", "fm")
 		).resolves.toEqual({
 			success: false,
+			error: "Not signed in. Sign in to save the classification to Cognite.",
 		});
 		expect(harness.calls.classify).toHaveBeenCalledTimes(1);
+
+		signedIn.result.current.clearResults();
+		expect(harness.calls.clearResults).toHaveBeenCalledOnce();
 	});
 
 	it("syncs, loads, and resets config, and reports when signed out", async () => {

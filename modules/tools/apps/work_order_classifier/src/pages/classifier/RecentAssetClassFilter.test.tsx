@@ -62,9 +62,9 @@ describe("RecentAssetClassFilter", () => {
 			/>
 		);
 
-		expect(screen.getByLabelText("Filter by asset class")).toHaveTextContent(
-			"All asset classes"
-		);
+		expect(
+			screen.getByRole("button", { name: "Asset filter: All asset classes" })
+		).toHaveTextContent("All asset classes");
 		expect(
 			screen.getByRole("menuitemcheckbox", { name: "Pump" })
 		).toBeInTheDocument();
@@ -82,9 +82,9 @@ describe("RecentAssetClassFilter", () => {
 			/>
 		);
 
-		expect(screen.getByLabelText("Filter by asset class")).toHaveTextContent(
-			"Pump"
-		);
+		const trigger = screen.getByRole("button", { name: "Asset filter: Pump" });
+		expect(trigger).toHaveTextContent("Pump");
+		expect(trigger).toHaveAccessibleName(/Pump/);
 	});
 
 	it("shows a count when several classes are selected", () => {
@@ -96,9 +96,9 @@ describe("RecentAssetClassFilter", () => {
 			/>
 		);
 
-		expect(screen.getByLabelText("Filter by asset class")).toHaveTextContent(
-			"2 selected"
-		);
+		expect(
+			screen.getByRole("button", { name: "Asset filter: 2 selected" })
+		).toHaveTextContent("2 selected");
 	});
 
 	it("adds and removes a class through the updater", () => {

@@ -103,9 +103,7 @@ describe("ManualWorkOrderInput", () => {
 		expect(props.onWorkOrderTextChange).toHaveBeenCalledWith("typed");
 		fireEvent.click(screen.getByRole("button", { name: "Choose asset class" }));
 		expect(props.onAssetClassChange).toHaveBeenCalledWith("Pump");
-		fireEvent.click(
-			screen.getByRole("button", { name: "Classify work order" })
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Classify" }));
 		expect(props.onClassify).toHaveBeenCalledOnce();
 		expect(
 			screen.queryByText(/generic failure modes/i)
@@ -129,9 +127,7 @@ describe("ManualWorkOrderInput", () => {
 			ctrlKey: true,
 		});
 		expect(blocked.onClassify).not.toHaveBeenCalled();
-		expect(
-			screen.getByRole("button", { name: "Classify work order" })
-		).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Classify" })).toBeDisabled();
 
 		const busy = renderInput({ isClassifying: true });
 		fireEvent.keyDown(screen.getAllByLabelText("Work order text input")[1], {
@@ -140,9 +136,23 @@ describe("ManualWorkOrderInput", () => {
 		});
 		expect(busy.onClassify).not.toHaveBeenCalled();
 		expect(
-			screen.getByRole("button", { name: "Classification in progress" })
+			screen.getByRole("button", { name: "Classifying..." })
 		).toBeDisabled();
 		expect(screen.getByText("Classifying...")).toBeInTheDocument();
+	});
+
+	it("gives the Classify button an accessible name that contains its visible text", () => {
+		renderInput();
+		const button = screen.getByRole("button", { name: /classify/i });
+		expect(button).toHaveTextContent("Classify");
+		expect(button).not.toHaveAttribute("aria-label");
+	});
+
+	it("renders keyboard hints with the foreground text colour for contrast", () => {
+		renderInput();
+		const keys = document.querySelectorAll("kbd");
+		expect(keys).toHaveLength(2);
+		for (const key of keys) expect(key).toHaveClass("text-foreground");
 	});
 
 	it("warns when the asset class is Unknown", () => {

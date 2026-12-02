@@ -26,7 +26,8 @@ export interface ConfigData {
 	logo_url: string | null;
 	header_text_color: string | null;
 	model_space: string | null;
-	model_external_id: string | null;
+	/** @deprecated Unused. Read from legacy saved configs for tolerance only; never written. */
+	model_external_id?: string | null;
 	model_version: string | null;
 	asset_class_external_id: string | null;
 	work_order_view_external_id: string | null;
@@ -34,11 +35,13 @@ export interface ConfigData {
 	work_order_text_fields: string[];
 	work_order_classification_field: string | null;
 	work_order_lookup_fields: string[];
-	work_orders_query: string | null;
+	/** @deprecated Unused. Read from legacy saved configs for tolerance only; never written. */
+	work_orders_query?: string | null;
 	path_to_asset_class_work_orders: string | null;
 	/** Optional views for related nodes when path_to_asset_class traverses relations. Length = path segments - 1 (e.g. "assets,assetClass,name" needs 2 views: asset view, asset class view). */
 	path_to_asset_class_related_views?: ViewReference[] | null;
-	work_orders_filter: string | null;
+	/** @deprecated Unused. Read from legacy saved configs for tolerance only; never written. */
+	work_orders_filter?: string | null;
 	last_updated: string | null;
 }
 
@@ -137,19 +140,25 @@ function parseRelatedViews(
 	return out.length > 0 ? out : undefined;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function recordsFrom(raw: unknown): Record<string, unknown>[] {
+	return Array.isArray(raw) ? raw.filter(isRecord) : [];
+}
+
 /**
- * Parses a raw JSON dict into a ConfigData.
+ * Parses a raw JSON dict (saved CDF file, localStorage, or import) into a ConfigData.
  *
- * The sample configuration is the config node `sampleConfig` section. It is
- * loaded by ConfigContext on first use (when no config has been saved to CDF
- * Files yet) and gives users a ready-to-run starting point with Pump-focused
- * asset classes and failure modes. Users can edit, export, or reset to it at
- * any time via the Configuration page. Editing the sample means redeploying
- * the toolkit module.
+ * Tolerant of corrupt shapes: non-array lists and non-object entries are dropped
+ * instead of throwing. Legacy `model_external_id`, `work_orders_query` and
+ * `work_orders_filter` are still read so old files load, but `configToDict`
+ * no longer writes them.
  */
 export function configFromDict(data: Record<string, unknown>): ConfigData {
-	const ac = (data.asset_classes as Record<string, unknown>[]) ?? [];
-	const fm = (data.failure_modes as Record<string, unknown>[]) ?? [];
+	const ac = recordsFrom(data.asset_classes);
+	const fm = recordsFrom(data.failure_modes);
 	return {
 		asset_classes: ac.map(assetClassFromDict),
 		failure_modes: fm.map(failureModeFromDict),
@@ -216,7 +225,6 @@ export function configToDict(config: ConfigData): Record<string, unknown> {
 		logo_url: config.logo_url ?? undefined,
 		header_text_color: config.header_text_color ?? undefined,
 		model_space: config.model_space ?? undefined,
-		model_external_id: config.model_external_id ?? undefined,
 		model_version: config.model_version ?? undefined,
 		asset_class_external_id: config.asset_class_external_id ?? undefined,
 		work_order_view_external_id:
@@ -226,12 +234,10 @@ export function configToDict(config: ConfigData): Record<string, unknown> {
 		work_order_classification_field:
 			config.work_order_classification_field ?? undefined,
 		work_order_lookup_fields: config.work_order_lookup_fields,
-		work_orders_query: config.work_orders_query ?? undefined,
 		path_to_asset_class_work_orders:
 			config.path_to_asset_class_work_orders ?? undefined,
 		path_to_asset_class_related_views:
 			config.path_to_asset_class_related_views ?? undefined,
-		work_orders_filter: config.work_orders_filter ?? undefined,
 		last_updated: config.last_updated ?? undefined,
 	};
 }

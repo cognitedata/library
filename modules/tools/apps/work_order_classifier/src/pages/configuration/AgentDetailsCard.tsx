@@ -12,9 +12,7 @@ export function AgentDetailsCard() {
 
 	// Find the default agent in the list
 	const defaultAgent =
-		agents?.find((a) => a.externalId === agentExternalId) ??
-		agents?.[0] ??
-		null;
+		agents?.find((a) => a.externalId === agentExternalId) ?? null;
 	const [instructionsExpanded, setInstructionsExpanded] = useState(false);
 
 	if (isLoading) {

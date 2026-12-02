@@ -53,11 +53,13 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const saveToStorage = useCallback((data: ConfigData) => {
+		setLoadNotice(null);
 		setConfigState(saveConfigToStorage(data));
 	}, []);
 
 	const setConfig = useCallback(
 		(next: ConfigData | ((prev: ConfigData) => ConfigData)) => {
+			setLoadNotice(null);
 			setConfigState((prev) => {
 				const nextConfig = typeof next === "function" ? next(prev) : next;
 				return saveConfigToStorage(nextConfig);

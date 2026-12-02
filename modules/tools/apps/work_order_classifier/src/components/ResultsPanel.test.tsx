@@ -479,6 +479,178 @@ describe("ResultsPanel", () => {
 		).toBeInTheDocument();
 	});
 
+	describe("write-back and eval-set safeguards", () => {
+		const result: ClassificationResult = {
+			failure_mode_external_id: "fm-bearing",
+			failure_mode_name: "Bearing Failure",
+			reasoning: "Test",
+		};
+		const workOrder: WorkOrder = { externalId: "wo-1", name: "Test WO" };
+		const writableConfig = {
+			...baseConfig,
+			work_order_classification_field: "failureMode",
+		};
+
+		it("hides write-back when the classification field is whitespace", () => {
+			mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
+
+			render(
+				<ResultsPanel
+					{...defaultProps}
+					result={result}
+					selectedWorkOrder={workOrder}
+					isConnected
+					config={{ ...baseConfig, work_order_classification_field: "   " }}
+				/>
+			);
+
+			expect(
+				screen.queryByText("Save classification to CDF")
+			).not.toBeInTheDocument();
+			expect(screen.getByText("Add to eval set")).toBeInTheDocument();
+		});
+
+		it("disables Add to eval set while the request is pending", async () => {
+			mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
+			let finish!: (value: { success: boolean }) => void;
+			const onAddToEvalSet = vi.fn(
+				() =>
+					new Promise<{ success: boolean }>((resolve) => {
+						finish = resolve;
+					})
+			);
+
+			render(
+				<ResultsPanel
+					{...defaultProps}
+					result={result}
+					selectedWorkOrder={workOrder}
+					isConnected
+					onAddToEvalSet={onAddToEvalSet}
+				/>
+			);
+
+			await act(async () => {
+				screen.getByText("Add to eval set").click();
+			});
+
+			const pending = screen.getByRole("button", {
+				name: "Adding to eval set...",
+			});
+			expect(pending).toBeDisabled();
+			await act(async () => {
+				pending.click();
+			});
+			expect(onAddToEvalSet).toHaveBeenCalledOnce();
+
+			await act(async () => {
+				finish({ success: true });
+			});
+			expect(screen.getByText("Add to eval set")).toBeEnabled();
+		});
+
+		it("re-enables Add to eval set after a failed request", async () => {
+			mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
+			const onAddToEvalSet = vi
+				.fn()
+				.mockRejectedValue(new Error("Network error"));
+
+			render(
+				<ResultsPanel
+					{...defaultProps}
+					result={result}
+					selectedWorkOrder={workOrder}
+					isConnected
+					onAddToEvalSet={onAddToEvalSet}
+				/>
+			);
+
+			await act(async () => {
+				screen.getByText("Add to eval set").click();
+			});
+
+			expect(screen.getByText("Add to eval set")).toBeEnabled();
+		});
+
+		it("renders the specific CDF error returned by write-back", async () => {
+			mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
+			const onWriteBack = vi.fn().mockResolvedValue({
+				success: false,
+				error: "403 Missing dataModelInstances:write",
+			});
+
+			render(
+				<ResultsPanel
+					{...defaultProps}
+					result={result}
+					selectedWorkOrder={workOrder}
+					isConnected
+					config={writableConfig}
+					onWriteBack={onWriteBack}
+				/>
+			);
+
+			await act(async () => {
+				screen.getByText("Save classification").click();
+			});
+
+			expect(
+				screen.getByText("403 Missing dataModelInstances:write")
+			).toBeInTheDocument();
+			expect(
+				screen.queryByText("Update failed. Please try again.")
+			).not.toBeInTheDocument();
+		});
+
+		it("shows an error instead of throwing when write-back rejects", async () => {
+			mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
+			const onWriteBack = vi.fn().mockRejectedValue(new Error("Network down"));
+
+			render(
+				<ResultsPanel
+					{...defaultProps}
+					result={result}
+					selectedWorkOrder={workOrder}
+					isConnected
+					config={writableConfig}
+					onWriteBack={onWriteBack}
+				/>
+			);
+
+			await act(async () => {
+				screen.getByText("Save classification").click();
+			});
+
+			expect(screen.getByText("Network down")).toBeInTheDocument();
+			expect(screen.getByText("Save classification to CDF")).not.toBeDisabled();
+		});
+
+		it("shows an error instead of throwing when the YAML download rejects", async () => {
+			mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
+			const onDownloadEvalYaml = vi
+				.fn()
+				.mockRejectedValue(new Error("Invalid eval set YAML format"));
+
+			render(
+				<ResultsPanel
+					{...defaultProps}
+					result={result}
+					selectedWorkOrder={workOrder}
+					isConnected
+					onDownloadEvalYaml={onDownloadEvalYaml}
+				/>
+			);
+
+			await act(async () => {
+				screen.getByText("Download eval set YAML").click();
+			});
+
+			expect(
+				screen.getByText("Invalid eval set YAML format")
+			).toBeInTheDocument();
+		});
+	});
+
 	it("shows work order externalId when selectedWorkOrder has one", () => {
 		mockedGetFailureModeById.mockReturnValue(baseFailureModes[0]);
 		const result: ClassificationResult = {

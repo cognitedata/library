@@ -221,6 +221,71 @@ describe("FailureModesSection", () => {
 			screen.getByRole("button", { name: "Add new failure mode" })
 		);
 		expect(setConfig).toHaveBeenCalledOnce();
+		const updater = setConfig.mock.calls[0][0] as (
+			prev: ConfigData
+		) => ConfigData;
+		expect(updater(makeConfig()).failure_modes[0].externalId).toBe("seal_leak");
+	});
+
+	it("shows an externalId column in the table", () => {
+		const config = makeConfig({
+			failure_modes: [
+				{
+					name: "Bearing Failure",
+					description: "desc",
+					relevant_asset_classes: [],
+					externalId: "fm_bearing",
+				},
+			],
+		});
+		render(
+			<FailureModesSection
+				config={config}
+				setConfig={vi.fn()}
+				editingFailureMode={null}
+				setEditingFailureMode={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByRole("columnheader", { name: "External ID" })
+		).toBeInTheDocument();
+		expect(screen.getByText("fm_bearing")).toBeInTheDocument();
+	});
+
+	it("rejects an add whose external ID duplicates an existing one (case-insensitive)", () => {
+		const config = makeConfig({
+			failure_modes: [
+				{
+					name: "Bearing Failure",
+					description: "desc",
+					relevant_asset_classes: [],
+					externalId: "fm_bearing",
+				},
+			],
+		});
+		const setConfig = vi.fn();
+		render(
+			<FailureModesSection
+				config={config}
+				setConfig={setConfig}
+				editingFailureMode={null}
+				setEditingFailureMode={vi.fn()}
+			/>
+		);
+		fireEvent.change(screen.getByLabelText("Failure mode name"), {
+			target: { value: "Other" },
+		});
+		fireEvent.change(screen.getByLabelText("Failure mode external ID"), {
+			target: { value: "FM_Bearing" },
+		});
+		fireEvent.change(screen.getByLabelText("Failure mode description"), {
+			target: { value: "desc" },
+		});
+		fireEvent.click(
+			screen.getByRole("button", { name: "Add new failure mode" })
+		);
+		expect(setConfig).not.toHaveBeenCalled();
+		expect(screen.getByText(/external ID .*already used/i)).toBeInTheDocument();
 	});
 
 	it("shows a validation error when name or description is empty", () => {
@@ -261,7 +326,7 @@ describe("FailureModesSection", () => {
 			/>
 		);
 		fireEvent.change(screen.getByLabelText("Failure mode name"), {
-			target: { value: "Bearing Failure" },
+			target: { value: "bearing failure" },
 		});
 		fireEvent.change(screen.getByLabelText("Failure mode description"), {
 			target: { value: "duplicate" },
@@ -270,6 +335,7 @@ describe("FailureModesSection", () => {
 			screen.getByRole("button", { name: "Add new failure mode" })
 		);
 		expect(setConfig).not.toHaveBeenCalled();
+		expect(screen.getByText(/name .*already exists/i)).toBeInTheDocument();
 	});
 
 	it("calls setEditingFailureMode when the edit button is clicked", () => {
@@ -509,7 +575,7 @@ describe("FailureModesSection", () => {
 		expect(
 			screen.getByText("Name and description are required.")
 		).toBeInTheDocument();
-		fireEvent.change(screen.getByLabelText("Failure mode name"), {
+		fireEvent.change(screen.getAllByLabelText("Failure mode name")[1], {
 			target: { value: "Seal" },
 		});
 		expect(
@@ -518,7 +584,7 @@ describe("FailureModesSection", () => {
 		fireEvent.click(
 			screen.getByRole("button", { name: "Add new failure mode" })
 		);
-		fireEvent.change(screen.getByLabelText("Failure mode description"), {
+		fireEvent.change(screen.getAllByLabelText("Failure mode description")[1], {
 			target: { value: "Leaking" },
 		});
 		expect(
@@ -560,7 +626,7 @@ describe("FailureModesSection", () => {
 				name: "Seal Leak",
 				description: "Leaking seal",
 				relevant_asset_classes: ["Pump", "Motor"],
-				externalId: null,
+				externalId: "seal_leak",
 			},
 		]);
 
@@ -607,6 +673,89 @@ describe("FailureModesSection", () => {
 		);
 		expect(setConfig).not.toHaveBeenCalled();
 		expect(screen.getByText("Bearing Failure")).toBeInTheDocument();
+		expect(screen.getByText(/name .*already exists/i)).toBeInTheDocument();
+	});
+
+	describe("inline edit uniqueness", () => {
+		const twoModes = makeConfig({
+			failure_modes: [
+				{
+					name: "Bearing Failure",
+					description: "old",
+					relevant_asset_classes: [],
+					externalId: "fm1",
+				},
+				{
+					name: "Corrosion",
+					description: "x",
+					relevant_asset_classes: [],
+					externalId: "fm2",
+				},
+			],
+		});
+
+		function renderEditing() {
+			const setConfig = vi.fn();
+			const setEditingFailureMode = vi.fn();
+			render(
+				<FailureModesSection
+					config={twoModes}
+					setConfig={setConfig}
+					editingFailureMode="Bearing Failure"
+					setEditingFailureMode={setEditingFailureMode}
+				/>
+			);
+			return { setConfig, setEditingFailureMode };
+		}
+
+		it("rejects renaming to another mode's name (case-insensitive)", () => {
+			const { setConfig, setEditingFailureMode } = renderEditing();
+			fireEvent.change(screen.getAllByLabelText("Failure mode name")[0], {
+				target: { value: "corrosion" },
+			});
+			fireEvent.click(
+				screen.getByRole("button", { name: "Save failure mode changes" })
+			);
+			expect(setConfig).not.toHaveBeenCalled();
+			expect(setEditingFailureMode).not.toHaveBeenCalled();
+			expect(screen.getByText(/name .*already exists/i)).toBeInTheDocument();
+		});
+
+		it("rejects an external ID used by another mode (case-insensitive)", () => {
+			const { setConfig } = renderEditing();
+			fireEvent.change(
+				screen.getAllByLabelText("Failure mode external ID")[0],
+				{ target: { value: "FM2" } }
+			);
+			fireEvent.click(
+				screen.getByRole("button", { name: "Save failure mode changes" })
+			);
+			expect(setConfig).not.toHaveBeenCalled();
+			expect(
+				screen.getByText(/external ID .*already used/i)
+			).toBeInTheDocument();
+		});
+
+		it("persists an edited external ID and allows keeping its own name", () => {
+			const { setConfig, setEditingFailureMode } = renderEditing();
+			fireEvent.change(
+				screen.getAllByLabelText("Failure mode external ID")[0],
+				{ target: { value: "fm_new" } }
+			);
+			fireEvent.click(
+				screen.getByRole("button", { name: "Save failure mode changes" })
+			);
+			expect(setEditingFailureMode).toHaveBeenCalledWith(null);
+			const updater = setConfig.mock.calls[0][0] as (
+				prev: ConfigData
+			) => ConfigData;
+			expect(updater(twoModes).failure_modes[0]).toEqual({
+				name: "Bearing Failure",
+				description: "old",
+				relevant_asset_classes: [],
+				externalId: "fm_new",
+			});
+		});
 	});
 
 	it("shows a dash for an empty description and coalesces the remaining mode on delete", () => {
@@ -684,7 +833,7 @@ describe("FailureModesSection", () => {
 			/>
 		);
 		const inputs = screen.getAllByRole("textbox");
-		fireEvent.change(inputs[1], { target: { value: "   " } });
+		fireEvent.change(inputs[2], { target: { value: "   " } });
 		fireEvent.click(
 			screen.getByRole("button", { name: "Save failure mode changes" })
 		);

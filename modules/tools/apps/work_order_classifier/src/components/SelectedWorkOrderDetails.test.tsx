@@ -74,9 +74,7 @@ describe("SelectedWorkOrderDetails", () => {
 				isClassifying={false}
 			/>
 		);
-		fireEvent.click(
-			screen.getByRole("button", { name: /classify this work order/i })
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Classify" }));
 		expect(onClassify).toHaveBeenCalledOnce();
 	});
 
@@ -90,9 +88,7 @@ describe("SelectedWorkOrderDetails", () => {
 				isClassifying={false}
 			/>
 		);
-		fireEvent.click(
-			screen.getByRole("button", { name: /clear selected work order/i })
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
 		expect(onClear).toHaveBeenCalledOnce();
 	});
 
@@ -106,7 +102,7 @@ describe("SelectedWorkOrderDetails", () => {
 			/>
 		);
 		expect(
-			screen.getByRole("button", { name: /classification in progress/i })
+			screen.getByRole("button", { name: "Classifying..." })
 		).toBeDisabled();
 	});
 

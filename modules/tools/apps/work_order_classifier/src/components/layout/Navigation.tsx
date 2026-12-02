@@ -39,10 +39,10 @@ export function Navigation() {
 			<Separator orientation="vertical" className="mx-4 h-6" />
 
 			<div className="min-w-0">
-				<p className="whitespace-nowrap text-sm font-semibold leading-tight">
+				<h1 className="truncate text-sm font-semibold leading-tight">
 					Work Order Classifier
-				</p>
-				<p className="whitespace-nowrap text-xs leading-tight text-muted-foreground">
+				</h1>
+				<p className="truncate text-xs leading-tight text-muted-foreground">
 					Classify work orders by failure mode using AI
 				</p>
 			</div>

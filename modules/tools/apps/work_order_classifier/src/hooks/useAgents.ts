@@ -8,8 +8,11 @@ import { useSDK } from "@/utils/react";
 import { useServices } from "../contexts/ServiceContext";
 import type { AgentUpdateParams } from "../services/agentsService";
 
+/** Query key of the agents list; exported so callers outside this module can invalidate it. */
+export const AGENTS_QUERY_KEY = ["work-order-classifier", "agents"] as const;
+
 const QUERY_KEY = {
-	agents: ["work-order-classifier", "agents"] as const,
+	agents: AGENTS_QUERY_KEY,
 	supportedModels: ["work-order-classifier", "supported-models"] as const,
 	supportedRuntimes: ["work-order-classifier", "supported-runtimes"] as const,
 };

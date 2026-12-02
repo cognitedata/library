@@ -91,40 +91,38 @@ function resolveTextFields(config: ConfigData): string[] {
  */
 function resolveViewRef(config: ConfigData): ViewReference {
 	return {
-		space: config.model_space ?? getAppConfig().dataModel.defaultSpace,
+		space:
+			nonBlank(config.model_space) ?? getAppConfig().dataModel.defaultSpace,
 		externalId:
-			config.work_order_view_external_id ??
+			nonBlank(config.work_order_view_external_id) ??
 			getAppConfig().defaults.work_order_view_external_id ??
 			"",
-		version: config.model_version ?? getAppConfig().dataModel.defaultVersion,
+		version:
+			nonBlank(config.model_version) ?? getAppConfig().dataModel.defaultVersion,
 	};
 }
 
-function assetClassSegments(config: ConfigData): string[] {
-	return resolvePathToAssetClass(config)
-		.split(",")
+/** Trimmed value, or undefined when null/undefined/whitespace-only. */
+function nonBlank(value: string | null | undefined): string | undefined {
+	const trimmed = value?.trim();
+	return trimmed ? trimmed : undefined;
+}
+
+/** Split an asset-class path on `,` or `.` into trimmed, non-empty segments. */
+function splitPathSegments(pathStr: string): string[] {
+	return pathStr
+		.split(/[,.]/)
 		.map((segment) => segment.trim())
 		.filter(Boolean);
 }
 
-/**
- * Asset-class filter. A single segment is a direct `in` filter.
- * Longer paths walk each relation with a DMS `nested` filter so the leaf
- * property is applied on the related node, not on the work order.
- */
-function buildAssetClassFilter(
-	segments: string[],
-	values: string[]
-): FilterDefinition {
-	const leaf: FilterDefinition = {
-		in: { property: [segments[segments.length - 1]], values },
-	};
-	return segments.slice(0, -1).reduceRight<FilterDefinition>(
-		(filter, scope) => ({
-			nested: { scope: [scope], filter },
-		}),
-		leaf
-	);
+function assetClassSegments(config: ConfigData): string[] {
+	return splitPathSegments(resolvePathToAssetClass(config));
+}
+
+/** DMS property reference `[space, "view/version", property]` for a view property. */
+function viewPropertyRef(view: ViewReference, property: string): string[] {
+	return [view.space, `${view.externalId}/${view.version}`, property];
 }
 
 /** Build DMS query filter for node space (optional) and asset class (optional). */
@@ -136,21 +134,40 @@ function buildNodesFilter(
 		lookupEquals?: Array<{ property: string; value: string }>;
 	}
 ): FilterDefinition | undefined {
+	const view = resolveViewRef(config);
 	const clauses: FilterDefinition[] = [];
 	const space = config.work_order_instance_space?.trim();
 	if (options.instanceSpace && space) {
 		clauses.push({ equals: { property: ["node", "space"], value: space } });
 	}
+	clauses.push({
+		hasData: [
+			{
+				type: "view",
+				space: view.space,
+				externalId: view.externalId,
+				version: view.version,
+			},
+		],
+	});
 	if (options.assetClasses && options.assetClasses.length > 0) {
+		// Multi-segment paths are filtered client-side (DMS `nested` is unsupported on array relations).
 		const segments = assetClassSegments(config);
-		if (segments.length > 0) {
-			clauses.push(buildAssetClassFilter(segments, options.assetClasses));
+		if (segments.length === 1) {
+			clauses.push({
+				in: {
+					property: viewPropertyRef(view, segments[0]),
+					values: options.assetClasses,
+				},
+			});
 		}
 	}
 	if (options.lookupEquals && options.lookupEquals.length > 0) {
 		const orClauses = options.lookupEquals.map(({ property, value }) => {
 			const path =
-				property === "externalId" ? ["node", "externalId"] : [property];
+				property === "externalId"
+					? ["node", "externalId"]
+					: viewPropertyRef(view, property);
 			return { equals: { property: path, value } };
 		});
 		clauses.push({ or: orClauses });
@@ -172,11 +189,7 @@ function extraDisplayProperties(): string[] {
  */
 function getSelectProperties(config: ConfigData): string[] {
 	const textFields = resolveTextFields(config);
-	const pathStr = resolvePathToAssetClass(config);
-	const pathParts = pathStr
-		.split(",")
-		.map((s) => s.trim())
-		.filter(Boolean);
+	const pathParts = assetClassSegments(config);
 	const viewOnly = new Set<string>([
 		...textFields,
 		...extraDisplayProperties(),
@@ -190,15 +203,40 @@ function getAssetClassPathConfig(config: ConfigData): {
 	segments: string[];
 	relatedViews: ViewReference[];
 } | null {
-	const pathStr = resolvePathToAssetClass(config);
-	const segments = pathStr
-		.split(",")
-		.map((s) => s.trim())
-		.filter(Boolean);
+	const segments = assetClassSegments(config);
 	if (segments.length <= 1) return null;
 	const relatedViews = config.path_to_asset_class_related_views ?? [];
 	if (relatedViews.length !== segments.length - 1) return null;
 	return { segments, relatedViews };
+}
+
+/** Max DMS pages fetched per query, so client-side filtering cannot loop unbounded. */
+const MAX_DMS_PAGES = 20;
+
+interface WorkOrderSetOptions {
+	limit: number;
+	/** Sort newest first; skipped for exact-match lookups. */
+	sortByCreated: boolean;
+}
+
+function workOrderSetExpression(
+	filter: FilterDefinition | undefined,
+	{ limit, sortByCreated }: WorkOrderSetOptions
+): QueryTableExpressionV3 {
+	return {
+		nodes: filter ? { filter } : {},
+		limit,
+		...(sortByCreated
+			? {
+					sort: [
+						{
+							property: ["node", "createdTime"],
+							direction: "descending" as const,
+						},
+					],
+				}
+			: {}),
+	};
 }
 
 /**
@@ -208,7 +246,8 @@ function getAssetClassPathConfig(config: ConfigData): {
 function buildWithSelectForAssetClassPath(
 	config: ConfigData,
 	pathConfig: NonNullable<ReturnType<typeof getAssetClassPathConfig>>,
-	baseFilter: FilterDefinition | undefined
+	baseFilter: FilterDefinition | undefined,
+	workOrderSet: WorkOrderSetOptions
 ): {
 	withClause: Record<string, QueryTableExpressionV3>;
 	selectClause: Record<string, QuerySelectV3>;
@@ -228,7 +267,7 @@ function buildWithSelectForAssetClassPath(
 	};
 
 	const withClause: Record<string, QueryTableExpressionV3> = {
-		[resultSetName()]: { nodes: baseFilter ? { filter: baseFilter } : {} },
+		[resultSetName()]: workOrderSetExpression(baseFilter, workOrderSet),
 	};
 	const selectClause: Record<string, QuerySelectV3> = {
 		[resultSetName()]: {
@@ -246,6 +285,7 @@ function buildWithSelectForAssetClassPath(
 				? workOrderView
 				: { type: "view" as const, ...relatedViews[i - 1] };
 		withClause[relSetName] = {
+			limit: pageLimit(),
 			nodes: {
 				from: prevSetName,
 				direction: "outwards" as const,
@@ -311,47 +351,73 @@ async function instancesQuery(
 		pathConfig.segments.length >= 2 &&
 		pathConfig.relatedViews.length === pathConfig.segments.length - 1;
 
-	let withClause: Record<string, QueryTableExpressionV3>;
-	let selectClause: Record<string, QuerySelectV3>;
-	let leafSetName: string | null = null;
-
-	if (useChainedSets && pathConfig) {
-		const built = buildWithSelectForAssetClassPath(config, pathConfig, filter);
-		withClause = built.withClause;
-		selectClause = built.selectClause;
-		leafSetName = built.leafSetName;
-	} else {
-		withClause = {
-			[resultSetName()]: { nodes: filter ? { filter } : {} },
-		};
-		selectClause = {
-			[resultSetName()]: {
-				sources: [
-					{
-						source: {
-							type: "view" as const,
-							space: viewSpace,
-							externalId: viewExternalId,
-							version: viewVersion,
-						},
-						properties: getSelectProperties(config),
-					},
-				],
-			},
-		};
+	// Multi-segment asset-class paths cannot use DMS `nested` filters on array relations,
+	// so matching rows are selected client-side from the resolved asset class.
+	const wantsAssetClassFilter =
+		(options.assetClasses?.length ?? 0) > 0 &&
+		assetClassSegments(config).length > 1;
+	const clientAssetClasses =
+		wantsAssetClassFilter && useChainedSets
+			? new Set(
+					(options.assetClasses ?? []).map((value) =>
+						value.trim().toLowerCase()
+					)
+				)
+			: null;
+	if (wantsAssetClassFilter && !clientAssetClasses) {
+		console.warn(
+			`Asset-class filter skipped: path "${resolvePathToAssetClass(config)}" has multiple segments but path_to_asset_class_related_views does not match`
+		);
 	}
 
-	const allFlattened: Record<string, unknown>[] = [];
+	const sortByCreated = !options.lookupEquals;
+	const matchedRows: Record<string, unknown>[] = [];
 	let cursors: Record<string, string> | undefined;
+	let pages = 0;
 
 	do {
+		pages += 1;
+		const pageSize = clientAssetClasses
+			? pageLimit()
+			: Math.min(options.limit - matchedRows.length, pageLimit());
+		const workOrderSet = { limit: pageSize, sortByCreated };
+		let withClause: Record<string, QueryTableExpressionV3>;
+		let selectClause: Record<string, QuerySelectV3>;
+		let leafSetName: string | null = null;
+		if (useChainedSets && pathConfig) {
+			const built = buildWithSelectForAssetClassPath(
+				config,
+				pathConfig,
+				filter,
+				workOrderSet
+			);
+			withClause = built.withClause;
+			selectClause = built.selectClause;
+			leafSetName = built.leafSetName;
+		} else {
+			withClause = {
+				[resultSetName()]: workOrderSetExpression(filter, workOrderSet),
+			};
+			selectClause = {
+				[resultSetName()]: {
+					sources: [
+						{
+							source: {
+								type: "view" as const,
+								space: viewSpace,
+								externalId: viewExternalId,
+								version: viewVersion,
+							},
+							properties: getSelectProperties(config),
+						},
+					],
+				},
+			};
+		}
 		const result = await withCdfThrottle(() =>
 			client.instances.query({
 				with: withClause,
 				select: selectClause,
-				parameters: {
-					limit: Math.min(options.limit - allFlattened.length, pageLimit()),
-				},
 				...(cursors ? { cursors } : {}),
 			})
 		);
@@ -378,15 +444,28 @@ async function instancesQuery(
 			}
 		}
 
-		allFlattened.push(...pageFlattened);
+		matchedRows.push(
+			...(clientAssetClasses
+				? pageFlattened.filter(
+						(row) =>
+							typeof row._resolvedAssetClass === "string" &&
+							clientAssetClasses.has(
+								row._resolvedAssetClass.trim().toLowerCase()
+							)
+					)
+				: pageFlattened)
+		);
 
 		const nextCursor = (result as { nextCursor?: Record<string, string> })
-			.nextCursor;
-		cursors =
-			nextCursor && Object.keys(nextCursor).length > 0 ? nextCursor : undefined;
-	} while (cursors && allFlattened.length < options.limit);
+			.nextCursor?.[resultSetName()];
+		cursors = nextCursor ? { [resultSetName()]: nextCursor } : undefined;
+	} while (
+		cursors &&
+		matchedRows.length < options.limit &&
+		pages < MAX_DMS_PAGES
+	);
 
-	return allFlattened;
+	return matchedRows.slice(0, options.limit);
 }
 
 /**
@@ -602,15 +681,22 @@ export async function updateWorkOrderClassification(
 	newClassification: string
 ): Promise<{ success: boolean; error?: string }> {
 	if (!client) return { success: false, error: "Client not available" };
-	const space = config.work_order_instance_space ?? "";
+	const space = config.work_order_instance_space?.trim() ?? "";
+	const externalId = workOrderExternalId.trim();
 	const {
 		space: viewSpace,
 		externalId: viewExternalId,
 		version: viewVersion,
 	} = resolveViewRef(config);
-	const classificationField = config.work_order_classification_field ?? "";
+	const classificationField =
+		config.work_order_classification_field?.trim() ?? "";
 	if (!classificationField)
 		return { success: false, error: "Classification field not configured" };
+	if (!space || !externalId)
+		return {
+			success: false,
+			error: "Work order space and external ID are required",
+		};
 	try {
 		await withCdfThrottle(() =>
 			client.instances.upsert({
@@ -618,7 +704,7 @@ export async function updateWorkOrderClassification(
 					{
 						instanceType: "node",
 						space,
-						externalId: workOrderExternalId,
+						externalId,
 						sources: [
 							{
 								source: {

@@ -9,7 +9,7 @@ import type { RefObject } from "react";
 import { getAppConfig } from "@/app-config/runtime";
 import { Button, Input } from "@/components/ui";
 import { EmptyState, SelectedWorkOrderDetails } from "../../components";
-import type { WorkOrder } from "../../types";
+import type { FailureMode, WorkOrder } from "../../types";
 import { RecentAssetClassFilter } from "./RecentAssetClassFilter";
 import { RecentWorkOrderList } from "./RecentWorkOrderList";
 
@@ -29,6 +29,7 @@ interface RecentWorkOrdersPanelProps {
 	fetchError: string | null;
 	hasFetchedRecent: boolean;
 	recentWorkOrders: WorkOrder[];
+	failureModes: FailureMode[];
 	listRef: RefObject<HTMLDivElement | null>;
 	rowVirtualizer: Virtualizer<HTMLDivElement, Element>;
 	onClassifyWorkOrder: (workOrder: WorkOrder) => void;
@@ -50,10 +51,12 @@ export function RecentWorkOrdersPanel({
 	fetchError,
 	hasFetchedRecent,
 	recentWorkOrders,
+	failureModes,
 	listRef,
 	rowVirtualizer,
 	onClassifyWorkOrder,
 }: RecentWorkOrdersPanelProps) {
+	const pageLimit = getAppConfig().fetch.pageLimit;
 	const showEmpty =
 		hasFetchedRecent &&
 		!isFetching &&
@@ -77,7 +80,7 @@ export function RecentWorkOrdersPanel({
 						id="classifier-recent-limit"
 						type="number"
 						min={1}
-						max={getAppConfig().fetch.pageLimit}
+						max={pageLimit}
 						value={recentLimit === 0 ? "" : recentLimit}
 						onChange={(e) => onRecentLimitChange(Number(e.target.value) || 0)}
 						className="mt-1 w-24"
@@ -94,7 +97,12 @@ export function RecentWorkOrdersPanel({
 						variant="outline"
 						size="default"
 						className="shrink-0 min-w-[7.5rem]"
-						disabled={!canFetch || isFetching || recentLimit < 1}
+						disabled={
+							!canFetch ||
+							isFetching ||
+							recentLimit < 1 ||
+							recentLimit > pageLimit
+						}
 						onClick={onFetch}
 					>
 						{isFetching ? "Fetching..." : "Fetch Recent"}
@@ -124,6 +132,7 @@ export function RecentWorkOrdersPanel({
 			{showList && (
 				<RecentWorkOrderList
 					recentWorkOrders={recentWorkOrders}
+					failureModes={failureModes}
 					listRef={listRef}
 					rowVirtualizer={rowVirtualizer}
 					onClassifyWorkOrder={onClassifyWorkOrder}

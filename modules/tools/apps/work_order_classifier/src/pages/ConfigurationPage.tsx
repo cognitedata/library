@@ -3,14 +3,7 @@
  * CDF sync is delegated to useConfigSync; all other state is local UI concern.
  */
 
-import {
-	AlertTriangle,
-	Bot,
-	Code,
-	FileText,
-	Layers,
-	Settings,
-} from "lucide-react";
+import { AlertTriangle, Bot, FileText, Layers, Settings } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { getAppConfig } from "@/app-config/runtime";
 import { useNavigation } from "@/contexts/NavigationContext";
@@ -36,7 +29,6 @@ const SIDEBAR_ITEMS: {
 }[] = [
 	{ id: "general", label: "General", icon: Settings },
 	{ id: "work-orders", label: "Work orders", icon: FileText },
-	{ id: "work-orders-query", label: "Work orders query", icon: Code },
 	{ id: "asset-classes", label: "Asset classes", icon: Layers },
 	{ id: "failure-modes", label: "Failure modes", icon: AlertTriangle },
 	{ id: "ai-agent", label: "AI Agent", icon: Bot },
@@ -118,7 +110,7 @@ export function ConfigurationPage() {
 			<ConfigurationPageHeader onBack={() => navigate("classifier")} />
 
 			{/* Sidebar + content — sidebar always visible */}
-			<div className="flex min-h-0 w-full min-w-0 flex-1 gap-4">
+			<div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 md:flex-row">
 				{/* Left sidebar — always shown */}
 				<ConfigSectionNav
 					items={SIDEBAR_ITEMS}
@@ -127,7 +119,7 @@ export function ConfigurationPage() {
 				/>
 
 				{/* Main content */}
-				<main className="flex min-h-0 min-w-0 flex-1 flex-col">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 					<DataCard
 						className="min-h-0 flex-1"
 						title={
@@ -155,7 +147,7 @@ export function ConfigurationPage() {
 							setEditingFailureMode={setEditingFailureMode}
 						/>
 					</DataCard>
-				</main>
+				</div>
 			</div>
 
 			<ConfigConfirmDialogs

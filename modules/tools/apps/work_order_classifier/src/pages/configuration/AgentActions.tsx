@@ -22,7 +22,7 @@ export function AgentActions() {
 	const { data: runtimes = [], isLoading: isLoadingRuntimes } =
 		useSupportedRuntimeVersions();
 	const { mutate: updateModel, isPending: isUpdating } = useUpdateAgent();
-	const defaultAgentId = agentExternalId ?? agents?.[0]?.externalId;
+	const defaultAgentId = agentExternalId ?? undefined;
 
 	const [showUpdatePanel, setShowUpdatePanel] = useState(false);
 	const [selectedModel, setSelectedModel] = useState<string>("");
@@ -33,8 +33,9 @@ export function AgentActions() {
 		text: string;
 	} | null>(null);
 
-	const currentAgent =
-		agents?.find((a) => a.externalId === defaultAgentId) ?? agents?.[0];
+	const currentAgent = agents?.find((a) => a.externalId === defaultAgentId);
+	// Once the list has loaded, the helper agent must be in it to be updated.
+	const isAgentMissing = !defaultAgentId || (!!agents && !currentAgent);
 
 	function toggleUpdatePanel() {
 		setActionMessage(null);
@@ -44,7 +45,7 @@ export function AgentActions() {
 	}
 
 	function handleUpdateConfirm() {
-		if (!defaultAgentId) return;
+		if (!defaultAgentId || isAgentMissing) return;
 		setActionMessage(null);
 		updateModel(
 			{
@@ -55,7 +56,14 @@ export function AgentActions() {
 				},
 			},
 			{
-				onSuccess: () => {
+				onSuccess: (wasUpdated) => {
+					if (wasUpdated === false) {
+						setActionMessage({
+							type: "error",
+							text: "Agent was not found in Cognite.",
+						});
+						return;
+					}
 					setActionMessage({
 						type: "success",
 						text: "Agent model and runtime updated.",
@@ -96,6 +104,7 @@ export function AgentActions() {
 
 			<AgentActionToolbar
 				isUpdating={isUpdating}
+				isDisabled={isAgentMissing}
 				showUpdatePanel={showUpdatePanel}
 				onToggleUpdate={toggleUpdatePanel}
 			/>

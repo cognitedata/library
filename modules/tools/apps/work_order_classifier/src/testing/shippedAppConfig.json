@@ -3,7 +3,7 @@
 		"name": "Work Order Classifier Helper",
 		"description": "AI agent for classifying work orders and providing assistance with work order analysis.",
 		"fallbackModel": "azure/gpt-4.1",
-		"instructions": "Given the description from a work order and a list of categories (and their text descriptions) return the category that best corresponds to that work order, and the reason why that's the best category.  For example, if the text most closely matches a failure mode with the external_id of \"32342\", return just the following result:\n\n{failure_mode_external_id: \"32342\", reasoning: \"Corrosion was mentioned, and we know that this is an insulated component where the corrosion would be hidden\"}\n\nOnly return ids for failure modes that are present in the JSON representation of the failure mode.\n\nAlways return JSON, and only return JSON.  Nothing else.  No made up ids or ids that are only present in these instructions.  If anything is returned that is not JSON, it will be rejected.\n",
+		"instructions": "Given the description from a work order and a list of categories (and their text descriptions) return the category that best corresponds to that work order, and the reason why that's the best category.  For example, if the text most closely matches a failure mode with the external_id of \"32342\", return just the following result:\n\n{\"failure_mode_external_id\": \"32342\", \"reasoning\": \"Corrosion was mentioned, and we know that this is an insulated component where the corrosion would be hidden\"}\n\nOnly return ids for failure modes that are present in the JSON representation of the failure mode.\n\nAlways return JSON, and only return JSON.  Nothing else.  No made up ids or ids that are only present in these instructions.  If anything is returned that is not JSON, it will be rejected.\n",
 		"fallbackRuntimeVersions": [
 			{
 				"version": "1.1.1",
@@ -45,7 +45,9 @@
 				"releaseStage": "preview",
 				"visibility": "public"
 			}
-		]
+		],
+		"runtimeVersion": "1.3.0",
+		"externalIdSuffix": "work_order_classifier_helper_agent"
 	},
 	"sampleConfig": {
 		"asset_classes": [
@@ -425,7 +427,6 @@
 		"logo_url": null,
 		"header_text_color": "black",
 		"model_space": "cdf_cdm",
-		"model_external_id": "CogniteCore",
 		"model_version": "v1",
 		"asset_class_external_id": "CogniteAssetClass",
 		"work_order_view_external_id": "CogniteActivity",
@@ -433,9 +434,11 @@
 		"work_order_text_fields": ["name", "description"],
 		"work_order_classification_field": "",
 		"work_order_lookup_fields": ["externalId"],
-		"work_orders_query": "{items {\n          externalId\n          space\n          name\n          description\n          assets {\n            items {\n            assetClass {\n              name\n              externalId\n            }\n          }\n}\n    }\n}",
 		"path_to_asset_class_work_orders": "assets, assetClass, name",
-		"work_orders_filter": "assets: {\n  assetClass: {\n     name: {\n       in: {work_order_filter_classes}\n     }\n   }\n}",
+		"path_to_asset_class_related_views": [
+			{ "space": "cdf_cdm", "externalId": "CogniteAsset", "version": "v1" },
+			{ "space": "cdf_cdm", "externalId": "CogniteAssetClass", "version": "v1" }
+		],
 		"last_updated": null
 	},
 	"sampleWorkOrders": [
@@ -455,17 +458,14 @@
 		"logo_url": null,
 		"header_text_color": "white",
 		"model_space": null,
-		"model_external_id": null,
 		"model_version": null,
 		"asset_class_external_id": null,
-		"work_order_view_external_id": "WorkOrder",
+		"work_order_view_external_id": "CogniteActivity",
 		"work_order_instance_space": null,
 		"work_order_text_fields": ["name", "description"],
 		"work_order_classification_field": null,
-		"work_order_lookup_fields": ["name", "description", "externalId"],
-		"work_orders_query": null,
+		"work_order_lookup_fields": ["externalId"],
 		"path_to_asset_class_work_orders": null,
-		"work_orders_filter": null,
 		"last_updated": null
 	},
 	"dataModel": {

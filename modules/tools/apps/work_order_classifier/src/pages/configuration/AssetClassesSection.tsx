@@ -2,6 +2,7 @@
  * Asset classes configuration section – list, add, edit, delete.
  */
 
+import { Alert, AlertDescription } from "@cognite/aura/components";
 import { useState } from "react";
 import type { ConfigData } from "../../types";
 import { AssetClassesTable } from "./AssetClassesTable";
@@ -23,13 +24,24 @@ export function AssetClassesSection({
 }: AssetClassesSectionProps) {
 	const assetClasses = config.asset_classes ?? [];
 	const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+	const [editError, setEditError] = useState<string | null>(null);
 
 	const handleConfirmDelete = () => {
 		if (!deleteTarget) return;
 		const next = (config.asset_classes ?? []).filter(
 			(a) => a.name !== deleteTarget
 		);
-		setConfig((prev) => ({ ...prev, asset_classes: next }));
+		const updatedFailureModes = (config.failure_modes ?? []).map((fm) => ({
+			...fm,
+			relevant_asset_classes: fm.relevant_asset_classes.filter(
+				(c) => c !== deleteTarget
+			),
+		}));
+		setConfig((prev) => ({
+			...prev,
+			asset_classes: next,
+			failure_modes: updatedFailureModes,
+		}));
 		setDeleteTarget(null);
 	};
 
@@ -50,6 +62,16 @@ export function AssetClassesSection({
 					assetClasses={assetClasses}
 					editingAssetClass={editingAssetClass}
 					onSave={(currentName, name, description) => {
+						const isDuplicate = assetClasses.some(
+							(a) =>
+								a.name !== currentName &&
+								a.name.toLowerCase() === name.toLowerCase()
+						);
+						if (isDuplicate) {
+							setEditError(`Asset class "${name}" already exists.`);
+							return;
+						}
+						setEditError(null);
 						const updatedAssetClasses = (config.asset_classes ?? []).map((a) =>
 							a.name === currentName
 								? { ...a, name, description: description || null }
@@ -70,10 +92,19 @@ export function AssetClassesSection({
 						}));
 						setEditingAssetClass(null);
 					}}
-					onCancelEdit={() => setEditingAssetClass(null)}
+					onCancelEdit={() => {
+						setEditError(null);
+						setEditingAssetClass(null);
+					}}
 					onStartEdit={setEditingAssetClass}
 					onRequestDelete={setDeleteTarget}
 				/>
+			)}
+
+			{editError && (
+				<Alert variant="warning" aria-live="polite">
+					<AlertDescription>{editError}</AlertDescription>
+				</Alert>
 			)}
 
 			<AddAssetClassForm

@@ -14,7 +14,7 @@ Without this app, reliability engineers read thousands of unstructured work orde
 - **AI classification** – One request to the helper agent returns a failure mode external id and reasoning. There is no confidence score.
 - **Write-back** – Save the chosen failure mode to a configurable property on the work order instance, after a confirmation dialog
 - **Evaluation set** – Add classified work orders to a YAML eval set stored in CDF Files, and download it for agent testing
-- **Configurable taxonomy** – Edit asset classes, failure modes, the data model, and the work order query in the Configuration page. Save to CDF Files to share the settings across users.
+- **Configurable taxonomy** – Edit asset classes, failure modes, the data model, and the work order view settings in the Configuration page. Save to CDF Files to share the settings across users.
 - **Dark and light mode**
 
 ### How to use
@@ -24,7 +24,7 @@ Without this app, reliability engineers read thousands of unstructured work orde
 3. **Classifier → Recent** – Set **Number to show** (1 up to the page limit, default 1000), optionally choose asset classes, click **Fetch Recent**, then click **Classify** on a row.
 4. **Review** – The results card shows the failure mode name, the agent's reasoning, and how many failure modes were considered.
 5. **Write back and eval set** – For a work order fetched from CDF, click **Save classification to CDF** (needs a write-back field) or **Add to eval set**. **Download eval set YAML** saves the whole set.
-6. **Configuration** – Use the sidebar sections Agent, General, Work Orders, Work Orders Query, Asset Classes, and Failure Modes.
+6. **Configuration** – Use the sidebar sections General, Work orders, Asset classes, Failure modes, and AI Agent.
 
 Product goals and non-goals are in [PRD.md](PRD.md). User-visible behavior is specified in [SPEC.md](SPEC.md); update it when the workflow, CDF reads and writes, or agent behavior changes.
 
@@ -138,7 +138,7 @@ What the app calls, taken from `src/services` and `src/app-config`:
 | `files.retrieve`, `getDownloadUrls`, `upload` | Shared user config and the eval set | Files read and write |
 | `/ai/agents` (list, `byids`, upsert) | Look up the agent, update its model and runtime | Agents read, and write for update |
 | `/ai/services/availability` | List the models and runtime versions offered by **Update model and runtime** | Read |
-| `/ai/internal/agents/chat` | Classify a work order (single request and response, no streaming) | Agents run |
+| `/ai/agents/chat` | Classify a work order (single request and response, no streaming) | Agents run |
 
 ### Setting up a new CDF project
 
@@ -174,21 +174,22 @@ Open **Configuration → General** and **Work Orders** and set:
 
 | Field | Value for your project |
 | --- | --- |
-| Model space, ID, version | Data model that holds work orders (default `cdf_cdm` / `CogniteCore` / `v1`) |
+| Model space, version | Space and version of the view that holds work orders (default `cdf_cdm` / `v1`) |
 | Work order instance space | Space where work order instances live. Empty in the sample; **Lookup by ID** and **Recent** need it |
 | Work order view | View external id, for example `CogniteActivity` |
 | Text fields | Fields combined into the classification input, for example `name, description` |
-| Path to asset class | Comma-separated path, for example `assets, assetClass, name` |
+| Path to asset class | Comma- or dot-separated path, for example `assets, assetClass, name` |
+| Related views | One view per intermediate path segment, as `space:externalId/version`, for example `cdf_cdm:CogniteAsset/v1, cdf_cdm:CogniteAssetClass/v1` |
 | Lookup fields | Fields searched by **Lookup by ID**, for example `externalId` |
 | Classification write-back field | Property that receives the failure mode external id. Leave empty for read-only. |
 
-**Work Orders Query** holds the DMS query and an optional filter. The filter can use `work_order_view_external_id`, `work_order_instance_space`, `work_order_text_fields`, `work_order_filter`, and `work_order_filter_classes` (filled from the asset class selection when fetching recent work orders). A collapsible hint in the UI shows examples. Then define **Asset Classes** and **Failure Modes**. The agent matches on the failure mode description, so specific descriptions improve accuracy. Scope each failure mode to asset classes with `relevant_asset_classes`, or leave it empty to apply to all.
+Recent work orders are queried newest first. When you filter by asset class through a multi-segment path over array relations (such as `CogniteActivity.assets`), the app resolves the related views and filters client-side over at most 20 pages, because DMS `nested` filters do not support array relations. Without related views, that filter is skipped. Then define **Asset Classes** and **Failure Modes**. The agent matches on the failure mode description, so specific descriptions improve accuracy. Scope each failure mode to asset classes with `relevant_asset_classes`, or leave it empty to apply to all.
 
 #### 5. Share the configuration
 
 User settings are saved to `localStorage` while you edit. In **Configuration → General**, **Save to Cognite** uploads them to CDF Files with external id `work_order_config_<project>` (project lowercased, hyphens and spaces replaced by underscores). Other users load it at startup (when they have no local settings yet), or with **Load from Cognite**. If the shared file cannot be read, the app keeps empty defaults and shows a notice instead of applying the sample. **Import file** and **Export config** read and write `work_order_config.json`. **Reset to defaults** reloads the shared file, or the sample config from the node when none exists.
 
-The eval set is a YAML file in CDF Files with external id `<project>_work_order_classifier_eval_set` (project lowercased, hyphens replaced by underscores).
+The eval set is a YAML file in CDF Files with external id `<project>_work_order_classifier_eval_set` (project lowercased, hyphens and spaces replaced by underscores; runs of hyphens or spaces collapse into one underscore, so eval sets saved under an older name for project IDs containing `--` are not found). Eval-set test names are `work_order_<externalId>`, or `work_order_<space>_<externalId>` when the work order has an instance space, so entries saved without a space prefix before this change are not matched by the "already in eval set" check.
 
 ##### Configuration fields
 
@@ -196,15 +197,13 @@ The eval set is a YAML file in CDF Files with external id `<project>_work_order_
 | --- | --- | --- |
 | `asset_classes` | array | `name`, optional `description`, optional `externalId` |
 | `failure_modes` | array | `name`, `description`, `relevant_asset_classes`, `externalId` |
-| `model_space`, `model_external_id`, `model_version` | string | Data model that holds work orders |
+| `model_space`, `model_version` | string | Space and version of the work order view |
 | `work_order_view_external_id`, `work_order_instance_space` | string | View and space for work order instances |
 | `work_order_text_fields` | string[] | Fields combined into the classification text |
 | `work_order_classification_field` | string | Write-back property. Empty disables write-back. |
 | `work_order_lookup_fields` | string[] | Fields searched by **Lookup by ID** |
-| `work_orders_query`, `work_orders_filter` | string | DMS query and optional filter |
 | `path_to_asset_class_work_orders` | string | Path to the asset class property |
 | `path_to_asset_class_related_views` | array | One view per intermediate segment. Length is the number of path segments minus one. |
-| `header_color`, `header_text_color`, `logo_url` | string | Navigation bar appearance |
 | `last_updated` | string | ISO timestamp of the last update |
 
 #### 6. Deploy the app
@@ -318,7 +317,7 @@ work_order_classifier/
 | **Setup failed** on the agent banner | The agent is not deployed, or the user cannot read it. Deploy the module, then use **Retry setup**. |
 | **Unable to classify** | The agent exists and returns valid JSON. Check that its instructions were not edited. |
 | **Classify** is unavailable on **Enter text** | The text is empty, or no failure modes apply to the chosen asset class. Add them in **Configuration → Failure Modes**. |
-| No work orders in Lookup or Recent | Query, filter, instance space, view external id, and data modeling read access |
+| No work orders in Lookup or Recent | Instance space, view external id, and data modeling read access |
 | Write-back fails | The field exists on the view, is writable, and accepts a string |
 | Config not shared between users | Files write access, and the file `work_order_config_<project>` exists in CDF |
 | SSL on first run | Accept the certificate prompt for local HTTPS |

@@ -42,6 +42,11 @@ interface SampleConfigBlock {
 	asset_classes: SampleAssetClass[];
 	failure_modes: SampleFailureMode[];
 	work_order_classification_field: string | null;
+	path_to_asset_class_related_views?: {
+		space: string;
+		externalId: string;
+		version: string;
+	}[];
 }
 
 /** Parses the `sampleConfig` block of the node YAML without resolving Toolkit variables. */
@@ -64,6 +69,49 @@ describe("numeric limits in the node", () => {
 describe("shipped sample config", () => {
 	it("matches the test fixture", () => {
 		expect(readNodeSampleConfig()).toEqual(shipped.sampleConfig);
+	});
+
+	it("ships the related views needed by the sample asset class path", () => {
+		expect(readNodeSampleConfig().path_to_asset_class_related_views).toEqual([
+			{ space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" },
+			{ space: "cdf_cdm", externalId: "CogniteAssetClass", version: "v1" },
+		]);
+	});
+
+	it("teaches the agent a JSON example that parses", () => {
+		const match = shipped.agent.instructions.match(
+			/\{"failure_mode_external_id".*?\}/
+		);
+		expect(match).not.toBeNull();
+		expect(() => JSON.parse(match?.[0] ?? "")).not.toThrow();
+		const parsedNode = load(
+			nodeYaml.slice(
+				nodeYaml.indexOf("agent:"),
+				nodeYaml.indexOf("sampleConfig:")
+			)
+		) as { agent: { instructions: string } };
+		expect(parsedNode.agent.instructions).toBe(shipped.agent.instructions);
+	});
+
+	it("keeps the removed GraphQL keys out of sampleConfig and defaults", () => {
+		for (const key of [
+			"model_external_id",
+			"work_orders_query",
+			"work_orders_filter",
+		]) {
+			expect(readNodeSampleConfig()).not.toHaveProperty(key);
+			expect(shipped.sampleConfig).not.toHaveProperty(key);
+			expect(shipped.defaults).not.toHaveProperty(key);
+		}
+		expect(shipped.defaults.work_order_view_external_id).toBe(
+			"CogniteActivity"
+		);
+		expect(shipped.defaults.work_order_lookup_fields).toEqual(["externalId"]);
+	});
+
+	it("mirrors the node agent suffix and runtime version in the fixture", () => {
+		expect(shipped.agent).toHaveProperty("externalIdSuffix");
+		expect(shipped.agent).toHaveProperty("runtimeVersion");
 	});
 
 	it("gives every sample asset class at least one failure mode", () => {

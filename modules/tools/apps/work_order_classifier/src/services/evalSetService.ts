@@ -15,7 +15,7 @@ import {
 import type { ConfigData, WorkOrder } from "../types";
 
 function getDefaultExternalIdForEvalSet(project: string, base: string): string {
-	const clean = project.toLowerCase().replace(/-/g, "_");
+	const clean = project.toLowerCase().replace(/[\s-]+/g, "_");
 	return `${clean}_${base}`;
 }
 
@@ -37,16 +37,19 @@ async function loadEvalSetFromCdf(
 		cfg.project,
 		evalExternalIdBase
 	);
-	// Return null on any failure so callers fall back to creating a fresh eval set.
-	let yamlText: string | null;
-	try {
-		yamlText = await downloadCdfFileText(client, externalId);
-	} catch {
-		return null;
-	}
+	// 404 returns null (fresh eval set); any other failure throws so callers never overwrite history.
+	const yamlText = await downloadCdfFileText(client, externalId);
 	if (!yamlText) return null;
-	const parsed = loadYaml(yamlText) as EvalSetData | null;
-	return parsed && typeof parsed === "object" ? parsed : null;
+	let parsed: unknown;
+	try {
+		parsed = loadYaml(yamlText);
+	} catch {
+		throw new Error("Invalid eval set YAML format");
+	}
+	if (parsed == null || typeof parsed !== "object") {
+		throw new Error("Invalid eval set YAML format");
+	}
+	return parsed as EvalSetData;
 }
 
 async function saveEvalSetToCdf(
@@ -139,13 +142,20 @@ export async function getEvalSetTestNames(
 	client: CogniteClient | null,
 	evalExternalIdBase: string = getAppConfig().evalSet.externalIdBase
 ): Promise<Set<string>> {
-	const data = await loadEvalSetFromCdf(client, evalExternalIdBase);
-	if (!data?.tests) return new Set();
-	return new Set(Object.keys(data.tests));
+	try {
+		const data = await loadEvalSetFromCdf(client, evalExternalIdBase);
+		if (!data?.tests) return new Set();
+		return new Set(Object.keys(data.tests));
+	} catch {
+		return new Set();
+	}
 }
 
 export function getTestNameForWorkOrder(workOrder: WorkOrder): string {
-	return `work_order_${workOrder.externalId ?? workOrder.id ?? "unknown"}`;
+	const space = workOrder.space?.trim();
+	const idPart =
+		workOrder.externalId?.trim() || workOrder.id?.trim() || "unknown";
+	return space ? `work_order_${space}_${idPart}` : `work_order_${idPart}`;
 }
 
 export async function getEvalSetYamlContent(

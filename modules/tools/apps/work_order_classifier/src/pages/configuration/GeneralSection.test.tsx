@@ -39,9 +39,9 @@ vi.mock("@cognite/aura/components", () => ({
 	),
 	Label: ({
 		children,
-		...props
+		htmlFor,
 	}: React.LabelHTMLAttributes<HTMLLabelElement>) => (
-		<span {...props}>{children}</span>
+		<label htmlFor={htmlFor}>{children}</label>
 	),
 }));
 
@@ -49,13 +49,15 @@ vi.mock("@cognite/aura/components", () => ({
 vi.mock("../../components", () => ({
 	SettingsRow: ({
 		label,
+		htmlFor,
 		children,
 	}: {
 		label?: React.ReactNode;
+		htmlFor?: string;
 		children?: React.ReactNode;
 	}) => (
 		<div>
-			<span>{label}</span>
+			<label htmlFor={htmlFor}>{label}</label>
 			{children}
 		</div>
 	),
@@ -101,11 +103,16 @@ function makeProps(overrides?: Partial<typeof baseConfig>) {
 }
 
 describe("GeneralSection", () => {
-	it("renders model space, model ID, and model version inputs with current config values", () => {
+	it("resolves the model space and model version inputs by their visible labels", () => {
 		render(<GeneralSection {...makeProps()} />);
-		expect(screen.getByDisplayValue("my-space")).toBeInTheDocument();
-		expect(screen.getByDisplayValue("MyModel")).toBeInTheDocument();
-		expect(screen.getByDisplayValue("v1")).toBeInTheDocument();
+		expect(screen.getByLabelText("Model space")).toHaveValue("my-space");
+		expect(screen.getByLabelText("Model version")).toHaveValue("v1");
+	});
+
+	it("does not render the dead Model ID input", () => {
+		render(<GeneralSection {...makeProps()} />);
+		expect(screen.queryByLabelText("Model ID")).not.toBeInTheDocument();
+		expect(screen.queryByDisplayValue("MyModel")).not.toBeInTheDocument();
 	});
 
 	it("calls updateConfig with 'model_space' when the model space input changes", () => {
@@ -115,18 +122,6 @@ describe("GeneralSection", () => {
 			target: { value: "new-space" },
 		});
 		expect(props.updateConfig).toHaveBeenCalledWith("model_space", "new-space");
-	});
-
-	it("calls updateConfig with 'model_external_id' when the model ID input changes", () => {
-		const props = makeProps();
-		render(<GeneralSection {...props} />);
-		fireEvent.change(screen.getByDisplayValue("MyModel"), {
-			target: { value: "NewModel" },
-		});
-		expect(props.updateConfig).toHaveBeenCalledWith(
-			"model_external_id",
-			"NewModel"
-		);
 	});
 
 	it("calls updateConfig with 'model_version' when the model version input changes", () => {

@@ -35,7 +35,7 @@ interface ClassificationResultsCardProps {
 	onWriteBack: (
 		workOrderExternalId: string,
 		failureModeId: string
-	) => Promise<{ success: boolean }>;
+	) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function ClassificationResultsCard({

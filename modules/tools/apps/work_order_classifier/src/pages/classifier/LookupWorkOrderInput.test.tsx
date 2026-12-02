@@ -17,6 +17,19 @@ vi.mock("@/components/ui", () => ({
 	),
 }));
 
+// Aura alert doubles so tests do not load the design system.
+vi.mock("@cognite/aura/components", () => ({
+	Alert: ({ children }: { children: React.ReactNode }) => (
+		<div role="alert">{children}</div>
+	),
+	AlertTitle: ({ children }: { children: React.ReactNode }) => (
+		<strong>{children}</strong>
+	),
+	AlertDescription: ({ children }: { children: React.ReactNode }) => (
+		<span>{children}</span>
+	),
+}));
+
 // Component barrel double to isolate lookup from the details card.
 vi.mock("../../components", () => ({
 	SelectedWorkOrderDetails: ({
@@ -49,7 +62,8 @@ function renderLookup(
 	overrides: Partial<React.ComponentProps<typeof LookupWorkOrderInput>> = {}
 ) {
 	const props = {
-		workOrderId: "",
+		workOrderId: "WO-1",
+		fetchError: null as string | null,
 		onWorkOrderIdChange: vi.fn(),
 		canFetch: true,
 		isFetching: false,
@@ -68,8 +82,8 @@ describe("LookupWorkOrderInput", () => {
 	it("fetches on click and on Enter when a fetch is allowed", () => {
 		const props = renderLookup();
 		const input = screen.getByLabelText("Work order ID for lookup");
-		fireEvent.change(input, { target: { value: "WO-1" } });
-		expect(props.onWorkOrderIdChange).toHaveBeenCalledWith("WO-1");
+		fireEvent.change(input, { target: { value: "WO-2" } });
+		expect(props.onWorkOrderIdChange).toHaveBeenCalledWith("WO-2");
 		fireEvent.keyDown(input, { key: "Enter" });
 		fireEvent.keyDown(input, { key: "a" });
 		fireEvent.click(screen.getByRole("button", { name: "Fetch" }));
@@ -90,6 +104,33 @@ describe("LookupWorkOrderInput", () => {
 			key: "Enter",
 		});
 		expect(screen.getByRole("button", { name: "Fetching..." })).toBeDisabled();
+	});
+
+	it("does not fetch when the work order ID is blank", () => {
+		const props = renderLookup({ workOrderId: "   " });
+		fireEvent.keyDown(screen.getByLabelText("Work order ID for lookup"), {
+			key: "Enter",
+		});
+		expect(props.onFetch).not.toHaveBeenCalled();
+		expect(screen.getByRole("button", { name: "Fetch" })).toBeDisabled();
+	});
+
+	it("renders the fetch error as an error alert", () => {
+		renderLookup({ fetchError: 'No matching work order found for "WO-9".' });
+		expect(screen.getByRole("alert")).toHaveTextContent("Fetch failed");
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			'No matching work order found for "WO-9".'
+		);
+	});
+
+	it("renders no alert without a fetch error", () => {
+		renderLookup();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("renders the Enter key hint with the foreground text colour for contrast", () => {
+		renderLookup();
+		expect(document.querySelector("kbd")).toHaveClass("text-foreground");
 	});
 
 	it("shows the selected work order and forwards classify and clear", () => {

@@ -175,6 +175,115 @@ describe("ClassificationViewModel", () => {
 		expect(result.success).toBe(true);
 	});
 
+	it("writeBackClassification propagates the service error message", async () => {
+		vi.mocked(mocks.classifier.updateClassification).mockResolvedValue({
+			success: false,
+			error: "403 Missing dataModelInstances:write",
+		});
+
+		const result = await vm.writeBackClassification("WO-001", "fm");
+
+		expect(result).toEqual({
+			success: false,
+			error: "403 Missing dataModelInstances:write",
+		});
+	});
+
+	describe("out-of-order classify and clearResults", () => {
+		function deferred() {
+			let resolve!: (value: RawAgentResponse) => void;
+			let reject!: (reason: Error) => void;
+			const promise = new Promise<RawAgentResponse>((res, rej) => {
+				resolve = res;
+				reject = rej;
+			});
+			return { promise, resolve, reject };
+		}
+
+		it("ignores a slower first classify that resolves after a second one", async () => {
+			const first = deferred();
+			const second = deferred();
+			vi.mocked(mocks.classifier.classifyWorkOrder)
+				.mockReturnValueOnce(first.promise)
+				.mockReturnValueOnce(second.promise);
+			vi.mocked(mocks.classifier.extractResult).mockImplementation((raw) => ({
+				failure_mode_name: raw.text,
+			}));
+
+			const p1 = vm.classify("first text", "Pump");
+			const p2 = vm.classify("second text", "Pump");
+			second.resolve({ text: "second result" });
+			await p2;
+			first.resolve({ text: "first result" });
+			await p1;
+
+			const state = vm.getSnapshot();
+			expect(state.classificationResults).toEqual({
+				failure_mode_name: "second result",
+			});
+			expect(state.classifiedText).toBe("second text");
+			expect(state.isClassifying).toBe(false);
+		});
+
+		it("ignores a stale rejection after a newer classify succeeded", async () => {
+			const first = deferred();
+			vi.mocked(mocks.classifier.classifyWorkOrder)
+				.mockReturnValueOnce(first.promise)
+				.mockResolvedValueOnce({ text: "second result" });
+			vi.mocked(mocks.classifier.extractResult).mockReturnValue({
+				failure_mode_name: "Second",
+			});
+
+			const p1 = vm.classify("first text", "Pump");
+			await vm.classify("second text", "Pump");
+			first.reject(new Error("stale failure"));
+			await p1;
+
+			expect(vm.getSnapshot().classifyError).toBeNull();
+			expect(vm.getSnapshot().classificationResults).toEqual({
+				failure_mode_name: "Second",
+			});
+		});
+
+		it("clearResults resets results and discards an in-flight classify", async () => {
+			const pending = deferred();
+			vi.mocked(mocks.classifier.classifyWorkOrder).mockReturnValue(
+				pending.promise
+			);
+			vi.mocked(mocks.classifier.extractResult).mockReturnValue({
+				failure_mode_name: "Late",
+			});
+
+			const promise = vm.classify("text", "Pump");
+			vm.clearResults();
+			expect(vm.getSnapshot().isClassifying).toBe(false);
+			pending.resolve({ text: "late" });
+			await promise;
+
+			const state = vm.getSnapshot();
+			expect(state.classificationResults).toBeNull();
+			expect(state.rawAgentResponse).toBeNull();
+			expect(state.classifiedText).toBe("");
+			expect(state.classifyError).toBeNull();
+			expect(state.isClassifying).toBe(false);
+		});
+
+		it("clearResults wipes a finished result and error", async () => {
+			vi.mocked(mocks.classifier.classifyWorkOrder).mockResolvedValue({
+				text: "ok",
+			});
+			vi.mocked(mocks.classifier.extractResult).mockReturnValue({
+				failure_mode_name: "Done",
+			});
+			await vm.classify("text", "Pump");
+
+			vm.clearResults();
+
+			expect(vm.getSnapshot().classificationResults).toBeNull();
+			expect(vm.getSnapshot().classifiedText).toBe("");
+		});
+	});
+
 	it("notifies listeners on state changes", () => {
 		const listener = vi.fn();
 		vm.subscribe(listener);

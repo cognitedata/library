@@ -8,7 +8,9 @@ import { clearAppConfig, getAppConfig } from "./runtime";
 
 // Aura UI doubles so tests do not load the design system.
 vi.mock("@cognite/aura/components", () => ({
-	Alert: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+	Alert: ({ children }: { children?: ReactNode }) => (
+		<div role="alert">{children}</div>
+	),
 	AlertTitle: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
 	AlertDescription: ({ children }: { children?: ReactNode }) => (
 		<p>{children}</p>
@@ -159,6 +161,25 @@ describe("AppConfigProvider", () => {
 		);
 		expect(await screen.findByRole("alert")).toHaveTextContent(title);
 		expect(screen.getByRole("alert")).toHaveTextContent("details");
+	});
+
+	it("shows a single alert with only the message on no_access", async () => {
+		post.mockRejectedValue(
+			new AppConfigLoadError("no_access", "Ask an admin for read access.")
+		);
+		render(
+			<AppConfigProvider>
+				<div>Ready</div>
+			</AppConfigProvider>
+		);
+		await screen.findByRole("alert");
+		expect(screen.getAllByRole("alert")).toHaveLength(1);
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Ask an admin for read access."
+		);
+		expect(screen.getByRole("alert")).not.toHaveTextContent(
+			"Deploy the work_order_classifier Toolkit module"
+		);
 	});
 
 	it("uses the generic title when the failure reason is unknown", async () => {

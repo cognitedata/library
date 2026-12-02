@@ -52,6 +52,7 @@ export interface IAgentsService {
 		model?: string;
 		runtimeVersion?: string;
 		instructions?: string;
+		tools?: unknown[];
 	} | null>;
 	listAgents(): Promise<AgentSummary[]>;
 	getSupportedModelNames(): Promise<string[]>;

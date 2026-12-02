@@ -10,7 +10,7 @@ type FailureMode = {
 	externalId?: string | null;
 };
 
-const ROW_GRID = "grid grid-cols-[2fr_2fr_2fr_72px] items-center gap-3";
+const ROW_GRID = "grid grid-cols-[2fr_2fr_2fr_2fr_72px] items-center gap-3";
 
 interface FailureModesTableProps {
 	failureModes: FailureMode[];
@@ -19,8 +19,9 @@ interface FailureModesTableProps {
 		currentName: string,
 		name: string,
 		description: string,
-		relevantAssetClasses: string[]
-	) => void;
+		relevantAssetClasses: string[],
+		externalId: string
+	) => string | null;
 	onCancelEdit: () => void;
 	onStartEdit: (name: string) => void;
 	onRequestDelete: (name: string) => void;
@@ -52,6 +53,12 @@ export function FailureModesTable({
 							scope="col"
 							className="text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
 						>
+							External ID
+						</th>
+						<th
+							scope="col"
+							className="text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+						>
 							Description
 						</th>
 						<th
@@ -72,13 +79,25 @@ export function FailureModesTable({
 							className={`px-3 py-2 ${editingFailureMode !== fm.name ? ROW_GRID : ""} ${i < failureModes.length - 1 ? "border-b border-border" : ""}`}
 						>
 							{editingFailureMode === fm.name ? (
-								<td colSpan={4}>
+								<td colSpan={5}>
 									<FailureModeEditForm
 										name={fm.name}
+										externalId={fm.externalId ?? ""}
 										description={fm.description ?? ""}
 										relevantAssetClasses={fm.relevant_asset_classes ?? []}
-										onSave={(name, description, relevantAssetClasses) =>
-											onSave(fm.name, name, description, relevantAssetClasses)
+										onSave={(
+											name,
+											description,
+											relevantAssetClasses,
+											externalId
+										) =>
+											onSave(
+												fm.name,
+												name,
+												description,
+												relevantAssetClasses,
+												externalId
+											)
 										}
 										onCancel={onCancelEdit}
 									/>
@@ -86,6 +105,11 @@ export function FailureModesTable({
 							) : (
 								<>
 									<td className="truncate text-sm font-medium">{fm.name}</td>
+									<td className="truncate font-mono text-xs text-muted-foreground">
+										{fm.externalId || (
+											<span className="italic opacity-50">—</span>
+										)}
+									</td>
 									<td className="truncate text-sm text-muted-foreground">
 										{fm.description || (
 											<span className="italic opacity-50">—</span>

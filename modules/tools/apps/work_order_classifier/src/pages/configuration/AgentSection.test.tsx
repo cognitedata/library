@@ -340,6 +340,36 @@ describe("AgentSection", () => {
 		expect(screen.queryByText(/recreate/i)).not.toBeInTheDocument();
 	});
 
+	it("shows 'No agent found' and disables Update model when the helper agent is absent from a list with an unrelated agent", () => {
+		mockUseAgentsList.mockReturnValue({
+			...defaultAgentsListResult,
+			data: [{ externalId: "unrelated_agent", name: "Unrelated Agent" }],
+		});
+		render(<AgentSection />);
+		expect(screen.getByText(/no agent found/i)).toBeInTheDocument();
+		expect(screen.queryByText("Unrelated Agent")).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /update model and runtime/i })
+		).toBeDisabled();
+	});
+
+	it("exposes the retry button as 'Retry setup' without an overriding aria-label", () => {
+		mockUseAgentBootstrapStatus.mockReturnValue({
+			...defaultBootstrapState,
+			status: "error",
+			message: "Failed to set up agent: Network error",
+			retry: vi.fn(),
+		});
+		render(<AgentSection />);
+		const retry = screen.getByRole("button", { name: "Retry setup" });
+		expect(retry).not.toHaveAttribute("aria-label");
+	});
+
+	it("does not dim the ready banner text with opacity classes", () => {
+		const { container } = render(<AgentSection />);
+		expect(container.querySelector('[class*="opacity-"]')).toBeNull();
+	});
+
 	it("describes only the update action and says a deploy overwrites it", () => {
 		render(<AgentSection />);
 		expect(screen.getByText(/overwrites the change/i)).toBeInTheDocument();

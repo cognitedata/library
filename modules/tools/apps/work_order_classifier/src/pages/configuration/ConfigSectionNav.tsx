@@ -19,7 +19,7 @@ export function ConfigSectionNav<T extends string>({
 }) {
 	return (
 		<nav
-			className="w-48 shrink-0 self-start rounded-lg border border-border bg-card p-1.5"
+			className="w-full shrink-0 md:w-48 self-start rounded-lg border border-border bg-card p-1.5"
 			aria-label="Configuration sections"
 		>
 			{items.map(({ id, label, icon: Icon }) => (

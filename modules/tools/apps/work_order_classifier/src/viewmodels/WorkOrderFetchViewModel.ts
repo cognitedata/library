@@ -2,6 +2,7 @@
  * View model for fetching work orders from CDF by ID or as a recent list.
  */
 
+import { getAppConfig } from "../app-config/runtime";
 import type { IClassifierService } from "../services/interfaces";
 import type { ConfigData, WorkOrder } from "../types";
 import { BaseViewModel } from "./BaseViewModel";
@@ -60,13 +61,19 @@ export class WorkOrderFetchViewModel extends BaseViewModel<WorkOrderFetchState> 
 		const { workOrderIdLookup } = this.getState();
 		if (!workOrderIdLookup.trim()) return;
 		const config = this.getConfig();
-		this.setState({ isFetching: true, fetchError: null });
+		const id = workOrderIdLookup.trim();
+		this.setState({
+			selectedWorkOrder: null,
+			isFetching: true,
+			fetchError: null,
+		});
 		try {
-			const wo = await this.classifierService.getWorkOrderById(
-				config,
-				workOrderIdLookup.trim()
-			);
-			this.setState({ selectedWorkOrder: wo ?? null, isFetching: false });
+			const wo = await this.classifierService.getWorkOrderById(config, id);
+			this.setState({
+				selectedWorkOrder: wo,
+				fetchError: wo ? null : `No matching work order found for "${id}".`,
+				isFetching: false,
+			});
 		} catch (err) {
 			this.setState({
 				fetchError:
@@ -79,7 +86,23 @@ export class WorkOrderFetchViewModel extends BaseViewModel<WorkOrderFetchState> 
 	async fetchRecent(): Promise<void> {
 		const { recentLimit, recentAssetClasses } = this.getState();
 		const config = this.getConfig();
-		this.setState({ isFetching: true, fetchError: null });
+		const maxLimit = getAppConfig().fetch.pageLimit;
+		if (
+			!Number.isInteger(recentLimit) ||
+			recentLimit < 1 ||
+			recentLimit > maxLimit
+		) {
+			this.setState({
+				selectedWorkOrder: null,
+				fetchError: `Number to show must be a whole number between 1 and ${maxLimit}.`,
+			});
+			return;
+		}
+		this.setState({
+			selectedWorkOrder: null,
+			isFetching: true,
+			fetchError: null,
+		});
 		try {
 			const list = await this.classifierService.getWorkOrdersWithAssetFilter(
 				config,

@@ -6,14 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@cognite/aura/components", () => ({
 	Label: ({
 		children,
-		...props
-	}: {
-		children: React.ReactNode;
-		[key: string]: unknown;
-	}) => (
-		<span data-testid="label" {...props}>
-			{children}
-		</span>
+		htmlFor,
+	}: React.LabelHTMLAttributes<HTMLLabelElement>) => (
+		<label htmlFor={htmlFor}>{children}</label>
 	),
 }));
 
@@ -39,5 +34,17 @@ describe("SettingsRow", () => {
 			</SettingsRow>
 		);
 		expect(screen.getByText("Some helpful description")).toBeInTheDocument();
+	});
+
+	it("associates the label with the input via htmlFor", () => {
+		render(
+			<SettingsRow label="My Setting" htmlFor="my-input">
+				<input type="text" id="my-input" />
+			</SettingsRow>
+		);
+		expect(screen.getByLabelText("My Setting")).toHaveAttribute(
+			"id",
+			"my-input"
+		);
 	});
 });

@@ -17,11 +17,24 @@ export function loadConfigFromStorage(): ConfigData {
 /** Stamps last_updated, persists to localStorage, and returns the updated config. */
 export function saveConfigToStorage(data: ConfigData): ConfigData {
 	const updated = { ...data, last_updated: new Date().toISOString() };
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(configToDict(updated)));
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(configToDict(updated)));
+	} catch {
+		// Storage can be blocked or full; the in-memory config still applies.
+	}
 	return updated;
 }
 
 /** Returns true when the config is still at empty defaults (no user customisation). */
 export function isDefaultConfig(cfg: ConfigData): boolean {
-	return cfg.model_space === null && cfg.asset_classes.length === 0;
+	return (
+		cfg.model_space === null &&
+		cfg.model_version === null &&
+		cfg.asset_classes.length === 0 &&
+		cfg.failure_modes.length === 0 &&
+		!cfg.work_order_instance_space?.trim() &&
+		!cfg.work_order_classification_field?.trim() &&
+		cfg.work_order_view_external_id ===
+			getDefaultConfig().work_order_view_external_id
+	);
 }

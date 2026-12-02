@@ -16,6 +16,7 @@ import type {
 
 const mockClassify = vi.fn();
 const mockWriteBackClassification = vi.fn();
+const mockClearResults = vi.fn();
 const mockSetWorkOrderText = vi.fn();
 const mockSetSelectedAssetClass = vi.fn();
 
@@ -32,6 +33,7 @@ const classificationDefaults = {
 	canClassifyManual: false,
 	isConnected: true,
 	classify: mockClassify,
+	clearResults: mockClearResults,
 	writeBackClassification: mockWriteBackClassification,
 };
 
@@ -299,7 +301,18 @@ vi.mock("../components", () => ({
 			{description && <span>{description}</span>}
 		</div>
 	),
-	ResultsPanel: () => <div data-testid="results-panel">Results Panel</div>,
+	ResultsPanel: ({
+		selectedWorkOrder,
+	}: {
+		selectedWorkOrder: WorkOrder | null;
+	}) => (
+		<div
+			data-testid="results-panel"
+			data-selected={selectedWorkOrder?.externalId ?? ""}
+		>
+			Results Panel
+		</div>
+	),
 	SelectedWorkOrderDetails: ({
 		workOrder,
 		onClassify,
@@ -361,6 +374,7 @@ describe("ClassifierPage", () => {
 		classificationState = { ...classificationDefaults };
 		fetchState = { ...fetchDefaults };
 		evalState = { ...evalDefaults };
+		configDefaults.config.work_order_instance_space = "wo-space";
 		mockBootstrapStatus = {
 			status: "exists",
 			message: "Agent already exists in CDF.",
@@ -410,7 +424,7 @@ describe("ClassifierPage", () => {
 		classificationState.workOrderText = "";
 		render(<ClassifierPage />);
 		const btn = screen.getByRole("button", {
-			name: "Classify work order",
+			name: "Classify",
 		});
 		expect(btn).toBeDisabled();
 	});
@@ -420,7 +434,7 @@ describe("ClassifierPage", () => {
 		classificationState.workOrderText = "Some work order text";
 		render(<ClassifierPage />);
 		const btn = screen.getByRole("button", {
-			name: "Classify work order",
+			name: "Classify",
 		});
 		expect(btn).not.toBeDisabled();
 	});
@@ -577,6 +591,90 @@ describe("ClassifierPage", () => {
 		expect(
 			screen.getByText(/Classification will use generic failure modes/i)
 		).toBeInTheDocument();
+	});
+
+	describe("classification state binding", () => {
+		const lookedUp: WorkOrder = {
+			externalId: "wo-1",
+			name: "Looked up WO",
+			text: "Some text",
+			asset_class: "Pump",
+		};
+
+		it("does not hand a looked-up work order to the results in Enter text mode", () => {
+			fetchState.selectedWorkOrder = lookedUp;
+			classificationState.classificationResults = {
+				failure_mode_external_id: "fm1",
+				failure_mode_name: "Bearing Failure",
+			};
+			render(<ClassifierPage />);
+			expect(screen.getByTestId("results-panel")).toHaveAttribute(
+				"data-selected",
+				""
+			);
+
+			fireEvent.click(screen.getByRole("button", { name: /lookup by id/i }));
+			expect(screen.getByTestId("results-panel")).toHaveAttribute(
+				"data-selected",
+				"wo-1"
+			);
+		});
+
+		it("clears the selected work order when switching to Enter text", () => {
+			fetchState.selectedWorkOrder = lookedUp;
+			render(<ClassifierPage />);
+			fireEvent.click(screen.getByRole("button", { name: /lookup by id/i }));
+			expect(mockSetSelectedWorkOrder).not.toHaveBeenCalled();
+
+			fireEvent.click(screen.getByRole("button", { name: /enter text/i }));
+
+			expect(mockSetSelectedWorkOrder).toHaveBeenCalledWith(null);
+		});
+
+		it("clears the selected work order when classifying manual text", () => {
+			classificationState.canClassifyManual = true;
+			classificationState.workOrderText = "Manual text";
+			fetchState.selectedWorkOrder = lookedUp;
+			render(<ClassifierPage />);
+
+			fireEvent.click(screen.getByRole("button", { name: "Classify" }));
+
+			expect(mockSetSelectedWorkOrder).toHaveBeenCalledWith(null);
+			expect(mockClassify).toHaveBeenCalledWith("Manual text", "Unknown");
+		});
+
+		it("clears the previous classification when fetching another work order by ID", () => {
+			fetchState.workOrderIdLookup = "WO-2";
+			render(<ClassifierPage />);
+			fireEvent.click(screen.getByRole("button", { name: /lookup by id/i }));
+
+			fireEvent.click(screen.getByRole("button", { name: "Fetch" }));
+
+			expect(mockClearResults).toHaveBeenCalledOnce();
+			expect(mockFetchById).toHaveBeenCalledOnce();
+		});
+
+		it("clears the previous classification when fetching recent work orders", () => {
+			render(<ClassifierPage />);
+			fireEvent.click(screen.getByRole("button", { name: /^recent$/i }));
+
+			fireEvent.click(screen.getByRole("button", { name: /fetch recent/i }));
+
+			expect(mockClearResults).toHaveBeenCalledOnce();
+			expect(mockFetchRecent).toHaveBeenCalledOnce();
+		});
+
+		it("disables fetching when the work order instance space is only whitespace", () => {
+			configDefaults.config.work_order_instance_space = "   ";
+			render(<ClassifierPage />);
+			fireEvent.click(screen.getByRole("button", { name: /^recent$/i }));
+			expect(
+				screen.getByRole("button", { name: /fetch recent/i })
+			).toBeDisabled();
+
+			fireEvent.click(screen.getByRole("button", { name: /lookup by id/i }));
+			expect(screen.getByRole("button", { name: "Fetch" })).toBeDisabled();
+		});
 	});
 
 	it("Fetch Recent button triggers fetchRecent and sets hasFetchedRecent", () => {

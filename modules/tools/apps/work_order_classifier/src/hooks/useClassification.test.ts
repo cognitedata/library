@@ -211,4 +211,51 @@ describe("useClassification", () => {
 		);
 		expect(response?.success).toBe(true);
 	});
+
+	it("writeBackClassification returns the service error message", async () => {
+		vi.mocked(container.classifier.updateClassification).mockResolvedValue({
+			success: false,
+			error: "403 Missing dataModelInstances:write",
+		});
+
+		const { result } = renderHook(() => useClassification(), {
+			wrapper: createTestWrapper(container, configValue),
+		});
+
+		let response: { success: boolean; error?: string } | undefined;
+		await act(async () => {
+			response = await result.current.writeBackClassification(
+				"WO-001",
+				"bearing_failure"
+			);
+		});
+
+		expect(response).toEqual({
+			success: false,
+			error: "403 Missing dataModelInstances:write",
+		});
+	});
+
+	it("clearResults removes classification results", async () => {
+		vi.mocked(container.classifier.classifyWorkOrder).mockResolvedValue({
+			text: "{}",
+		});
+		vi.mocked(container.classifier.extractResult).mockReturnValue({
+			failure_mode_name: "Bearing Failure",
+		});
+		const { result } = renderHook(() => useClassification(), {
+			wrapper: createTestWrapper(container, configValue),
+		});
+		await act(async () => {
+			await result.current.classify("Pump noise", "Pump");
+		});
+		expect(result.current.classificationResults).not.toBeNull();
+
+		act(() => {
+			result.current.clearResults();
+		});
+
+		expect(result.current.classificationResults).toBeNull();
+		expect(result.current.classifiedText).toBe("");
+	});
 });

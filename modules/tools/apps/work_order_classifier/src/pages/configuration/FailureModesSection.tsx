@@ -29,6 +29,27 @@ function storedFailureModes(
 	}));
 }
 
+/** Case-insensitive name / external ID clash with any mode except `ignoreName`. */
+function findConflict(
+	modes: NonNullable<FailureModesSectionConfig["failure_modes"]>,
+	name: string,
+	externalId: string,
+	ignoreName?: string
+): string | null {
+	const others = modes.filter((m) => m.name !== ignoreName);
+	if (others.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
+		return `Name "${name}" already exists.`;
+	}
+	if (
+		others.some(
+			(m) => (m.externalId ?? "").toLowerCase() === externalId.toLowerCase()
+		)
+	) {
+		return `External ID "${externalId}" is already used.`;
+	}
+	return null;
+}
+
 interface FailureModesSectionProps {
 	config: FailureModesSectionConfig;
 	setConfig: React.Dispatch<React.SetStateAction<ConfigData>>;
@@ -71,7 +92,20 @@ export function FailureModesSection({
 				<FailureModesTable
 					failureModes={failureModes}
 					editingFailureMode={editingFailureMode}
-					onSave={(currentName, name, description, relevantAssetClasses) => {
+					onSave={(
+						currentName,
+						name,
+						description,
+						relevantAssetClasses,
+						externalId
+					) => {
+						const conflict = findConflict(
+							failureModes,
+							name,
+							externalId,
+							currentName
+						);
+						if (conflict) return conflict;
 						const next = storedFailureModes(
 							failureModes.map((m) =>
 								m.name === currentName
@@ -80,12 +114,14 @@ export function FailureModesSection({
 											name,
 											description,
 											relevant_asset_classes: relevantAssetClasses,
+											externalId,
 										}
 									: m
 							)
 						);
 						setConfig((prev) => ({ ...prev, failure_modes: next }));
 						setEditingFailureMode(null);
+						return null;
 					}}
 					onCancelEdit={() => setEditingFailureMode(null)}
 					onStartEdit={setEditingFailureMode}
@@ -94,18 +130,20 @@ export function FailureModesSection({
 			)}
 
 			<AddFailureModeForm
-				onAdd={(name, description, relevantAssetClasses) => {
-					if (failureModes.some((fm) => fm.name === name)) return;
+				onAdd={(name, description, relevantAssetClasses, externalId) => {
+					const conflict = findConflict(failureModes, name, externalId);
+					if (conflict) return conflict;
 					const next = storedFailureModes([
 						...failureModes,
 						{
 							name,
 							description,
 							relevant_asset_classes: relevantAssetClasses,
-							externalId: null,
+							externalId,
 						},
 					]);
 					setConfig((prev) => ({ ...prev, failure_modes: next }));
+					return null;
 				}}
 			/>
 

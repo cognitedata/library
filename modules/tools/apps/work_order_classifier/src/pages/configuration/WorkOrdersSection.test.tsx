@@ -18,9 +18,9 @@ vi.mock("@/components/ui", () => ({
 vi.mock("@cognite/aura/components", () => ({
 	Label: ({
 		children,
-		...props
+		htmlFor,
 	}: React.LabelHTMLAttributes<HTMLLabelElement>) => (
-		<span {...props}>{children}</span>
+		<label htmlFor={htmlFor}>{children}</label>
 	),
 }));
 
@@ -28,13 +28,18 @@ vi.mock("@cognite/aura/components", () => ({
 vi.mock("../../components", () => ({
 	SettingsRow: ({
 		label,
+		description,
+		htmlFor,
 		children,
 	}: {
 		label?: React.ReactNode;
+		description?: React.ReactNode;
+		htmlFor?: string;
 		children?: React.ReactNode;
 	}) => (
 		<div>
-			<span>{label}</span>
+			<label htmlFor={htmlFor}>{label}</label>
+			{description && <p>{description}</p>}
 			{children}
 		</div>
 	),
@@ -60,6 +65,10 @@ const baseConfig: ConfigData = {
 	work_order_lookup_fields: ["externalId", "name"],
 	work_orders_query: null,
 	path_to_asset_class_work_orders: "asset,assetClass,name",
+	path_to_asset_class_related_views: [
+		{ space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" },
+		{ space: "cdf_cdm", externalId: "CogniteAssetClass", version: "v1" },
+	],
 	work_orders_filter: null,
 	last_updated: null,
 };
@@ -79,6 +88,34 @@ describe("WorkOrdersSection", () => {
 		render(<WorkOrdersSection config={baseConfig} updateConfig={vi.fn()} />);
 		expect(screen.getByDisplayValue("name, description")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("externalId, name")).toBeInTheDocument();
+	});
+
+	it("resolves every input by its visible label", () => {
+		render(<WorkOrdersSection config={baseConfig} updateConfig={vi.fn()} />);
+		expect(screen.getByLabelText("Work order instance space")).toHaveValue(
+			"my-instance-space"
+		);
+		expect(screen.getByLabelText("Work order view")).toHaveValue("WorkOrder");
+		expect(screen.getByLabelText("Path to asset class")).toHaveValue(
+			"asset,assetClass,name"
+		);
+		expect(screen.getByLabelText("Text fields")).toHaveValue(
+			"name, description"
+		);
+		expect(
+			screen.getByLabelText("Classification write-back field")
+		).toHaveValue("failureType");
+		expect(screen.getByLabelText("Lookup fields")).toHaveValue(
+			"externalId, name"
+		);
+		expect(screen.getByLabelText("Related views")).toHaveValue(
+			"cdf_cdm:CogniteAsset/v1, cdf_cdm:CogniteAssetClass/v1"
+		);
+	});
+
+	it("documents comma- or dot-separated asset class paths", () => {
+		render(<WorkOrdersSection config={baseConfig} updateConfig={vi.fn()} />);
+		expect(screen.getByText(/comma- or dot-separated/i)).toBeInTheDocument();
 	});
 
 	it("calls updateConfig with 'work_order_instance_space' on change", () => {
@@ -123,33 +160,83 @@ describe("WorkOrdersSection", () => {
 		);
 	});
 
-	it("parses comma-separated text fields into an array on change", () => {
+	it("keeps typed commas and spaces while focused and commits the parsed list on blur", () => {
 		const updateConfig = vi.fn();
 		render(
 			<WorkOrdersSection config={baseConfig} updateConfig={updateConfig} />
 		);
-		fireEvent.change(screen.getByDisplayValue("name, description"), {
-			target: { value: "name, description, longText" },
-		});
+		const input = screen.getByLabelText("Text fields");
+		fireEvent.focus(input);
+		fireEvent.change(input, { target: { value: "name, description," } });
+		expect(input).toHaveValue("name, description,");
+		fireEvent.change(input, { target: { value: "name, description, " } });
+		expect(input).toHaveValue("name, description, ");
+		fireEvent.change(input, { target: { value: "name, description, notes" } });
+		expect(updateConfig).not.toHaveBeenCalled();
+		fireEvent.blur(input);
 		expect(updateConfig).toHaveBeenCalledWith("work_order_text_fields", [
 			"name",
 			"description",
-			"longText",
+			"notes",
 		]);
 	});
 
-	it("filters out blank tokens when parsing comma-separated fields", () => {
+	it("filters out blank tokens when committing comma-separated fields", () => {
 		const updateConfig = vi.fn();
 		render(
 			<WorkOrdersSection config={baseConfig} updateConfig={updateConfig} />
 		);
-		fireEvent.change(screen.getByDisplayValue("name, description"), {
-			target: { value: "name,  , description" },
-		});
+		const input = screen.getByLabelText("Text fields");
+		fireEvent.change(input, { target: { value: "name,  , description" } });
+		fireEvent.blur(input);
 		expect(updateConfig).toHaveBeenCalledWith("work_order_text_fields", [
 			"name",
 			"description",
 		]);
+	});
+
+	it("commits comma-separated lookup fields on Enter", () => {
+		const updateConfig = vi.fn();
+		render(
+			<WorkOrdersSection config={baseConfig} updateConfig={updateConfig} />
+		);
+		const input = screen.getByLabelText("Lookup fields");
+		fireEvent.change(input, { target: { value: "externalId, name, title" } });
+		expect(updateConfig).not.toHaveBeenCalled();
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(updateConfig).toHaveBeenCalledWith("work_order_lookup_fields", [
+			"externalId",
+			"name",
+			"title",
+		]);
+	});
+
+	it("does not call updateConfig on blur when nothing was typed", () => {
+		const updateConfig = vi.fn();
+		render(
+			<WorkOrdersSection config={baseConfig} updateConfig={updateConfig} />
+		);
+		const input = screen.getByLabelText("Lookup fields");
+		fireEvent.focus(input);
+		fireEvent.blur(input);
+		expect(updateConfig).not.toHaveBeenCalled();
+	});
+
+	it("commits edited Related views as view references on blur and ignores invalid entries", () => {
+		const updateConfig = vi.fn();
+		render(
+			<WorkOrdersSection config={baseConfig} updateConfig={updateConfig} />
+		);
+		const input = screen.getByLabelText("Related views");
+		fireEvent.change(input, {
+			target: { value: "my_space:AssetView/v2, nonsense" },
+		});
+		expect(updateConfig).not.toHaveBeenCalled();
+		fireEvent.blur(input);
+		expect(updateConfig).toHaveBeenCalledWith(
+			"path_to_asset_class_related_views",
+			[{ space: "my_space", externalId: "AssetView", version: "v2" }]
+		);
 	});
 
 	it("calls updateConfig with 'work_order_classification_field' on change", () => {
@@ -164,20 +251,5 @@ describe("WorkOrdersSection", () => {
 			"work_order_classification_field",
 			"category"
 		);
-	});
-
-	it("parses comma-separated lookup fields into an array on change", () => {
-		const updateConfig = vi.fn();
-		render(
-			<WorkOrdersSection config={baseConfig} updateConfig={updateConfig} />
-		);
-		fireEvent.change(screen.getByDisplayValue("externalId, name"), {
-			target: { value: "externalId, name, title" },
-		});
-		expect(updateConfig).toHaveBeenCalledWith("work_order_lookup_fields", [
-			"externalId",
-			"name",
-			"title",
-		]);
 	});
 });

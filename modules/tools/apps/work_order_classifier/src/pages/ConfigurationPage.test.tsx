@@ -247,13 +247,6 @@ vi.mock("./configuration/WorkOrdersSection", () => ({
 	),
 }));
 
-// Query section placeholder so the page test does not render the query editor.
-vi.mock("./configuration/WorkOrdersQuerySection", () => ({
-	WorkOrdersQuerySection: () => (
-		<div data-testid="work-orders-query-section">Work Orders Query Section</div>
-	),
-}));
-
 // Asset-class section placeholder so the page test does not render that table.
 vi.mock("./configuration/AssetClassesSection", () => ({
 	AssetClassesSection: () => (
@@ -319,10 +312,33 @@ describe("ConfigurationPage", () => {
 		});
 		expect(within(nav).getByText("General")).toBeInTheDocument();
 		expect(within(nav).getByText("Work orders")).toBeInTheDocument();
-		expect(within(nav).getByText("Work orders query")).toBeInTheDocument();
 		expect(within(nav).getByText("Asset classes")).toBeInTheDocument();
 		expect(within(nav).getByText("Failure modes")).toBeInTheDocument();
 		expect(within(nav).getByText("AI Agent")).toBeInTheDocument();
+	});
+
+	it("does not offer the removed Work orders query section", () => {
+		render(<ConfigurationPage />);
+		const nav = screen.getByRole("navigation", {
+			name: "Configuration sections",
+		});
+		expect(
+			within(nav).queryByText("Work orders query")
+		).not.toBeInTheDocument();
+	});
+
+	it("stacks the sidebar on narrow viewports", () => {
+		render(<ConfigurationPage />);
+		const nav = screen.getByRole("navigation", {
+			name: "Configuration sections",
+		});
+		expect(nav).toHaveClass("w-full", "md:w-48");
+		expect(nav.parentElement).toHaveClass("flex-col", "md:flex-row");
+	});
+
+	it("renders no <main> landmark (the app shell owns it)", () => {
+		const { container } = render(<ConfigurationPage />);
+		expect(container.querySelector("main")).toBeNull();
 	});
 
 	it("clicking sidebar items changes active section", () => {
@@ -347,10 +363,6 @@ describe("ConfigurationPage", () => {
 		// Click "Failure modes"
 		fireEvent.click(within(nav).getByText("Failure modes"));
 		expect(screen.getByTestId("failure-modes-section")).toBeInTheDocument();
-
-		// Click "Work orders query"
-		fireEvent.click(within(nav).getByText("Work orders query"));
-		expect(screen.getByTestId("work-orders-query-section")).toBeInTheDocument();
 	});
 
 	it('back button calls navigate("classifier")', () => {
@@ -554,9 +566,6 @@ describe("ConfigurationPage", () => {
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByTestId("failure-modes-section")
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByTestId("work-orders-query-section")
 		).not.toBeInTheDocument();
 		expect(screen.queryByTestId("agent-section")).not.toBeInTheDocument();
 	});

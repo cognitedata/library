@@ -253,6 +253,92 @@ describe("AssetClassesSection", () => {
 		]);
 	});
 
+	it("rejects an inline rename to another asset class name (case-insensitive)", () => {
+		const setConfig = vi.fn();
+		const setEditingAssetClass = vi.fn();
+		const config = makeConfig({
+			asset_classes: [
+				{ name: "Pump", description: "", externalId: null },
+				{ name: "Motor", description: "", externalId: null },
+			],
+		});
+		render(
+			<AssetClassesSection
+				config={config}
+				setConfig={setConfig}
+				editingAssetClass="Pump"
+				setEditingAssetClass={setEditingAssetClass}
+			/>
+		);
+		fireEvent.change(screen.getAllByLabelText("Asset class name")[0], {
+			target: { value: "motor" },
+		});
+		fireEvent.click(
+			screen.getByRole("button", { name: "Save asset class changes" })
+		);
+		expect(setConfig).not.toHaveBeenCalled();
+		expect(setEditingAssetClass).not.toHaveBeenCalled();
+		expect(screen.getByText(/already exists/i)).toBeInTheDocument();
+	});
+
+	it("allows an inline edit that only changes the casing of its own name", () => {
+		const setConfig = vi.fn();
+		const config = makeConfig({
+			asset_classes: [{ name: "Pump", description: "", externalId: null }],
+		});
+		render(
+			<AssetClassesSection
+				config={config}
+				setConfig={setConfig}
+				editingAssetClass="Pump"
+				setEditingAssetClass={vi.fn()}
+			/>
+		);
+		fireEvent.change(screen.getAllByLabelText("Asset class name")[0], {
+			target: { value: "PUMP" },
+		});
+		fireEvent.click(
+			screen.getByRole("button", { name: "Save asset class changes" })
+		);
+		expect(setConfig).toHaveBeenCalledOnce();
+	});
+
+	it("cascades a delete into failure_modes[*].relevant_asset_classes", () => {
+		const setConfig = vi.fn();
+		const config = makeConfig({
+			asset_classes: [
+				{ name: "Pump", description: "", externalId: null },
+				{ name: "Motor", description: "", externalId: null },
+			],
+			failure_modes: [
+				{
+					name: "Bearing Failure",
+					description: "desc",
+					relevant_asset_classes: ["Pump", "Motor"],
+					externalId: "fm1",
+				},
+			],
+		});
+		render(
+			<AssetClassesSection
+				config={config}
+				setConfig={setConfig}
+				editingAssetClass={null}
+				setEditingAssetClass={vi.fn()}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Delete asset class: Pump" })
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const updater = setConfig.mock.calls[0][0] as (
+			prev: ConfigData
+		) => ConfigData;
+		const result = updater(config);
+		expect(result.asset_classes.map((a) => a.name)).toEqual(["Motor"]);
+		expect(result.failure_modes[0].relevant_asset_classes).toEqual(["Motor"]);
+	});
+
 	it("opens the delete confirmation dialog when the delete button is clicked", () => {
 		const config = makeConfig({
 			asset_classes: [{ name: "Pump", description: "desc", externalId: null }],

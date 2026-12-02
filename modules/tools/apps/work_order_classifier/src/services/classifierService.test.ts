@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { getAppConfig } from "@/app-config/runtime";
 import {
 	classifyWorkOrder,
 	getWorkOrderById,
@@ -99,7 +100,8 @@ describe("getWorkOrdersWithAssetFilter", () => {
 		expect(result[0].asset_class_unresolved).toBe(true);
 	});
 
-	it("sends a nested filter for multi-segment asset-class paths", async () => {
+	it("skips the asset-class filter and warns when a multi-segment path has no related views", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 		const config: ConfigData = {
 			...BASE_CONFIG,
 			path_to_asset_class_work_orders: "assets,assetClass,name",
@@ -107,36 +109,93 @@ describe("getWorkOrdersWithAssetFilter", () => {
 		const client = makeClient(
 			makeQueryResult([{ name: "WO-001", description: "Pump" }])
 		);
-		await getWorkOrdersWithAssetFilter(client, config, 10, ["Pump"]);
-		const callArg = (client.instances.query as ReturnType<typeof vi.fn>).mock
-			.calls[0][0];
-		expect(callArg.with.workOrders.nodes.filter).toEqual({
-			and: [
-				{ equals: { property: ["node", "space"], value: "instances" } },
-				{
-					nested: {
-						scope: ["assets"],
-						filter: {
-							nested: {
-								scope: ["assetClass"],
-								filter: { in: { property: ["name"], values: ["Pump"] } },
-							},
+		const result = await getWorkOrdersWithAssetFilter(client, config, 10, [
+			"Pump",
+		]);
+		const callArg = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		expect(JSON.stringify(callArg)).not.toContain("nested");
+		expect(callArg?.with.workOrders).toMatchObject({
+			nodes: {
+				filter: {
+					and: [
+						{ equals: { property: ["node", "space"], value: "instances" } },
+						{
+							hasData: [
+								{
+									type: "view",
+									space: "my_space",
+									externalId: "WorkOrder",
+									version: "v1",
+								},
+							],
 						},
-					},
+					],
 				},
-			],
+			},
 		});
+		expect(result).toHaveLength(1);
+		expect(warn).toHaveBeenCalled();
+		warn.mockRestore();
 	});
 
-	it("passes asset class filter server-side for single-segment path", async () => {
+	it("passes a 3-element asset class filter server-side for single-segment path", async () => {
 		const client = makeClient(
 			makeQueryResult([{ name: "WO-001", description: "Pump" }])
 		);
 		await getWorkOrdersWithAssetFilter(client, BASE_CONFIG, 10, ["Pump"]);
 		expect(client.instances.query).toHaveBeenCalledOnce();
-		const callArg = (client.instances.query as ReturnType<typeof vi.fn>).mock
-			.calls[0][0];
-		expect(JSON.stringify(callArg)).toContain("in");
+		const callArg = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		expect(JSON.stringify(callArg?.with.workOrders)).toContain(
+			JSON.stringify({
+				in: {
+					property: ["my_space", "WorkOrder/v1", "assetClass"],
+					values: ["Pump"],
+				},
+			})
+		);
+	});
+
+	it("sets limit, sort and hasData on the work order result set", async () => {
+		const client = makeClient(makeQueryResult([]));
+		await getWorkOrdersWithAssetFilter(client, BASE_CONFIG, 7, []);
+		const callArg = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		expect(callArg).not.toHaveProperty("parameters.limit");
+		expect(callArg?.with.workOrders.limit).toBe(7);
+		expect(callArg?.with.workOrders.sort).toEqual([
+			{ property: ["node", "createdTime"], direction: "descending" },
+		]);
+		expect(JSON.stringify(callArg?.with.workOrders)).toContain("hasData");
+	});
+
+	it("stops when nextCursor has no entry for the work order set", async () => {
+		const mockQuery = vi.fn().mockResolvedValue({
+			...makeQueryResult([{ name: "WO-1", description: "d" }]),
+			nextCursor: { related0: "stray" },
+		});
+		const client = mockClient({
+			...makeClient(),
+			instances: { query: mockQuery, upsert: vi.fn() },
+		});
+		await getWorkOrdersWithAssetFilter(client, BASE_CONFIG, 10, []);
+		expect(mockQuery).toHaveBeenCalledTimes(1);
+	});
+
+	it("advances only the work order cursor", async () => {
+		const mockQuery = vi
+			.fn()
+			.mockResolvedValueOnce({
+				...makeQueryResult([{ name: "WO-1", description: "d" }]),
+				nextCursor: { workOrders: "c1", related0: "stray" },
+			})
+			.mockResolvedValueOnce(makeQueryResult([]));
+		const client = mockClient({
+			...makeClient(),
+			instances: { query: mockQuery, upsert: vi.fn() },
+		});
+		await getWorkOrdersWithAssetFilter(client, BASE_CONFIG, 10, []);
+		expect(mockQuery.mock.calls[1]?.[0].cursors).toEqual({
+			workOrders: "c1",
+		});
 	});
 
 	it("paginates until limit reached", async () => {
@@ -416,7 +475,189 @@ describe("getWorkOrdersWithAssetFilter chained asset class", () => {
 	});
 });
 
+describe("getWorkOrdersWithAssetFilter client-side multi-hop filter", () => {
+	const assets = [
+		assetNode("asset-p", "ac-pump"),
+		assetNode("asset-v", "ac-v"),
+	];
+	const classes = [classNode("ac-pump", "Pump"), classNode("ac-v", "Valve")];
+
+	it("filters resolved rows client-side without nested filters", async () => {
+		const client = makeClient(
+			linkedQuery(
+				[
+					linkedWorkOrder("WO-V", "asset-v"),
+					linkedWorkOrder("WO-P", "asset-p"),
+				],
+				assets,
+				classes
+			)
+		);
+		const result = await getWorkOrdersWithAssetFilter(
+			client,
+			CHAINED_CONFIG,
+			10,
+			["pump"]
+		);
+		expect(result.map((row) => row.name)).toEqual(["WO-P"]);
+		const callArg = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		expect(JSON.stringify(callArg)).not.toContain("nested");
+		expect(callArg?.with.workOrders.limit).toBe(getAppConfig().fetch.pageLimit);
+		expect(callArg?.with.related0?.limit).toBe(getAppConfig().fetch.pageLimit);
+		expect(callArg?.with.related1?.limit).toBe(getAppConfig().fetch.pageLimit);
+	});
+
+	it("keeps paging until enough rows match", async () => {
+		const mockQuery = vi
+			.fn()
+			.mockResolvedValueOnce({
+				...linkedQuery([linkedWorkOrder("WO-V", "asset-v")], assets, classes),
+				nextCursor: { workOrders: "c1", related0: "stray" },
+			})
+			.mockResolvedValueOnce(
+				linkedQuery(
+					[
+						linkedWorkOrder("WO-P1", "asset-p"),
+						linkedWorkOrder("WO-P2", "asset-p"),
+					],
+					assets,
+					classes
+				)
+			);
+		const client = mockClient({
+			...makeClient(),
+			instances: { query: mockQuery, upsert: vi.fn() },
+		});
+		const result = await getWorkOrdersWithAssetFilter(
+			client,
+			CHAINED_CONFIG,
+			2,
+			["Pump"]
+		);
+		expect(mockQuery).toHaveBeenCalledTimes(2);
+		expect(mockQuery.mock.calls[1]?.[0].cursors).toEqual({ workOrders: "c1" });
+		expect(result.map((row) => row.name)).toEqual(["WO-P1", "WO-P2"]);
+	});
+
+	it("slices matches to the limit", async () => {
+		const client = makeClient(
+			linkedQuery(
+				[
+					linkedWorkOrder("WO-P1", "asset-p"),
+					linkedWorkOrder("WO-P2", "asset-p"),
+				],
+				assets,
+				classes
+			)
+		);
+		const result = await getWorkOrdersWithAssetFilter(
+			client,
+			CHAINED_CONFIG,
+			1,
+			["Pump"]
+		);
+		expect(result.map((row) => row.name)).toEqual(["WO-P1"]);
+	});
+
+	it("caps pages at 20 when nothing matches", async () => {
+		const mockQuery = vi.fn().mockResolvedValue({
+			...linkedQuery([linkedWorkOrder("WO-V", "asset-v")], assets, classes),
+			nextCursor: { workOrders: "more" },
+		});
+		const client = mockClient({
+			...makeClient(),
+			instances: { query: mockQuery, upsert: vi.fn() },
+		});
+		const result = await getWorkOrdersWithAssetFilter(
+			client,
+			CHAINED_CONFIG,
+			5,
+			["Pump"]
+		);
+		expect(result).toEqual([]);
+		expect(mockQuery).toHaveBeenCalledTimes(20);
+	});
+});
+
+describe("path splitting and view ref fallbacks", () => {
+	it("splits dot-separated paths like comma-separated ones", async () => {
+		const clientDot = makeClient(
+			linkedQuery([linkedWorkOrder("WO-P", "asset-p")], [], [])
+		);
+		const clientComma = makeClient(
+			linkedQuery([linkedWorkOrder("WO-P", "asset-p")], [], [])
+		);
+		const dot = {
+			...CHAINED_CONFIG,
+			path_to_asset_class_work_orders: "assets.assetClass.name",
+		};
+		await getWorkOrdersWithAssetFilter(clientDot, dot, 10, []);
+		await getWorkOrdersWithAssetFilter(clientComma, CHAINED_CONFIG, 10, []);
+		expect(vi.mocked(clientDot.instances.query).mock.calls[0]?.[0]).toEqual(
+			vi.mocked(clientComma.instances.query).mock.calls[0]?.[0]
+		);
+		expect(
+			vi.mocked(clientDot.instances.query).mock.calls[0]?.[0].with.related0
+		).toBeDefined();
+	});
+
+	it("falls back to defaults for blank model_space, version and view id", async () => {
+		const client = makeClient(makeQueryResult([]));
+		const config: ConfigData = {
+			...BASE_CONFIG,
+			model_space: "  ",
+			model_version: "",
+			work_order_view_external_id: " ",
+		};
+		await getWorkOrdersWithAssetFilter(client, config, 10, []);
+		const callArg = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		const source = callArg?.select.workOrders?.sources?.[0]?.source;
+		expect(source?.space).toBeTruthy();
+		expect(source?.version).toBeTruthy();
+		expect(source?.externalId).toBeTruthy();
+		expect(source?.space.trim()).toBe(source?.space);
+	});
+});
+
 describe("getWorkOrderById", () => {
+	it("uses 3-element refs for lookup fields and hasData", async () => {
+		const client = makeClient(makeQueryResult([]));
+		const config: ConfigData = {
+			...BASE_CONFIG,
+			work_order_lookup_fields: ["name", "externalId"],
+		};
+		await getWorkOrderById(client, config, "WO-1");
+		const callArg = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		const filter = callArg?.with.workOrders.nodes.filter;
+		expect(filter).toEqual({
+			and: [
+				{ equals: { property: ["node", "space"], value: "instances" } },
+				{
+					hasData: [
+						{
+							type: "view",
+							space: "my_space",
+							externalId: "WorkOrder",
+							version: "v1",
+						},
+					],
+				},
+				{
+					or: [
+						{
+							equals: {
+								property: ["my_space", "WorkOrder/v1", "name"],
+								value: "WO-1",
+							},
+						},
+						{ equals: { property: ["node", "externalId"], value: "WO-1" } },
+					],
+				},
+			],
+		});
+		expect(callArg?.with.workOrders.sort).toBeUndefined();
+	});
+
 	it("returns null when no match", async () => {
 		const client = makeClient(makeQueryResult([]));
 		const result = await getWorkOrderById(client, BASE_CONFIG, "WO-999");
@@ -463,6 +704,54 @@ describe("updateWorkOrderClassification", () => {
 		);
 		expect(result.success).toBe(false);
 		expect(result.error).toContain("Classification field");
+	});
+
+	it("trims space, externalId and classification field", async () => {
+		const client = makeClient();
+		const config = {
+			...BASE_CONFIG,
+			work_order_instance_space: "  sp_wo  ",
+			work_order_classification_field: "  sourceContext  ",
+		};
+		const result = await updateWorkOrderClassification(
+			client,
+			config,
+			"  WO-1  ",
+			"bearing_failure"
+		);
+		expect(result.success).toBe(true);
+		const item = vi.mocked(client.instances.upsert).mock.calls[0]?.[0].items[0];
+		expect(item?.space).toBe("sp_wo");
+		expect(item?.externalId).toBe("WO-1");
+		expect(item?.sources?.[0]?.properties).toEqual({
+			sourceContext: "bearing_failure",
+		});
+	});
+
+	it("returns an error for whitespace-only space or externalId", async () => {
+		const client = makeClient();
+		const blankSpace = await updateWorkOrderClassification(
+			client,
+			{ ...BASE_CONFIG, work_order_instance_space: "   " },
+			"WO-1",
+			"x"
+		);
+		const blankId = await updateWorkOrderClassification(
+			client,
+			BASE_CONFIG,
+			"   ",
+			"x"
+		);
+		const blankField = await updateWorkOrderClassification(
+			client,
+			{ ...BASE_CONFIG, work_order_classification_field: "   " },
+			"WO-1",
+			"x"
+		);
+		expect(blankSpace.success).toBe(false);
+		expect(blankId.success).toBe(false);
+		expect(blankField.error).toContain("Classification field");
+		expect(client.instances.upsert).not.toHaveBeenCalled();
 	});
 
 	it("calls instances.upsert and returns success true", async () => {

@@ -3,12 +3,14 @@ import { Button } from "@/components/ui";
 
 interface AgentActionToolbarProps {
 	isUpdating: boolean;
+	isDisabled?: boolean;
 	showUpdatePanel: boolean;
 	onToggleUpdate: () => void;
 }
 
 export function AgentActionToolbar({
 	isUpdating,
+	isDisabled = false,
 	showUpdatePanel,
 	onToggleUpdate,
 }: AgentActionToolbarProps) {
@@ -18,7 +20,7 @@ export function AgentActionToolbar({
 				variant="outline"
 				size="sm"
 				onClick={onToggleUpdate}
-				disabled={isUpdating}
+				disabled={isUpdating || isDisabled}
 				className="gap-1.5"
 				aria-label="Update model and runtime"
 				title="Update the deployed agent's model and runtime. Toolkit deploy overwrites these values."

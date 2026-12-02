@@ -360,6 +360,25 @@ describe("updateAgent", () => {
 		const body = JSON.parse(upsertCall[1]?.body as string);
 		expect(body.items[0].instructions).toBe("Updated!");
 	});
+
+	it("preserves the existing agent tools when params.tools is omitted", async () => {
+		const tools = [{ type: "queryKnowledgeGraph", name: "kg" }];
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({
+				items: [{ externalId: "my-agent", name: "My Agent", tools }],
+			}),
+		} as Response);
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({}),
+		} as Response);
+
+		await updateAgent(mockClient, "my-agent", { model: "azure/gpt-4o" });
+
+		const body = JSON.parse(vi.mocked(fetch).mock.calls[1][1]?.body as string);
+		expect(body.items[0].tools).toEqual(tools);
+	});
 });
 
 describe("getAgentDetails", () => {
@@ -368,6 +387,19 @@ describe("getAgentDetails", () => {
 	});
 	afterEach(() => {
 		vi.restoreAllMocks();
+	});
+
+	it("returns the agent tools so callers can preserve them", async () => {
+		const tools = [{ type: "queryKnowledgeGraph", name: "kg" }];
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({
+				items: [{ externalId: "my-agent", name: "My Agent", tools }],
+			}),
+		} as Response);
+
+		const result = await getAgentDetails(mockClient, "my-agent");
+		expect(result?.tools).toEqual(tools);
 	});
 
 	it("returns agent details on success", async () => {

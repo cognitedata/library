@@ -136,24 +136,10 @@ export function SelectedWorkOrderDetails({
 					})}
 				</div>
 				<div className="flex flex-wrap gap-2">
-					<Button
-						size="sm"
-						disabled={isClassifying}
-						onClick={onClassify}
-						aria-label={
-							isClassifying
-								? "Classification in progress"
-								: "Classify this work order"
-						}
-					>
+					<Button size="sm" disabled={isClassifying} onClick={onClassify}>
 						{isClassifying ? "Classifying..." : "Classify"}
 					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={onClear}
-						aria-label="Clear selected work order"
-					>
+					<Button variant="outline" size="sm" onClick={onClear}>
 						Clear selection
 					</Button>
 				</div>

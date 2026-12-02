@@ -170,6 +170,22 @@ describe("useDarkMode", () => {
 		expect(localStorage.getItem(STORAGE_KEY)).toBe("light");
 	});
 
+	it("does not throw when localStorage access throws a SecurityError", () => {
+		const securityError = new DOMException("denied", "SecurityError");
+		vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+			throw securityError;
+		});
+		vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+			throw securityError;
+		});
+		const { result } = renderHook(() => useDarkMode());
+		expect(result.current.isDark).toBe(false);
+		act(() => {
+			result.current.toggle();
+		});
+		expect(result.current.isDark).toBe(true);
+	});
+
 	it("toggle function is stable across re-renders", () => {
 		const { result, rerender } = renderHook(() => useDarkMode());
 

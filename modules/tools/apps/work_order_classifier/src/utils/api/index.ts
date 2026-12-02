@@ -82,11 +82,11 @@ export function getClientConfigOrNull(
  * @example
  * ```typescript
  * const url = buildAgentChatUrl(sdk.project, baseUrl);
- * // => "https://api.cognitedata.com/api/v1/projects/my-project/ai/internal/agents/chat"
+ * // => "https://api.cognitedata.com/api/v1/projects/my-project/ai/agents/chat"
  * ```
  */
 export function buildAgentChatUrl(project: string, baseUrl: string): string {
-	return `${baseUrl}/api/v1/projects/${project}/ai/internal/agents/chat`;
+	return `${baseUrl}/api/v1/projects/${project}/ai/agents/chat`;
 }
 
 /**

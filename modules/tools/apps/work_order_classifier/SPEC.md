@@ -76,8 +76,8 @@ As a reliability engineer, I want a recent list filtered by asset class, so I ca
 
 **Acceptance scenarios**:
 
-1. **Given** Recent, **When** I set **Number to show** (1 up to the configured page limit, default 1000; the default value is 100) and Fetch Recent, **Then** the app queries the configured DMS query and optional filter and shows a scrollable table with text preview, asset-class badge, and a per-row Classify action.
-2. **Given** one or more asset classes selected, **When** I fetch, **Then** `{work_order_filter_classes}` in the filter template is replaced with that selection.
+1. **Given** Recent, **When** I set **Number to show** (1 up to the configured page limit, default 1000; the default value is 100) and Fetch Recent, **Then** the app queries the work-order view (newest first, scoped to instances that have data in that view) and shows a scrollable table with text preview, asset-class badge, and a per-row Classify action.
+2. **Given** one or more asset classes selected, **When** I fetch, **Then** the app keeps only work orders whose resolved asset class matches the selection. A single-segment path is filtered in DMS. A multi-segment path through array relations (for example `CogniteActivity.assets`) is resolved through the configured related views and filtered client-side over at most 20 pages, because DMS `nested` filters do not support array direct relations. If no related views are configured for a multi-segment path, the filter is skipped and a warning is logged.
 3. **Given** a row, **When** I click Classify, **Then** that row’s text and asset class follow the same classification path as lookup.
 
 ### User Story 4 — Review the suggestion before write-back (Priority: P1)
@@ -108,16 +108,16 @@ As a reliability engineer, I want to keep accepted classifications as a YAML eva
 
 ### User Story 6 — Configure taxonomy and data access (Priority: P1)
 
-As an admin, I want to set the data model, work-order query, asset classes, and failure modes in the app, so every user classifies against the same taxonomy.
+As an admin, I want to set the data model, work-order view settings, asset classes, and failure modes in the app, so every user classifies against the same taxonomy.
 
 **Independent test**: Change a setting, Save to Cognite, reload, Load from Cognite, and confirm the value returns.
 
 **Acceptance scenarios**:
 
-1. **Given** Configuration, **When** I open it on desktop, **Then** an always-visible sidebar lists Agent, General, Work Orders, Work Orders Query, Asset Classes, and Failure Modes.
-2. **Given** General, **When** I set model space, model external ID, and model version, **Then** later reads and write-back use that view identity.
+1. **Given** Configuration, **When** I open it on desktop, **Then** an always-visible sidebar lists General, Work orders, Asset classes, Failure modes, and AI Agent (in that order).
+2. **Given** General, **When** I set model space and model version, **Then** later reads and write-back use that view identity.
 3. **Given** Work Orders, **When** I set instance space, view, asset-class path, text fields, lookup fields, and write-back field, **Then** fetch, classification text, lookup, and write-back use those values. An empty write-back field disables write-back.
-4. **Given** Work Orders Query, **When** I edit the query and optional filter, **Then** recent fetch uses them, including the documented template variables (`work_order_view_external_id`, `work_order_instance_space`, `work_order_text_fields`, `work_order_filter`, `work_order_filter_classes`).
+4. **Given** Work Orders, **When** I edit the asset-class path (comma- or dot-separated) and **Related views** (`space:externalId/version`, one per intermediate segment), **Then** recent fetch resolves the asset class through those views.
 5. **Given** Asset Classes or Failure Modes, **When** I create, edit, or delete a row, **Then** the in-memory config updates. A failure mode with no relevant asset classes applies to every class. Name is required; failure-mode description is required because the agent matches on it.
 6. **Given** edited settings, **When** I stay in the session, **Then** they persist in localStorage. **Save to Cognite** uploads the shared file. **Load from Cognite** replaces local settings. **Import file** / **Export config** round-trip `work_order_config.json`. **Reset to defaults** asks for confirmation, then reloads the shared file from CDF, or uses the sample config from the Toolkit node when there is none.
 
@@ -167,7 +167,7 @@ As a user, I want the app to authenticate through Fusion and use the current CDF
 - **FR-007**: Show loading and error states for fetch, classification, write-back, config sync, and eval-set updates.
 - **FR-008**: Write back only after explicit confirmation, and only the failure-mode external ID into `work_order_classification_field` on that node. Skip write-back when the field is unset or the source was manual text.
 - **FR-009**: Let the user append a classified CDF work order to the project eval-set YAML and download it.
-- **FR-010**: Let an admin edit data-model identity, work-order query/filter, asset classes, and failure modes without hand-editing JSON, and share that config through CDF Files.
+- **FR-010**: Let an admin edit data-model identity, work-order view settings, asset classes, and failure modes without hand-editing JSON, and share that config through CDF Files.
 - **FR-011**: On startup, look up the Toolkit-deployed helper agent and show its status. Do not create it. The only agent action is **Update model and runtime**.
 
 ---
@@ -178,7 +178,7 @@ As a user, I want the app to authenticate through Fusion and use the current CDF
 
 | View | Default space / version | Purpose |
 |------|-------------------------|---------|
-| `CogniteActivity` (configurable) | `cdf_cdm` / `v1` via `model_space`, `model_external_id`, `model_version` | Work-order search, recent query, and classification write-back |
+| `CogniteActivity` (configurable) | `cdf_cdm` / `v1` via `model_space`, `work_order_view_external_id`, `model_version` | Work-order search, recent query, and classification write-back |
 | Related views on the asset-class path | From `path_to_asset_class_related_views` (default `CogniteAsset`, `CogniteAssetClass`) | Resolve asset class when the path traverses relations |
 
 The work-order view external ID, instance space, text fields, lookup fields, and write-back property are configuration, not hardcoded. The sample and the empty-config defaults live on the toolkit config node. Editing them means redeploying that module.
@@ -228,7 +228,7 @@ Behavioral defaults (agent, sample taxonomy, sample work orders, data-model and 
 | Configuration → Agent | Startup status, live agent details, update model and runtime |
 | Configuration → General | Data model identity and config import/export/sync/reset |
 | Configuration → Work Orders | Instance space, view, paths, text fields, write-back field, lookup fields |
-| Configuration → Work Orders Query | DMS query and filter templates |
+| Configuration → Work orders | View, instance space, text and lookup fields, asset-class path, related views, write-back field |
 | Configuration → Asset Classes | Taxonomy scope list |
 | Configuration → Failure Modes | Names, descriptions, class scope, external IDs written back |
 

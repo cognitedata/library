@@ -10,6 +10,8 @@ import { cn } from "@/utils/ui";
 interface SettingsRowProps {
 	label: string;
 	description?: string;
+	/** id of the form control this row labels */
+	htmlFor?: string;
 	children: ReactNode;
 	className?: string;
 }
@@ -17,6 +19,7 @@ interface SettingsRowProps {
 export function SettingsRow({
 	label,
 	description,
+	htmlFor,
 	children,
 	className,
 }: SettingsRowProps) {
@@ -28,7 +31,7 @@ export function SettingsRow({
 			)}
 		>
 			<div className="min-w-0">
-				<Label>{label}</Label>
+				<Label htmlFor={htmlFor}>{label}</Label>
 				{description && (
 					<p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
 				)}

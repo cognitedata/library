@@ -1,5 +1,5 @@
 /**
- * General configuration section – model space, model ID/version, config file actions.
+ * General configuration section – model space/version, config file actions.
  */
 
 import { Input } from "@/components/ui";
@@ -38,6 +38,7 @@ export function GeneralSection({
 		<div className="space-y-0">
 			<SettingsRow
 				label="Model space"
+				htmlFor="config-model-space"
 				description="The Cognite Data Fusion space that contains your data model (e.g. work-order-classifier)."
 			>
 				<Input
@@ -46,24 +47,11 @@ export function GeneralSection({
 					onChange={(e) => updateConfig("model_space", e.target.value)}
 					placeholder="e.g. work-order-classifier"
 					id="config-model-space"
-					aria-label="Data model space identifier"
-				/>
-			</SettingsRow>
-			<SettingsRow
-				label="Model ID"
-				description="The unique identifier of the data model used for classification (e.g. WorkOrderClassifier)."
-			>
-				<Input
-					className="w-full"
-					value={config.model_external_id ?? ""}
-					onChange={(e) => updateConfig("model_external_id", e.target.value)}
-					placeholder="e.g. WorkOrderClassifier"
-					id="config-model-external-id"
-					aria-label="Data model identifier"
 				/>
 			</SettingsRow>
 			<SettingsRow
 				label="Model version"
+				htmlFor="config-model-version"
 				description="Version of the data model to use (e.g. v1). Contact your Cognite admin if unsure."
 			>
 				<Input
@@ -72,7 +60,6 @@ export function GeneralSection({
 					onChange={(e) => updateConfig("model_version", e.target.value)}
 					placeholder="e.g. v1"
 					id="config-model-version"
-					aria-label="Model version"
 				/>
 			</SettingsRow>
 			<SettingsRow

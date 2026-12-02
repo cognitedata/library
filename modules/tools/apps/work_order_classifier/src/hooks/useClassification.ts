@@ -25,7 +25,8 @@ export interface ClassificationState {
 	writeBackClassification: (
 		workOrderExternalId: string,
 		failureModeId: string
-	) => Promise<{ success: boolean }>;
+	) => Promise<{ success: boolean; error?: string }>;
+	clearResults: () => void;
 }
 
 export function useClassification(): ClassificationState {
@@ -66,6 +67,7 @@ export function useClassification(): ClassificationState {
 		classifyError: state.classifyError,
 		canClassifyManual: vm.canClassifyManual,
 		isConnected: vm.isConnected,
+		clearResults: useCallback(() => vm.clearResults(), [vm]),
 		classify: useCallback(
 			(text: string, assetClass: string) => {
 				if (!sdk) return Promise.resolve();
@@ -75,7 +77,13 @@ export function useClassification(): ClassificationState {
 		),
 		writeBackClassification: useCallback(
 			(workOrderExternalId: string, failureModeId: string) => {
-				if (!sdk) return Promise.resolve({ success: false });
+				if (!sdk) {
+					return Promise.resolve({
+						success: false,
+						error:
+							"Not signed in. Sign in to save the classification to Cognite.",
+					});
+				}
 				return vm.writeBackClassification(workOrderExternalId, failureModeId);
 			},
 			[sdk, vm]

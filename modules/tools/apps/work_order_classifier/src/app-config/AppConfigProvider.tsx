@@ -91,19 +91,13 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
 
 	if (state.status === "error") {
 		return (
-			<div
-				role="alert"
-				className="flex h-screen items-center justify-center p-8"
-			>
+			<div className="flex h-screen items-center justify-center p-8">
 				<div className="flex max-w-lg flex-col items-center gap-6 text-center">
 					<Alert variant="error">
 						<AlertTitle>
 							{REASON_TITLE[state.reason] ?? "Configuration is unavailable"}
 						</AlertTitle>
-						<AlertDescription>
-							{state.message} Deploy the work_order_classifier Toolkit module,
-							then retry.
-						</AlertDescription>
+						<AlertDescription>{state.message}</AlertDescription>
 					</Alert>
 					<Button variant="secondary" onClick={retry}>
 						Retry

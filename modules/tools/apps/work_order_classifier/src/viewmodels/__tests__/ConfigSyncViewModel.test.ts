@@ -129,6 +129,18 @@ describe("ConfigSyncViewModel", () => {
 		expect(mocks.setConfig).toHaveBeenCalledWith(fallback);
 	});
 
+	it("resetConfig sets an error and keeps the config when CDF load rejects", async () => {
+		vi.mocked(mocks.configService.loadFromCdf).mockRejectedValue(
+			new Error("503: unavailable")
+		);
+
+		await vm.resetConfig({ ...DEFAULT_CONFIG, model_space: "fallback" });
+
+		expect(mocks.setConfig).not.toHaveBeenCalled();
+		expect(vm.getSnapshot().cdfSyncStatus).toBe("error");
+		expect(vm.getSnapshot().cdfSyncMessage).toBe("503: unavailable");
+	});
+
 	it("resetConfig uses CDF config when available", async () => {
 		const cdfConfig = { ...DEFAULT_CONFIG, model_space: "from_cdf" };
 		vi.mocked(mocks.configService.loadFromCdf).mockResolvedValue(cdfConfig);
