@@ -33,7 +33,7 @@ MAX_COLUMNS = 26  # the cells are named A..Z
 ROWS_PER_WRITE = 2000
 
 # What an XML part must not hold, as the hexadecimal of the character, and what looks like an escape already.
-_NOT_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
+_NOT_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
 _LOOKS_ESCAPED = re.compile("(_x[0-9a-fA-F]{4}_)")
 
 

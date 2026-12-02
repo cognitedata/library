@@ -72,6 +72,15 @@ describe(useAppShellViewModel.name, () => {
       expect(result.current.filters.facilityId).toBeUndefined();
     });
 
+    it('reset the chosen space to All when the location is not in the list', async () => {
+      const { result } = await ready();
+      act(() => result.current.setFilter('facilityId', 'demo-central'));
+
+      act(() => result.current.setFilter('locationId', 'no-such-location'));
+
+      await waitFor(() => expect(result.current.filters.facilityId).toBeUndefined());
+    });
+
     it('keep the chosen space when the location is cleared', async () => {
       const { result } = await ready();
       act(() => result.current.setFilter('locationId', 'demo-north-central'));
