@@ -258,16 +258,16 @@ function buildWithSelectForAssetClassPath(
 		prevSetName = relSetName;
 	}
 	const leafSetName = prevSetName;
-	const lastSegment = segments[segments.length - 1];
-	const leafView = relatedViews[relatedViews.length - 1];
-	selectClause[leafSetName] = {
-		sources: [
-			{
-				source: { type: "view" as const, ...leafView },
-				properties: [lastSegment],
-			},
-		],
-	};
+	for (let i = 0; i < relatedViews.length; i++) {
+		selectClause[`related${i}`] = {
+			sources: [
+				{
+					source: { type: "view" as const, ...relatedViews[i] },
+					properties: [segments[i + 1]],
+				},
+			],
+		};
+	}
 
 	return { withClause, selectClause, leafSetName };
 }
@@ -276,7 +276,9 @@ function buildWithSelectForAssetClassPath(
  * Query work order instances via DMS Instances API (POST .../models/instances/query).
  * When path_to_asset_class_work_orders has multiple segments and path_to_asset_class_related_views is set,
  * adds chained result sets so that properties from related nodes (e.g. asset → assetClass → name) are retrieved
- * and merged into each work order as _resolvedAssetClass when the leaf set length matches work order count (1:1).
+ * and merged into each work order as _resolvedAssetClass by joining relation
+ * references to result-set nodes. Result sets are sets of nodes, so a shared
+ * asset appears once and cannot be paired by array index.
  */
 async function instancesQuery(
 	client: CogniteClient | null,
@@ -365,44 +367,14 @@ async function instancesQuery(
 			flattenQueryNode(node, config)
 		);
 
-		if (leafSetName) {
-			const leafSet = items[leafSetName];
-			const leafItems = Array.isArray(leafSet)
-				? leafSet
-				: leafSet && typeof leafSet === "object" && "items" in leafSet
-					? (leafSet as { items: unknown[] }).items
-					: [];
-			const pathConfigResolved = getAssetClassPathConfig(config);
-			const lastSegment =
-				pathConfigResolved?.segments[pathConfigResolved.segments.length - 1];
-			const leafView =
-				pathConfigResolved?.relatedViews[
-					pathConfigResolved.relatedViews.length - 1
-				];
-			if (!Array.isArray(leafItems) || !lastSegment || !leafView) {
-				throw new Error(
-					"Asset class path could not be resolved: related result set was missing"
-				);
-			}
-			if (pageFlattened.length !== leafItems.length) {
-				throw new Error(
-					`Asset class path could not be resolved: ${pageFlattened.length} work orders and ${leafItems.length} related nodes`
-				);
-			}
-			for (let i = 0; i < pageFlattened.length; i++) {
-				const leaf = leafItems[i];
-				const leafProps = leaf
-					? extractInstanceProps<Record<string, unknown>>(
-							toInstanceSource(leaf),
-							leafView
-						)
-					: undefined;
-				const name = leafProps?.[lastSegment];
-				if (name == null || String(name).trim() === "") {
-					pageFlattened[i]._assetClassUnresolved = true;
-				} else {
-					pageFlattened[i]._resolvedAssetClass = String(name);
-				}
+		if (leafSetName && pathConfig) {
+			const nodeMaps = pathConfig.relatedViews.map((view, index) =>
+				indexResultSet(readResultSet(items[`related${index}`]), view)
+			);
+			for (const row of pageFlattened) {
+				const name = resolvedAssetClassName(row, pathConfig.segments, nodeMaps);
+				if (name == null) row._assetClassUnresolved = true;
+				else row._resolvedAssetClass = name;
 			}
 		}
 
@@ -421,6 +393,79 @@ async function instancesQuery(
  * Flatten a DMS query node into the shape expected by extractWorkOrdersFromItems
  * using the work order view reference from config.
  */
+function readResultSet(value: unknown): unknown[] {
+	if (Array.isArray(value)) return value;
+	if (isRecord(value) && Array.isArray(value.items)) return value.items;
+	throw new Error(
+		"Asset class path could not be resolved: related result set was missing"
+	);
+}
+
+function relationTargets(
+	value: unknown
+): Array<{ space: string; externalId: string }> {
+	const values = Array.isArray(value) ? value : value == null ? [] : [value];
+	const targets: Array<{ space: string; externalId: string }> = [];
+	for (const item of values) {
+		if (!isRecord(item)) continue;
+		if (typeof item.space !== "string" || typeof item.externalId !== "string") {
+			continue;
+		}
+		if (item.space.length === 0 || item.externalId.length === 0) continue;
+		targets.push({ space: item.space, externalId: item.externalId });
+	}
+	return targets;
+}
+
+function indexResultSet(
+	nodes: unknown[],
+	view: ViewReference
+): Map<string, Record<string, unknown>> {
+	const indexed = new Map<string, Record<string, unknown>>();
+	for (const node of nodes) {
+		if (!isRecord(node)) continue;
+		const props = extractInstanceProps<Record<string, unknown>>(
+			toInstanceSource(node),
+			view
+		);
+		if (props.space.length === 0 || props.externalId.length === 0) continue;
+		indexed.set(`${props.space}:${props.externalId}`, props);
+	}
+	return indexed;
+}
+
+/**
+ * Walk work order -> intermediate nodes -> leaf by instance key.
+ * Returns the first non-blank leaf property, or undefined when the chain breaks.
+ */
+function resolvedAssetClassName(
+	workOrder: Record<string, unknown>,
+	segments: string[],
+	nodeMaps: ReadonlyArray<Map<string, Record<string, unknown>>>
+): string | undefined {
+	let targets = relationTargets(workOrder[segments[0]]);
+	for (let hop = 0; hop < nodeMaps.length - 1; hop++) {
+		const next: Array<{ space: string; externalId: string }> = [];
+		const map = nodeMaps[hop];
+		if (!map) continue;
+		for (const target of targets) {
+			const node = map.get(`${target.space}:${target.externalId}`);
+			if (!node) continue;
+			next.push(...relationTargets(node[segments[hop + 1]]));
+		}
+		targets = next;
+	}
+	const leafMap = nodeMaps[nodeMaps.length - 1];
+	const leafProperty = segments[segments.length - 1];
+	if (!leafMap || leafProperty == null) return undefined;
+	for (const target of targets) {
+		const node = leafMap.get(`${target.space}:${target.externalId}`);
+		const name = node?.[leafProperty];
+		if (name != null && String(name).trim() !== "") return String(name);
+	}
+	return undefined;
+}
+
 function flattenQueryNode(
 	node: unknown,
 	config: ConfigData

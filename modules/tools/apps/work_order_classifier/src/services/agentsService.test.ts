@@ -71,18 +71,23 @@ describe("listAgents", () => {
 		expect(result[0].model).toBe("gpt-4");
 	});
 
-	it("returns empty array on non-ok response", async () => {
-		vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
-		expect(await listAgents(mockClient)).toEqual([]);
+	it("rejects when the agents list response is not ok", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: false,
+			status: 503,
+			text: async () => "unavailable",
+		} as Response);
+		await expect(listAgents(mockClient)).rejects.toThrow("503");
 	});
 
 	it("returns empty array when client is null", async () => {
 		expect(await listAgents(null)).toEqual([]);
 	});
 
-	it("returns empty array on fetch error", async () => {
-		vi.mocked(fetch).mockRejectedValueOnce(new Error("Network"));
-		expect(await listAgents(mockClient)).toEqual([]);
+	it("rejects when the agents list request fails", async () => {
+		const network = new Error("Network");
+		vi.mocked(fetch).mockRejectedValueOnce(network);
+		await expect(listAgents(mockClient)).rejects.toBe(network);
 	});
 });
 
@@ -110,9 +115,13 @@ describe("getSupportedModelNames", () => {
 		expect(await getSupportedModelNames(null)).toEqual([]);
 	});
 
-	it("returns empty array on non-ok response", async () => {
-		vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
-		expect(await getSupportedModelNames(mockClient)).toEqual([]);
+	it("rejects when the model availability response is not ok", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: false,
+			status: 500,
+			text: async () => "server error",
+		} as Response);
+		await expect(getSupportedModelNames(mockClient)).rejects.toThrow("500");
 	});
 
 	it("returns an empty string for a model entry with no name", async () => {
@@ -131,9 +140,10 @@ describe("getSupportedModelNames", () => {
 		expect(await getSupportedModelNames(mockClient)).toEqual([]);
 	});
 
-	it("returns an empty array when the availability request throws", async () => {
-		vi.mocked(fetch).mockRejectedValueOnce(new Error("Network"));
-		expect(await getSupportedModelNames(mockClient)).toEqual([]);
+	it("rejects when the model availability request fails", async () => {
+		const network = new Error("Network");
+		vi.mocked(fetch).mockRejectedValueOnce(network);
+		await expect(getSupportedModelNames(mockClient)).rejects.toBe(network);
 	});
 });
 
@@ -289,6 +299,12 @@ describe("ensureDefaultAgent", () => {
 		);
 		expect(fetch).toHaveBeenCalledTimes(1);
 	});
+
+	it("propagates a network error instead of reporting the agent as missing", async () => {
+		const network = new Error("Network");
+		vi.mocked(fetch).mockRejectedValueOnce(network);
+		await expect(ensureDefaultAgent(mockClient)).rejects.toBe(network);
+	});
 });
 
 describe("updateAgent", () => {
@@ -299,12 +315,26 @@ describe("updateAgent", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("returns false when agent not found", async () => {
-		vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
+	it("returns false when the agent lookup succeeds with no item", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({ items: [] }),
+		} as Response);
 		const result = await updateAgent(mockClient, "missing-agent", {
 			instructions: "new",
 		});
 		expect(result).toBe(false);
+	});
+
+	it("throws when the agent lookup response is not ok", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: false,
+			status: 500,
+			text: async () => "server error",
+		} as Response);
+		await expect(
+			updateAgent(mockClient, "missing-agent", { instructions: "new" })
+		).rejects.toThrow("500");
 	});
 
 	it("updates agent and returns true on success", async () => {
@@ -367,10 +397,19 @@ describe("getAgentDetails", () => {
 		expect(result).toBeNull();
 	});
 
-	it("returns null on fetch error", async () => {
-		vi.mocked(fetch).mockRejectedValueOnce(new Error("Network"));
-		const result = await getAgentDetails(mockClient, "agent");
-		expect(result).toBeNull();
+	it("throws when the agent lookup response is not ok", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce({
+			ok: false,
+			status: 500,
+			text: async () => "server error",
+		} as Response);
+		await expect(getAgentDetails(mockClient, "agent")).rejects.toThrow("500");
+	});
+
+	it("throws the network error when the agent lookup request fails", async () => {
+		const network = new Error("Network");
+		vi.mocked(fetch).mockRejectedValueOnce(network);
+		await expect(getAgentDetails(mockClient, "agent")).rejects.toBe(network);
 	});
 });
 

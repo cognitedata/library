@@ -8,6 +8,7 @@ const MAX_CONCURRENCY = 4;
 const MAX_RETRIES = 4;
 const BASE_DELAY_MS = 500;
 const MAX_DELAY_MS = 8_000;
+const MAX_RETRY_AFTER_MS = 8_000;
 
 type QueueWaiter = () => void;
 
@@ -64,13 +65,17 @@ function sleep(ms: number): Promise<void> {
 	});
 }
 
+function capRetryAfter(delayMs: number): number {
+	return Math.min(MAX_RETRY_AFTER_MS, Math.max(0, delayMs));
+}
+
 function parseRetryAfter(value: string | null): number | null {
 	if (!value) return null;
 	const seconds = Number(value);
-	if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+	if (Number.isFinite(seconds)) return capRetryAfter(seconds * 1000);
 	const at = Date.parse(value);
 	if (Number.isNaN(at)) return null;
-	return Math.max(0, at - Date.now());
+	return capRetryAfter(at - Date.now());
 }
 
 function backoffMs(attempt: number, retryAfter: string | null): number {
@@ -112,17 +117,14 @@ function retryAfterOf(error: unknown): string | null {
  */
 export async function withCdfThrottle<T>(task: () => Promise<T>): Promise<T> {
 	return gate.run(async () => {
-		let lastError: unknown;
-		for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+		for (let attempt = 0; ; attempt += 1) {
 			try {
 				return await task();
 			} catch (error) {
-				lastError = error;
 				if (statusOf(error) !== 429 || attempt === MAX_RETRIES) throw error;
 				await sleep(backoffMs(attempt, retryAfterOf(error)));
 			}
 		}
-		throw lastError;
 	});
 }
 
@@ -135,14 +137,12 @@ export async function cdfFetch(
 	init?: RequestInit
 ): Promise<Response> {
 	return gate.run(async () => {
-		let response: Response | undefined;
-		for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-			response = await fetch(input, init);
+		for (let attempt = 0; ; attempt += 1) {
+			const response = await fetch(input, init);
 			if (response.status !== 429 || attempt === MAX_RETRIES) return response;
 			await sleep(
 				backoffMs(attempt, response.headers?.get?.("retry-after") ?? null)
 			);
 		}
-		return response as Response;
 	});
 }

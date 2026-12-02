@@ -28,20 +28,20 @@
     "setup-https": "npx @cognite/cli@latest apps setup-https"
   },
   "dependencies": {
-    "@cognite/app-sdk": "^0.11.50368",
+    "@cognite/app-sdk": "^0.11.51815",
     "@cognite/aura": "1.48020.0",
     "@cognite/sdk": "^10.20.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-scroll-area": "^1.2.10",
     "@tanstack/react-query": "^5.108.1",
-    "@tanstack/react-virtual": "^3.14.23",
+    "@tanstack/react-virtual": "^3.14.31",
     "clsx": "^2.1.1",
-    "framer-motion": "^14.7.1",
+    "framer-motion": "^14.14.0",
     "js-yaml": "^5.5.0",
-    "lucide-react": "^1.76.0",
+    "lucide-react": "^1.86.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
@@ -49,10 +49,10 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.2",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.1",
     "@vitest/ui": "^5.1.1",
     "eslint": "^10.15.0",
@@ -62,7 +62,7 @@
     "typescript": "^7.0.2",
     "typescript-eslint": "^8.73.0",
     "typescript6": "npm:typescript@6.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^5.1.1"
   },
   "overrides": {
@@ -82,7 +82,7 @@
     "brace-expansion": ">=5.0.5",
     "uuid": "^11.1.1",
     "valibot": ">=1.4.2",
-    "ws": ">=8.21.0",
+    "ws": ">=8.23.0",
     "js-yaml": "$js-yaml",
     "katex": ">=0.18.2",
     "pdfjs-dist": "^6.5.438",

@@ -4,10 +4,17 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import {
+	act,
+	render,
+	renderHook,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceProvider } from "../contexts/ServiceContext";
+import { AgentDetailsCard } from "../pages/configuration/AgentDetailsCard";
 import {
 	createMockAgents,
 	createMockContainer,
@@ -42,6 +49,9 @@ function createWrapper(container = createMockContainer()) {
 
 // ---- Import hooks after mocks ----
 
+import { AgentBootstrapProvider } from "../contexts/AgentBootstrapContext";
+import { createServiceContainer } from "../services/createServiceContainer";
+import { mockClient } from "../testing/mockFactories";
 import {
 	useAgentsList,
 	useEnsureDefaultAgent,
@@ -83,6 +93,38 @@ describe("useAgentsList", () => {
 
 		await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
 		expect(agents.listAgents).not.toHaveBeenCalled();
+	});
+
+	it("renders the agent load error when listAgents rejects", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue({
+				ok: false,
+				status: 503,
+				text: async () => "unavailable",
+			})
+		);
+		const container = createServiceContainer(() =>
+			mockClient({
+				project: "test-project",
+				getBaseUrl: () => "https://api.cognitedata.com",
+				getDefaultRequestHeaders: () => ({
+					Authorization: "Bearer test-token",
+				}),
+			})
+		);
+
+		render(
+			<AgentBootstrapProvider>
+				<AgentDetailsCard />
+			</AgentBootstrapProvider>,
+			{ wrapper: createWrapper(container) }
+		);
+
+		expect(
+			await screen.findByText("Could not load agent details")
+		).toBeInTheDocument();
+		expect(screen.queryByText(/no agent found/i)).not.toBeInTheDocument();
 	});
 });
 

@@ -307,6 +307,7 @@ work_order_classifier/
 - **Sample taxonomy.** The sample config on the node has 20 generic failure modes, based on ISO 14224 failure mode codes and described in this app's own words, that cover all 16 sample asset classes. It is a starting template pending review by a subject-matter expert. Review and adapt the asset classes and failure modes to your equipment before production use.
 - **Agent id.** The agent id is always `{project}_{suffix}`. Only the suffix is configurable (`woc_agent_external_id_suffix`). The app cannot use an existing agent with another id.
 - **Config storage.** User settings live in CDF Files and `localStorage`, not on the config node.
+- **Related result set size.** The asset and asset class sets chained to the work order query share the page limit (`woc_limits_page`). If a relation returns more nodes than that limit, the affected work orders show an unresolved asset class instead of a resolved one. Raise `woc_limits_page` if you see this.
 - **Theming.** Aura tokens are compiled into CSS at build time. Per-customer colors need a rebuild. The header color and logo are set per project in the shared config.
 
 ### Troubleshooting

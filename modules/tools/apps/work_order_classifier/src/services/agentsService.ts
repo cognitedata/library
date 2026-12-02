@@ -1,6 +1,6 @@
 /**
  * Agents CDF service – list, create, update, chat, get agent details, default agent ID.
- * Uses Cognite SDK (fetch with CDF auth headers) for the AI Agent API.
+ * Uses `cdfFetch` (REST via fetch with CDF auth headers), not the SDK, because the Agents API is not in `@cognite/sdk`.
  */
 
 import type { CogniteClient } from "@cognite/sdk";
@@ -109,23 +109,22 @@ export async function listAgents(
 	const cfg = getClientConfigOrNull(client);
 	if (!cfg) return [];
 	const url = buildAgentsListUrl(cfg.project, cfg.baseUrl);
-	try {
-		const response = await cdfFetch(url, {
-			headers: { ...cfg.headers, "cdf-version": getCdfApiVersion() },
-		});
-		if (!response.ok) return [];
-		const data = (await response.json()) as CdfAgentListResponse;
-		return data.items.map((a) => ({
-			externalId: a.externalId,
-			name: a.name,
-			description: a.description,
-			model: a.model,
-			runtimeVersion: a.runtimeVersion,
-			instructions: a.instructions,
-		}));
-	} catch {
-		return [];
+	const response = await cdfFetch(url, {
+		headers: { ...cfg.headers, "cdf-version": getCdfApiVersion() },
+	});
+	if (!response.ok) {
+		const err = await response.text();
+		throw new Error(`Failed to list agents: ${response.status}: ${err}`);
 	}
+	const data = (await response.json()) as CdfAgentListResponse;
+	return data.items.map((a) => ({
+		externalId: a.externalId,
+		name: a.name,
+		description: a.description,
+		model: a.model,
+		runtimeVersion: a.runtimeVersion,
+		instructions: a.instructions,
+	}));
 }
 
 export async function getSupportedModelNames(
@@ -134,24 +133,25 @@ export async function getSupportedModelNames(
 	const cfg = getClientConfigOrNull(client);
 	if (!cfg) return [];
 	const url = `${cfg.baseUrl}/api/v1/projects/${cfg.project}/ai/services/availability`;
-	try {
-		const response = await cdfFetch(url, {
-			headers: { ...cfg.headers, "cdf-version": getCdfApiVersion() },
-		});
-		if (!response.ok) return [];
-		const data = await response.json();
-		const models: unknown[] = data?.languageModels ?? [];
-		return models
-			.map((lm) => String((lm as Record<string, unknown>).name ?? ""))
-			.sort();
-	} catch {
-		return [];
+	const response = await cdfFetch(url, {
+		headers: { ...cfg.headers, "cdf-version": getCdfApiVersion() },
+	});
+	if (!response.ok) {
+		const err = await response.text();
+		throw new Error(`Failed to load models: ${response.status}: ${err}`);
 	}
+	const data = await response.json();
+	const models: unknown[] = data?.languageModels ?? [];
+	return models
+		.map((lm) => String((lm as Record<string, unknown>).name ?? ""))
+		.sort();
 }
 
 /**
  * Returns the list of agent runtime versions from the availability API.
- * Falls back to the known stable/preview versions if the API does not return them.
+ * Falls back to the known stable/preview versions when the API omits them or the
+ * request fails. The failure stays silent because this module has no logger and
+ * the configuration UI still needs a version list. Model lookups throw instead.
  */
 export async function getSupportedRuntimeVersions(
 	client: CogniteClient | null
@@ -163,6 +163,7 @@ export async function getSupportedRuntimeVersions(
 		const response = await cdfFetch(url, {
 			headers: { ...cfg.headers, "cdf-version": getCdfApiVersion() },
 		});
+		// Keep the known versions when availability fails. See the function comment.
 		if (!response.ok) return getAppConfig().agent.fallbackRuntimeVersions;
 		const data = await response.json();
 		// The /ai/agents item carries agentRuntimeVersions and defaultRuntimeVersion
@@ -274,7 +275,7 @@ export async function updateAgent(
 
 /**
  * Fetches a single agent by externalId using POST /agents/byids.
- * Returns null when the agent does not exist or on error.
+ * Returns null only when the API succeeds with no item. Throws on HTTP or network errors.
  */
 export async function getAgentDetails(
 	client: CogniteClient | null,
@@ -290,27 +291,26 @@ export async function getAgentDetails(
 	const cfg = getClientConfigOrNull(client);
 	if (!cfg) return null;
 	const url = `${buildAgentsListUrl(cfg.project, cfg.baseUrl)}/byids`;
-	try {
-		const response = await cdfFetch(url, {
-			method: "POST",
-			headers: createCDFHeaders(cfg.headers),
-			body: JSON.stringify({ items: [{ externalId }], ignoreUnknownIds: true }),
-		});
-		if (!response.ok) return null;
-		const data = (await response.json()) as CdfAgentListResponse;
-		const agent = data.items[0];
-		if (!agent) return null;
-		return {
-			external_id: agent.externalId,
-			name: agent.name,
-			description: agent.description,
-			model: agent.model,
-			runtimeVersion: agent.runtimeVersion,
-			instructions: agent.instructions,
-		};
-	} catch {
-		return null;
+	const response = await cdfFetch(url, {
+		method: "POST",
+		headers: createCDFHeaders(cfg.headers),
+		body: JSON.stringify({ items: [{ externalId }], ignoreUnknownIds: true }),
+	});
+	if (!response.ok) {
+		const err = await response.text();
+		throw new Error(`Failed to get agent details: ${response.status}: ${err}`);
 	}
+	const data = (await response.json()) as CdfAgentListResponse;
+	const agent = data.items[0];
+	if (!agent) return null;
+	return {
+		external_id: agent.externalId,
+		name: agent.name,
+		description: agent.description,
+		model: agent.model,
+		runtimeVersion: agent.runtimeVersion,
+		instructions: agent.instructions,
+	};
 }
 
 /** Agent chat – single request/response (no streaming). */

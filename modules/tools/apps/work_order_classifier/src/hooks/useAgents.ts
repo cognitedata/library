@@ -61,8 +61,9 @@ export function useSupportedRuntimeVersions() {
 }
 
 /**
- * Ensures the default Work Order Classifier Helper agent exists in CDF.
- * Creates it automatically if missing. Returns the agent externalId on success.
+ * Checks that the default Work Order Classifier Helper agent exists in CDF.
+ * Never creates it: rejects when the agent is missing (it is deployed by the
+ * Toolkit module). Returns the agent externalId on success.
  *
  * @example
  * ```tsx

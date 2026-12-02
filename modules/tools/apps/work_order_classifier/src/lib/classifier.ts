@@ -26,7 +26,7 @@ export function getNestedValue(
 		if (
 			current != null &&
 			typeof current === "object" &&
-			part in (current as Record<string, unknown>)
+			Object.hasOwn(current, part)
 		) {
 			current = (current as Record<string, unknown>)[part];
 		} else {

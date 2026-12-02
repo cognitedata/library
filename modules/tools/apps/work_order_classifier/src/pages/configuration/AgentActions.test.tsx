@@ -186,6 +186,19 @@ describe("AgentActions", () => {
 		idleHooks();
 	});
 
+	it("shows the model load error when supported models fail to load", () => {
+		mockUseSupportedModels.mockReturnValue({
+			data: undefined,
+			isLoading: false,
+			isError: true,
+			error: new Error("Failed to load models: 500: server error"),
+		});
+		render(<AgentActions />);
+		expect(
+			screen.getByText("Failed to load models: 500: server error")
+		).toBeInTheDocument();
+	});
+
 	it("skips update when no agent id is known", () => {
 		mockUseAgentBootstrapStatus.mockReturnValue({ agentExternalId: null });
 		mockUseAgentsList.mockReturnValue({ data: [] });

@@ -1,4 +1,5 @@
 import { Alert, AlertDescription } from "@cognite/aura/components";
+import { useId } from "react";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -39,6 +40,7 @@ export function ResultsFollowUp({
 	onDownloadEvalYaml: () => void;
 	onWriteBack: () => void;
 }) {
+	const addedDescriptionId = useId();
 	return (
 		<>
 			<Separator />
@@ -49,28 +51,37 @@ export function ResultsFollowUp({
 					</p>
 					<div className="flex flex-wrap items-center gap-2">
 						<span
-							className={
-								alreadyInEvalSet
-									? "group/eval relative cursor-not-allowed"
-									: undefined
-							}
+							className={alreadyInEvalSet ? "group/eval relative" : undefined}
 						>
 							<Button
 								variant="secondary"
 								size="sm"
-								onClick={onAddToEvalSet}
-								disabled={alreadyInEvalSet}
-								className={alreadyInEvalSet ? "pointer-events-none" : undefined}
+								aria-disabled={alreadyInEvalSet ? true : undefined}
+								aria-describedby={
+									alreadyInEvalSet ? addedDescriptionId : undefined
+								}
+								onClick={(event) => {
+									if (alreadyInEvalSet) {
+										event.preventDefault();
+										return;
+									}
+									onAddToEvalSet();
+								}}
 							>
 								{alreadyInEvalSet ? "Added to eval set" : "Add to eval set"}
 							</Button>
 							{alreadyInEvalSet && (
-								<span
-									role="tooltip"
-									className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-xs text-background opacity-0 shadow transition-opacity group-hover/eval:opacity-100"
-								>
-									This work order is already in the eval set
-								</span>
+								<>
+									<span id={addedDescriptionId} className="sr-only">
+										This work order is already in the eval set
+									</span>
+									<span
+										role="tooltip"
+										className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-xs text-background opacity-0 shadow transition-opacity group-hover/eval:opacity-100 group-focus-within/eval:opacity-100"
+									>
+										This work order is already in the eval set
+									</span>
+								</>
 							)}
 						</span>
 						<Button variant="outline" size="sm" onClick={onDownloadEvalYaml}>

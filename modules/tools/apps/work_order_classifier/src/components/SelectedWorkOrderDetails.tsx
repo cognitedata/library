@@ -22,7 +22,6 @@ const OPTIONAL_WO_DETAIL_KEYS: { key: string; label: string }[] = [
 ];
 
 function formatOptionalValue(val: unknown): string {
-	if (val == null) return "—";
 	if (typeof val === "string") return val;
 	if (typeof val === "number") return String(val);
 	if (typeof val === "boolean") return val ? "Yes" : "No";

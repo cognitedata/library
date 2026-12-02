@@ -13,8 +13,12 @@ import { AgentModelUpdatePanel } from "./AgentModelUpdatePanel";
 export function AgentActions() {
 	const { agentExternalId } = useAgentBootstrapStatus();
 	const { data: agents } = useAgentsList();
-	const { data: models = [], isLoading: isLoadingModels } =
-		useSupportedModels();
+	const {
+		data: models = [],
+		isLoading: isLoadingModels,
+		isError: isModelsError,
+		error: modelsError,
+	} = useSupportedModels();
 	const { data: runtimes = [], isLoading: isLoadingRuntimes } =
 		useSupportedRuntimeVersions();
 	const { mutate: updateModel, isPending: isUpdating } = useUpdateAgent();
@@ -78,6 +82,15 @@ export function AgentActions() {
 					aria-live="polite"
 				>
 					<AlertDescription>{actionMessage.text}</AlertDescription>
+				</Alert>
+			)}
+			{isModelsError && (
+				<Alert variant="error" aria-live="polite">
+					<AlertDescription>
+						{modelsError instanceof Error
+							? modelsError.message
+							: "Could not load supported models."}
+					</AlertDescription>
 				</Alert>
 			)}
 

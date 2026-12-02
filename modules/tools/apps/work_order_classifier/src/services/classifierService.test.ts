@@ -184,11 +184,69 @@ function leafNode(name: unknown) {
 	};
 }
 
+function classNode(externalId: string, name: unknown) {
+	return {
+		instanceType: "node",
+		space: "class_space",
+		externalId,
+		properties: {
+			class_space: {
+				"AssetClass/v1": name === undefined ? {} : { name },
+			},
+		},
+	};
+}
+
+function assetNode(externalId: string, classExternalId: string | null) {
+	return {
+		instanceType: "node",
+		space: "asset_space",
+		externalId,
+		properties: {
+			asset_space: {
+				"Asset/v1":
+					classExternalId == null
+						? {}
+						: {
+								assetClass: {
+									space: "class_space",
+									externalId: classExternalId,
+								},
+							},
+			},
+		},
+	};
+}
+
+function linkedWorkOrder(name: string, assetExternalId: string) {
+	return {
+		name,
+		description: name,
+		externalId: name,
+		assets: { space: "asset_space", externalId: assetExternalId },
+	};
+}
+
 function chainedQuery(workOrders: Record<string, unknown>[], related: unknown) {
 	return {
 		items: {
 			...makeQueryResult(workOrders).items,
+			related0: [],
 			related1: related,
+		},
+	};
+}
+
+function linkedQuery(
+	workOrders: Record<string, unknown>[],
+	assets: unknown,
+	classes: unknown
+) {
+	return {
+		items: {
+			...makeQueryResult(workOrders).items,
+			related0: assets,
+			related1: classes,
 		},
 	};
 }
@@ -196,9 +254,17 @@ function chainedQuery(workOrders: Record<string, unknown>[], related: unknown) {
 describe("getWorkOrdersWithAssetFilter chained asset class", () => {
 	it("resolves the asset class from an array leaf result set", async () => {
 		const client = makeClient(
-			chainedQuery(
-				[{ name: "WO-001", description: "Pump noise" }],
-				[leafNode("Pump")]
+			linkedQuery(
+				[
+					{
+						name: "WO-001",
+						description: "Pump noise",
+						externalId: "WO-001",
+						assets: { space: "asset_space", externalId: "asset-1" },
+					},
+				],
+				[assetNode("asset-1", "ac-1")],
+				[classNode("ac-1", "Pump")]
 			)
 		);
 		const result = await getWorkOrdersWithAssetFilter(
@@ -214,9 +280,18 @@ describe("getWorkOrdersWithAssetFilter chained asset class", () => {
 
 	it("reads a leaf result set shaped as an items object", async () => {
 		const client = makeClient(
-			chainedQuery([{ name: "WO-001", description: "Pump noise" }], {
-				items: [leafNode("Valve")],
-			})
+			linkedQuery(
+				[
+					{
+						name: "WO-001",
+						description: "Pump noise",
+						externalId: "WO-001",
+						assets: { space: "asset_space", externalId: "asset-1" },
+					},
+				],
+				{ items: [assetNode("asset-1", "ac-1")] },
+				{ items: [classNode("ac-1", "Valve")] }
+			)
 		);
 		const result = await getWorkOrdersWithAssetFilter(
 			client,
@@ -264,28 +339,80 @@ describe("getWorkOrdersWithAssetFilter chained asset class", () => {
 		).rejects.toThrow("related result set was missing");
 	});
 
-	it("throws when work order and related node counts differ", async () => {
+	it("resolves two work orders that share one asset without throwing", async () => {
 		const client = makeClient(
-			chainedQuery(
+			linkedQuery(
 				[
-					{ name: "WO-001", description: "one" },
-					{ name: "WO-002", description: "two" },
+					linkedWorkOrder("WO-001", "asset-shared"),
+					linkedWorkOrder("WO-002", "asset-shared"),
 				],
-				[leafNode("Pump")]
+				[assetNode("asset-shared", "ac-pump")],
+				[classNode("ac-pump", "Pump")]
 			)
 		);
-		await expect(
-			getWorkOrdersWithAssetFilter(client, CHAINED_CONFIG, 10, [])
-		).rejects.toThrow("2 work orders and 1 related nodes");
+		const result = await getWorkOrdersWithAssetFilter(
+			client,
+			CHAINED_CONFIG,
+			10,
+			[]
+		);
+		expect(result.map((row) => row.asset_class)).toEqual(["Pump", "Pump"]);
+		expect(result.every((row) => row.asset_class_unresolved === false)).toBe(
+			true
+		);
 	});
 
-	it("treats a missing leaf set as zero related nodes", async () => {
+	it("marks only the work order whose asset class leaf is missing", async () => {
+		const client = makeClient(
+			linkedQuery(
+				[
+					linkedWorkOrder("WO-001", "asset-a"),
+					linkedWorkOrder("WO-002", "asset-b"),
+				],
+				[assetNode("asset-a", "ac-pump"), assetNode("asset-b", "ac-missing")],
+				[classNode("ac-pump", "Pump")]
+			)
+		);
+		const result = await getWorkOrdersWithAssetFilter(
+			client,
+			CHAINED_CONFIG,
+			10,
+			[]
+		);
+		expect(result.map((row) => row.name)).toEqual(["WO-001", "WO-002"]);
+		expect(result[0]?.asset_class).toBe("Pump");
+		expect(result[1]?.asset_class == null).toBe(true);
+		expect(result.map((row) => row.asset_class_unresolved)).toEqual([
+			false,
+			true,
+		]);
+	});
+
+	it("selects the property that links each related result set to the next", async () => {
+		const client = makeClient(
+			linkedQuery(
+				[linkedWorkOrder("WO-001", "asset-shared")],
+				[assetNode("asset-shared", "ac-pump")],
+				[classNode("ac-pump", "Pump")]
+			)
+		);
+		await getWorkOrdersWithAssetFilter(client, CHAINED_CONFIG, 10, []).catch(
+			() => undefined
+		);
+		const query = vi.mocked(client.instances.query).mock.calls[0]?.[0];
+		expect(query?.select.related0?.sources?.[0]?.properties).toEqual([
+			"assetClass",
+		]);
+		expect(query?.select.related1?.sources?.[0]?.properties).toEqual(["name"]);
+	});
+
+	it("throws when a related result set is missing", async () => {
 		const client = makeClient(
 			chainedQuery([{ name: "WO-001", description: "Pump" }], undefined)
 		);
 		await expect(
 			getWorkOrdersWithAssetFilter(client, CHAINED_CONFIG, 10, [])
-		).rejects.toThrow("1 work orders and 0 related nodes");
+		).rejects.toThrow("related result set was missing");
 	});
 });
 
