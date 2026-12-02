@@ -3,47 +3,59 @@
  */
 
 import type { CogniteClient } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
 import type { ViewRef } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
 import { viewIdToSource } from "../config";
 
-export const SOLUTION_TAG_VIEW: ViewRef = {
-	type: "view",
-	space: "cdf_apps_shared",
-	externalId: "CogniteSolutionTag",
-	version: "v1",
-};
-
-export const RCA_SOLUTION_TAG = {
-	instanceSpace: "SolutionTagsInstanceSpace",
-	externalId: "rca-troubleshooting-rca",
-	name: "RCA",
-} as const;
-
-export type SolutionTagInstanceRef = InstanceDirectRef;
-
-export function rcaSolutionTagInstanceRef(): SolutionTagInstanceRef {
+export function getSolutionTagView(config?: AppConfig): ViewRef {
+	const { view } = resolveAppConfig(config).solutionTag;
 	return {
-		externalId: RCA_SOLUTION_TAG.externalId,
-		space: RCA_SOLUTION_TAG.instanceSpace,
+		type: "view",
+		space: view.space,
+		externalId: view.externalId,
+		version: view.version,
 	};
 }
 
+/** The RCA solution tag node. Canvases already created with its id are filtered by it. */
+export function getRcaSolutionTag(config?: AppConfig): {
+	instanceSpace: string;
+	externalId: string;
+	name: string;
+} {
+	const { instanceSpace, externalId, name } =
+		resolveAppConfig(config).solutionTag;
+	return { instanceSpace, externalId, name };
+}
+
+export type SolutionTagInstanceRef = InstanceDirectRef;
+
+export function rcaSolutionTagInstanceRef(
+	config?: AppConfig
+): SolutionTagInstanceRef {
+	const tag = getRcaSolutionTag(config);
+	return { externalId: tag.externalId, space: tag.instanceSpace };
+}
+
 export async function ensureRcaSolutionTag(
-	client: CogniteClient
+	client: CogniteClient,
+	config?: AppConfig
 ): Promise<void> {
+	const tag = getRcaSolutionTag(config);
 	await cdfTaskRunner.schedule(() =>
 		client.instances.upsert({
 			items: [
 				{
 					instanceType: "node",
-					space: RCA_SOLUTION_TAG.instanceSpace,
-					externalId: RCA_SOLUTION_TAG.externalId,
+					space: tag.instanceSpace,
+					externalId: tag.externalId,
 					sources: [
 						{
-							...viewIdToSource(SOLUTION_TAG_VIEW),
-							properties: { name: RCA_SOLUTION_TAG.name },
+							...viewIdToSource(getSolutionTagView(config)),
+							properties: { name: tag.name },
 						},
 					],
 				},

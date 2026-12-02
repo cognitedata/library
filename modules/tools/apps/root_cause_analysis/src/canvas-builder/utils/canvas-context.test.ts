@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASSET_VIEW, WORK_ORDER_VIEW } from "@/services/cdfViews";
+import { getAssetView, getWorkOrderView } from "@/services/cdfViews";
 import { defined } from "@/test/defined";
 import type { CanvasItem } from "../types";
 import {
@@ -14,9 +14,9 @@ function fdmItem(overrides: Partial<CanvasItem> = {}): CanvasItem {
 		containerId: "FdmInstanceContainerReference",
 		instanceExternalId: "inst-1",
 		instanceSpace: "sp",
-		viewExternalId: WORK_ORDER_VIEW.externalId,
-		viewSpace: WORK_ORDER_VIEW.space,
-		viewVersion: WORK_ORDER_VIEW.version,
+		viewExternalId: getWorkOrderView().externalId,
+		viewSpace: getWorkOrderView().space,
+		viewVersion: getWorkOrderView().version,
 		label: "WO-1",
 		...overrides,
 	};
@@ -27,13 +27,13 @@ describe(buildFilterForFdmPlacement.name, () => {
 		const filter = buildFilterForFdmPlacement("card-id", fdmItem());
 
 		expect(filter).toEqual({
-			properties: [...defined(WORK_ORDER_VIEW.canvas).displayProperties],
+			properties: [...defined(getWorkOrderView().canvas).displayProperties],
 			containerId: "card-id",
 			appliesToInstanceType: {
 				source: "fdm",
-				viewSpace: WORK_ORDER_VIEW.space,
-				viewVersion: WORK_ORDER_VIEW.version,
-				viewExternalId: WORK_ORDER_VIEW.externalId,
+				viewSpace: getWorkOrderView().space,
+				viewVersion: getWorkOrderView().version,
+				viewExternalId: getWorkOrderView().externalId,
 			},
 		});
 	});
@@ -66,9 +66,9 @@ describe(buildFiltersContextFromPlacements.name, () => {
 			{
 				nodeInstanceId: "asset-card",
 				item: fdmItem({
-					viewExternalId: ASSET_VIEW.externalId,
-					viewSpace: ASSET_VIEW.space,
-					viewVersion: ASSET_VIEW.version,
+					viewExternalId: getAssetView().externalId,
+					viewSpace: getAssetView().space,
+					viewVersion: getAssetView().version,
 				}),
 			},
 		]);
@@ -80,7 +80,7 @@ describe(buildFiltersContextFromPlacements.name, () => {
 					filters: [
 						expect.objectContaining({
 							containerId: "asset-card",
-							properties: [...defined(ASSET_VIEW.canvas).displayProperties],
+							properties: [...defined(getAssetView().canvas).displayProperties],
 						}),
 					],
 				},

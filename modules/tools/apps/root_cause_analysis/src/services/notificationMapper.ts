@@ -1,6 +1,6 @@
 import type { CdfListNode } from "@/services/cdfInstanceQuery";
 import { readViewNodeProperties } from "@/services/cdfInstanceQuery";
-import { NOTIFICATION_VIEW } from "@/services/cdfViews";
+import { getNotificationView } from "@/services/cdfViews";
 import {
 	buildNotificationProblemDescriptionLines,
 	readNotificationIntakeDate,
@@ -30,7 +30,7 @@ function readAssetRef(
 export function mapNodeToStartingPointNotification(
 	node: CdfListNode
 ): StartingPointNotification {
-	const rawProps = readViewNodeProperties(node, NOTIFICATION_VIEW);
+	const rawProps = readViewNodeProperties(node, getNotificationView());
 	const name = typeof rawProps.name === "string" ? rawProps.name.trim() : "";
 	const description =
 		typeof rawProps.description === "string" ? rawProps.description.trim() : "";

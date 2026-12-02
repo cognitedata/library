@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithOptionalViews,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import {
 	BOX_ANNOTATION_TYPE,
 	DEFAULT_FDM_CARD_Z_INDEX,
@@ -35,6 +40,10 @@ import {
 	viewForCatalogAsset,
 	wrapTextToWidth,
 } from "./rcaCanvasLayoutResolver";
+
+// The shipped config leaves the optional incident and LIMS views out; these tests need them.
+beforeEach(() => installAppConfig(createMockAppConfigWithOptionalViews()));
+afterEach(() => installAppConfig(createMockAppConfig()));
 
 describe(estimateStickyHeight.name, () => {
 	it("scales with text length within bounds", () => {
@@ -339,6 +348,42 @@ describe(resolveLayoutPlan.name, () => {
 		expect(file?.label).toBe("Manual");
 		expect(incident?.instanceExternalId).toBe("inc-1");
 		expect(warnings).toEqual([]);
+	});
+
+	it("drops incident and LIMS items when their views are not configured", () => {
+		installAppConfig(createMockAppConfig());
+		const catalog = {
+			...sampleCatalog(),
+			incidents: [{ space: "sp", externalId: "inc-1", name: "Leak" }],
+			limsSamplePoints: [{ space: "sp", externalId: "sp-1", name: "Inlet" }],
+			limsResults: [{ space: "sp", externalId: "r-1", name: "pH" }],
+		};
+		const index = createCanvasCatalogIndex(catalog);
+		const warnings: string[] = [];
+
+		const items = [
+			buildFdmCanvasItem(
+				{ resourceType: "incident", space: "sp", externalId: "inc-1" },
+				catalog,
+				index,
+				warnings
+			),
+			buildFdmCanvasItem(
+				{ resourceType: "limssamplepoint", space: "sp", externalId: "sp-1" },
+				catalog,
+				index,
+				warnings
+			),
+			buildFdmCanvasItem(
+				{ resourceType: "limsresult", space: "sp", externalId: "r-1" },
+				catalog,
+				index,
+				warnings
+			),
+		];
+
+		expect(items).toEqual([null, null, null]);
+		expect(warnings).toHaveLength(3);
 	});
 
 	it("builds LIMS sample point and result items", () => {

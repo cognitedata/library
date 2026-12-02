@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { VIEWS } from "@/services/views";
+import { getViews } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { EQUIPMENT_VIEW } from "./cdfViews";
+import { getEquipmentView } from "./cdfViews";
 import { searchInstances } from "./instancesSearch";
 
 vi.mock("@/shared/utils/semaphore", () => ({
@@ -16,13 +16,13 @@ describe(searchInstances.name, () => {
 		const sdk = { instances: { search } };
 
 		await searchInstances(sdk as never, {
-			view: EQUIPMENT_VIEW,
+			view: getEquipmentView(),
 			query: "pump",
 			limit: 10,
 		});
 
 		expect(search).toHaveBeenCalledWith({
-			view: VIEWS.equipment,
+			view: getViews().equipment,
 			query: "pump",
 			limit: 10,
 		});
@@ -35,7 +35,7 @@ describe(searchInstances.name, () => {
 		const schedule = vi.spyOn(cdfTaskRunner, "schedule");
 
 		await searchInstances(sdk as never, {
-			view: EQUIPMENT_VIEW,
+			view: getEquipmentView(),
 			query: "tank",
 			limit: 5,
 		});

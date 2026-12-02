@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import rawConfig from "@/__mocks__/app-config.fixture.json";
+import { AppConfigError } from "./errors";
+import { parseConfigNode } from "./schema";
+
+function issuesFor(raw: unknown): readonly string[] {
+	try {
+		parseConfigNode(raw);
+	} catch (error) {
+		if (error instanceof AppConfigError) return error.issues;
+		throw error;
+	}
+	return [];
+}
+
+describe(parseConfigNode.name, () => {
+	it("parses the fixture", () => {
+		const config = parseConfigNode(structuredClone(rawConfig));
+
+		expect(config.dataModel.views.workOrder.externalId).toBe(
+			"CogniteMaintenanceOrder"
+		);
+		expect(config.limits.upsertBatchSize).toBe(1000);
+	});
+
+	it("allows the optional views to be absent", () => {
+		const config = parseConfigNode(structuredClone(rawConfig));
+
+		expect(config.dataModel.views.incident).toBeUndefined();
+		expect(config.dataModel.views.limsResult).toBeUndefined();
+	});
+
+	it("ignores unknown top-level properties", () => {
+		expect(issuesFor({ ...rawConfig, extra: true })).toEqual([]);
+	});
+
+	it("reports every issue at once with its path", () => {
+		const { asset: _asset, ...views } = rawConfig.dataModel.views;
+		const raw = {
+			...rawConfig,
+			dataModel: { views },
+			agents: { ...rawConfig.agents, unknownKey: "x" },
+			limits: {
+				...rawConfig.limits,
+				upsertBatchSize: 1.5,
+				deleteBatchSize: 1001,
+				annotationQueryLimit: 10001,
+			},
+		};
+
+		const issues = issuesFor(raw);
+
+		expect(issues).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^RCAConfig\.dataModel\.views\.asset: /),
+				expect.stringMatching(/^RCAConfig\.agents: .*unknownKey/),
+				expect.stringMatching(/^RCAConfig\.limits\.upsertBatchSize: /),
+				expect.stringMatching(/^RCAConfig\.limits\.deleteBatchSize: /),
+				expect.stringMatching(/^RCAConfig\.limits\.annotationQueryLimit: /),
+			])
+		);
+		expect(issues).toHaveLength(5);
+	});
+
+	it("reports an unsupported schema version", () => {
+		const issues = issuesFor({ ...rawConfig, schemaVersion: 2 });
+
+		expect(issues).toEqual([
+			expect.stringMatching(/^RCAConfig\.schemaVersion: .*unsupported version/),
+		]);
+	});
+
+	it("reports missing or non-numeric schemaVersion as invalid rather than unsupported version", () => {
+		const missingIssues = issuesFor({ ...rawConfig, schemaVersion: undefined });
+		expect(missingIssues).toEqual([
+			expect.stringMatching(/^RCAConfig\.schemaVersion: /),
+		]);
+		expect(missingIssues[0]).not.toMatch(/unsupported version/);
+
+		const stringIssues = issuesFor({ ...rawConfig, schemaVersion: "1" });
+		expect(stringIssues[0]).not.toMatch(/unsupported version/);
+	});
+
+	it("rejects a non-object node", () => {
+		expect(issuesFor(null)).toHaveLength(1);
+	});
+
+	describe("prompt placeholders", () => {
+		const valid = {
+			rcaAnalysis:
+				"{{assetSpace}} {{assetExternalId}} {{equipmentClassInstruction}} {{sourceReferencing}} {{evidenceSections}} {{problemBlock}}",
+			rcaAnalysisEquipmentClassSuggested: "{{classLabel}} {{classKey}}",
+			rcaAnalysisEquipmentClassUnknown: "Unknown class.",
+			rcaAnalysisSourceReferencing: "{{sourceRefLinkExamples}}",
+			evidenceRetrieval:
+				"{{assetSpace}} {{assetExternalId}} {{bucketLines}} {{jsonKeys}}",
+			canvasLayout: "{{jsonSchema}} {{rcaText}} {{catalogText}}",
+			timeSeriesSelection:
+				"{{jsonSchema}} {{maxSelections}} {{rcaText}} {{candidateCount}} {{candidatesJson}}",
+			askAtlasContextPrefix: "prefix",
+			askAtlasContextSuffix: "suffix",
+			askAtlasSeedMessage: "seed",
+		};
+
+		it("accepts templates with required and optional placeholders", () => {
+			expect(issuesFor({ ...rawConfig, prompts: valid })).toEqual([]);
+		});
+
+		it("requires the prompts section", () => {
+			const { prompts: _prompts, ...withoutPrompts } = rawConfig;
+
+			expect(issuesFor(withoutPrompts)).toEqual([
+				expect.stringMatching(/^RCAConfig\.prompts: /),
+			]);
+		});
+
+		it("reports a missing required placeholder", () => {
+			const issues = issuesFor({
+				...rawConfig,
+				prompts: { ...valid, canvasLayout: "{{jsonSchema}} {{rcaText}}" },
+			});
+
+			expect(issues).toEqual([
+				expect.stringMatching(
+					/^RCAConfig\.prompts\.canvasLayout: .*\{\{catalogText\}\}/
+				),
+			]);
+		});
+
+		it("reports an unknown placeholder", () => {
+			const issues = issuesFor({
+				...rawConfig,
+				prompts: { ...valid, askAtlasSeedMessage: "seed {{nope}}" },
+			});
+
+			expect(issues).toEqual([
+				expect.stringMatching(
+					/^RCAConfig\.prompts\.askAtlasSeedMessage: .*\{\{nope\}\}/
+				),
+			]);
+		});
+
+		it("reports malformed placeholders containing spaces or punctuation", () => {
+			const issues = issuesFor({
+				...rawConfig,
+				prompts: { ...valid, askAtlasSeedMessage: "seed {{ bad-token }}" },
+			});
+
+			expect(issues).toEqual([
+				expect.stringMatching(
+					/^RCAConfig\.prompts\.askAtlasSeedMessage: .*\{\{ bad-token \}\}/
+				),
+			]);
+		});
+	});
+});

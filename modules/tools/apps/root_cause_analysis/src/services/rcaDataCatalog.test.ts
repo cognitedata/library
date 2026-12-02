@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createMockAppConfigWithLimits } from "@/__mocks__/app-config";
+import { resolveAppConfig } from "@/app-config/load";
 import type { CachedSourceRefs } from "@/hooks/useCachedSourceRefs";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
@@ -23,7 +25,6 @@ import {
 	getDirectChildFlocs,
 	getEquipmentPairsForFloc,
 	groupLimsResultsBySamplePoint,
-	MAX_RCA_CANVAS_FILES,
 	parseAssetPath,
 	partitionIncidentsAcrossFlocs,
 	partitionResourcesAcrossFlocs,
@@ -31,6 +32,8 @@ import {
 	type RcaDataCatalog,
 	sortFlocsByPathDistance,
 } from "./rcaDataCatalog";
+
+const MAX_RCA_CANVAS_FILES = resolveAppConfig().limits.canvasMaxFiles;
 
 describe(parseAssetPath.name, () => {
 	it("returns undefined for empty or non-array values", () => {
@@ -489,3 +492,47 @@ function catalogWithEquipmentHierarchy(): RcaDataCatalog {
 		],
 	});
 }
+
+describe("catalog limits from the config", () => {
+	it("caps each resource list at the configured limit", () => {
+		const resolved = {
+			space: "sp",
+			external_id: "plant",
+			properties: { name: "Main Plant" },
+		} as unknown as ResolvedAssetResult;
+		const sourceRefs = emptyCachedSourceRefs({
+			timeSeries: Array.from({ length: 4 }, (_, i) =>
+				enrichedInstance(`ts-${i}`)
+			),
+			files: Array.from({ length: 4 }, (_, i) => enrichedInstance(`file-${i}`)),
+			workOrders: Array.from({ length: 4 }, (_, i) =>
+				enrichedInstance(`wo-${i}`)
+			),
+			notifications: Array.from({ length: 4 }, (_, i) =>
+				enrichedInstance(`n-${i}`)
+			),
+		});
+		const config = createMockAppConfigWithLimits({
+			catalogMaxTimeSeries: 1,
+			canvasMaxFiles: 2,
+			catalogMaxWorkOrders: 3,
+			catalogMaxNotifications: 1,
+		});
+
+		const catalog = buildRcaDataCatalog(resolved, sourceRefs, config);
+
+		expect(catalog.timeSeries).toHaveLength(1);
+		expect(catalog.files).toHaveLength(2);
+		expect(catalog.workOrders).toHaveLength(3);
+		expect(catalog.notifications).toHaveLength(1);
+	});
+
+	it("uses the configured file limit in the warning", () => {
+		const config = createMockAppConfigWithLimits({ canvasMaxFiles: 3 });
+
+		expect(buildRcaCanvasFileLimitWarning(3, undefined, config)).toBeNull();
+		expect(buildRcaCanvasFileLimitWarning(5, undefined, config)).toContain(
+			"at most 3 files"
+		);
+	});
+});

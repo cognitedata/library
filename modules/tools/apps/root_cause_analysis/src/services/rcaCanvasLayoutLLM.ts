@@ -7,6 +7,9 @@
 
 import type { CogniteClient } from "@cognite/sdk";
 
+import { resolveAppConfig } from "@/app-config/load";
+import { renderPromptTemplate } from "@/app-config/prompt-template";
+import type { AppConfig } from "@/app-config/types";
 import { callChatCompletions } from "@/services/chatCompletions";
 import {
 	extractJsonFromLlmContent,
@@ -46,45 +49,24 @@ const LAYOUT_JSON_SCHEMA = `{
   ]
 }`;
 
-const MAX_RCA_TEXT_CHARS = 80_000;
-
 export interface GenerateRcaCanvasLayoutPlanInput {
 	rcaText: string;
 	catalog: RcaDataCatalog;
 }
 
-function buildLayoutPrompt(input: GenerateRcaCanvasLayoutPlanInput): string {
-	const catalogText = formatRcaDataCatalogForPrompt(input.catalog);
-	const rcaText = input.rcaText.trim().slice(0, MAX_RCA_TEXT_CHARS);
+export function buildLayoutPrompt(
+	input: GenerateRcaCanvasLayoutPlanInput,
+	config?: AppConfig
+): string {
+	const { limits, prompts } = resolveAppConfig(config);
+	const rcaText = input.rcaText.trim().slice(0, limits.maxPromptReportChars);
 
-	return [
-		"You are structuring an industrial canvas layout for a root-cause analysis investigation.",
-		"Read the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):",
-		LAYOUT_JSON_SCHEMA,
-		"",
-		"Extraction rules (from the report text):",
-		'- Find each independent RCA pathway (e.g. "Possible Root Cause 1", "4.1 Possible Root Cause …").',
-		"- For each pathway, extract rootCauseStatement, stickyNote summary, and the full 5-why chain as steps.",
-		"- Each step must include question, answer, and fdmRefs for evidence cited in that step.",
-		"- Evidence may appear as cdf-source-ref links (https://cdf-source-ref/<type>/<space>/<externalId>) or prose IDs that match the catalog.",
-		"- Put evidence on the step where it is cited in the report — do not merge refs across steps.",
-		"",
-		"Layout rules (for the JSON output):",
-		"- One entry in rcas per pathway only — do NOT create an RCA for primary asset / FLOC context.",
-		"- groupNumber: sequential starting at 1 in report order; title from the pathway heading.",
-		"- steps: one object per 5-why step, stepNumber 1–5 in order, with that step's question and answer verbatim from the report.",
-		"- fdmRefs on each step: only catalog-backed resources cited as evidence for that step.",
-		"- Never invent space or externalId values — use only the data catalog below.",
-		"- textOnlyEvidence on a step: short bullets for evidence mentioned in that step with no matching catalog entry.",
-		"",
-		"=== RCA REPORT ===",
-		rcaText || "(empty report)",
-		"",
-		"=== DATA CATALOG (only valid refs) ===",
-		catalogText,
-	].join("\n");
+	return renderPromptTemplate(prompts.canvasLayout, {
+		jsonSchema: LAYOUT_JSON_SCHEMA,
+		rcaText: rcaText || "(empty report)",
+		catalogText: formatRcaDataCatalogForPrompt(input.catalog),
+	});
 }
-
 export async function generateRcaCanvasLayoutPlan(
 	client: CogniteClient,
 	project: string,

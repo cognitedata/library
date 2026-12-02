@@ -251,3 +251,31 @@ describe(chatWithRcaAgent.name, () => {
 		expect(body.actions).toEqual(RCA_CLIENT_TOOLS);
 	});
 });
+
+describe("agent chat error hints", () => {
+	it("points a 422 at the RCA config node, not app.json", async () => {
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			new Response("agent missing", { status: 422 })
+		);
+		const error = await chatWithAgent(client, "missing-agent", "hello").catch(
+			(caught: unknown) => caught
+		);
+
+		expect(String(error)).toContain("inst_rca_app_config / rca_config");
+		expect(String(error)).not.toContain("app.json");
+	});
+
+	it("points 401/403 responses at README.md", async () => {
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			new Response("forbidden", { status: 403 })
+		);
+		const error = await chatWithAgent(
+			client,
+			"agent_rca_analysis",
+			"hello"
+		).catch((caught: unknown) => caught);
+
+		expect(String(error)).toContain("agents:run");
+		expect(String(error)).toContain("(see README.md).");
+	});
+});

@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
 	getIntakeSelectionConfig,
-	INTAKE_SELECTION_KINDS,
+	getIntakeSelectionKinds,
 } from "@/services/cdfViews";
 import { buildIntakeSelectionFromSearchResult } from "@/services/intakeSelection";
 import type { AssetSummary } from "@/types/asset";
@@ -130,7 +130,7 @@ export function UnifiedIntakeSearch({
 					)}
 					aria-label="Intake search results"
 				>
-					{INTAKE_SELECTION_KINDS.map((kind) => {
+					{getIntakeSelectionKinds().map((kind) => {
 						const sectionResults = visibleResults.filter(
 							(result) => result.kind === kind
 						);

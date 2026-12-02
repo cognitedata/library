@@ -1,22 +1,30 @@
-import { describe, expect, it, vi } from "vitest";
-import { ASSET_VIEW, EQUIPMENT_VIEW } from "@/services/cdfViews";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
+import { getAssetView, getEquipmentView } from "@/services/cdfViews";
 import { getViewPropertyKey } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { fetchRelatedInstanceDetails } from "./fetchRelatedInstanceDetails";
+import {
+	fetchRelatedInstanceDetails,
+	fetchRelatedInstancesWithView,
+} from "./fetchRelatedInstanceDetails";
 
 vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 
 const ASSET_VIEW_KEY = getViewPropertyKey({
 	type: "view",
-	space: ASSET_VIEW.space,
-	externalId: ASSET_VIEW.externalId,
-	version: ASSET_VIEW.version,
+	space: getAssetView().space,
+	externalId: getAssetView().externalId,
+	version: getAssetView().version,
 });
 const EQUIPMENT_VIEW_KEY = getViewPropertyKey({
 	type: "view",
-	space: EQUIPMENT_VIEW.space,
-	externalId: EQUIPMENT_VIEW.externalId,
-	version: EQUIPMENT_VIEW.version,
+	space: getEquipmentView().space,
+	externalId: getEquipmentView().externalId,
+	version: getEquipmentView().version,
 });
 
 describe(fetchRelatedInstanceDetails.name, () => {
@@ -27,7 +35,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					space: "cdf_cdm",
 					externalId: "asset-001",
 					properties: {
-						[ASSET_VIEW.space]: {
+						[getAssetView().space]: {
 							[ASSET_VIEW_KEY]: {
 								name: "Feed line",
 								description: "Upstream asset",
@@ -74,7 +82,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					space: "cdf_cdm",
 					externalId: "pump-001",
 					properties: {
-						[EQUIPMENT_VIEW.space]: {
+						[getEquipmentView().space]: {
 							[EQUIPMENT_VIEW_KEY]: {
 								name: "Feed Pump",
 								description: "Centrifugal pump",
@@ -100,9 +108,9 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					expect.objectContaining({
 						source: {
 							type: "view",
-							space: EQUIPMENT_VIEW.space,
+							space: getEquipmentView().space,
 							externalId: "CogniteAsset",
-							version: EQUIPMENT_VIEW.version,
+							version: getEquipmentView().version,
 						},
 					}),
 				],
@@ -126,7 +134,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					space: "cdf_cdm",
 					externalId: "asset-001",
 					properties: {
-						[ASSET_VIEW.space]: {
+						[getAssetView().space]: {
 							[ASSET_VIEW_KEY]: { name: "Feed line" },
 						},
 					},
@@ -160,5 +168,50 @@ describe(fetchRelatedInstanceDetails.name, () => {
 				type: "equipment",
 			})
 		).rejects.toThrow("Equipment not found");
+	});
+
+	describe("batching and fallback fields", () => {
+		afterEach(() => installAppConfig(createMockAppConfig()));
+
+		it("returns empty map for empty input and batches by instanceRetrieveBatchSize with fallback names", async () => {
+			installAppConfig(
+				createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 1 })
+			);
+			const retrieve = vi
+				.fn()
+				.mockResolvedValueOnce({
+					items: [
+						{
+							space: "cdf_cdm",
+							externalId: "a-desc",
+							properties: {
+								[getAssetView().space]: {
+									[ASSET_VIEW_KEY]: { description: "Description as name" },
+								},
+							},
+						},
+					],
+				})
+				.mockResolvedValueOnce({
+					items: [{ space: "cdf_cdm", externalId: "a-bare" }],
+				});
+			const sdk = { instances: { retrieve } } as never;
+
+			const empty = await fetchRelatedInstancesWithView(sdk, [], "asset");
+			expect(empty.size).toBe(0);
+			expect(retrieve).not.toHaveBeenCalled();
+
+			const map = await fetchRelatedInstancesWithView(
+				sdk,
+				[
+					{ space: "cdf_cdm", externalId: "a-desc" },
+					{ space: "cdf_cdm", externalId: "a-bare" },
+				],
+				"asset"
+			);
+			expect(retrieve).toHaveBeenCalledTimes(2);
+			expect(map.get("cdf_cdm:a-desc")?.name).toBe("Description as name");
+			expect(map.get("cdf_cdm:a-bare")?.name).toBe("a-bare");
+		});
 	});
 });

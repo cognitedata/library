@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 
 import {
 	fetchNotificationByExternalId,
@@ -70,5 +75,32 @@ describe(searchNotificationsByPrefix.name, () => {
 		expect(mockSearchByProperty).toHaveBeenCalled();
 		expect(mockDedupe).toHaveBeenCalled();
 		expect(results).toHaveLength(2);
+	});
+});
+
+describe("notificationSearchLimit from the config", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	it("uses the configured limit when none is given", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ notificationSearchLimit: 2 })
+		);
+		mockSearchByExternalId.mockResolvedValue(
+			["a", "b", "c", "d"].map((externalId) => ({
+				externalId,
+				instanceType: "node",
+			}))
+		);
+		mockSearchByProperty.mockResolvedValue([]);
+
+		const results = await searchNotificationsByPrefix({} as never, "n");
+
+		expect(results).toHaveLength(2);
+		expect(mockSearchByExternalId).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.anything(),
+			"n",
+			2
+		);
 	});
 });

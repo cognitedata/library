@@ -13,16 +13,16 @@ Export an RCA investigation to a CDF Industrial Canvas:
 
 ## Scope (v1)
 
-- CDM/IDM views via `src/services/cdfViews.ts` (`CogniteAsset`, `CogniteFile`, `CogniteTimeSeries` in `cdf_cdm`; `CogniteNotification` and `CogniteMaintenanceOrder` in `cdf_idm`). Valhall equipment-like related items use `CogniteAsset` with logical type `equipment`.
+- Operational views and display mappings come from the `RCAConfig` node (`inst_rca_app_config` / `rca_config`) via `src/services/cdfViews.ts` (shipped default: `CogniteAsset`, `CogniteFile`, `CogniteTimeSeries` in `cdf_cdm`; `CogniteNotification` and `CogniteMaintenanceOrder` in `cdf_idm`). In the shipped Cognite Core mapping, equipment-like related items use `CogniteAsset` with logical type `equipment`.
 - Evidence from `investigationEvidenceCache` (`ParsedEvidence`).
 - Notifications and work orders populated from the evidence cache in `buildInvestigationRcaCatalog` (no separate export-time notification fetch).
-- Canvas shell + population via ported `work_package_backend` and `populateRcaCanvas` pipeline.
+- Canvas shell + population via vendored `src/canvas-builder/` and `populateRcaCanvas` pipeline.
 - UI on **Report Generation**: **Create Industrial Canvas** + name-conflict dialog + Fusion link.
 
 ## Out of scope
 
-- LIMS, impact incidents (empty catalog sections; layout code may be present but skipped). When LIMS is added, see [LIMS (non-registry, deferred)](specs/004-data-retrieval/spec.md#lims-non-registry-deferred) — `limsResults` must be tagged with `EnrichedInstance.sourceSamplePoint` after enrichment (not set by `fetchInstanceDetails`).
-- Equipment-tag / FLOC hierarchy parity with for domain models that make that distinction (CDM uses `functionalLocation` type for assets).
+- LIMS, impact incidents (empty catalog sections; layout code may be present but skipped). When LIMS is added, see [LIMS (non-registry, deferred)](../004-data-retrieval/spec.md#lims-non-registry-deferred) — `limsResults` must be tagged with `EnrichedInstance.sourceSamplePoint` after enrichment (not set by `fetchInstanceDetails`).
+- Equipment-tag / FLOC hierarchy parity for domain models that make that distinction (CDM uses `functionalLocation` type for assets).
 - Embedded canvas viewer in-app.
 
 ## Key files
@@ -38,13 +38,13 @@ Export an RCA investigation to a CDF Industrial Canvas:
 | Starting point | `src/services/rcaCanvasStartingPointSection.ts` |
 | Asset section | `src/services/rcaCanvasPrimarySection.ts` |
 | Catalog | `src/services/rcaDataCatalog.ts` (`buildInvestigationRcaCatalog`) |
-| View config | `src/services/cdfViews.ts` (`NOTIFICATION_VIEW`, `WORK_ORDER_VIEW`) |
-| Canvas DMS writes | `src/work_package_backend/` |
+| View config | `data_modeling/rca_config.Node.yaml` + `src/services/cdfViews.ts` (`getNotificationView`, `getWorkOrderView`) |
+| Canvas DMS writes | `src/canvas-builder/` |
 
 ## Configuration
 
-Swap notification or work-order views in `src/services/cdfViews.ts` for customer data models. Default: `cdf_idm` / `CogniteProcessIndustries` / `v1` for `CogniteNotification` and `CogniteMaintenanceOrder` (work orders bucket). `CogniteNotification.asset` is a single direct relation; `CogniteMaintenanceOrder.assets` is a list direct relation (filter with `containsAny`).
+Swap notification or work-order views and `viewMappings` on the `RCAConfig` node (`data_modeling/rca_config.Node.yaml` and `default.config.yaml`) for customer data models. Shipped default: `cdf_idm` / `CogniteProcessIndustries` / `v1` for `CogniteNotification` and `CogniteMaintenanceOrder` (work orders bucket). `CogniteNotification.asset` is a single direct relation; `CogniteMaintenanceOrder.assets` is a list direct relation (filter with `containsAny`).
 
 ## Agent deployment
 
-Deploy updated `rca-data-retrieval` and `rca-analysis` agents via CDF Toolkit (`cdf deploy`) so notification and work-order views are in agent query scope.
+Deploy updated `agent_rca_data_retrieval` and `agent_rca_analysis` agents via Cognite Toolkit (`cdf deploy`) so notification and work-order views are in agent query scope.

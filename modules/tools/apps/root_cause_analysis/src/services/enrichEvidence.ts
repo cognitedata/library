@@ -1,4 +1,5 @@
 import type { CogniteClient } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
 
 import {
 	getRelatedAssetView,
@@ -19,8 +20,6 @@ import { toDmsViewSource, type ViewRef } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import type { RelatedAssetRef } from "@/types/evidence";
 import { parseInstanceDirectRef } from "@/utils/cdfDirectRef";
-
-const INSTANCE_RETRIEVE_BATCH_SIZE = 100;
 
 type RetrievedProperties = RetrievedNameDescription & Record<string, unknown>;
 
@@ -75,7 +74,10 @@ async function retrieveManyWithView(
 
 	const source = toDmsViewSource(view);
 	const viewKey = `${view.externalId}/${view.version}`;
-	const batches = chunk(refs, INSTANCE_RETRIEVE_BATCH_SIZE);
+	const batches = chunk(
+		refs,
+		resolveAppConfig().limits.instanceRetrieveBatchSize
+	);
 
 	await Promise.all(
 		batches.map(async (batch) => {

@@ -4,7 +4,7 @@ import {
 	registerAgentServer,
 } from "@cognite/app-sdk";
 
-import { RCA_AGENT_SERVER_URI } from "@/services/rcaAgentConstants";
+import { getRcaAgentServerUri } from "@/services/rcaAgentConstants";
 import { buildRcaAgentResources } from "@/services/rcaAgentResources";
 
 type RegisterRcaAgentServerDeps = {
@@ -39,7 +39,7 @@ export async function unregisterRcaAgentServer(api: HostAppAPI): Promise<void> {
 
 	await registration.promise.catch(() => undefined);
 	clearActiveRegistration(api);
-	await api.unregisterAgentServer(RCA_AGENT_SERVER_URI);
+	await api.unregisterAgentServer(getRcaAgentServerUri());
 }
 
 export async function registerRcaAgentServer(
@@ -57,7 +57,7 @@ export async function registerRcaAgentServer(
 	}
 
 	const server = createServer({
-		uri: RCA_AGENT_SERVER_URI,
+		uri: getRcaAgentServerUri(),
 		actions: [],
 		resources: buildResources(),
 	});

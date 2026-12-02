@@ -1,43 +1,53 @@
 import { describe, expect, it } from "vitest";
 
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import type { AppConfig } from "@/app-config/types";
+
 import {
-	ASSET_SEARCH_VIEWS,
-	ASSET_VIEW,
-	EQUIPMENT_VIEW,
+	getAssetSearchViews,
+	getAssetView,
+	getCanvasDisplayProperties,
+	getEquipmentView,
+	getIncidentView,
 	getInstancePreviewConfigForKind,
 	getInstancePreviewConfigForView,
 	getInstancePreviewViewForKind,
 	getIntakeSelectionConfig,
+	getIntakeSelectionKinds,
+	getNotificationView,
 	getPreviewConfig,
 	getPreviewDisplayProperties,
 	getPreviewDisplayPropertiesForView,
 	getRelatedAssetView,
-	INTAKE_SELECTION_KINDS,
+	getRelatedAssetViews,
+	getWorkOrderView,
 	type InstanceKind,
-	NOTIFICATION_VIEW,
-	RELATED_ASSET_VIEWS,
 	resolveViewForInstanceKind,
-	WORK_ORDER_VIEW,
 } from "./cdfViews";
-import { VIEWS } from "./views";
+import { getViews } from "./views";
+
+function withViews(views: Partial<AppConfig["dataModel"]["views"]>): AppConfig {
+	const base = createMockAppConfig();
+	return createMockAppConfig({
+		dataModel: { views: { ...base.dataModel.views, ...views } },
+	});
+}
 
 describe(getPreviewDisplayProperties.name, () => {
 	it("returns preview config for CogniteAsset (primary)", () => {
+		const asset = getAssetView();
 		expect(
-			getPreviewDisplayProperties(
-				ASSET_VIEW.space,
-				ASSET_VIEW.externalId,
-				ASSET_VIEW.version
-			)
+			getPreviewDisplayProperties(asset.space, asset.externalId, asset.version)
 		).toBeNull();
 	});
 
 	it("returns preview config for CogniteAsset (related equipment)", () => {
+		const equipment = getEquipmentView();
 		expect(
 			getPreviewDisplayProperties(
-				EQUIPMENT_VIEW.space,
-				EQUIPMENT_VIEW.externalId,
-				EQUIPMENT_VIEW.version
+				equipment.space,
+				equipment.externalId,
+				equipment.version
 			)
 		).toBeNull();
 	});
@@ -47,61 +57,118 @@ describe(getPreviewDisplayProperties.name, () => {
 			getPreviewDisplayProperties("cdf_cdm", "UnknownView", "v1")
 		).toBeUndefined();
 	});
+
+	it("follows the views of the given config", () => {
+		const moved = { space: "my_space", externalId: "MyAsset", version: "v2" };
+		const config = withViews({ asset: moved, equipment: moved });
+
+		expect(
+			getPreviewDisplayProperties("my_space", "MyAsset", "v2", config)
+		).toBeNull();
+		expect(
+			getPreviewDisplayProperties("cdf_cdm", "CogniteAsset", "v1", config)
+		).toBeUndefined();
+	});
+});
+
+describe(getCanvasDisplayProperties.name, () => {
+	it("returns the configured properties for a view", () => {
+		expect(getCanvasDisplayProperties("cdf_cdm", "CogniteFile", "v1")).toEqual([
+			"name",
+			"description",
+			"assets",
+			"mimeType",
+			"uploadedTime",
+		]);
+	});
+
+	it("returns undefined for a view that is not configured", () => {
+		expect(
+			getCanvasDisplayProperties("cdf_cdm", "UnknownView", "v1")
+		).toBeUndefined();
+	});
+
+	it("follows the views of the given config", () => {
+		const config = withViews({
+			file: { space: "my_space", externalId: "MyFile", version: "v3" },
+		});
+
+		expect(
+			getCanvasDisplayProperties("my_space", "MyFile", "v3", config)
+		).toEqual(["name", "description", "assets", "mimeType", "uploadedTime"]);
+	});
 });
 
 describe(getRelatedAssetView.name, () => {
 	it("maps related asset types to configured views", () => {
-		expect(getRelatedAssetView("asset")).toBe(ASSET_VIEW);
-		expect(getRelatedAssetView("equipment")).toBe(EQUIPMENT_VIEW);
+		expect(getRelatedAssetView("asset")).toEqual(getAssetView());
+		expect(getRelatedAssetView("equipment")).toEqual(getEquipmentView());
 	});
 
 	it("exposes entity labels on related asset views", () => {
-		expect(RELATED_ASSET_VIEWS.asset.entityLabel).toBe("Asset");
-		expect(RELATED_ASSET_VIEWS.equipment.entityLabel).toBe("Equipment");
+		const views = getRelatedAssetViews();
+		expect(views.asset.entityLabel).toBe("Asset");
+		expect(views.equipment.entityLabel).toBe("Equipment");
 	});
 
 	it("uses the asset view for equipment-like children", () => {
-		expect(EQUIPMENT_VIEW.space).toBe(ASSET_VIEW.space);
-		expect(EQUIPMENT_VIEW.externalId).toBe(ASSET_VIEW.externalId);
-		expect(EQUIPMENT_VIEW.version).toBe(ASSET_VIEW.version);
+		const asset = getAssetView();
+		const equipment = getEquipmentView();
+		expect(equipment.space).toBe(asset.space);
+		expect(equipment.externalId).toBe(asset.externalId);
+		expect(equipment.version).toBe(asset.version);
 	});
 });
 
 describe(getPreviewDisplayPropertiesForView.name, () => {
 	it("returns preview config from a view definition", () => {
-		expect(getPreviewDisplayPropertiesForView(EQUIPMENT_VIEW)).toBeNull();
+		expect(getPreviewDisplayPropertiesForView(getEquipmentView())).toBeNull();
 	});
 });
 
-describe("ASSET_SEARCH_VIEWS", () => {
-	it("derives asset intake search config from ASSET_VIEW", () => {
-		expect(ASSET_SEARCH_VIEWS).toHaveLength(1);
-		expect(ASSET_SEARCH_VIEWS[0]?.view).toEqual(VIEWS.asset);
-		expect(ASSET_SEARCH_VIEWS[0]?.searchProperties).toEqual(
-			ASSET_VIEW.search?.searchProperties
+describe(getAssetSearchViews.name, () => {
+	it("derives asset intake search config from the asset view", () => {
+		const searchViews = getAssetSearchViews();
+		const asset = getAssetView();
+		expect(searchViews).toHaveLength(1);
+		expect(searchViews[0]?.view).toEqual(getViews().asset);
+		expect(searchViews[0]?.searchProperties).toEqual(
+			asset.search?.searchProperties
 		);
-		expect(ASSET_SEARCH_VIEWS[0]?.displayNameProperties).toEqual(
-			ASSET_VIEW.search?.displayNameProperties
+		expect(searchViews[0]?.displayNameProperties).toEqual(
+			asset.search?.displayNameProperties
 		);
-		expect(ASSET_SEARCH_VIEWS[0]?.descriptionProperty).toBe(
-			ASSET_VIEW.search?.descriptionProperty
+		expect(searchViews[0]?.descriptionProperty).toBe(
+			asset.search?.descriptionProperty
 		);
+	});
+
+	it("follows the asset view of the given config", () => {
+		const config = withViews({
+			asset: { space: "my_space", externalId: "MyAsset", version: "v2" },
+		});
+
+		expect(getAssetSearchViews(config)[0]?.view).toMatchObject({
+			space: "my_space",
+			externalId: "MyAsset",
+		});
 	});
 });
 
 describe("notification and work order views", () => {
 	it("targets CogniteNotification with single asset relation in cdf_idm", () => {
-		expect(NOTIFICATION_VIEW).toMatchObject(VIEWS.notification);
-		expect(NOTIFICATION_VIEW.externalId).toBe("CogniteNotification");
-		expect(NOTIFICATION_VIEW.space).toBe("cdf_idm");
-		expect(NOTIFICATION_VIEW.assetRelations).toEqual([
+		const notification = getNotificationView();
+		expect(notification).toMatchObject(getViews().notification);
+		expect(notification.externalId).toBe("CogniteNotification");
+		expect(notification.space).toBe("cdf_idm");
+		expect(notification.assetRelations).toEqual([
 			{ property: "asset", cardinality: "single", refSource: "primaryAsset" },
 		]);
-		expect(NOTIFICATION_VIEW.intake).toEqual({
+		expect(notification.intake).toEqual({
 			dateProperties: ["startTime", "endTime", "scheduledStartTime"],
 			dateLabel: "Start time",
 		});
-		expect(NOTIFICATION_VIEW.intakeSelection).toEqual({
+		expect(notification.intakeSelection).toEqual({
 			kind: "notification",
 			badgeVariant: "notification",
 			clearLabel: "Clear selected notification",
@@ -112,38 +179,65 @@ describe("notification and work order views", () => {
 	});
 
 	it("exposes instance preview config for notifications and work orders", () => {
-		expect(getPreviewConfig(NOTIFICATION_VIEW).icon).toBe("notification");
+		const notification = getNotificationView();
+		const workOrder = getWorkOrderView();
+		expect(getPreviewConfig(notification).icon).toBe("notification");
 		expect(
 			getInstancePreviewConfigForView(
-				NOTIFICATION_VIEW.space,
-				NOTIFICATION_VIEW.externalId,
-				NOTIFICATION_VIEW.version
+				notification.space,
+				notification.externalId,
+				notification.version
 			)?.icon
 		).toBe("notification");
-		expect(getPreviewConfig(WORK_ORDER_VIEW).icon).toBe("workOrder");
+		expect(getPreviewConfig(workOrder).icon).toBe("workOrder");
 		expect(
 			getInstancePreviewConfigForView(
-				WORK_ORDER_VIEW.space,
-				WORK_ORDER_VIEW.externalId,
-				WORK_ORDER_VIEW.version
+				workOrder.space,
+				workOrder.externalId,
+				workOrder.version
 			)?.icon
 		).toBe("workOrder");
 	});
 
 	it("links work orders via assets list relation in cdf_idm", () => {
-		expect(WORK_ORDER_VIEW.externalId).toBe("CogniteMaintenanceOrder");
-		expect(WORK_ORDER_VIEW.space).toBe("cdf_idm");
-		expect(WORK_ORDER_VIEW.assetRelations).toEqual([
+		const workOrder = getWorkOrderView();
+		expect(workOrder.externalId).toBe("CogniteMaintenanceOrder");
+		expect(workOrder.space).toBe("cdf_idm");
+		expect(workOrder.assetRelations).toEqual([
 			{ property: "assets", cardinality: "list", refSource: "primaryAsset" },
 		]);
-		expect(getInstancePreviewViewForKind("workOrder")).toBe(WORK_ORDER_VIEW);
+		expect(getInstancePreviewViewForKind("workOrder")).toEqual(workOrder);
 		expect(getInstancePreviewConfigForKind("workOrder").icon).toBe("workOrder");
+	});
+
+	it("follows the notification view of the given config", () => {
+		const config = withViews({
+			notification: { space: "my_idm", externalId: "MyNotif", version: "v9" },
+		});
+
+		expect(getNotificationView(config)).toMatchObject({
+			space: "my_idm",
+			externalId: "MyNotif",
+			version: "v9",
+			instanceKind: "notification",
+		});
+		expect(
+			getInstancePreviewConfigForView("my_idm", "MyNotif", "v9", config)?.icon
+		).toBe("notification");
 	});
 });
 
 describe("intake selection registry", () => {
-	it("lists notification, asset, and incident kinds", () => {
-		expect(INTAKE_SELECTION_KINDS).toEqual([
+	it("lists only the kinds whose views are configured", () => {
+		expect(getIntakeSelectionKinds()).toEqual(["notification", "asset"]);
+	});
+
+	it("adds incident when its view is configured", () => {
+		const config = withViews({
+			incident: { space: "s", externalId: "Incident", version: "v1" },
+		});
+
+		expect(getIntakeSelectionKinds(config)).toEqual([
 			"notification",
 			"asset",
 			"incident",
@@ -154,12 +248,40 @@ describe("intake selection registry", () => {
 		const assetConfig = getIntakeSelectionConfig("asset");
 		expect(assetConfig.kind).toBe("asset");
 		expect(assetConfig.displayLabelProperties).toEqual(
-			ASSET_VIEW.intakeSelection?.displayLabelProperties
+			getAssetView().intakeSelection?.displayLabelProperties
 		);
 		expect(assetConfig.formatDetail).toBe(
-			ASSET_VIEW.intakeSelection?.formatDetail
+			getAssetView().intakeSelection?.formatDetail
 		);
 		expect(getIntakeSelectionConfig("incident").badgeVariant).toBe("incident");
+	});
+});
+
+describe(getIncidentView.name, () => {
+	it("is undefined when the shipped config does not configure it", () => {
+		expect(getIncidentView()).toBeUndefined();
+	});
+
+	it("uses the configured view and its canvas properties", () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			dataModel: {
+				views: {
+					...base.dataModel.views,
+					incident: { space: "s", externalId: "Incident", version: "v1" },
+				},
+			},
+			viewMappings: {
+				...base.viewMappings,
+				incident: { canvasDisplayProperties: ["name"] },
+			},
+		});
+
+		expect(getIncidentView(config)).toMatchObject({
+			space: "s",
+			externalId: "Incident",
+			canvas: { displayProperties: ["name"] },
+		});
 	});
 });
 
@@ -195,5 +317,16 @@ describe(resolveViewForInstanceKind.name, () => {
 		expect(resolveViewForInstanceKind("workOrder").externalId).toBe(
 			"CogniteMaintenanceOrder"
 		);
+	});
+
+	it("follows the views of the given config", () => {
+		const config = withViews({
+			file: { space: "my_space", externalId: "MyFile", version: "v3" },
+		});
+
+		expect(resolveViewForInstanceKind("file", config)).toMatchObject({
+			space: "my_space",
+			externalId: "MyFile",
+		});
 	});
 });

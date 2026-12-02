@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithOptionalViews,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import { BOX_ANNOTATION_TYPE } from "@/canvas-builder/constants";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
 import { buildPrimaryAssetSection } from "./rcaCanvasPrimarySection";
+
+// The shipped config leaves the optional incident and LIMS views out; these tests need them.
+beforeEach(() => installAppConfig(createMockAppConfigWithOptionalViews()));
+afterEach(() => installAppConfig(createMockAppConfig()));
 
 describe(buildPrimaryAssetSection.name, () => {
 	it("lays out floc boxes with hierarchy and resource cards", () => {

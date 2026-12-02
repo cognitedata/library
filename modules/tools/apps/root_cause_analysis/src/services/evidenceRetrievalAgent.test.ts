@@ -1,9 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { chatWithAgent } from "@/services/agent/agentChat";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import {
 	buildEvidenceRetrievalPrompt,
+	callEvidenceRetrievalAgent,
 	parseEvidenceAgentPayload,
 } from "./evidenceRetrievalAgent";
+
+// vi.mock: the agent call goes straight to the chat API, which needs a network.
+vi.mock("@/services/agent/agentChat", () => ({ chatWithAgent: vi.fn() }));
 
 describe("evidenceRetrievalAgent", () => {
 	it("builds a structured retrieval prompt", () => {
@@ -46,5 +54,38 @@ describe("evidenceRetrievalAgent", () => {
 		});
 
 		expect(parsed.files).toHaveLength(1);
+	});
+});
+
+describe(callEvidenceRetrievalAgent.name, () => {
+	it("chats with the data retrieval agent id from the config", async () => {
+		vi.mocked(chatWithAgent).mockResolvedValue({
+			text: '{"files": []}',
+			raw: {
+				agentId: "agent-1",
+				agentExternalId: "custom_retrieval",
+				response: { type: "result", messages: [] },
+			},
+			conversation: [],
+		});
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			agents: { ...base.agents, dataRetrievalExternalId: "custom_retrieval" },
+		});
+
+		await callEvidenceRetrievalAgent(
+			createMockCogniteClient(),
+			{ assetSpace: "space", assetExternalId: "asset" },
+			undefined,
+			undefined,
+			config
+		);
+
+		expect(chatWithAgent).toHaveBeenCalledWith(
+			expect.anything(),
+			"custom_retrieval",
+			expect.any(String),
+			expect.anything()
+		);
 	});
 });

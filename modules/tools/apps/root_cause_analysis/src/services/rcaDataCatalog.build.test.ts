@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { resolveAppConfig } from "@/app-config/load";
 
 import {
 	buildRcaCanvasFileLimitWarning,
 	buildRcaDataCatalog,
-	MAX_RCA_CANVAS_FILES,
 	parseAssetPath,
 } from "./rcaDataCatalog";
+
+const MAX_RCA_CANVAS_FILES = resolveAppConfig().limits.canvasMaxFiles;
 
 type SourceRefs = Parameters<typeof buildRcaDataCatalog>[1];
 

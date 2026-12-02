@@ -31,7 +31,7 @@ reviewedSections:
 - **Tier:** Tier 2: Operational support
 - **Owner:** <deployer GitHub handle>
 - **Maintainer:** <ootb-apps-maintainer alias> (confirm with the person named in CODEOWNERS)
-- **Support path:** unset — set when built for a customer. See [Support and ownership](../Documentation/Support-and-Ownership.md).
+- **Support path:** unset — set when built for a customer. See [Support](./README.md#support).
 - **Expected users:**
 - **Business value:**
 - **Milestones:**

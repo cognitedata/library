@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSET_VIEW } from "@/services/cdfViews";
+import { getAssetView } from "@/services/cdfViews";
 import { getViewPropertyKey } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { fetchAssetDetails } from "./fetchAssetDetails";
@@ -8,9 +8,9 @@ vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 
 const ASSET_VIEW_KEY = getViewPropertyKey({
 	type: "view",
-	space: ASSET_VIEW.space,
-	externalId: ASSET_VIEW.externalId,
-	version: ASSET_VIEW.version,
+	space: getAssetView().space,
+	externalId: getAssetView().externalId,
+	version: getAssetView().version,
 });
 
 describe("fetchAssetDetails", () => {
@@ -23,7 +23,7 @@ describe("fetchAssetDetails", () => {
 							space: "cdf_cdm",
 							externalId: "pump-001",
 							properties: {
-								[ASSET_VIEW.space]: {
+								[getAssetView().space]: {
 									[ASSET_VIEW_KEY]: {
 										name: "Feed Pump",
 										description: "Centrifugal pump",

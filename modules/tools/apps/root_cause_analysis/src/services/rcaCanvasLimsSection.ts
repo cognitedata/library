@@ -2,14 +2,18 @@
  * LIMS results section grouped by sample point on the industrial canvas.
  */
 
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import { DEFAULT_FDM_CARD_Z_INDEX } from "@/canvas-builder/constants";
 import {
 	CARD_HEIGHT,
 	CARD_WIDTH,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { LIMS_RESULT_VIEW, LIMS_SAMPLE_POINT_VIEW } from "@/services/cdfViews";
+import {
+	type CdfViewDefinition,
+	getLimsResultView,
+	getLimsSamplePointView,
+} from "@/services/cdfViews";
 import {
 	RCA_ROW_GAP,
 	ROW_HEADER_GAP,
@@ -63,12 +67,12 @@ function resultLabel(result: LimsCatalogInstanceRef): string {
 }
 
 function placeLimsResultCard(
+	view: CdfViewDefinition,
 	ref: LimsCatalogInstanceRef,
 	x: number,
 	y: number
 ): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
-	const view = LIMS_RESULT_VIEW;
+	const config = getCanvasConfig();
 	return {
 		type: "fdmInstance",
 		containerId: config.canvasInstanceContainerId,
@@ -89,6 +93,7 @@ function placeLimsResultCard(
 }
 
 function placeSamplePointCard(
+	view: CdfViewDefinition,
 	name: string,
 	space: string,
 	externalId: string,
@@ -97,8 +102,7 @@ function placeSamplePointCard(
 	width: number,
 	height: number
 ): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
-	const view = LIMS_SAMPLE_POINT_VIEW;
+	const config = getCanvasConfig();
 	return {
 		type: "fdmInstance",
 		containerId: config.canvasInstanceContainerId,
@@ -128,6 +132,12 @@ export function buildLimsResultsSection(
 	if (groups.length === 0) {
 		return { items: [], sectionHeight: 0 };
 	}
+	const samplePointView = getLimsSamplePointView();
+	const resultView = getLimsResultView();
+	// The config node omits the LIMS views by default; without them there is nothing to place.
+	if (!samplePointView || !resultView) {
+		return { items: [], sectionHeight: 0 };
+	}
 
 	const items: CanvasItem[] = [];
 	let currentY = startY;
@@ -148,6 +158,7 @@ export function buildLimsResultsSection(
 		const subHeaderHeight = estimateStickyHeight(pointLabel);
 		items.push(
 			placeSamplePointCard(
+				samplePointView,
 				pointLabel,
 				group.samplePoint.space,
 				group.samplePoint.externalId,
@@ -162,7 +173,7 @@ export function buildLimsResultsSection(
 		const resultsStartX = SUBHEADER_WIDTH + RESULT_GAP;
 		group.results.forEach((result, index) => {
 			const x = resultsStartX + index * (CARD_WIDTH + RESULT_GAP);
-			items.push(placeLimsResultCard(result, x, resultsY));
+			items.push(placeLimsResultCard(resultView, result, x, resultsY));
 		});
 
 		const rowHeight = Math.max(subHeaderHeight, CARD_HEIGHT);

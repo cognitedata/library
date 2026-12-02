@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	ASSET_VIEW,
-	EQUIPMENT_VIEW,
-	NOTIFICATION_VIEW,
-	TIMESERIES_VIEW,
-	WORK_ORDER_VIEW,
+	getAssetView,
+	getEquipmentView,
+	getNotificationView,
+	getTimeSeriesView,
+	getWorkOrderView,
 } from "@/services/cdfViews";
 import { getEvidencePreviewFusionUrl } from "./evidenceFusionUrl";
 
@@ -60,7 +60,7 @@ describe(getEvidencePreviewFusionUrl.name, () => {
 		});
 
 		expect(url).toContain(
-			`/search/${ASSET_VIEW.space}/${ASSET_VIEW.version}/${ASSET_VIEW.externalId}/cdf_cdm/${externalId}`
+			`/search/${getAssetView().space}/${getAssetView().version}/${getAssetView().externalId}/cdf_cdm/${externalId}`
 		);
 		expect(url).not.toContain("/search/asset/");
 		expect(url).toContain("DMSGenericView");
@@ -80,7 +80,7 @@ describe(getEvidencePreviewFusionUrl.name, () => {
 		});
 
 		expect(url).toContain(
-			`/search/${NOTIFICATION_VIEW.space}/${NOTIFICATION_VIEW.version}/${NOTIFICATION_VIEW.externalId}/sp_dm_trigger_test/${externalId}`
+			`/search/${getNotificationView().space}/${getNotificationView().version}/${getNotificationView().externalId}/sp_dm_trigger_test/${externalId}`
 		);
 		expect(url).not.toContain("/search/notification/");
 		expect(url).toContain("DMSGenericView");
@@ -95,7 +95,7 @@ describe(getEvidencePreviewFusionUrl.name, () => {
 		});
 
 		expect(url).toContain(
-			`/search/${WORK_ORDER_VIEW.space}/${WORK_ORDER_VIEW.version}/${WORK_ORDER_VIEW.externalId}/cdf_cdm/wo-1`
+			`/search/${getWorkOrderView().space}/${getWorkOrderView().version}/${getWorkOrderView().externalId}/cdf_cdm/wo-1`
 		);
 		expect(url).not.toContain("/search/workorder/");
 		expect(url).toContain("DMSGenericView");
@@ -110,7 +110,7 @@ describe(getEvidencePreviewFusionUrl.name, () => {
 		});
 
 		expect(url).toContain(
-			`/search/${TIMESERIES_VIEW.space}/${TIMESERIES_VIEW.version}/${TIMESERIES_VIEW.externalId}/OPI-CRC-ALL-DAT/${externalId}`
+			`/search/${getTimeSeriesView().space}/${getTimeSeriesView().version}/${getTimeSeriesView().externalId}/OPI-CRC-ALL-DAT/${externalId}`
 		);
 		expect(url).not.toContain("/search/timeseries/");
 		expect(url).toContain("DMSGenericView");
@@ -129,7 +129,7 @@ describe(getEvidencePreviewFusionUrl.name, () => {
 		});
 
 		expect(url).toContain(
-			`/search/${EQUIPMENT_VIEW.space}/${EQUIPMENT_VIEW.version}/${EQUIPMENT_VIEW.externalId}/cdf_cdm/eq-1`
+			`/search/${getEquipmentView().space}/${getEquipmentView().version}/${getEquipmentView().externalId}/cdf_cdm/eq-1`
 		);
 		expect(url).toContain("DMSGenericView");
 	});

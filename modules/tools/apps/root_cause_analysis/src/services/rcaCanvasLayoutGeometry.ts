@@ -2,7 +2,7 @@
  * Position RCA canvas layout slots into absolute x/y coordinates.
  */
 
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	BOX_ANNOTATION_TYPE,
 	DEFAULT_BOX_Z_INDEX,
@@ -105,7 +105,7 @@ function createHypothesisBoxAnnotation(
 ): CanvasItem {
 	return {
 		type: "CanvasAnnotation",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasAnnotationContainerId,
+		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: BOX_ANNOTATION_TYPE,
 		properties: {
 			x,
@@ -221,7 +221,7 @@ function createRcaStepFlowArrow(
 ): CanvasItem {
 	return {
 		type: "CanvasAnnotation",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasAnnotationContainerId,
+		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: POLYLINE_ANNOTATION_TYPE,
 		properties: {
 			fromId: fromStickyId,

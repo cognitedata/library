@@ -1,24 +1,32 @@
 /**
  * Cognite Fusion URL utilities for deep-linking to CDF resources.
  *
- * URL format examples:
- * - File (numeric ID): https://<org>.fusion.cognite.com/<project>/search/file/123?cluster=<cluster>.cognitedata.com
- * - DMS file instance: https://<org>.fusion.cognite.com/<project>/search/file/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...
- * Links are built only when the org and project are known (from the Fusion URL or the options); otherwise the\n * generators return null and callers hide the link.\n * - DMS generic view (e.g. notification): https://<org>.fusion.cognite.com/<project>/search/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=…&searchQuery=…&searchCategory=…
+ * The Fusion host suffix, search workspace and fallback organization come from the config node.
+ * URL format examples (`<fusion host>` is `<org><hostSuffix>`):
+ * - File (numeric ID): https://<fusion host>/<project>/search/file/123?cluster=<cluster>
+ * - DMS file instance: https://<fusion host>/<project>/search/file/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...
+ * - DMS generic view (e.g. notification): https://<fusion host>/<project>/search/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...&searchQuery=...&searchCategory=...
+ *
+ * Links are built only when the org and project are known (from the Fusion URL, the options,
+ * or the configured fallback organization); otherwise the generators return null and callers hide the link.
  */
 
-import { FILE_VIEW } from "@/services/cdfViews";
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
+import { getFileView } from "@/services/cdfViews";
 import type { ViewRef } from "@/services/views";
 
 interface FusionUrlOptions {
 	/** Fusion subdomain (e.g., "my-org") */
 	subdomain?: string;
-	/** CDF cluster URL (e.g., "my-cluster.cognitedata.com") */
+	/** CDF cluster URL (e.g., "my-cluster.<apiHostSuffix>") */
 	cluster?: string;
 	/** CDF project name */
 	project?: string;
 	/** Workspace name (optional) */
 	workspace?: string;
+	/** Config to read the Fusion host and workspace from; defaults to the installed config. */
+	config?: AppConfig;
 }
 
 interface FileUrlOptions extends FusionUrlOptions {
@@ -47,11 +55,6 @@ export interface DmsFusionLinkConfig {
 	hashStyle: DmsFusionHashStyle;
 }
 
-const FUSION_DOMAIN = "fusion.cognite.com";
-
-/** Fusion Search fallback workspace when not embedded in Fusion. */
-const FUSION_SEARCH_WORKSPACE = "industrial-tools";
-
 interface DefaultConfig {
 	subdomain?: string;
 	cluster?: string;
@@ -59,15 +62,18 @@ interface DefaultConfig {
 	workspace?: string;
 }
 
-function getDefaultConfig(): DefaultConfig {
-	if (typeof window === "undefined") {
-		return {};
-	}
-
-	const { hostname, pathname, search } = window.location;
-	const subdomain = hostname.match(/^([^.]+)\.fusion\.cognite\.com$/)?.[1];
-	if (!subdomain) {
-		return {};
+function parseFusionUrlCandidate(
+	hostname: string,
+	pathname: string,
+	search: string,
+	hostSuffix: string
+): DefaultConfig | null {
+	const normalizedHost = hostname.toLowerCase();
+	const subdomain = normalizedHost.endsWith(hostSuffix)
+		? normalizedHost.slice(0, -hostSuffix.length)
+		: "";
+	if (!subdomain || subdomain.includes(".")) {
+		return null;
 	}
 
 	const searchParams = new URLSearchParams(search);
@@ -78,10 +84,48 @@ function getDefaultConfig(): DefaultConfig {
 		workspace: searchParams.get("workspace") || undefined,
 	};
 }
+
+/** Reads org, project and cluster from the Fusion page or parent frame hosting the app. */
+function getDefaultConfig(hostSuffix: string): DefaultConfig {
+	if (typeof window === "undefined") {
+		return {};
+	}
+
+	const direct = parseFusionUrlCandidate(
+		window.location.hostname,
+		window.location.pathname,
+		window.location.search,
+		hostSuffix
+	);
+	if (direct) return direct;
+
+	const parentUrls = [
+		typeof document !== "undefined" ? document.referrer : "",
+		...(window.location.ancestorOrigins ?? []),
+	];
+	for (const candidate of parentUrls) {
+		if (!candidate) continue;
+		try {
+			const parsed = new URL(candidate);
+			const match = parseFusionUrlCandidate(
+				parsed.hostname,
+				parsed.pathname,
+				parsed.search,
+				hostSuffix
+			);
+			if (match) return match;
+		} catch {
+			// Ignore malformed referrer or origin strings
+		}
+	}
+
+	return {};
+}
 function resolveFusionWorkspace(
 	path: string,
 	options: FusionUrlOptions,
-	configWorkspace?: string
+	configWorkspace: string | undefined,
+	searchWorkspace: string
 ): string | undefined {
 	if (options.workspace !== undefined) {
 		return options.workspace || undefined;
@@ -92,7 +136,7 @@ function resolveFusionWorkspace(
 	}
 
 	if (path.startsWith("/search")) {
-		return FUSION_SEARCH_WORKSPACE;
+		return searchWorkspace;
 	}
 
 	return undefined;
@@ -102,16 +146,26 @@ function buildFusionUrl(
 	path: string,
 	options: FusionUrlOptions = {}
 ): string | null {
-	const config = getDefaultConfig();
-	const subdomain = options.subdomain || config.subdomain;
+	const { fusion } = resolveAppConfig(options.config);
+	const config = getDefaultConfig(fusion.hostSuffix);
+	const subdomain =
+		options.subdomain ||
+		config.subdomain ||
+		fusion.fallbackOrganization ||
+		undefined;
 	const project = options.project || config.project;
 	const cluster = options.cluster || config.cluster;
 	if (!subdomain || !project) {
 		return null;
 	}
-	const workspace = resolveFusionWorkspace(path, options, config.workspace);
+	const workspace = resolveFusionWorkspace(
+		path,
+		options,
+		config.workspace,
+		fusion.searchWorkspace
+	);
 
-	const baseUrl = `https://${subdomain}.${FUSION_DOMAIN}/${project}${path}`;
+	const baseUrl = `https://${subdomain}${fusion.hostSuffix}/${project}${path}`;
 
 	const params = new URLSearchParams();
 	if (cluster) params.set("cluster", cluster);
@@ -228,19 +282,20 @@ export function generateDmsInstanceFusionUrl(
 export function generateDmsFileFusionUrl(
 	externalId: string,
 	instanceSpace: string,
-	viewSpace: string = FILE_VIEW.space,
-	viewVersion: string = FILE_VIEW.version,
-	viewExternalId: string = FILE_VIEW.externalId,
+	viewSpace?: string,
+	viewVersion?: string,
+	viewExternalId?: string,
 	options: FusionUrlOptions = {}
 ): string | null {
+	const defaultFileView = getFileView(options.config);
 	return generateDmsInstanceFusionUrl(
 		externalId,
 		instanceSpace,
 		{
 			type: "view",
-			space: viewSpace,
-			version: viewVersion,
-			externalId: viewExternalId,
+			space: viewSpace ?? defaultFileView.space,
+			version: viewVersion ?? defaultFileView.version,
+			externalId: viewExternalId ?? defaultFileView.externalId,
 		},
 		{
 			searchSegment: "file",

@@ -1,14 +1,13 @@
 /**
  * CDF view definitions for canvas FDM cards and preview metadata.
  *
- * Targeted to Cognite Core (`cdf_cdm`) for assets/files/time series,
- * plus IDM `CogniteNotification` and `CogniteMaintenanceOrder` (`cdf_idm`).
- * Related equipment is a CogniteAsset parent-equals (children) hop. Swap view
- * spaces/externalIds here when retargeting.
+ * View references and data mappings come from the config node; labels, icons,
+ * storage keys and chip formatters stay in code (`VIEW_UI`).
  */
 
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig, ViewKey, ViewMapping } from "@/app-config/types";
 import type { EntityBadgeVariant } from "@/services/sourceRefBadgeStyles";
-import { VIEWS } from "@/services/views";
 
 /** Property keys to surface on industrial canvas FDM cards for a view. */
 export interface CdfViewCanvasDisplay {
@@ -193,336 +192,388 @@ export interface NotificationAssetRelation {
 	readonly refSource: "primaryAsset" | "relatedEquipment";
 }
 
-/** Maintenance notifications shown on the notification timeline and in data retrieval. */
-export const NOTIFICATION_VIEW = {
-	type: "view" as const,
-	instanceKind: "notification" as const,
-	space: VIEWS.notification.space,
-	externalId: VIEWS.notification.externalId,
-	version: VIEWS.notification.version,
-	canvas: {
-		displayProperties: [
-			"name",
-			"description",
-			"asset",
-			"startTime",
-			"endTime",
-			"scheduledStartTime",
-		],
-	},
-	instancePreview: {
-		priorityProperties: [
-			"name",
-			"description",
-			"startTime",
-			"endTime",
-			"scheduledStartTime",
-			"asset",
-		],
-		description: "Notification",
-		icon: "notification",
-		titleProperty: "name",
-		storageKey: "notificationPreviewPanelWidth",
-	},
-	/** CogniteNotification links via singular `asset` — filter with equals. */
-	assetRelations: [
-		{ property: "asset", cardinality: "single", refSource: "primaryAsset" },
-	],
-	intake: {
-		dateProperties: ["startTime", "endTime", "scheduledStartTime"],
-		dateLabel: "Start time",
-	},
-	intakeSelection: {
-		kind: "notification",
-		badgeVariant: "notification",
-		clearLabel: "Clear selected notification",
-		searchSectionLabel: "Notifications",
-		displayLabelProperties: ["name", "description"],
-		detailProperty: "externalId",
-	},
-} as const satisfies CdfViewDefinition;
+/** Views that the retrieval and preview features resolve by instance kind. */
+export type InstanceKind = "file" | "timeSeries" | "workOrder" | "notification";
 
-export const ASSET_VIEW = {
-	type: "view" as const,
-	space: VIEWS.asset.space,
-	externalId: VIEWS.asset.externalId,
-	version: VIEWS.asset.version,
-	entityLabel: "Asset",
-	canvas: {
-		displayProperties: [
-			"name",
-			"description",
-			"parent",
-			"root",
-			"path",
-			"pathLastUpdatedTime",
-		],
-	},
-	preview: {
-		displayProperties: null,
-	},
-	search: {
-		searchProperties: ["name", "description"],
-		displayNameProperties: ["name"],
-		descriptionProperty: "description",
-	},
-	intakeSelection: {
-		kind: "asset",
-		badgeVariant: "asset",
-		clearLabel: "Clear selected asset",
-		searchSectionLabel: "Assets",
-		displayLabelProperties: ["name"],
-		detailProperty: "externalId",
-		formatDetail: formatAssetChipDetail,
-		formatSubDetail: formatAssetChipSubDetail,
-	},
-} as const satisfies RelatedInstanceViewDefinition;
+export type InstancePreviewViewKind = "notification" | "workOrder";
 
-export const EQUIPMENT_VIEW = {
-	type: "view" as const,
-	space: VIEWS.equipment.space,
-	externalId: VIEWS.equipment.externalId,
-	version: VIEWS.equipment.version,
-	entityLabel: "Equipment",
-	canvas: {
-		displayProperties: ["name", "description", "path"],
-	},
-	preview: {
-		displayProperties: null,
-	},
-} as const satisfies RelatedInstanceViewDefinition;
-
-export type RelatedAssetInstanceType = "asset" | "equipment";
-
-export const RELATED_ASSET_VIEWS: Record<
-	RelatedAssetInstanceType,
-	RelatedInstanceViewDefinition
-> = {
-	asset: ASSET_VIEW,
-	equipment: EQUIPMENT_VIEW,
+/** A view definition that is tagged with its instance kind. */
+export type InstanceKindView = CdfViewDefinition & {
+	instanceKind: InstanceKind;
 };
 
-export function getRelatedAssetView(
-	type: RelatedAssetInstanceType
-): RelatedInstanceViewDefinition {
-	return RELATED_ASSET_VIEWS[type];
+type InstancePreviewUi = Pick<
+	CdfViewInstancePreviewDisplay,
+	"description" | "icon" | "storageKey"
+>;
+
+type IntakeSelectionUi = Omit<
+	CdfViewIntakeSelectionDisplay,
+	"displayLabelProperties" | "detailProperty"
+> &
+	Partial<
+		Pick<
+			CdfViewIntakeSelectionDisplay,
+			"displayLabelProperties" | "detailProperty"
+		>
+	>;
+
+/** Display metadata that stays in code; the config node supplies the data mappings. */
+interface ViewUi {
+	entityLabel?: string;
+	instanceKind?: InstanceKind;
+	instancePreview?: InstancePreviewUi;
+	intakeDateLabel?: string;
+	intakeSelection?: IntakeSelectionUi;
+}
+
+const VIEW_UI: Partial<Record<ViewKey, ViewUi>> = {
+	notification: {
+		instanceKind: "notification",
+		instancePreview: {
+			description: "Notification",
+			icon: "notification",
+			storageKey: "notificationPreviewPanelWidth",
+		},
+		intakeDateLabel: "Start time",
+		intakeSelection: {
+			kind: "notification",
+			badgeVariant: "notification",
+			clearLabel: "Clear selected notification",
+			searchSectionLabel: "Notifications",
+		},
+	},
+	asset: {
+		entityLabel: "Asset",
+		intakeSelection: {
+			kind: "asset",
+			badgeVariant: "asset",
+			clearLabel: "Clear selected asset",
+			searchSectionLabel: "Assets",
+			formatDetail: formatAssetChipDetail,
+			formatSubDetail: formatAssetChipSubDetail,
+		},
+	},
+	// Equipment-like tags are CogniteAsset children in the shipped Cognite Core mapping.
+	equipment: { entityLabel: "Equipment" },
+	file: { instanceKind: "file" },
+	timeSeries: { instanceKind: "timeSeries" },
+	workOrder: {
+		instanceKind: "workOrder",
+		instancePreview: {
+			description: "Work order",
+			icon: "workOrder",
+			storageKey: "workOrderPreviewPanelWidth",
+		},
+	},
+	incident: {
+		intakeSelection: {
+			kind: "incident",
+			badgeVariant: "incident",
+			clearLabel: "Clear selected incident",
+			searchSectionLabel: "Incidents",
+			displayLabelProperties: ["name", "title", "description"],
+			detailProperty: "externalId",
+			formatSubDetail: formatIncidentSubDetail,
+		},
+	},
+};
+
+function buildInstancePreview(
+	ui: ViewUi | undefined,
+	mapping: ViewMapping | undefined
+): CdfViewInstancePreviewDisplay | undefined {
+	if (!ui?.instancePreview || !mapping?.instancePreview) return undefined;
+	return {
+		...ui.instancePreview,
+		priorityProperties: mapping.instancePreview.priorityProperties,
+		titleProperty: mapping.instancePreview.titleProperty,
+		statusProperty: mapping.instancePreview.statusProperty,
+	};
+}
+
+function buildIntake(
+	ui: ViewUi | undefined,
+	mapping: ViewMapping | undefined
+): CdfViewIntakeDisplay | undefined {
+	if (!ui?.intakeDateLabel || !mapping?.intake) return undefined;
+	return {
+		dateProperties: mapping.intake.dateProperties,
+		dateLabel: ui.intakeDateLabel,
+	};
+}
+
+function buildIntakeSelection(
+	ui: ViewUi | undefined,
+	mapping: ViewMapping | undefined
+): CdfViewIntakeSelectionDisplay | undefined {
+	const base = ui?.intakeSelection;
+	if (!base) return undefined;
+	const displayLabelProperties =
+		mapping?.intakeSelection?.displayLabelProperties ??
+		base.displayLabelProperties;
+	if (!displayLabelProperties) return undefined;
+	return {
+		...base,
+		displayLabelProperties,
+		detailProperty:
+			mapping?.intakeSelection?.detailProperty ?? base.detailProperty,
+	};
 }
 
 /**
- * Equipment-like tags are CogniteAsset children in the shipped Cognite Core mapping. The equipment role
- * keeps its UI label while resolving through the asset view.
+ * Definition of one view: the reference and data mappings from the config node
+ * merged with the display metadata kept in code.
+ *
+ * @param key - View key.
+ * @param config - Config to read; defaults to the installed config.
+ * @returns The definition, or `undefined` when the node does not configure the view.
  */
-export const EQUIPMENT_TAG_VIEW = EQUIPMENT_VIEW;
+export function getViewDefinition(
+	key: ViewKey,
+	config?: AppConfig
+): CdfViewDefinition | undefined {
+	const resolved = resolveAppConfig(config);
+	const ref = resolved.dataModel.views[key];
+	if (!ref) return undefined;
+	const mapping = resolved.viewMappings[key];
+	const ui = VIEW_UI[key];
+	return {
+		type: "view",
+		space: ref.space,
+		externalId: ref.externalId,
+		version: ref.version,
+		entityLabel: ui?.entityLabel,
+		instanceKind: ui?.instanceKind,
+		canvas: mapping?.canvasDisplayProperties && {
+			displayProperties: mapping.canvasDisplayProperties,
+		},
+		preview:
+			mapping?.previewDisplayProperties !== undefined
+				? { displayProperties: mapping.previewDisplayProperties }
+				: undefined,
+		instancePreview: buildInstancePreview(ui, mapping),
+		assetRelations: mapping?.assetRelations,
+		search: mapping?.search,
+		intake: buildIntake(ui, mapping),
+		intakeSelection: buildIntakeSelection(ui, mapping),
+	} satisfies CdfViewDefinition;
+}
 
-export const COGNITE_FILE_VIEW = {
-	type: "view" as const,
-	space: VIEWS.file.space,
-	externalId: VIEWS.file.externalId,
-	version: VIEWS.file.version,
-} as const satisfies CdfViewDefinition;
-
-export const FILE_CATEGORY_VIEW = {
-	type: "view" as const,
-	space: VIEWS.fileCategory.space,
-	externalId: VIEWS.fileCategory.externalId,
-	version: VIEWS.fileCategory.version,
-} as const satisfies CdfViewDefinition;
-
-export const FILE_VIEW = {
-	type: "view" as const,
-	instanceKind: "file" as const,
-	space: VIEWS.file.space,
-	externalId: VIEWS.file.externalId,
-	version: VIEWS.file.version,
-	canvas: {
-		displayProperties: [
-			"name",
-			"description",
-			"assets",
-			"mimeType",
-			"uploadedTime",
-		],
-	},
-} as const satisfies CdfViewDefinition;
-
-export const TIMESERIES_VIEW = {
-	type: "view" as const,
-	instanceKind: "timeSeries" as const,
-	space: VIEWS.timeSeries.space,
-	externalId: VIEWS.timeSeries.externalId,
-	version: VIEWS.timeSeries.version,
-	canvas: {
-		displayProperties: ["name", "description", "type", "isStep", "assets"],
-	},
-} as const satisfies CdfViewDefinition;
-
-export const WORK_ORDER_VIEW = {
-	type: "view" as const,
-	instanceKind: "workOrder" as const,
-	space: VIEWS.workOrder.space,
-	externalId: VIEWS.workOrder.externalId,
-	version: VIEWS.workOrder.version,
-	canvas: {
-		displayProperties: [
-			"name",
-			"description",
-			"assets",
-			"startTime",
-			"endTime",
-			"scheduledStartTime",
-		],
-	},
-	instancePreview: {
-		priorityProperties: [
-			"name",
-			"description",
-			"startTime",
-			"endTime",
-			"scheduledStartTime",
-			"assets",
-		],
-		description: "Work order",
-		icon: "workOrder",
-		titleProperty: "name",
-		storageKey: "workOrderPreviewPanelWidth",
-	},
-	/** CogniteMaintenanceOrder links via list `assets` — filter with containsAny. */
-	assetRelations: [
-		{ property: "assets", cardinality: "list", refSource: "primaryAsset" },
-	],
-} as const satisfies CdfViewDefinition;
-
-const INSTANCE_RETRIEVAL_VIEWS = [
-	FILE_VIEW,
-	TIMESERIES_VIEW,
-	WORK_ORDER_VIEW,
-	NOTIFICATION_VIEW,
-] as const satisfies readonly (CdfViewDefinition & { instanceKind: string })[];
-
-export type InstanceKind =
-	(typeof INSTANCE_RETRIEVAL_VIEWS)[number]["instanceKind"];
-
-export function resolveViewForInstanceKind(
-	kind: InstanceKind
-): (typeof INSTANCE_RETRIEVAL_VIEWS)[number] {
-	const view = INSTANCE_RETRIEVAL_VIEWS.find(
-		(candidate) => candidate.instanceKind === kind
-	);
+function requireView(key: ViewKey, config?: AppConfig): CdfViewDefinition {
+	const view = getViewDefinition(key, config);
 	if (!view) {
-		throw new Error(`No CDF view configured for instance kind: ${kind}`);
+		throw new Error(`View "${key}" is not configured in the RCA config node`);
 	}
 	return view;
 }
 
-export const INCIDENT_VIEW = {
-	type: "view" as const,
-	space: "__unused__",
-	externalId: "Incident",
-	version: "v1",
-	canvas: { displayProperties: ["name", "description"] },
-	intakeSelection: {
-		kind: "incident",
-		badgeVariant: "incident",
-		clearLabel: "Clear selected incident",
-		searchSectionLabel: "Incidents",
-		displayLabelProperties: ["name", "title", "description"],
-		detailProperty: "externalId",
-		formatSubDetail: formatIncidentSubDetail,
-	},
-} as const satisfies CdfViewDefinition;
+function requireInstanceKindView(
+	key: ViewKey,
+	kind: InstanceKind,
+	config?: AppConfig
+): InstanceKindView {
+	return { ...requireView(key, config), instanceKind: kind };
+}
 
-export const LIMS_SAMPLE_POINT_VIEW = {
-	type: "view" as const,
-	space: "__unused__",
-	externalId: "LimsSamplePoint",
-	version: "v1",
-	canvas: { displayProperties: ["name", "description"] },
-} as const satisfies CdfViewDefinition;
+export function getNotificationView(config?: AppConfig): InstanceKindView {
+	return requireInstanceKindView("notification", "notification", config);
+}
 
-export const LIMS_RESULT_VIEW = {
-	type: "view" as const,
-	space: "__unused__",
-	externalId: "LimsResult",
-	version: "v1",
-	canvas: { displayProperties: ["name", "description", "value"] },
-} as const satisfies CdfViewDefinition;
+export function getFileView(config?: AppConfig): InstanceKindView {
+	return requireInstanceKindView("file", "file", config);
+}
 
-const CANVAS_CONFIGURED_VIEWS = [
-	NOTIFICATION_VIEW,
-	ASSET_VIEW,
-	EQUIPMENT_VIEW,
-	FILE_VIEW,
-	TIMESERIES_VIEW,
-	WORK_ORDER_VIEW,
-	INCIDENT_VIEW,
-	LIMS_SAMPLE_POINT_VIEW,
-	LIMS_RESULT_VIEW,
-] as const satisfies readonly CdfViewDefinition[];
+export function getTimeSeriesView(config?: AppConfig): InstanceKindView {
+	return requireInstanceKindView("timeSeries", "timeSeries", config);
+}
 
-const PREVIEW_CONFIGURED_VIEWS = [
-	ASSET_VIEW,
-	EQUIPMENT_VIEW,
-] as const satisfies readonly CdfViewDefinition[];
+export function getWorkOrderView(config?: AppConfig): InstanceKindView {
+	return requireInstanceKindView("workOrder", "workOrder", config);
+}
+
+/** File view without instance-kind or canvas metadata. */
+export function getCogniteFileView(config?: AppConfig): CdfViewDefinition {
+	return requireView("file", config);
+}
+
+export function getFileCategoryView(config?: AppConfig): CdfViewDefinition {
+	return requireView("fileCategory", config);
+}
+
+export type RelatedAssetInstanceType = "asset" | "equipment";
+
+function requireRelatedView(
+	key: RelatedAssetInstanceType,
+	config?: AppConfig
+): RelatedInstanceViewDefinition {
+	const view = requireView(key, config);
+	const { entityLabel, preview } = view;
+	if (!entityLabel || !preview) {
+		throw new Error(`View "${key}" is missing preview configuration`);
+	}
+	return { ...view, entityLabel, preview };
+}
+
+export function getAssetView(
+	config?: AppConfig
+): RelatedInstanceViewDefinition {
+	return requireRelatedView("asset", config);
+}
+
+export function getEquipmentView(
+	config?: AppConfig
+): RelatedInstanceViewDefinition {
+	return requireRelatedView("equipment", config);
+}
+
+/**
+ * Equipment-like tags are CogniteAsset children in the shipped Cognite Core mapping.
+ * The equipment role keeps its UI label while resolving through the asset view.
+ */
+export function getEquipmentTagView(
+	config?: AppConfig
+): RelatedInstanceViewDefinition {
+	return getEquipmentView(config);
+}
+
+export function getRelatedAssetViews(
+	config?: AppConfig
+): Record<RelatedAssetInstanceType, RelatedInstanceViewDefinition> {
+	return {
+		asset: getAssetView(config),
+		equipment: getEquipmentView(config),
+	};
+}
+
+export function getRelatedAssetView(
+	type: RelatedAssetInstanceType,
+	config?: AppConfig
+): RelatedInstanceViewDefinition {
+	return requireRelatedView(type, config);
+}
+
+/** Incident view, or `undefined` when the node does not configure it. */
+export function getIncidentView(
+	config?: AppConfig
+): CdfViewDefinition | undefined {
+	return getViewDefinition("incident", config);
+}
+
+/** LIMS sample point view, or `undefined` when the node does not configure it. */
+export function getLimsSamplePointView(
+	config?: AppConfig
+): CdfViewDefinition | undefined {
+	return getViewDefinition("limsSamplePoint", config);
+}
+
+/** LIMS result view, or `undefined` when the node does not configure it. */
+export function getLimsResultView(
+	config?: AppConfig
+): CdfViewDefinition | undefined {
+	return getViewDefinition("limsResult", config);
+}
+
+const INSTANCE_RETRIEVAL_KEYS = [
+	"file",
+	"timeSeries",
+	"workOrder",
+	"notification",
+] as const satisfies readonly ViewKey[];
+
+export function resolveViewForInstanceKind(
+	kind: InstanceKind,
+	config?: AppConfig
+): InstanceKindView {
+	const key = INSTANCE_RETRIEVAL_KEYS.find((candidate) => candidate === kind);
+	if (!key) {
+		throw new Error(`No CDF view configured for instance kind: ${kind}`);
+	}
+	return requireInstanceKindView(key, kind, config);
+}
+
+const CANVAS_VIEW_KEYS = [
+	"notification",
+	"asset",
+	"equipment",
+	"file",
+	"timeSeries",
+	"workOrder",
+	"incident",
+	"limsSamplePoint",
+	"limsResult",
+] as const satisfies readonly ViewKey[];
+
+const PREVIEW_VIEW_KEYS = [
+	"asset",
+	"equipment",
+] as const satisfies readonly ViewKey[];
+
+const INSTANCE_PREVIEW_VIEW_KEYS = [
+	"notification",
+	"workOrder",
+] as const satisfies readonly ViewKey[];
+
+function findViewByReference(
+	keys: readonly ViewKey[],
+	viewSpace: string,
+	viewExternalId: string,
+	viewVersion: string,
+	config?: AppConfig
+): CdfViewDefinition | undefined {
+	for (const key of keys) {
+		const view = getViewDefinition(key, config);
+		if (
+			view?.space === viewSpace &&
+			view.externalId === viewExternalId &&
+			view.version === viewVersion
+		) {
+			return view;
+		}
+	}
+	return undefined;
+}
 
 export function getCanvasDisplayProperties(
 	viewSpace: string,
 	viewExternalId: string,
-	viewVersion: string
+	viewVersion: string,
+	config?: AppConfig
 ): readonly string[] | undefined {
-	const match = CANVAS_CONFIGURED_VIEWS.find(
-		(view) =>
-			view.space === viewSpace &&
-			view.externalId === viewExternalId &&
-			view.version === viewVersion
-	);
-	if (!match || !("canvas" in match)) return undefined;
-	return match.canvas?.displayProperties;
+	return findViewByReference(
+		CANVAS_VIEW_KEYS,
+		viewSpace,
+		viewExternalId,
+		viewVersion,
+		config
+	)?.canvas?.displayProperties;
 }
 
 export function getPreviewDisplayProperties(
 	viewSpace: string,
 	viewExternalId: string,
-	viewVersion: string
+	viewVersion: string,
+	config?: AppConfig
 ): readonly string[] | null | undefined {
-	const match = PREVIEW_CONFIGURED_VIEWS.find(
-		(view) =>
-			view.space === viewSpace &&
-			view.externalId === viewExternalId &&
-			view.version === viewVersion
-	);
-	if (!match?.preview) return undefined;
-	return match.preview.displayProperties;
+	return findViewByReference(
+		PREVIEW_VIEW_KEYS,
+		viewSpace,
+		viewExternalId,
+		viewVersion,
+		config
+	)?.preview?.displayProperties;
 }
 
 export function getPreviewDisplayPropertiesForView(
-	view: Pick<CdfViewDefinition, "space" | "externalId" | "version">
+	view: Pick<CdfViewDefinition, "space" | "externalId" | "version">,
+	config?: AppConfig
 ): readonly string[] | null | undefined {
-	return getPreviewDisplayProperties(view.space, view.externalId, view.version);
-}
-
-type InstancePreviewConfiguredView = CdfViewDefinition & {
-	instanceKind: string;
-	instancePreview: CdfViewInstancePreviewDisplay;
-};
-
-const INSTANCE_PREVIEW_VIEWS = [
-	NOTIFICATION_VIEW,
-	WORK_ORDER_VIEW,
-] as const satisfies readonly InstancePreviewConfiguredView[];
-
-export type InstancePreviewViewKind =
-	(typeof INSTANCE_PREVIEW_VIEWS)[number]["instanceKind"];
-
-function resolveInstancePreviewViewForKind(
-	kind: InstancePreviewViewKind
-): (typeof INSTANCE_PREVIEW_VIEWS)[number] {
-	const view = INSTANCE_PREVIEW_VIEWS.find(
-		(candidate) => candidate.instanceKind === kind
+	return getPreviewDisplayProperties(
+		view.space,
+		view.externalId,
+		view.version,
+		config
 	);
-	if (!view) {
-		throw new Error(`No instance preview view configured for kind: ${kind}`);
-	}
-	return view;
 }
 
 export function getPreviewConfig(
@@ -543,93 +594,92 @@ export function getPreviewConfig(
 export function getInstancePreviewConfigForView(
 	viewSpace: string,
 	viewExternalId: string,
-	viewVersion: string
+	viewVersion: string,
+	config?: AppConfig
 ): InstancePreviewConfig | undefined {
-	const match = INSTANCE_PREVIEW_VIEWS.find(
-		(view) =>
-			view.space === viewSpace &&
-			view.externalId === viewExternalId &&
-			view.version === viewVersion
+	const match = findViewByReference(
+		INSTANCE_PREVIEW_VIEW_KEYS,
+		viewSpace,
+		viewExternalId,
+		viewVersion,
+		config
 	);
 	return match?.instancePreview ? getPreviewConfig(match) : undefined;
 }
 
-/** Instance preview metadata for notification / work-order evidence tabs. */
-export function getInstancePreviewConfigForKind(
-	kind: InstancePreviewViewKind
-): InstancePreviewConfig {
-	return getPreviewConfig(resolveInstancePreviewViewForKind(kind));
-}
-
 /** CDF view used to retrieve notification / work-order preview details. */
 export function getInstancePreviewViewForKind(
-	kind: InstancePreviewViewKind
-): (typeof INSTANCE_PREVIEW_VIEWS)[number] {
-	return resolveInstancePreviewViewForKind(kind);
+	kind: InstancePreviewViewKind,
+	config?: AppConfig
+): InstanceKindView {
+	return resolveViewForInstanceKind(kind, config);
 }
 
-export function getNotificationIntakeDisplay(): CdfViewIntakeDisplay {
-	const intake = NOTIFICATION_VIEW.intake;
+/** Instance preview metadata for notification / work-order evidence tabs. */
+export function getInstancePreviewConfigForKind(
+	kind: InstancePreviewViewKind,
+	config?: AppConfig
+): InstancePreviewConfig {
+	return getPreviewConfig(getInstancePreviewViewForKind(kind, config));
+}
+
+export function getNotificationIntakeDisplay(
+	config?: AppConfig
+): CdfViewIntakeDisplay {
+	const intake = getNotificationView(config).intake;
 	if (!intake) {
-		throw new Error("NOTIFICATION_VIEW is missing intake configuration");
+		throw new Error("The notification view is missing intake configuration");
 	}
 	return intake;
 }
 
-type IntakeSelectionConfiguredView = CdfViewDefinition & {
-	intakeSelection: CdfViewIntakeSelectionDisplay;
-};
+const INTAKE_SELECTION_KEYS = [
+	"notification",
+	"asset",
+	"incident",
+] as const satisfies readonly ViewKey[];
 
-const INTAKE_SELECTION_CONFIGURED_VIEWS = [
-	NOTIFICATION_VIEW,
-	ASSET_VIEW,
-	INCIDENT_VIEW,
-] as const satisfies readonly IntakeSelectionConfiguredView[];
+/** Intake selection kinds in unified search section order, for configured views only. */
+export function getIntakeSelectionKinds(
+	config?: AppConfig
+): readonly IntakeSelectionKind[] {
+	return INTAKE_SELECTION_KEYS.flatMap((key) => {
+		const kind = getViewDefinition(key, config)?.intakeSelection?.kind;
+		return kind ? [kind] : [];
+	});
+}
 
-/** Intake selection kinds in unified search section order. */
-export const INTAKE_SELECTION_KINDS = INTAKE_SELECTION_CONFIGURED_VIEWS.map(
-	(view) => view.intakeSelection.kind
-) as readonly IntakeSelectionKind[];
-
+/** Chip and section display for an intake kind. Needs no configured view, only display metadata. */
 export function getIntakeSelectionConfig(
-	kind: IntakeSelectionKind
+	kind: IntakeSelectionKind,
+	config?: AppConfig
 ): CdfViewIntakeSelectionDisplay {
-	const match = INTAKE_SELECTION_CONFIGURED_VIEWS.find(
-		(view) => view.intakeSelection.kind === kind
-	);
-	if (!match) {
-		throw new Error(`No intake selection config for kind: ${kind}`);
+	const { viewMappings } = resolveAppConfig(config);
+	for (const key of INTAKE_SELECTION_KEYS) {
+		const selection = buildIntakeSelection(VIEW_UI[key], viewMappings[key]);
+		if (selection?.kind === kind) return selection;
 	}
-	return match.intakeSelection;
+	throw new Error(`No intake selection config for kind: ${kind}`);
 }
 
-type SearchConfiguredView = CdfViewDefinition & {
-	search: CdfViewSearchDisplay;
-};
-
-function toAssetSearchViewConfig(
-	view: SearchConfiguredView
-): AssetSearchViewConfig {
-	return {
-		view: {
-			type: view.type,
-			space: view.space,
-			externalId: view.externalId,
-			version: view.version,
+/** Views queried during asset intake search (AND first, OR fallback). */
+export function getAssetSearchViews(
+	config?: AppConfig
+): readonly AssetSearchViewConfig[] {
+	const asset = getAssetView(config);
+	const { search } = asset;
+	if (!search) return [];
+	return [
+		{
+			view: {
+				type: asset.type,
+				space: asset.space,
+				externalId: asset.externalId,
+				version: asset.version,
+			},
+			searchProperties: search.searchProperties,
+			displayNameProperties: search.displayNameProperties,
+			descriptionProperty: search.descriptionProperty,
 		},
-		searchProperties: view.search.searchProperties,
-		displayNameProperties: view.search.displayNameProperties,
-		descriptionProperty: view.search.descriptionProperty,
-	};
+	];
 }
-
-const SEARCH_CONFIGURED_VIEWS = [
-	ASSET_VIEW,
-] as const satisfies readonly SearchConfiguredView[];
-
-/**
- * Views queried during asset intake search (AND first, OR fallback).
- * Add `search` config on view definitions and include them in SEARCH_CONFIGURED_VIEWS.
- */
-export const ASSET_SEARCH_VIEWS: readonly AssetSearchViewConfig[] =
-	SEARCH_CONFIGURED_VIEWS.map(toAssetSearchViewConfig);

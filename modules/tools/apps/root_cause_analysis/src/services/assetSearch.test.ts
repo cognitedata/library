@@ -1,9 +1,14 @@
 import type { CogniteClient, NodeOrEdge } from "@cognite/sdk";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import type { CdfListNode } from "@/services/cdfInstanceQuery";
 
 import * as cdfInstanceQuery from "@/services/cdfInstanceQuery";
-import { ASSET_SEARCH_VIEWS } from "@/services/cdfViews";
+import { getAssetSearchViews } from "@/services/cdfViews";
 import { searchInstances } from "@/services/instancesSearch";
 import { defined } from "@/test/defined";
 import {
@@ -17,7 +22,7 @@ vi.mock("@/services/instancesSearch", () => ({
 	searchInstances: vi.fn(),
 }));
 
-const ASSET_VIEW = defined(ASSET_SEARCH_VIEWS[0]).view;
+const ASSET_VIEW = defined(getAssetSearchViews()[0]).view;
 const ASSET_VIEW_KEY = `${ASSET_VIEW.externalId}/${ASSET_VIEW.version}`;
 const sdk = {} as CogniteClient;
 
@@ -150,7 +155,7 @@ describe(searchAssetsWithOr.name, () => {
 
 describe(mapNodeToAsset.name, () => {
 	it("maps listed node properties to an asset search result", () => {
-		const config = defined(ASSET_SEARCH_VIEWS[0]);
+		const config = defined(getAssetSearchViews()[0]);
 
 		expect(
 			mapNodeToAsset(
@@ -196,5 +201,95 @@ describe(searchAssetsByPrefix.name, () => {
 				description: "Main pump",
 			},
 		]);
+	});
+});
+
+describe("assetPrefixSearchLimit from the config", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	it("uses the configured limit for each search leg when none is given", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ assetPrefixSearchLimit: 3 })
+		);
+		const byExternalId = vi
+			.spyOn(cdfInstanceQuery, "searchNodesByExternalIdPrefix")
+			.mockResolvedValue([]);
+		vi.spyOn(
+			cdfInstanceQuery,
+			"searchNodesByViewPropertyPrefix"
+		).mockResolvedValue([]);
+
+		await searchAssetsByPrefix(sdk, "pump");
+
+		expect(byExternalId).toHaveBeenLastCalledWith(
+			sdk,
+			expect.anything(),
+			"pump",
+			3
+		);
+	});
+
+	it("resolves array displayNameProperties, enforces prefix result cap, and handles unmapped search items", async () => {
+		const baseConfig = defined(getAssetSearchViews()[0]);
+		const aliasMapped = mapNodeToAsset(
+			makeListNode("pump-alias", {
+				aliases: ["  ", "P-2201A"],
+			}),
+			{
+				view: baseConfig.view,
+				displayNameProperties: ["aliases"],
+			}
+		);
+		expect(aliasMapped).toEqual({
+			space: ASSET_VIEW.space,
+			externalId: "pump-alias",
+			name: "P-2201A",
+			description: "",
+		});
+
+		const emptyAliasMapped = mapNodeToAsset(
+			makeListNode("pump-no-alias", {
+				aliases: ["  "],
+			}),
+			{
+				view: baseConfig.view,
+				displayNameProperties: ["aliases"],
+			}
+		);
+		expect(emptyAliasMapped.name).toBe("pump-no-alias");
+
+		vi.spyOn(
+			cdfInstanceQuery,
+			"searchNodesByExternalIdPrefix"
+		).mockResolvedValue([
+			makeListNode("pump-1", { name: "Pump 1" }),
+			makeListNode("pump-2", { name: "Pump 2" }),
+		]);
+		vi.spyOn(
+			cdfInstanceQuery,
+			"searchNodesByViewPropertyPrefix"
+		).mockResolvedValue([]);
+
+		const capped = await searchAssetsByPrefix(sdk, "pump", 1);
+		expect(capped).toHaveLength(1);
+		expect(capped[0]?.externalId).toBe("pump-1");
+
+		vi.mocked(searchInstances).mockResolvedValueOnce({
+			items: [
+				{
+					...SEARCH_NODE_DEFAULTS,
+					externalId: "bare-item",
+					space: ASSET_VIEW.space,
+				} as NodeOrEdge,
+				{
+					...SEARCH_NODE_DEFAULTS,
+					externalId: "bare-item",
+					space: ASSET_VIEW.space,
+				} as NodeOrEdge,
+			],
+		});
+		const deduped = await searchAssetsWithAnd(sdk, "bare");
+		expect(deduped).toHaveLength(1);
+		expect(deduped[0]?.name).toBe("bare-item");
 	});
 });

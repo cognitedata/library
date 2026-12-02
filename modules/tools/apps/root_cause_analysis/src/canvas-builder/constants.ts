@@ -11,7 +11,7 @@ export const DEFAULT_CANVAS_DIMENSIONS = {
 	maxHeight: 600,
 } as const;
 
-export const DEFAULT_USER_ID = "work-package-generator";
+export const DEFAULT_USER_ID = "root-cause-analysis";
 
 /**
  * CanvasAnnotation.annotationType written to DMS (matches Fusion instances POST).

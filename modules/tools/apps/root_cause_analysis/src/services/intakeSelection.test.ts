@@ -92,4 +92,49 @@ describe(buildIntakeSelectionDisplay.name, () => {
 			subDetail: "INC-42 · High",
 		});
 	});
+
+	it("resolves label from string-array aliases and falls back to externalId when blank", () => {
+		expect(
+			buildIntakeSelectionDisplay("asset", {
+				externalId: "asset-fallback",
+				name: ["  ", 42, "  Alias Pump  "],
+			})
+		).toMatchObject({
+			label: "Alias Pump",
+			detail: "asset-fallback",
+		});
+
+		expect(
+			buildIntakeSelectionDisplay(
+				"asset",
+				{
+					externalId: "asset-empty",
+					name: ["   "],
+					description: "   ",
+				},
+				{ fullWidth: true }
+			)
+		).toEqual({
+			kind: "asset",
+			label: "asset-empty",
+			detail: "asset-empty",
+			subDetail: undefined,
+		});
+	});
+
+	it("dispatches asset search results through intakeSelectionFieldsFromSearchResult", () => {
+		const asset: AssetSummary = {
+			space: "cdf_cdm",
+			externalId: "pump-09",
+			name: "Booster pump",
+			description: "Loop B",
+		};
+
+		expect(
+			buildIntakeSelectionFromSearchResult({
+				kind: "asset",
+				asset,
+			})
+		).toEqual(buildIntakeSelectionFromAsset(asset));
+	});
 });

@@ -1,8 +1,6 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_USER_ID } from "../constants";
-
 import type * as CanvasUser from "./canvas-user";
 
 describe("resolveCanvasUserId", () => {
@@ -67,13 +65,15 @@ describe("resolveCanvasUserId", () => {
 		expect(me).toHaveBeenCalledTimes(1);
 	});
 
-	it("falls back to DEFAULT_USER_ID when profile call fails", async () => {
+	it("falls back to root-cause-analysis when profile call fails", async () => {
 		const client = {
 			profiles: {
 				me: vi.fn().mockRejectedValue(new Error("Forbidden")),
 			},
 		} as unknown as CogniteClient;
 
-		await expect(resolveCanvasUserId(client)).resolves.toBe(DEFAULT_USER_ID);
+		await expect(resolveCanvasUserId(client)).resolves.toBe(
+			"root-cause-analysis"
+		);
 	});
 });

@@ -8,8 +8,8 @@ import { useCallback, useMemo, useState } from "react";
 import type { CanvasSummary } from "@/canvas-builder";
 import {
 	createEmptyCanvas,
-	DEFAULT_CANVAS_CONFIG,
 	findCanvasesByNamePrefix,
+	getCanvasConfig,
 	resetCanvasShell,
 	resolveCanvasFusionLink,
 	selectUniqueCanvasName,
@@ -244,11 +244,7 @@ export function useRcaCanvasExportViewModel({
 			}
 			setStatus("creating");
 			reportProgress(RCA_CANVAS_EXPORT_STEPS.creatingCanvas);
-			const canvasId = await createEmptyCanvas(
-				sdk,
-				DEFAULT_CANVAS_CONFIG,
-				name
-			);
+			const canvasId = await createEmptyCanvas(sdk, getCanvasConfig(), name);
 			reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
 			const canvasLink = await resolveCanvasFusionLink(
 				sdk,
@@ -347,7 +343,7 @@ export function useRcaCanvasExportViewModel({
 				const activeCatalog = catalog ?? (await prepareCatalog());
 				await resetCanvasShell(
 					sdk,
-					DEFAULT_CANVAS_CONFIG,
+					getCanvasConfig(),
 					existing.externalId,
 					defaultCanvasName
 				);

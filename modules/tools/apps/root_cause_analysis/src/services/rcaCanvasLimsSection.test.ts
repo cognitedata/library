@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithOptionalViews,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
 import { buildLimsResultsSection } from "./rcaCanvasLimsSection";
 
@@ -20,9 +25,33 @@ function minimalCatalog(
 	};
 }
 
+// The shipped config leaves the optional incident and LIMS views out; these tests need them.
+beforeEach(() => installAppConfig(createMockAppConfigWithOptionalViews()));
+afterEach(() => installAppConfig(createMockAppConfig()));
+
 describe(buildLimsResultsSection.name, () => {
 	it("returns empty section when no LIMS results are grouped", () => {
 		expect(buildLimsResultsSection(minimalCatalog(), 0)).toEqual({
+			items: [],
+			sectionHeight: 0,
+		});
+	});
+
+	it("returns an empty section when the LIMS views are not configured", () => {
+		installAppConfig(createMockAppConfig());
+		const catalog = minimalCatalog({
+			limsSamplePoints: [{ space: "lims", externalId: "sp-1", name: "A" }],
+			limsResults: [
+				{
+					space: "lims",
+					externalId: "r-1",
+					name: "Iron",
+					sourceSamplePoint: { space: "lims", externalId: "sp-1" },
+				},
+			],
+		});
+
+		expect(buildLimsResultsSection(catalog, 0)).toEqual({
 			items: [],
 			sectionHeight: 0,
 		});

@@ -1,5 +1,10 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
 import {
 	enrichInstancesWithFileCategories,
@@ -62,8 +67,10 @@ describe(normalizeCategoryCode.name, () => {
 
 	it("returns undefined for empty or boolean values", () => {
 		expect(normalizeCategoryCode("")).toBeUndefined();
+		expect(normalizeCategoryCode("   ")).toBeUndefined();
 		expect(normalizeCategoryCode(true)).toBeUndefined();
 		expect(normalizeCategoryCode(null)).toBeUndefined();
+		expect(normalizeCategoryCode({})).toBeUndefined();
 	});
 });
 
@@ -123,6 +130,50 @@ describe(enrichInstancesWithFileCategories.name, () => {
 			externalId: "drawings",
 			code: "DRW",
 			name: "Drawings",
+		});
+	});
+
+	describe("batching and partial category metadata", () => {
+		afterEach(() => installAppConfig(createMockAppConfig()));
+
+		it("batches category lookups by instanceRetrieveBatchSize and handles unmapped files or missing category nodes", async () => {
+			installAppConfig(
+				createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 1 })
+			);
+			const retrieve = vi
+				.fn()
+				.mockResolvedValueOnce({
+					items: [{ space: "cat-space", externalId: "cat-1" }],
+				})
+				.mockResolvedValueOnce({ items: [] });
+			const client = { instances: { retrieve } } as unknown as CogniteClient;
+
+			const instances: EnrichedInstance[] = [
+				{ space: "sp", externalId: "file-1", properties: {} },
+				{ space: "sp", externalId: "file-2", properties: {} },
+				{ space: "sp", externalId: "file-unmapped", properties: {} },
+			];
+			const categoryRefs = new Map([
+				["sp:file-1", { space: "cat-space", externalId: "cat-1" }],
+				["sp:file-2", { space: "cat-space", externalId: "cat-2" }],
+			]);
+
+			const result = await enrichInstancesWithFileCategories(
+				client,
+				instances,
+				categoryRefs
+			);
+
+			expect(retrieve).toHaveBeenCalledTimes(2);
+			expect(result[0]?.fileCategory).toEqual({
+				space: "cat-space",
+				externalId: "cat-1",
+			});
+			expect(result[1]?.fileCategory).toEqual({
+				space: "cat-space",
+				externalId: "cat-2",
+			});
+			expect(result[2]?.fileCategory).toBeUndefined();
 		});
 	});
 });

@@ -1,9 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import type { CogniteClient } from "@cognite/sdk";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 
 import {
-	FILE_VIEW,
-	NOTIFICATION_VIEW,
-	WORK_ORDER_VIEW,
+	getFileView,
+	getNotificationView,
+	getWorkOrderView,
 } from "@/services/cdfViews";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
 import {
@@ -29,8 +35,8 @@ vi.mock("@/services/fileCategory", async (importOriginal) => {
 	};
 });
 
-const notificationViewKey = getViewPropertyKey(NOTIFICATION_VIEW);
-const workOrderViewKey = getViewPropertyKey(WORK_ORDER_VIEW);
+const notificationViewKey = getViewPropertyKey(getNotificationView());
+const workOrderViewKey = getViewPropertyKey(getWorkOrderView());
 
 describe(extractLinkedAssetRefs.name, () => {
 	it("collects unique asset refs from assets, asset, and mainAsset fields", () => {
@@ -62,10 +68,10 @@ describe(fetchInstanceDetails.name, () => {
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
-					space: NOTIFICATION_VIEW.space,
+					space: getNotificationView().space,
 					externalId: "n-1",
 					properties: {
-						[NOTIFICATION_VIEW.space]: {
+						[getNotificationView().space]: {
 							[notificationViewKey]: {
 								name: "Leak alarm",
 								description: "Seal leak",
@@ -80,13 +86,13 @@ describe(fetchInstanceDetails.name, () => {
 
 		const results = await fetchInstanceDetails(
 			sdk as never,
-			[{ space: NOTIFICATION_VIEW.space, externalId: "n-1" }],
+			[{ space: getNotificationView().space, externalId: "n-1" }],
 			"notification"
 		);
 
 		expect(results).toEqual([
 			expect.objectContaining({
-				space: NOTIFICATION_VIEW.space,
+				space: getNotificationView().space,
 				externalId: "n-1",
 				name: "Leak alarm",
 				description: "Seal leak",
@@ -102,10 +108,10 @@ describe(fetchInstanceDetails.name, () => {
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
-					space: WORK_ORDER_VIEW.space,
+					space: getWorkOrderView().space,
 					externalId: "wo-1",
 					properties: {
-						[WORK_ORDER_VIEW.space]: {
+						[getWorkOrderView().space]: {
 							[workOrderViewKey]: {
 								name: "PM02 inspection",
 								description: "Routine check",
@@ -120,13 +126,13 @@ describe(fetchInstanceDetails.name, () => {
 
 		const results = await fetchInstanceDetails(
 			sdk as never,
-			[{ space: WORK_ORDER_VIEW.space, externalId: "wo-1" }],
+			[{ space: getWorkOrderView().space, externalId: "wo-1" }],
 			"workOrder"
 		);
 
 		expect(results).toEqual([
 			expect.objectContaining({
-				space: WORK_ORDER_VIEW.space,
+				space: getWorkOrderView().space,
 				externalId: "wo-1",
 				name: "PM02 inspection",
 				description: "Routine check",
@@ -137,9 +143,9 @@ describe(fetchInstanceDetails.name, () => {
 				sources: [
 					expect.objectContaining({
 						source: expect.objectContaining({
-							space: WORK_ORDER_VIEW.space,
-							externalId: WORK_ORDER_VIEW.externalId,
-							version: WORK_ORDER_VIEW.version,
+							space: getWorkOrderView().space,
+							externalId: getWorkOrderView().externalId,
+							version: getWorkOrderView().version,
 						}),
 					}),
 				],
@@ -165,14 +171,14 @@ describe(fetchInstanceDetails.name, () => {
 	});
 
 	it("enriches file instances and delegates category enrichment", async () => {
-		const fileViewKey = getViewPropertyKey(FILE_VIEW);
+		const fileViewKey = getViewPropertyKey(getFileView());
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
 					space: "cdf_cdm",
 					externalId: "file-1",
 					properties: {
-						[FILE_VIEW.space]: {
+						[getFileView().space]: {
 							[fileViewKey]: {
 								name: "Inspection report",
 								description: "PDF",
@@ -207,7 +213,7 @@ describe(fetchInstanceDetails.name, () => {
 
 		await fetchInstanceDetails(
 			sdk as never,
-			[{ space: NOTIFICATION_VIEW.space, externalId: "n-1" }],
+			[{ space: getNotificationView().space, externalId: "n-1" }],
 			"notification"
 		);
 
@@ -221,10 +227,10 @@ describe(retrieveInstanceByIds.name, () => {
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
-					space: NOTIFICATION_VIEW.space,
+					space: getNotificationView().space,
 					externalId: "n-9",
 					properties: {
-						[NOTIFICATION_VIEW.space]: {
+						[getNotificationView().space]: {
 							[notificationViewKey]: { name: "Alarm" },
 						},
 					},
@@ -236,7 +242,7 @@ describe(retrieveInstanceByIds.name, () => {
 		const result = await retrieveInstanceByIds(
 			sdk as never,
 			"notification",
-			NOTIFICATION_VIEW.space,
+			getNotificationView().space,
 			"n-9"
 		);
 
@@ -256,7 +262,7 @@ describe(retrieveInstanceByIds.name, () => {
 		const result = await retrieveInstanceByIds(
 			sdk as never,
 			"notification",
-			NOTIFICATION_VIEW.space,
+			getNotificationView().space,
 			"missing"
 		);
 
@@ -282,5 +288,28 @@ describe(enrichedToInstanceRef.name, () => {
 			description: "PDF",
 			fileCategory: { name: "Manuals", space: "models", externalId: "cat-1" },
 		});
+	});
+});
+
+describe("instanceRetrieveBatchSize from the config", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	it("retrieves instances in batches of the configured size", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 2 })
+		);
+		const retrieve = vi.fn().mockResolvedValue({ items: [] });
+		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const refs = ["a", "b", "c"].map((externalId) => ({
+			space: "sp",
+			externalId,
+		}));
+
+		await fetchInstanceDetails(client, refs, "notification");
+
+		expect(retrieve).toHaveBeenCalledTimes(2);
+		expect(
+			retrieve.mock.calls.map(([request]) => request.items.length)
+		).toEqual([2, 1]);
 	});
 });

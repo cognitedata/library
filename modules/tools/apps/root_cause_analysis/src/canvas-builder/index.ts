@@ -6,7 +6,7 @@
  * See README.md in this folder.
  */
 
-export { DEFAULT_CANVAS_CONFIG } from "./config";
+export { getCanvasConfig } from "./config";
 export {
 	appendPlacedCanvasItems,
 	createEmptyCanvas,

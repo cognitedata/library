@@ -2,7 +2,7 @@
  * Resolve LLM layout plans into semantic canvas layout slots with catalog validation.
  */
 
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	DEFAULT_TEXT_FILL,
 	DEFAULT_TEXT_FONT_SIZE,
@@ -22,14 +22,14 @@ import {
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
 import {
-	EQUIPMENT_TAG_VIEW,
-	EQUIPMENT_VIEW,
-	FILE_VIEW,
-	INCIDENT_VIEW,
-	LIMS_RESULT_VIEW,
-	LIMS_SAMPLE_POINT_VIEW,
-	TIMESERIES_VIEW,
-	WORK_ORDER_VIEW,
+	getEquipmentTagView,
+	getEquipmentView,
+	getFileView,
+	getIncidentView,
+	getLimsResultView,
+	getLimsSamplePointView,
+	getTimeSeriesView,
+	getWorkOrderView,
 } from "@/services/cdfViews";
 import {
 	equipmentTagLinkMap,
@@ -292,14 +292,14 @@ export function viewForCatalogAsset(
 			catalog.primaryAsset.externalId
 		)
 	) {
-		return DEFAULT_CANVAS_CONFIG.assetView;
+		return getCanvasConfig().assetView;
 	}
 
 	const meta = index.assets.get(key);
 	const entityType = agentTypeToEntityType(meta?.type);
-	if (entityType === "equipment") return EQUIPMENT_VIEW;
-	if (entityType === "equipmentTag") return EQUIPMENT_TAG_VIEW;
-	return DEFAULT_CANVAS_CONFIG.assetView;
+	if (entityType === "equipment") return getEquipmentView();
+	if (entityType === "equipmentTag") return getEquipmentTagView();
+	return getCanvasConfig().assetView;
 }
 
 function resolveWorkOrderRef(
@@ -333,7 +333,7 @@ export function buildFdmCanvasItem(
 	index: ReturnType<typeof createCanvasCatalogIndex>,
 	warnings: string[]
 ): CanvasItem | null {
-	const config = DEFAULT_CANVAS_CONFIG;
+	const config = getCanvasConfig();
 
 	if (ref.resourceType === "workorder") {
 		const resolved = resolveWorkOrderRef(ref.externalId, index);
@@ -349,7 +349,7 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped work order: ${ref.externalId}`);
 			return null;
 		}
-		const view = WORK_ORDER_VIEW;
+		const view = getWorkOrderView();
 		return {
 			type: "fdmInstance",
 			containerId: config.canvasInstanceContainerId,
@@ -372,7 +372,7 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped time series not in catalog: ${key}`);
 			return null;
 		}
-		const view = TIMESERIES_VIEW;
+		const view = getTimeSeriesView();
 		return {
 			type: "fdmInstance",
 			containerId: config.canvasInstanceContainerId,
@@ -391,7 +391,7 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped file not in catalog: ${key}`);
 			return null;
 		}
-		const view = FILE_VIEW;
+		const view = getFileView();
 		return {
 			type: "fdmInstance",
 			containerId: config.canvasInstanceContainerId,
@@ -424,7 +424,11 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped incident not in catalog: ${key}`);
 			return null;
 		}
-		const view = INCIDENT_VIEW;
+		const view = getIncidentView();
+		if (!view) {
+			warnings.push(`Dropped incident, no incident view configured: ${key}`);
+			return null;
+		}
 		return {
 			type: "fdmInstance",
 			containerId: config.canvasInstanceContainerId,
@@ -443,7 +447,11 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped LIMS sample point not in catalog: ${key}`);
 			return null;
 		}
-		const view = LIMS_SAMPLE_POINT_VIEW;
+		const view = getLimsSamplePointView();
+		if (!view) {
+			warnings.push(`Dropped LIMS sample point, no view configured: ${key}`);
+			return null;
+		}
 		return {
 			type: "fdmInstance",
 			containerId: config.canvasInstanceContainerId,
@@ -462,7 +470,11 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped LIMS result not in catalog: ${key}`);
 			return null;
 		}
-		const view = LIMS_RESULT_VIEW;
+		const view = getLimsResultView();
+		if (!view) {
+			warnings.push(`Dropped LIMS result, no view configured: ${key}`);
+			return null;
+		}
 		return {
 			type: "fdmInstance",
 			containerId: config.canvasInstanceContainerId,
@@ -486,7 +498,7 @@ export function buildCatalogAssetCanvasItem(
 	index: ReturnType<typeof createCanvasCatalogIndex>,
 	label?: string
 ): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
+	const config = getCanvasConfig();
 	const view = viewForCatalogAsset(space, externalId, catalog, index);
 	const assetMeta = catalog.assetsAndEquipment.find(
 		(a) => a.space === space && a.externalId === externalId
@@ -509,7 +521,7 @@ export function stickyNoteItem(text: string, width = STICKY_WIDTH): CanvasItem {
 	const height = estimateStickyHeight(text);
 	return {
 		type: "CanvasAnnotation",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasAnnotationContainerId,
+		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: STICKY_NOTE_ANNOTATION_TYPE,
 		properties: {
 			text,
@@ -549,7 +561,7 @@ export function textAnnotationItem(
 ): CanvasItem {
 	return {
 		type: "CanvasAnnotation",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasAnnotationContainerId,
+		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: TEXT_ANNOTATION_TYPE,
 		properties: {
 			text,
@@ -570,7 +582,7 @@ export function textAnnotationItem(
 function isWorkOrderCanvasItem(item: CanvasItem): boolean {
 	return (
 		item.type === "fdmInstance" &&
-		item.viewExternalId === WORK_ORDER_VIEW.externalId
+		item.viewExternalId === getWorkOrderView().externalId
 	);
 }
 

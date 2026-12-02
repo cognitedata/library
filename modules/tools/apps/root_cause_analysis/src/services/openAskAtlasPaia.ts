@@ -1,6 +1,6 @@
 import type { HostAppAPI } from "@cognite/app-sdk";
 
-import { appAgents } from "@/config/appAgents";
+import { resolveAppConfig } from "@/app-config/load";
 import { buildRcaPaiaVisibleSeedMessage } from "@/services/rcaPaiaContext";
 import { setRcaPaiaResourceContext } from "@/services/rcaPaiaResourceState";
 import {
@@ -24,7 +24,7 @@ type OpenAskAtlasPaiaDeps = {
 };
 
 const defaultDeps: OpenAskAtlasPaiaDeps = {
-	getRcaAnalysisAgentId: () => appAgents.rcaAnalysisId,
+	getRcaAnalysisAgentId: () => resolveAppConfig().agents.rcaAnalysisExternalId,
 	isSeeded: isPaiaSeededForInvestigation,
 	markSeeded: markPaiaSeededForInvestigation,
 	buildVisibleSeedMessage: buildRcaPaiaVisibleSeedMessage,

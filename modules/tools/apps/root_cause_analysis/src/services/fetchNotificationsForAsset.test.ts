@@ -1,7 +1,12 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 
-import { NOTIFICATION_VIEW } from "@/services/cdfViews";
+import { getNotificationView } from "@/services/cdfViews";
 import {
 	buildNotificationAssetRelationFilters,
 	fetchNotificationsForAsset,
@@ -17,9 +22,9 @@ describe("fetchNotificationsForAsset", () => {
 		const sdk = { instances: { list } } as unknown as CogniteClient;
 		const viewKey = getViewPropertyKey({
 			type: "view",
-			space: NOTIFICATION_VIEW.space,
-			externalId: NOTIFICATION_VIEW.externalId,
-			version: NOTIFICATION_VIEW.version,
+			space: getNotificationView().space,
+			externalId: getNotificationView().externalId,
+			version: getNotificationView().version,
 		});
 
 		await fetchNotificationsForAsset(sdk, "test-space", "pump-1");
@@ -31,7 +36,7 @@ describe("fetchNotificationsForAsset", () => {
 
 		expect(request.filter).toEqual({
 			equals: {
-				property: [NOTIFICATION_VIEW.space, viewKey, "asset"],
+				property: [getNotificationView().space, viewKey, "asset"],
 				value: { space: "test-space", externalId: "pump-1" },
 			},
 		});
@@ -50,9 +55,9 @@ describe("fetchNotificationsForAsset", () => {
 	it("maps notification nodes to catalog refs with title and timestamps", async () => {
 		const viewKey = getViewPropertyKey({
 			type: "view",
-			space: NOTIFICATION_VIEW.space,
-			externalId: NOTIFICATION_VIEW.externalId,
-			version: NOTIFICATION_VIEW.version,
+			space: getNotificationView().space,
+			externalId: getNotificationView().externalId,
+			version: getNotificationView().version,
 		});
 		const list = vi.fn().mockResolvedValue({
 			items: [
@@ -60,7 +65,7 @@ describe("fetchNotificationsForAsset", () => {
 					space: "DMMNT-ALL-ALL-DMD",
 					externalId: "n-1",
 					properties: {
-						[NOTIFICATION_VIEW.space]: {
+						[getNotificationView().space]: {
 							[viewKey]: {
 								title: "Leak alarm",
 								description: "Seal leak",
@@ -100,7 +105,7 @@ describe("fetchNotificationsForAsset", () => {
 	it("builds containsAny filters for list-cardinality relations", () => {
 		const filters = buildNotificationAssetRelationFilters(
 			{
-				space: NOTIFICATION_VIEW.space,
+				space: getNotificationView().space,
 				assetRelations: [
 					{
 						property: "assets",
@@ -115,7 +120,11 @@ describe("fetchNotificationsForAsset", () => {
 
 		expect(filters[0]).toEqual({
 			containsAny: {
-				property: [NOTIFICATION_VIEW.space, "Notification/0_0_15", "assets"],
+				property: [
+					getNotificationView().space,
+					"Notification/0_0_15",
+					"assets",
+				],
 				values: [{ space: "cdf_cdm", externalId: "pump-1" }],
 			},
 		});
@@ -124,12 +133,12 @@ describe("fetchNotificationsForAsset", () => {
 	it("builds OR filters for related-equipment relations from view config", () => {
 		const viewKey = getViewPropertyKey({
 			type: "view",
-			space: NOTIFICATION_VIEW.space,
-			externalId: NOTIFICATION_VIEW.externalId,
-			version: NOTIFICATION_VIEW.version,
+			space: getNotificationView().space,
+			externalId: getNotificationView().externalId,
+			version: getNotificationView().version,
 		});
 		const view = {
-			space: NOTIFICATION_VIEW.space,
+			space: getNotificationView().space,
 			assetRelations: [
 				{
 					property: "asset",
@@ -156,17 +165,149 @@ describe("fetchNotificationsForAsset", () => {
 			expect.arrayContaining([
 				{
 					equals: {
-						property: [NOTIFICATION_VIEW.space, viewKey, "asset"],
+						property: [getNotificationView().space, viewKey, "asset"],
 						value: { space: "cdf_cdm", externalId: "pump-1" },
 					},
 				},
 				{
 					equals: {
-						property: [NOTIFICATION_VIEW.space, viewKey, "equipment"],
+						property: [getNotificationView().space, viewKey, "equipment"],
 						value: { space: "cdf_cdm", externalId: "eq-1" },
 					},
 				},
 			])
 		);
+	});
+});
+
+describe("assetNotificationsMax from the config", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	it("limits the notification query to the configured maximum", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ assetNotificationsMax: 7 })
+		);
+		const list = vi.fn().mockResolvedValue({ items: [] });
+		const sdk = { instances: { list } } as unknown as CogniteClient;
+
+		await fetchNotificationsForAsset(sdk, "test-space", "pump-1");
+
+		expect(list.mock.calls[0]?.[0]).toMatchObject({ limit: 7 });
+	});
+
+	it("handles deduplication, numeric and fallback timestamps, missing relations, OR filters, and non-Error throws", async () => {
+		expect(
+			buildNotificationAssetRelationFilters(
+				{ space: "cdf_idm", assetRelations: undefined },
+				"CogniteNotification/v1",
+				{ space: "sp", externalId: "a-1" }
+			)
+		).toEqual([]);
+
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				viewMappings: {
+					...base.viewMappings,
+					notification: {
+						...base.viewMappings.notification,
+						assetRelations: [],
+					},
+				},
+			})
+		);
+		const unusedList = vi.fn();
+		await expect(
+			fetchNotificationsForAsset(
+				{ instances: { list: unusedList } } as unknown as CogniteClient,
+				"sp",
+				"a-1"
+			)
+		).resolves.toEqual({ notifications: [] });
+		expect(unusedList).not.toHaveBeenCalled();
+
+		installAppConfig(
+			createMockAppConfig({
+				viewMappings: {
+					...base.viewMappings,
+					notification: {
+						...base.viewMappings.notification,
+						assetRelations: [
+							{
+								property: "asset",
+								cardinality: "single",
+								refSource: "primaryAsset",
+							},
+							{
+								property: "equipment",
+								cardinality: "single",
+								refSource: "relatedEquipment",
+							},
+						],
+					},
+				},
+			})
+		);
+		const viewKey = getViewPropertyKey({
+			type: "view",
+			space: getNotificationView().space,
+			externalId: getNotificationView().externalId,
+			version: getNotificationView().version,
+		});
+		const epochMs = Date.UTC(2026, 6, 2, 10, 0, 0);
+		const list = vi.fn().mockResolvedValueOnce({
+			items: [
+				{
+					space: "sp",
+					externalId: "n-epoch",
+					properties: {
+						[getNotificationView().space]: {
+							[viewKey]: {
+								name: "Named notification",
+								sourceCreatedTime: "not-a-date",
+								startTime: epochMs,
+							},
+						},
+					},
+				},
+				{
+					space: "sp",
+					externalId: "n-epoch",
+				},
+				{
+					space: "sp",
+					externalId: "n-bare",
+				},
+			],
+		});
+		const result = await fetchNotificationsForAsset(
+			{ instances: { list } } as unknown as CogniteClient,
+			"sp",
+			"a-1",
+			[{ space: "sp", externalId: "eq-1" }]
+		);
+		expect(list.mock.calls[0]?.[0]).toMatchObject({
+			filter: { or: expect.any(Array) },
+		});
+		expect(result.notifications).toEqual([
+			{
+				space: "sp",
+				externalId: "n-epoch",
+				name: "Named notification",
+				sourceCreatedTime: new Date(epochMs).toISOString(),
+			},
+			{
+				space: "sp",
+				externalId: "n-bare",
+			},
+		]);
+
+		const stringFail = vi.fn().mockRejectedValueOnce("timeout");
+		const warnResult = await fetchNotificationsForAsset(
+			{ instances: { list: stringFail } } as unknown as CogniteClient,
+			"sp",
+			"a-1"
+		);
+		expect(warnResult.warning).toBe("Notification timeline skipped: timeout");
 	});
 });

@@ -4,10 +4,7 @@
 
 import type { CogniteClient } from "@cognite/sdk";
 
-import {
-	appendPlacedCanvasItems,
-	DEFAULT_CANVAS_CONFIG,
-} from "@/canvas-builder";
+import { appendPlacedCanvasItems, getCanvasConfig } from "@/canvas-builder";
 import type { CanvasItem } from "@/canvas-builder/types";
 import {
 	populateProgressStep,
@@ -126,7 +123,7 @@ export async function populateRcaCanvasFromReport(
 	reportProgress(populateProgressStep("writingItems"));
 	const { nodesWritten, itemsRequested } = await appendPlacedCanvasItems(
 		client,
-		DEFAULT_CANVAS_CONFIG,
+		getCanvasConfig(),
 		canvasId,
 		placed
 	);

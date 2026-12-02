@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { chatWithRcaAgent } from "@/services/agent/agentChat";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
-import { buildRcaAnalysisPrompt } from "@/services/rcaAnalysisAgent";
+import {
+	buildRcaAnalysisPrompt,
+	callRcaAnalysisAgent,
+} from "@/services/rcaAnalysisAgent";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
+
+// vi.mock: the agent call goes straight to the chat API, which needs a network.
+vi.mock("@/services/agent/agentChat", () => ({ chatWithRcaAgent: vi.fn() }));
 
 describe("rcaAnalysisAgent", () => {
 	it("builds a prompt with cause map navigation instructions", () => {
@@ -96,5 +105,43 @@ describe("rcaAnalysisAgent", () => {
 		});
 
 		expect(prompt).toContain("cause_map_PU");
+	});
+});
+
+describe(callRcaAnalysisAgent.name, () => {
+	it("chats with the RCA analysis agent id from the config", async () => {
+		vi.mocked(chatWithRcaAgent).mockResolvedValue({
+			text: "report",
+			raw: {
+				agentId: "agent-1",
+				agentExternalId: "custom_analysis",
+				response: { type: "result", messages: [] },
+			},
+			conversation: [],
+		});
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			agents: { ...base.agents, rcaAnalysisExternalId: "custom_analysis" },
+		});
+
+		await callRcaAnalysisAgent(
+			createMockCogniteClient(),
+			{
+				assetSpace: "space",
+				assetExternalId: "asset",
+				evidence: createEmptyParsedEvidence(),
+			},
+			undefined,
+			undefined,
+			config
+		);
+
+		expect(chatWithRcaAgent).toHaveBeenCalledWith(
+			expect.anything(),
+			"custom_analysis",
+			expect.any(String),
+			undefined,
+			undefined
+		);
 	});
 });

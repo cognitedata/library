@@ -1,6 +1,8 @@
 import type { EdgeDefinition } from "@cognite/sdk";
 import { renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import {
 	clearAnnotationCache,
@@ -17,6 +19,8 @@ beforeEach(() => {
 	clearAnnotationCache();
 	query.mockReset();
 });
+
+afterEach(() => installAppConfig(createMockAppConfig()));
 
 describe(useDocumentAnnotations.name, () => {
 	it("schedules the annotation query through cdfTaskRunner", async () => {
@@ -72,5 +76,61 @@ describe(useDocumentAnnotations.name, () => {
 		});
 		expect(result.current.annotations[0]?.width).toBeCloseTo(0.3);
 		expect(result.current.annotations[0]?.height).toBeCloseTo(0.4);
+	});
+
+	it("reads the annotation view and query limit from the config", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				dataModel: {
+					views: {
+						...base.dataModel.views,
+						diagramAnnotation: {
+							space: "my_core",
+							externalId: "MyAnnotation",
+							version: "v2",
+						},
+					},
+				},
+				limits: { ...base.limits, annotationQueryLimit: 5 },
+			})
+		);
+		const edge: EdgeDefinition = {
+			instanceType: "edge",
+			space: "my_core",
+			externalId: "annotation-1",
+			version: 1,
+			createdTime: 0,
+			lastUpdatedTime: 0,
+			type: { space: "my_core", externalId: "diagrams.AssetLink" },
+			startNode: { space: "my_core", externalId: "file-1" },
+			endNode: { space: "my_core", externalId: "asset-1" },
+			properties: {
+				my_core: {
+					"MyAnnotation/v2": { status: "Approved", startNodePageNumber: 1 },
+				},
+			},
+		};
+		query.mockResolvedValue({ items: { annotations: [edge] } });
+
+		const { result } = renderHook(() =>
+			useDocumentAnnotations(
+				client,
+				{ space: "my_core", externalId: "file-1" },
+				1
+			)
+		);
+
+		await waitFor(() => expect(result.current.annotations).toHaveLength(1));
+
+		const request = query.mock.calls[0]?.[0];
+		expect(request.select.annotations.sources[0].source).toEqual({
+			type: "view",
+			space: "my_core",
+			externalId: "MyAnnotation",
+			version: "v2",
+		});
+		expect(request.with.annotations.limit).toBe(5);
+		expect(request.select.annotations.limit).toBe(5);
 	});
 });

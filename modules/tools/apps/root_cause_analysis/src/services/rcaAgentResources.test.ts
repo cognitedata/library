@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
 	buildRcaAgentResources,
-	RCA_DRAFT_RESOURCE_URI,
+	getRcaDraftResourceUri,
 } from "./rcaAgentResources";
 
 describe(buildRcaAgentResources.name, () => {
 	it("exposes the RCA draft resource with the expected URI", () => {
 		const [resource] = buildRcaAgentResources();
-		expect(resource.uri).toBe(RCA_DRAFT_RESOURCE_URI);
+		expect(resource.uri).toBe(getRcaDraftResourceUri());
 	});
 
 	it("returns wrapped RCA text when context is available", async () => {

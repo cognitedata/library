@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES,
-	type RcaDataCatalog,
-} from "@/services/rcaDataCatalog";
+import { resolveAppConfig } from "@/app-config/load";
+import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
 import {
 	buildTimeSeriesSelectionPrompt,
 	resolveSelectedTimeSeries,
 	selectSupplementaryTimeSeries,
 } from "./rcaCanvasTimeSeriesSelectionLLM";
+
+const MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES =
+	resolveAppConfig().limits.canvasMaxSupplementaryTimeSeries;
 
 const mockCallChatCompletions = vi.fn();
 

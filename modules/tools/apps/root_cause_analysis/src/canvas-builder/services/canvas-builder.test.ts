@@ -1,14 +1,20 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	ASSET_VIEW,
-	FILE_VIEW,
-	TIMESERIES_VIEW,
-	WORK_ORDER_VIEW,
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
+import {
+	getAssetView,
+	getFileView,
+	getTimeSeriesView,
+	getWorkOrderView,
 } from "@/services/cdfViews";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { defined } from "@/test/defined";
-import { CANVAS_VIEW_ID, getViewKey } from "../config";
+import { getCanvasViewId, getViewKey } from "../config";
+import * as apiHelpers from "../utils/api-helpers";
 import {
 	appendPlacedCanvasItems,
 	createEmptyCanvas,
@@ -17,6 +23,7 @@ import {
 	findCanvasesByNamePrefix,
 	generateCanvasLink,
 	resetCanvasShell,
+	resolveCanvasFusionLink,
 	selectUniqueCanvasName,
 	uniqueCanvasName,
 } from "./canvas-builder";
@@ -41,7 +48,7 @@ function canvasNode(
 		space,
 		properties: properties ?? {
 			cdf_industrial_canvas: {
-				[getViewKey(CANVAS_VIEW_ID)]: { name },
+				[getViewKey(getCanvasViewId())]: { name },
 			},
 		},
 	};
@@ -73,6 +80,45 @@ describe("generateCanvasLink", () => {
 	});
 });
 
+describe("cluster and Fusion settings from the config", () => {
+	const base = createMockAppConfig();
+	const config = createMockAppConfig({
+		fusion: {
+			...base.fusion,
+			hostSuffix: ".my-fusion.example.com",
+			canvasWorkspace: "my-canvas-ws",
+		},
+		cluster: {
+			apiHostSuffix: "my-cluster.example.com",
+			hostAliases: { "special.my-cluster.example.com": "alias-1" },
+		},
+	});
+
+	it("builds the canvas link from the configured hosts and workspace", () => {
+		const link = generateCanvasLink(
+			"cid",
+			"proj",
+			"c1",
+			"org",
+			undefined,
+			config
+		);
+
+		expect(link).toBe(
+			"https://org.my-fusion.example.com/proj/industrial-canvas/canvas?canvasId=cid&cluster=c1.my-cluster.example.com&workspace=my-canvas-ws"
+		);
+	});
+
+	it("extracts the cluster using the configured suffix and aliases", () => {
+		expect(
+			extractClusterFromUrl("https://west-1.my-cluster.example.com", config)
+		).toBe("west-1");
+		expect(
+			extractClusterFromUrl("https://special.my-cluster.example.com", config)
+		).toBe("alias-1");
+	});
+});
+
 describe("extractClusterFromUrl", () => {
 	it("extracts cluster name from full CDF base URL", () => {
 		expect(extractClusterFromUrl("https://api.cognitedata.com")).toBe("api");
@@ -88,10 +134,10 @@ const DEFAULT_CANVAS_CONFIG = {
 	canvasContainerCanvas: "Canvas",
 	canvasInstanceContainerId: "FdmInstanceContainerReference",
 	canvasAnnotationContainerId: "CanvasAnnotation",
-	assetView: ASSET_VIEW,
+	assetView: getAssetView(),
 	resourceViews: {
-		file: FILE_VIEW,
-		timeseries: TIMESERIES_VIEW,
+		file: getFileView(),
+		timeseries: getTimeSeriesView(),
 	},
 };
 
@@ -138,7 +184,7 @@ describe("findCanvasesByName", () => {
 							equals: {
 								property: [
 									"cdf_industrial_canvas",
-									getViewKey(CANVAS_VIEW_ID),
+									getViewKey(getCanvasViewId()),
 									"name",
 								],
 								value: "RCA - Pump",
@@ -202,7 +248,7 @@ describe("findCanvasesByNamePrefix", () => {
 							prefix: {
 								property: [
 									"cdf_industrial_canvas",
-									getViewKey(CANVAS_VIEW_ID),
+									getViewKey(getCanvasViewId()),
 									"name",
 								],
 								value: "RCA - Pump",
@@ -470,7 +516,7 @@ describe("appendPlacedCanvasItems", () => {
 					space: "IndustrialCanvasInstanceSpace",
 					properties: {
 						cdf_industrial_canvas: {
-							[getViewKey(CANVAS_VIEW_ID)]: {
+							[getViewKey(getCanvasViewId())]: {
 								name: "RCA - Pump",
 								visibility: "public",
 								createdBy: "user-1",
@@ -490,9 +536,9 @@ describe("appendPlacedCanvasItems", () => {
 				containerId: "FdmInstanceContainerReference",
 				instanceExternalId: "wo-1",
 				instanceSpace: "sp",
-				viewExternalId: WORK_ORDER_VIEW.externalId,
-				viewSpace: WORK_ORDER_VIEW.space,
-				viewVersion: WORK_ORDER_VIEW.version,
+				viewExternalId: getWorkOrderView().externalId,
+				viewSpace: getWorkOrderView().space,
+				viewVersion: getWorkOrderView().version,
 				label: "WO-1",
 				x: 0,
 				y: 0,
@@ -518,7 +564,121 @@ describe("appendPlacedCanvasItems", () => {
 		}>;
 
 		expect(context[0]?.payload.filters[0]?.properties).toEqual([
-			...defined(WORK_ORDER_VIEW.canvas).displayProperties,
+			...defined(getWorkOrderView().canvas).displayProperties,
 		]);
+	});
+
+	it("returns zero counts immediately when items list is empty", async () => {
+		await expect(
+			appendPlacedCanvasItems(client, DEFAULT_CANVAS_CONFIG, "canvas-01", [])
+		).resolves.toEqual({ nodesWritten: 0, itemsRequested: 0 });
+		expect(mockUpsert).not.toHaveBeenCalled();
+	});
+
+	it("chunks item upserts by upsertBatchSize and throws when canvas root is missing", async () => {
+		installAppConfig(createMockAppConfigWithLimits({ upsertBatchSize: 1 }));
+		mockList.mockResolvedValue({ items: [] });
+
+		try {
+			await expect(
+				appendPlacedCanvasItems(client, DEFAULT_CANVAS_CONFIG, "missing-id", [
+					{
+						type: "fdmInstance",
+						containerId: "FdmInstanceContainerReference",
+						instanceExternalId: "wo-1",
+						instanceSpace: "sp",
+						viewExternalId: getWorkOrderView().externalId,
+						viewSpace: getWorkOrderView().space,
+						viewVersion: getWorkOrderView().version,
+						label: "WO-1",
+						x: 0,
+						y: 0,
+					},
+				])
+			).rejects.toThrow("Canvas not found: missing-id");
+			// 1 node + 1 edge with upsertBatchSize=1 => 2 batch upsert calls before root lookup
+			expect(mockUpsert).toHaveBeenCalledTimes(2);
+		} finally {
+			installAppConfig(createMockAppConfig());
+		}
+	});
+});
+
+describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge cases", () => {
+	afterEach(() => {
+		installAppConfig(createMockAppConfig());
+		vi.restoreAllMocks();
+		vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
+	});
+
+	it("rejects empty names in resetCanvasShell and uniqueCanvasName, and chunks deletes by deleteBatchSize", async () => {
+		installAppConfig(createMockAppConfigWithLimits({ deleteBatchSize: 1 }));
+		const mockDelete = vi.fn().mockResolvedValue({});
+		const mockUpsert = vi.fn().mockResolvedValue({});
+		const mockList = vi
+			.fn()
+			.mockResolvedValueOnce({
+				items: [
+					{ externalId: "c1_n1", space: "sp" },
+					{ externalId: "c1_n2", space: "sp" },
+					{ externalId: "", space: "sp" },
+				],
+			})
+			.mockResolvedValueOnce({ items: undefined });
+		const client = {
+			instances: { list: mockList, upsert: mockUpsert, delete: mockDelete },
+		} as unknown as CogniteClient;
+
+		await expect(
+			resetCanvasShell(client, DEFAULT_CANVAS_CONFIG, "c1", "   ")
+		).rejects.toThrow("Canvas name cannot be empty");
+		await expect(uniqueCanvasName(client, "   ")).rejects.toThrow(
+			"Canvas name cannot be empty"
+		);
+
+		await resetCanvasShell(client, DEFAULT_CANVAS_CONFIG, "c1", "Reset Name");
+		expect(mockDelete).toHaveBeenCalledTimes(2);
+	});
+
+	it("throws when all 999 suffix candidates are taken", () => {
+		const allTaken = [
+			"Pump",
+			...Array.from({ length: 998 }, (_, idx) => `Pump (${idx + 2})`),
+		];
+		expect(() => selectUniqueCanvasName(allTaken, "Pump")).toThrow(
+			"Could not find unique canvas name"
+		);
+	});
+
+	it("resolves Fusion canvas links from project metadata and falls back on lookup failure", async () => {
+		vi.spyOn(apiHelpers, "cdfApiFetch").mockResolvedValueOnce({
+			ok: true,
+		} as Response);
+		vi.spyOn(apiHelpers, "parseJsonResponse").mockResolvedValueOnce({
+			organization: "acme-org",
+		});
+
+		const okClient = {
+			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
+		} as unknown as CogniteClient;
+
+		await expect(
+			resolveCanvasFusionLink(okClient, "my-proj", "canvas-99")
+		).resolves.toContain("https://acme-org.fusion.cognite.com/my-proj/");
+
+		vi.spyOn(apiHelpers, "cdfApiFetch").mockRejectedValueOnce(
+			new Error("offline")
+		);
+		const throwingUrlClient = {
+			getBaseUrl: () => {
+				throw new Error("no base url");
+			},
+		} as unknown as CogniteClient;
+
+		await expect(
+			resolveCanvasFusionLink(throwingUrlClient, "my-proj", "canvas-99")
+		).resolves.toContain(
+			"https://cognite.fusion.cognite.com/my-proj/industrial-canvas/canvas?canvasId=canvas-99&cluster=westeurope-1.cognitedata.com"
+		);
 	});
 });

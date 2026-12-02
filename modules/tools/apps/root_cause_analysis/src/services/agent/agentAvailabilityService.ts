@@ -1,7 +1,8 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { CogniteError } from "@cognite/sdk";
 
-import { appAgents } from "@/config/appAgents";
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
 import { authenticatedPost } from "@/services/cdfHttp";
 
 export const AGENTS_API_VERSION = "beta";
@@ -17,34 +18,19 @@ export interface AgentAvailabilityStatus {
 }
 
 export interface AgentAvailabilityService {
-	checkAvailability(client: CogniteClient): Promise<AgentAvailabilityStatus>;
-}
-
-function resolveConfiguredAgentIds(): {
-	ids: string[];
-	configError: string | null;
-} {
-	try {
-		return {
-			ids: [appAgents.dataRetrievalId, appAgents.rcaAnalysisId],
-			configError: null,
-		};
-	} catch (err) {
-		return {
-			ids: [],
-			configError: err instanceof Error ? err.message : String(err),
-		};
-	}
+	checkAvailability(
+		client: CogniteClient,
+		config?: AppConfig
+	): Promise<AgentAvailabilityStatus>;
 }
 
 export class ApiAgentAvailabilityService implements AgentAvailabilityService {
 	async checkAvailability(
-		client: CogniteClient
+		client: CogniteClient,
+		config?: AppConfig
 	): Promise<AgentAvailabilityStatus> {
-		const { ids, configError } = resolveConfiguredAgentIds();
-		if (configError) {
-			return { ok: false, issues: [{ kind: "config", message: configError }] };
-		}
+		const { agents } = resolveAppConfig(config);
+		const ids = [agents.dataRetrievalExternalId, agents.rcaAnalysisExternalId];
 
 		let payload: { items?: Array<{ externalId?: string }> };
 		try {
@@ -68,7 +54,7 @@ export class ApiAgentAvailabilityService implements AgentAvailabilityService {
 					: "";
 			const permissionHint =
 				status === 401 || status === 403
-					? " Confirm your user has agents:read and agents:run on the configured RCA agents (see SETUP-INSTRUCTIONS.md)."
+					? " Confirm your user has agents:read and agents:run on the configured RCA agents (see README.md)."
 					: "";
 			return {
 				ok: false,
@@ -111,8 +97,9 @@ const defaultDeps: AgentAvailabilityDeps = {
 
 export async function checkAgentAvailability(
 	client: CogniteClient,
-	overrides?: Partial<AgentAvailabilityDeps>
+	overrides?: Partial<AgentAvailabilityDeps>,
+	config?: AppConfig
 ): Promise<AgentAvailabilityStatus> {
 	const { service } = { ...defaultDeps, ...overrides };
-	return service.checkAvailability(client);
+	return service.checkAvailability(client, config);
 }

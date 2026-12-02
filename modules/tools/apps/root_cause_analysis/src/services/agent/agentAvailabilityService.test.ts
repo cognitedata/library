@@ -1,6 +1,7 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { CogniteError } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createMockAppConfig } from "@/__mocks__/app-config";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import {
 	ApiAgentAvailabilityService,
@@ -83,6 +84,9 @@ describe(checkAgentAvailability.name, () => {
 			kind: "request",
 			message: expect.stringContaining("agents:read"),
 		});
+		expect(result.issues[0]).toMatchObject({
+			message: expect.stringContaining("(see README.md)."),
+		});
 	});
 });
 
@@ -117,6 +121,31 @@ describe(ApiAgentAvailabilityService.name, () => {
 		expect(result.ok).toBe(false);
 		expect(result.issues).toEqual([
 			{ kind: "request", message: expect.stringContaining("network down") },
+		]);
+	});
+});
+
+describe("agent ids from config", () => {
+	it("looks up the agent ids from the config", async () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			agents: {
+				...base.agents,
+				dataRetrievalExternalId: "custom_retrieval",
+				rcaAnalysisExternalId: "custom_analysis",
+			},
+		});
+		const client = createAvailabilityTestClient(
+			vi.fn().mockResolvedValue({ data: { items: [] } })
+		);
+
+		const result = await new ApiAgentAvailabilityService().checkAvailability(
+			client,
+			config
+		);
+
+		expect(result.issues).toEqual([
+			{ kind: "missing", agentIds: ["custom_retrieval", "custom_analysis"] },
 		]);
 	});
 });

@@ -7,6 +7,11 @@ import { createMockNavigation } from "@/test/createMockNavigation";
 import type { Page } from "@/types/navigation";
 import App from "./App";
 
+// The gate has its own tests; here it would need a live CDF client.
+vi.mock("@/app-config/AppConfigGate", () => ({
+	AppConfigGate: ({ children }: { children: ReactNode }) => children,
+}));
+
 vi.mock("@/components/layout/AgentAvailabilityGate", () => ({
 	AgentAvailabilityGate: ({ children }: { children: ReactNode }) => children,
 }));

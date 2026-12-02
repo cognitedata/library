@@ -1,8 +1,9 @@
 import type { CogniteClient } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
 
 import {
-	COGNITE_FILE_VIEW,
-	FILE_VIEW,
+	getCogniteFileView,
+	getFileView,
 	type InstanceKind,
 	resolveViewForInstanceKind,
 } from "@/services/cdfViews";
@@ -104,8 +105,6 @@ function retrievedItemFromNode(
 	};
 }
 
-const INSTANCE_RETRIEVE_BATCH_SIZE = 100;
-
 function chunk<T>(items: T[], size: number): T[][] {
 	const batches: T[][] = [];
 	for (let i = 0; i < items.length; i += size) {
@@ -127,7 +126,10 @@ async function retrieveManyWithView(
 	if (refs.length === 0) return byKey;
 
 	const source = toDmsViewSource(view);
-	const batches = chunk(refs, INSTANCE_RETRIEVE_BATCH_SIZE);
+	const batches = chunk(
+		refs,
+		resolveAppConfig().limits.instanceRetrieveBatchSize
+	);
 
 	await Promise.all(
 		batches.map(async (batch) => {
@@ -169,10 +171,13 @@ async function retrieveManyFiles(
 	if (refs.length === 0) return byKey;
 
 	const sources = [
-		{ source: toDmsViewSource(FILE_VIEW) },
-		{ source: toDmsViewSource(COGNITE_FILE_VIEW) },
+		{ source: toDmsViewSource(getFileView()) },
+		{ source: toDmsViewSource(getCogniteFileView()) },
 	];
-	const batches = chunk(refs, INSTANCE_RETRIEVE_BATCH_SIZE);
+	const batches = chunk(
+		refs,
+		resolveAppConfig().limits.instanceRetrieveBatchSize
+	);
 
 	await Promise.all(
 		batches.map(async (batch) => {
@@ -188,7 +193,7 @@ async function retrieveManyFiles(
 			);
 
 			for (const node of response.items) {
-				const retrieved = retrievedItemFromNode(node, FILE_VIEW);
+				const retrieved = retrievedItemFromNode(node, getFileView());
 				if (!retrieved) continue;
 				byKey.set(instanceRefKey(retrieved.space, retrieved.externalId), {
 					item: retrieved,

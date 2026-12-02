@@ -3,8 +3,9 @@
  */
 
 import type { CogniteClient } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
 
-import { FILE_CATEGORY_VIEW } from "@/services/cdfViews";
+import { getFileCategoryView } from "@/services/cdfViews";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
 import { toDmsViewSource } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
@@ -28,8 +29,6 @@ export const INCIDENT_ATTACHMENT_FILE_CATEGORY: FileCategoryInfo = {
 function instanceRefKey(space: string, externalId: string): string {
 	return `${space}:${externalId}`;
 }
-
-const CATEGORY_RETRIEVE_BATCH_SIZE = 100;
 
 type NodeProperties = Record<string, Record<string, Record<string, unknown>>>;
 
@@ -85,9 +84,12 @@ async function retrieveFileCategoriesByIds(
 	const byKey = new Map<string, FileCategoryInfo>();
 	if (refs.length === 0) return byKey;
 
-	const viewKey = `${FILE_CATEGORY_VIEW.externalId}/${FILE_CATEGORY_VIEW.version}`;
+	const viewKey = `${getFileCategoryView().externalId}/${getFileCategoryView().version}`;
 
-	for (const batch of chunk(refs, CATEGORY_RETRIEVE_BATCH_SIZE)) {
+	for (const batch of chunk(
+		refs,
+		resolveAppConfig().limits.instanceRetrieveBatchSize
+	)) {
 		const response = await cdfTaskRunner.schedule(() =>
 			client.instances.retrieve({
 				items: batch.map((ref) => ({
@@ -95,13 +97,13 @@ async function retrieveFileCategoriesByIds(
 					space: ref.space,
 					externalId: ref.externalId,
 				})),
-				sources: [{ source: toDmsViewSource(FILE_CATEGORY_VIEW) }],
+				sources: [{ source: toDmsViewSource(getFileCategoryView()) }],
 			})
 		);
 
 		for (const node of response.items) {
 			const props =
-				node.properties?.[FILE_CATEGORY_VIEW.space]?.[viewKey] ?? {};
+				node.properties?.[getFileCategoryView().space]?.[viewKey] ?? {};
 			const code = normalizeCategoryCode(props.code);
 			const name =
 				typeof props.name === "string" ? props.name.trim() : undefined;

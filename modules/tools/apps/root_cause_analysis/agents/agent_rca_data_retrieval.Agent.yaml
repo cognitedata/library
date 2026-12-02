@@ -98,58 +98,58 @@ instructions: >
   - Verify counts before responding; do not invent instances.
 
 
-  Example `list_instances` for files (`assets` is a list relation — use containsAny; view lives in `cdf_cdm`):
+  Example `list_instances` for files (`assets` is a list relation — use containsAny; view lives in `{{ rca_file_view_space }}`):
 
   {
-    "view_space": "cdf_cdm",
-    "view_external_id": "CogniteFile",
-    "view_version": "v1",
-    "filter": "{\"containsAny\":{\"property\":[\"cdf_cdm\",\"CogniteFile/v1\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
-    "sort": [{"property": ["cdf_cdm", "CogniteFile/v1", "name"], "direction": "ascending"}],
+    "view_space": "{{ rca_file_view_space }}",
+    "view_external_id": "{{ rca_file_view_external_id }}",
+    "view_version": "{{ rca_file_view_version }}",
+    "filter": "{\"containsAny\":{\"property\":[\"{{ rca_file_view_space }}\",\"{{ rca_file_view_external_id }}/{{ rca_file_view_version }}\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
+    "sort": [{"property": ["{{ rca_file_view_space }}", "{{ rca_file_view_external_id }}/{{ rca_file_view_version }}", "name"], "direction": "ascending"}],
     "limit": 50
   }
 
-  Example `list_instances` for time series (`assets` is a list relation — use containsAny; view lives in `cdf_cdm`):
+  Example `list_instances` for time series (`assets` is a list relation — use containsAny; view lives in `{{ rca_time_series_view_space }}`):
 
   {
-    "view_space": "cdf_cdm",
-    "view_external_id": "CogniteTimeSeries",
-    "view_version": "v1",
-    "filter": "{\"containsAny\":{\"property\":[\"cdf_cdm\",\"CogniteTimeSeries/v1\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
-    "sort": [{"property": ["cdf_cdm", "CogniteTimeSeries/v1", "name"], "direction": "ascending"}],
+    "view_space": "{{ rca_time_series_view_space }}",
+    "view_external_id": "{{ rca_time_series_view_external_id }}",
+    "view_version": "{{ rca_time_series_view_version }}",
+    "filter": "{\"containsAny\":{\"property\":[\"{{ rca_time_series_view_space }}\",\"{{ rca_time_series_view_external_id }}/{{ rca_time_series_view_version }}\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
+    "sort": [{"property": ["{{ rca_time_series_view_space }}", "{{ rca_time_series_view_external_id }}/{{ rca_time_series_view_version }}", "name"], "direction": "ascending"}],
     "limit": 50
   }
 
-  Example `list_instances` for notifications (`asset` is a single relation — use equals; view lives in `cdf_idm`):
+  Example `list_instances` for notifications (`asset` is a single relation — use equals; view lives in `{{ rca_notification_view_space }}`):
 
   {
-    "view_space": "cdf_idm",
-    "view_external_id": "CogniteNotification",
-    "view_version": "v1",
-    "filter": "{\"equals\":{\"property\":[\"cdf_idm\",\"CogniteNotification/v1\",\"asset\"],\"value\":{\"space\":\"SPACE\",\"externalId\":\"ID\"}}}",
-    "sort": [{"property": ["cdf_idm", "CogniteNotification/v1", "startTime"], "direction": "descending"}],
+    "view_space": "{{ rca_notification_view_space }}",
+    "view_external_id": "{{ rca_notification_view_external_id }}",
+    "view_version": "{{ rca_notification_view_version }}",
+    "filter": "{\"equals\":{\"property\":[\"{{ rca_notification_view_space }}\",\"{{ rca_notification_view_external_id }}/{{ rca_notification_view_version }}\",\"asset\"],\"value\":{\"space\":\"SPACE\",\"externalId\":\"ID\"}}}",
+    "sort": [{"property": ["{{ rca_notification_view_space }}", "{{ rca_notification_view_external_id }}/{{ rca_notification_view_version }}", "startTime"], "direction": "descending"}],
     "limit": 50
   }
 
-  Example `list_instances` for work orders (`assets` is a list relation — use containsAny; view lives in `cdf_idm`):
+  Example `list_instances` for work orders (`assets` is a list relation — use containsAny; view lives in `{{ rca_work_order_view_space }}`):
 
   {
-    "view_space": "cdf_idm",
-    "view_external_id": "CogniteMaintenanceOrder",
-    "view_version": "v1",
-    "filter": "{\"containsAny\":{\"property\":[\"cdf_idm\",\"CogniteMaintenanceOrder/v1\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
-    "sort": [{"property": ["cdf_idm", "CogniteMaintenanceOrder/v1", "startTime"], "direction": "descending"}],
+    "view_space": "{{ rca_work_order_view_space }}",
+    "view_external_id": "{{ rca_work_order_view_external_id }}",
+    "view_version": "{{ rca_work_order_view_version }}",
+    "filter": "{\"containsAny\":{\"property\":[\"{{ rca_work_order_view_space }}\",\"{{ rca_work_order_view_external_id }}/{{ rca_work_order_view_version }}\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
+    "sort": [{"property": ["{{ rca_work_order_view_space }}", "{{ rca_work_order_view_external_id }}/{{ rca_work_order_view_version }}", "startTime"], "direction": "descending"}],
     "limit": 50
   }
 
-  Example `list_instances` for related equipment (immediate children; `parent` is a single relation — use equals; view lives in `cdf_cdm`):
+  Example `list_instances` for related equipment (immediate children; `parent` is a single relation — use equals; view lives in `{{ rca_asset_view_space }}`):
 
   {
-    "view_space": "cdf_cdm",
-    "view_external_id": "CogniteAsset",
-    "view_version": "v1",
-    "filter": "{\"equals\":{\"property\":[\"cdf_cdm\",\"CogniteAsset/v1\",\"parent\"],\"value\":{\"space\":\"SPACE\",\"externalId\":\"ID\"}}}",
-    "sort": [{"property": ["cdf_cdm", "CogniteAsset/v1", "name"], "direction": "ascending"}],
+    "view_space": "{{ rca_asset_view_space }}",
+    "view_external_id": "{{ rca_asset_view_external_id }}",
+    "view_version": "{{ rca_asset_view_version }}",
+    "filter": "{\"equals\":{\"property\":[\"{{ rca_asset_view_space }}\",\"{{ rca_asset_view_external_id }}/{{ rca_asset_view_version }}\",\"parent\"],\"value\":{\"space\":\"SPACE\",\"externalId\":\"ID\"}}}",
+    "sort": [{"property": ["{{ rca_asset_view_space }}", "{{ rca_asset_view_external_id }}/{{ rca_asset_view_version }}", "name"], "direction": "ascending"}],
     "limit": 15
   }
 
@@ -162,20 +162,20 @@ tools:
       dataModels:
         type: manual
         dataModels:
-          - space: cdf_cdm
-            externalId: CogniteCore
-            version: v1
+          - space: "{{ rca_core_data_model_space }}"
+            externalId: "{{ rca_core_data_model_external_id }}"
+            version: "{{ rca_core_data_model_version }}"
             viewExternalIds:
-              - CogniteAsset
-              - CogniteFile
-              - CogniteTimeSeries
-              - CogniteFileCategory
-          - space: cdf_idm
-            externalId: CogniteProcessIndustries
-            version: v1
+              - "{{ rca_asset_view_external_id }}"
+              - "{{ rca_file_view_external_id }}"
+              - "{{ rca_time_series_view_external_id }}"
+              - "{{ rca_file_category_view_external_id }}"
+          - space: "{{ rca_idm_data_model_space }}"
+            externalId: "{{ rca_idm_data_model_external_id }}"
+            version: "{{ rca_idm_data_model_version }}"
             viewExternalIds:
-              - CogniteNotification
-              - CogniteMaintenanceOrder
+              - "{{ rca_notification_view_external_id }}"
+              - "{{ rca_work_order_view_external_id }}"
       instanceSpaces:
         type: all
 labels: []

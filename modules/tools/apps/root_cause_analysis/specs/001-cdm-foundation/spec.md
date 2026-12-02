@@ -64,25 +64,26 @@ As a reliability engineer, I want to move between workflow steps using the progr
 ### Functional Requirements
 
 - **FR-001**: The system MUST authenticate via the Fusion host application SDK.  
-- **FR-002**: The system MUST read data only from Cognite Core Data Model views in the `cdf_cdm` space for v1.  
+- **FR-002**: The system MUST read operational data from views configured on the `RCAConfig` node (`inst_rca_app_config` / `rca_config`; shipped default uses Cognite Core Data Model views in `cdf_cdm` and Process Industries views in `cdf_idm`).  
 - **FR-003**: The system MUST centralize display branding in a single configuration module editable without component changes.  
 - **FR-004**: The system MUST provide a landing page with one active entry path: **New Investigation**.  
 - **FR-005**: The system MUST support a four-step investigation workflow: Equipment Overview → Data Retrieval → RCA Analysis → Report Export.  
 - **FR-006**: The system MUST expose stub pages for each workflow step so later features can be implemented incrementally.  
-- **FR-007**: The system MUST configure two AI agent slots in application metadata (data retrieval and RCA analysis).  
-- **FR-008**: The system MUST target deployment to `cog-demos` / `atlas-demo` by default.
+- **FR-007**: The system MUST read the two AI agent external IDs (`dataRetrievalExternalId` and `rcaAnalysisExternalId`) from the `RCAConfig` node (`inst_rca_app_config` / `rca_config`).  
+- **FR-008**: The system MUST target the CLI deployment configured in `app.json` (placeholder values in source control; runtime org/project/cluster come from the Fusion host and `CogniteClient`).
 - **FR-009**: The workflow bar MUST provide a confirmed **New RCA** action that resets the active investigation.
 
 ### CDF Data — Views Read (v1 foundation)
 
 | View | Space | Version | Purpose |
 |------|-------|---------|---------|
-| `CogniteAsset` | `cdf_cdm` | `v1` | Primary asset selection, hierarchy, and Valhall equipment-like children |
+| `RCAConfig` | `dm_sol_rca_app` | `v1` | App runtime configuration node (`inst_rca_app_config` / `rca_config`) |
+| `CogniteAsset` | `cdf_cdm` | `v1` | Primary asset selection, hierarchy, and equipment-like children in the shipped Cognite Core mapping |
 | `CogniteFile` | `cdf_cdm` | `v1` | Evidence files (later feature) |
 | `CogniteFileCategory` | `cdf_cdm` | `v1` | File grouping (later feature) |
 | `CogniteTimeSeries` | `cdf_cdm` | `v1` | Trend evidence (later feature) |
 
-No custom data model spaces are used in v1.
+Operational view coordinates are configured on `RCAConfig` (`dataModel.views`).
 
 ### Key Entities
 
@@ -101,7 +102,7 @@ No custom data model spaces are used in v1.
 
 ## Assumptions
 
-- Target CDF project (`atlas-demo`) has `CogniteAsset` instances with linked `CogniteFile` and `CogniteTimeSeries` data.  
+- Target CDF project has `CogniteAsset` instances with linked `CogniteFile` and `CogniteTimeSeries` data (or retargeted views on `RCAConfig`).  
 - Session persistence across reload is deferred to a later feature.  
 - Notification, troubleshooting, work order, and canvas export flows are out of scope for v1.  
-- Agent UUIDs are configured per deployment in `app.json`; placeholder values are acceptable until agents are provisioned.
+- Agent external IDs are configured per deployment on the `RCAConfig` node (`inst_rca_app_config` / `rca_config`) and deployed via `agents/`.

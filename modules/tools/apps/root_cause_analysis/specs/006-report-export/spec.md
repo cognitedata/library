@@ -71,7 +71,7 @@ As a reliability engineer, I want Report Export to be step 4 of the investigatio
 - App shell: `src/App.tsx` — `h-screen` / `overflow-hidden` wrappers carry `print:` overrides (`print:h-auto print:overflow-visible print:block`) so the shell never clips paged output  
 - Browser print: `window.print()` directly (works inside Fusion's `<iframe>` — the iframe document prints itself, so no new-window workaround is needed once the CSS no longer clips)  
 - RCA cache: `NavigationProvider` → `rcaCache`  
-- Reference implementation: KAES `ReportGeneration.tsx` (simplified — no data-retrieval stats block)
+- Layout note: `src/pages/ReportGeneration.tsx` renders a streamlined report document without a separate data-retrieval stats block
 
 ## Success Criteria
 

@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 
 import {
 	buildAggregatedDatapointsRequest,
@@ -83,5 +88,24 @@ describe(parseChartDatapoints.name, () => {
 				{ timestamp: 2, value: 5 },
 			])
 		).toEqual([{ timestamp: 2, value: 5 }]);
+	});
+});
+
+describe("datapointsLimit from the config", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	it("uses the configured limit for the request and the granularity", () => {
+		installAppConfig(createMockAppConfigWithLimits({ datapointsLimit: 10 }));
+		const start = new Date("2024-03-08T00:00:00Z");
+		const end = new Date("2024-03-08T10:00:00Z");
+
+		const request = buildAggregatedDatapointsRequest(
+			{ space: "sp", externalId: "ts-1" },
+			start,
+			end
+		);
+
+		expect(request.limit).toBe(10);
+		expect(request.granularity).toBe("60m");
 	});
 });

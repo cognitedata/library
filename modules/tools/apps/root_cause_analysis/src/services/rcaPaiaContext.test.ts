@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 
+import { getAppConfig } from "@/app-config/load";
 import {
 	buildRcaPaiaResourceText,
 	buildRcaPaiaVisibleSeedMessage,
-	RCA_PAIA_CONTEXT_PREFIX,
-	RCA_PAIA_RESOURCE_SUFFIX,
-	RCA_PAIA_VISIBLE_SEED_MESSAGE,
 } from "./rcaPaiaContext";
 
+const { askAtlasContextPrefix, askAtlasContextSuffix, askAtlasSeedMessage } =
+	getAppConfig().prompts;
+
 describe(buildRcaPaiaResourceText.name, () => {
-	it("wraps the RCA report with the PBF-style prefix and resource suffix", () => {
+	it("wraps the RCA report with the configured Ask Atlas prefix and suffix", () => {
 		const rcaText = "# Executive Summary\n\nBearing wear.";
 		const text = buildRcaPaiaResourceText(rcaText);
 
-		expect(text.startsWith(RCA_PAIA_CONTEXT_PREFIX)).toBe(true);
+		expect(text.startsWith(askAtlasContextPrefix)).toBe(true);
 		expect(text).toContain(rcaText);
-		expect(text.endsWith(RCA_PAIA_RESOURCE_SUFFIX)).toBe(true);
+		expect(text.endsWith(askAtlasContextSuffix)).toBe(true);
 		expect(text).toContain("--- RCA REPORT ---");
 		expect(text).toContain("--- END RCA REPORT ---");
 	});
@@ -35,7 +36,7 @@ describe(buildRcaPaiaResourceText.name, () => {
 describe(buildRcaPaiaVisibleSeedMessage.name, () => {
 	it("returns a short visible seed without embedding the report body", () => {
 		const message = buildRcaPaiaVisibleSeedMessage();
-		expect(message).toBe(RCA_PAIA_VISIBLE_SEED_MESSAGE);
+		expect(message).toBe(askAtlasSeedMessage);
 		expect(message).not.toContain("--- RCA REPORT ---");
 	});
 });

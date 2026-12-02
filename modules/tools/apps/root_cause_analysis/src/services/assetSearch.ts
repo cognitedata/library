@@ -1,5 +1,5 @@
 import type { CogniteClient, NodeOrEdge } from "@cognite/sdk";
-
+import { resolveAppConfig } from "@/app-config/load";
 import {
 	type CdfListNode,
 	dedupeNodesByRef,
@@ -8,14 +8,12 @@ import {
 	searchNodesByViewPropertyPrefix,
 } from "@/services/cdfInstanceQuery";
 import {
-	ASSET_SEARCH_VIEWS,
 	type AssetSearchViewConfig,
+	getAssetSearchViews,
 } from "@/services/cdfViews";
 import { searchInstances } from "@/services/instancesSearch";
 import { getViewPropertyKey } from "@/services/views";
 import type { AssetSummary } from "@/types/asset";
-
-export const ASSET_PREFIX_SEARCH_LIMIT = 10;
 
 function resolveDisplayName(
 	rawProps: Record<string, unknown>,
@@ -83,16 +81,16 @@ export function mapSearchItemToAsset(
 
 /**
  * Prefix autocomplete for asset intake.
- * Add views to ASSET_SEARCH_VIEWS to include more asset-like types.
+ * Add views to getAssetSearchViews to include more asset-like types.
  */
 export async function searchAssetsByPrefix(
 	sdk: CogniteClient,
 	query: string,
-	limit = ASSET_PREFIX_SEARCH_LIMIT
+	limit = resolveAppConfig().limits.assetPrefixSearchLimit
 ): Promise<AssetSummary[]> {
 	const perLegLimit = Math.max(limit, 1);
 	const responses = await Promise.all(
-		ASSET_SEARCH_VIEWS.flatMap((config) => [
+		getAssetSearchViews().flatMap((config) => [
 			searchNodesByExternalIdPrefix(sdk, config.view, query, perLegLimit).then(
 				(nodes) => ({
 					config,
@@ -147,8 +145,9 @@ async function searchAssetsWithOperator(
 	query: string,
 	operator: "AND" | "OR"
 ): Promise<AssetSummary[]> {
+	const searchViews = getAssetSearchViews();
 	const responses = await Promise.all(
-		ASSET_SEARCH_VIEWS.map((config) =>
+		searchViews.map((config) =>
 			searchInstances(sdk, {
 				view: config.view,
 				query,
@@ -165,7 +164,7 @@ async function searchAssetsWithOperator(
 	const results: AssetSummary[] = [];
 
 	for (let i = 0; i < responses.length; i++) {
-		const config = ASSET_SEARCH_VIEWS[i];
+		const config = searchViews[i];
 		if (!config) continue;
 
 		for (const item of responses[i]?.items ?? []) {

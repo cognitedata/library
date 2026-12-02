@@ -1,20 +1,12 @@
 import type { CogniteClient, EdgeDefinition } from "@cognite/sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { resolveAppConfig } from "@/app-config/load";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import type {
 	AnnotationResourceType,
 	DocumentAnnotation,
 	UseDocumentAnnotationsResult,
 } from "./types";
-
-// ============================================================================
-// CDM constants
-// ============================================================================
-
-const CDM_SPACE = "cdf_cdm";
-const CDM_VERSION = "v1";
-const DIAGRAM_ANNOTATION_VIEW = "CogniteDiagramAnnotation";
-const QUERY_LIMIT = 10_000;
 
 type DocumentAnnotationClient = Pick<CogniteClient, "project"> & {
 	instances: Pick<CogniteClient["instances"], "query">;
@@ -98,7 +90,10 @@ async function fetchAllAnnotations(
 	externalId: string
 ): Promise<DocumentAnnotation[]> {
 	const containerId = `${space}:${externalId}`;
-	const propPath = `${DIAGRAM_ANNOTATION_VIEW}/${CDM_VERSION}`;
+	const config = resolveAppConfig();
+	const annotationView = config.dataModel.views.diagramAnnotation;
+	const queryLimit = config.limits.annotationQueryLimit;
+	const propPath = `${annotationView.externalId}/${annotationView.version}`;
 
 	const allEdges: EdgeDefinition[] = [];
 	let cursor: string | undefined;
@@ -132,7 +127,7 @@ async function fetchAllAnnotations(
 							from: "files",
 							direction: "outwards",
 						},
-						limit: QUERY_LIMIT,
+						limit: queryLimit,
 					},
 				},
 				select: {
@@ -140,10 +135,10 @@ async function fetchAllAnnotations(
 						sources: [
 							{
 								source: {
-									externalId: DIAGRAM_ANNOTATION_VIEW,
-									space: CDM_SPACE,
+									externalId: annotationView.externalId,
+									space: annotationView.space,
 									type: "view" as const,
-									version: CDM_VERSION,
+									version: annotationView.version,
 								},
 								properties: [
 									"status",
@@ -156,7 +151,7 @@ async function fetchAllAnnotations(
 								],
 							},
 						],
-						limit: QUERY_LIMIT,
+						limit: queryLimit,
 					},
 				},
 				cursors: cursor ? { annotations: cursor } : undefined,
@@ -173,12 +168,12 @@ async function fetchAllAnnotations(
 		allEdges.push(...edges);
 
 		cursor =
-			edges.length < QUERY_LIMIT ? undefined : response.nextCursor?.annotations;
+			edges.length < queryLimit ? undefined : response.nextCursor?.annotations;
 	} while (cursor);
 
 	return allEdges.flatMap((edge) => {
 		const props: CdmAnnotationProps | undefined =
-			edge.properties?.[CDM_SPACE]?.[propPath];
+			edge.properties?.[annotationView.space]?.[propPath];
 		if (!props) return [];
 		if (props.status === "Rejected") return [];
 

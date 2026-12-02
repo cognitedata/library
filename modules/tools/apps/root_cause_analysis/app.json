@@ -12,15 +12,5 @@
       "deployClientId": "CLIENT_ID",
       "deploySecretName": "SECRET_NAME"
     }
-  ],
-  "application": {
-    "agentComments": [
-      "Data retrieval agent — gathers CogniteFile and CogniteTimeSeries for selected asset",
-      "RCA analysis agent — produces draft root cause analysis report"
-    ],
-    "defaultAgentIds": {
-      "dataRetrieval": "agent_rca_data_retrieval",
-      "rcaAnalysis": "agent_rca_analysis"
-    }
-  }
+  ]
 }

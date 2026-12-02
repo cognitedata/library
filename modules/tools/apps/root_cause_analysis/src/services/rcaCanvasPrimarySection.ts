@@ -2,7 +2,7 @@
  * Build and position the primary-asset section below RCA rows.
  */
 
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	BOX_ANNOTATION_TYPE,
 	DEFAULT_BOX_Z_INDEX,
@@ -15,7 +15,11 @@ import {
 	ROW_GAP,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { FILE_VIEW, INCIDENT_VIEW, TIMESERIES_VIEW } from "@/services/cdfViews";
+import {
+	getFileView,
+	getIncidentView,
+	getTimeSeriesView,
+} from "@/services/cdfViews";
 import { groupFilesByCategoryForFloc } from "@/services/rcaCanvasFileCategoryLayout";
 import { BOX_PADDING, STEP_DATA_GAP } from "@/services/rcaCanvasLayoutGeometry";
 import {
@@ -130,8 +134,8 @@ function stickyDimensions(item: CanvasItem): { width: number; height: number } {
 }
 
 function buildFileCanvasItem(resource: CatalogInstanceRef): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
-	const view = FILE_VIEW;
+	const config = getCanvasConfig();
+	const view = getFileView();
 	return {
 		type: "fdmInstance",
 		containerId: config.canvasInstanceContainerId,
@@ -146,8 +150,8 @@ function buildFileCanvasItem(resource: CatalogInstanceRef): CanvasItem {
 }
 
 function buildTimeSeriesCanvasItem(resource: CatalogInstanceRef): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
-	const view = TIMESERIES_VIEW;
+	const config = getCanvasConfig();
+	const view = getTimeSeriesView();
 	return {
 		type: "fdmInstance",
 		containerId: config.canvasInstanceContainerId,
@@ -161,9 +165,13 @@ function buildTimeSeriesCanvasItem(resource: CatalogInstanceRef): CanvasItem {
 	};
 }
 
-function buildIncidentCanvasItem(resource: CatalogInstanceRef): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
-	const view = INCIDENT_VIEW;
+/** Returns `null` when the config node does not configure an incident view. */
+function buildIncidentCanvasItem(
+	resource: CatalogInstanceRef
+): CanvasItem | null {
+	const config = getCanvasConfig();
+	const view = getIncidentView();
+	if (!view) return null;
 	return {
 		type: "fdmInstance",
 		containerId: config.canvasInstanceContainerId,
@@ -185,7 +193,7 @@ function createFlocBoxAnnotation(
 ): CanvasItem {
 	return {
 		type: "CanvasAnnotation",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasAnnotationContainerId,
+		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: BOX_ANNOTATION_TYPE,
 		properties: {
 			x,
@@ -400,6 +408,7 @@ function layoutResourceColumn(
 		)
 			? buildIncidentCanvasItem(ref)
 			: buildFileCanvasItem(ref);
+		if (!item) continue;
 		incidentCards.push(placeFdmItem(item, incidentColX, rowY));
 		incidentColX += CARD_WIDTH + STEP_DATA_GAP;
 	}

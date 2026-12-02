@@ -3,64 +3,54 @@
  * Centralized view IDs and configuration - no React dependencies
  */
 
-import { ASSET_VIEW, FILE_VIEW, TIMESERIES_VIEW } from "@/services/cdfViews";
-import type { ViewRef } from "@/services/views";
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
+import { getViews, type ViewRef } from "@/services/views";
 import type { CanvasConfig } from "./types";
 
 // ============================================================================
-// Core CDM View IDs
+// Canvas View IDs and Configuration (from the config node)
 // ============================================================================
 
-const TIME_SERIES_VIEW_ID: ViewRef = TIMESERIES_VIEW;
-const FILE_VIEW_ID: ViewRef = FILE_VIEW;
+function toViewId(ref: {
+	space: string;
+	externalId: string;
+	version: string;
+}): ViewRef {
+	return {
+		type: "view",
+		space: ref.space,
+		externalId: ref.externalId,
+		version: ref.version,
+	};
+}
 
-// ============================================================================
-// Canvas View IDs
-// ============================================================================
+export function getCanvasViewId(config?: AppConfig): ViewRef {
+	return toViewId(resolveAppConfig(config).canvas.canvasView);
+}
 
-const CANVAS_SPACE_CANVAS = "cdf_industrial_canvas";
-const CANVAS_CONTAINER_CANVAS = "Canvas";
+export function getCanvasInstanceViewId(config?: AppConfig): ViewRef {
+	return toViewId(resolveAppConfig(config).canvas.instanceView);
+}
 
-export const CANVAS_VIEW_ID: ViewRef = {
-	type: "view",
-	space: CANVAS_SPACE_CANVAS,
-	externalId: CANVAS_CONTAINER_CANVAS,
-	version: "v7",
-};
+export function getCanvasAnnotationViewId(config?: AppConfig): ViewRef {
+	return toViewId(resolveAppConfig(config).canvas.annotationView);
+}
 
-export const CANVAS_INSTANCE_VIEW_ID: ViewRef = {
-	type: "view",
-	space: CANVAS_SPACE_CANVAS,
-	externalId: "FdmInstanceContainerReference",
-	version: "v1",
-};
-
-export const CANVAS_ANNOTATION_VIEW_ID: ViewRef = {
-	type: "view",
-	space: CANVAS_SPACE_CANVAS,
-	externalId: "CanvasAnnotation",
-	version: "v1",
-};
-
-// ============================================================================
-// Canvas Configuration
-// ============================================================================
-
-const ASSET_VIEW_ID: ViewRef = ASSET_VIEW;
-
-export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
-	canvasSpaceCanvas: "cdf_industrial_canvas",
-	canvasSpaceInstance: "IndustrialCanvasInstanceSpace",
-	canvasContainerCanvas: "Canvas",
-	canvasInstanceContainerId: "FdmInstanceContainerReference",
-	canvasAnnotationContainerId: "CanvasAnnotation",
-	assetView: ASSET_VIEW_ID,
-	resourceViews: {
-		file: FILE_VIEW_ID,
-		timeseries: TIME_SERIES_VIEW_ID,
-	},
-};
-
+/** Canvas spaces, container ids (the canvas view external ids) and the asset and resource views. */
+export function getCanvasConfig(config?: AppConfig): CanvasConfig {
+	const resolved = resolveAppConfig(config);
+	const views = getViews(resolved);
+	return {
+		canvasSpaceCanvas: resolved.canvas.schemaSpace,
+		canvasSpaceInstance: resolved.canvas.instanceSpace,
+		canvasContainerCanvas: resolved.canvas.canvasView.externalId,
+		canvasInstanceContainerId: resolved.canvas.instanceView.externalId,
+		canvasAnnotationContainerId: resolved.canvas.annotationView.externalId,
+		assetView: views.asset,
+		resourceViews: { file: views.file, timeseries: views.timeSeries },
+	};
+}
 // ============================================================================
 // Utility Functions
 // ============================================================================

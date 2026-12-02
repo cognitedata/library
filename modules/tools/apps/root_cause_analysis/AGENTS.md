@@ -23,7 +23,7 @@ export type MyHookContextType = typeof defaultDeps;
 export const MyHookContext = createContext<MyHookContextType>(defaultDeps);
 
 export function useMyHook() {
-  const { useDataSource } = useContext(MyHookContext);
+	const { useDataSource } = useContext(MyHookContext);
 }
 ```
 
@@ -34,7 +34,7 @@ type Deps = { serviceFactory: () => SomeService };
 const defaultDeps: Deps = { serviceFactory: () => new SomeServiceImpl() };
 
 export const doWork = async (props: Props, overrides?: Partial<Deps>) => {
-  const { serviceFactory } = { ...defaultDeps, ...overrides };
+	const { serviceFactory } = { ...defaultDeps, ...overrides };
 };
 ```
 
@@ -46,12 +46,12 @@ Define an interface; implement with a class. Never reference the concrete class 
 
 ```typescript
 export interface DataService {
-  load(): Promise<Data>;
-  save(data: Data): Promise<void>;
+	load(): Promise<Data>;
+	save(data: Data): Promise<void>;
 }
 
 export class ApiDataService implements DataService {
-  /* ... */
+	/* ... */
 }
 ```
 
@@ -63,18 +63,24 @@ Business logic lives in `use<Name>ViewModel`. Components only render.
 
 ```typescript
 export function useTodoViewModel(): TodoViewModel {
-  const { useTodoStorage, addTodoCommand } = useContext(TodoViewModelContext);
-  const storage = useTodoStorage();
-  const addTodo = useCallback(
-    (text: string) => addTodoCommand(text, storage),
-    [storage, addTodoCommand]
-  );
-  return { todos: storage.listAllTodos(), addTodo };
+	const { useTodoStorage, addTodoCommand } = useContext(TodoViewModelContext);
+	const storage = useTodoStorage();
+	const addTodo = useCallback(
+		(text: string) => addTodoCommand(text, storage),
+		[storage, addTodoCommand]
+	);
+	return { todos: storage.listAllTodos(), addTodo };
 }
 
 export const TodoView = () => {
-  const { todos, addTodo } = useTodoViewModel();
-  return <ul>{todos.map((t) => <TodoItem key={t.id} todo={t} onAdd={addTodo} />)}</ul>;
+	const { todos, addTodo } = useTodoViewModel();
+	return (
+		<ul>
+			{todos.map((t) => (
+				<TodoItem key={t.id} todo={t} onAdd={addTodo} />
+			))}
+		</ul>
+	);
 };
 ```
 
@@ -118,12 +124,16 @@ Every new module with logic (service, hook, component, utility) must include a c
 
 ### Conventions
 
-- Files: `*.test.ts(x)`; runner: **Vitest**
-- **Test command**: prefer silent/concise reporter so only failures and summaries are output:
+- Files: `*.test.ts(x)`; runner: **Vitest**; linter/formatter: **Biome** (tabs, double quotes) + **ESLint** (`aura/no-overriding-styles` only)
+- **Quality commands** (run from `modules/tools/apps/root_cause_analysis`):
   ```bash
+  npm run type-check
+  npm run lint
+  npm run lint:aura
+  npm run format:check
   npx vitest run --silent --reporter=dot
   ```
-  Or for a single file:
+  Or for a single test file:
   ```bash
   npx vitest run <path/to/test.ts> --silent --reporter=dot
   ```
@@ -147,10 +157,10 @@ For full interface mocks, use `assert.fail` on methods the unit under test shoul
 
 ```typescript
 mockStorage = {
-  list: vi.fn(),
-  retrieve: vi.fn(() => {
-    assert.fail('Not implemented');
-  }),
+	list: vi.fn(),
+	retrieve: vi.fn(() => {
+		assert.fail("Not implemented");
+	}),
 };
 ```
 
@@ -158,41 +168,42 @@ mockStorage = {
 
 ```typescript
 describe(useMyHook.name, () => {
-  let mockContext: MyContextType;
-  let wrapper: ComponentType<{ children: ReactNode }>;
+	let mockContext: MyContextType;
+	let wrapper: ComponentType<{ children: ReactNode }>;
 
-  beforeEach(() => {
-    mockContext = { useUserInfo: vi.fn(() => ({ data: mockUser })) };
-    wrapper = ({ children }) => (
-      <MyHookContext.Provider value={mockContext}>{children}</MyHookContext.Provider>
-    );
-  });
+	beforeEach(() => {
+		mockContext = { useUserInfo: vi.fn(() => ({ data: mockUser })) };
+		wrapper = ({ children }) => (
+			<MyHookContext.Provider value={mockContext}>{children}</MyHookContext.Provider>
+		);
+	});
 
-  it('should ...', async () => {
-    const { result } = renderHook(() => useMyHook(), { wrapper });
-    await act(async () => {
-      await result.current.someAction();
-    });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-  });
+	it("should ...", async () => {
+		const { result } = renderHook(() => useMyHook(), { wrapper });
+		await act(async () => {
+			await result.current.someAction();
+		});
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+	});
 });
 ```
 
 ### Shared mock data
 
-Place reusable factories in `src/__mocks__/`. Use `.test` TLD for fake URLs (RFC 2606).
+Place reusable factories in `src/__mocks__/` (the default config node fixture is installed for tests via `vitest.setup.ts` from `src/__mocks__/app-config.fixture.json`; use `createMockAppConfig` in `src/__mocks__/app-config.ts` for per-test overrides). Use `.test` TLD for fake URLs (RFC 2606).
 
 ---
 
-## 5. TypeScript Rules
+## 5. TypeScript and Aura Rules
 
 - Never use `any`; prefer `unknown` or explicit strong types
 - Never use `as unknown as T`; for partial test doubles use `{ ...defaults, ...overrides } as T`
-- Use direct React type imports: `import type { ComponentType, ReactNode } from 'react'`
+- Use direct React type imports: `import type { ComponentType, ReactNode } from "react"`
+- Import Aura components from per-component subpaths (`@cognite/aura/components/<name>`), not the barrel
 
 ```typescript
 function createMockWindow(overrides: Partial<Window> = {}): Window {
-  return { postMessage: vi.fn(), ...overrides } as Window;
+	return { postMessage: vi.fn(), ...overrides } as Window;
 }
 ```
 
@@ -211,10 +222,8 @@ Use [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/
 
 ---
 
-## 7. Source projects
+## 7. CDF Access and Runtime Configuration
 
-This project is a 'port' of two other projects.  ~/repos/dune-pbf/rca-troubleshooting and ~/repos/dune-kaes/rca-troubleshooting.  When new features are added, first check those repos for guidance, and ask the user if there is unclarity about which implementation to prefer.
-
-## 8. CDF Access
-
-All queries to CDF should take place via cdfTaskRunner.  Repeated queries (to list, search, etc.) should be batched where possible.
+- All queries to CDF must go through `cdfTaskRunner` (`@/shared/utils/semaphore`). Batch repeated queries (`list`, `retrieve`, `search`) where possible.
+- Read runtime configuration through `useAppConfig()` (in hooks and components) or `resolveAppConfig(override?)` (in plain services and helpers). Never read configuration at module import time.
+- Do not add hard-coded view references, property names, agent external IDs, canvas spaces, or record/batch limit literals in TypeScript code. Put deployment data and prompt templates on the `RCAConfig` node (`data_modeling/rca_config.Node.yaml`, `default.config.yaml`, `src/app-config/schema.ts`, and `src/__mocks__/app-config.fixture.json`), and keep `src/app-config/toolkit-drift.test.ts` green.

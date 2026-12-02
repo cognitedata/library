@@ -1,17 +1,16 @@
-# Asset RCA (RCA Troubleshooting) — Product Requirements Document
+# Root Cause Analysis — Product Requirements Document
 
-**Version:** 0.0.1  
-**Last updated:** July 2026  
-**Platform:** Cognite Flows (embedded in Cognite Fusion)  
-**Default deployment:** `cog-demos` / `atlas-demo` (Azure East US)
+**Version:** 0.0.5  
+**Last updated:** December 2026  
+**Platform:** Cognite Flows (embedded in Cognite Fusion)
 
 ---
 
 ## 1. Overview
 
-**Asset RCA** (Flows external id: `rca-troubleshooting`) is an AI-assisted root cause analysis application for industrial equipment failures. A reliability engineer selects an asset (or starts from a maintenance notification), gathers operational evidence from Cognite Data Fusion (CDF), runs an ISO 14224-oriented AI draft analysis with a live cause-map walk, and exports findings as a printable PDF report or Industrial Canvas.
+**Root Cause Analysis** (Flows external id: `root-cause-analysis`) is an AI-assisted root cause analysis application for industrial equipment failures. A reliability engineer selects an asset (or starts from a maintenance notification), gathers operational evidence from Cognite Data Fusion (CDF), runs an ISO 14224-oriented AI draft analysis with a live cause-map walk, and exports findings as a printable PDF report or Industrial Canvas.
 
-Without this tool, engineers must manually search CDF for files, time series, notifications, and work orders; cross-reference ISO reliability taxonomies; and write RCA reports from scratch. Asset RCA replaces that fragmented workflow with a guided four-step investigation that grounds AI output in curated CDF evidence.
+Without this tool, engineers must manually search CDF for files, time series, notifications, and work orders; cross-reference ISO reliability taxonomies; and write RCA reports from scratch. Root Cause Analysis replaces that fragmented workflow with a guided four-step investigation that grounds AI output in curated CDF evidence.
 
 ---
 
@@ -21,8 +20,8 @@ Without this tool, engineers must manually search CDF for files, time series, no
 |---|---|---|
 | **Reliability engineer** | Day-to-day investigator | Start from an asset or notification, gather evidence, review AI draft RCA |
 | **Maintenance planner** | Operations / planning | Understand failure context and export shareable reports |
-| **CDF solution architect** | Customer deployment | Retarget views, branding, and agents for a tenant project |
-| **Platform admin** | CDF / Fusion admin | Deploy agents, grant ACLs, verify Industrial Canvas write access |
+| **CDF solution architect** | Customer deployment | Retarget views, property mappings, prompts, and agents via the Toolkit module |
+| **Platform admin** | CDF / Fusion admin | Deploy the Toolkit module, grant ACLs, verify Industrial Canvas write access |
 
 Users are expected to understand maintenance and asset domains. They do not need CDF API expertise or manual agent prompt authoring.
 
@@ -38,7 +37,7 @@ A credible equipment RCA requires:
 4. Producing a structured analysis with traceable evidence citations
 5. Sharing results with stakeholders outside Fusion
 
-These steps span multiple CDF views, AI agents, and export formats. Asset RCA unifies them into one Flows workflow with registry-driven evidence types and two purpose-built CDF agents.
+These steps span multiple CDF views, AI agents, and export formats. Root Cause Analysis unifies them into one Flows workflow with registry-driven evidence types, one CDF configuration node (`RCAConfig`), and two purpose-built CDF agents.
 
 ---
 
@@ -48,18 +47,16 @@ These steps span multiple CDF views, AI agents, and export formats. Asset RCA un
 - Ground AI analysis in CDF evidence the engineer can preview, curate, and cite
 - Surface ISO 14224 failure-mode and cause-map context during investigation
 - Produce shareable artifacts (browser-print PDF and optional Industrial Canvas)
-- Deploy to a new CDF project by configuring `app.json`, view references, and toolkit agents — no custom data model required for v1
+- Serve any CDF project from a single app bundle by reading view references, property mappings, agent IDs, limits, and LLM prompt templates from the `RCAConfig` node deployed by Cognite Toolkit
 
 ---
 
 ## 5. Non-Goals
 
-- Custom enterprise data models in v1 (defaults to Cognite Core `cdf_cdm` and process industries `cdf_idm`)
-- Real-time monitoring or live sensor dashboards (time series *values* are queried by the analysis agent on demand; intake focuses on metadata and relationships)
-- Embedded in-app chat panel (PAIA sidebar is used for Ask Atlas follow-up instead)
-- Session persistence across browser reload (v1 returns to landing on refresh)
-- Server-side PDF generation (v1 uses browser print)
-- LIMS sample results in v1 (layout hooks exist; evidence type is deferred)
+- Real-time monitoring or live sensor dashboards (time series *values* are queried by the analysis agent and preview charts on demand)
+- Embedded in-app chat panel (the Fusion Ask Atlas sidebar is used for follow-up instead)
+- Server-side PDF generation (uses browser print)
+- LIMS sample results in the shipped configuration (`limsSamplePoint` and `limsResult` are optional views on `RCAConfig`, omitted by default)
 - Bulk or scheduled RCA runs across many assets
 - Creating or editing ISO 14224 reference data in CDF (bundled static reference in the app)
 
@@ -74,8 +71,8 @@ These steps span multiple CDF views, AI agents, and export formats. Asset RCA un
 **Acceptance criteria:**
 
 - Landing page offers **New Investigation** as the primary entry path
-- A single unified search box queries `CogniteAsset` (full-text) and `CogniteNotification` (prefix on `externalId` and `name`) with 300 ms debounce and a minimum of two characters
-- Selecting a notification prefills the problem description (title, description, due date) and resolves the linked asset when present
+- A single unified search box queries the configured asset view (full-text) and notification view (prefix on `externalId` and `name`) with 300 ms debounce and a minimum of two characters
+- Selecting a notification prefills the problem description (title, description, date) and resolves the linked asset when present
 - **Start investigation** is disabled until an asset is resolved and the problem description is non-empty
 - On start, the four-step workflow begins with `StartingPointData` carried through navigation state
 
@@ -93,16 +90,16 @@ These steps span multiple CDF views, AI agents, and export formats. Asset RCA un
 
 ### 6.3 Step 2 — Data Retrieval
 
-**Purpose:** Automatically gather and curate evidence for the primary asset using the `rca-data-retrieval` agent.
+**Purpose:** Automatically gather and curate evidence for the primary asset using the configured data retrieval agent (`agent_rca_data_retrieval` by default).
 
 **Acceptance criteria:**
 
-- On load, the app calls `rca-data-retrieval` with the primary asset and problem description
+- On load, the app calls `config.agents.dataRetrievalExternalId` with the primary asset and problem description
 - Agent returns JSON buckets: `files`, `time_series`, `notifications`, `work_orders`, `related_assets` (capped per agent instructions)
 - Registry-driven tabs show counts; engineers can preview instances and remove items from the curated set
-- Removed items are hidden by default with an optional **Show removed** control
+- Removed items are hidden by default with an optional **Show all evidence** control
 - **Continue to RCA analysis** advances to step 3; a split menu offers **Use cached RCA** when a prior draft exists
-- Both configured agents (`rca-data-retrieval`, `rca-analysis`) MUST exist in CDF before the workflow is shown; missing agents block the app with retry
+- Both configured agents (`agent_rca_data_retrieval`, `agent_rca_analysis`) MUST exist in CDF before the workflow is shown; missing agents block the app with retry
 
 ### 6.4 Step 3 — RCA Analysis
 
@@ -110,12 +107,12 @@ These steps span multiple CDF views, AI agents, and export formats. Asset RCA un
 
 **Acceptance criteria:**
 
-- Fresh navigation triggers automatic draft generation via `rca-analysis`
+- Fresh navigation triggers automatic draft generation via `config.agents.rcaAnalysisExternalId` (`agent_rca_analysis` by default)
 - Draft renders as markdown with sections: executive summary, failure mode hypothesis, evidence review, root cause analyses (5-whys tables), recommendations
 - During generation, `navigate_cause_map` client tool calls animate cause-map levels in the sidebar
 - `cdf-source-ref` links in the draft open evidence previews when refs are in the curated cache (lazy CDF resolution otherwise)
 - Completed draft is cached per investigation session key (asset + optional notification + problem description)
-- **Ask Atlas** (inside Fusion) opens PAIA with `rca-analysis`, seeding the report once per investigation session (PBF-style context wrapper)
+- **Ask Atlas** (inside Fusion) opens PAIA with `config.agents.rcaAnalysisExternalId`, seeding the report once per investigation session via `<resourceServerUri>://rca-draft`
 - **Export & share RCA** navigates to step 4 when generation succeeds
 
 ### 6.5 Step 4 — Report Export
@@ -126,7 +123,7 @@ These steps span multiple CDF views, AI agents, and export formats. Asset RCA un
 
 - Report header includes asset identity and problem description; body renders cached RCA markdown
 - **Download PDF** invokes `window.print()` with print styles that hide app chrome
-- **Create Industrial Canvas** builds a canvas with 5-whys pathways, notification timeline, and primary asset section (see §8)
+- **Create Industrial Canvas** builds a canvas with incident summary, 5-whys pathways, notification timeline, and primary asset section (see §8)
 - Missing RCA cache shows guidance to return to RCA Analysis
 
 ---
@@ -135,65 +132,64 @@ These steps span multiple CDF views, AI agents, and export formats. Asset RCA un
 
 ### 7.1 Agent slots
 
-Two CDF AI agents are required. Semantic IDs must stay aligned across toolkit YAML, `app.json`, and `src/config/agents.ts`.
+Two CDF AI agents are required. External IDs and shared view/data-model variables are aligned across `default.config.yaml`, `data_modeling/rca_config.Node.yaml`, and `agents/*.Agent.yaml` (enforced by `src/app-config/toolkit-drift.test.ts`).
 
-| Slot | External ID | Role |
+| Slot | Default External ID | Role |
 |---|---|---|
-| Data retrieval | `rca-data-retrieval` | Query-only evidence gathering (no Python tools) |
-| RCA analysis | `rca-analysis` | Draft RCA with `navigate_cause_map` client tool, document ask, and time series datapoint tools |
+| Data retrieval | `agent_rca_data_retrieval` | Query-only evidence gathering (no Python tools) |
+| RCA analysis | `agent_rca_analysis` | Draft RCA with `navigate_cause_map` client tool, document ask, and time series datapoint tools |
 
-Agents are deployed via **Cognite Toolkit** (`toolkit/modules/rca_troubleshooting/`). The app verifies both exist on load.
+Agents are deployed via **Cognite Toolkit** (`agents/`). The app verifies both exist on load after loading `rca_config`.
 
 ### 7.2 Data retrieval agent
 
-- Uses the **query** tool scoped to Cognite Core (`cdf_cdm` / `CogniteCore` / `v1`) and process industries (`cdf_idm` / `CogniteProcessIndustries` / `v1`)
+- Uses the **query** tool scoped to the configured Core (`cdf_cdm` / `CogniteCore` / `v1` by default) and Process Industries (`cdf_idm` / `CogniteProcessIndustries` / `v1` by default) data models
 - Returns JSON only (files, time series, notifications, work orders, related assets)
 - App parses agent output via `DATA_RETRIEVAL_REF_RESOURCE_DEFS`, enriches instances via DMS, and drives UI tabs from the registry
 
 ### 7.3 RCA analysis agent
 
 - Programmatic multi-turn chat (not PAIA panel) with registered `navigate_cause_map` client tool
-- Prompt includes curated evidence sections driven by `RCA_REF_RESOURCE_DEFS` and related assets when present
-- Model default in toolkit: `azure/gpt-5.5`
+- Prompt templates live in `config.prompts` (`rcaAnalysis*`) with curated evidence sections driven by `RCA_REF_RESOURCE_DEFS` and related assets when present
+- Model default in `default.config.yaml`: `azure/gpt-5.5`
 - Additional tools: query time series datapoints, ask documents
 
 ---
 
-## 8. Industrial Canvas Export (v1)
+## 8. Industrial Canvas Export
 
 From Report Export, engineers can create an Industrial Canvas that visualizes:
 
-1. **5-whys pathways** — LLM extracts rows from RCA markdown; layout places FDM evidence cards and stickies for present vs missing data
-2. **Notification timeline** — horizontal notification cards (oldest → newest)
-3. **Primary asset section** — asset/equipment boxes with linked files and time series
+1. **Incident summary** — problem-description sticky, optional intake notification card, and primary asset card
+2. **5-whys pathways** — LLM extracts rows from RCA markdown; layout places FDM evidence cards and stickies for present vs missing data
+3. **Notification timeline** — horizontal notification cards (oldest → newest)
+4. **Primary asset section** — asset/equipment boxes with linked files and time series
 
 **Requirements:**
 
-- Industrial Canvas model present (`cdf_industrial_canvas` space)
-- Write access to `IndustrialCanvasInstanceSpace` for created canvases
+- Industrial Canvas model present (`canvas.schemaSpace`, default `cdf_industrial_canvas`)
+- Write access to `canvas.instanceSpace` (default `IndustrialCanvasInstanceSpace`) and `solutionTag.instanceSpace` (default `SolutionTagsInstanceSpace`)
 - Evidence from the investigation session cache (`ParsedEvidence`)
-
-**Out of scope:** LIMS, impact incidents, embedded in-app canvas viewer.
 
 ---
 
 ## 9. Data Model Requirements
 
-The app reads from standard Cognite views. No custom RCA data model is written in v1 (except Industrial Canvas instances on export).
+The module deploys its own configuration model (`dm_sol_rca_app` / `RCAConfig_SOL` and `inst_rca_app_config` / `rca_config`) and reads operational data from configured CDF views.
 
-### 9.1 Views read
+### 9.1 Operational views read (shipped defaults)
 
 | Logical use | View | Space | Version |
 |---|---|---|---|
-| Primary asset | `CogniteAsset` | `cdf_cdm` | `v1` |
-| Equipment | `CogniteEquipment` | `cdf_cdm` | `v1` |
+| Primary asset & equipment-like children | `CogniteAsset` | `cdf_cdm` | `v1` |
 | Files | `CogniteFile` | `cdf_cdm` | `v1` |
 | File categories | `CogniteFileCategory` | `cdf_cdm` | `v1` |
 | Time series | `CogniteTimeSeries` | `cdf_cdm` | `v1` |
+| Diagram annotations | `CogniteDiagramAnnotation` | `cdf_cdm` | `v1` |
 | Notifications | `CogniteNotification` | `cdf_idm` | `v1` |
 | Work orders | `CogniteMaintenanceOrder` | `cdf_idm` | `v1` |
 
-### 9.2 Relationships expected
+### 9.2 Relationships expected (shipped defaults)
 
 - `CogniteFile.assets[]` and `CogniteTimeSeries.assets[]` linked to the primary asset
 - `CogniteNotification.asset` (single direct relation) pointing at the asset
@@ -201,36 +197,36 @@ The app reads from standard Cognite views. No custom RCA data model is written i
 
 ### 9.3 Industrial Canvas (export only)
 
-| Component | Space |
+| Component | Default Space |
 |---|---|
 | Canvas schema | `cdf_industrial_canvas` |
 | Created canvas instances | `IndustrialCanvasInstanceSpace` |
+| Solution tags | `SolutionTagsInstanceSpace` |
 
-View references are centralized in `src/services/views.ts` and `src/services/cdfViews.ts`. Retarget customer-specific notification or work-order views there.
+View coordinates and property mappings live on the `RCAConfig` node (`data_modeling/rca_config.Node.yaml` and `default.config.yaml`) and are merged with code-side UI metadata in `src/services/views.ts` and `src/services/cdfViews.ts`. Retarget customer-specific views on the config node and redeploy the Toolkit module — no TypeScript rebuild is required.
 
 ---
 
 ## 10. Configuration
 
-### 10.1 `app.json`
+### 10.1 Config node (`inst_rca_app_config` / `rca_config`)
+
+Loaded and validated at startup by `src/app-config/` (`AppConfigGate` + Zod `z.strictObject` schemas in `src/app-config/schema.ts`). Holds `dataModel.views`, `viewMappings`, `agents`, `canvas`, `solutionTag`, `fusion`, `cluster`, `limits`, and `prompts`.
+
+### 10.2 `app.json`
 
 | Field | Purpose |
 |---|---|
-| `name`, `description`, `externalId`, `versionTag` | Fusion app metadata |
-| `deployments[]` | Org, CDF project, cluster `baseUrl`, CI credentials |
-| `application.defaultAgentIds` | Maps `dataRetrieval` and `rcaAnalysis` slots to agent external IDs |
+| `name`, `description`, `externalId`, `versionTag`, `infra` | Fusion app metadata and session-storage namespace |
+| `deployments[]` | Placeholder CLI deployment target (`ORG`, `PROJECT`, `BASE_URL`, `CLIENT_ID`, `SECRET_NAME`); not read at runtime |
 
-### 10.2 Branding
+### 10.3 Branding
 
 `src/config/branding.ts` — product name, tagline, landing copy, logo imports. Logo sizing in `src/components/layout/Navigation.tsx`.
 
-### 10.3 Evidence type registry
+### 10.4 Evidence type registry
 
 `src/services/dataRetrievalTypes.ts` — source of truth for evidence buckets, preview tabs, and RCA prompt sections. See `specs/004-data-retrieval/spec.md` for the extension checklist.
-
-### 10.4 Toolkit
-
-`toolkit/config.dev.yaml` / `config.prod.yaml` — CDF project and module selection for agent deploy. Auth via `toolkit/.env` (from `env.template`).
 
 ---
 
@@ -238,13 +234,12 @@ View references are centralized in `src/services/views.ts` and `src/services/cdf
 
 | Constraint | Detail |
 |---|---|
-| Agent dependency | Workflow blocked until both agents exist in the target project |
+| Config & agent gates | Workflow is gated on a valid `rca_config` node (`AppConfigGate`) and both configured agents existing (`AgentAvailabilityGate`) |
 | Query-only retrieval | Data retrieval agent has no Python tools; enrichment happens in the app |
-| Evidence caps | Agent instructions cap files/time series/notifications/work orders at 50 each; related assets at 15 |
-| No session persistence | Browser reload returns to landing; in-session cache only |
+| Evidence caps | Agent instructions cap files/time series/notifications/work orders at 50 each; related assets at 15; catalog and DMS limits are configured in `config.limits` |
 | ISO 14224 coverage | Bundled profiles for pump, compressor, turbine, heat exchanger, vessel/separator; fallback UI for unknown classes |
 | Canvas write errors | Permission failures surface at export time; no pre-flight ACL check |
-| CDM/IDM defaults | Non-standard view spaces require code changes in `cdfViews.ts` |
+| Branding & theme | Compiled at build time; changing logos or theme tokens requires a bundle rebuild |
 
 ---
 
@@ -252,14 +247,14 @@ View references are centralized in `src/services/views.ts` and `src/services/cdf
 
 | Layer | Technology |
 |---|---|
-| Framework | React 18, TypeScript, Vite |
-| Styling | Tailwind CSS v4, Aura UI (`@cognite/aura`) |
-| State | React context (`NavigationProvider`), TanStack React Query |
-| CDF integration | `@cognite/sdk`, `@cognite/app-sdk`, `@cognite/dune` |
-| Agents | CDF Toolkit YAML + CDF AI Agents API |
-| Canvas export | Ported `work_package_backend` pipeline |
+| Framework | React 19, TypeScript 7, Vite 8 |
+| Styling | Tailwind CSS v4, Aura UI (`@cognite/aura` subpath imports) |
+| State & validation | React context (`NavigationProvider`, `AppConfigProvider`), TanStack React Query, Zod (`z.strictObject`) |
+| CDF integration | `@cognite/sdk`, `@cognite/app-sdk` |
+| Toolkit resources | Cognite Toolkit module (`module.toml`, `default.config.yaml`, `data_modeling/`, `agents/`) |
+| Canvas export | Vendored `src/canvas-builder/` + `populateRcaCanvas` pipeline |
 | Testing | Vitest, React Testing Library |
-| Linting | ESLint |
+| Linting & formatting | Biome + ESLint (`aura/no-overriding-styles`) |
 
 ---
 
@@ -269,7 +264,7 @@ View references are centralized in `src/services/views.ts` and `src/services/cdf
 - AI draft RCA includes structured 5-whys tables and clickable `cdf-source-ref` citations for curated evidence
 - Printable PDF produced in one action from Report Export
 - Industrial Canvas created with notification timeline and asset section when export is used
-- New project onboarding achievable by following `SETUP-INSTRUCTIONS.md` without code changes when CDM/IDM defaults apply
+- New project onboarding achievable by following `README.md` and deploying the Toolkit module without rebuilding the app bundle
 
 ---
 
@@ -281,6 +276,7 @@ View references are centralized in `src/services/views.ts` and `src/services/cdf
 | **CDM** | Cognite Core Data Model (`cdf_cdm`) |
 | **IDM** | Cognite Process Industries data model (`cdf_idm`) |
 | **Flows** | Cognite framework for apps embedded in Fusion |
+| **RCAConfig** | Per-project configuration container, view, and node (`inst_rca_app_config` / `rca_config`) |
 | **Evidence corpus** | Curated set of file, time series, notification, and work order refs after data retrieval |
 | **Cause map** | ISO 14224 hierarchy navigated via `navigate_cause_map` during RCA generation |
 | **cdf-source-ref** | Pseudo-URL scheme in RCA markdown linking to CDF instances for in-app preview |
@@ -290,7 +286,8 @@ View references are centralized in `src/services/views.ts` and `src/services/cdf
 
 ## 15. Related Documentation
 
-- Feature specs: `specs/` (spec-kit, behavior reference per feature)
-- New project setup: `SETUP-INSTRUCTIONS.md`
-- Developer quick start and deploy scripts: `README.md`
-- Adding an evidence type: `specs/004-data-retrieval/spec.md` → Registry
+- Module setup, configuration, deployment, and troubleshooting: [README.md](README.md)
+- Certification brief: [App-Brief.md](App-Brief.md)
+- Coding conventions and spec workflow: [AGENTS.md](AGENTS.md)
+- Feature specs: [`specs/`](specs/) (spec-kit behavior reference per feature)
+- Adding an evidence type: [`specs/004-data-retrieval/spec.md` → Registry](specs/004-data-retrieval/spec.md#registry)

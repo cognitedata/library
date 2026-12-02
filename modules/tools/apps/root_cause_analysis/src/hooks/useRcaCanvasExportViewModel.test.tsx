@@ -19,7 +19,7 @@ import { populateRcaCanvasFromReport } from "@/services/populateRcaCanvas";
 import type { StartingPointData } from "@/types/startingPoint";
 
 vi.mock("@/canvas-builder", () => ({
-	DEFAULT_CANVAS_CONFIG: { canvasInstanceContainerId: "instances" },
+	getCanvasConfig: () => ({ canvasInstanceContainerId: "instances" }),
 	createEmptyCanvas: vi.fn(),
 	findCanvasesByName: vi.fn(),
 	findCanvasesByNamePrefix: vi.fn(),

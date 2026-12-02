@@ -52,9 +52,9 @@ async function postInternalChat(
 		const errBody = await response.text();
 		const hint =
 			response.status === 422
-				? " Check that the agent external ID in app.json exists in this CDF project (deploy toolkit agents first)."
+				? " Check that the agent external IDs in the RCA config node (inst_rca_app_config / rca_config) exist in this CDF project (deploy toolkit agents first)."
 				: response.status === 401 || response.status === 403
-					? " Confirm your user has agents:run on this agent (see SETUP-INSTRUCTIONS.md)."
+					? " Confirm your user has agents:run on this agent (see README.md)."
 					: "";
 		throw new Error(
 			`Agent chat API error: ${response.status} - ${errBody}${hint}`

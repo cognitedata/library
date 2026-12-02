@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ASSET_VIEW, FILE_VIEW, TIMESERIES_VIEW } from "@/services/cdfViews";
+import {
+	getAssetView,
+	getFileView,
+	getTimeSeriesView,
+} from "@/services/cdfViews";
 import { defined } from "@/test/defined";
 import {
 	BOX_ANNOTATION_TYPE,
@@ -26,10 +30,10 @@ const config: CanvasConfig = {
 	canvasContainerCanvas: "Canvas",
 	canvasInstanceContainerId: "CanvasInstance",
 	canvasAnnotationContainerId: "CanvasAnnotation",
-	assetView: ASSET_VIEW,
+	assetView: getAssetView(),
 	resourceViews: {
-		file: FILE_VIEW,
-		timeseries: TIMESERIES_VIEW,
+		file: getFileView(),
+		timeseries: getTimeSeriesView(),
 	},
 };
 
@@ -38,9 +42,9 @@ const fdmItem: CanvasItem = {
 	containerId: "FileContainer",
 	instanceExternalId: "file-001",
 	instanceSpace: "sp-files",
-	viewExternalId: FILE_VIEW.externalId,
-	viewSpace: FILE_VIEW.space,
-	viewVersion: FILE_VIEW.version,
+	viewExternalId: getFileView().externalId,
+	viewSpace: getFileView().space,
+	viewVersion: getFileView().version,
 	label: "Pump Manual",
 	x: 100,
 	y: 200,
@@ -272,6 +276,108 @@ describe("createCanvasNode", () => {
 			unknown
 		>;
 		expect(props.properties).toEqual({ zIndex: 0 });
+	});
+
+	it("handles custom styles, explicit zIndex, and missing annotation properties", () => {
+		const customSticky = createCanvasNode(
+			"c",
+			"n-sticky",
+			{
+				type: "CanvasAnnotation",
+				containerId: "AnnotationContainer",
+				annotationType: STICKY_NOTE_ANNOTATION_TYPE,
+				properties: {
+					text: "Custom",
+					style: { backgroundColor: "#fff" },
+					zIndex: 5,
+				},
+			},
+			config
+		);
+		expect(defined(customSticky).sources[0].properties.properties).toEqual({
+			text: "Custom",
+			style: { ...DEFAULT_STICKY_NOTE_STYLE, backgroundColor: "#fff" },
+			zIndex: 5,
+		});
+
+		const customBox = createCanvasNode(
+			"c",
+			"n-box",
+			{
+				type: "CanvasAnnotation",
+				containerId: "AnnotationContainer",
+				annotationType: BOX_ANNOTATION_TYPE,
+				properties: {
+					style: { stroke: "#000" },
+					zIndex: 3,
+				},
+			},
+			config
+		);
+		expect(defined(customBox).sources[0].properties.properties).toEqual({
+			style: { ...DEFAULT_BOX_STYLE, stroke: "#000" },
+			zIndex: 3,
+		});
+
+		const fallbackPolyline = createCanvasNode(
+			"c",
+			"n-poly",
+			{
+				type: "CanvasAnnotation",
+				containerId: "AnnotationContainer",
+				annotationType: POLYLINE_ANNOTATION_TYPE,
+				overlayContainerId: "overlay-1",
+				properties: {
+					style: ["invalid-array-style"],
+					zIndex: 9,
+				},
+			},
+			config
+		);
+		expect(defined(fallbackPolyline).sources[0].properties).toMatchObject({
+			containerId: "overlay-1",
+			properties: {
+				style: { stroke: "#4A67FB", strokeWidth: 2 },
+				zIndex: 9,
+			},
+		});
+
+		const legacyText = createCanvasNode(
+			"c",
+			"n-text",
+			{
+				type: "CanvasAnnotation",
+				containerId: "AnnotationContainer",
+				annotationType: "text",
+				overlayContainerId: "overlay-2",
+				properties: {
+					style: { lineHeight: 1.4 },
+					zIndex: 7,
+				},
+			},
+			config
+		);
+		expect(defined(legacyText).sources[0].properties).toMatchObject({
+			containerId: "overlay-2",
+			properties: {
+				style: { fontSize: "36px", fill: "rgb(0, 0, 0)", lineHeight: 1.4 },
+				zIndex: 7,
+			},
+		});
+
+		const emptyPropsText = createCanvasNode(
+			"c",
+			"n-empty",
+			{
+				type: "CanvasAnnotation",
+				containerId: "AnnotationContainer",
+				annotationType: TEXT_ANNOTATION_TYPE,
+			},
+			config
+		);
+		expect(defined(emptyPropsText).sources[0].properties).toMatchObject({
+			annotationType: TEXT_ANNOTATION_TYPE,
+		});
 	});
 });
 

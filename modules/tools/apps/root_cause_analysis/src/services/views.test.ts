@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { getViewPropertyKey, toDmsViewSource, VIEWS } from "./views";
+import { createMockAppConfig } from "@/__mocks__/app-config";
 
-describe("views", () => {
+import { getViewPropertyKey, getViews, toDmsViewSource } from "./views";
+
+describe(getViews.name, () => {
 	it("defines view references with DMS-compatible shape", () => {
-		for (const view of Object.values(VIEWS)) {
+		for (const view of Object.values(getViews())) {
 			expect(view.type).toBe("view");
 			expect(view.space).toBeTruthy();
 			expect(view.externalId).toBeTruthy();
@@ -13,43 +15,87 @@ describe("views", () => {
 	});
 
 	it("targets Cognite Core and IDM notification views", () => {
-		expect(VIEWS.asset).toMatchObject({
+		const views = getViews();
+		expect(views.asset).toMatchObject({
 			space: "cdf_cdm",
 			externalId: "CogniteAsset",
 			version: "v1",
 		});
-		expect(VIEWS.equipment).toMatchObject({
-			space: "cdf_cdm",
-			externalId: "CogniteAsset",
-			version: "v1",
-		});
-		expect(VIEWS.equipment).toEqual(VIEWS.asset);
-		expect(VIEWS.file.externalId).toBe("CogniteFile");
-		expect(VIEWS.timeSeries).toMatchObject({
+		expect(views.equipment).toEqual(views.asset);
+		expect(views.file.externalId).toBe("CogniteFile");
+		expect(views.timeSeries).toMatchObject({
 			space: "cdf_cdm",
 			externalId: "CogniteTimeSeries",
 			version: "v1",
 		});
-		expect(VIEWS.notification).toMatchObject({
+		expect(views.notification).toMatchObject({
 			space: "cdf_idm",
 			externalId: "CogniteNotification",
 			version: "v1",
 		});
-		expect(VIEWS.workOrder).toMatchObject({
+		expect(views.workOrder).toMatchObject({
 			space: "cdf_idm",
 			externalId: "CogniteMaintenanceOrder",
 			version: "v1",
 		});
 	});
 
+	it("reads references from the given config", () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			dataModel: {
+				views: {
+					...base.dataModel.views,
+					asset: { space: "my_space", externalId: "MyAsset", version: "v7" },
+				},
+			},
+		});
+
+		expect(getViews(config).asset).toEqual({
+			type: "view",
+			space: "my_space",
+			externalId: "MyAsset",
+			version: "v7",
+		});
+	});
+
+	it("leaves out optional views that are not configured", () => {
+		const views = getViews();
+		expect(views.incident).toBeUndefined();
+		expect(views.limsSamplePoint).toBeUndefined();
+		expect(views.limsResult).toBeUndefined();
+	});
+
+	it("includes an optional view when it is configured", () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			dataModel: {
+				views: {
+					...base.dataModel.views,
+					incident: { space: "s", externalId: "Incident", version: "v1" },
+				},
+			},
+		});
+
+		expect(getViews(config).incident).toEqual({
+			type: "view",
+			space: "s",
+			externalId: "Incident",
+			version: "v1",
+		});
+	});
+});
+
+describe("view helpers", () => {
 	it("toDmsViewSource returns only DMS-compatible view fields", () => {
-		expect(toDmsViewSource(VIEWS.asset)).toEqual(VIEWS.asset);
-		expect(toDmsViewSource(VIEWS.equipment)).toEqual(VIEWS.equipment);
-		expect(toDmsViewSource(VIEWS.equipment)).not.toHaveProperty("entityLabel");
-		expect(toDmsViewSource(VIEWS.equipment)).not.toHaveProperty("preview");
+		const { asset, equipment } = getViews();
+		expect(toDmsViewSource(asset)).toEqual(asset);
+		expect(toDmsViewSource(equipment)).toEqual(equipment);
+		expect(toDmsViewSource(equipment)).not.toHaveProperty("entityLabel");
+		expect(toDmsViewSource(equipment)).not.toHaveProperty("preview");
 	});
 
 	it("getViewPropertyKey formats externalId/version", () => {
-		expect(getViewPropertyKey(VIEWS.asset)).toBe("CogniteAsset/v1");
+		expect(getViewPropertyKey(getViews().asset)).toBe("CogniteAsset/v1");
 	});
 });

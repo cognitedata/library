@@ -1,5 +1,7 @@
 import type { HostAppAPI } from "@cognite/app-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import { clearPaiaSeededInvestigations } from "@/services/rcaPaiaSession";
 import { openAskAtlasPaia } from "./openAskAtlasPaia";
 
@@ -192,5 +194,34 @@ describe(openAskAtlasPaia.name, () => {
 				})
 			)
 		).rejects.toThrow("PAIA unavailable");
+	});
+});
+
+describe("openAskAtlasPaia agent id", () => {
+	afterEach(() => {
+		clearPaiaSeededInvestigations();
+		installAppConfig(createMockAppConfig());
+	});
+
+	it("opens PAIA for the RCA analysis agent id in the config", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				agents: { ...base.agents, rcaAnalysisExternalId: "custom_analysis" },
+			})
+		);
+		const api = createMockHostAppApi();
+		const { getRcaAnalysisAgentId: _fixed, ...deps } = createTestDeps();
+
+		await openAskAtlasPaia(
+			api,
+			{ sessionKey: "session-1", rcaText: "report" },
+			deps
+		);
+
+		expect(api.sendAgentLayoutMode).toHaveBeenCalledWith({
+			mode: "sidebar",
+			agentExternalId: "custom_analysis",
+		});
 	});
 });

@@ -1,12 +1,12 @@
 import { createAgentResource } from "@cognite/app-sdk";
 
-import { RCA_DRAFT_RESOURCE_URI } from "@/services/rcaAgentConstants";
+import { getRcaDraftResourceUri } from "@/services/rcaAgentConstants";
 import { buildRcaPaiaResourceText } from "@/services/rcaPaiaContext";
 import { getRcaPaiaResourceContext } from "@/services/rcaPaiaResourceState";
 
 export {
-	RCA_AGENT_SERVER_URI,
-	RCA_DRAFT_RESOURCE_URI,
+	getRcaAgentServerUri,
+	getRcaDraftResourceUri,
 } from "@/services/rcaAgentConstants";
 
 type RcaAgentResourceDeps = {
@@ -24,12 +24,14 @@ export function buildRcaAgentResources(
 ) {
 	const { getContext, buildResourceText } = { ...defaultDeps, ...overrides };
 
+	const draftUri = getRcaDraftResourceUri();
+
 	return [
 		createAgentResource({
-			uri: RCA_DRAFT_RESOURCE_URI,
+			uri: draftUri,
 			name: "Current RCA draft",
 			description:
-				`Hosting-app resource at ${RCA_DRAFT_RESOURCE_URI}. ` +
+				`Hosting-app resource at ${draftUri}. ` +
 				"Contains the full Root Cause Analysis draft for the investigation currently open in the RCA Troubleshooting app. " +
 				"Read this resource before answering questions about findings, root causes, recommendations, or ISO 14224 classifications.",
 			async read() {

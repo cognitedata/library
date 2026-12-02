@@ -49,7 +49,8 @@ modules/
 ├── tools/
 │   └── apps/
 │       ├── qualitizer/
-│       └── context_quality_dashboard/ # Contextualization Quality Dashboard app (dp:context_quality)
+│       ├── context_quality_dashboard/ # Contextualization Quality Dashboard app (dp:context_quality)
+│       └── root_cause_analysis/       # Root Cause Analysis Flows app (dp:root_cause_analysis)
 │
 └── custom/
     └── my_module/               # Empty template (see custom/README.md)
@@ -74,6 +75,7 @@ These are the packs exposed in the Toolkit menu (from `packages.toml`):
 | `dp:cdm_maintain` | CDM Maintain | `solutions/cdm_maintain/*` |
 | `dp:infield` | Infield | `solutions/cdf_infield/cdf_infield_location` |
 | `tool` | Tools and Accelerators | `tools/apps/qualitizer` |
+| `dp:root_cause_analysis` | Root Cause Analysis | `tools/apps/root_cause_analysis` |
 | `dp:emptymodule` | Empty Module | `custom/my_module` |
 
 Some modules appear in more than one pack (for example `contextualization/cdf_file_annotation` is in `dp:foundation`, `dp:quickstart`, and `dp:contextualization`). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how `package_id` relates to multi-pack membership.

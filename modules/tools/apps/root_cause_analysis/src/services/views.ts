@@ -1,64 +1,61 @@
 import type { ViewReference } from "@cognite/sdk";
 
+import { resolveAppConfig } from "@/app-config/load";
+import type {
+	AppConfig,
+	OptionalViewKey,
+	RequiredViewKey,
+	ViewKey,
+	ViewReferenceConfig,
+} from "@/app-config/types";
+
 /**
  * CDF data model view references used by the app.
  *
- * Targeted to Cognite Core (`cdf_cdm`) plus IDM notifications and work orders
- * (`cdf_idm`) as shipped. Instance spaces are deployment-specific.
- * Swap entries here to retarget other spaces or data models without renaming call sites.
- *
- * Asset intake search targets are configured in `cdfViews.ts`.
+ * The references come from the config node (`dataModel.views`). Asset intake search
+ * targets and display metadata are built in `cdfViews.ts`.
  */
 
 export type ViewRef = ViewReference;
 
-export const VIEWS = {
-	asset: {
-		type: "view",
-		space: "cdf_cdm",
-		externalId: "CogniteAsset",
-		version: "v1",
-	},
-	equipment: {
-		// Equipment-like children are CogniteAsset nodes in the shipped Cognite Core mapping.
-		type: "view",
-		space: "cdf_cdm",
-		externalId: "CogniteAsset",
-		version: "v1",
-	},
-	file: {
-		type: "view",
-		space: "cdf_cdm",
-		externalId: "CogniteFile",
-		version: "v1",
-	},
-	fileCategory: {
-		type: "view",
-		space: "cdf_cdm",
-		externalId: "CogniteFileCategory",
-		version: "v1",
-	},
-	timeSeries: {
-		type: "view",
-		space: "cdf_cdm",
-		externalId: "CogniteTimeSeries",
-		version: "v1",
-	},
-	notification: {
-		type: "view",
-		space: "cdf_idm",
-		externalId: "CogniteNotification",
-		version: "v1",
-	},
-	workOrder: {
-		type: "view",
-		space: "cdf_idm",
-		externalId: "CogniteMaintenanceOrder",
-		version: "v1",
-	},
-} as const satisfies Record<string, ViewRef>;
+export type { ViewKey };
 
-export type ViewKey = keyof typeof VIEWS;
+/** Required views are always present; optional views only when the node configures them. */
+export type Views = Record<RequiredViewKey, ViewRef> &
+	Partial<Record<OptionalViewKey, ViewRef>>;
+
+function toViewRef(ref: ViewReferenceConfig): ViewRef {
+	return {
+		type: "view",
+		space: ref.space,
+		externalId: ref.externalId,
+		version: ref.version,
+	};
+}
+
+/**
+ * View references from the config node.
+ *
+ * @param config - Config to read; defaults to the installed config.
+ */
+export function getViews(config?: AppConfig): Views {
+	const { views } = resolveAppConfig(config).dataModel;
+	return {
+		asset: toViewRef(views.asset),
+		equipment: toViewRef(views.equipment),
+		file: toViewRef(views.file),
+		fileCategory: toViewRef(views.fileCategory),
+		timeSeries: toViewRef(views.timeSeries),
+		notification: toViewRef(views.notification),
+		workOrder: toViewRef(views.workOrder),
+		diagramAnnotation: toViewRef(views.diagramAnnotation),
+		...(views.incident && { incident: toViewRef(views.incident) }),
+		...(views.limsSamplePoint && {
+			limsSamplePoint: toViewRef(views.limsSamplePoint),
+		}),
+		...(views.limsResult && { limsResult: toViewRef(views.limsResult) }),
+	};
+}
 
 /** View reference accepted by instances.search / list / retrieve. */
 export type DmsViewSource = ViewRef;

@@ -1,22 +1,20 @@
-export const RCA_PAIA_CONTEXT_PREFIX =
-	"You are an AI assistant helping the user understand and discuss the following Root Cause Analysis (RCA) report. " +
-	"Answer questions about the report concisely and accurately. Reference specific sections when relevant.\n\n" +
-	"--- RCA REPORT ---\n";
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
 
-export const RCA_PAIA_RESOURCE_SUFFIX = "\n--- END RCA REPORT ---";
-
-export const RCA_PAIA_VISIBLE_SEED_MESSAGE =
-	"I've opened the RCA report for this investigation. Read the current RCA draft resource for the full report, and then wait for my questions.";
-
-export function buildRcaPaiaResourceText(rcaText: string): string {
+export function buildRcaPaiaResourceText(
+	rcaText: string,
+	config?: AppConfig
+): string {
 	const trimmed = rcaText.trim();
 	if (!trimmed) {
 		throw new Error("RCA report text is required for PAIA resources.");
 	}
 
-	return `${RCA_PAIA_CONTEXT_PREFIX}${trimmed}${RCA_PAIA_RESOURCE_SUFFIX}`;
+	const { askAtlasContextPrefix, askAtlasContextSuffix } =
+		resolveAppConfig(config).prompts;
+	return `${askAtlasContextPrefix}\n${trimmed}\n${askAtlasContextSuffix}`;
 }
 
-export function buildRcaPaiaVisibleSeedMessage(): string {
-	return RCA_PAIA_VISIBLE_SEED_MESSAGE;
+export function buildRcaPaiaVisibleSeedMessage(config?: AppConfig): string {
+	return resolveAppConfig(config).prompts.askAtlasSeedMessage;
 }

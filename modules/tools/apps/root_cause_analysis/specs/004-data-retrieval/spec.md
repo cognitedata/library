@@ -3,7 +3,7 @@
 **Feature Branch**: `004-data-retrieval`  
 **Created**: 2026-07-07  
 **Status**: Done  
-**Input**: Gather files, time series, notifications, work orders, and related assets for the primary asset using the `rca-data-retrieval` CDF agent (query tool only).
+**Input**: Gather files, time series, notifications, work orders, and related assets for the primary asset using the `agent_rca_data_retrieval` CDF agent (query tool only).
 
 ## User Scenarios & Testing
 
@@ -15,7 +15,7 @@ As a reliability engineer, I want the system to retrieve related files, time ser
 
 **Acceptance Scenarios**:
 
-1. **Given** a resolved primary asset, **When** Data Retrieval loads, **Then** the `rca-data-retrieval` agent runs automatically with progress feedback.  
+1. **Given** a resolved primary asset, **When** Data Retrieval loads, **Then** the configured data retrieval agent (`agent_rca_data_retrieval` by default) runs automatically with progress feedback.  
 2. **Given** successful retrieval, **When** results render, **Then** registry-driven tabs appear with counts for each evidence type.  
 3. **Given** retrieval fails, **When** the error state renders, **Then** retry is offered without losing session context.
 
@@ -45,20 +45,20 @@ As a reliability engineer, I want to continue when evidence gathering completes,
 
 ### Edge Cases
 
-- On app load, **both** configured agents (`rca-data-retrieval`, `rca-analysis`) MUST be verified in CDF before the workflow is shown; missing agents display a blocking error with retry.  
+- On app load, **both** configured agents (`agent_rca_data_retrieval`, `agent_rca_analysis` by default, from `config.agents`) MUST be verified in CDF before the workflow is shown; missing agents display a blocking error with retry.  
 - Agent returns empty arrays — tabs show empty states; engineer can still proceed.  
 - Agent JSON is wrapped in markdown — parser extracts the JSON object.  
-- Agent external ID missing in `app.json` — clear configuration error.
+- Agent external ID missing or invalid on the `RCAConfig` node (`inst_rca_app_config` / `rca_config`) — `AppConfigGate` blocks startup with a validation setup screen.
 
 ## Requirements
 
 ### Functional Requirements
 
-- **FR-001**: Data Retrieval MUST call the CDF agent `rca-data-retrieval` (semantic ID matching toolkit YAML).  
-- **FR-002**: The agent MUST use only the **query** tool (no Python tools) scoped to Cognite Core (`cdf_cdm` / `CogniteCore` / `v1`).  
+- **FR-001**: Data Retrieval MUST call the CDF agent configured at `config.agents.dataRetrievalExternalId` (default `agent_rca_data_retrieval`, matching `agents/agent_rca_data_retrieval.Agent.yaml`).  
+- **FR-002**: The agent MUST use only the **query** tool (no Python tools) scoped to the configured Core and Process Industries data models (`cdf_cdm` / `CogniteCore` / `v1` and `cdf_idm` / `CogniteProcessIndustries` / `v1` by default).  
 - **FR-003**: The app MUST parse agent JSON via `DATA_RETRIEVAL_REF_RESOURCE_DEFS` into `ParsedEvidence` (`files`, `time_series`, `notifications`, `work_orders`) plus `related_assets` mapped to `assets`.  
 - **FR-004**: The UI MUST show loading, error, and success states with registry-driven tab counts.  
-- **FR-005**: Agent definitions MUST live under `toolkit/modules/rca_troubleshooting/agents/` with matching `externalId` values.  
+- **FR-005**: Agent definitions MUST live under `agents/` with `externalId` variables matching `default.config.yaml` and `data_modeling/rca_config.Node.yaml`.  
 - **FR-006**: Instance previews MUST support files, time series, notifications, work orders, and related assets.
 - **FR-007**: The page header MUST show the investigation starting point: primary asset (name and external ID), optional intake notification (title and external ID), and problem description when provided.
 
@@ -74,18 +74,15 @@ As a reliability engineer, I want to continue when evidence gathering completes,
 
 **Query plan (agent instructions):** retrieval is a fixed one-hop graph crawl. Use `list_instances` / `retrieve_instances` only — never `search_instances`. Reverse lookups on list relations (`CogniteFile.assets`, `CogniteTimeSeries.assets`, `CogniteMaintenanceOrder.assets`) MUST use `containsAny`, not `equals`. Single-relation fields (`CogniteNotification.asset`, `CogniteAsset.parent`) use `equals`.
 
-Caps: files **50**; related assets **15** after merge; time series **25** in output; notifications / work orders **50** in output. For files and related assets: under the cap, return the full set; over the cap, take the first N after a stable sort (`externalId` ascending).
-
-**Time series, notifications, and work orders:** `list_instances` up to **100** candidates per bucket. If at or under the output cap, return all. If over the cap, trim using problem-description relevance:
-- Time series (cap **25**): prefer name, description, or unit alignment with the reported problem.
-- Notifications (cap **50**): also prefer higher priority; name/description/type alignment.
-- Work orders (cap **50**): name/description/status alignment.
-
-Notifications are sorted by `sourceCreatedTime` descending then `externalId` ascending before trim. Time series and work orders sort by `externalId` ascending before trim. Never use problem text to filter files or related assets.
+Caps: files **50**; related entities **15** after merge; time series **50**; notifications **50**; work orders **50**. Under the cap, return the full set; over the cap, take the first N after deterministic sorting:
+- Files: `externalId` ascending.
+- Time series: `name` ascending, tie-breaker `externalId` ascending.
+- Notifications and work orders: `sourceCreatedTime` descending (nulls last), tie-breaker `externalId` ascending.
+- Never filter or rank any bucket by problem-description text; downstream RCA analysis evaluates relevance.
 
 **Related assets (mandatory):** parent of the primary (from retrieve) and child CogniteAsset whose `parent` equals the primary. Return those children with logical type `equipment`. Never include the primary. Never siblings or further hops. Merge order: parent, then equipment-like children. Empty arrays are valid when a hop has no hits.
 
-See `toolkit/modules/rca_troubleshooting/agents/rca-data-retrieval.Agent.yaml`.
+See `agents/agent_rca_data_retrieval.Agent.yaml`.
 
 ### Registry
 
@@ -103,7 +100,7 @@ Evidence ref types (files, time series, work orders, notifications) are declared
 Compile-time checks in `dataRetrievalTypes.ts`:
 
 - `_registrySyncCheck` — registry `id` values must match `ParsedEvidenceRefs` / `EnrichedEvidenceRefs` exactly
-- `_instanceKindSyncCheck` — every registry `instanceKind` must exist in `INSTANCE_RETRIEVAL_VIEWS` (`cdfViews.ts`)
+- `_instanceKindSyncCheck` — every registry `instanceKind` must be assignable to `InstanceKind` (`cdfViews.ts`)
 
 Parsing (`parseEvidenceAgentPayload` in `dataRetrievalTypes.ts`) and enrichment ref lists (`enrichEvidence.ts` → `enrichParsedRefs`) loop the registry automatically. `evidenceRetrievalAgent.ts` is orchestration only (`callEvidenceRetrievalAgent`, `buildEvidenceRetrievalPrompt`).
 
@@ -114,7 +111,7 @@ Parsing (`parseEvidenceAgentPayload` in `dataRetrievalTypes.ts`) and enrichment 
 1. **Registry row** — Add an entry to `DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST` in `src/services/dataRetrievalTypes.ts`:
    - `id` — key on `ParsedEvidence` (camelCase plural, e.g. `workOrders`)
    - `agentJsonKey` — snake_case key in agent JSON (e.g. `work_orders`)
-   - `instanceKind` — must match `instanceKind` on a view in `INSTANCE_RETRIEVAL_VIEWS` (`cdfViews.ts`)
+   - `instanceKind` — must match `InstanceKind` and `INSTANCE_RETRIEVAL_KEYS` (`cdfViews.ts`)
    - `cdfSourceRefType` — segment in `cdf-source-ref` URLs; extend `CdfSourceRefType` if new
    - `feedsRca` — `true` when RCA analysis should receive this bucket
    - `preview` — tab and preview tier (`instance` | `custom`; optional `customPluginId`: `file` | `chart`)
@@ -122,14 +119,10 @@ Parsing (`parseEvidenceAgentPayload` in `dataRetrievalTypes.ts`) and enrichment 
 
 2. **Parsed / enriched shapes** — Add the same `id` field to `ParsedEvidenceRefs` and `EnrichedEvidenceRefs` in `dataRetrievalTypes.ts`. The `_registrySyncCheck` assertion must still pass.
 
-3. **CDF view** — Add a view constant in `src/services/cdfViews.ts` (space, externalId, version, `instanceKind`, display metadata). Register it where needed:
-   - `INSTANCE_RETRIEVAL_VIEWS` — data-retrieval instance fetch/enrich (`resolveViewForInstanceKind`)
-   - `CANVAS_CONFIGURED_VIEWS` — Industrial Canvas export property display
-   - `PREVIEW_CONFIGURED_VIEWS` — generic instance preview property lists
-   - `INSTANCE_PREVIEW_VIEWS` — dedicated instance preview UI (notifications, work orders today)
+3. **CDF view and config node** — Add the view coordinates and `viewMappings` entry to `data_modeling/rca_config.Node.yaml`, `default.config.yaml`, `src/app-config/schema.ts`, and `src/__mocks__/app-config.fixture.json`, then register UI metadata in `src/services/cdfViews.ts` (`VIEW_UI` and the lookup key lists `INSTANCE_RETRIEVAL_KEYS`, `CANVAS_VIEW_KEYS`, `PREVIEW_VIEW_KEYS`, `INSTANCE_PREVIEW_VIEW_KEYS` as needed).
 
 4. **`InstanceKind` and retrieval** — If the type maps to a **new** Cognite view kind:
-   - Set `instanceKind` on the new view in `cdfViews.ts` and include it in `INSTANCE_RETRIEVAL_VIEWS` (extends the `InstanceKind` union automatically)
+   - Extend `InstanceKind` and `INSTANCE_RETRIEVAL_KEYS` in `src/services/cdfViews.ts` and add its `instanceKind` to `VIEW_UI`
    - `enrichEvidence` → `enrichRefList` will call `fetchInstanceDetails` via `def.instanceKind` with no extra wiring
 
    If the type reuses an existing `instanceKind` (same CDF view family), only the registry row and ref list fields are required.
@@ -139,7 +132,7 @@ Parsing (`parseEvidenceAgentPayload` in `dataRetrievalTypes.ts`) and enrichment 
    - `enrichRefList` falls back to `mimeType` as `description` when CDF has no description  
    New types do **not** need this unless you add similar special handling for their kind.
 
-6. **Agent** — Update `toolkit/modules/rca_troubleshooting/agents/rca-data-retrieval.Agent.yaml` so the agent knows to populate the new JSON bucket. `buildEvidenceRetrievalPrompt()` already lists buckets from the registry.
+6. **Agent** — Update `agents/agent_rca_data_retrieval.Agent.yaml` so the agent knows to populate the new JSON bucket. `buildEvidenceRetrievalPrompt()` already lists buckets from the registry.
 
 7. **Tests** — Extend `dataRetrievalTypes.test.ts` and, when behavior is non-trivial, `enrichEvidence.test.ts` / `evidenceRetrievalAgent.test.ts`.
 
@@ -164,7 +157,7 @@ Parsing (`parseEvidenceAgentPayload` in `dataRetrievalTypes.ts`) and enrichment 
    - `relatedAssetInstanceType` — maps to `getRelatedAssetView()` key (`asset` | `equipment`)
    - `cdfSourceRefType` — optional future `SourceRefLink` segment
 
-2. **Agent** — Update `rca-data-retrieval.Agent.yaml` to emit the new type in `related_entities`.
+2. **Agent** — Update `agents/agent_rca_data_retrieval.Agent.yaml` to emit the new type in `related_entities`.
 
 3. **Tests** — Extend `relatedAssets.test.ts` and `dataRetrievalTypes.test.ts` (`parseEvidenceAgentPayload`).
 
@@ -173,7 +166,7 @@ Parsing (`parseEvidenceAgentPayload` in `dataRetrievalTypes.ts`) and enrichment 
 The agent MUST always attempt the three one-hop lookups above. Related assets live on `ParsedEvidence.assets`. RCA analysis may cite them with cdf-source-ref URLs:
 
 - `https://cdf-source-ref/asset/<space>/<externalId>` — CogniteAsset (including functional locations)
-- `https://cdf-source-ref/equipment/<space>/<externalId>` — equipment-like CogniteAsset (default Valhall mapping)
+- `https://cdf-source-ref/equipment/<space>/<externalId>` — equipment-like CogniteAsset (shipped Cognite Core mapping)
 
 `SourceRefLink` validates against the primary asset plus `evidence.assets`. Missing refs are resolved lazily via `useSourceRefResolver` → `resolveRelatedAssetSourceRef` (typed view, then alternate view fallback) and merged into the session evidence cache.
 
@@ -192,8 +185,8 @@ LIMS sample points and results are **not** in `DATA_RETRIEVAL_REF_RESOURCE_DEFS`
 When LIMS is wired into Data Retrieval:
 
 1. **Sample points** — User-selected (or agent-returned) `limsSamplePoint` instances; enrich via `fetchInstanceDetails` with a new `InstanceKind` (`limsSamplePoint` / `limsResult`).
-2. **Results** — Not returned by the retrieval agent on first load. When a user adds a sample point, fetch related results (see `fetchLimsResultsForSamplePoint` in dune-pbf) and merge into `limsResults`.
-3. **`sourceSamplePoint` provenance** — `EnrichedInstance.sourceSamplePoint` is **not** set by `fetchInstanceDetails` / `toEnrichedInstance`. After enriching LIMS result refs, tag each merged result with the parent sample point (`{ space, externalId }`) so `toLimsCatalogRef` and `groupLimsResultsBySamplePoint` can group correctly. Reference: `useLimsResultsOnSamplePointAdd` in dune-pbf `rca-troubleshooting`.
+2. **Results** — Not returned by the retrieval agent on first load. When a user adds a sample point, fetch related results and merge into `limsResults`.
+3. **`sourceSamplePoint` provenance** — `EnrichedInstance.sourceSamplePoint` is **not** set by `fetchInstanceDetails` / `toEnrichedInstance`. After enriching LIMS result refs, tag each merged result with the parent sample point (`{ space, externalId }`) so `toLimsCatalogRef` and `groupLimsResultsBySamplePoint` can group correctly.
 
 Update this spec and `specs/007-industrial-canvas-export/spec.md` when LIMS moves in scope.
 

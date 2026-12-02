@@ -4,7 +4,9 @@
  */
 
 import type { CogniteClient } from "@cognite/sdk";
-
+import { resolveAppConfig } from "@/app-config/load";
+import { renderPromptTemplate } from "@/app-config/prompt-template";
+import type { AppConfig } from "@/app-config/types";
 import { callChatCompletions } from "@/services/chatCompletions";
 import {
 	extractJsonFromLlmContent,
@@ -14,7 +16,6 @@ import {
 	type CatalogInstanceRef,
 	catalogInstanceKey,
 	formatTimeSeriesForSelectionPrompt,
-	MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES,
 	type RcaDataCatalog,
 } from "@/services/rcaDataCatalog";
 
@@ -27,8 +28,6 @@ const SELECTION_JSON_SCHEMA = `{
     }
   ]
 }`;
-
-const MAX_RCA_TEXT_CHARS = 80_000;
 
 const SELECTION_FAILED_WARNING =
 	"Time series selection failed; including all time series on the canvas.";
@@ -44,40 +43,31 @@ export interface SelectSupplementaryTimeSeriesResult {
 }
 
 export function buildTimeSeriesSelectionPrompt(
-	input: SelectSupplementaryTimeSeriesInput
+	input: SelectSupplementaryTimeSeriesInput,
+	config?: AppConfig
 ): string {
-	const rcaText = input.rcaText.trim().slice(0, MAX_RCA_TEXT_CHARS);
-	const candidatesJson = JSON.stringify(
-		formatTimeSeriesForSelectionPrompt(input.catalog.timeSeries, input.catalog),
-		null,
-		2
-	);
+	const { limits, prompts } = resolveAppConfig(config);
+	const rcaText = input.rcaText.trim().slice(0, limits.maxPromptReportChars);
 
-	return [
-		"You are selecting time series for the primary-asset context section of an industrial root-cause analysis canvas.",
-		"Read the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):",
-		SELECTION_JSON_SCHEMA,
-		"",
-		"Selection rules:",
-		`- Select at most ${MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES} entries.`,
-		"- Use only space/externalId pairs from the candidate list — never invent IDs.",
-		"- Prefer sensors cited or implied in the RCA report.",
-		"- Prefer units and names aligned with the failure mode and symptoms described in the report.",
-		"- Be lenient in your selection of time series.  If in doubt about selecting a time series, select it, ",
-		`  but do not exceed ${MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES} time series.`,
-		"",
-		"=== RCA REPORT ===",
-		rcaText || "(empty report)",
-		"",
-		`=== CANDIDATE TIME SERIES (select from these only, ${input.catalog.timeSeries.length} total) ===`,
-		candidatesJson,
-	].join("\n");
+	return renderPromptTemplate(prompts.timeSeriesSelection, {
+		jsonSchema: SELECTION_JSON_SCHEMA,
+		maxSelections: String(limits.canvasMaxSupplementaryTimeSeries),
+		rcaText: rcaText || "(empty report)",
+		candidateCount: String(input.catalog.timeSeries.length),
+		candidatesJson: JSON.stringify(
+			formatTimeSeriesForSelectionPrompt(
+				input.catalog.timeSeries,
+				input.catalog
+			),
+			null,
+			2
+		),
+	});
 }
-
 export function resolveSelectedTimeSeries(
 	plan: { selectedTimeSeries: Array<{ space: string; externalId: string }> },
 	catalog: RcaDataCatalog,
-	maxCount: number = MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES
+	maxCount: number = resolveAppConfig().limits.canvasMaxSupplementaryTimeSeries
 ): { timeSeries: CatalogInstanceRef[]; warnings: string[] } {
 	const warnings: string[] = [];
 	const byKey = new Map(
@@ -119,7 +109,9 @@ export async function selectSupplementaryTimeSeries(
 	input: SelectSupplementaryTimeSeriesInput
 ): Promise<SelectSupplementaryTimeSeriesResult> {
 	const all = input.catalog.timeSeries;
-	if (all.length <= MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES) {
+	if (
+		all.length <= resolveAppConfig().limits.canvasMaxSupplementaryTimeSeries
+	) {
 		return { timeSeries: all, warnings: [] };
 	}
 

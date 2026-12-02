@@ -2,6 +2,8 @@
  * Compact catalog of CDF instances available for RCA canvas population.
  */
 
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
 import type { CachedSourceRefs } from "@/hooks/useCachedSourceRefs";
 import {
 	DATA_RETRIEVAL_REF_RESOURCE_DEFS,
@@ -25,21 +27,6 @@ import {
 	type InstanceDirectRef,
 	parseInstanceDirectRef,
 } from "@/utils/cdfDirectRef";
-
-const MAX_TIME_SERIES = 120;
-
-/** Max time series placed in the primary-asset section of the RCA canvas. */
-export const MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES = 50;
-
-/** Max files placed on the RCA industrial canvas (also surfaced in Data Retrieval UI). */
-export const MAX_RCA_CANVAS_FILES = 80;
-
-const MAX_WORK_ORDERS = 200;
-const MAX_NOTIFICATIONS = 200;
-const MAX_INCIDENTS = 200;
-const MAX_RELATED_ASSETS = 80;
-const MAX_LIMS_SAMPLE_POINTS = 40;
-const MAX_LIMS_RESULTS = 120;
 
 export interface CatalogInstanceRef {
 	space: string;
@@ -187,7 +174,8 @@ export function parseAssetPath(value: unknown): string[] | undefined {
 
 export function buildRcaDataCatalog(
 	resolvedAsset: ResolvedAssetResult,
-	sourceRefs: CachedSourceRefs
+	sourceRefs: CachedSourceRefs,
+	config?: AppConfig
 ): RcaDataCatalog {
 	const nameProp = resolvedAsset.properties.name;
 	const descProp = resolvedAsset.properties.description;
@@ -198,7 +186,11 @@ export function buildRcaDataCatalog(
 				? descProp
 				: undefined;
 
-	const relatedAssets = sourceRefs.assets.slice(0, MAX_RELATED_ASSETS);
+	const { limits } = resolveAppConfig(config);
+	const relatedAssets = sourceRefs.assets.slice(
+		0,
+		limits.catalogMaxRelatedAssets
+	);
 	const assetsAndEquipment = relatedAssets.map((a: EnrichedRelatedAsset) => {
 		const ref = toAgentAssetsAndEquipmentRef(a);
 		const parentRef = parseInstanceDirectRef(a.properties.parent);
@@ -222,21 +214,23 @@ export function buildRcaDataCatalog(
 		assetsAndEquipment,
 		equipmentTagLinks: buildEquipmentTagLinks(relatedAssets),
 		timeSeries: sourceRefs.timeSeries
-			.slice(0, MAX_TIME_SERIES)
+			.slice(0, limits.catalogMaxTimeSeries)
 			.map(toCatalogRef),
-		files: sourceRefs.files.slice(0, MAX_RCA_CANVAS_FILES).map(toCatalogRef),
+		files: sourceRefs.files.slice(0, limits.canvasMaxFiles).map(toCatalogRef),
 		workOrders: sourceRefs.workOrders
-			.slice(0, MAX_WORK_ORDERS)
+			.slice(0, limits.catalogMaxWorkOrders)
 			.map(toCatalogRef),
 		notifications: sourceRefs.notifications
-			.slice(0, MAX_NOTIFICATIONS)
+			.slice(0, limits.catalogMaxNotifications)
 			.map(toCatalogRef),
-		incidents: sourceRefs.incidents.slice(0, MAX_INCIDENTS).map(toCatalogRef),
+		incidents: sourceRefs.incidents
+			.slice(0, limits.catalogMaxIncidents)
+			.map(toCatalogRef),
 		limsSamplePoints: sourceRefs.limsSamplePoints
-			.slice(0, MAX_LIMS_SAMPLE_POINTS)
+			.slice(0, limits.catalogMaxLimsSamplePoints)
 			.map(toCatalogRef),
 		limsResults: sourceRefs.limsResults
-			.slice(0, MAX_LIMS_RESULTS)
+			.slice(0, limits.catalogMaxLimsResults)
 			.map(toLimsCatalogRef),
 	};
 }
@@ -244,8 +238,10 @@ export function buildRcaDataCatalog(
 /** User-facing warning when the active file count exceeds the RCA canvas cap. */
 export function buildRcaCanvasFileLimitWarning(
 	activeFileCount: number,
-	limit: number = MAX_RCA_CANVAS_FILES
+	maxFiles?: number,
+	config?: AppConfig
 ): string | null {
+	const limit = maxFiles ?? resolveAppConfig(config).limits.canvasMaxFiles;
 	if (activeFileCount <= limit) return null;
 	const excess = activeFileCount - limit;
 	return `The RCA industrial canvas can include at most ${limit} files. You currently have ${activeFileCount} active files — remove at least ${excess} on the Files tab before exporting your canvas.`;

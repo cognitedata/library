@@ -1,10 +1,10 @@
 import type { RelatedAssetInstanceType } from "@/services/cdfViews";
 import {
-	FILE_VIEW,
+	getFileView,
+	getNotificationView,
 	getRelatedAssetView,
-	NOTIFICATION_VIEW,
-	TIMESERIES_VIEW,
-	WORK_ORDER_VIEW,
+	getTimeSeriesView,
+	getWorkOrderView,
 } from "@/services/cdfViews";
 import type { EvidencePreviewTarget } from "@/services/dataRetrievalTypes";
 import type { ViewRef } from "@/services/views";
@@ -71,9 +71,9 @@ export function getEvidencePreviewFusionUrl(
 		return generateDmsFileFusionUrl(
 			externalId,
 			space,
-			FILE_VIEW.space,
-			FILE_VIEW.version,
-			FILE_VIEW.externalId
+			getFileView().space,
+			getFileView().version,
+			getFileView().externalId
 		);
 	}
 
@@ -88,7 +88,7 @@ export function getEvidencePreviewFusionUrl(
 
 	if (preview.kind === "notification") {
 		return fusionUrlForView(
-			NOTIFICATION_VIEW,
+			getNotificationView(),
 			NOTIFICATION_FUSION_LINK,
 			externalId,
 			space
@@ -97,7 +97,7 @@ export function getEvidencePreviewFusionUrl(
 
 	if (preview.kind === "workOrder") {
 		return fusionUrlForView(
-			WORK_ORDER_VIEW,
+			getWorkOrderView(),
 			WORK_ORDER_FUSION_LINK,
 			externalId,
 			space
@@ -106,7 +106,7 @@ export function getEvidencePreviewFusionUrl(
 
 	if (preview.kind === "timeSeries") {
 		return fusionUrlForView(
-			TIMESERIES_VIEW,
+			getTimeSeriesView(),
 			TIMESERIES_FUSION_LINK,
 			externalId,
 			space

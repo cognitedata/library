@@ -54,12 +54,12 @@ Intake chips are **config-driven**, not per-type React components:
 
 | Layer | Location |
 |-------|----------|
-| View registry + `intakeSelection` formatters | `src/services/cdfViews.ts` (`INTAKE_SELECTION_KINDS`, `getIntakeSelectionConfig`) |
+| View config (`dataModel.views`, `viewMappings`) + UI formatters | `data_modeling/rca_config.Node.yaml` + `src/services/cdfViews.ts` (`getIntakeSelectionKinds`, `getIntakeSelectionConfig`) |
 | DTO → property bag + `buildIntakeSelectionDisplay` | `src/services/intakeSelection.ts` |
 | Badge colors/icons | `src/services/sourceRefBadgeStyles.ts` |
 | UI (chip = badge + optional clear) | `src/components/incident/SelectionDetailBadge.tsx` |
 
-To add a starting-point type, follow [README → Adding an intake starting-point type](../../README.md#adding-an-intake-starting-point-type). `INCIDENT_VIEW` includes a stub `intakeSelection` config for future impact-incident search.
+To add a starting-point type, follow [README → Adding an intake starting-point type](../../README.md#adding-an-intake-starting-point-type). `incident` is an optional view on `RCAConfig` (omitted in the shipped node) with UI metadata ready in `VIEW_UI.incident` for future impact-incident search.
 
 ### CDF Data — Views Read
 

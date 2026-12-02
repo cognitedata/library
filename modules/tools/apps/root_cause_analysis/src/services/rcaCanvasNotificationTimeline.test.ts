@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	NOTIFICATION_FDM_Z_INDEX,
 	NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
@@ -139,7 +139,7 @@ describe(buildNotificationTimelineSection.name, () => {
 		const { nodes } = buildCanvasNodesAndEdges(
 			items,
 			"canvas-test",
-			DEFAULT_CANVAS_CONFIG
+			getCanvasConfig()
 		);
 
 		expect(nodes).toHaveLength(2);

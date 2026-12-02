@@ -1,4 +1,5 @@
 import type { CogniteClient } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
 
 import {
 	getRelatedAssetView,
@@ -10,8 +11,6 @@ import type { ResolvedAsset } from "@/types/asset";
 import type { RelatedAssetRef } from "@/types/evidence";
 import { extractScalarProperties } from "@/utils/assetProperties";
 import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
-
-const INSTANCE_RETRIEVE_BATCH_SIZE = 100;
 
 type InstanceIdRef = InstanceDirectRef;
 
@@ -86,7 +85,10 @@ export async function fetchRelatedInstancesWithView(
 
 	const view = getRelatedAssetView(type);
 	const source = toDmsViewSource(view);
-	const batches = chunk(refs, INSTANCE_RETRIEVE_BATCH_SIZE);
+	const batches = chunk(
+		refs,
+		resolveAppConfig().limits.instanceRetrieveBatchSize
+	);
 
 	await Promise.all(
 		batches.map(async (batch) => {

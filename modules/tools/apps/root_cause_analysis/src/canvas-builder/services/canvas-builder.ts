@@ -4,8 +4,10 @@
  */
 
 import type { CogniteClient } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { CANVAS_VIEW_ID, getViewKey, viewIdToSource } from "../config";
+import { getCanvasViewId, getViewKey, viewIdToSource } from "../config";
 import type { CanvasConfig, CanvasItem, CanvasSummary } from "../types";
 import { cdfApiFetch, parseJsonResponse } from "../utils/api-helpers";
 import {
@@ -29,9 +31,6 @@ import { extractInstanceProperties } from "../utils/cdf-helpers";
 import { nowIsoMs } from "../utils/datetime";
 import { generateUuid } from "../utils/uuid";
 
-const UPSERT_BATCH_SIZE = 1000;
-const DELETE_BATCH_SIZE = 1000;
-
 function chunk<T>(items: T[], size: number): T[][] {
 	const batches: T[][] = [];
 	for (let i = 0; i < items.length; i += size) {
@@ -41,12 +40,12 @@ function chunk<T>(items: T[], size: number): T[][] {
 }
 
 function canvasViewPropertyPath(property: string): string[] {
-	return [CANVAS_VIEW_ID.space, getViewKey(CANVAS_VIEW_ID), property];
+	return [getCanvasViewId().space, getViewKey(getCanvasViewId()), property];
 }
 
 /** Container/view externalId path used by canvas-sdk list filters (no version suffix). */
 function canvasContainerPropertyPath(property: string): string[] {
-	return [CANVAS_VIEW_ID.space, CANVAS_VIEW_ID.externalId, property];
+	return [getCanvasViewId().space, getCanvasViewId().externalId, property];
 }
 
 function canvasNamePropertyPath(): string[] {
@@ -96,7 +95,7 @@ function primaryCanvasRootsPrefixFilter(prefix: string) {
 }
 
 function extractCanvasName(node: { properties?: unknown }): string | undefined {
-	const props = extractInstanceProperties(node, CANVAS_VIEW_ID);
+	const props = extractInstanceProperties(node, getCanvasViewId());
 	const name = props.name;
 	return typeof name === "string" ? name : undefined;
 }
@@ -184,7 +183,7 @@ async function loadCanvasRootProperties(
 	const response = await cdfTaskRunner.schedule(() =>
 		client.instances.list({
 			instanceType: "node",
-			sources: [viewIdToSource(CANVAS_VIEW_ID)],
+			sources: [viewIdToSource(getCanvasViewId())],
 			filter: {
 				equals: {
 					property: ["node", "externalId"],
@@ -197,7 +196,7 @@ async function loadCanvasRootProperties(
 
 	const item = response.items?.[0];
 	if (!item) return null;
-	return extractInstanceProperties(item, CANVAS_VIEW_ID);
+	return extractInstanceProperties(item, getCanvasViewId());
 }
 
 async function upsertCanvasRootContext(
@@ -270,7 +269,10 @@ async function deleteInstancesInBatches(
 	client: CogniteClient,
 	instances: CanvasDmsInstanceRef[]
 ): Promise<void> {
-	for (const batch of chunk(instances, DELETE_BATCH_SIZE)) {
+	for (const batch of chunk(
+		instances,
+		resolveAppConfig().limits.deleteBatchSize
+	)) {
 		if (batch.length === 0) continue;
 		await cdfTaskRunner.schedule(() =>
 			client.instances.delete(toDeleteItems(batch))
@@ -310,7 +312,10 @@ async function createCanvasFromItems(
 
 	const nodes = [canvasNode, ...itemNodes];
 
-	for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
+	for (const batch of chunk(
+		[...nodes, ...edges],
+		resolveAppConfig().limits.upsertBatchSize
+	)) {
 		await cdfTaskRunner.schedule(() =>
 			client.instances.upsert({
 				items: toUpsertItems(batch),
@@ -339,7 +344,7 @@ export async function findCanvasesByName(
 		const response = await cdfTaskRunner.schedule(() =>
 			client.instances.list({
 				instanceType: "node",
-				sources: [viewIdToSource(CANVAS_VIEW_ID)],
+				sources: [viewIdToSource(getCanvasViewId())],
 				filter: primaryCanvasRootsFilter(trimmed),
 				limit: 1000,
 				cursor,
@@ -385,7 +390,7 @@ export async function findCanvasesByNamePrefix(
 		const response = await cdfTaskRunner.schedule(() =>
 			client.instances.list({
 				instanceType: "node",
-				sources: [viewIdToSource(CANVAS_VIEW_ID)],
+				sources: [viewIdToSource(getCanvasViewId())],
 				filter: primaryCanvasRootsPrefixFilter(trimmed),
 				limit: 1000,
 				cursor,
@@ -556,7 +561,10 @@ export async function appendPlacedCanvasItems(
 		config
 	);
 
-	for (const batch of chunk([...nodes, ...edges], UPSERT_BATCH_SIZE)) {
+	for (const batch of chunk(
+		[...nodes, ...edges],
+		resolveAppConfig().limits.upsertBatchSize
+	)) {
 		await cdfTaskRunner.schedule(() =>
 			client.instances.upsert({
 				items: toUpsertItems(batch),
@@ -582,15 +590,23 @@ export function generateCanvasLink(
 	project: string,
 	cluster: string,
 	organization: string,
-	workspace = "industrial-tools"
+	workspace?: string,
+	config?: AppConfig
 ): string {
-	const host = `${organization}.fusion.cognite.com`;
-	return `https://${host}/${project}/industrial-canvas/canvas?canvasId=${canvasId}&cluster=${cluster}.cognitedata.com&workspace=${workspace}`;
+	const { fusion, cluster: clusterConfig } = resolveAppConfig(config);
+	const host = `${organization}${fusion.hostSuffix}`;
+	const canvasWorkspace = workspace ?? fusion.canvasWorkspace;
+	return `https://${host}/${project}/industrial-canvas/canvas?canvasId=${canvasId}&cluster=${cluster}.${clusterConfig.apiHostSuffix}&workspace=${canvasWorkspace}`;
 }
 
 /**
  * Extract the cluster name from a CDF base URL.
  */
-export function extractClusterFromUrl(baseUrl: string): string {
-	return baseUrl.replace("https://", "").replace(".cognitedata.com", "");
+export function extractClusterFromUrl(
+	baseUrl: string,
+	config?: AppConfig
+): string {
+	const { apiHostSuffix, hostAliases } = resolveAppConfig(config).cluster;
+	const host = baseUrl.replace("https://", "");
+	return hostAliases[host] ?? host.replace(`.${apiHostSuffix}`, "");
 }

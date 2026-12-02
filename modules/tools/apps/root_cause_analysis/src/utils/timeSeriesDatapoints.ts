@@ -1,7 +1,5 @@
 import type { Aggregate } from "@cognite/sdk";
-
-/** Maximum data points to retrieve per aggregated preview request. */
-export const MAX_DATAPOINTS_LIMIT = 1000;
+import { resolveAppConfig } from "@/app-config/load";
 
 /** Maximum valid value threshold for filtering outliers. */
 const MAX_VALID_VALUE = 1_000_000;
@@ -26,13 +24,15 @@ interface DatapointsSeries {
 
 /**
  * Calculates the coarsest granularity that keeps data points at or below
- * MAX_DATAPOINTS_LIMIT for the given time window.
+ * the configured datapoints limit for the given time window.
  */
 export function calculateGranularity(
 	startTime: number,
 	endTime: number
 ): string {
-	const granularityMs = Math.ceil((endTime - startTime) / MAX_DATAPOINTS_LIMIT);
+	const granularityMs = Math.ceil(
+		(endTime - startTime) / resolveAppConfig().limits.datapointsLimit
+	);
 
 	const minuteMs = 60_000;
 	const hourMs = 3_600_000;
@@ -88,7 +88,7 @@ export function buildAggregatedDatapointsRequest(
 		end: end.getTime(),
 		granularity: calculateGranularity(start.getTime(), end.getTime()),
 		aggregates: PREVIEW_AGGREGATES,
-		limit: MAX_DATAPOINTS_LIMIT,
+		limit: resolveAppConfig().limits.datapointsLimit,
 	};
 }
 

@@ -3,6 +3,7 @@ import { Loader } from "@cognite/aura/components/loader";
 import { lazy, type ReactElement, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
+import { AppConfigGate } from "@/app-config/AppConfigGate";
 import { AgentWorkflowBar } from "@/components/incident/AgentWorkflowBar";
 import { AgentAvailabilityGate } from "@/components/layout/AgentAvailabilityGate";
 import { AppErrorFallback } from "@/components/layout/AppErrorFallback";
@@ -104,25 +105,27 @@ function App() {
 				</div>
 			}
 		>
-			<ErrorBoundary FallbackComponent={AppErrorFallback}>
-				<ColorRampThemeProvider>
-					<NavigationProvider>
-						<HostAppProvider>
-							<div className="flex h-screen flex-col overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
-								<Navigation />
-								<AgentAvailabilityGate>
-									<div className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
-										<AgentWorkflowBar />
-										<main className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
-											<AppContent />
-										</main>
-									</div>
-								</AgentAvailabilityGate>
-							</div>
-						</HostAppProvider>
-					</NavigationProvider>
-				</ColorRampThemeProvider>
-			</ErrorBoundary>
+			<AppConfigGate>
+				<ErrorBoundary FallbackComponent={AppErrorFallback}>
+					<ColorRampThemeProvider>
+						<NavigationProvider>
+							<HostAppProvider>
+								<div className="flex h-screen flex-col overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
+									<Navigation />
+									<AgentAvailabilityGate>
+										<div className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
+											<AgentWorkflowBar />
+											<main className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
+												<AppContent />
+											</main>
+										</div>
+									</AgentAvailabilityGate>
+								</div>
+							</HostAppProvider>
+						</NavigationProvider>
+					</ColorRampThemeProvider>
+				</ErrorBoundary>
+			</AppConfigGate>
 		</CogniteSdkProvider>
 	);
 }

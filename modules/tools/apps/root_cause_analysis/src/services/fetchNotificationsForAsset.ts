@@ -1,15 +1,14 @@
 import type { CogniteClient, FilterDefinition } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
 
 import {
 	type CdfViewDefinition,
-	NOTIFICATION_VIEW,
+	getNotificationView,
 	type NotificationAssetRelation,
 } from "@/services/cdfViews";
 import type { CatalogInstanceRef } from "@/services/rcaDataCatalog";
 import { getViewPropertyKey, toDmsViewSource } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-
-const MAX_NOTIFICATIONS = 80;
 
 export interface FetchNotificationsResult {
 	notifications: CatalogInstanceRef[];
@@ -146,7 +145,7 @@ export async function fetchNotificationsForAsset(
 	assetExternalId: string,
 	relatedEquipment: ReadonlyArray<{ space: string; externalId: string }> = []
 ): Promise<FetchNotificationsResult> {
-	const view = NOTIFICATION_VIEW;
+	const view = getNotificationView();
 
 	const viewKey = getViewPropertyKey({
 		type: "view",
@@ -176,7 +175,7 @@ export async function fetchNotificationsForAsset(
 					relationFilters.length === 1
 						? relationFilters[0]
 						: { or: relationFilters },
-				limit: MAX_NOTIFICATIONS,
+				limit: resolveAppConfig().limits.assetNotificationsMax,
 			})
 		);
 

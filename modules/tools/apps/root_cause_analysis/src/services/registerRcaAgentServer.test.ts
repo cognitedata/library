@@ -1,7 +1,7 @@
 import type { createAgentServer, HostAppAPI } from "@cognite/app-sdk";
 import { describe, expect, it, vi } from "vitest";
 
-import { RCA_AGENT_SERVER_URI } from "@/services/rcaAgentConstants";
+import { getRcaAgentServerUri } from "@/services/rcaAgentConstants";
 import {
 	registerRcaAgentServer,
 	unregisterRcaAgentServer,
@@ -11,7 +11,7 @@ describe(registerRcaAgentServer.name, () => {
 	it("registers the RCA agent server with resources", async () => {
 		const registerServer = vi.fn(async () => undefined);
 		const mockServer: ReturnType<typeof createAgentServer> = {
-			uri: RCA_AGENT_SERVER_URI,
+			uri: getRcaAgentServerUri(),
 			actions: new Map(),
 			resources: new Map(),
 		};
@@ -26,7 +26,7 @@ describe(registerRcaAgentServer.name, () => {
 		});
 
 		expect(createServer).toHaveBeenCalledWith({
-			uri: RCA_AGENT_SERVER_URI,
+			uri: getRcaAgentServerUri(),
 			actions: [],
 			resources: [],
 		});
@@ -42,7 +42,7 @@ describe(registerRcaAgentServer.name, () => {
 				})
 		);
 		const createServer = vi.fn(() => ({
-			uri: RCA_AGENT_SERVER_URI,
+			uri: getRcaAgentServerUri(),
 			actions: new Map(),
 			resources: new Map(),
 		}));
@@ -72,7 +72,7 @@ describe(registerRcaAgentServer.name, () => {
 			.mockRejectedValueOnce(new Error("register failed"))
 			.mockResolvedValueOnce(undefined);
 		const createServer = vi.fn(() => ({
-			uri: RCA_AGENT_SERVER_URI,
+			uri: getRcaAgentServerUri(),
 			actions: new Map(),
 			resources: new Map(),
 		}));
@@ -99,7 +99,7 @@ describe(registerRcaAgentServer.name, () => {
 		const registerServer = vi.fn(async () => undefined);
 		const unregisterAgentServer = vi.fn(async () => undefined);
 		const createServer = vi.fn(() => ({
-			uri: RCA_AGENT_SERVER_URI,
+			uri: getRcaAgentServerUri(),
 			actions: new Map(),
 			resources: new Map(),
 		}));
@@ -113,7 +113,7 @@ describe(registerRcaAgentServer.name, () => {
 
 		await unregisterRcaAgentServer(api);
 
-		expect(unregisterAgentServer).toHaveBeenCalledWith(RCA_AGENT_SERVER_URI);
+		expect(unregisterAgentServer).toHaveBeenCalledWith(getRcaAgentServerUri());
 
 		await registerRcaAgentServer(api, {
 			createServer,

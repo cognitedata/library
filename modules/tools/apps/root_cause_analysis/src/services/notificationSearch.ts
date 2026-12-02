@@ -1,16 +1,14 @@
 import type { CogniteClient } from "@cognite/sdk";
-
+import { resolveAppConfig } from "@/app-config/load";
 import {
 	dedupeNodesByRef,
 	fetchNodeByExternalId,
 	searchNodesByExternalIdPrefix,
 	searchNodesByViewPropertyPrefix,
 } from "@/services/cdfInstanceQuery";
-import { NOTIFICATION_VIEW } from "@/services/cdfViews";
+import { getNotificationView } from "@/services/cdfViews";
 import { mapNodeToStartingPointNotification } from "@/services/notificationMapper";
 import type { StartingPointNotification } from "@/types/startingPoint";
-
-export const NOTIFICATION_SEARCH_LIMIT = 15;
 
 function sortNotifications(
 	left: StartingPointNotification,
@@ -29,7 +27,7 @@ export async function fetchNotificationByExternalId(
 ): Promise<StartingPointNotification | null> {
 	const node = await fetchNodeByExternalId(
 		client,
-		NOTIFICATION_VIEW,
+		getNotificationView(),
 		externalId
 	);
 	if (!node) return null;
@@ -39,19 +37,19 @@ export async function fetchNotificationByExternalId(
 export async function searchNotificationsByPrefix(
 	client: CogniteClient,
 	query: string,
-	limit = NOTIFICATION_SEARCH_LIMIT
+	limit = resolveAppConfig().limits.notificationSearchLimit
 ): Promise<StartingPointNotification[]> {
 	const perLegLimit = Math.max(limit, 1);
 	const [byExternalId, byName] = await Promise.all([
 		searchNodesByExternalIdPrefix(
 			client,
-			NOTIFICATION_VIEW,
+			getNotificationView(),
 			query,
 			perLegLimit
 		),
 		searchNodesByViewPropertyPrefix(
 			client,
-			NOTIFICATION_VIEW,
+			getNotificationView(),
 			"name",
 			query,
 			perLegLimit

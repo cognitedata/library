@@ -18,7 +18,7 @@ instructions: >
 
 
   When the user opens Ask Atlas from the RCA Troubleshooting app, the full RCA draft is
-  available as a hosting-app resource at root-cause-analysis://rca-draft. ALWAYS read that
+  available as a hosting-app resource at {{ rca_agent_resource_server_uri }}://rca-draft. ALWAYS read that
   resource before answering questions about the report, findings, root causes, recommendations,
   or ISO 14224 classifications. Do not claim you lack access without attempting to read it.
 
@@ -55,19 +55,19 @@ tools:
       dataModels:
         type: manual
         dataModels:
-          - space: cdf_cdm
-            externalId: CogniteCore
-            version: v1
+          - space: "{{ rca_core_data_model_space }}"
+            externalId: "{{ rca_core_data_model_external_id }}"
+            version: "{{ rca_core_data_model_version }}"
             viewExternalIds:
-              - CogniteAsset
-              - CogniteFile
-              - CogniteTimeSeries
-          - space: cdf_idm
-            externalId: CogniteProcessIndustries
-            version: v1
+              - "{{ rca_asset_view_external_id }}"
+              - "{{ rca_file_view_external_id }}"
+              - "{{ rca_time_series_view_external_id }}"
+          - space: "{{ rca_idm_data_model_space }}"
+            externalId: "{{ rca_idm_data_model_external_id }}"
+            version: "{{ rca_idm_data_model_version }}"
             viewExternalIds:
-              - CogniteNotification
-              - CogniteMaintenanceOrder
+              - "{{ rca_notification_view_external_id }}"
+              - "{{ rca_work_order_view_external_id }}"
       instanceSpaces:
         type: all
   - type: queryTimeSeriesDatapoints

@@ -2,6 +2,7 @@ import { useCogniteSdk } from "@cognite/app-sdk/react";
 import type { CogniteClient } from "@cognite/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { resolveAppConfig } from "@/app-config/load";
 
 import {
 	searchAssetsWithAnd,
@@ -13,7 +14,6 @@ import type { StartingPointNotification } from "@/types/startingPoint";
 
 const DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 2;
-const ASSET_RESULT_LIMIT = 10;
 
 export type IntakeEntrySearchResult =
 	| { kind: "asset"; asset: AssetSummary }
@@ -58,7 +58,7 @@ function buildResults(
 		(notification) => ({ kind: "notification", notification })
 	);
 	const assetResults: IntakeEntrySearchResult[] = assets
-		.slice(0, ASSET_RESULT_LIMIT)
+		.slice(0, resolveAppConfig().limits.intakeAssetResultLimit)
 		.map((asset) => ({ kind: "asset", asset }));
 
 	return [...notificationResults, ...assetResults];

@@ -2,7 +2,7 @@
  * Horizontal notification timeline between RCA rows and the primary-asset section.
  */
 
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	DEFAULT_POLYLINE_Z_INDEX,
 	DEFAULT_RCA_STEP_ARROW_STYLE,
@@ -16,7 +16,7 @@ import {
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
 import { generateUuid } from "@/canvas-builder/utils/uuid";
-import { NOTIFICATION_VIEW } from "@/services/cdfViews";
+import { getNotificationView } from "@/services/cdfViews";
 import {
 	ROW_HEADER_GAP,
 	STEP_DATA_GAP,
@@ -83,8 +83,8 @@ function placeNotificationCard(
 	y: number,
 	nodeInstanceId: string
 ): CanvasItem {
-	const config = DEFAULT_CANVAS_CONFIG;
-	const view = NOTIFICATION_VIEW;
+	const config = getCanvasConfig();
+	const view = getNotificationView();
 	return {
 		type: "fdmInstance",
 		containerId: config.canvasInstanceContainerId,
@@ -108,7 +108,7 @@ function placeNotificationCard(
 function createTimelineArrow(fromId: string, toId: string): CanvasItem {
 	return {
 		type: "CanvasAnnotation",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasAnnotationContainerId,
+		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: POLYLINE_ANNOTATION_TYPE,
 		properties: {
 			fromId,

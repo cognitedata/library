@@ -6,7 +6,7 @@
  * is visible before 5-whys pathways.
  */
 
-import { DEFAULT_CANVAS_CONFIG } from "@/canvas-builder/config";
+import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	DEFAULT_FDM_CARD_Z_INDEX,
 	NOTIFICATION_FDM_Z_INDEX,
@@ -18,7 +18,7 @@ import {
 	NOTIFICATION_CARD_HEIGHT,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { NOTIFICATION_VIEW } from "@/services/cdfViews";
+import { getNotificationView } from "@/services/cdfViews";
 import {
 	HYPOTHESIS_LABEL_GAP,
 	STEP_DATA_GAP,
@@ -151,10 +151,10 @@ function placeNotificationCard(
 	x: number,
 	y: number
 ): CanvasItem {
-	const view = NOTIFICATION_VIEW;
+	const view = getNotificationView();
 	return {
 		type: "fdmInstance",
-		containerId: DEFAULT_CANVAS_CONFIG.canvasInstanceContainerId,
+		containerId: getCanvasConfig().canvasInstanceContainerId,
 		instanceExternalId: notification.externalId,
 		instanceSpace: notification.space,
 		viewExternalId: view.externalId,

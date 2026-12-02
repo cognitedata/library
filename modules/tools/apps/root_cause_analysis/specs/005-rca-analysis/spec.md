@@ -51,11 +51,11 @@ As a reliability engineer, I want to advance to report export when the draft is 
 
 As a reliability engineer, I want to open Fusion PAIA to discuss the completed RCA draft, so that I can ask follow-up questions without leaving the investigation workflow.
 
-**Independent Test**: With a completed RCA draft inside Fusion, click **Ask Atlas**, confirm PAIA opens with the `rca-analysis` agent and a short visible seed message while the full report is available via an agent server resource.
+**Independent Test**: With a completed RCA draft inside Fusion, click **Ask Atlas**, confirm PAIA opens with the configured RCA analysis agent (`agent_rca_analysis` by default) and a short visible seed message while the full report is available via an agent server resource.
 
 **Acceptance Scenarios**:
 
-1. **Given** a completed RCA draft and the app is running inside Fusion, **When** the engineer clicks **Ask Atlas**, **Then** PAIA opens in sidebar mode targeting `rca-analysis`, a short visible seed message is injected with `newSession: true`, and the full RCA report is exposed off-screen via the `rca-troubleshooting://rca-draft` agent resource.  
+1. **Given** a completed RCA draft and the app is running inside Fusion, **When** the engineer clicks **Ask Atlas**, **Then** PAIA opens in sidebar mode targeting `config.agents.rcaAnalysisExternalId` (`agent_rca_analysis`), a short visible seed message is injected with `newSession: true`, and the full RCA report is exposed off-screen via the `<resourceServerUri>://rca-draft` agent resource (shipped default: `root-cause-analysis://rca-draft`).  
 2. **Given** the engineer has already opened **Ask Atlas** for the current investigation session, **When** they click **Ask Atlas** again, **Then** PAIA reopens without re-seeding (same conversation) while the resource still reflects the latest RCA draft.  
 3. **Given** the app is not running inside Fusion (no host API), **When** RCA Analysis renders, **Then** **Ask Atlas** is not shown.  
 4. **Given** PAIA open fails, **When** the engineer clicked **Ask Atlas**, **Then** an inline error message is shown.
@@ -67,7 +67,7 @@ As a reliability engineer, I want to open Fusion PAIA to discuss the completed R
 ### Functional Requirements
 
 - **FR-001**: RCA Analysis MUST be step 3 of the investigation workflow, after data retrieval.  
-- **FR-002**: The system MUST call the `rca-analysis` agent programmatically (not PAIA panel).  
+- **FR-002**: The system MUST call the `config.agents.rcaAnalysisExternalId` agent (`agent_rca_analysis` by default) programmatically (not PAIA panel).  
 - **FR-003**: The agent request MUST register the `navigate_cause_map` client tool and handle tool replies in a multi-turn loop.  
 - **FR-004**: The UI MUST animate cause map levels via `causeMapStore` as the agent evaluates siblings at each hierarchy level.  
 - **FR-005**: Curated evidence from data retrieval MUST be cached in navigation state and passed into the RCA prompt.  
@@ -75,11 +75,11 @@ As a reliability engineer, I want to open Fusion PAIA to discuss the completed R
 - **FR-007**: The RCA prompt MUST include evidence sections driven by `RCA_REF_RESOURCE_DEFS` (files, time series, notifications, work orders).  
 - **FR-008**: The RCA draft MUST include a 5-whys markdown table per root cause hypothesis (Why / Response / Data / Missing Data columns).  
 - **FR-009**: `cdf-source-ref` links in the RCA markdown MUST render as clickable badges that open the matching evidence preview when the ref is in the curated cache, or after lazy CDF resolution when the ref is missing from cache.  
-- **FR-010**: Asset and equipment citations MUST use `https://cdf-source-ref/asset/<space>/<externalId>` or `https://cdf-source-ref/equipment/<space>/<externalId>`. The URL segment is a logical type; in the default Valhall mapping both resolve through `CogniteAsset`, while retargeted tenants may use a distinct equipment view.
+- **FR-010**: Asset and equipment citations MUST use `https://cdf-source-ref/asset/<space>/<externalId>` or `https://cdf-source-ref/equipment/<space>/<externalId>`. The URL segment is a logical type; in the shipped Cognite Core mapping both resolve through `CogniteAsset`, while retargeted tenants may use a distinct equipment view.
 - **FR-011**: The RCA prompt MUST include a related assets section when `evidence.assets` is non-empty, and MUST instruct the agent to link assets/equipment via cdf-source-ref URLs.
 
-- **FR-012**: When a draft is available and Fusion host API is connected, RCA Analysis MUST offer **Ask Atlas** to open PAIA sidebar with `rca-analysis`.  
-- **FR-013**: The first **Ask Atlas** per investigation `sessionKey` MUST seed PAIA with a short visible message via `sendAgentMessage` (`newSession: true`); the full RCA report MUST be provided off-screen via an agent server resource (`rca-troubleshooting://rca-draft`). The agent server MUST be registered on demand when **Ask Atlas** is opened (not at app mount).  
+- **FR-012**: When a draft is available and Fusion host API is connected, RCA Analysis MUST offer **Ask Atlas** to open PAIA sidebar with `config.agents.rcaAnalysisExternalId` (`agent_rca_analysis`).  
+- **FR-013**: The first **Ask Atlas** per investigation `sessionKey` MUST seed PAIA with a short visible message via `sendAgentMessage` (`newSession: true`); the full RCA report MUST be provided off-screen via an agent server resource (`<resourceServerUri>://rca-draft`, default `root-cause-analysis://rca-draft`). The agent server MUST be registered on demand when **Ask Atlas** is opened (not at app mount).  
 - **FR-014**: Subsequent **Ask Atlas** for the same `sessionKey` MUST only reopen the sidebar (no duplicate seed).  
 - **FR-015**: Re-running RCA analysis within the same investigation MUST update the agent resource with the latest draft without re-seeding PAIA.
 - **FR-016**: When RCA Analysis is restored from saved session state, the UI MUST render the persisted cause map inspection snapshot for that investigation session without re-running the agent.

@@ -1,6 +1,80 @@
 # Defaults for the Root Cause Analysis module.
-# The app reads the agent external ids from app.json (application.defaultAgentIds). Keep them in sync;
-# src/config/toolkit-drift.test.ts fails when they drift.
+# Do not rename the fixed identifiers (spaces, RCAConfig_SOL, RCAConfig, rca_config).
+# The app looks them up by those names.
+# The config node (data_modeling/rca_config.Node.yaml) and both agent YAMLs share the view and data model
+# variables below. src/app-config/toolkit-drift.test.ts fails when they drift.
+
+rca_config_version: v1
+
+# Cognite Core views (cdf_cdm). Equipment resolves to CogniteAsset in the shipped mapping.
+rca_asset_view_space: cdf_cdm
+rca_asset_view_external_id: CogniteAsset
+rca_asset_view_version: v1
+rca_equipment_view_space: cdf_cdm
+rca_equipment_view_external_id: CogniteAsset
+rca_equipment_view_version: v1
+rca_file_view_space: cdf_cdm
+rca_file_view_external_id: CogniteFile
+rca_file_view_version: v1
+rca_file_category_view_space: cdf_cdm
+rca_file_category_view_external_id: CogniteFileCategory
+rca_file_category_view_version: v1
+rca_time_series_view_space: cdf_cdm
+rca_time_series_view_external_id: CogniteTimeSeries
+rca_time_series_view_version: v1
+rca_diagram_annotation_view_space: cdf_cdm
+rca_diagram_annotation_view_external_id: CogniteDiagramAnnotation
+rca_diagram_annotation_view_version: v1
+
+# Process industries views (cdf_idm).
+rca_notification_view_space: cdf_idm
+rca_notification_view_external_id: CogniteNotification
+rca_notification_view_version: v1
+rca_work_order_view_space: cdf_idm
+rca_work_order_view_external_id: CogniteMaintenanceOrder
+rca_work_order_view_version: v1
+
+# Data models the agent query tools read (tool dataModels in the agent YAMLs).
+rca_core_data_model_space: cdf_cdm
+rca_core_data_model_external_id: CogniteCore
+rca_core_data_model_version: v1
+rca_idm_data_model_space: cdf_idm
+rca_idm_data_model_external_id: CogniteProcessIndustries
+rca_idm_data_model_version: v1
+
+# Industrial Canvas. The canvas root is v7 in cdf_industrial_canvas; item and annotation views stay at v1.
+rca_canvas_view_version: v7
+rca_canvas_child_view_version: v1
+rca_canvas_instance_space: IndustrialCanvasInstanceSpace
+rca_solution_tag_view_version: v1
+rca_solution_tag_instance_space: SolutionTagsInstanceSpace
+
+# Hosting-app resource server uri the agents read the RCA draft from (<uri>://rca-draft).
+rca_agent_resource_server_uri: root-cause-analysis
+
+# Leave empty when every user opens the app from Fusion. Set an org slug for local or non-Fusion hosts.
+rca_fusion_fallback_organization: ""
+
+# Record caps, search limits, and batch sizes. DMS request sizes are 1 to 1000; the annotation limit is 1 to 10000.
+rca_limits_catalog_max_time_series: 120
+rca_limits_canvas_max_supplementary_time_series: 50
+rca_limits_canvas_max_files: 80
+rca_limits_catalog_max_work_orders: 200
+rca_limits_catalog_max_notifications: 200
+rca_limits_catalog_max_incidents: 200
+rca_limits_catalog_max_related_assets: 80
+rca_limits_catalog_max_lims_sample_points: 40
+rca_limits_catalog_max_lims_results: 120
+rca_limits_notification_search_limit: 15
+rca_limits_asset_prefix_search_limit: 10
+rca_limits_intake_asset_result_limit: 10
+rca_limits_asset_notifications_max: 80
+rca_limits_instance_retrieve_batch_size: 100
+rca_limits_upsert_batch_size: 1000
+rca_limits_delete_batch_size: 1000
+rca_limits_datapoints_limit: 1000
+rca_limits_annotation_query_limit: 10000
+rca_limits_max_prompt_report_chars: 80000
 
 # Data retrieval agent: gathers files, time series, notifications, work orders and related assets for an asset.
 rca_data_retrieval_agent_external_id: agent_rca_data_retrieval

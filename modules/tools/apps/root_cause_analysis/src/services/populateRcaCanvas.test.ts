@@ -52,7 +52,7 @@ vi.mock("@/services/rcaCanvasPrimarySection", () => ({
 }));
 
 vi.mock("@/canvas-builder", () => ({
-	DEFAULT_CANVAS_CONFIG: { canvasInstanceContainerId: "instances" },
+	getCanvasConfig: () => ({ canvasInstanceContainerId: "instances" }),
 	appendPlacedCanvasItems: (...args: unknown[]) => mockAppendPlaced(...args),
 }));
 

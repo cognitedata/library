@@ -1,6 +1,8 @@
 import type { CogniteClient } from "@cognite/sdk";
 
-import { appAgents } from "@/config/appAgents";
+import { resolveAppConfig } from "@/app-config/load";
+import { renderPromptTemplate } from "@/app-config/prompt-template";
+import type { AppConfig } from "@/app-config/types";
 import {
 	type AgentConversationMessage,
 	chatWithAgent,
@@ -25,30 +27,25 @@ type AgentPayload = Record<string, unknown>;
 export { parseEvidenceAgentPayload } from "@/services/dataRetrievalTypes";
 
 export function buildEvidenceRetrievalPrompt(
-	context: EvidenceRetrievalContext
+	context: EvidenceRetrievalContext,
+	config?: AppConfig
 ): string {
-	const lines = [
-		`Primary asset space: ${context.assetSpace}`,
-		`Primary asset external ID: ${context.assetExternalId}`,
-	];
-	if (context.problemDescription?.trim()) {
-		lines.push(`Problem description: ${context.problemDescription.trim()}`);
-	}
+	const problemDescription = context.problemDescription?.trim();
 
-	const bucketLines = buildEvidenceRetrievalBucketPromptLines();
-	const jsonKeys = getEvidenceRetrievalAgentJsonKeys();
-
-	lines.push(
-		"",
-		"Retrieve evidence for this asset using the Query tool only.",
-		"Bucket every instance by its Cognite view:",
-		...bucketLines,
-		"Never place time series, assets, or equipment in files. Omit instances whose view does not match.",
-		`Return JSON only with ${jsonKeys.join(", ")} arrays.`
+	// The token sits on the blank line before the instructions, so it carries its own line break.
+	return renderPromptTemplate(
+		resolveAppConfig(config).prompts.evidenceRetrieval,
+		{
+			assetSpace: context.assetSpace,
+			assetExternalId: context.assetExternalId,
+			problemDescriptionLine: problemDescription
+				? `Problem description: ${problemDescription}\n`
+				: "",
+			bucketLines: buildEvidenceRetrievalBucketPromptLines().join("\n"),
+			jsonKeys: getEvidenceRetrievalAgentJsonKeys().join(", "),
+		}
 	);
-	return lines.join("\n");
 }
-
 export interface EvidenceRetrievalAgentResult {
 	evidence: ParsedEvidence;
 	conversation: AgentConversationMessage[];
@@ -58,10 +55,11 @@ export async function callEvidenceRetrievalAgent(
 	client: CogniteClient,
 	context: EvidenceRetrievalContext,
 	onProgress?: (message: string) => void,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	config?: AppConfig
 ): Promise<EvidenceRetrievalAgentResult> {
-	const agentId = appAgents.dataRetrievalId;
-	const prompt = buildEvidenceRetrievalPrompt(context);
+	const agentId = resolveAppConfig(config).agents.dataRetrievalExternalId;
+	const prompt = buildEvidenceRetrievalPrompt(context, config);
 
 	const { text, conversation } = await chatWithAgent(client, agentId, prompt, {
 		onProgress,

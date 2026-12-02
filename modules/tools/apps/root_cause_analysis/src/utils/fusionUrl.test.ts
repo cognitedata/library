@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createMockAppConfig } from "@/__mocks__/app-config";
+
 import {
 	generateDmsFileFusionUrl,
 	generateDmsInstanceFusionUrl,
@@ -65,6 +67,84 @@ describe("inside Fusion", () => {
 			"https://test-org.fusion.cognite.com/test-project/search/file/7"
 		);
 		expect(url).toContain("cluster=test-cluster.cognitedata.com");
+	});
+
+	it("falls back to document.referrer and ancestorOrigins when running inside an app iframe", () => {
+		setLocation({
+			hostname: "apps-cdn.cognite.com",
+			pathname: "/bundle/index.html",
+			search: "",
+		});
+		vi.spyOn(document, "referrer", "get").mockReturnValue(
+			"https://ref-org.fusion.cognite.com/ref-proj/apps?cluster=ref-cluster.cognitedata.com"
+		);
+
+		const fromReferrer = generateFilePreviewUrl(7);
+		expect(fromReferrer).toContain(
+			"https://ref-org.fusion.cognite.com/ref-proj/search/file/7"
+		);
+		expect(fromReferrer).toContain("cluster=ref-cluster.cognitedata.com");
+
+		vi.spyOn(document, "referrer", "get").mockReturnValue("");
+		vi.stubGlobal("location", {
+			hostname: "apps-cdn.cognite.com",
+			pathname: "/bundle/index.html",
+			search: "",
+			ancestorOrigins: ["https://ancestor-org.fusion.cognite.com"],
+		});
+
+		expect(
+			generateFilePreviewUrl(7, undefined, { project: "anc-proj" })
+		).toContain(
+			"https://ancestor-org.fusion.cognite.com/anc-proj/search/file/7"
+		);
+	});
+});
+
+describe("fusion settings from the config", () => {
+	const base = createMockAppConfig();
+	const config = createMockAppConfig({
+		fusion: {
+			hostSuffix: ".my-fusion.example.com",
+			searchWorkspace: "my-search-ws",
+			canvasWorkspace: "my-canvas-ws",
+			fallbackOrganization: "",
+		},
+	});
+
+	it("recognises the Fusion host from the configured suffix", () => {
+		setLocation({
+			hostname: "test-org.my-fusion.example.com",
+			pathname: "/test-project/apps",
+			search: "",
+		});
+
+		expect(generateFilePreviewUrl(7, undefined, { config })).toContain(
+			"https://test-org.my-fusion.example.com/test-project/search/file/7"
+		);
+		expect(generateFilePreviewUrl(7, undefined, { config: base })).toBeNull();
+	});
+
+	it("uses the configured search workspace", () => {
+		expect(
+			generateFilePreviewUrl(1, undefined, { ...FUSION, config })
+		).toContain("workspace=my-search-ws");
+	});
+
+	it("uses the fallback organization only when the page is not on Fusion", () => {
+		const withFallback = createMockAppConfig({
+			fusion: { ...base.fusion, fallbackOrganization: "acme" },
+		});
+
+		expect(
+			generateFilePreviewUrl(1, undefined, {
+				project: "p",
+				config: withFallback,
+			})
+		).toContain("https://acme.fusion.cognite.com/p/search/file/1");
+		expect(
+			generateFilePreviewUrl(1, undefined, { project: "p", config: base })
+		).toBeNull();
 	});
 });
 
@@ -173,6 +253,35 @@ describe("generateDmsFileFusionUrl", () => {
 		);
 		expect(url).toContain("testorg.fusion.cognite.com");
 		expect(url).toContain("testproj");
+	});
+
+	it("uses the file view from options.config when view arguments are omitted", () => {
+		const base = createMockAppConfig();
+		const customConfig = createMockAppConfig({
+			dataModel: {
+				views: {
+					...base.dataModel.views,
+					file: {
+						space: "custom_files",
+						externalId: "CustomFile",
+						version: "v9",
+					},
+				},
+			},
+		});
+
+		const url = generateDmsFileFusionUrl(
+			"ext",
+			"sp",
+			undefined,
+			undefined,
+			undefined,
+			{
+				...FUSION,
+				config: customConfig,
+			}
+		);
+		expect(url).toContain("/search/file/custom_files/v9/CustomFile/sp/ext");
 	});
 });
 
