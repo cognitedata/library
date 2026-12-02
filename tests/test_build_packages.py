@@ -167,6 +167,30 @@ def test_a_failure_while_writing_leaves_no_partial_zip(modules: Path, tmp_path: 
     assert not output.exists()
 
 
+def test_a_failed_collect_keeps_an_earlier_zip(modules: Path, tmp_path: Path) -> None:
+    output = tmp_path / "packages.zip"
+    output.write_bytes(b"earlier build")
+
+    with pytest.raises(SystemExit) as exit_info:
+        create_modules_zip(str(output), modules_dir=modules)  # no packages.toml
+
+    assert exit_info.value.code == 1
+    assert output.read_bytes() == b"earlier build"
+
+
+def test_a_symlinked_folder_inside_a_module_fails_the_build(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    _write(modules / "common/cdf_common/real/one.yaml")
+    (modules / "common/cdf_common/linked").symlink_to("real", target_is_directory=True)
+    output = tmp_path / "packages.zip"
+
+    with pytest.raises(SystemExit) as exit_info:
+        create_modules_zip(str(output), modules_dir=modules)
+
+    assert exit_info.value.code == 1
+    assert not output.exists()
+
+
 def test_a_symlinked_modules_folder_still_builds(modules: Path, tmp_path: Path) -> None:
     _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
     linked = tmp_path / "linked_modules"
