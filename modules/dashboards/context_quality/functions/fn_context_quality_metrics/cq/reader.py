@@ -270,7 +270,11 @@ def _retrieve(
         nodes = client.data_modeling.instances.retrieve(nodes=pairs, sources=view).nodes
         if keep is None:
             return list(nodes)
-        return [keep(node.space, node.external_id, props) for node in nodes if (props := node.properties.get(view))]
+        return [
+            keep(node.space, node.external_id, props)
+            for node in nodes
+            if node.properties and (props := node.properties.get(view))
+        ]
     except CogniteAPIError as error:
         if error.code != 408 or len(pairs) <= RETRIEVE_MIN_CHUNK:
             raise

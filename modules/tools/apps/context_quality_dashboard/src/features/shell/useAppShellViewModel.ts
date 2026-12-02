@@ -80,7 +80,7 @@ export function useAppShellViewModel(): AppShellViewModel {
       dispatch({ type: 'setFilter', key, value });
       if (key === 'locationId' && value !== undefined && chosenSpace !== undefined) {
         // the chosen space stays only when the new location holds it: a space of another site would show no rows
-        const holds = locationList?.find((location) => location.id === value)?.facilityIds.includes(chosenSpace);
+        const holds = locationList?.find((location) => location.id === value)?.facilityIds?.includes(chosenSpace);
         if (holds !== true) {
           dispatch({ type: 'setFilter', key: 'facilityId', value: undefined });
         }
