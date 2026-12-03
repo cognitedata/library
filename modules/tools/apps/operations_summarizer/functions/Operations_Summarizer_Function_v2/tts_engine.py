@@ -7,6 +7,8 @@ All imports are lazy so they don't slow down function startup.
 Output format is MP3 (audio/mpeg).
 """
 
+from logging_utils import log
+
 AUDIO_MIME_TYPE = "audio/mpeg"
 AUDIO_EXTENSION = "mp3"
 
@@ -35,11 +37,11 @@ def generate_audio(
         MP3 audio bytes on success, None on failure.
     """
     if not text or not text.strip():
-        print("  TTS: empty text, skipping")
+        log("INFO", "  TTS: empty text, skipping")
         return None
 
     rate_str = _format_rate(speed)
-    print(f"  TTS: using edge-tts (voice={voice}, rate={rate_str})")
+    log("INFO", "  TTS: using edge-tts")
 
     try:
         import edge_tts
@@ -49,21 +51,20 @@ def generate_audio(
 
         for chunk in communicate.stream_sync():
             if chunk["type"] == "audio":
+                if "data" not in chunk:
+                    raise KeyError("data")
                 chunks.append(chunk["data"])
 
         if not chunks:
-            print("  TTS: no audio chunks received")
+            log("INFO", "  TTS: no audio chunks received")
             return None
 
         audio_bytes = b"".join(chunks)
-        print(f"  TTS: generated {len(audio_bytes)} bytes of MP3 audio")
+        log("INFO", f"  TTS: generated {len(audio_bytes)} bytes of MP3 audio")
         return audio_bytes
 
-    except Exception as e:
-        print(f"  TTS error: {e}")
-        import traceback
-
-        traceback.print_exc()
+    except Exception:
+        log("ERROR", "  TTS error", include_traceback=True)
         return None
 
 

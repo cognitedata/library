@@ -6,11 +6,11 @@
 	"infra": "appsApi",
 	"deployments": [
 		{
-			"org": "ORG",
-			"project": "PROJECT",
-			"baseUrl": "BASE_URL",
-			"deployClientId": "CLIENT_ID",
-			"deploySecretName": "SECRET_NAME"
+			"org": "cog-demos",
+			"project": "atlas-demo",
+			"baseUrl": "https://az-eastus-1.cognitedata.com",
+			"deployClientId": "OPS_CLIENT_ID",
+			"deploySecretName": "OPS_SECRET_NAME"
 		}
 	]
 }

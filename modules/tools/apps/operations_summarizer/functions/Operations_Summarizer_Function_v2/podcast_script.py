@@ -7,9 +7,9 @@ returns the spoken-word script suitable for TTS.
 
 from typing import Any
 
-from cdf_helpers import CDFHelper
-from cognite.client import CogniteClient
+from cdf_helpers import AgentSpec, CDFHelper
 from cognite.client.data_classes.agents import Message, TextContent
+from logging_utils import log
 from podcast_config import PODCAST_AGENT_NAME, default_podcast_instructions
 
 
@@ -51,7 +51,6 @@ def extract_ai_content(response: Any) -> str:
 
 
 def ensure_podcast_agent(
-    client: CogniteClient,
     cdf_helper: CDFHelper,
     agent_id: str | None = None,
     instructions: str | None = None,
@@ -65,22 +64,22 @@ def ensure_podcast_agent(
             agents, _ = cdf_helper.get_agents()
             for agent in agents:
                 if agent.external_id == agent_id:
-                    print(f"Using provided podcast agent: {agent_id}")
+                    log("INFO", "Using provided podcast agent")
                     return agent_id
-            print(f"Agent '{agent_id}' not found, will create default")
-        except Exception as e:
-            print(f"Error checking for agent: {e}")
+            log("INFO", "Agent not found, will create default")
+        except Exception:
+            log("ERROR", "Error checking for agent", include_traceback=True)
 
     try:
         agents, _ = cdf_helper.get_agents()
         for agent in agents:
             if agent.name == PODCAST_AGENT_NAME:
-                print(f"Found existing podcast agent: {agent.external_id}")
+                log("INFO", "Found existing podcast agent")
                 return agent.external_id
-    except Exception as e:
-        print(f"Error listing agents: {e}")
+    except Exception:
+        log("ERROR", "Error listing agents", include_traceback=True)
 
-    project = client.config.project
+    project = cdf_helper.client.config.project
     external_id = f"{project}_podcast_script_generator_agent"
 
     models = cdf_helper.get_supported_model_names()
@@ -91,14 +90,16 @@ def ensure_podcast_agent(
     instr = instructions or default_podcast_instructions()
 
     created_id = cdf_helper.create_agent(
-        external_id=external_id,
-        name=PODCAST_AGENT_NAME,
-        description="AI agent that rewrites operations summaries into natural podcast scripts.",
-        instructions=instr,
-        model=model,
-        tools=[],
+        AgentSpec(
+            external_id=external_id,
+            name=PODCAST_AGENT_NAME,
+            description="AI agent that rewrites operations summaries into natural podcast scripts.",
+            instructions=instr,
+            model=model,
+            tools=[],
+        )
     )
-    print(f"Created podcast agent: {created_id}")
+    log("INFO", "Created podcast agent")
     return created_id
 
 

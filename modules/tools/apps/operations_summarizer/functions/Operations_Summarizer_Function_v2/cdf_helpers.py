@@ -2,10 +2,22 @@
 CDF helper classes and functions for Operations Summarizer v2.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 from cognite.client import CogniteClient
 from cognite.client.data_classes.agents import AgentList, Message
+from logging_utils import log
+
+
+@dataclass(frozen=True)
+class AgentSpec:
+    external_id: str
+    name: str
+    description: str
+    instructions: str
+    model: str
+    tools: list[dict[str, object]] | None = None
 
 
 class CDFHelper:
@@ -18,8 +30,8 @@ class CDFHelper:
         try:
             agents = self.client.agents.list()
             return agents, []
-        except Exception as e:
-            print(f"Error getting agents: {e}")
+        except Exception:
+            log("ERROR", "Error getting agents", include_traceback=True)
             return AgentList([]), []
 
     def get_supported_model_names(self) -> list[str]:
@@ -29,35 +41,27 @@ class CDFHelper:
             resp.raise_for_status()
             data = resp.json()
             return sorted([lm["name"] for lm in data["languageModels"]])
-        except Exception as e:
-            print(f"Error getting supported models: {e}")
+        except Exception:
+            log("ERROR", "Error getting supported models", include_traceback=True)
             return ["azure/gpt-4.1", "azure/gpt-4.1-mini"]
 
-    def create_agent(
-        self,
-        external_id: str,
-        name: str,
-        description: str,
-        instructions: str,
-        model: str,
-        tools: list[dict[str, Any]] | None = None,
-    ) -> str:
+    def create_agent(self, spec: AgentSpec) -> str:
         try:
             from cognite.client.data_classes.agents import AgentUpsert
 
             agent = AgentUpsert(
-                external_id=external_id,
-                name=name,
-                description=description,
-                instructions=instructions,
-                model=model,
-                tools=tools or [],
+                external_id=spec.external_id,
+                name=spec.name,
+                description=spec.description,
+                instructions=spec.instructions,
+                model=spec.model,
+                tools=spec.tools or [],
             )
             created_agent = self.client.agents.upsert(agents=agent)
-            print(f"Created agent: {created_agent.external_id}")
+            log("INFO", "Created agent")
             return created_agent.external_id
-        except Exception as e:
-            print(f"Error creating agent: {e}")
+        except Exception:
+            log("ERROR", "Error creating agent", include_traceback=True)
             raise
 
     def agent_chat(self, external_id: str, messages: list[Any]) -> Any:
@@ -77,10 +81,10 @@ def ensure_space_exists(client: CogniteClient, space: str) -> bool:
     try:
         existing = client.data_modeling.spaces.retrieve(space)
         if existing:
-            print(f"Space '{space}' already exists")
+            log("INFO", "Space already exists")
             return True
     except Exception:
-        print(f"Space '{space}' not found, creating...")
+        log("ERROR", "Space lookup failed; attempting to create it", include_traceback=True)
 
     try:
         from cognite.client.data_classes.data_modeling import SpaceApply
@@ -92,8 +96,8 @@ def ensure_space_exists(client: CogniteClient, space: str) -> bool:
                 description="Space for storing operation summaries",
             )
         )
-        print(f"Created space '{space}'")
+        log("INFO", "Created space")
         return True
-    except Exception as e:
-        print(f"Error creating space '{space}': {e}")
+    except Exception:
+        log("ERROR", "Error creating space", include_traceback=True)
         raise

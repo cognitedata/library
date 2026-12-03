@@ -54,11 +54,12 @@ from config import (
     get_config,
     runtime,
 )
-from data_retrieval import fetch_instances_for_data_type
-from markdown_assembly import compile_summary_markdown
-from pdf_generation import save_summary_to_cdf
+from data_retrieval import FetchRequest, fetch_instances_for_data_type
+from logging_utils import log
+from markdown_assembly import SummaryMarkdownOptions, compile_summary_markdown
+from pdf_generation import SummaryDocument, save_summary_to_cdf
 from podcast_handler import handle_podcast
-from summary_generation import process_dataset, process_work_orders
+from summary_generation import SummaryContext, process_dataset, process_work_orders
 from utils import strip_html_tags
 
 # =============================================================================
@@ -76,22 +77,18 @@ def handle(
     data = data or {}
     if data.get("task") == "podcast":
         return handle_podcast(data, client, secrets, function_call_info)
-    return _handle_summary(data, client, secrets, function_call_info)
+    return _handle_summary(data, client)
 
 
 def _handle_summary(
     data: dict | None = None,
     client: CogniteClient = None,
-    secrets: dict | None = None,
-    function_call_info: dict | None = None,
 ) -> dict:
     """Generate an operations summary from the config node."""
     try:
         data = data or {}
 
-        print("=" * 80)
-        print("OPERATIONS SUMMARIZER v2 STARTED")
-        print("=" * 80)
+        log("INFO", "OPERATIONS SUMMARIZER v2 STARTED")
 
         cfg = get_config(data, client)
         summary_contents = cfg["summary_contents"]
@@ -104,12 +101,12 @@ def _handle_summary(
                 "success": False,
                 "error": "summary_contents must enable at least one data type",
             }
-        print(f"Summary contents: {summary_contents}")
+        log("INFO", "Summary content types selected")
 
         start_date, end_date, period_error = _resolve_period(data)
         if period_error or start_date is None or end_date is None:
             return {"markdown": "", "success": False, "error": period_error or "Summary period could not be resolved"}
-        print(f"Summary period: {start_date} to {end_date}")
+        log("INFO", "Summary period resolved")
 
         tz = timezone(timedelta(hours=runtime.timezone_offset_hours))
         start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=tz)
@@ -117,15 +114,16 @@ def _handle_summary(
 
         summary_prompt = cfg["prompt_templates"]
 
-        print("\nEnsuring agent exists...")
+        log("INFO", "Ensuring agent exists...")
         selected_agent = ensure_agent_exists(
             client,
             agent_id=data.get("selected_agent"),
             instructions=cfg["agent_instructions"],
         )
-        print(f"Using agent: {selected_agent}")
+        log("INFO", "Summary agent ready")
 
         cdf_helper = CDFHelper(client)
+        summary_context = SummaryContext(cdf_helper, selected_agent, start_dt, end_dt, summary_prompt, cfg)
 
         per_type_sections: list[str] = []
         truncation_warnings: list[str] = []
@@ -140,16 +138,13 @@ def _handle_summary(
             if config is None:
                 continue
 
-            print(f"\nProcessing {dt}...")
+            log("INFO", f"Processing {dt}...")
             try:
                 rows, truncated, had_more = fetch_instances_for_data_type(
                     client,
-                    dt,
-                    config,
-                    start_dt,
-                    end_dt,
+                    FetchRequest(dt, config, start_dt, end_dt),
                 )
-                print(f"  -> {len(rows)} {dt}")
+                log("INFO", f"  -> {len(rows)} {dt}")
                 instance_counts[dt] = len(rows)
                 data_type_truncation[dt] = {
                     "limit": runtime.max_instances_per_datatype,
@@ -166,13 +161,7 @@ def _handle_summary(
                     if rows:
                         _, section = process_work_orders(
                             rows,
-                            start_dt,
-                            end_dt,
-                            client,
-                            cdf_helper=cdf_helper,
-                            selected_agent=selected_agent,
-                            summary_prompt=summary_prompt,
-                            chunk_size=cfg["chunk_size"],
+                            summary_context,
                         )
                     else:
                         section = (
@@ -184,13 +173,7 @@ def _handle_summary(
                     _, section = process_dataset(
                         rows,
                         dt,
-                        start_dt,
-                        end_dt,
-                        client,
-                        cdf_helper,
-                        selected_agent,
-                        summary_prompt,
-                        cfg,
+                        summary_context,
                     )
                 else:
                     section = (
@@ -200,8 +183,8 @@ def _handle_summary(
 
                 if section:
                     per_type_sections.append(section.lstrip("\n"))
-            except Exception as e:
-                print(f"Error processing {dt}: {e}")
+            except Exception:
+                log("ERROR", f"Error processing {dt}", include_traceback=True)
                 failed_types.append(dt)
 
         if failed_types:
@@ -216,32 +199,36 @@ def _handle_summary(
 
         full_text = compile_summary_markdown(
             per_type_sections,
-            start_date,
-            end_date,
-            truncation_warnings=truncation_warnings or None,
-            include_work_orders=summary_contents.get("work_orders", False),
+            SummaryMarkdownOptions(
+                start_date,
+                end_date,
+                truncation_warnings=truncation_warnings or None,
+                include_work_orders=summary_contents.get("work_orders", False),
+            ),
         )
         full_text = strip_html_tags(full_text)
         result = {"markdown": full_text, "success": True}
 
         if cfg.get("save_to_cdf", True):
             try:
-                print("\nSaving summary to CDF...")
+                log("INFO", "Saving summary to CDF...")
                 active_content_types = [k for k in DATA_TYPE_ORDER if summary_contents.get(k)]
                 cdf_result = save_summary_to_cdf(
                     client,
-                    full_text,
-                    str(start_date),
-                    str(end_date),
-                    generate_pdf=cfg.get("generate_pdf", True),
-                    fusion_domain=cfg.get("fusion_domain"),
-                    summary_space=cfg.get("summary_space"),
-                    content_types=active_content_types,
+                    SummaryDocument(
+                        full_text,
+                        str(start_date),
+                        str(end_date),
+                        generate_pdf=cfg.get("generate_pdf", True),
+                        fusion_domain=cfg.get("fusion_domain"),
+                        summary_space=cfg.get("summary_space"),
+                        content_types=active_content_types,
+                    ),
                 )
                 result["cdf_result"] = cdf_result
-                print(f"Summary saved: {cdf_result}")
+                log("INFO", "Summary saved to CDF")
             except Exception as e:
-                print(f"Error saving to CDF: {e}")
+                log("ERROR", "Error saving to CDF", include_traceback=True)
                 return {
                     "markdown": full_text,
                     "success": False,
@@ -255,14 +242,12 @@ def _handle_summary(
         result["instance_counts"] = instance_counts
         result["data_type_truncation"] = data_type_truncation
 
-        print("\n" + "=" * 80)
-        print("OPERATIONS SUMMARIZER v2 COMPLETED SUCCESSFULLY")
-        print("=" * 80)
+        log("INFO", "OPERATIONS SUMMARIZER v2 COMPLETED SUCCESSFULLY")
         return result
 
     except Exception as e:
         msg = f"Error generating summary: {e}"
-        print(f"\n{'=' * 80}\nERROR: {msg}\n{'=' * 80}")
+        log("ERROR", "Error generating summary", include_traceback=True)
         return {"markdown": msg, "success": False, "error": msg}
 
 
@@ -300,13 +285,13 @@ def _resolve_period(data: dict) -> tuple[date | None, date | None, str | None]:
     if preset in _RELATIVE_PERIODS:
         end_date = now.date()
         start_date = (now - timedelta(days=_RELATIVE_PERIODS[preset])).date()
-        print(f"Relative period '{preset}': {start_date} to {end_date}")
+        log("INFO", "Relative summary period resolved")
         return start_date, end_date, None
 
     if not raw_start and not raw_end:
         end_date = now.date()
         start_date = (now - timedelta(days=default_days)).date()
-        print(f"No period specified, defaulting to last {default_days} days: {start_date} to {end_date}")
+        log("INFO", f"No period specified, defaulting to last {default_days} days")
         return start_date, end_date, None
 
     if raw_start == "auto" or raw_end == "auto":

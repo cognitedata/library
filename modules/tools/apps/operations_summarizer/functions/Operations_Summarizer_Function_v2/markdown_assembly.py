@@ -5,7 +5,16 @@ Python mirror of ``src/utils/summaryMarkdown.ts``.
 """
 
 import re
+from dataclasses import dataclass
 from datetime import date
+
+
+@dataclass(frozen=True)
+class SummaryMarkdownOptions:
+    period_start: date
+    period_end: date
+    truncation_warnings: list[str] | None = None
+    include_work_orders: bool = True
 
 
 def _format_period(period_start: date, period_end: date) -> str:
@@ -30,14 +39,11 @@ def _demote_h2(summary: str) -> str:
 
 def compile_summary_markdown(
     summary_parts: list[str],
-    period_start: date,
-    period_end: date,
-    truncation_warnings: list[str] | None = None,
-    include_work_orders: bool = True,
+    options: SummaryMarkdownOptions,
 ) -> str:
     """Assemble the standard summary markdown."""
-    period_str = _format_period(period_start, period_end)
-    truncation_block = _format_truncation_block(truncation_warnings)
+    period_str = _format_period(options.period_start, options.period_end)
+    truncation_block = _format_truncation_block(options.truncation_warnings)
 
     work_order_summary = next(
         (p for p in summary_parts if p.startswith("## Work Orders") or p.startswith("## Work orders")),
@@ -48,7 +54,7 @@ def compile_summary_markdown(
     ]
 
     work_orders_section = ""
-    if include_work_orders and work_order_summary:
+    if options.include_work_orders and work_order_summary:
         work_orders_section = work_order_summary.replace("## Work Orders", "## Work orders", 1)
 
     new_instances_section = ""

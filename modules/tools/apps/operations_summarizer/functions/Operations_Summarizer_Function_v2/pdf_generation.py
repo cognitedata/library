@@ -4,12 +4,14 @@ PDF generation and CDF file saving functions for Operations Summarizer v2.
 
 import os
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from datetime import date as date_type
 
 from cdf_helpers import ensure_space_exists
 from cognite.client import CogniteClient
 from config import runtime
+from logging_utils import log
 
 _MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -244,8 +246,8 @@ def generate_pdf_from_markdown_in_memory(markdown_text: str, _filename: str) -> 
                 story.append(Paragraph(line, current_style, bulletText=bullet_char))
             else:
                 story.append(Paragraph(line, current_style))
-        except Exception as e:
-            print(f"Failed to create formatted paragraph: {e}")
+        except Exception:
+            log("ERROR", "Failed to create formatted paragraph", include_traceback=True)
             plain_line = re.sub(r"<[^>]+>", "", line)
             if bullet_char:
                 story.append(Paragraph(plain_line, current_style, bulletText=bullet_char))
@@ -259,29 +261,26 @@ def generate_pdf_from_markdown_in_memory(markdown_text: str, _filename: str) -> 
     return pdf_bytes
 
 
-def save_summary_to_cdf(
-    client: CogniteClient,
-    summary_text: str,
-    start_date: str,
-    end_date: str,
-    generate_pdf: bool = True,
-    fusion_domain: str | None = None,
-    summary_space: str | None = None,
-    content_types: list | None = None,
-) -> dict:
-    """Save summary to CDF as a file instance with optional PDF generation.
+@dataclass(frozen=True)
+class SummaryDocument:
+    summary_text: str
+    start_date: str
+    end_date: str
+    generate_pdf: bool = True
+    fusion_domain: str | None = None
+    summary_space: str | None = None
+    content_types: list[str] | None = None
 
-    Parameters
-    ----------
-    client : CogniteClient
-    summary_text : str
-    start_date : str  - "YYYY-MM-DD"
-    end_date : str    - "YYYY-MM-DD"
-    generate_pdf : bool
-    fusion_domain : str, optional  - e.g. "example.fusion.cognite.com"
-    summary_space : str, optional  - CDF space to save into (defaults to SUMMARY_SPACE constant)
-    content_types : list, optional - active content type keys for OPS bitmap
-    """
+
+def save_summary_to_cdf(client: CogniteClient, document: SummaryDocument) -> dict:
+    """Save summary to CDF as a file instance with optional PDF generation."""
+    summary_text = document.summary_text
+    start_date = document.start_date
+    end_date = document.end_date
+    generate_pdf = document.generate_pdf
+    fusion_domain = document.fusion_domain
+    summary_space = document.summary_space
+    content_types = document.content_types
     try:
         from cognite.client.data_classes.data_modeling.cdm.v1 import CogniteFileApply
     except ImportError:
@@ -289,7 +288,7 @@ def save_summary_to_cdf(
 
     space = summary_space or runtime.summary_space
 
-    print(f"Checking if space '{space}' exists...")
+    log("INFO", "Checking if space exists...")
     ensure_space_exists(client, space)
 
     # Timestamp-based externalId matching the app's format:
@@ -331,7 +330,7 @@ def save_summary_to_cdf(
             fusion_domain = _infer_fusion_domain(project, cluster, base_url)
 
             if fusion_domain:
-                print(f"Auto-detected Fusion domain: {fusion_domain}")
+                log("INFO", "Auto-detected Fusion domain")
             else:
                 raise ValueError(
                     "Fusion domain could not be auto-detected. Please provide it in one of these ways:\n"
@@ -361,8 +360,7 @@ def save_summary_to_cdf(
                 instance_id=(space, external_id),
             )
             fusion_url = f"https://{fusion_domain}/{project}/search/file/cdf_cdm/v1/CogniteFile/{space}/{external_id}?cluster={cluster}&workspace=industrial-tools"
-            print(f"PDF generated and uploaded to CDF: {external_id}")
-            print(f"Fusion URL: {fusion_url}")
+            log("INFO", "PDF generated and uploaded to CDF")
             return {
                 "file_name": file_name,
                 "external_id": external_id,
@@ -376,8 +374,7 @@ def save_summary_to_cdf(
             instance_id=(space, external_id),
         )
         fusion_url = f"https://{fusion_domain}/{project}/search/file/cdf_cdm/v1/CogniteFile/{space}/{external_id}?cluster={cluster}&workspace=industrial-tools"
-        print(f"Markdown summary uploaded to CDF: {external_id}")
-        print(f"Fusion URL: {fusion_url}")
+        log("INFO", "Markdown summary uploaded to CDF")
         return {
             "file_name": file_name,
             "external_id": external_id,
@@ -386,6 +383,6 @@ def save_summary_to_cdf(
             "fusion_url": fusion_url,
         }
 
-    except Exception as e:
-        print(f"Error saving summary to CDF: {e}")
+    except Exception:
+        log("ERROR", "Error saving summary to CDF", include_traceback=True)
         raise

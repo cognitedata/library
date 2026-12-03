@@ -6,15 +6,35 @@ subcategory processing (mirrors ``src/utils/workOrderSummary.ts``).
 """
 
 import time as time_module
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from functools import wraps
 from typing import Any
 
 from cdf_helpers import CDFHelper
-from cognite.client import CogniteClient
 from cognite.client.exceptions import CogniteAPIError, CogniteReadTimeout
 from config import DATA_TYPE_CONFIGS, runtime
+from logging_utils import log
 from table_generation import generate_table_for_instances
+
+
+@dataclass(frozen=True)
+class SummaryContext:
+    cdf_helper: CDFHelper
+    selected_agent: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    summary_prompt: dict[str, Any] | None = None
+    cfg: dict[str, Any] | None = None
+    prompt_header: str | None = None
+    holistic_template: str | None = None
+
+
+@dataclass(frozen=True)
+class SummaryTarget:
+    data_type: str
+    num_instances: int
+
 
 # =============================================================================
 # RETRY DECORATOR
@@ -31,7 +51,7 @@ def retry_with_backoff(max_retries=3, initial_delay=1, max_delay=10):
                     return func(*args, **kwargs)
                 except (CogniteReadTimeout, CogniteAPIError, TimeoutError):
                     if attempt < max_retries - 1:
-                        print(f"Attempt {attempt + 1} failed, retrying in {delay}s...")
+                        log("WARNING", f"Attempt {attempt + 1} failed, retrying in {delay}s...")
                         time_module.sleep(min(delay, max_delay))
                         delay *= 2
                     else:
@@ -53,52 +73,49 @@ def retry_with_backoff(max_retries=3, initial_delay=1, max_delay=10):
 @retry_with_backoff(max_retries=3, initial_delay=1, max_delay=10)
 def create_summary_for_data(
     table_text: str,
-    data_type: str,
-    num_instances: int,
-    start_time: datetime,
-    end_time: datetime,
-    cdf_helper: CDFHelper = None,
-    selected_agent: str | None = None,
-    summary_prompt: dict | None = None,
-    prompt_header: str | None = None,
+    target: SummaryTarget,
+    context: SummaryContext,
 ) -> str:
     """Send a chunk of tabular data to the AI agent and get a summary back."""
-    header = prompt_header or runtime.prompt_header
+    start_time = context.start_time
+    end_time = context.end_time
+    header = context.prompt_header or runtime.prompt_header
     agent_prompt = header.format(
-        num_instances=num_instances,
-        data_type=data_type,
+        num_instances=target.num_instances,
+        data_type=target.data_type,
         start_time=start_time.strftime("%Y-%m-%d") if hasattr(start_time, "strftime") else start_time,
         # ``end_time`` is the exclusive upper bound (midnight after the last day); show the last included day.
-        end_time=(end_time - timedelta(days=1)).strftime("%Y-%m-%d") if hasattr(end_time, "strftime") else end_time,
+        end_time=(
+            (end_time - timedelta(days=1)).strftime("%Y-%m-%d")
+            if end_time is not None and hasattr(end_time, "strftime")
+            else end_time
+        ),
         table_text=table_text,
     )
-    agent_prompt += (summary_prompt or {}).get(data_type, "")
+    agent_prompt += (context.summary_prompt or {}).get(target.data_type, "")
 
     messages = [{"content": {"type": "text", "text": agent_prompt}, "role": "user"}]
-    resp = cdf_helper.agent_chat(external_id=selected_agent, messages=messages)
+    resp = context.cdf_helper.agent_chat(external_id=context.selected_agent, messages=messages)
     return resp.text
 
 
 @retry_with_backoff(max_retries=3, initial_delay=1, max_delay=10)
 def create_holistic_summary(
     chunk_summaries: list[str],
-    data_type: str,
-    total_instances: int,
-    cdf_helper: CDFHelper = None,
-    selected_agent: str | None = None,
-    holistic_template: str | None = None,
+    target: SummaryTarget,
+    context: SummaryContext,
 ) -> str:
     """Create a single holistic summary from multiple chunk summaries."""
     combined = "\n\n".join(f"Summary {i + 1}:\n{s}" for i, s in enumerate(chunk_summaries))
-    template = holistic_template or runtime.holistic_summary_template
+    template = context.holistic_template or runtime.holistic_summary_template
     prompt = template.format(
         num_chunks=len(chunk_summaries),
-        total_instances=total_instances,
-        data_type=data_type.replace("_", " "),
+        total_instances=target.num_instances,
+        data_type=target.data_type.replace("_", " "),
         combined_summaries=combined,
     )
     messages = [{"content": {"type": "text", "text": prompt}, "role": "user"}]
-    resp = cdf_helper.agent_chat(external_id=selected_agent, messages=messages)
+    resp = context.cdf_helper.agent_chat(external_id=context.selected_agent, messages=messages)
     return resp.text
 
 
@@ -158,12 +175,10 @@ def _categorize_work_orders(work_orders: list[Any]) -> list[dict[str, Any]]:
 def _summarize_work_order_chunk(
     label: str,
     items: list[Any],
-    cdf_helper: CDFHelper,
-    selected_agent: str,
-    work_order_prompt: str,
-    client: CogniteClient,
+    context: SummaryContext,
 ) -> str:
-    table = generate_table_for_instances("work_orders", items, client)
+    table = generate_table_for_instances("work_orders", items)
+    work_order_prompt = (context.summary_prompt or {}).get("work_orders", "")
     category_prompt = (
         f"You are an Operations Summarizer. Analyze and summarize the following "
         f"{len(items)} {label.lower()}.\n\n"
@@ -173,16 +188,13 @@ def _summarize_work_order_chunk(
         "meta-statements about what you're summarizing."
     )
     messages = [{"content": {"type": "text", "text": category_prompt}, "role": "user"}]
-    resp = cdf_helper.agent_chat(external_id=selected_agent, messages=messages)
+    resp = context.cdf_helper.agent_chat(external_id=context.selected_agent, messages=messages)
     return (resp.text or "").strip()
 
 
 def _generate_work_order_category_summary(
     category: dict,
-    cdf_helper: CDFHelper,
-    selected_agent: str,
-    work_order_prompt: str,
-    client: CogniteClient,
+    context: SummaryContext,
     chunk_size: int | None = None,
 ) -> str:
     """Summarise one status bucket in chunks of ``chunk_size``, rolling up when there is more than one chunk."""
@@ -193,18 +205,15 @@ def _generate_work_order_category_summary(
         return f"**{label}:** None during this period."
 
     chunk_summaries = [
-        _summarize_work_order_chunk(label, chunk, cdf_helper, selected_agent, work_order_prompt, client)
-        for chunk in chunk_instances(items, chunk_size)
+        _summarize_work_order_chunk(label, chunk, context) for chunk in chunk_instances(items, chunk_size)
     ]
     if len(chunk_summaries) == 1:
         content = chunk_summaries[0]
     else:
         content = create_holistic_summary(
             chunk_summaries,
-            "work_orders",
-            len(items),
-            cdf_helper=cdf_helper,
-            selected_agent=selected_agent,
+            SummaryTarget("work_orders", len(items)),
+            context,
         ).strip()
 
     if content:
@@ -214,13 +223,7 @@ def _generate_work_order_category_summary(
 
 def process_work_orders(
     instances: list[Any],
-    start_time: datetime,
-    end_time: datetime,
-    client: CogniteClient,
-    cdf_helper: CDFHelper | None = None,
-    selected_agent: str | None = None,
-    summary_prompt: dict[str, Any] | None = None,
-    chunk_size: int | None = None,
+    context: SummaryContext,
 ) -> tuple[str, str]:
     """Process work orders with subcategory summaries (mirrors generateWorkOrdersSection)."""
     total = len(instances)
@@ -228,12 +231,9 @@ def process_work_orders(
         section = "## Work orders\n\nNo work orders were completed, ongoing, or scheduled during the summary period."
         return "", section
 
-    work_order_prompt = (summary_prompt or {}).get("work_orders", "")
+    chunk_size = (context.cfg or {}).get("chunk_size")
     categories = _categorize_work_orders(instances)
-    sections = [
-        _generate_work_order_category_summary(cat, cdf_helper, selected_agent, work_order_prompt, client, chunk_size)
-        for cat in categories
-    ]
+    sections = [_generate_work_order_category_summary(cat, context, chunk_size) for cat in categories]
     section = "## Work Orders\n\n" + "\n\n".join(sections)
     return "", section
 
@@ -246,16 +246,10 @@ def process_work_orders(
 def process_dataset(
     instances: list[Any],
     data_type: str,
-    start_time: datetime,
-    end_time: datetime,
-    client: CogniteClient,
-    cdf_helper: CDFHelper | None = None,
-    selected_agent: str | None = None,
-    summary_prompt: dict[str, Any] | None = None,
-    cfg: dict[str, Any] | None = None,
+    context: SummaryContext,
 ) -> tuple[str, str]:
     """Process a list of instances into (table_markdown, summary_section)."""
-    cfg = cfg or {}
+    cfg = context.cfg or {}
     chunk_size = cfg.get("chunk_size", runtime.chunk_size)
     holistic_template = cfg.get("holistic_summary_template") or runtime.holistic_summary_template
     config = DATA_TYPE_CONFIGS.get(data_type)
@@ -266,16 +260,11 @@ def process_dataset(
         return "", ""
 
     if total <= chunk_size:
-        table = generate_table_for_instances(data_type, instances, client)
+        table = generate_table_for_instances(data_type, instances)
         summary = create_summary_for_data(
             table,
-            data_type,
-            total,
-            start_time,
-            end_time,
-            cdf_helper=cdf_helper,
-            selected_agent=selected_agent,
-            summary_prompt=summary_prompt,
+            SummaryTarget(data_type, total),
+            context,
         )
         section = f"\n### {display_name} ({total})\n{summary}"
         return table, section
@@ -284,31 +273,23 @@ def process_dataset(
     chunk_summaries = []
 
     for i, chunk in enumerate(chunks):
-        print(f"Processing chunk {i + 1}/{len(chunks)} for {data_type}")
-        chunk_table = generate_table_for_instances(data_type, chunk, client)
+        log("INFO", f"Processing chunk {i + 1}/{len(chunks)} for {data_type}")
+        chunk_table = generate_table_for_instances(data_type, chunk)
         chunk_summaries.append(
             create_summary_for_data(
                 chunk_table,
-                data_type,
-                len(chunk),
-                start_time,
-                end_time,
-                cdf_helper=cdf_helper,
-                selected_agent=selected_agent,
-                summary_prompt=summary_prompt,
+                SummaryTarget(data_type, len(chunk)),
+                context,
             )
         )
 
     holistic = create_holistic_summary(
         chunk_summaries,
-        data_type,
-        total,
-        cdf_helper=cdf_helper,
-        selected_agent=selected_agent,
-        holistic_template=holistic_template,
+        SummaryTarget(data_type, total),
+        replace(context, holistic_template=holistic_template),
     )
 
-    unified_table = generate_table_for_instances(data_type, instances[:chunk_size], client)
+    unified_table = generate_table_for_instances(data_type, instances[:chunk_size])
     unified_table = f"*Note: Showing first {chunk_size} of {total} total instances*\n\n" + unified_table
 
     section = f"\n### {display_name} ({total})\n{holistic}"

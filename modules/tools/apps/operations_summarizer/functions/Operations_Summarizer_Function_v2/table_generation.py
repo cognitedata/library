@@ -7,7 +7,6 @@ definitions in ``config.DATA_TYPE_CONFIGS``.
 
 from typing import Any
 
-from cognite.client import CogniteClient
 from config import DATA_TYPE_CONFIGS
 from data_retrieval import node_property
 
@@ -16,7 +15,6 @@ def create_markdown_table(
     columns: list,
     instances: list[Any],
     data_type: str,
-    client: CogniteClient,
 ) -> str:
     """Generate markdown table from column definitions and instances."""
     if not instances:
@@ -39,7 +37,7 @@ def create_markdown_table(
                     if pname in ("externalId", "external_id"):
                         value = instance.external_id
                     else:
-                        value = node_property(instance, data_type, pname, client)
+                        value = node_property(instance, data_type, pname)
 
                     if value is None or (isinstance(value, (list, str)) and not value):
                         value = default_val
@@ -63,7 +61,6 @@ def create_markdown_table(
 def generate_table_for_instances(
     data_type: str,
     instances: list[Any],
-    client: CogniteClient,
     limit: int | None = None,
 ) -> str:
     """Generate a markdown table for instances using configuration."""
@@ -84,7 +81,7 @@ def generate_table_for_instances(
             }
             for col in config.table_columns
         ]
-        return create_markdown_table(columns, instances, data_type, client)
+        return create_markdown_table(columns, instances, data_type)
 
     except Exception as e:
         return f"Error generating table for {data_type}: {e}"

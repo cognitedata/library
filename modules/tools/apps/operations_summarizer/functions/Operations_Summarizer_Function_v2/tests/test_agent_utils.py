@@ -27,26 +27,34 @@ def configured_runtime() -> None:
 
 
 def test_ignores_name_match() -> None:
+    # Arrange
     other = SimpleNamespace(external_id="someone_elses_agent", name="Operation Summarizer Agent")
     client = make_client([other])
+    # Act & Assert
     assert ensure_agent_exists(client) == CONFIG_ID
     assert client.agents.upsert.call_args.kwargs["agents"].external_id == CONFIG_ID
 
 
 def test_unknown_agent_id_raises() -> None:
+    # Arrange
     client = make_client([SimpleNamespace(external_id=CONFIG_ID, name="x")])
+    # Act & Assert
     with pytest.raises(ValueError, match="Agent 'missing' not found"):
         ensure_agent_exists(client, agent_id="missing")
     client.agents.upsert.assert_not_called()
 
 
 def test_creates_with_config_external_id() -> None:
+    # Arrange
     client = make_client([])
+    # Act & Assert
     assert ensure_agent_exists(client) == CONFIG_ID
     assert client.agents.upsert.call_args.kwargs["agents"].external_id == CONFIG_ID
 
 
 def test_reuses_existing_config_agent() -> None:
+    # Arrange
     client = make_client([SimpleNamespace(external_id=CONFIG_ID, name="renamed")])
+    # Act & Assert
     assert ensure_agent_exists(client) == CONFIG_ID
     client.agents.upsert.assert_not_called()

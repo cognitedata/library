@@ -4,35 +4,42 @@ Save podcast script and audio to CDF.
 
 import os
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 import requests as _requests
 from cdf_helpers import ensure_space_exists
 from cognite.client import CogniteClient
+from logging_utils import log
 from podcast_config import runtime
 from tts_engine import get_audio_extension, get_audio_mime_type
 
 
-def _upload_with_retry(
-    client: CogniteClient,
-    content: bytes,
-    space: str,
-    external_id: str,
-    max_retries: int = 4,
-    initial_delay: float = 2.0,
-) -> Any:
+@dataclass(frozen=True)
+class UploadSpec:
+    content: bytes
+    space: str
+    external_id: str
+    max_retries: int = 4
+    initial_delay: float = 2.0
+
+
+def _upload_with_retry(client: CogniteClient, spec: UploadSpec) -> Any:
     """Upload file content with retries to handle eventual consistency after space/node creation."""
-    delay = initial_delay
-    for attempt in range(max_retries):
+    delay = spec.initial_delay
+    for attempt in range(spec.max_retries):
         try:
             return client.files.upload_content_bytes(
-                content=content,
-                instance_id=(space, external_id),
+                content=spec.content,
+                instance_id=(spec.space, spec.external_id),
             )
         except Exception as e:
-            if attempt < max_retries - 1 and "not found" in str(e).lower():
-                print(f"  Upload attempt {attempt + 1} failed (instance not yet visible), retrying in {delay}s...")
+            if attempt < spec.max_retries - 1 and "not found" in str(e).lower():
+                log(
+                    "WARNING",
+                    f"  Upload attempt {attempt + 1} failed (instance not yet visible), retrying in {delay}s...",
+                )
                 time.sleep(delay)
                 delay *= 2
             else:
@@ -66,16 +73,16 @@ def fetch_summary_text(
     if external_id is None:
         external_id = _find_latest_summary(client, space, file_view)
         if not external_id:
-            print("No summaries found in CDF")
+            log("INFO", "No summaries found in CDF")
             return None, None
 
     resolved_external_id = external_id
-    print(f"  Attempting to fetch summary: space={space}, externalId={external_id}")
+    log("INFO", "  Attempting to fetch summary")
 
     # Strategy 1: retrieve the node directly and read its description.
     # The Operations Summarizer always stores full markdown in description.
     try:
-        print("  Retrieving node via SDK instances.retrieve...")
+        log("INFO", "  Retrieving node via SDK instances.retrieve...")
         res = client.data_modeling.instances.retrieve(
             nodes=NodeId(space, external_id),
             sources=file_view,
@@ -86,20 +93,17 @@ def fetch_summary_text(
             for _view_id, view_props in node.properties.items():
                 desc = view_props.get("description")
                 if desc and str(desc).strip():
-                    print(f"  Got summary from description ({len(str(desc))} chars)")
+                    log("INFO", f"  Got summary from description ({len(str(desc))} chars)")
                     return str(desc), resolved_external_id
-            print("  Node retrieved but description is empty")
+            log("INFO", "  Node retrieved but description is empty")
         else:
-            print("  instances.retrieve returned no nodes")
-    except Exception as e:
-        print(f"  instances.retrieve failed: {e}")
-        import traceback
-
-        traceback.print_exc()
+            log("INFO", "  instances.retrieve returned no nodes")
+    except Exception:
+        log("ERROR", "  instances.retrieve failed", include_traceback=True)
 
     # Strategy 2: download the file content directly
     try:
-        print("  Trying file downloadlink...")
+        log("INFO", "  Trying file downloadlink...")
         resp = client.post(
             f"/api/v1/projects/{project}/files/downloadlink",
             json={"items": [{"instanceId": {"space": space, "externalId": external_id}}]},
@@ -107,34 +111,31 @@ def fetch_summary_text(
         data = resp.json() if hasattr(resp, "json") else resp
         items = data.get("items", [])
         if not items:
-            print(f"  Summary file not found via downloadlink: {external_id}")
+            log("INFO", "  Summary file not found via downloadlink")
             return None, resolved_external_id
 
         download_url = items[0].get("downloadUrl")
         if not download_url:
-            print("  No downloadUrl in response")
+            log("INFO", "  No downloadUrl in response")
             return None, resolved_external_id
 
         content = _requests.get(download_url, timeout=60)
         if content.status_code != 200:
-            print(f"  Failed to download summary: HTTP {content.status_code}")
+            log("ERROR", f"  Failed to download summary: HTTP {content.status_code}")
             return None, resolved_external_id
 
         content_type = content.headers.get("content-type", "")
         if "pdf" in content_type or content.content[:5] == b"%PDF-":
-            print("  File content is PDF — cannot extract text from binary")
+            log("INFO", "  File content is PDF — cannot extract text from binary")
             return None, resolved_external_id
 
         text = content.text
         if text and text.strip():
-            print(f"  Got summary from file download ({len(text)} chars)")
+            log("INFO", f"  Got summary from file download ({len(text)} chars)")
             return text, resolved_external_id
 
-    except Exception as e:
-        print(f"  Error downloading summary file: {e}")
-        import traceback
-
-        traceback.print_exc()
+    except Exception:
+        log("ERROR", "  Error downloading summary file", include_traceback=True)
 
     return None, resolved_external_id
 
@@ -150,7 +151,7 @@ def _find_latest_summary(client: CogniteClient, space: str, file_view) -> str | 
 
     prefix = summary_runtime.operation_summary_prefix
     if not prefix:
-        print("  operation summary prefix is empty; not listing files")
+        log("INFO", "  operation summary prefix is empty; not listing files")
         return None
 
     try:
@@ -159,7 +160,7 @@ def _find_latest_summary(client: CogniteClient, space: str, file_view) -> str | 
             filters.Prefix(property=["node", "externalId"], value=prefix),
         )
 
-        print(f"  Listing latest '{prefix}' node in space '{space}'...")
+        log("INFO", "  Listing latest summary node...")
         nodes = client.data_modeling.instances.list(
             instance_type="node",
             sources=file_view,
@@ -167,50 +168,51 @@ def _find_latest_summary(client: CogniteClient, space: str, file_view) -> str | 
             sort=[{"property": ["node", "createdTime"], "direction": "descending"}],
             limit=1,
         )
-        print(f"  Found {len(nodes)} matching file nodes")
+        log("INFO", f"  Found {len(nodes)} matching file nodes")
 
         for node in nodes:
             eid = node.external_id or ""
             if eid.startswith(prefix):
-                print(f"  Found most recent summary: {eid}")
+                log("INFO", "  Found most recent summary")
                 return eid
 
-    except Exception as e:
-        print(f"  Error finding latest summary: {e}")
-        import traceback
-
-        traceback.print_exc()
+    except Exception:
+        log("ERROR", "  Error finding latest summary", include_traceback=True)
 
     return None
 
 
-def podcast_external_ids(
-    *,
-    source_summary_id: str | None,
-    start_date: str,
-    end_date: str,
-    prefix: str,
-    now: datetime | None = None,
-) -> tuple[str, str]:
+@dataclass(frozen=True)
+class PodcastIdentity:
+    source_summary_id: str | None
+    start_date: str
+    end_date: str
+    prefix: str
+    now: datetime | None = None
+
+
+def podcast_external_ids(identity: PodcastIdentity) -> tuple[str, str]:
     """Deterministic script and audio external IDs. Same literals as the app."""
-    if source_summary_id:
-        base = _sanitize(source_summary_id)
+    if identity.source_summary_id:
+        base = _sanitize(identity.source_summary_id)
     else:
-        moment = now or datetime.now(UTC)
+        moment = identity.now or datetime.now(UTC)
         now_str = moment.strftime("%Y%m%d_%H%M%S")
-        base = _sanitize(f"ops_summary_{start_date}_{end_date}_{now_str}")
-    return f"{prefix}{base}_script", f"{prefix}{base}_audio"
+        base = _sanitize(f"ops_summary_{identity.start_date}_{identity.end_date}_{now_str}")
+    return f"{identity.prefix}{base}_script", f"{identity.prefix}{base}_audio"
 
 
-def save_podcast_to_cdf(
-    client: CogniteClient,
-    script: str,
-    audio_bytes: bytes | None = None,
-    start_date: str = "",
-    end_date: str = "",
-    fusion_domain: str | None = None,
-    source_summary_id: str | None = None,
-) -> dict:
+@dataclass(frozen=True)
+class PodcastSaveRequest:
+    script: str
+    audio_bytes: bytes | None = None
+    start_date: str = ""
+    end_date: str = ""
+    fusion_domain: str | None = None
+    source_summary_id: str | None = None
+
+
+def save_podcast_to_cdf(client: CogniteClient, request: PodcastSaveRequest) -> dict:
     """Save podcast script (and optional audio) to CDF.
 
     Uses deterministic external IDs derived from ``source_summary_id`` so that
@@ -228,12 +230,13 @@ def save_podcast_to_cdf(
 
     result: dict = {}
     script_eid, audio_eid = podcast_external_ids(
-        source_summary_id=source_summary_id,
-        start_date=start_date,
-        end_date=end_date,
-        prefix=runtime.podcast_prefix,
+        PodcastIdentity(
+            source_summary_id=request.source_summary_id,
+            start_date=request.start_date,
+            end_date=request.end_date,
+            prefix=runtime.podcast_prefix,
+        )
     )
-    print(f"  script_eid={script_eid!r}, audio_eid={audio_eid!r}")
 
     # ── Save script as text file ──────────────────────────────────
     client.data_modeling.instances.apply(
@@ -242,16 +245,16 @@ def save_podcast_to_cdf(
             space=runtime.summary_space,
             external_id=script_eid,
             mime_type="text/plain",
-            description=script,
+            description=request.script,
         ),
     )
 
-    _upload_with_retry(client, script.encode("utf-8"), runtime.summary_space, script_eid)
+    _upload_with_retry(client, UploadSpec(request.script.encode("utf-8"), runtime.summary_space, script_eid))
     result["script_external_id"] = script_eid
-    print(f"  Saved script: {script_eid}")
+    log("INFO", "  Saved script")
 
     # ── Save audio file (if available) ────────────────────────────
-    if audio_bytes:
+    if request.audio_bytes:
         mime = get_audio_mime_type()
         ext = get_audio_extension()
 
@@ -261,17 +264,17 @@ def save_podcast_to_cdf(
                 space=runtime.summary_space,
                 external_id=audio_eid,
                 mime_type=mime,
-                description=f"Podcast audio for summary {source_summary_id or audio_eid}",
+                description=f"Podcast audio for summary {request.source_summary_id or audio_eid}",
             ),
         )
 
-        uploaded = _upload_with_retry(client, audio_bytes, runtime.summary_space, audio_eid)
+        uploaded = _upload_with_retry(client, UploadSpec(request.audio_bytes, runtime.summary_space, audio_eid))
         file_id = uploaded.id if hasattr(uploaded, "id") else uploaded
         result["audio_external_id"] = audio_eid
         result["audio_file_id"] = file_id
-        print(f"  Saved audio: {audio_eid}")
+        log("INFO", "  Saved audio")
 
-        domain = _resolve_fusion_domain(client, fusion_domain)
+        domain = _resolve_fusion_domain(client, request.fusion_domain)
         if domain and file_id:
             project = client.config.project
             cluster = client.config.base_url.replace("https://", "").replace("http://", "").rstrip("/")

@@ -9,8 +9,11 @@ from config import DATA_TYPE_CONFIGS, get_config, runtime
 
 
 def test_load_lists_models_and_reads_the_node():
+    # Arrange
     client = FakeClient(default_node())
+    # Act
     loaded = load_app_config(client)
+    # Assert
     assert client.list_kwargs["space"] == "dm_sol_ops_summarizer_app"
     assert client.retrieve_nodes.space == "inst_ops_summarizer_app_config"
     assert client.retrieve_nodes.external_id == "ops_summarizer_config"
@@ -19,32 +22,43 @@ def test_load_lists_models_and_reads_the_node():
 
 
 def test_load_raises_when_the_model_is_missing():
+    # Arrange
     client = FakeClient(default_node(), models=[])
+    # Act & Assert
     with pytest.raises(AppConfigError, match="OpsSummarizerConfig_SOL"):
         load_app_config(client)
 
 
 def test_load_raises_when_the_node_is_missing():
+    # Arrange
     client = FakeClient(default_node(), nodes=[])
+    # Act & Assert
     with pytest.raises(AppConfigError, match="ops_summarizer_config"):
         load_app_config(client)
 
 
 def test_load_raises_on_http_error():
+    # Arrange
     client = FakeClient(default_node(), error="list")
+    # Act & Assert
     with pytest.raises(AppConfigError, match="status 403"):
         load_app_config(client)
 
 
 def test_load_raises_on_unsupported_schema_version():
+    # Arrange
     node = default_node()
     node["schemaVersion"] = 2
+    # Act & Assert
     with pytest.raises(AppConfigError, match="schemaVersion 2"):
         load_app_config(FakeClient(node))
 
 
 def test_get_config_uses_node_defaults():
+    # Arrange
+    # Act
     cfg = get_config({}, FakeClient(default_node()))
+    # Assert
     assert cfg["summary_space"] == "ops_summaries"
     assert cfg["chunk_size"] == 50
     assert cfg["max_instances_per_datatype"] == 15_000
@@ -59,36 +73,49 @@ def test_get_config_uses_node_defaults():
 
 
 def test_agent_external_id_parsed():
+    # Arrange
     runtime.helper_agent_external_id = ""
+    # Act
     get_config({}, FakeClient(default_node()))
+    # Assert
     assert runtime.helper_agent_external_id == "operation_summarizer_helper_agent"
 
 
 def test_missing_agent_external_id_errors():
+    # Arrange
     node = default_node()
     del node["agent"]["externalId"]
+    # Act & Assert
     with pytest.raises(AppConfigError, match=r"agent\.externalId"):
         get_config({}, FakeClient(node))
 
 
 def test_engineer_persona_summarizes_work_orders_only():
+    # Arrange
+    # Act
     cfg = get_config({"persona_key": "engineer"}, FakeClient(default_node()))
+    # Assert
     assert cfg["summary_contents"]["work_orders"] is True
     assert cfg["summary_contents"]["assets"] is False
     assert cfg["summary_contents"]["files"] is False
 
 
 def test_missing_prompts_names_the_property():
+    # Arrange
     node = default_node()
     del node["prompts"]
+    # Act & Assert
     with pytest.raises(AppConfigError, match="prompts"):
         get_config({}, FakeClient(node))
 
 
 def test_prompts_come_from_the_node():
+    # Arrange
     node = default_node()
     node["prompts"]["dataTypes"]["assets"] = "from-node"
+    # Act
     cfg = get_config({}, FakeClient(node))
+    # Assert
     assert cfg["prompt_templates"]["assets"] == "from-node"
     assert cfg["agent_instructions"] == "agent"
     assert runtime.summary_period_days == 7
@@ -97,27 +124,34 @@ def test_prompts_come_from_the_node():
 
 
 def test_agent_yaml_matches_node_instructions():
+    # Arrange
     root = Path(__file__).resolve().parents[3]
     node = (root / "data_modeling/ops_summarizer_config.Node.yaml").read_text(encoding="utf-8")
     agent = (root / "agents/operation_summarizer.Agent.yaml").read_text(encoding="utf-8")
+    # Act & Assert
     assert "agentInstructions:" in node
     assert "You are an Operations Summarizer AI agent" in node
     assert "You are an Operations Summarizer AI agent" in agent
 
 
 def test_unknown_persona_key_fails():
+    # Arrange
+    # Act & Assert
     with pytest.raises(AppConfigError, match="unknown persona_key"):
         get_config({"persona_key": "operator"}, FakeClient(default_node()))
 
 
 def test_get_config_call_data_overrides_the_node():
+    # Arrange
     node = default_node()
     node["spaces"]["summaries"] = "from-node"
     node["limits"]["chunkSize"] = 7
+    # Act
     cfg = get_config(
         {"summary_space": "from-call", "chunk_size": 3},
         FakeClient(node),
     )
+    # Assert
     assert cfg["summary_space"] == "from-call"
     assert cfg["chunk_size"] == 3
     assert runtime.summary_space == "from-call"

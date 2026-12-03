@@ -23,6 +23,7 @@ import sys
 
 from cognite.client import ClientConfig, CogniteClient
 from cognite.client.credentials import OAuthClientCredentials, Token
+from logging_utils import log
 
 
 def _resolve_base_url() -> str:
@@ -55,7 +56,7 @@ def get_local_client() -> CogniteClient:
 
     for name, val in [("CDF_PROJECT", project), ("CDF_URL or CDF_CLUSTER", base_url)]:
         if not val:
-            print(f"Missing required env var: {name}")
+            log("ERROR", f"Missing required env var: {name}")
             sys.exit(1)
 
     static_token = os.environ.get("CDF_TOKEN", "").strip()
@@ -76,10 +77,11 @@ def get_local_client() -> CogniteClient:
             if not val
         ]
         if missing:
-            print(f"Missing env vars: {', '.join(missing)}")
-            print(
+            log("ERROR", f"Missing env vars: {', '.join(missing)}")
+            log(
+                "INFO",
                 "Set CDF_TOKEN for token auth, or set IDP_CLIENT_ID, "
-                "IDP_CLIENT_SECRET, and IDP_TOKEN_URL (or IDP_TENANT_ID)."
+                "IDP_CLIENT_SECRET, and IDP_TOKEN_URL (or IDP_TENANT_ID).",
             )
             sys.exit(1)
 

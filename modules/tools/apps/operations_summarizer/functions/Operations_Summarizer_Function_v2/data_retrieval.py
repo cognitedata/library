@@ -7,16 +7,36 @@ Mirrors ``src/utils/summaryGenerationCore/fetchInstances.ts``:
 - Caps at MAX_INSTANCES_PER_DATATYPE per type
 """
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 from cognite.client import CogniteClient
 from cognite.client.data_classes import filters
+from cognite.client.data_classes.data_modeling import ViewId
 from config import (
     VIEW_ID_MAPPING,
     DataTypeConfig,
     runtime,
 )
+from logging_utils import log
+
+
+@dataclass(frozen=True)
+class PaginationRequest:
+    view_id: ViewId | None
+    filter_obj: filters.Filter
+    space: str | None = None
+    max_instances: int | None = None
+
+
+@dataclass(frozen=True)
+class FetchRequest:
+    data_type: str
+    config: DataTypeConfig
+    start_dt: datetime
+    end_dt: datetime
+    space: str | None = None
 
 
 def _to_epoch_ms(dt: datetime) -> int:
@@ -39,7 +59,7 @@ def _build_created_time_filter(start_dt: datetime, end_dt: datetime) -> filters.
     )
 
 
-def node_property(node: Any, data_type: str, property_name: str, client: CogniteClient | None = None) -> Any | None:
+def node_property(node: Any, data_type: str, property_name: str) -> Any | None:
     """Extract a property value from a CDF node."""
     try:
         view_id = VIEW_ID_MAPPING.get(data_type)
@@ -55,27 +75,22 @@ def node_property(node: Any, data_type: str, property_name: str, client: Cognite
         return None
 
 
-def _paginate(
-    client: CogniteClient,
-    view_id,
-    filter_obj: filters.Filter,
-    space: str | None,
-    max_instances: int | None = None,
-) -> tuple[list[Any], bool, bool]:
+def _paginate(client: CogniteClient, request: PaginationRequest) -> tuple[list[Any], bool, bool]:
     """Read up to ``max_instances`` instances; ``instances.list`` pages internally up to ``limit``.
 
     One extra row is requested so a result larger than the cap proves more data exists in CDF.
 
     Returns (rows, truncated, had_more_in_cdf).
     """
+    max_instances = request.max_instances
     if max_instances is None:
         max_instances = runtime.max_instances_per_datatype
 
     response = client.data_modeling.instances.list(
         instance_type="node",
-        space=space,
-        sources=view_id,
-        filter=filter_obj,
+        space=request.space,
+        sources=request.view_id,
+        filter=request.filter_obj,
         include_typing=True,
         limit=max_instances + 1,
     )
@@ -84,25 +99,15 @@ def _paginate(
     return rows[:max_instances], truncated, truncated
 
 
-def fetch_instances_for_data_type(
-    client: CogniteClient,
-    data_type: str,
-    config: DataTypeConfig,
-    start_dt: datetime,
-    end_dt: datetime,
-    space: str | None = None,
-) -> tuple[list[Any], bool, bool]:
+def fetch_instances_for_data_type(client: CogniteClient, request: FetchRequest) -> tuple[list[Any], bool, bool]:
     """Fetch instances for one data type using node.createdTime filter.
 
     Returns (rows, truncated, had_more_in_cdf).
     """
-    view_id = config.view_id
-    filter_obj = _build_created_time_filter(start_dt, end_dt)
+    view_id = request.config.view_id
+    filter_obj = _build_created_time_filter(request.start_dt, request.end_dt)
 
-    print(
-        f"  FETCH {data_type} | view={view_id.space}/{view_id.external_id}/{view_id.version} "
-        f"| time_path=node.createdTime | space={space}"
-    )
-    rows, truncated, had_more = _paginate(client, view_id, filter_obj, space)
-    print(f"  -> {len(rows)} {data_type} nodes" + (" (truncated)" if truncated else ""))
+    log("INFO", f"  FETCH {request.data_type} | time_path=node.createdTime")
+    rows, truncated, had_more = _paginate(client, PaginationRequest(view_id, filter_obj, request.space))
+    log("INFO", f"  -> {len(rows)} {request.data_type} nodes" + (" (truncated)" if truncated else ""))
     return rows, truncated, had_more

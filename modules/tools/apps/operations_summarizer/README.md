@@ -121,6 +121,9 @@ From the repository root, the function is a uv workspace member. Run its tests w
 uv run --package operations-summarizer-function pytest modules/tools/apps/operations_summarizer/functions/Operations_Summarizer_Function_v2 -q
 ```
 
+The function writes structured JSON logs to stdout. Error logs include the exception type and stack frames but omit
+exception messages, which can contain sensitive data.
+
 App checks, from this directory:
 
 ```bash
@@ -129,8 +132,12 @@ npm run lint:aura
 npm run format:check
 npm run type-check
 npm run test:coverage
+npx playwright install chromium
+npm run test:e2e
 npm run build
 ```
+
+The Playwright smoke test uses a mocked Fusion host and configuration; it does not connect to CDF.
 
 ## Module Structure
 
