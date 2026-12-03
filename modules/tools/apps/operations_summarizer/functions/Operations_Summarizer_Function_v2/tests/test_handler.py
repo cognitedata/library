@@ -13,7 +13,6 @@ import pytest
 import summary_generation
 from config import runtime
 from data_retrieval import FetchRequest
-from pdf_generation import SummaryDocument
 from summary_generation import SummaryContext
 
 _TYPES = ["assets", "files"]
