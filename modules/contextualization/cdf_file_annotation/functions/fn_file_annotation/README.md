@@ -13,8 +13,10 @@ data structures exist once.
 - `finalize`: collect completed jobs and write annotations and RAW reports.
 - `promote`: resolve pattern-mode annotations to file or target entities.
 
-The workflow runs prepare, launch, finalize, promote, then the file-to-asset
-transformation as one dependency chain.
+The workflow runs prepare, launch, finalize, and promote as one dependency chain. After
+promote, it runs the file-to-asset transformation and the status report transformation
+(`tr_file_annotation_status_report`) in parallel. A failed status report is skipped and
+does not abort the workflow.
 
 ## Input
 

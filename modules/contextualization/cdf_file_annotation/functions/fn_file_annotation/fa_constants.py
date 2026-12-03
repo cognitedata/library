@@ -39,11 +39,12 @@ PATTERN_SAMPLES_VERSION: Final = 1  # bump when the sample generation changes, s
 
 # Diagram detect config - see DiagramDetectConfig in the Cognite SDK docs. None = use API default.
 MIN_TOKENS: Final = 2
+PARTIAL_MATCH: Final = True
 ANNOTATION_EXTRACT: Final[bool | None] = None  # cannot be True together with READ_EMBEDDED_TEXT
 CASE_SENSITIVE: Final[bool | None] = None
 NO_TEXT_INBETWEEN: Final = True
 NATURAL_READING_ORDER: Final = True
-FUZZINESS_FUZZY_SCORE: Final[float | None] = None
+FUZZINESS_FUZZY_SCORE: Final[float | None] = 1
 FUZZINESS_MAX_BOXES: Final[int | None] = None
 FUZZINESS_MIN_CHARS: Final = 4
 DIRECTION_DELTA: Final[float | None] = None
@@ -53,9 +54,11 @@ DIRECTION_WEIGHTS: Final[dict[str, float] | None] = {
     "up": 1.0,
     "down": 1.0,
 }
-MIN_FUZZY_SCORE: Final = 0.90
+MIN_FUZZY_SCORE: Final = 0.81
 READ_EMBEDDED_TEXT: Final = True
-REMOVE_LEADING_ZEROS: Final[bool | None] = None
+REMOVE_LEADING_ZEROS: Final[bool | None] = False
+# Dictionary of strings to substitute, copy default list if you want to modify/add/remove
+# or replace with your custom substitutions.
 SUBSTITUTIONS: Final[dict[str, list[str]] | None] = None  #  {"0": ["O", "Q"], "I": ["1", "l"]}
 
 CORE_ANNOTATION_SCHEMA_SPACE: Final = "cdf_cdm"
