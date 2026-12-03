@@ -86,6 +86,19 @@ def test_app_install_output_and_local_env_files_are_left_out(modules: Path, tmp_
     assert not any(name in names for name in skipped)
 
 
+def test_playwright_results_are_left_out_of_release_archive(modules: Path, tmp_path: Path) -> None:
+    _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
+    _write(modules / "common/cdf_common/playwright.config.ts")
+    _write(modules / "common/cdf_common/test-results/.last-run.json")
+    _write(modules / "common/cdf_common/playwright-report/data/trace.zip")
+
+    names = _build(modules, tmp_path)
+
+    assert "common/cdf_common/playwright.config.ts" in names
+    assert "common/cdf_common/test-results/.last-run.json" not in names
+    assert "common/cdf_common/playwright-report/data/trace.zip" not in names
+
+
 def test_every_file_of_a_registered_module_is_kept(modules: Path, tmp_path: Path) -> None:
     _write(modules / "packages.toml", _registry(("common", ["common/cdf_common"])))
     kept = [

@@ -24,6 +24,8 @@ SKIPPED_DIRS = {
     "node_modules",
     "dist",
     "coverage",
+    "playwright-report",
+    "test-results",
     ".cognite-toolkit",
 }
 
@@ -41,7 +43,7 @@ def _is_local_env_file(name: str) -> bool:
 
 
 def _walk_files(directory: Path) -> list[Path]:
-    """List every file below a directory in sorted order, skipping caches, app install output, and local env files.
+    """List files in sorted order, skipping caches, app install/test output, and local env files.
 
     Symlinked files are listed.
 
