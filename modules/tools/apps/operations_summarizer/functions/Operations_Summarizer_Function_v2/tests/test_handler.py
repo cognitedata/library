@@ -13,7 +13,6 @@ import pytest
 import summary_generation
 from config import runtime
 from data_retrieval import FetchRequest
-from summary_generation import SummaryContext
 
 _TYPES = ["assets", "files"]
 _ROW = object()
@@ -116,7 +115,7 @@ def test_success_saves_once(saved: MagicMock, handler_mocks: HandlerMocks) -> No
     assert result["success"] is True
     saved.assert_called_once_with(
         None,
-        SummaryDocument(
+        pdf_generation.SummaryDocument(
             result["markdown"],
             "2026-11-01",
             "2026-11-24",
@@ -131,8 +130,14 @@ def test_success_saves_once(saved: MagicMock, handler_mocks: HandlerMocks) -> No
         call(None, FetchRequest("files", handler.DATA_TYPE_CONFIGS["files"], start, end)),
     ]
     assert handler_mocks.process.call_args_list == [
-        call([_ROW], "assets", SummaryContext(handler_mocks.helper, "agent", start, end, {}, _config())),
-        call([_ROW], "files", SummaryContext(handler_mocks.helper, "agent", start, end, {}, _config())),
+        call(
+            [_ROW],
+            "assets",
+            summary_generation.SummaryContext(handler_mocks.helper, "agent", start, end, {}, _config()),
+        ),
+        call(
+            [_ROW], "files", summary_generation.SummaryContext(handler_mocks.helper, "agent", start, end, {}, _config())
+        ),
     ]
     handler_mocks.agent.assert_called_once_with(None, agent_id=None, instructions="")
 
@@ -261,7 +266,7 @@ def test_cdf_result_includes_space(monkeypatch: pytest.MonkeyPatch) -> None:
     # Act
     result = pdf_generation.save_summary_to_cdf(
         client,
-        SummaryDocument(
+        pdf_generation.SummaryDocument(
             "# text",
             "2026-11-01",
             "2026-11-24",

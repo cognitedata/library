@@ -131,7 +131,9 @@ def test_create_holistic_summary_sends_all_chunks() -> None:
 
     context = summary_generation.SummaryContext(helper, "agent")
     # Act
-    result = summary_generation.create_holistic_summary(["first", "second"], SummaryTarget("work_orders", 3), context)
+    result = summary_generation.create_holistic_summary(
+        ["first", "second"], summary_generation.SummaryTarget("work_orders", 3), context
+    )
 
     # Assert
     assert result == "agent text"
@@ -190,9 +192,7 @@ def test_category_summary_chunks_and_rolls_up(monkeypatch: pytest.MonkeyPatch) -
         call("Completed", items[:2], context),
         call("Completed", items[2:], context),
     ]
-    holistic.assert_called_once_with(
-        ["first", "second"], summary_generation.SummaryTarget("work_orders", 3), context
-    )
+    holistic.assert_called_once_with(["first", "second"], summary_generation.SummaryTarget("work_orders", 3), context)
 
 
 def test_category_summary_handles_empty_bucket() -> None:
