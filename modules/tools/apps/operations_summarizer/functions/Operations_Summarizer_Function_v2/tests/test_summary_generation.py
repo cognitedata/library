@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, call
 import pytest
 import summary_generation
 from config import runtime
-from summary_generation import SummaryContext, SummaryTarget, process_dataset, process_work_orders
 
 
 @pytest.fixture(autouse=True)
@@ -39,9 +38,9 @@ def test_work_order_bucket_chunked() -> None:
     orders = [_completed_work_order() for _ in range(120)]
     now = datetime(2026, 11, 25, tzinfo=UTC)
 
-    context = SummaryContext(helper, "agent", now, now, cfg={"chunk_size": 50})
+    context = summary_generation.SummaryContext(helper, "agent", now, now, cfg={"chunk_size": 50})
     # Act
-    _, section = process_work_orders(orders, context)
+    _, section = summary_generation.process_work_orders(orders, context)
 
     # Assert
     assert helper.agent_chat.call_count == 4  # 3 chunks + 1 holistic roll-up
@@ -55,9 +54,9 @@ def test_prompt_end_date_is_inclusive(_fake_tables_and_templates: MagicMock) -> 
     exclusive_end = datetime(2026, 11, 25, tzinfo=UTC)
 
     row = object()
-    context = SummaryContext(helper, "agent", start, exclusive_end, {}, {"chunk_size": 50})
+    context = summary_generation.SummaryContext(helper, "agent", start, exclusive_end, {}, {"chunk_size": 50})
     # Act
-    process_dataset([row], "assets", context)
+    summary_generation.process_dataset([row], "assets", context)
 
     prompt = helper.agent_chat.call_args.kwargs["messages"][0]["content"]["text"]
     # Assert
@@ -73,7 +72,9 @@ def test_agent_failure_propagates() -> None:
 
     # Act & Assert
     with pytest.raises(RuntimeError):
-        process_dataset([object()], "assets", SummaryContext(helper, "agent", now, now, {}, {"chunk_size": 50}))
+        summary_generation.process_dataset(
+            [object()], "assets", summary_generation.SummaryContext(helper, "agent", now, now, {}, {"chunk_size": 50})
+        )
 
 
 def test_categorize_work_orders_handles_missing_dates(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -109,7 +110,9 @@ def test_create_summary_for_data_sends_inclusive_period_and_template() -> None:
 
     # Act
     result = summary_generation.create_summary_for_data(
-        "TABLE", SummaryTarget("assets", 2), SummaryContext(helper, "agent", start, end, {"assets": "\nExtra"})
+        "TABLE",
+        summary_generation.SummaryTarget("assets", 2),
+        summary_generation.SummaryContext(helper, "agent", start, end, {"assets": "\nExtra"}),
     )
 
     # Assert
@@ -126,7 +129,7 @@ def test_create_holistic_summary_sends_all_chunks() -> None:
     # Arrange
     helper = _helper()
 
-    context = SummaryContext(helper, "agent")
+    context = summary_generation.SummaryContext(helper, "agent")
     # Act
     result = summary_generation.create_holistic_summary(["first", "second"], SummaryTarget("work_orders", 3), context)
 
@@ -147,7 +150,7 @@ def test_summarize_work_order_chunk_sends_table_and_instructions(_fake_tables_an
     # Arrange
     helper = _helper()
     items = [object(), object()]
-    context = SummaryContext(helper, "agent", summary_prompt={"work_orders": "Act"})
+    context = summary_generation.SummaryContext(helper, "agent", summary_prompt={"work_orders": "Act"})
 
     # Act
     result = summary_generation._summarize_work_order_chunk("Completed Work Orders", items, context)
@@ -170,7 +173,7 @@ def test_category_summary_chunks_and_rolls_up(monkeypatch: pytest.MonkeyPatch) -
     # Arrange
     helper = _helper()
     items = [object(), object(), object()]
-    context = SummaryContext(helper, "agent", summary_prompt={"work_orders": "Act"})
+    context = summary_generation.SummaryContext(helper, "agent", summary_prompt={"work_orders": "Act"})
     summarize = MagicMock(side_effect=["first", "second"])
     holistic = MagicMock(return_value=" combined ")
     monkeypatch.setattr(summary_generation, "_summarize_work_order_chunk", summarize)
@@ -187,14 +190,17 @@ def test_category_summary_chunks_and_rolls_up(monkeypatch: pytest.MonkeyPatch) -
         call("Completed", items[:2], context),
         call("Completed", items[2:], context),
     ]
-    holistic.assert_called_once_with(["first", "second"], SummaryTarget("work_orders", 3), context)
+    holistic.assert_called_once_with(
+        ["first", "second"], summary_generation.SummaryTarget("work_orders", 3), context
+    )
 
 
 def test_category_summary_handles_empty_bucket() -> None:
     # Arrange
     # Act
     result = summary_generation._generate_work_order_category_summary(
-        {"label": "Scheduled", "items": []}, SummaryContext(_helper(), "agent", summary_prompt={"work_orders": "Act"})
+        {"label": "Scheduled", "items": []},
+        summary_generation.SummaryContext(_helper(), "agent", summary_prompt={"work_orders": "Act"}),
     )
 
     # Assert
