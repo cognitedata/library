@@ -1,0 +1,56 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
+	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"noUnusedVariables": "error",
+				"noComponentHookFactories": "off"
+			},
+			"performance": {
+				"useDomNodeTextContent": "off"
+			},
+			"suspicious": {
+				"noExplicitAny": "error",
+				"noUnknownAtRules": "off"
+			},
+			"style": {
+				"noNonNullAssertion": "error"
+			},
+			"complexity": {
+				"noForEach": "off"
+			}
+		}
+	},
+	"formatter": {
+		"enabled": true,
+		"lineEnding": "auto"
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double",
+			"trailingCommas": "es5",
+			"semicolons": "always"
+		}
+	},
+	"json": {
+		"formatter": {
+			"enabled": true
+		}
+	},
+	"files": {
+		"includes": [
+			"src/**",
+			"vite.config.ts",
+			"vitest.config.ts",
+			"vitest.setup.ts"
+		]
+	}
+}

@@ -1,0 +1,3 @@
+space: inst_woc_app_config
+name: WOC app config
+description: Instance space for the Work Order Classifier config node. Keep this space out of scoped write grants.

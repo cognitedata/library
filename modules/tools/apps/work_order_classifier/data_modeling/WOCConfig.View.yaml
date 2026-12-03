@@ -1,0 +1,110 @@
+space: dm_sol_woc_app
+externalId: WOCConfig
+name: WOC config
+description: Read model for the Work Order Classifier config node. One node per CDF project.
+version: "{{ woc_config_version }}"
+properties:
+  schemaVersion:
+    name: Schema version
+    description: Content shape version of this config node. Starts at 1. The app rejects a version it does not support.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: schemaVersion
+  name:
+    name: Name
+    description: Human-readable label for this config node, shown in Fusion.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: Short explanation of this config node, shown in Fusion.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: description
+  agent:
+    name: Agent
+    description: Name, description, fallback model, instructions, and fallback runtime versions for the helper agent.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: agent
+  sampleConfig:
+    name: Sample config
+    description: Seed user settings (asset classes and failure modes) applied on first run and on reset.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: sampleConfig
+  sampleWorkOrders:
+    name: Sample work orders
+    description: "Example work-order texts shown in the classifier when the project has no orders yet. Object shape is { items: [{ label, text }] }."
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: sampleWorkOrders
+  defaults:
+    name: Defaults
+    description: Empty user-settings defaults, including header colors and the default work-order view id.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: defaults
+  dataModel:
+    name: Data model
+    description: Default space and version used when a user setting does not name a work-order view.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: dataModel
+  workOrders:
+    name: Work orders
+    description: Result set name, asset-class path, extra display properties, and the lookup fields used when none are configured.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: workOrders
+  fetch:
+    name: Fetch
+    description: Lookup limit and page limit for work-order queries.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: fetch
+  api:
+    name: API
+    description: CDF API version header, default base URL, message cap, and agent list cache time.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: api
+  cache:
+    name: Cache
+    description: Stale times in milliseconds for short, medium, long, and very long query caches.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: cache
+  evalSet:
+    name: Eval set
+    description: External id base used when the app creates an evaluation set.
+    container:
+      space: dm_sol_woc_app
+      externalId: WOCConfig
+      type: container
+    containerPropertyIdentifier: evalSet
