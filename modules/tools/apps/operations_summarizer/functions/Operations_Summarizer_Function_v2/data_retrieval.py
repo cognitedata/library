@@ -15,6 +15,7 @@ from cognite.client import CogniteClient
 from cognite.client.data_classes import filters
 from cognite.client.data_classes.data_modeling import ViewId
 from config import (
+    DATA_TYPE_CONFIGS,
     VIEW_ID_MAPPING,
     DataTypeConfig,
     runtime,
@@ -64,6 +65,9 @@ def node_property(node: Any, data_type: str, property_name: str) -> Any | None:
     try:
         view_id = VIEW_ID_MAPPING.get(data_type)
         if view_id is None:
+            cfg = DATA_TYPE_CONFIGS.get(data_type)
+            view_id = cfg.view_id if cfg is not None else None
+        if view_id is None:
             return None
 
         props = node.properties.get(view_id)
@@ -71,7 +75,7 @@ def node_property(node: Any, data_type: str, property_name: str) -> Any | None:
             return None
 
         return props.get(property_name)
-    except Exception:
+    except (AttributeError, KeyError, TypeError):
         return None
 
 

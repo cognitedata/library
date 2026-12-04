@@ -34,7 +34,7 @@ properties:
       type: text
   spaces:
     name: Spaces
-    description: Instance spaces for saved summaries, podcast files, and the source data the podcast function reads.
+    description: Instance spaces for saved summaries, podcast files, and the source data to summarize.
     nullable: false
     type:
       list: false
@@ -77,14 +77,14 @@ properties:
   prompts:
     name: Prompts
     description: Header, holistic, per-type, and agent instruction text. Example header starts with "You are an Operations Summarizer".
-    nullable: true
+    nullable: false
     type:
       list: false
       type: json
   defaults:
     name: Defaults
     description: Timezone offset hours, default summary period in days, and persona presets. Example timezoneOffsetHours is -7.
-    nullable: true
+    nullable: false
     type:
       list: false
       type: json

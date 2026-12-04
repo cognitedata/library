@@ -5,6 +5,7 @@ import type { OperationsAction } from "@/contexts/operations-summarizer/types";
 import type { SummariesRobustDownloadValue } from "@/contexts/SummariesPageModelDepsContext";
 import { parseDatesFromExternalId } from "@/hooks/testsPageModel/dateUtils";
 import type { SummariesListDeleteMutationRef } from "@/hooks/useDefaultSummariesListPipeline";
+import type { SummaryResult } from "@/hooks/useSummaryGeneration";
 import type { DataTypeName, SummaryInstance } from "@/types/operations";
 import { VIEW_IDS } from "@/types/operations";
 import { getDeleteError, logError } from "@/utils/errorHandling";
@@ -56,9 +57,7 @@ interface TableActionsDeps {
 	navigate: (page: NavigationPage) => void;
 	dispatch: Dispatch<OperationsAction>;
 	selectedSummary: SummaryInstance | null;
-	deleteCandidate: SummaryInstance | null;
 	setDeleteError: (value: string | null) => void;
-	setDeleteCandidate: (value: SummaryInstance | null) => void;
 	setSelectedSummary: (value: SummaryInstance | null) => void;
 	setIsModalOpen: (value: boolean) => void;
 }
@@ -73,9 +72,7 @@ export function createSummariesTableHandlers(deps: TableActionsDeps) {
 		navigate,
 		dispatch,
 		selectedSummary,
-		deleteCandidate,
 		setDeleteError,
-		setDeleteCandidate,
 		setSelectedSummary,
 		setIsModalOpen,
 	} = deps;
@@ -90,24 +87,17 @@ export function createSummariesTableHandlers(deps: TableActionsDeps) {
 		setSelectedSummary(null);
 	};
 
-	const handleDeleteConfirm = async (summaryFromChild?: SummaryInstance) => {
-		const target = summaryFromChild ?? deleteCandidate;
-		if (!target) return;
+	const handleDeleteConfirm = async (summary: SummaryInstance) => {
 		setDeleteError(null);
 		try {
-			await deleteMutation.mutateAsync(target);
-			setDeleteCandidate(null);
-			if (selectedSummary?.externalId === target.externalId) {
+			await deleteMutation.mutateAsync(summary);
+			if (selectedSummary?.externalId === summary.externalId) {
 				handleCloseModal();
 			}
 		} catch (err) {
 			logError(err, "Delete summary");
 			setDeleteError(getDeleteError(err, "summary"));
 		}
-	};
-
-	const handleDeleteCancel = () => {
-		setDeleteCandidate(null);
 	};
 
 	const handleDownloadMd = async (summary: SummaryInstance) => {
@@ -150,20 +140,64 @@ export function createSummariesTableHandlers(deps: TableActionsDeps) {
 		handleViewSummary,
 		handleCloseModal,
 		handleDeleteConfirm,
-		handleDeleteCancel,
 		handleDownloadMd,
 		handleDownloadPdf,
 		handleCreateTest,
 	};
 }
 
+export interface ErrorRecoveryPdfOptions {
+	setSavedPdfInfo?: (
+		info: {
+			fileName: string;
+			fileId: string | null;
+			fusionUrl?: string;
+			space?: string;
+			externalId?: string;
+		} | null
+	) => void;
+	resolveFusionFileUrl?: (externalId: string) => Promise<string | undefined>;
+}
+
 export function createSummariesErrorRecoveryHandlers(
-	retryGeneration: () => Promise<unknown>,
+	retryGeneration: () => Promise<SummaryResult | null>,
 	recoverFromGenerationError: () => void,
-	dispatch: Dispatch<OperationsAction>
+	dispatch: Dispatch<OperationsAction>,
+	options?: ErrorRecoveryPdfOptions
 ) {
 	const handleErrorRetry = async () => {
-		await retryGeneration();
+		options?.setSavedPdfInfo?.(null);
+		const result = await retryGeneration();
+		if (!result) return;
+		dispatch({ type: "SET_SHOW_SUMMARY", payload: true });
+		dispatch({
+			type: "SET_GENERATED_SUMMARY",
+			payload: {
+				workOrders: [],
+				instances: [],
+				fullText: result.markdown,
+				generatedAt: result.generatedAt,
+				dataTypeTruncation: result.dataTypeTruncation,
+			},
+		});
+		if (result.cdfResult?.external_id && options?.setSavedPdfInfo) {
+			const externalId = result.cdfResult.external_id;
+			let fusionUrl: string | undefined;
+			if (options.resolveFusionFileUrl) {
+				try {
+					fusionUrl = await options.resolveFusionFileUrl(externalId);
+				} catch {
+					console.error("Failed to build Fusion file URL");
+				}
+			}
+			options.setSavedPdfInfo({
+				fileName: result.cdfResult.file_name ?? "Operations summary",
+				fileId: externalId,
+				fusionUrl,
+				space: result.cdfResult.space,
+				externalId,
+			});
+		}
 	};
 
 	const handleResetToIdle = () => {

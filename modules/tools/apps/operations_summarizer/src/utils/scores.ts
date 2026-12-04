@@ -149,11 +149,12 @@ export function calculateDataAccuracyScore(
 	for (const dataType of allTypes) {
 		const originalCount = originalCounts[dataType] || 0;
 		const newCount = newCounts[dataType] || 0;
+		if (originalCount === 0 && newCount === 0) {
+			continue;
+		}
 		totalDataTypes += 1;
 
 		if (originalCount === newCount) {
-			countScore += 100;
-		} else if (originalCount === 0 && newCount === 0) {
 			countScore += 100;
 		} else if (originalCount === 0 || newCount === 0) {
 			countScore += 0;
@@ -174,7 +175,7 @@ export function calculateDataAccuracyScore(
 		}
 	}
 
-	const countAccuracy = totalDataTypes > 0 ? countScore / totalDataTypes : 0;
+	const countAccuracy = totalDataTypes > 0 ? countScore / totalDataTypes : 100;
 
 	const dataTypesWithData = new Set<string>();
 	for (const dataType of allTypes) {

@@ -1,6 +1,4 @@
-import appConfig from "../../app.json";
-
-const TEMPLATE_ORG_PLACEHOLDER = "ORG";
+const DEFAULT_FUSION_ORIGIN = "https://fusion.cognite.com";
 
 export interface FusionFileLinkClient {
 	project: string;
@@ -37,18 +35,42 @@ function isLocalOrFlowsAppOrigin(origin: string): boolean {
 	}
 }
 
-/** Fusion web origin. Uses the current host when the app runs inside Fusion. */
+function isAllowedFusionHost(hostname: string): boolean {
+	return (
+		hostname === "fusion.cognite.com" ||
+		hostname.endsWith(".fusion.cognite.com")
+	);
+}
+
+function tryExtractFusionOrigin(url: string | undefined): string | null {
+	if (!url) return null;
+	try {
+		const parsed = new URL(url);
+		if (parsed.protocol !== "https:" || parsed.origin === "null") return null;
+		if (!isAllowedFusionHost(parsed.hostname)) return null;
+		return parsed.origin.replace(/\/$/, "");
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Fusion web origin derived at runtime. Uses the current host when running directly
+ * inside Fusion, the parent referrer origin when hosted in a Flows iframe, or
+ * https://fusion.cognite.com as a fallback.
+ */
 export function resolveFusionOrigin(
-	windowOrigin: string = window.location.origin
+	windowOrigin: string = window.location.origin,
+	referrer: string = typeof document !== "undefined" ? document.referrer : ""
 ): string {
 	if (!isLocalOrFlowsAppOrigin(windowOrigin)) {
 		return windowOrigin.replace(/\/$/, "");
 	}
-	const org = appConfig.deployments[0]?.org;
-	// "ORG" is the unreplaced app.json template placeholder, not a real organization.
-	if (org && org !== TEMPLATE_ORG_PLACEHOLDER)
-		return `https://${org}.fusion.cognite.com`;
-	return windowOrigin.replace(/\/$/, "");
+	const referrerOrigin = tryExtractFusionOrigin(referrer);
+	if (referrerOrigin) {
+		return referrerOrigin;
+	}
+	return DEFAULT_FUSION_ORIGIN;
 }
 
 export function buildFusionFileSearchUrl(input: {

@@ -384,8 +384,8 @@ describe("useComparisonTest", () => {
 			);
 		});
 
-		expect(result.current.testing.testResultData?.dataAccuracyScore).toBe(64);
-		expect(result.current.testing.testResultData?.similarityScore).toBe(64);
+		expect(result.current.testing.testResultData?.dataAccuracyScore).toBe(0);
+		expect(result.current.testing.testResultData?.similarityScore).toBe(0);
 	});
 });
 

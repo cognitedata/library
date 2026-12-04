@@ -31,6 +31,8 @@ export interface TestReportMetrics {
 	periodStart: string;
 	periodEnd: string;
 	timestamp: string;
+	baselineExternalId?: string;
+	baselineSpace?: string;
 }
 
 /** Minimal SDK surface for `saveTestReportToCdf` (full `CogniteClient` satisfies this). */
@@ -109,6 +111,7 @@ export async function saveTestReportToCdf(
 
 **Test Run:** ${testResult.timestamp.toISOString().slice(0, 19).replace("T", " ")}
 **Date Range:** ${testStartDate} to ${testEndDate}
+**Baseline Summary:** ${testResult.originalSummary.externalId}
 **Similarity Score:** ${testResult.similarityScore.toFixed(1)}/100
 **Data Accuracy Score:** ${testResult.dataAccuracyScore.toFixed(1)}/100
 
@@ -118,17 +121,8 @@ ${testResult.comparisonAnalysis}
 
 ## Data Count Comparison
 
-<table border="1" class="dataframe">
-<thead>
-<tr style="text-align: right;">
-<th>Data Type</th>
-<th>Original Count</th>
-<th>New Count</th>
-<th>Change</th>
-<th>Status</th>
-</tr>
-</thead>
-<tbody>
+| Data Type | Original Count | New Count | Change | Status |
+| --- | ---: | ---: | ---: | --- |
 ${DATA_COUNT_KEYS.map((k) => {
 	const orig = testResult.originalDataCounts[k] || 0;
 	const newVal = testResult.newDataCounts[k] || 0;
@@ -139,16 +133,8 @@ ${DATA_COUNT_KEYS.map((k) => {
 			: diff > 0
 				? "⚠️ Increased"
 				: "⚠️ Decreased";
-	return `<tr>
-<td>${getDisplayName(k)}</td>
-<td>${orig}</td>
-<td>${newVal}</td>
-<td>${diff}</td>
-<td>${status}</td>
-</tr>`;
+	return `| ${getDisplayName(k)} | ${orig} | ${newVal} | ${diff} | ${status} |`;
 }).join("\n")}
-</tbody>
-</table>
 
 ## Original Summary
 
@@ -176,6 +162,8 @@ ${testResult.newSummary || "No new summary content available."}
 		periodStart: testStartDate,
 		periodEnd: testEndDate,
 		timestamp: testResult.timestamp.toISOString(),
+		baselineExternalId: testResult.originalSummary.externalId,
+		baselineSpace: testResult.originalSummary.space,
 	};
 
 	const existing = await withCdfConcurrency(() =>
@@ -205,6 +193,7 @@ ${testResult.newSummary || "No new summary content available."}
 								description: `${typeBitmap}${reportContent}`,
 								mimeType: "text/markdown",
 								sourceContext: JSON.stringify(metrics),
+								uploadedTime: runIso,
 							},
 						},
 					],

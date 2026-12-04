@@ -2,8 +2,10 @@
 
 from datetime import UTC, datetime
 
+from app_config import load_app_config
 from cdf_helpers import CDFHelper
 from cognite.client import CogniteClient
+from config import bind_from_node
 from logging_utils import log
 from podcast_config import get_podcast_config
 from podcast_script import ensure_podcast_agent, generate_podcast_script
@@ -23,6 +25,8 @@ def handle_podcast(
 
     try:
         cfg = get_podcast_config(data, client)
+        if client is not None:
+            bind_from_node(load_app_config(client))
         summary_space = cfg["summary_space"]
         podcast_agent_id = cfg["podcast_agent_id"]
         podcast_instructions = cfg["podcast_instructions"]
@@ -127,6 +131,15 @@ def handle_podcast(
                 result["cdf_save_error"] = str(e)
         else:
             log("INFO", "[6/6] CDF save skipped (save_to_cdf=False)")
+
+        errors: list[str] = []
+        if "audio_error" in result:
+            errors.append(f"Audio generation failed: {result['audio_error']}")
+        if "cdf_save_error" in result:
+            errors.append(f"Failed to save podcast to CDF: {result['cdf_save_error']}")
+        if errors:
+            result["success"] = False
+            result["error"] = "; ".join(errors)
 
         log("INFO", "Podcast generation — complete")
         return result

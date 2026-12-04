@@ -126,8 +126,19 @@ export function parsePodcastFunctionResult(
 		result.cdf_result = cdfResult;
 	}
 
-	if (!result.success) {
-		throw new Error(result.error || "Podcast generation failed");
+	const errors = [
+		result.error,
+		result.audio_error,
+		result.cdf_save_error,
+	].filter((msg): msg is string => Boolean(msg?.trim()));
+
+	if (!result.success || errors.length > 0) {
+		const uniqueErrors = Array.from(new Set(errors));
+		throw new Error(
+			uniqueErrors.length > 0
+				? uniqueErrors.join("; ")
+				: "Podcast generation failed"
+		);
 	}
 
 	return result;

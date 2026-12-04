@@ -69,6 +69,34 @@ describe("useSummariesCreationComputed", () => {
 		expect(result.current.selectedCount).toBe(2);
 		expect(result.current.daysSelected).toBe(2);
 	});
+
+	it("counts a same-day inclusive range (start === end) as 1 day (C15)", () => {
+		const day = new Date("2026-01-15T00:00:00");
+		const { result } = renderHook(() =>
+			useSummariesCreationComputed(
+				state({
+					summaryPeriodStart: day,
+					summaryPeriodEnd: day,
+				})
+			)
+		);
+		expect(result.current.daysSelected).toBe(1);
+	});
+
+	it("computes inclusive calendar days accurately across DST transitions (C15)", () => {
+		// Europe/Oslo spring-forward is 2026-03-29 (23-hour day)
+		const start = new Date(2026, 2, 28, 0, 0, 0);
+		const end = new Date(2026, 2, 30, 0, 0, 0);
+		const { result } = renderHook(() =>
+			useSummariesCreationComputed(
+				state({
+					summaryPeriodStart: start,
+					summaryPeriodEnd: end,
+				})
+			)
+		);
+		expect(result.current.daysSelected).toBe(3);
+	});
 });
 
 describe("createSummariesCreationHandlers", () => {
@@ -116,6 +144,20 @@ describe("createSummariesCreationHandlers", () => {
 		expect(dispatch).toHaveBeenCalledWith({
 			type: "SET_SUMMARY_PERIOD_END",
 			payload: new Date("2024-02-01T00:00:00"),
+		});
+	});
+
+	it("accepts setting end date to the same calendar day as summaryPeriodStart even with non-midnight time (C15)", () => {
+		const { dispatch, handlers } = handlersFor({
+			state: state({
+				summaryPeriodStart: new Date("2026-01-15T14:30:00"),
+				summaryPeriodEnd: new Date("2026-01-16T00:00:00"),
+			}),
+		});
+		handlers.handleEndDateChange(input("2026-01-15"));
+		expect(dispatch).toHaveBeenCalledWith({
+			type: "SET_SUMMARY_PERIOD_END",
+			payload: new Date("2026-01-15T00:00:00"),
 		});
 	});
 

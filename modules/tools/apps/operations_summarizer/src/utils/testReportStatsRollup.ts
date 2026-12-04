@@ -8,6 +8,7 @@ import type { CogniteClient } from "@cognite/sdk";
 import { getSummarySpace } from "@/config/dataTypes";
 import { VIEW_IDS } from "@/types/operations";
 import { withCdfConcurrency } from "@/utils/cdfRequest";
+import { logError } from "@/utils/errorHandling";
 import { extractFileProperties } from "@/utils/nodeProperties";
 import { computeTestReportStatsRollup } from "@/utils/testReportStatsStreaming";
 import {
@@ -130,8 +131,8 @@ export function applyRollupDelta(
 	const sign = delta.direction === "add" ? 1 : -1;
 	const category = getScoreCategory(delta.score);
 	const totalTests = Math.max(0, current.totalTests + sign);
-	const totalScore = current.totalScore + sign * delta.score;
-	const totalVolume = current.totalVolume + sign * delta.volume;
+	const totalScore = Math.max(0, current.totalScore + sign * delta.score);
+	const totalVolume = Math.max(0, current.totalVolume + sign * delta.volume);
 	const excellentCount = Math.max(
 		0,
 		current.excellentCount + (category === "excellent" ? sign : 0)
@@ -261,7 +262,11 @@ export async function readOrBackfillTestReportStats(
 
 	const sums = await computeTestReportStatsRollup(sdk);
 	const rollup = rollupFromSums(sums);
-	await upsertRollup(sdk, rollup);
+	try {
+		await upsertRollup(sdk, rollup);
+	} catch (error: unknown) {
+		logError(error, "Persist test report stats rollup");
+	}
 	return toStats(rollup);
 }
 

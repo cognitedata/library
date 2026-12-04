@@ -2,6 +2,8 @@
  * Composed app session state for Operations Summarizer (split across slice reducers).
  */
 
+import { getAppConfig } from "@/config/appConfig";
+import { getDefaultSummaryContents as getConfigDefaultSummaryContents } from "@/config/dataTypes";
 import type {
 	Agent,
 	GeneratedSummary,
@@ -11,15 +13,30 @@ import type {
 	TestResults,
 } from "@/types/operations";
 
-/** Default toggles until `@/config/dataTypes` exists on this stack. */
-function getDefaultSummaryContents(): SummaryContents {
-	return {
-		assets: true,
-		files: true,
-		work_orders: true,
-		time_series: true,
-		equipment: true,
-	};
+const FALLBACK_SUMMARY_CONTENTS: SummaryContents = {
+	assets: true,
+	files: true,
+	work_orders: true,
+	time_series: true,
+	equipment: true,
+};
+
+function getInitialSummaryDefaults(): {
+	summaryContents: SummaryContents;
+	summaryPeriodDays: number;
+} {
+	try {
+		const config = getAppConfig();
+		return {
+			summaryContents: getConfigDefaultSummaryContents(),
+			summaryPeriodDays: config.defaults.summaryPeriodDays,
+		};
+	} catch {
+		return {
+			summaryContents: { ...FALLBACK_SUMMARY_CONTENTS },
+			summaryPeriodDays: 1,
+		};
+	}
 }
 
 // ============================================================
@@ -117,6 +134,17 @@ export type OperationsAction =
  */
 export function createInitialOperationsState(): OperationsState {
 	const now = new Date();
+	const { summaryContents, summaryPeriodDays } = getInitialSummaryDefaults();
+	const summaryPeriodEnd = new Date(
+		now.getFullYear(),
+		now.getMonth(),
+		now.getDate()
+	);
+	const summaryPeriodStart = new Date(
+		now.getFullYear(),
+		now.getMonth(),
+		now.getDate() - Math.max(0, summaryPeriodDays - 1)
+	);
 	return {
 		selectedAgent: null,
 		agents: [],
@@ -125,9 +153,9 @@ export function createInitialOperationsState(): OperationsState {
 		confirmDelete: false,
 		agentInitError: null,
 
-		summaryPeriodStart: now,
-		summaryPeriodEnd: now,
-		summaryContents: getDefaultSummaryContents(),
+		summaryPeriodStart,
+		summaryPeriodEnd,
+		summaryContents,
 		summaryPrompts: {},
 		isGenerating: false,
 		generationProgress: {

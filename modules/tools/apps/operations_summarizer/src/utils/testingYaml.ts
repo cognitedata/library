@@ -3,6 +3,7 @@
  * Keeps YAML generation out of the page component.
  */
 
+import { getAppConfig } from "@/config/appConfig";
 import type { ComparisonTestResult, DataTypeName } from "@/types/operations";
 import { DATA_COUNT_KEYS } from "@/types/operations";
 
@@ -14,7 +15,7 @@ export function buildTestingPageYaml(
 ): string {
 	return `# Evaluation Test Case
 test_name: "Summary Comparison - ${testResult.timestamp.toISOString()}"
-model: "azure/gpt-4.1"
+model: ${JSON.stringify(getAppConfig().agent.defaultLanguageModel)}
 test_type: "summary_consistency"
 
 inputs:

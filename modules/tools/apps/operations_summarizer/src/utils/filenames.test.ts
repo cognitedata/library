@@ -26,4 +26,13 @@ describe("generateFilename", () => {
 		expect(name).toMatch(/2024-01-01/);
 		expect(name).not.toContain(" ");
 	});
+
+	it("preserves local calendar date for local-midnight Date instances (C13a)", () => {
+		const start = new Date(2024, 0, 1);
+		const end = new Date(2024, 0, 3);
+		const filename = generateFilename("operation_summary", start, end, "md");
+		expect(filename).toMatch(
+			/^operation_summary_2024-01-01_to_2024-01-03_.*\.md$/
+		);
+	});
 });

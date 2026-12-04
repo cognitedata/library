@@ -1,16 +1,18 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAppConfig } from "@/config/appConfig";
 import { AgentBootstrap } from "@/contexts/operations-summarizer/AgentBootstrap";
+import { CreateSummaryHeader } from "@/pages/summaries/CreateSummaryHeader";
 import { CDFHelper } from "@/services/cdfHelper";
 import { partialCogniteClient } from "@/test-utils/testDoubles";
 import type { Agent } from "@/types/operations";
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
+const stableSdk = partialCogniteClient();
 
 vi.mock("@/contexts/CdfClientContext", () => ({
 	useCdfClient: () => ({
-		sdk: partialCogniteClient(),
+		sdk: stableSdk,
 		isAuthLoading: false,
 	}),
 }));
@@ -109,5 +111,72 @@ describe("AgentBootstrap", () => {
 		);
 		expect(mutateAsync).not.toHaveBeenCalled();
 		expect(setSelectedAgent).not.toHaveBeenCalled();
+	});
+
+	it("re-runs bootstrap when retryNonce increments after a transient failure (X16)", async () => {
+		const getAgents = vi
+			.spyOn(CDFHelper.prototype, "getAgents")
+			.mockRejectedValueOnce(new Error("Network down"))
+			.mockResolvedValueOnce({ agents: [helperAgent()], invalidAgents: [] });
+
+		const dispatch = vi.fn();
+		const setAgents = vi.fn();
+		const setSelectedAgent = vi.fn();
+
+		const { rerender } = render(
+			<AgentBootstrap
+				dispatch={dispatch}
+				selectedAgent={null}
+				setAgents={setAgents}
+				setSelectedAgent={setSelectedAgent}
+				retryNonce={0}
+			/>
+		);
+
+		await waitFor(() =>
+			expect(dispatch).toHaveBeenCalledWith({
+				type: "SET_AGENT_INIT_ERROR",
+				payload: "Network down",
+			})
+		);
+		expect(setSelectedAgent).not.toHaveBeenCalled();
+
+		rerender(
+			<AgentBootstrap
+				dispatch={dispatch}
+				selectedAgent={null}
+				setAgents={setAgents}
+				setSelectedAgent={setSelectedAgent}
+				retryNonce={1}
+			/>
+		);
+
+		await waitFor(() =>
+			expect(setSelectedAgent).toHaveBeenCalledWith(
+				getAppConfig().agent.externalId
+			)
+		);
+		expect(getAgents).toHaveBeenCalledTimes(2);
+		expect(dispatch).toHaveBeenCalledWith({
+			type: "SET_AGENT_INIT_ERROR",
+			payload: null,
+		});
+	});
+
+	it("renders a Retry button in CreateSummaryHeader agent error banner and invokes onRetryAgent (X16)", () => {
+		const onRetryAgent = vi.fn();
+		render(
+			<CreateSummaryHeader
+				hasSelectedAgent={false}
+				agentError="Network down"
+				generationError={null}
+				onClose={vi.fn()}
+				onRetryAgent={onRetryAgent}
+			/>
+		);
+
+		const retryButton = screen.getByRole("button", { name: /retry/i });
+		fireEvent.click(retryButton);
+		expect(onRetryAgent).toHaveBeenCalledTimes(1);
 	});
 });

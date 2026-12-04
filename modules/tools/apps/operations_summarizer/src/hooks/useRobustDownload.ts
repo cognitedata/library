@@ -75,7 +75,7 @@ export function useRobustDownload({
 					await performPdfDownload(summary);
 				} else {
 					// Markdown download (more reliable fallback)
-					downloadSummaryAsMarkdown(summary);
+					performMarkdownDownload(summary);
 				}
 
 				// Success - clear error state
@@ -100,7 +100,7 @@ export function useRobustDownload({
 				// If PDF fails and fallback is enabled, try markdown
 				if (format === "pdf" && fallbackToMarkdown && !isRetry) {
 					try {
-						downloadSummaryAsMarkdown(summary);
+						performMarkdownDownload(summary);
 
 						// Update error to show fallback succeeded
 						if (preserveState) {
@@ -176,4 +176,12 @@ async function performPdfDownload(summary: SummaryInstance): Promise<void> {
 		throw new Error("Cannot download PDF: Summary content is empty");
 	}
 	downloadSummaryAsPdf(summary, content);
+}
+
+function performMarkdownDownload(summary: SummaryInstance): void {
+	const { content } = extractSummaryContent(summary);
+	if (!content || content.trim().length === 0) {
+		throw new Error("Cannot download Markdown: Summary content is empty");
+	}
+	downloadSummaryAsMarkdown(summary);
 }

@@ -1,10 +1,14 @@
 """Podcast handler logging behavior."""
 
 import json
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import config
+import podcast_config
 import podcast_handler
 import pytest
+from cognite.client.data_classes.data_modeling import ViewId
 from save_results import PodcastSaveRequest
 
 
@@ -71,6 +75,8 @@ def test_podcast_generates_audio_and_saves_results(monkeypatch: pytest.MonkeyPat
     generate_audio = MagicMock(return_value=b"audio")
     save = MagicMock(return_value={"audio_external_id": "audio-id"})
     monkeypatch.setattr(podcast_handler, "get_podcast_config", MagicMock(return_value=config))
+    monkeypatch.setattr(podcast_handler, "load_app_config", MagicMock(return_value={}))
+    monkeypatch.setattr(podcast_handler, "bind_from_node", MagicMock())
     monkeypatch.setattr(podcast_handler, "CDFHelper", MagicMock(return_value=helper))
     monkeypatch.setattr(podcast_handler, "ensure_podcast_agent", select_agent)
     monkeypatch.setattr(podcast_handler, "generate_podcast_script", generate_script)
@@ -111,3 +117,191 @@ def test_podcast_generates_audio_and_saves_results(monkeypatch: pytest.MonkeyPat
             source_summary_id="summary-id",
         ),
     )
+
+
+def _sample_config_node() -> dict:
+    return {
+        "schemaVersion": 1,
+        "spaces": {"summaries": "ops_summaries", "dataInstances": "ops_data"},
+        "externalIdPrefixes": {"operationSummary": "ops_summary_", "podcast": "ops_podcast_"},
+        "limits": {"chunkSize": 50, "maxInstancesPerDatatype": 1000, "instanceQueryLimit": 500},
+        "agent": {
+            "name": "Operation Summarizer Agent",
+            "externalId": "operation_summarizer_helper_agent",
+            "defaultLanguageModel": "cognite/balanced",
+        },
+        "dataModel": {
+            "views": {
+                "summaryOutputFile": {"space": "cdf_cdm", "externalId": "CogniteFile", "version": "v1"},
+                "asset": {"space": "cdf_cdm", "externalId": "CogniteAsset", "version": "v1"},
+            }
+        },
+        "dataTypes": {
+            "assets": {
+                "displayName": "Assets",
+                "view": "asset",
+                "enabledByDefault": True,
+                "tableColumns": [{"header": "Name", "property": "name"}],
+            }
+        },
+        "prompts": {
+            "header": "Header",
+            "holistic": "Holistic",
+            "agentInstructions": "Instructions",
+            "dataTypes": {
+                "assets": "Assets prompt",
+                "files": "Files prompt",
+                "work_orders": "Work orders prompt",
+                "time_series": "Time series prompt",
+                "equipment": "Equipment prompt",
+            },
+        },
+        "defaults": {
+            "timezoneOffsetHours": 0,
+            "summaryPeriodDays": 7,
+            "personaPresets": {"engineer": ["assets"]},
+        },
+    }
+
+
+def test_cold_start_podcast_binds_summary_prefix_before_finding_latest_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    monkeypatch.setattr(config.runtime, "operation_summary_prefix", "")
+    file_view = ViewId(space="cdf_cdm", external_id="CogniteFile", version="v1")
+    monkeypatch.setattr(podcast_config.runtime, "file_view", file_view)
+    node_data = _sample_config_node()
+    monkeypatch.setattr(
+        podcast_handler,
+        "get_podcast_config",
+        MagicMock(
+            return_value={
+                "summary_space": "ops_summaries",
+                "podcast_agent_id": "operation_summarizer_helper_agent",
+                "podcast_instructions": "Be brief.",
+                "voice": "en-US-AndrewNeural",
+                "speed": 1.0,
+                "generate_audio": False,
+                "save_to_cdf": False,
+                "fusion_domain": None,
+            }
+        ),
+    )
+    monkeypatch.setattr(podcast_handler, "load_app_config", MagicMock(return_value=node_data))
+    monkeypatch.setattr(podcast_handler, "ensure_podcast_agent", MagicMock(return_value="agent-1"))
+    monkeypatch.setattr(podcast_handler, "generate_podcast_script", MagicMock(return_value="Spoken script."))
+
+    latest_node = SimpleNamespace(external_id="ops_summary_2026-11-01_2026-11-24_1", created_time=1732400000000)
+    retrieved_node = SimpleNamespace(
+        properties={file_view: {"sourceContext": "# Operations Summary\n- Pump 101 inspected."}}
+    )
+    client = MagicMock()
+    client.config.project = "demo-proj"
+    client.data_modeling.instances.list.return_value = [latest_node]
+    client.data_modeling.instances.retrieve.return_value = SimpleNamespace(nodes=[retrieved_node])
+
+    # Act
+    res = podcast_handler.handle_podcast(
+        {"task": "podcast", "generate_audio": False, "save_to_cdf": False},
+        client=client,
+    )
+
+    # Assert
+    assert res["success"] is True, f"Expected cold-start podcast to find latest summary, got: {res}"
+    assert res["source_summary_id"] == "ops_summary_2026-11-01_2026-11-24_1"
+    assert config.runtime.operation_summary_prefix == "ops_summary_"
+
+
+def test_podcast_handler_reports_failure_when_cdf_save_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    monkeypatch.setattr(
+        podcast_handler,
+        "get_podcast_config",
+        MagicMock(
+            return_value={
+                "summary_space": "ops_summaries",
+                "generate_audio": False,
+                "save_to_cdf": True,
+                "podcast_agent_id": "agent-1",
+                "podcast_instructions": "Be brief.",
+                "fusion_domain": "example.fusion.cognite.com",
+                "voice": "en-US-AndrewNeural",
+                "speed": 1.0,
+            }
+        ),
+    )
+    monkeypatch.setattr(podcast_handler, "ensure_podcast_agent", MagicMock(return_value="agent-1"))
+    monkeypatch.setattr(
+        podcast_handler,
+        "generate_podcast_script",
+        MagicMock(return_value="Welcome to the operations briefing."),
+    )
+    monkeypatch.setattr(
+        podcast_handler,
+        "save_podcast_to_cdf",
+        MagicMock(side_effect=RuntimeError("403 Forbidden")),
+    )
+
+    # Act
+    res = podcast_handler.handle_podcast(
+        {
+            "task": "podcast",
+            "summary_markdown": "Long operational summary " * 20,
+            "save_to_cdf": True,
+        },
+        client=None,
+    )
+
+    # Assert
+    assert res["success"] is False, f"Expected success=False when CDF save fails, got: {res}"
+    assert "403 Forbidden" in res["cdf_save_error"]
+    assert "403 Forbidden" in res["error"]
+
+
+def test_podcast_handler_reports_failure_when_audio_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    monkeypatch.setattr(
+        podcast_handler,
+        "get_podcast_config",
+        MagicMock(
+            return_value={
+                "summary_space": "ops_summaries",
+                "generate_audio": True,
+                "save_to_cdf": False,
+                "podcast_agent_id": "agent-1",
+                "podcast_instructions": "Be brief.",
+                "fusion_domain": "example.fusion.cognite.com",
+                "voice": "en-US-AndrewNeural",
+                "speed": 1.0,
+            }
+        ),
+    )
+    monkeypatch.setattr(podcast_handler, "ensure_podcast_agent", MagicMock(return_value="agent-1"))
+    monkeypatch.setattr(
+        podcast_handler,
+        "generate_podcast_script",
+        MagicMock(return_value="Welcome to the operations briefing."),
+    )
+    monkeypatch.setattr(
+        podcast_handler,
+        "generate_audio",
+        MagicMock(side_effect=RuntimeError("TTS unavailable")),
+    )
+
+    # Act
+    res = podcast_handler.handle_podcast(
+        {
+            "task": "podcast",
+            "summary_markdown": "Long operational summary " * 20,
+            "generate_audio": True,
+            "save_to_cdf": False,
+        },
+        client=None,
+    )
+
+    # Assert
+    assert res["success"] is False, f"Expected success=False when audio fails, got: {res}"
+    assert res["audio_generated"] is False
+    assert "TTS unavailable" in res["audio_error"]
+    assert "TTS unavailable" in res["error"]

@@ -43,7 +43,7 @@ Users know operational data types and date ranges. They do not need to write CDF
 
 As an analyst, I want to pick a date range and data types and generate a summary, so I can read what changed without writing queries.
 
-**Independent test**: Open Summaries, expand Create, set dates and types, Generate. A progress bar advances and a result panel shows formatted text with Save and Download Markdown.
+**Independent test**: Open Summaries, expand Create, set dates and types, Generate. A progress bar advances and a result panel shows formatted text with Download Markdown (the function auto-saves the summary to CDF).
 
 **Acceptance scenarios**:
 
@@ -62,7 +62,7 @@ As an analyst, I want a history of saved summaries I can filter, open, download,
 
 **Acceptance scenarios**:
 
-1. **Given** saved summaries, **When** the table loads, **Then** rows are cursor-paginated from CDF.
+1. **Given** saved summaries, **When** the table loads, **Then** rows are cursor-paginated from CDF ordered by creation time descending (most recently created first).
 2. **Given** filters, **When** I set a date range, **Then** rows whose summary period overlaps the range (both end days included) are shown; **When** I toggle data types, **Then** rows are also filtered by type. Both filters are applied client-side while paging through CDF. Clear resets both.
 3. **Given** a row, **When** I view it, **Then** a detail modal shows the summary as Markdown, including a podcast tab when a podcast exists or can be generated.
 4. **Given** a row, **When** I choose Test, **Then** the Tests page opens with that summary as the baseline.
@@ -71,17 +71,17 @@ As an analyst, I want a history of saved summaries I can filter, open, download,
 
 ### User Story 3 — Score a summary against a baseline (Priority: P1)
 
-As a manager, I want to re-run a saved summary and see similarity, data-accuracy, and quality scores, so I can tell whether the AI stayed consistent.
+As a manager, I want to re-run a saved summary and see Similarity and Data Accuracy scores plus comparison analysis, so I can tell whether the AI stayed consistent.
 
-**Independent test**: On Tests, pick a baseline, run the test, and see three 0–100 scores plus comparison text. Save the report or export YAML.
+**Independent test**: On Tests, pick a baseline, run the test, and see two 0–100 scores (Similarity and Data Accuracy) plus comparison analysis text. Save the report or export YAML.
 
 **Acceptance scenarios**:
 
 1. **Given** saved summaries, **When** I open Create test, **Then** I can pick a recent baseline and override its date range and data types.
-2. **Given** a baseline, **When** I run the test, **Then** the app regenerates a summary with the same pipeline, compares it to the baseline, and shows Similarity, Data Accuracy, and LLM scores (0–100) plus analysis text.
+2. **Given** a baseline, **When** I run the test, **Then** the app regenerates a summary with the same pipeline, compares it to the baseline, and shows two 0–100 scores (Similarity and Data Accuracy) plus comparison analysis text.
 3. **Given** scores, **When** they render, **Then** tiers are Excellent (90+), Good (70–89), and Needs attention (below 70).
-4. **Given** a finished test, **When** I save, **Then** the report is stored in `ops_summaries` and references the baseline. YAML export and copy stay client-side.
-5. **Given** saved reports, **When** I am not creating a test, **Then** a stats bar shows total count, average score, and counts per tier, and I can filter the current page by score range.
+4. **Given** a finished test, **When** I save, **Then** the report is stored in `ops_summaries` and references the baseline via `baselineExternalId` and `baselineSpace`. YAML export and copy stay client-side.
+5. **Given** saved reports, **When** I am not creating a test, **Then** a stats bar shows total count, average score, and counts per tier, rows are cursor-paginated from CDF ordered by creation time descending (most recently created first), and I can filter the current page by score range.
 6. **Given** a report row, **When** I view, download Markdown, or delete, **Then** those actions match the summaries table pattern (confirm before delete).
 
 ### User Story 4 — Run inside Fusion (Priority: P1)
@@ -111,7 +111,7 @@ As a user, I want the app to authenticate through Fusion and use the current CDF
 - **FR-004**: The function caps instances per data type and the app shows a truncation warning when the cap is hit.
 - **FR-005**: Save summaries and test reports as `CogniteFile` instances in `ops_summaries`.
 - **FR-006**: List, filter, view, download (Markdown and PDF for summaries), and delete saved summaries; offer Test to seed the Tests page.
-- **FR-007**: Re-run a baseline and persist Similarity, Data Accuracy, and LLM scores plus comparison analysis.
+- **FR-007**: Re-run a baseline and persist two 0–100 scores (Similarity and Data Accuracy) plus comparison analysis text.
 - **FR-008**: Show score tiers and aggregate test stats.
 - **FR-009**: The agent is identified only by the config node's `agent.externalId` (Toolkit variable `ops_agent_external_id`); there is no lookup by name and no fallback. Prompts change only by editing the config node. The app creates the agent when it is missing and the user has `agents:write`; otherwise a banner explains why Generate is disabled.
 - **FR-010**: Surface loading and error states for generation, save, list, download, delete, test run, and permission checks, with retry (a full rerun of the action) where a rerun is safe. A failed Tests refresh shows its error in a dialog with Retry.
@@ -131,7 +131,7 @@ As a user, I want the app to authenticate through Fusion and use the current CDF
 | `CogniteTimeSeries` | `cdf_cdm` | `v1` | Time series metadata (not values) |
 | `CogniteEquipment` | `cdf_cdm` | `v1` | Equipment metadata in range |
 
-Identifiers live in `src/types/operations.ts` (`VIEW_IDS`). Change them only when the tenant’s views differ.
+View identifiers come from the config node via `src/config/viewIds.ts` (`VIEW_IDS`, re-exported by `src/types/operations.ts`). Change them on the config node only when the tenant’s views differ.
 
 ### Spaces written
 
@@ -144,7 +144,7 @@ Identifiers live in `src/types/operations.ts` (`VIEW_IDS`). Change them only whe
 | Item | Convention |
 |------|------------|
 | Agent external ID | `agent.externalId` on the config node (`ops_agent_external_id`, default `operation_summarizer_helper_agent`) |
-| Calls | The app calls `Operations_Summarizer_Function_v2` for summaries and podcasts. The Tests page still calls the agent directly to compare two summaries. |
+| Calls | The app calls `Operations_Summarizer_Function_v2` for summaries and podcasts. The Tests page calls `POST /ai/chat/completions` to compare two summaries. |
 | Default model | `agent.defaultLanguageModel` on the config node (used only when the app creates a missing default agent) |
 ---
 
@@ -165,6 +165,6 @@ Identifiers live in `src/types/operations.ts` (`VIEW_IDS`). Change them only whe
 ## Success criteria
 
 - An analyst can generate a summary for a typical date range in a few clicks and read it without the CDF query console.
-- A saved summary can be re-run as a test and yields three scores plus a stored report.
+- A saved summary can be re-run as a test and yields two 0–100 scores (Similarity and Data Accuracy) plus comparison analysis text and a stored report.
 - An admin can change prompts by editing the config node, without a frontend deploy.
 - A user without `agents:write` can still generate and review summaries once the agent exists.

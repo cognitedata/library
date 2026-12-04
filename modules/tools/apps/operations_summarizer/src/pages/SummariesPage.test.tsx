@@ -115,11 +115,7 @@ function makeDefaultViewModel(
 		setSelectedSummary: vi.fn(),
 		isModalOpen: false,
 		setIsModalOpen: vi.fn(),
-		deleteCandidate: null,
-		setDeleteCandidate: vi.fn(),
 		savedPdfInfo: null,
-		isSaving: false,
-		saveError: null,
 		startDate: "",
 		setStartDate: mockSetStartDate,
 		endDate: "",
@@ -155,7 +151,6 @@ function makeDefaultViewModel(
 		handleViewSummary: vi.fn(),
 		handleCloseModal: vi.fn(),
 		handleDeleteConfirm: vi.fn(),
-		handleDeleteCancel: vi.fn(),
 		handleDownloadMd: vi.fn(),
 		handleDownloadPdf: vi.fn(),
 		formatDateForInput: (d: Date) => d.toISOString().split("T")[0],
@@ -344,10 +339,9 @@ describe("SummariesPage", () => {
 		expect(mockSetShowCreateForm).toHaveBeenCalledWith(false);
 	});
 
-	it("opens download and recovery dialogs and confirms delete", () => {
+	it("opens download and recovery dialogs", () => {
 		const clearError = vi.fn();
 		const recoverFromGenerationError = vi.fn();
-		const setDeleteCandidate = vi.fn();
 		const toggleContentType = vi.fn();
 		const toggleContentTypeFilter = vi.fn();
 		currentViewModel = makeDefaultViewModel({
@@ -363,8 +357,6 @@ describe("SummariesPage", () => {
 				dataTypes: ["assets"],
 				agent: "Helper",
 			},
-			deleteCandidate: summary,
-			setDeleteCandidate,
 			toggleContentType,
 			toggleContentTypeFilter,
 			refreshError: true,
@@ -377,7 +369,6 @@ describe("SummariesPage", () => {
 		expect(screen.getByText("Download Failed")).toBeInTheDocument();
 		expect(clearError).not.toHaveBeenCalled();
 		expect(recoverFromGenerationError).not.toHaveBeenCalled();
-		expect(setDeleteCandidate).not.toHaveBeenCalled();
 	});
 
 	it("disables refresh while a refresh is in flight and marks a previous page", () => {
@@ -445,29 +436,35 @@ describe("SummariesPage", () => {
 		);
 	});
 
-	it("shows a pending page delete dialog", () => {
+	it("shows a pending delete dialog from the summary table (X17)", () => {
 		currentViewModel = makeDefaultViewModel({
-			deleteCandidate: summary,
+			summaries: [summary],
 			deleteMutation: { isPending: true, mutateAsync: vi.fn() },
 		});
 		renderPage();
+		fireEvent.click(
+			screen.getAllByRole("button", { name: /delete summary jan summary/i })[0]
+		);
 		expect(screen.getByRole("dialog")).toHaveTextContent(/delet/i);
 		expect(screen.getByRole("button", { name: /delet/i })).toBeDisabled();
 	});
 
-	it("cancels the page delete dialog", () => {
-		const handleDeleteCancel = vi.fn();
-		const setDeleteCandidate = vi.fn();
+	it("cancels the delete dialog from the summary table (X17)", async () => {
+		const handleDeleteConfirm = vi.fn();
 		currentViewModel = makeDefaultViewModel({
-			deleteCandidate: summary,
-			handleDeleteCancel,
-			setDeleteCandidate,
+			summaries: [summary],
+			handleDeleteConfirm,
 		});
 		renderPage();
-		expect(screen.getByText("Jan Summary")).toBeInTheDocument();
+		fireEvent.click(
+			screen.getAllByRole("button", { name: /delete summary jan summary/i })[0]
+		);
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
-		expect(handleDeleteCancel).toHaveBeenCalled();
-		expect(setDeleteCandidate).toHaveBeenCalledWith(null);
+		expect(handleDeleteConfirm).not.toHaveBeenCalled();
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		);
 	});
 
 	it("retries, falls back to markdown, and dismisses a download error", async () => {
@@ -571,7 +568,7 @@ describe("SummariesPage", () => {
 		expect(screen.getByText(/Generating in CDF Function/)).toBeInTheDocument();
 	});
 
-	it("closes the create form from the header toggle and downloads the result", () => {
+	it("closes the create form from the header toggle and downloads the result (X05)", () => {
 		const handleDownloadMarkdown = vi.fn();
 		currentViewModel = makeDefaultViewModel({
 			showCreateForm: true,
@@ -580,8 +577,6 @@ describe("SummariesPage", () => {
 				fileName: "summary.pdf",
 				fileId: "file-1",
 			},
-			isSaving: false,
-			saveError: "Could not save",
 			state: {
 				...makeDefaultViewModel().state,
 				showSummary: true,
@@ -594,7 +589,6 @@ describe("SummariesPage", () => {
 			},
 		});
 		renderPage();
-		expect(screen.getByText("Could not save")).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: /download md/i }));
 		expect(handleDownloadMarkdown).toHaveBeenCalled();
 		fireEvent.click(

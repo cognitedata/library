@@ -111,9 +111,7 @@ const baseFormProps: ComponentProps<typeof SummariesCreateForm> = {
 	showSummary: false,
 	generatedSummary: null,
 	savedPdfInfo: null,
-	isSaving: false,
 	onDownload: vi.fn(),
-	saveError: null,
 	onClose: vi.fn(),
 };
 
@@ -257,7 +255,6 @@ describe("SummariesCreateForm", () => {
 		renderForm({
 			showSummary: true,
 			onDownload,
-			saveError: "Could not save",
 			generatedSummary: {
 				workOrders: [],
 				instances: [],
@@ -267,7 +264,6 @@ describe("SummariesCreateForm", () => {
 		});
 
 		expect(screen.getByText("Operations Summary")).toBeInTheDocument();
-		expect(screen.getByText("Could not save")).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: /download md/i }));
 		expect(onDownload).toHaveBeenCalledOnce();
 	});

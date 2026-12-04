@@ -2,10 +2,12 @@
  * Filename generation for CDF and downloads.
  */
 
+import { toCalendarIsoDate } from "@/utils/dates";
+
 const ISO_PUNCTUATION = /[:.]/g;
 
 function toDateString(d: Date | string): string {
-	return typeof d === "string" ? d : d.toISOString().split("T")[0];
+	return typeof d === "string" ? d : toCalendarIsoDate(d);
 }
 
 /**

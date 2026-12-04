@@ -137,6 +137,41 @@ describe(fetchSavedPodcast.name, () => {
 			audioExternalId: "ops_podcast_sum-1_audio",
 		});
 	});
+	it("returns null when file is not found (404)", async () => {
+		const notFoundErr = Object.assign(new Error("Not Found"), { status: 404 });
+		const client = filesClient(vi.fn().mockRejectedValue(notFoundErr));
+
+		await expect(fetchSavedPodcast(client, "sum-missing")).resolves.toBeNull();
+	});
+
+	it("rethrows 403/500/network errors instead of returning null", async () => {
+		const forbiddenClient = filesClient(
+			vi.fn().mockRejectedValue(new Error("403 Forbidden"))
+		);
+		await expect(
+			fetchSavedPodcast(forbiddenClient, "ops_summary_2026-01-01_2026-01-02_1")
+		).rejects.toThrow("403 Forbidden");
+
+		const serverError = Object.assign(new Error("Internal Server Error"), {
+			status: 500,
+		});
+		const serverErrorClient = filesClient(
+			vi.fn().mockRejectedValue(serverError)
+		);
+		await expect(
+			fetchSavedPodcast(
+				serverErrorClient,
+				"ops_summary_2026-01-01_2026-01-02_1"
+			)
+		).rejects.toThrow("Internal Server Error");
+
+		const networkClient = filesClient(
+			vi.fn().mockRejectedValue(new TypeError("Failed to fetch"))
+		);
+		await expect(
+			fetchSavedPodcast(networkClient, "ops_summary_2026-01-01_2026-01-02_1")
+		).rejects.toThrow("Failed to fetch");
+	});
 });
 
 function filesClient(getDownloadUrls: unknown): CogniteClient {

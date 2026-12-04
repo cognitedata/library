@@ -46,9 +46,14 @@ def ensure_agent_exists(
         return external_id
 
     try:
-        supported_models = cdf_helper.get_supported_model_names()
-        if not supported_models:
-            raise RuntimeError("No supported language models available")
+        configured_model = runtime.default_language_model.strip()
+        if configured_model:
+            model = configured_model
+        else:
+            supported_models = cdf_helper.get_supported_model_names()
+            if not supported_models:
+                raise RuntimeError("No supported language models available")
+            model = supported_models[0]
 
         created_id = cdf_helper.create_agent(
             AgentSpec(
@@ -56,7 +61,7 @@ def ensure_agent_exists(
                 name=runtime.helper_agent_name,
                 description="AI agent for summarizing operations data.",
                 instructions=instructions or runtime.agent_instructions,
-                model=supported_models[0],
+                model=model,
                 tools=[],
             )
         )

@@ -40,6 +40,33 @@ export function derivePodcastIds(
 	};
 }
 
+function isNotFoundError(error: unknown): boolean {
+	if (!error || typeof error !== "object") return false;
+	const status =
+		"status" in error && typeof error.status === "number"
+			? error.status
+			: "statusCode" in error && typeof error.statusCode === "number"
+				? error.statusCode
+				: undefined;
+	if (status === 404) return true;
+	if (
+		"missing" in error &&
+		Array.isArray(error.missing) &&
+		error.missing.length > 0 &&
+		(status === undefined || status === 400)
+	) {
+		return true;
+	}
+	if (status !== undefined) return false;
+	const message =
+		error instanceof Error
+			? error.message
+			: "message" in error && typeof error.message === "string"
+				? error.message
+				: "";
+	return /\b(404|not found|missing)\b/i.test(message);
+}
+
 async function getDownloadUrl(
 	client: CogniteClient,
 	space: string,
@@ -50,8 +77,11 @@ async function getDownloadUrl(
 			client.files.getDownloadUrls([{ instanceId: { space, externalId } }])
 		);
 		return result?.downloadUrl ?? null;
-	} catch {
-		return null;
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 }
 

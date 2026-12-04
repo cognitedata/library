@@ -179,7 +179,6 @@ export interface TestResults {
 	comparisonText: string;
 	similarityScore: number | null;
 	dataAccuracyScore: number | null;
-	llmScore: number | null;
 	scoreSource: string;
 	startDate: string;
 	endDate: string;

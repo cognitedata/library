@@ -6,15 +6,21 @@ import {
 	History,
 	Save,
 } from "lucide-react";
+import { type KeyboardEvent, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SummaryInstance } from "@/types/operations";
-import { formatDateTimeShort } from "@/utils/formatting";
+import {
+	formatDateRangeDisplay,
+	formatDateTimeShort,
+} from "@/utils/formatting";
 import { getContentTypes } from "@/utils/summaryContentTypes";
-import { getSummaryDisplayDate } from "@/utils/summaryDownload";
+import { getSummaryPeriod } from "@/utils/summaryPeriod";
 
 export type SummaryModalTab = "summary" | "podcast";
+
+const SUMMARY_MODAL_TABS: readonly SummaryModalTab[] = ["summary", "podcast"];
 
 export interface SummaryDetailHeaderProps {
 	selectedSummary: SummaryInstance;
@@ -67,6 +73,34 @@ export function SummaryDetailHeader({
 	onDownloadMd,
 	onDownloadPdf,
 }: SummaryDetailHeaderProps) {
+	const tabRefs = useRef<Record<SummaryModalTab, HTMLButtonElement | null>>({
+		summary: null,
+		podcast: null,
+	});
+	const { start, end } = getSummaryPeriod(selectedSummary);
+	const periodDisplay = formatDateRangeDisplay(start, end) || "—";
+
+	function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+		const currentIndex = SUMMARY_MODAL_TABS.indexOf(activeTab);
+		let nextIndex: number | null = null;
+		if (event.key === "ArrowRight") {
+			nextIndex = (currentIndex + 1) % SUMMARY_MODAL_TABS.length;
+		} else if (event.key === "ArrowLeft") {
+			nextIndex =
+				(currentIndex - 1 + SUMMARY_MODAL_TABS.length) %
+				SUMMARY_MODAL_TABS.length;
+		} else if (event.key === "Home") {
+			nextIndex = 0;
+		} else if (event.key === "End") {
+			nextIndex = SUMMARY_MODAL_TABS.length - 1;
+		}
+		if (nextIndex === null) return;
+		event.preventDefault();
+		const nextTab = SUMMARY_MODAL_TABS[nextIndex];
+		onTabChange(nextTab);
+		tabRefs.current[nextTab]?.focus();
+	}
+
 	return (
 		<div className="bg-muted/50 border-b px-3 py-3 sm:px-6 sm:py-4 shrink-0">
 			<div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 md:gap-6">
@@ -86,9 +120,7 @@ export function SummaryDetailHeader({
 						<div className="flex items-center gap-2 text-muted-foreground">
 							<Calendar className="h-4 w-4 shrink-0" />
 							<span className="font-medium text-foreground">Period:</span>
-							<span className="truncate">
-								{getSummaryDisplayDate(selectedSummary) || "—"}
-							</span>
+							<span className="truncate">{periodDisplay}</span>
 						</div>
 						<div className="flex items-center gap-2 text-muted-foreground">
 							<History className="h-4 w-4 shrink-0" />
@@ -133,6 +165,9 @@ export function SummaryDetailHeader({
 				className="flex items-center gap-1 mt-4 -mb-3 sm:-mb-4 border-b border-transparent"
 			>
 				<button
+					ref={(el) => {
+						tabRefs.current.summary = el;
+					}}
 					type="button"
 					role="tab"
 					id="summary-tab"
@@ -140,6 +175,7 @@ export function SummaryDetailHeader({
 					aria-controls="summary-panel"
 					tabIndex={activeTab === "summary" ? 0 : -1}
 					onClick={() => onTabChange("summary")}
+					onKeyDown={handleTabKeyDown}
 					className={cn(
 						"inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 transition-colors",
 						activeTab === "summary"
@@ -151,6 +187,9 @@ export function SummaryDetailHeader({
 					Summary
 				</button>
 				<button
+					ref={(el) => {
+						tabRefs.current.podcast = el;
+					}}
 					type="button"
 					role="tab"
 					id="podcast-tab"
@@ -158,6 +197,7 @@ export function SummaryDetailHeader({
 					aria-controls="podcast-panel"
 					tabIndex={activeTab === "podcast" ? 0 : -1}
 					onClick={() => onTabChange("podcast")}
+					onKeyDown={handleTabKeyDown}
 					className={cn(
 						"inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 transition-colors",
 						activeTab === "podcast"

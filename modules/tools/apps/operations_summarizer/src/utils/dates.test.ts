@@ -7,6 +7,7 @@ import {
 	formatDateTimeShort,
 	formatIsoDate,
 	formatTimestamp,
+	parseCalendarIsoToLocalDate,
 	parseCalendarIsoToUtcDate,
 	toCalendarIsoDate,
 } from "./dates";
@@ -14,6 +15,28 @@ import {
 describe("toCalendarIsoDate", () => {
 	it("formats a local calendar day", () => {
 		expect(toCalendarIsoDate(new Date(2024, 2, 5))).toBe("2024-03-05");
+	});
+});
+
+describe("parseCalendarIsoToLocalDate (X12)", () => {
+	it("parses YYYY-MM-DD to local midnight and round-trips with toCalendarIsoDate", () => {
+		const parsed = parseCalendarIsoToLocalDate("2024-03-05");
+		expect(parsed.getFullYear()).toBe(2024);
+		expect(parsed.getMonth()).toBe(2);
+		expect(parsed.getDate()).toBe(5);
+		expect(parsed.getHours()).toBe(0);
+		expect(parsed.getMinutes()).toBe(0);
+		expect(toCalendarIsoDate(parsed)).toBe("2024-03-05");
+	});
+
+	it("rejects malformed strings and rollover dates", () => {
+		expect(
+			Number.isNaN(parseCalendarIsoToLocalDate("2024-3-05").getTime())
+		).toBe(true);
+		expect(Number.isNaN(parseCalendarIsoToLocalDate("").getTime())).toBe(true);
+		expect(
+			Number.isNaN(parseCalendarIsoToLocalDate("2024-02-31").getTime())
+		).toBe(true);
 	});
 });
 

@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { CdfClientProvider } from "@/contexts/CdfClientContext";
 import { createTestQueryClient } from "@/test-utils/wrappers";
-import { SUMMARY_LIST_QUERY_RESULT_SET } from "@/utils/summaryListQuery";
 import { useDefaultSummariesListPipeline } from "./useDefaultSummariesListPipeline";
 
 const VIEW_KEY = "cdf_cdm/CogniteFile/v1";
@@ -24,12 +23,8 @@ function fileNode(extId: string, createdTime = 1) {
 	};
 }
 
-function queryPageResponse(items: unknown[], next?: string) {
-	const key = SUMMARY_LIST_QUERY_RESULT_SET;
-	return {
-		items: { [key]: items },
-		nextCursor: next ? { [key]: next } : {},
-	};
+function listPageResponse(items: unknown[], nextCursor?: string) {
+	return { items, nextCursor };
 }
 
 // Host SDK reads the Fusion shell client. Tests stub useCogniteSdk because there is no shell in jsdom.
@@ -57,12 +52,12 @@ function setupWrapper(sdk: object) {
 
 describe("useDefaultSummariesListPipeline", () => {
 	it("exposes list data, mutations, and filter toggles from real wiring", async () => {
-		const query = vi
+		const list = vi
 			.fn()
-			.mockResolvedValue(queryPageResponse([fileNode("ops_summary_pipe")]));
+			.mockResolvedValue(listPageResponse([fileNode("ops_summary_pipe")]));
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 
@@ -83,11 +78,11 @@ describe("useDefaultSummariesListPipeline", () => {
 		expect(result.current.dateFilterEnabled).toBe(true);
 	});
 
-	it("sets isError when the server query fails", async () => {
-		const query = vi.fn().mockRejectedValue(new Error("CDF query failed"));
+	it("sets isError when the server list fails", async () => {
+		const list = vi.fn().mockRejectedValue(new Error("CDF list failed"));
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 
@@ -102,15 +97,19 @@ describe("useDefaultSummariesListPipeline", () => {
 	});
 
 	it("clearFilters resets pagination after navigating to next page", async () => {
-		// 16 rows exceed the default page size (15), so page 2 holds the oldest one.
-		const nodes = Array.from({ length: 16 }, (_, i) =>
-			fileNode(`ops_summary_p${i + 1}`, i + 1)
+		const page1Nodes = Array.from({ length: 15 }, (_, i) =>
+			fileNode(`ops_summary_p${16 - i}`, 16 - i)
 		);
-		const query = vi.fn().mockResolvedValue(queryPageResponse(nodes));
+		const page2Nodes = [fileNode("ops_summary_p1", 1)];
+		const list = vi
+			.fn()
+			.mockResolvedValueOnce(listPageResponse(page1Nodes, "cursor-page-2"))
+			.mockResolvedValueOnce(listPageResponse(page2Nodes))
+			.mockResolvedValue(listPageResponse(page1Nodes, "cursor-page-2"));
 
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 

@@ -32,13 +32,13 @@ The Operations Summarizer is an AI-assisted Fusion app that turns CDF operationa
 ## Features
 
 - **Summaries page** — create a summary (date range and data types), save it, download Markdown or PDF, filter, view, delete, send to Tests, and generate or play a podcast.
-- **Tests page** — re-run a baseline and get Similarity, Data Accuracy, and LLM scores (0–100) with comparison text. Save the report or export YAML. A stats bar shows totals and score tiers.
+- **Tests page** — re-run a baseline and get two 0–100 scores (Similarity and Data Accuracy) with comparison analysis text. Save the report or export YAML. A stats bar shows totals and score tiers.
 
 Score tiers: Excellent (90+), Good (70–89), Needs attention (below 70).
 
 ## Success criteria
 
 - An analyst reads a summary for a typical period without using the CDF query console.
-- A saved summary can be re-run as a test and yields three scores and a stored report.
+- A saved summary can be re-run as a test and yields two scores (Similarity and Data Accuracy) plus comparison analysis and a stored report.
 - An admin can change prompts without a frontend deploy.
 - A user without `agents:write` can still generate and review summaries once the agent exists.

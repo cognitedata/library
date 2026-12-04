@@ -97,4 +97,26 @@ describe("calculateDataAccuracyScore", () => {
 		const score = calculateDataAccuracyScore(orig, diff);
 		expect(score).toBeLessThan(100);
 	});
+	it("scores below 70 when the only present data type has 100% count error (100 vs 0) (C19)", () => {
+		const score = calculateDataAccuracyScore(
+			"## Assets (100)\nSummary of 100 assets.",
+			"## Assets (0)\nNo assets found."
+		);
+		expect(score).toBeLessThan(70);
+	});
+	it("skips absent (0 vs 0) data types instead of inflating the average (C19)", () => {
+		const score = calculateDataAccuracyScore(
+			"## Assets (100)\nAssets summary.",
+			"## Assets (50)\nAssets summary."
+		);
+		// 50% diff -> countAccuracy 50, coverageScore 100 => 50*0.8 + 100*0.2 = 60
+		expect(score).toBe(60);
+	});
+	it("returns 100 when both summaries have zero counts across all data types (C19)", () => {
+		const score = calculateDataAccuracyScore(
+			"No counts here.",
+			"Still no counts here."
+		);
+		expect(score).toBe(100);
+	});
 });

@@ -30,7 +30,7 @@ export function TestingInfoDialog({
 							<Info className="h-5 w-5 text-primary" />
 							How to Use the Testing Feature
 						</DialogTitle>
-						<p className="text-sm text-muted-foreground mt-1">
+						<p className="text-sm text-foreground/80 mt-1">
 							A guide to validating AI summary consistency and quality
 						</p>
 					</DialogHeader>

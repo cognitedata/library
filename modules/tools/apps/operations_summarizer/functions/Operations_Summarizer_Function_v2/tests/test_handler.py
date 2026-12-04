@@ -45,6 +45,7 @@ def saved(monkeypatch: pytest.MonkeyPatch, handler_mocks: HandlerMocks) -> Magic
     monkeypatch.setattr(handler, "ensure_agent_exists", handler_mocks.agent)
     monkeypatch.setattr(handler, "CDFHelper", MagicMock(return_value=handler_mocks.helper))
     monkeypatch.setattr(runtime, "timezone_offset_hours", 0)
+    monkeypatch.setattr(runtime, "data_instances_space", "")
     monkeypatch.setattr(handler, "DATA_TYPE_ORDER", list(_TYPES))
     monkeypatch.setattr(
         handler,
@@ -278,3 +279,30 @@ def test_cdf_result_includes_space(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # Assert
     assert result["space"] == "my_space"
+
+
+def test_handler_passes_configured_data_instances_space_to_fetch(
+    saved: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    captured_spaces: list[str | None] = []
+
+    def fake_fetch(_client: Any, request: FetchRequest) -> tuple[list[object], bool, bool]:
+        captured_spaces.append(request.space)
+        return [], False, False
+
+    cfg = _config()
+    cfg["summary_contents"] = {"assets": True}
+    cfg["data_instances_space"] = "inst_source_only"
+    cfg["save_to_cdf"] = False
+    monkeypatch.setattr(handler, "get_config", lambda _data, _client: cfg)
+    monkeypatch.setattr(handler, "fetch_instances_for_data_type", fake_fetch)
+    monkeypatch.setattr(handler, "DATA_TYPE_ORDER", ["assets"])
+
+    # Act
+    result = _run(save_to_cdf=False)
+
+    # Assert
+    assert result["success"] is True
+    assert captured_spaces == ["inst_source_only"]

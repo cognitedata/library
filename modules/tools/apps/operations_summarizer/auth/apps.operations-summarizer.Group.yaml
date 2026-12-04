@@ -23,6 +23,14 @@ capabilities:
           spaceIds:
             - cdf_cdm
             - dm_sol_ops_summarizer_app
+  - dataModelsAcl:
+      actions:
+        - READ
+        - WRITE
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - '{{ ops_summaries_space }}'
   - dataModelInstancesAcl:
       actions:
         - READ

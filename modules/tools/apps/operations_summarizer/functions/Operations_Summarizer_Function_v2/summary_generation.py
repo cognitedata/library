@@ -16,6 +16,7 @@ from cognite.client.exceptions import CogniteAPIError, CogniteReadTimeout
 from config import DATA_TYPE_CONFIGS, runtime
 from logging_utils import log
 from table_generation import generate_table_for_instances
+from utils import UNTRUSTED_DATA_INSTRUCTION, wrap_untrusted_data
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,10 @@ def retry_with_backoff(max_retries=3, initial_delay=1, max_delay=10):
 # =============================================================================
 
 
+_UNTRUSTED_DATA_INSTRUCTION = UNTRUSTED_DATA_INSTRUCTION
+_wrap_untrusted_data = wrap_untrusted_data
+
+
 @retry_with_backoff(max_retries=3, initial_delay=1, max_delay=10)
 def create_summary_for_data(
     table_text: str,
@@ -90,9 +95,10 @@ def create_summary_for_data(
             if end_time is not None and hasattr(end_time, "strftime")
             else end_time
         ),
-        table_text=table_text,
+        table_text=_wrap_untrusted_data(table_text),
     )
     agent_prompt += (context.summary_prompt or {}).get(target.data_type, "")
+    agent_prompt += f"\n\n{_UNTRUSTED_DATA_INSTRUCTION}"
 
     messages = [{"content": {"type": "text", "text": agent_prompt}, "role": "user"}]
     resp = context.cdf_helper.agent_chat(external_id=context.selected_agent, messages=messages)
@@ -112,8 +118,9 @@ def create_holistic_summary(
         num_chunks=len(chunk_summaries),
         total_instances=target.num_instances,
         data_type=target.data_type.replace("_", " "),
-        combined_summaries=combined,
+        combined_summaries=_wrap_untrusted_data(combined),
     )
+    prompt += f"\n\n{_UNTRUSTED_DATA_INSTRUCTION}"
     messages = [{"content": {"type": "text", "text": prompt}, "role": "user"}]
     resp = context.cdf_helper.agent_chat(external_id=context.selected_agent, messages=messages)
     return resp.text
@@ -178,11 +185,13 @@ def _summarize_work_order_chunk(
     context: SummaryContext,
 ) -> str:
     table = generate_table_for_instances("work_orders", items)
+    wrapped_table = _wrap_untrusted_data(table)
     work_order_prompt = (context.summary_prompt or {}).get("work_orders", "")
     category_prompt = (
         f"You are an Operations Summarizer. Analyze and summarize the following "
         f"{len(items)} {label.lower()}.\n\n"
-        f"DATA TO SUMMARIZE:\n{table}\n\n"
+        f"{_UNTRUSTED_DATA_INSTRUCTION}\n\n"
+        f"DATA TO SUMMARIZE:\n{wrapped_table}\n\n"
         f"INSTRUCTIONS:\n{work_order_prompt}\n\n"
         "Provide your summary now. Start directly with the analysis, not with any "
         "meta-statements about what you're summarizing."

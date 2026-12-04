@@ -16,6 +16,7 @@ export { SummariesListFilters } from "./summaries-list-filters";
 export interface SummariesCreateFormProps {
 	hasSelectedAgent: boolean;
 	agentError: string | null;
+	onRetryAgent?: () => void;
 	generationError: string | null;
 	periodStart: Date;
 	periodEnd: Date;
@@ -35,15 +36,14 @@ export interface SummariesCreateFormProps {
 	showSummary: boolean;
 	generatedSummary: GeneratedSummary | null;
 	savedPdfInfo: SavedPdfInfo | null;
-	isSaving: boolean;
 	onDownload: () => void;
-	saveError: string | null;
 	onClose: () => void;
 }
 
 export function SummariesCreateForm({
 	hasSelectedAgent,
 	agentError,
+	onRetryAgent,
 	generationError,
 	periodStart,
 	periodEnd,
@@ -63,9 +63,7 @@ export function SummariesCreateForm({
 	showSummary,
 	generatedSummary,
 	savedPdfInfo,
-	isSaving,
 	onDownload,
-	saveError,
 	onClose,
 }: SummariesCreateFormProps) {
 	return (
@@ -74,6 +72,7 @@ export function SummariesCreateForm({
 				<CreateSummaryHeader
 					hasSelectedAgent={hasSelectedAgent}
 					agentError={agentError}
+					onRetryAgent={onRetryAgent}
 					generationError={generationError}
 					onClose={onClose}
 				/>
@@ -102,9 +101,9 @@ export function SummariesCreateForm({
 					periodEnd={periodEnd}
 					summaryContents={summaryContents}
 					savedPdfInfo={savedPdfInfo}
-					isSaving={isSaving}
+					isSaving={false}
 					onDownload={onDownload}
-					saveError={saveError}
+					saveError={null}
 				/>
 			</CardContent>
 		</Card>

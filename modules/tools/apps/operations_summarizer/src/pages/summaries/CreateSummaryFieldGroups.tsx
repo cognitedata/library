@@ -58,7 +58,7 @@ export function CreateSummaryFieldGroups({
 		!hasSelectedAgent || selectedCount === 0 || daysSelected <= 0;
 
 	return (
-		<div className="border-y border-border bg-muted/30 -mx-4 px-4 flex flex-col md:flex-row md:items-center gap-3 py-3 w-full min-w-0">
+		<div className="border-y border-border bg-muted/30 -mx-4 px-4 flex flex-col md:flex-row md:items-center gap-3 py-3 w-full min-w-0 [&_.text-muted-foreground]:text-foreground/80">
 			<div className="flex flex-col md:flex-row md:items-center gap-3 min-w-0 flex-1 w-full">
 				<CreateSummaryDateFields
 					startDate={startDate}

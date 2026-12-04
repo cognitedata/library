@@ -140,9 +140,10 @@ def _handle_summary(
 
             log("INFO", f"Processing {dt}...")
             try:
+                data_instances_space = cfg.get("data_instances_space") or runtime.data_instances_space or None
                 rows, truncated, had_more = fetch_instances_for_data_type(
                     client,
-                    FetchRequest(dt, config, start_dt, end_dt),
+                    FetchRequest(dt, config, start_dt, end_dt, space=data_instances_space),
                 )
                 log("INFO", f"  -> {len(rows)} {dt}")
                 instance_counts[dt] = len(rows)

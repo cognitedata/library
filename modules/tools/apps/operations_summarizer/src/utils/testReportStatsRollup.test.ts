@@ -189,4 +189,56 @@ describe("test report stats rollup", () => {
 			)
 		).toEqual(emptyTestReportStatsRollup());
 	});
+
+	it("clamps totalScore and totalVolume to >= 0 on remove (C14)", () => {
+		const updated = applyRollupDelta(
+			{
+				totalTests: 2,
+				totalScore: 50,
+				totalVolume: 10,
+				excellentCount: 0,
+				goodCount: 0,
+				poorCount: 2,
+				averageScore: 25,
+				averageDataVolume: 5,
+			},
+			{ score: 80, volume: 25, direction: "remove" }
+		);
+
+		expect(updated.totalScore).toBeGreaterThanOrEqual(0);
+		expect(updated.totalVolume).toBeGreaterThanOrEqual(0);
+		expect(updated.averageScore).toBeGreaterThanOrEqual(0);
+		expect(updated.averageDataVolume).toBeGreaterThanOrEqual(0);
+	});
+
+	it("returns backfilled stats gracefully when upsert fails with 403 (C26)", async () => {
+		const retrieve = vi
+			.fn()
+			.mockRejectedValue(
+				Object.assign(new Error("not found"), { status: 404 })
+			);
+		const list = vi
+			.fn()
+			.mockResolvedValue({ items: [], nextCursor: undefined });
+		const upsert = vi
+			.fn()
+			.mockRejectedValue(
+				Object.assign(new Error("forbidden"), { status: 403 })
+			);
+
+		const stats = await readOrBackfillTestReportStats({
+			instances: { retrieve, list, upsert },
+		});
+
+		expect(stats).toEqual({
+			totalTests: 0,
+			averageScore: 0,
+			excellentCount: 0,
+			goodCount: 0,
+			poorCount: 0,
+			averageDataVolume: 0,
+		});
+		expect(list).toHaveBeenCalledTimes(1);
+		expect(upsert).toHaveBeenCalledTimes(1);
+	});
 });

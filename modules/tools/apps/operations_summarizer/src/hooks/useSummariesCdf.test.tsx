@@ -4,7 +4,6 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createTestQueryClient } from "@/test-utils/wrappers";
-import { SUMMARY_LIST_QUERY_RESULT_SET } from "@/utils/summaryListQuery";
 import {
 	UseSummariesCdfContext,
 	useDeleteSummary,
@@ -30,12 +29,8 @@ function fileNode(extId: string, createdTime = 1) {
 	};
 }
 
-function queryPageResponse(items: unknown[], next?: string) {
-	const key = SUMMARY_LIST_QUERY_RESULT_SET;
-	return {
-		items: { [key]: items },
-		nextCursor: next ? { [key]: next } : {},
-	};
+function listPageResponse(items: unknown[], nextCursor?: string) {
+	return { items, nextCursor };
 }
 
 function setupWrapper(sdk: object) {
@@ -61,13 +56,13 @@ function setupWrapper(sdk: object) {
 }
 
 describe("useSummariesCdf hooks", () => {
-	it("useSummaryListPage loads operation summaries", async () => {
-		const query = vi
+	it("useSummaryListPage loads operation summaries sorted by createdTime descending", async () => {
+		const list = vi
 			.fn()
-			.mockResolvedValue(queryPageResponse([fileNode("ops_summary_a")]));
+			.mockResolvedValue(listPageResponse([fileNode("ops_summary_a")]));
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 
@@ -90,21 +85,28 @@ describe("useSummariesCdf hooks", () => {
 		});
 		expect(result.current.items[0]?.externalId).toBe("ops_summary_a");
 		expect(result.current.hasNextPage).toBe(false);
+		expect(list.mock.calls[0][0].sort).toEqual([
+			{
+				property: ["cdf_cdm", "CogniteFile/v1", "uploadedTime"],
+				direction: "descending",
+				nullsFirst: false,
+			},
+		]);
 	});
 
-	it("useSummaryListPage orders newest first and pages client-side", async () => {
-		const query = vi
+	it("useSummaryListPage pages via server cursor and discards cursor on short final page", async () => {
+		const list = vi
 			.fn()
-			.mockResolvedValue(
-				queryPageResponse([
-					fileNode("ops_summary_2", 1),
-					fileNode("ops_summary_1", 2),
-				])
+			.mockResolvedValueOnce(
+				listPageResponse([fileNode("ops_summary_1", 2)], "cursor-2")
+			)
+			.mockResolvedValueOnce(
+				listPageResponse([fileNode("ops_summary_2", 1)], undefined)
 			);
 
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 
@@ -135,13 +137,17 @@ describe("useSummariesCdf hooks", () => {
 		await waitFor(() =>
 			expect(result.current.items[0]?.externalId).toBe("ops_summary_2")
 		);
-		expect(query).toHaveBeenCalledTimes(2);
+		expect(list).toHaveBeenCalledTimes(2);
 	});
 
 	it("useSummaryListPage fills filtered pages from multiple server batches", async () => {
 		const VIEW_KEY = "cdf_cdm/CogniteFile/v1";
 
-		function fileNode(extId: string, description: string, createdTime: number) {
+		function taggedFileNode(
+			extId: string,
+			description: string,
+			createdTime: number
+		) {
 			return {
 				instanceType: "node" as const,
 				externalId: extId,
@@ -153,21 +159,31 @@ describe("useSummariesCdf hooks", () => {
 			};
 		}
 
-		const query = vi
+		const list = vi
 			.fn()
-			.mockResolvedValue(
-				queryPageResponse([
-					fileNode("ops_summary_a", "OPS:10000\nAssets only", 5),
-					fileNode("ops_summary_skip", "OPS:01000\nFiles only", 4),
-					fileNode("ops_summary_skip2", "OPS:01000\nFiles only", 3),
-					fileNode("ops_summary_b", "OPS:10000\nAssets only", 2),
-					fileNode("ops_summary_c", "OPS:10000\nAssets only", 1),
-				])
+			.mockResolvedValueOnce(
+				listPageResponse(
+					[
+						taggedFileNode("ops_summary_a", "OPS:10000\nAssets only", 5),
+						taggedFileNode("ops_summary_skip", "OPS:01000\nFiles only", 4),
+						taggedFileNode("ops_summary_skip2", "OPS:01000\nFiles only", 3),
+					],
+					"cursor-batch-2"
+				)
+			)
+			.mockResolvedValueOnce(
+				listPageResponse(
+					[
+						taggedFileNode("ops_summary_b", "OPS:10000\nAssets only", 2),
+						taggedFileNode("ops_summary_c", "OPS:10000\nAssets only", 1),
+					],
+					undefined
+				)
 			);
 
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 
@@ -194,21 +210,21 @@ describe("useSummariesCdf hooks", () => {
 			"ops_summary_b",
 			"ops_summary_c",
 		]);
-		expect(query).toHaveBeenCalledTimes(2);
+		expect(list).toHaveBeenCalledTimes(2);
 	});
 
 	it("useSummaryListPage filters by summary period client-side, end day inclusive (C09)", async () => {
-		const query = vi
+		const list = vi
 			.fn()
 			.mockResolvedValue(
-				queryPageResponse([
+				listPageResponse([
 					fileNode("ops_summary_2026-11-01_2026-11-24_2026-11-25_10_00_00_1"),
 					fileNode("ops_summary_2026-10-01_2026-10-10_2026-11-25_10_00_00_2"),
 				])
 			);
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query, delete: vi.fn(), upsert: vi.fn() },
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
 			post: vi.fn(),
 		});
 
@@ -236,17 +252,17 @@ describe("useSummariesCdf hooks", () => {
 	});
 
 	it("useOperationSummariesPicker maps and sorts", async () => {
-		const query = vi
+		const list = vi
 			.fn()
 			.mockResolvedValue(
-				queryPageResponse([
+				listPageResponse([
 					fileNode("ops_summary_old"),
 					fileNode("ops_summary_new"),
 				])
 			);
 		const { Wrapper } = setupWrapper({
 			project: "p",
-			instances: { list: vi.fn(), query },
+			instances: { list },
 			post: vi.fn(),
 		});
 
@@ -257,13 +273,20 @@ describe("useSummariesCdf hooks", () => {
 		await waitFor(() => {
 			expect(result.current.data?.length).toBe(2);
 		});
+		expect(list.mock.calls[0][0].sort).toEqual([
+			{
+				property: ["cdf_cdm", "CogniteFile/v1", "uploadedTime"],
+				direction: "descending",
+				nullsFirst: false,
+			},
+		]);
 	});
 
-	it("useSummaryListPage loads test reports with instances.query", async () => {
-		const query = vi
+	it("useSummaryListPage loads test reports with instances.list", async () => {
+		const list = vi
 			.fn()
-			.mockResolvedValue(queryPageResponse([fileNode("test_report_a")]));
-		const list = vi.fn();
+			.mockResolvedValue(listPageResponse([fileNode("test_report_a")]));
+		const query = vi.fn();
 		const { Wrapper } = setupWrapper({
 			project: "p",
 			instances: { list, query, delete: vi.fn(), upsert: vi.fn() },
@@ -287,8 +310,164 @@ describe("useSummariesCdf hooks", () => {
 		await waitFor(() => {
 			expect(result.current.items[0]?.externalId).toBe("test_report_a");
 		});
-		expect(query).toHaveBeenCalledTimes(1);
-		expect(list).not.toHaveBeenCalled();
+		expect(list).toHaveBeenCalledTimes(1);
+		expect(query).not.toHaveBeenCalled();
+	});
+
+	it("useSummaryListPage uses server nextCursor pagination beyond 1,000 rows (C16)", async () => {
+		const list = vi
+			.fn()
+			.mockResolvedValueOnce(
+				listPageResponse([fileNode("ops_summary_p1", 2000)], "cursor-page-2")
+			)
+			.mockResolvedValueOnce(
+				listPageResponse([fileNode("ops_summary_p2", 1000)], "cursor-page-3")
+			)
+			.mockResolvedValueOnce(
+				listPageResponse([fileNode("ops_summary_p3", 500)], undefined)
+			);
+
+		const { Wrapper } = setupWrapper({
+			project: "p",
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
+			post: vi.fn(),
+		});
+
+		const { result } = renderHook(
+			() =>
+				useSummaryListPage({
+					variant: "operation",
+					pageSize: 1,
+					serverFilters: {
+						dateFilterEnabled: false,
+						dateRange: null,
+						contentTypeFilterEnabled: false,
+						selectedContentTypes: [],
+					},
+				}),
+			{ wrapper: Wrapper }
+		);
+
+		await waitFor(() =>
+			expect(result.current.items[0]?.externalId).toBe("ops_summary_p1")
+		);
+		expect(result.current.hasNextPage).toBe(true);
+		expect(list.mock.calls[0][0].limit).toBe(1);
+		expect(list.mock.calls[0][0].cursor).toBeUndefined();
+
+		act(() => {
+			result.current.goToNextPage();
+		});
+
+		await waitFor(() =>
+			expect(result.current.items[0]?.externalId).toBe("ops_summary_p2")
+		);
+		expect(list.mock.calls[1][0].cursor).toBe("cursor-page-2");
+
+		act(() => {
+			result.current.goToNextPage();
+		});
+
+		await waitFor(() =>
+			expect(result.current.items[0]?.externalId).toBe("ops_summary_p3")
+		);
+		expect(list.mock.calls[2][0].cursor).toBe("cursor-page-3");
+		expect(result.current.hasNextPage).toBe(false);
+	});
+
+	it("useSummaryListPage does not leak stale overflow rows on Previous or Refetch (C16)", async () => {
+		function taggedNode(extId: string, createdTime: number) {
+			return {
+				instanceType: "node" as const,
+				externalId: extId,
+				space: "ops_summaries",
+				createdTime,
+				properties: {
+					[VIEW_KEY]: { name: extId, description: "OPS:10000\nAssets only" },
+				},
+			};
+		}
+
+		const list = vi
+			.fn()
+			.mockImplementation(async (req: { cursor?: string }) => {
+				const cursor = req.cursor;
+				if (!cursor) {
+					// Page 0 batch returns 3 matching rows for pageSize=2, leaving 1 overflow row ("ops_overflow_1")
+					return listPageResponse(
+						[
+							taggedNode("ops_p0_a", 5),
+							taggedNode("ops_p0_b", 4),
+							taggedNode("ops_overflow_1", 3),
+						],
+						"cursor-1"
+					);
+				}
+				return listPageResponse([taggedNode("ops_p1_b", 2)], undefined);
+			});
+
+		const { Wrapper } = setupWrapper({
+			project: "p",
+			instances: { list, delete: vi.fn(), upsert: vi.fn() },
+			post: vi.fn(),
+		});
+
+		const { result } = renderHook(
+			() =>
+				useSummaryListPage({
+					variant: "operation",
+					pageSize: 2,
+					serverFilters: {
+						dateFilterEnabled: false,
+						dateRange: null,
+						contentTypeFilterEnabled: true,
+						selectedContentTypes: ["assets"],
+					},
+				}),
+			{ wrapper: Wrapper }
+		);
+
+		await waitFor(() =>
+			expect(result.current.items.map((s) => s.externalId)).toEqual([
+				"ops_p0_a",
+				"ops_p0_b",
+			])
+		);
+
+		// Refetch on page 0 must NOT prepend the overflow row ("ops_overflow_1") onto page 0
+		await act(async () => {
+			await result.current.refetch();
+		});
+
+		await waitFor(() =>
+			expect(result.current.items.map((s) => s.externalId)).toEqual([
+				"ops_p0_a",
+				"ops_p0_b",
+			])
+		);
+
+		// Go to page 1 (gets overflow row + next server row), then Previous back to page 0
+		act(() => {
+			result.current.goToNextPage();
+		});
+
+		await waitFor(() =>
+			expect(result.current.items.map((s) => s.externalId)).toEqual([
+				"ops_overflow_1",
+				"ops_p1_b",
+			])
+		);
+
+		act(() => {
+			result.current.goToPreviousPage();
+		});
+
+		await waitFor(() =>
+			expect(result.current.items.map((s) => s.externalId)).toEqual([
+				"ops_p0_a",
+				"ops_p0_b",
+			])
+		);
 	});
 
 	it("useTestReportStatsStreaming reads the rollup node", async () => {

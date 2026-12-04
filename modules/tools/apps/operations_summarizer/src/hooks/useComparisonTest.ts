@@ -15,6 +15,7 @@ import {
 	type SummaryFunctionService,
 } from "@/services/summaryFunctionService";
 import type { SummaryInstance } from "@/types/operations";
+import { parseCalendarIsoToLocalDate } from "@/utils/dates";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
 import {
 	extractDataCounts,
@@ -35,6 +36,15 @@ const defaultComparisonTestDeps: UseComparisonTestDeps = {
 export const UseComparisonTestContext = createContext<UseComparisonTestDeps>(
 	defaultComparisonTestDeps
 );
+
+/**
+ * Parse a "YYYY-MM-DD" calendar string as local midnight so downstream local
+ * date getters never shift a day across timezones.
+ */
+export function parseLocalCalendarDate(value: string): Date {
+	const parsed = parseCalendarIsoToLocalDate(value.trim());
+	return Number.isNaN(parsed.getTime()) ? new Date(value) : parsed;
+}
 
 interface UseComparisonTestResult {
 	runComparisonTest: (selectedSummary: SummaryInstance) => Promise<void>;
@@ -117,8 +127,8 @@ export function useComparisonTest(): UseComparisonTestResult {
 					progress: 10,
 				});
 
-				const startDate = new Date(testStartDate);
-				const endDate = new Date(testEndDate);
+				const startDate = parseLocalCalendarDate(testStartDate);
+				const endDate = parseLocalCalendarDate(testEndDate);
 				const dataTypes =
 					selectedDataTypes.length > 0
 						? selectedDataTypes

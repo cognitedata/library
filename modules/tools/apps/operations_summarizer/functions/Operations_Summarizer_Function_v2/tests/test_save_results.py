@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, call
 
 import pytest
 import requests
+from cognite.client.data_classes.data_modeling import ViewId
 from config import runtime as summary_runtime
 from podcast_config import runtime
 from save_results import (
@@ -214,6 +215,61 @@ def test_find_latest_summary_returns_a_prefixed_node():
     client = _ListingClient([SimpleNamespace(external_id="ops_summary_latest", created_time=9)])
     # Act & Assert
     assert _find_latest_summary(client, "ops_summaries", file_view="view") == "ops_summary_latest"
+
+
+def test_fetch_summary_text_prefers_source_context_over_description(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    file_view = ViewId(space="cdf_cdm", external_id="CogniteFile", version="v1")
+    monkeypatch.setattr(runtime, "file_view", file_view)
+
+    full_markdown = "# Operations Summary\n\n## Assets\n- Main Feed Pump 101 underwent overhaul.\n"
+    short_desc = "OPS:11111\nOperations summary, Nov 1\u201324, 2026. Content types: Assets"
+    node = SimpleNamespace(
+        properties={
+            file_view: {
+                "description": short_desc,
+                "sourceContext": full_markdown,
+            }
+        }
+    )
+    client = MagicMock()
+    client.config.project = "demo-proj"
+    client.data_modeling.instances.retrieve.return_value = SimpleNamespace(nodes=[node])
+
+    # Act
+    text, ext_id = fetch_summary_text(client, "ops_summary_2026-11-01_2026-11-24_1", "ops_summaries")
+
+    # Assert
+    assert text == full_markdown
+    assert ext_id == "ops_summary_2026-11-01_2026-11-24_1"
+
+
+def test_fetch_summary_text_falls_back_to_description_when_source_context_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    file_view = ViewId(space="cdf_cdm", external_id="CogniteFile", version="v1")
+    monkeypatch.setattr(runtime, "file_view", file_view)
+
+    legacy_markdown = "# Legacy Summary\n\n- Stored in description."
+    node = SimpleNamespace(
+        properties={
+            file_view: {
+                "description": legacy_markdown,
+                "sourceContext": "   ",
+            }
+        }
+    )
+    client = MagicMock()
+    client.config.project = "demo-proj"
+    client.data_modeling.instances.retrieve.return_value = SimpleNamespace(nodes=[node])
+
+    # Act
+    text, ext_id = fetch_summary_text(client, "ops_summary_legacy", "ops_summaries")
+
+    # Assert
+    assert text == legacy_markdown
+    assert ext_id == "ops_summary_legacy"
 
 
 class _ListingClient:

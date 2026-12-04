@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from cognite.client import CogniteClient
-from cognite.client.data_classes.agents import AgentList, Message
+from cognite.client.data_classes.agents import AgentList, AgentUpsert, Message
+from cognite.client.data_classes.data_modeling import SpaceApply
+from cognite.client.exceptions import CogniteAPIError
 from logging_utils import log
 
 
@@ -47,8 +49,6 @@ class CDFHelper:
 
     def create_agent(self, spec: AgentSpec) -> str:
         try:
-            from cognite.client.data_classes.agents import AgentUpsert
-
             agent = AgentUpsert(
                 external_id=spec.external_id,
                 name=spec.name,
@@ -77,18 +77,19 @@ def _to_sdk_message(message: Message | dict) -> Message:
 
 
 def ensure_space_exists(client: CogniteClient, space: str) -> bool:
-    """Check if a space exists and create it if it doesn't."""
+    """Check if a space exists and create it only when missing (404 or empty retrieve)."""
     try:
         existing = client.data_modeling.spaces.retrieve(space)
         if existing:
             log("INFO", "Space already exists")
             return True
-    except Exception:
-        log("ERROR", "Space lookup failed; attempting to create it", include_traceback=True)
+    except CogniteAPIError as exc:
+        if exc.code != 404:
+            log("ERROR", f"Space lookup failed with status {exc.code}", include_traceback=True)
+            raise
+        log("INFO", "Space not found (404); attempting to create it")
 
     try:
-        from cognite.client.data_classes.data_modeling import SpaceApply
-
         client.data_modeling.spaces.apply(
             SpaceApply(
                 space=space,
@@ -98,6 +99,6 @@ def ensure_space_exists(client: CogniteClient, space: str) -> bool:
         )
         log("INFO", "Created space")
         return True
-    except Exception:
+    except CogniteAPIError:
         log("ERROR", "Error creating space", include_traceback=True)
         raise

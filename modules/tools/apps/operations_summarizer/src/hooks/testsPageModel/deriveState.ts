@@ -3,6 +3,7 @@ import type {
 	SummaryInstance,
 	TestResultData,
 } from "@/types/operations";
+import { parseCalendarIsoToLocalDate } from "@/utils/dates";
 import { extractSummaryContent } from "@/utils/summaryDownload";
 import { extractScoreFromContent } from "@/utils/testReportUtils";
 
@@ -48,8 +49,22 @@ export function filterSummariesByCreatedDateRange(
 	filterEndDate: string
 ): SummaryInstance[] {
 	if (!filterStartDate || !filterEndDate) return summaries;
-	const start = new Date(filterStartDate);
-	const end = new Date(filterEndDate);
+	const parsedStart = parseCalendarIsoToLocalDate(filterStartDate);
+	const parsedEnd = parseCalendarIsoToLocalDate(filterEndDate);
+	const start = Number.isNaN(parsedStart.getTime())
+		? new Date(filterStartDate)
+		: parsedStart;
+	const end = Number.isNaN(parsedEnd.getTime())
+		? new Date(filterEndDate)
+		: new Date(
+				parsedEnd.getFullYear(),
+				parsedEnd.getMonth(),
+				parsedEnd.getDate(),
+				23,
+				59,
+				59,
+				999
+			);
 	return summaries.filter((summary) => {
 		const createdTime = new Date(summary.createdTime);
 		if (Number.isNaN(createdTime.getTime())) {

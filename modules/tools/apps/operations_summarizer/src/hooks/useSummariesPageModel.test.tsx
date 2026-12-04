@@ -244,12 +244,8 @@ describe("useSummariesPageModel", () => {
 			wrapper: Wrapper,
 		});
 
-		act(() => {
-			result.current.setDeleteCandidate(hoisted.summaryFixtures[0]);
-		});
-
 		await act(async () => {
-			await result.current.handleDeleteConfirm();
+			await result.current.handleDeleteConfirm(hoisted.summaryFixtures[0]);
 		});
 
 		expect(hoisted.mutateAsyncDelete).toHaveBeenCalledWith(
@@ -370,22 +366,6 @@ describe("useSummariesPageModel", () => {
 		});
 	});
 
-	it("handleDeleteConfirm uses summary argument and clears deleteCandidate", async () => {
-		const { Wrapper } = setup();
-		const { result } = renderHook(() => useSummariesPageModel(), {
-			wrapper: Wrapper,
-		});
-
-		await act(async () => {
-			await result.current.handleDeleteConfirm(hoisted.summaryFixtures[0]);
-		});
-
-		expect(hoisted.mutateAsyncDelete).toHaveBeenCalledWith(
-			hoisted.summaryFixtures[0]
-		);
-		expect(result.current.deleteCandidate).toBeNull();
-	});
-
 	it("handleDeleteConfirm closes modal when deleting viewed summary", async () => {
 		const { Wrapper } = setup();
 		const { result } = renderHook(() => useSummariesPageModel(), {
@@ -395,12 +375,9 @@ describe("useSummariesPageModel", () => {
 		act(() => {
 			result.current.handleViewSummary(hoisted.summaryFixtures[0]);
 		});
-		act(() => {
-			result.current.setDeleteCandidate(hoisted.summaryFixtures[0]);
-		});
 
 		await act(async () => {
-			await result.current.handleDeleteConfirm();
+			await result.current.handleDeleteConfirm(hoisted.summaryFixtures[0]);
 		});
 
 		expect(result.current.isModalOpen).toBe(false);
@@ -413,30 +390,11 @@ describe("useSummariesPageModel", () => {
 			wrapper: Wrapper,
 		});
 
-		act(() => {
-			result.current.setDeleteCandidate(hoisted.summaryFixtures[0]);
-		});
-
 		await act(async () => {
-			await result.current.handleDeleteConfirm();
+			await result.current.handleDeleteConfirm(hoisted.summaryFixtures[0]);
 		});
 
 		expect(result.current.deleteError).toBeTruthy();
-	});
-
-	it("handleDeleteCancel clears deleteCandidate", () => {
-		const { Wrapper } = setup();
-		const { result } = renderHook(() => useSummariesPageModel(), {
-			wrapper: Wrapper,
-		});
-
-		act(() => {
-			result.current.setDeleteCandidate(hoisted.summaryFixtures[0]);
-		});
-		act(() => {
-			result.current.handleDeleteCancel();
-		});
-		expect(result.current.deleteCandidate).toBeNull();
 	});
 
 	it("preservedConfig and recovery handlers use generation deps", async () => {

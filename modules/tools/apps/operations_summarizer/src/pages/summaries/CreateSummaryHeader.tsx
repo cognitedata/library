@@ -1,4 +1,4 @@
-import { AlertCircle, Sparkles, X } from "lucide-react";
+import { AlertCircle, RefreshCw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface CreateSummaryHeaderProps {
@@ -7,6 +7,7 @@ export interface CreateSummaryHeaderProps {
 	agentError: string | null;
 	generationError: string | null;
 	onClose: () => void;
+	onRetryAgent?: () => void;
 }
 
 /** Title, agent/generation warnings, and close control for the create form. */
@@ -15,6 +16,7 @@ export function CreateSummaryHeader({
 	agentError,
 	generationError,
 	onClose,
+	onRetryAgent,
 }: CreateSummaryHeaderProps) {
 	return (
 		<div className="mb-0! flex w-full flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -28,10 +30,24 @@ export function CreateSummaryHeader({
 				{agentError && (
 					<div
 						role="alert"
-						className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+						className="flex items-start justify-between gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive"
 					>
-						<AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-						<span className="break-words">{agentError}</span>
+						<div className="flex items-start gap-2 min-w-0">
+							<AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+							<span className="break-words">{agentError}</span>
+						</div>
+						{onRetryAgent && (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={onRetryAgent}
+								className="h-7 shrink-0 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10"
+							>
+								<RefreshCw className="h-3.5 w-3.5" aria-hidden />
+								Retry
+							</Button>
+						)}
 					</div>
 				)}
 				{!hasSelectedAgent && !agentError && (

@@ -1,17 +1,14 @@
 /**
  * Shared DMS reads for saved summary file nodes (CogniteFile in getSummarySpace()).
- * Operation-summary and test-report tables use `instances.query` with a slim CogniteFile
- * property projection (`instances.list` OpenAPI has no per-source property list).
- * The one-time test-report stats backfill still uses full `instances.list` (needs sourceContext).
+ * Operation-summary tables, test-report tables, the baseline picker, and test-report
+ * stats backfill use `instances.list` sorted by `CogniteFile.uploadedTime` descending
+ * so cursor pagination is globally newest-first across all pages.
  */
 
 import type {
 	CogniteClient,
 	FilterDefinition,
 	NodeOrEdgeListRequestV3,
-	QueryRequest,
-	QueryResponse,
-	TableExpressionFilterDefinition,
 } from "@cognite/sdk";
 import { getAppConfig } from "@/config/appConfig";
 import { getInstanceQueryLimit, getSummarySpace } from "@/config/dataTypes";
@@ -42,19 +39,6 @@ export function getOperationSummaryPickerMax(): number {
 
 function fileView() {
 	return VIEW_IDS.SUMMARY_OUTPUT_FILE;
-}
-
-/**
- * `instances.query` result-set id for slim operation-summary pages (must match `with` / `select` keys).
- */
-export const SUMMARY_LIST_QUERY_RESULT_SET = "summaries";
-
-/**
- * CogniteFile (`cdf_cdm` / `v1`) properties for operation list rows — must match the view schema (no `metadata` on core CogniteFile).
- * Keeps name, description (OPS bitmap / legacy content types), mimeType, sort field; omits `sourceContext` / `source` to shrink payloads.
- */
-export function getCogniteFileViewPropertiesSlim(): readonly string[] {
-	return getAppConfig().dataModel.summaryListViewProperties;
 }
 
 /** Fixed order for `OPS:` bitmap line (must match save paths). */
@@ -151,92 +135,6 @@ export function buildSummaryListFilter(
 	return { and };
 }
 
-function buildFileInstancesQueryRequest(params: {
-	variant: SummaryListVariant;
-	limit: number;
-	cursor?: string;
-	filters: SummaryServerListFilters;
-}): QueryRequest {
-	const viewId = fileView();
-	const filter = buildSummaryListFilter(
-		params.variant
-	) as TableExpressionFilterDefinition;
-
-	const req: QueryRequest = {
-		with: {
-			[SUMMARY_LIST_QUERY_RESULT_SET]: {
-				nodes: {
-					filter,
-				},
-				// No server sort: DMS cannot cursor-page a sort without a cursorable index.
-				// Callers order and page the result client-side (see useSummaryListPage).
-				limit: params.limit,
-			},
-		},
-		select: {
-			[SUMMARY_LIST_QUERY_RESULT_SET]: {
-				sources: [
-					{
-						source: {
-							type: "view",
-							space: viewId.space,
-							externalId: viewId.externalId,
-							version: viewId.version,
-						},
-						properties: [...getCogniteFileViewPropertiesSlim()],
-					},
-				],
-			},
-		},
-	};
-
-	if (params.cursor) {
-		req.cursors = {
-			[SUMMARY_LIST_QUERY_RESULT_SET]: params.cursor,
-		};
-	}
-
-	return req;
-}
-
-/**
- * Slim operation-summary page via `instances.query` (property projection on CogniteFile).
- * Always uses the operation-summary external-id prefix.
- */
-export function buildSummaryInstancesQueryRequest(params: {
-	limit: number;
-	cursor?: string;
-	filters: SummaryServerListFilters;
-}): QueryRequest {
-	return buildFileInstancesQueryRequest({ ...params, variant: "operation" });
-}
-
-/**
- * Slim test-report page via `instances.query`. Same shape as
- * {@link buildSummaryInstancesQueryRequest}, with the test-report external-id prefix.
- * Stats backfill still lists full nodes because scores live in sourceContext.
- */
-export function buildTestReportInstancesQueryRequest(params: {
-	limit: number;
-	cursor?: string;
-	filters: SummaryServerListFilters;
-}): QueryRequest {
-	return buildFileInstancesQueryRequest({ ...params, variant: "test" });
-}
-
-/** Normalize `instances.query` response for {@link SUMMARY_LIST_QUERY_RESULT_SET}. */
-export function parseSummaryQueryPageResponse(response: QueryResponse): {
-	items: unknown[];
-	nextCursor: string | undefined;
-} {
-	const key = SUMMARY_LIST_QUERY_RESULT_SET;
-	const items = response.items?.[key] ?? [];
-	const rawNext = response.nextCursor?.[key];
-	const nextCursor =
-		typeof rawNext === "string" && rawNext.length > 0 ? rawNext : undefined;
-	return { items, nextCursor };
-}
-
 export function buildSummaryListRequest(params: {
 	variant: SummaryListVariant;
 	limit: number;
@@ -262,6 +160,7 @@ export function buildSummaryListRequest(params: {
 			{
 				property: [...summaryListSortPropertyPath()],
 				direction: "descending",
+				nullsFirst: false,
 			},
 		],
 		...(params.cursor ? { cursor: params.cursor } : {}),
@@ -276,7 +175,7 @@ const PICKER_EMPTY_FILTERS: SummaryServerListFilters = {
 };
 
 /**
- * Load up to maxItems operation summaries for dropdowns (cursor chain, bounded).
+ * Load up to maxItems most recently created operation summaries for dropdowns (cursor chain, bounded).
  */
 export async function fetchOperationSummariesForPicker(
 	sdk: Pick<CogniteClient, "instances">,
@@ -289,16 +188,22 @@ export async function fetchOperationSummariesForPicker(
 		const take = Math.min(getInstanceQueryLimit(), maxItems - out.length);
 		if (take <= 0) break;
 
-		const req = buildSummaryInstancesQueryRequest({
+		const req = buildSummaryListRequest({
+			variant: "operation",
 			limit: take,
 			cursor,
 			filters: PICKER_EMPTY_FILTERS,
 		});
-		const response = await withCdfConcurrency(() => sdk.instances.query(req));
-		const { items: batch, nextCursor: next } =
-			parseSummaryQueryPageResponse(response);
+		const response = await withCdfConcurrency(() => sdk.instances.list(req));
+		const batch = response.items ?? [];
 		out.push(...batch);
-		cursor = next;
+		const rawNext = response.nextCursor;
+		cursor =
+			batch.length < take
+				? undefined
+				: typeof rawNext === "string" && rawNext.length > 0
+					? rawNext
+					: undefined;
 	} while (cursor && out.length < maxItems);
 
 	return { items: out };

@@ -24,16 +24,17 @@ import {
 	dedupeSummaryInstancesByNodeId,
 	mapNodesToSummaryInstances,
 } from "@/utils/summaryInstanceMapping";
-import { collectFilteredSummaryPage } from "@/utils/summaryListClientFilter";
 import {
-	buildSummaryInstancesQueryRequest,
+	collectFilteredSummaryPage,
+	SUMMARY_LIST_OVERFLOW_CURSOR,
+} from "@/utils/summaryListClientFilter";
+import {
+	buildSummaryListRequest,
 	buildSummaryServerFilterFingerprint,
-	buildTestReportInstancesQueryRequest,
 	fetchOperationSummariesForPicker,
 	getOperationSummaryPickerMax,
 	getSummaryListPageSize,
 	getTestReportExternalIdPrefix,
-	parseSummaryQueryPageResponse,
 	type SummaryListVariant,
 	type SummaryServerListFilters,
 } from "@/utils/summaryListQuery";
@@ -75,8 +76,8 @@ function queryErrorToError(err: unknown): Error | null {
 
 export type { SummaryServerListFilters };
 
-/** Max summaries fetched (slim projection) and paged client-side, newest first. */
-const SUMMARY_LIST_SCAN_LIMIT = 1000;
+/** Max records scanned per filtered page fill before yielding a cursor to the next page. */
+const FILTERED_SCAN_RECORD_CAP = 1000;
 
 export interface UseSummaryListPageOptions {
 	variant: SummaryListVariant;
@@ -125,17 +126,20 @@ export function useSummaryListPage(
 		cursors: (string | undefined)[];
 	}>({ pageIndex: 0, cursors: [undefined] });
 
-	/** Matches that belong on the next UI page after client-side content-type filtering. */
-	const filteredOverflowRef = useRef<SummaryInstance[]>([]);
+	/** Per-page overflow matches carried from page N-1 to page N when client-side filters are active. */
+	const overflowByPageRef = useRef<Map<number, SummaryInstance[]>>(new Map());
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset cursors when filters, variant, or page size change (effect body intentionally constant).
 	useEffect(() => {
-		filteredOverflowRef.current = [];
+		overflowByPageRef.current.clear();
 		setPagination({ pageIndex: 0, cursors: [undefined] });
 	}, [filterFingerprint, variant, pageSize]);
 
 	const cursorForPage = pagination.cursors[pagination.pageIndex] ?? undefined;
-	const cursorKey = cursorForPage ?? "start";
+	const cursorKey =
+		cursorForPage === SUMMARY_LIST_OVERFLOW_CURSOR
+			? `${SUMMARY_LIST_OVERFLOW_CURSOR}:${pagination.pageIndex}`
+			: (cursorForPage ?? "start");
 
 	const query = useQuery({
 		queryKey: CDF_QUERY_KEYS.summariesPage(
@@ -155,32 +159,30 @@ export function useSummaryListPage(
 				usedListApi: boolean;
 				rawCount: number;
 			}> => {
-				// Newest-first cannot be sorted server-side with a cursor, so fetch the slim
-				// result set once, sort by creation time, and page through it by offset.
-				const scanParams = {
-					limit: SUMMARY_LIST_SCAN_LIMIT,
+				const req = buildSummaryListRequest({
+					variant,
+					limit: pageSize,
+					cursor,
 					filters: serverFilters,
-				};
-				const req =
-					variant === "operation"
-						? buildSummaryInstancesQueryRequest(scanParams)
-						: buildTestReportInstancesQueryRequest(scanParams);
+				});
 				const response = await withCdfConcurrency(() =>
-					sdk.instances.query(req)
+					sdk.instances.list(req)
 				);
-				const { items } = parseSummaryQueryPageResponse(response);
-				const sorted = mapNodesToSummaryInstances(items).sort(
-					(a, b) =>
-						new Date(b.createdTime).getTime() -
-						new Date(a.createdTime).getTime()
-				);
-				const offset = cursor ? Number(cursor) : 0;
-				const end = offset + pageSize;
+				const rawItems = response.items ?? [];
+				const rawNext = response.nextCursor;
+				// instances.list can return a cursor even on the final page. Discard it when
+				// fewer raw SDK items than the limit were returned — there is nothing left to fetch.
+				const nextCursor =
+					rawItems.length < pageSize
+						? undefined
+						: typeof rawNext === "string" && rawNext.length > 0
+							? rawNext
+							: undefined;
 				return {
-					items: sorted.slice(offset, end),
-					nextCursor: end < sorted.length ? String(end) : undefined,
-					usedListApi: false,
-					rawCount: sorted.length,
+					items: mapNodesToSummaryInstances(rawItems),
+					nextCursor,
+					usedListApi: true,
+					rawCount: rawItems.length,
 				};
 			};
 
@@ -196,24 +198,30 @@ export function useSummaryListPage(
 				: null;
 
 			if (!contentTypeFilterActive && !dateRange) {
-				let { items, nextCursor, usedListApi, rawCount } =
-					await fetchServerPage(cursorForPage);
-				// instances.list returns a cursor even on the final page. Discard it when
-				// fewer raw SDK items than the limit were returned — there is nothing left to fetch.
-				if (usedListApi && rawCount < pageSize) nextCursor = undefined;
+				const { items, nextCursor } = await fetchServerPage(cursorForPage);
 				return {
 					items: dedupeSummaryInstancesByNodeId(items),
 					nextCursor,
 				};
 			}
 
-			const overflow = filteredOverflowRef.current;
-			filteredOverflowRef.current = [];
+			const overflow =
+				pagination.pageIndex === 0
+					? []
+					: (overflowByPageRef.current.get(pagination.pageIndex) ?? []);
+			const maxExtraFetches = Math.max(
+				0,
+				Math.min(
+					10,
+					Math.ceil(FILTERED_SCAN_RECORD_CAP / Math.max(1, pageSize)) - 1
+				)
+			);
 
 			const collected = await collectFilteredSummaryPage({
 				pageSize,
 				serverCursor: cursorForPage,
 				overflow,
+				maxExtraFetches,
 				fetchPage: fetchServerPage,
 				matches: (summary) =>
 					(!contentTypeFilterActive ||
@@ -224,7 +232,10 @@ export function useSummaryListPage(
 					(!dateRange || periodOverlaps(getSummaryPeriod(summary), dateRange)),
 			});
 
-			filteredOverflowRef.current = collected.overflow;
+			overflowByPageRef.current.set(
+				pagination.pageIndex + 1,
+				collected.overflow
+			);
 
 			return {
 				items: dedupeSummaryInstancesByNodeId(collected.items),
@@ -245,15 +256,39 @@ export function useSummaryListPage(
 	}, [query.data?.nextCursor]);
 
 	const goToPreviousPage = useCallback(() => {
-		setPagination((prev) => ({
-			...prev,
-			pageIndex: Math.max(0, prev.pageIndex - 1),
-		}));
+		setPagination((prev) => {
+			const targetPage = Math.max(0, prev.pageIndex - 1);
+			for (const page of overflowByPageRef.current.keys()) {
+				if (page > targetPage) {
+					overflowByPageRef.current.delete(page);
+				}
+			}
+			return {
+				...prev,
+				pageIndex: targetPage,
+			};
+		});
 	}, []);
 
 	const resetPagination = useCallback(() => {
+		overflowByPageRef.current.clear();
 		setPagination({ pageIndex: 0, cursors: [undefined] });
 	}, []);
+
+	const refetch = useCallback(
+		(refetchOptions?: { throwOnError?: boolean }) => {
+			for (const page of overflowByPageRef.current.keys()) {
+				if (page > pagination.pageIndex) {
+					overflowByPageRef.current.delete(page);
+				}
+			}
+			if (pagination.pageIndex === 0) {
+				overflowByPageRef.current.clear();
+			}
+			return query.refetch(refetchOptions);
+		},
+		[pagination.pageIndex, query.refetch]
+	);
 
 	const items = query.data?.items ?? [];
 	const nextCursor = query.data?.nextCursor;
@@ -265,7 +300,7 @@ export function useSummaryListPage(
 		isFetching: query.isFetching,
 		isError: query.isError,
 		error: queryErrorToError(query.error),
-		refetch: query.refetch,
+		refetch,
 		pageIndex: pagination.pageIndex,
 		pageDisplay: pagination.pageIndex + 1,
 		hasNextPage: !!nextCursor,

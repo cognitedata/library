@@ -47,7 +47,8 @@ export function useSummariesPageModel() {
 	const { useCdfClient: useClient } = useContext(UseSummariesPageClientContext);
 	const { sdk } = useClient();
 	const { navigate } = useNavigation();
-	const { state, dispatch, toggleSummaryContent } = useOperations();
+	const { state, dispatch, toggleSummaryContent, retryAgentInit } =
+		useOperations();
 	const {
 		generate,
 		cancel: cancelGeneration,
@@ -89,8 +90,6 @@ export function useSummariesPageModel() {
 	const [selectedSummary, setSelectedSummary] =
 		useState<SummaryInstance | null>(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
-	const [deleteCandidate, setDeleteCandidate] =
-		useState<SummaryInstance | null>(null);
 	const [savedPdfInfo, setSavedPdfInfo] = useState<{
 		fileName: string;
 		fileId: string | null;
@@ -98,8 +97,6 @@ export function useSummariesPageModel() {
 		space?: string;
 		externalId?: string;
 	} | null>(null);
-	const [isSaving] = useState(false);
-	const [saveError] = useState<string | null>(null);
 	const [startDate, setStartDate] = useState("");
 	const [endDate, setEndDate] = useState("");
 
@@ -114,7 +111,7 @@ export function useSummariesPageModel() {
 		message: refreshMessage,
 	} = useEnhancedRefresh({
 		onRefresh: async () => {
-			await refetch();
+			await refetch({ throwOnError: true });
 		},
 		successMessage: "Summaries refreshed",
 		errorMessage: "Failed to refresh summaries",
@@ -135,20 +132,22 @@ export function useSummariesPageModel() {
 		dispatch({ type: "SET_IS_GENERATING", payload: isGenerating });
 	}, [isGenerating, dispatch]);
 
+	const resolveSummaryFusionFileUrl = async (externalId: string) => {
+		if (!sdk) return undefined;
+		return resolveFusionFileUrl(sdk, {
+			space: getSummarySpace(),
+			externalId,
+			searchQuery: `Summary period: ${formatDateForInput(state.summaryPeriodStart)} to ${formatDateForInput(state.summaryPeriodEnd)}`,
+		});
+	};
+
 	const creationHandlers = createSummariesCreationHandlers({
 		state,
 		dispatch,
 		generate,
 		downloadAsMarkdown: deps.downloadAsMarkdown,
 		setSavedPdfInfo,
-		resolveFusionFileUrl: async (externalId) => {
-			if (!sdk) return undefined;
-			return resolveFusionFileUrl(sdk, {
-				space: getSummarySpace(),
-				externalId,
-				searchQuery: `Summary period: ${formatDateForInput(state.summaryPeriodStart)} to ${formatDateForInput(state.summaryPeriodEnd)}`,
-			});
-		},
+		resolveFusionFileUrl: resolveSummaryFusionFileUrl,
 	});
 
 	const tableHandlers = createSummariesTableHandlers({
@@ -160,9 +159,7 @@ export function useSummariesPageModel() {
 		navigate,
 		dispatch,
 		selectedSummary,
-		deleteCandidate,
 		setDeleteError,
-		setDeleteCandidate,
 		setSelectedSummary,
 		setIsModalOpen,
 	});
@@ -171,7 +168,11 @@ export function useSummariesPageModel() {
 		createSummariesErrorRecoveryHandlers(
 			retryGeneration,
 			recoverFromGenerationError,
-			dispatch
+			dispatch,
+			{
+				setSavedPdfInfo,
+				resolveFusionFileUrl: resolveSummaryFusionFileUrl,
+			}
 		);
 
 	const handleDateFilterApply = useCallback(() => {
@@ -193,6 +194,7 @@ export function useSummariesPageModel() {
 		state,
 		dispatch,
 		toggleSummaryContent,
+		retryAgentInit,
 		navigate,
 		generate,
 		progress,
@@ -231,11 +233,7 @@ export function useSummariesPageModel() {
 		setSelectedSummary,
 		isModalOpen,
 		setIsModalOpen,
-		deleteCandidate,
-		setDeleteCandidate,
 		savedPdfInfo,
-		isSaving,
-		saveError,
 		startDate,
 		setStartDate,
 		endDate,

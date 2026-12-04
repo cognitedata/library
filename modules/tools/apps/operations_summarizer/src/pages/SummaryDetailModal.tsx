@@ -45,8 +45,16 @@ export function SummaryDetailModal({
 	const [pdfCurrentPage, setPdfCurrentPage] = useState(1);
 	const [pdfScale, setPdfScale] = useState(1);
 	const [activeTab, setActiveTab] = useState<SummaryModalTab>("summary");
+	const [hasVisitedPodcast, setHasVisitedPodcast] = useState(false);
 	/** Block outside-dismiss briefly after open so the opening click does not ghost-close the dialog. */
 	const [blockPointerDismissal, setBlockPointerDismissal] = useState(false);
+
+	const handleTabChange = (tab: SummaryModalTab) => {
+		if (tab === "podcast") {
+			setHasVisitedPodcast(true);
+		}
+		setActiveTab(tab);
+	};
 
 	useEffect(() => {
 		if (!isOpen) {
@@ -54,6 +62,7 @@ export function SummaryDetailModal({
 			setPdfCurrentPage(1);
 			setPdfScale(1);
 			setActiveTab("summary");
+			setHasVisitedPodcast(false);
 			setBlockPointerDismissal(false);
 			return;
 		}
@@ -136,7 +145,7 @@ export function SummaryDetailModal({
 						summaryName={summaryData?.name || "Operations Summary"}
 						isPdfFile={Boolean(isPdfFile)}
 						activeTab={activeTab}
-						onTabChange={setActiveTab}
+						onTabChange={handleTabChange}
 						onDownloadMd={onDownloadMd}
 						onDownloadPdf={onDownloadPdf}
 					/>
@@ -150,41 +159,44 @@ export function SummaryDetailModal({
 				</DialogDescription>
 
 				<div className="flex-1 min-h-0 overflow-auto bg-muted/20">
-					{activeTab === "summary" ? (
-						<div
-							role="tabpanel"
-							id="summary-panel"
-							aria-labelledby="summary-tab"
-						>
-							<SummaryDetailBody
-								isLoading={isLoadingContent || isLoadingPdf}
-								isPdfFile={Boolean(isPdfFile)}
-								pdfError={pdfError}
-								onRetryPdf={() => retryPdf()}
-								needsRemoteTextFile={needsRemoteTextFile}
-								isFileContentError={isFileContentError}
-								onRetryFile={() => void refetchFileContent()}
-								pdfFile={pdfFile}
-								pdfCurrentPage={pdfCurrentPage}
-								pdfNumPages={pdfNumPages}
-								pdfScale={pdfScale}
-								setPdfNumPages={setPdfNumPages}
-								setPdfCurrentPage={setPdfCurrentPage}
-								setPdfScale={setPdfScale}
-								modalContent={modalContent}
-							/>
-						</div>
-					) : (
-						selectedSummary && (
+					<div
+						role="tabpanel"
+						id="summary-panel"
+						aria-labelledby="summary-tab"
+						hidden={activeTab !== "summary"}
+					>
+						<SummaryDetailBody
+							isLoading={isLoadingContent || isLoadingPdf}
+							isPdfFile={Boolean(isPdfFile)}
+							pdfError={pdfError}
+							onRetryPdf={() => retryPdf()}
+							needsRemoteTextFile={needsRemoteTextFile}
+							isFileContentError={isFileContentError}
+							onRetryFile={() => void refetchFileContent()}
+							pdfFile={pdfFile}
+							pdfCurrentPage={pdfCurrentPage}
+							pdfNumPages={pdfNumPages}
+							pdfScale={pdfScale}
+							setPdfNumPages={setPdfNumPages}
+							setPdfCurrentPage={setPdfCurrentPage}
+							setPdfScale={setPdfScale}
+							modalContent={modalContent}
+						/>
+					</div>
+					{selectedSummary &&
+						(hasVisitedPodcast || activeTab === "podcast") && (
 							<div
 								role="tabpanel"
 								id="podcast-panel"
 								aria-labelledby="podcast-tab"
+								hidden={activeTab !== "podcast"}
 							>
-								<PodcastTab summary={selectedSummary} />
+								<PodcastTab
+									key={selectedSummary.externalId}
+									summary={selectedSummary}
+								/>
 							</div>
-						)
-					)}
+						)}
 				</div>
 			</DialogContent>
 		</Dialog>

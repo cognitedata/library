@@ -18,9 +18,28 @@ export interface DateRange {
 
 const CALENDAR_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Calendar day as YYYY-MM-DD from a Date (UTC date part; matches HTML date inputs). */
+/** Calendar day as YYYY-MM-DD in local time (matches HTML date inputs). */
 export function toCalendarIsoDate(date: Date): string {
 	return format(date, "yyyy-MM-dd");
+}
+
+/**
+ * Parse a calendar YYYY-MM-DD string to local midnight (00:00:00.000 local time).
+ * Rejects malformed strings and rollover dates (e.g. 2024-02-31).
+ */
+export function parseCalendarIsoToLocalDate(isoYmd: string): Date {
+	if (!CALENDAR_ISO_RE.test(isoYmd)) return new Date(Number.NaN);
+
+	const [yearStr, monthStr, dayStr] = isoYmd.split("-");
+	const year = Number(yearStr);
+	const month = Number(monthStr);
+	const day = Number(dayStr);
+	const date = new Date(year, month - 1, day, 0, 0, 0, 0);
+	return date.getFullYear() === year &&
+		date.getMonth() === month - 1 &&
+		date.getDate() === day
+		? date
+		: new Date(Number.NaN);
 }
 
 /**

@@ -34,13 +34,13 @@ These identifiers are literals in the YAML, in `src/config/configLocation.ts`, a
 
 Prompts, agent instructions, timezone offset, default period, and persona presets live on the config node. The Space and function YAML both read the `ops_summaries_space` variable, so the summary space is set in one place.
 
-Likely-to-change values are in [default.config.yaml](./default.config.yaml). Set `ops_data_instances_space` to the instance space that holds the source data to summarize. `ops_agent_model` and `ops_agent_name` are shared by the config node and the agent. `limits.instanceQueryLimit` must stay from 1 to 1000.
+Likely-to-change values are in [default.config.yaml](./default.config.yaml). Set `ops_data_instances_space` to the instance space that holds the source data to summarize; the function scopes source data queries to `spaces.dataInstances` from the config node. `ops_agent_model` and `ops_agent_name` are shared by the config node and the agent. `limits.instanceQueryLimit` must stay from 1 to 1000.
 
-This module ships an app-user auth group, `auth/apps.operations-summarizer.Group.yaml`. Set its `sourceId` to your identity provider group. It grants what the app and the function (which runs with the caller's session) need: agents read and run, data model read, instance read on the config and source spaces, instance read/write on `ops_summaries`, files read/write, functions read/write, and sessions. It does not grant `agents:write`; put that in a separate admin group so someone can create the agent when it is missing. Adjust the group if you scope access differently:
+This module ships an app-user auth group, `auth/apps.operations-summarizer.Group.yaml`. Set its `sourceId` to your identity provider group. It grants what the app and the function (which runs with the caller's session) need: agents read and run, data model read, `dataModelsAcl` READ/WRITE on `ops_summaries`, instance read on the config and source spaces, instance read/write on `ops_summaries`, files read/write, functions read/write, and sessions. It does not grant `agents:write`; put that in a separate admin group so someone can create the agent when it is missing. Adjust the group if you scope access differently:
 
 - **App users** need `dataModels:read` on `dm_sol_ops_summarizer_app` and `dataModelInstances:read` on `inst_ops_summarizer_app_config`.
 - **Config editors** need `dataModelInstances:write` on `inst_ops_summarizer_app_config`. Summary writers must not receive write on that space.
-- **The function caller** needs read on the config model and read/write on `ops_summaries`, plus `functions:read` and `functions:run` on `Operations_Summarizer_Function_v2`. Podcast generation uses the `ops_podcast_` external-ID prefix in that space.
+- **The function caller** needs read on the config model and read/write on `ops_summaries` (including `dataModelsAcl` READ/WRITE on `ops_summaries`), plus `functions:read` and `functions:write` on `Operations_Summarizer_Function_v2`. Podcast generation uses the `ops_podcast_` external-ID prefix in that space.
 - **The deploy principal** needs write on the schema space and the config instance space, and rights to create or update the function and the agent.
 
 The config node holds no secrets.
@@ -68,7 +68,7 @@ From the project directory:
 cdf modules add
 ```
 
-Select the **Operations Summarizer** deployment pack (dp:operations_summarizer). Toolkit copies [default.config.yaml](./default.config.yaml) into your `config.<env>.yaml`. Set `ops_data_instances_space` to the space that holds your source data. The default, `inst_data`, is a placeholder, and a wrong value points the app at the wrong space. Optionally change `ops_agent_external_id`. Then build, check the plan, and deploy from the project root:
+Select the **Operations Summarizer** deployment pack (dp:operations_summarizer). Toolkit copies [default.config.yaml](./default.config.yaml) into your `config.<env>.yaml`. Set `ops_data_instances_space` to the space that holds your source data. The default, `inst_data`, is a placeholder, and a wrong value points the function's source data queries (`spaces.dataInstances`) at the wrong space. Optionally change `ops_agent_external_id`. Then build, check the plan, and deploy from the project root:
 
 ```bash
 cdf build -c config.<env>.yaml -m modules/tools/apps/operations_summarizer

@@ -11,6 +11,7 @@ from typing import Any
 import requests as _requests
 from cdf_helpers import ensure_space_exists
 from cognite.client import CogniteClient
+from cognite.client.data_classes.data_modeling import NodeId
 from logging_utils import log
 from podcast_config import runtime
 from tts_engine import get_audio_extension, get_audio_mime_type
@@ -60,11 +61,9 @@ def fetch_summary_text(
     ``None`` when the summary cannot be found or has no readable text.
 
     The Operations Summarizer saves summaries as CogniteFile nodes where the
-    *description* property holds the full markdown text and the uploaded file
-    content is a PDF.
+    *sourceContext* property holds the full markdown text (with legacy nodes
+    falling back to *description*) and the uploaded file content is a PDF.
     """
-    from cognite.client.data_classes.data_modeling import NodeId
-
     file_view = runtime.file_view
     if file_view is None:
         raise RuntimeError("Podcast config has not been loaded")
@@ -79,8 +78,8 @@ def fetch_summary_text(
     resolved_external_id = external_id
     log("INFO", "  Attempting to fetch summary")
 
-    # Strategy 1: retrieve the node directly and read its description.
-    # The Operations Summarizer always stores full markdown in description.
+    # Strategy 1: retrieve the node directly and read sourceContext first,
+    # falling back to description only when sourceContext is empty (legacy nodes).
     try:
         log("INFO", "  Retrieving node via SDK instances.retrieve...")
         res = client.data_modeling.instances.retrieve(
@@ -91,11 +90,16 @@ def fetch_summary_text(
             node = res.nodes[0]
             # SDK properties structure: {ViewId: {prop_name: value}}
             for _view_id, view_props in node.properties.items():
+                source_context = view_props.get("sourceContext")
+                if source_context and str(source_context).strip():
+                    log("INFO", f"  Got summary from sourceContext ({len(str(source_context))} chars)")
+                    return str(source_context), resolved_external_id
+            for _view_id, view_props in node.properties.items():
                 desc = view_props.get("description")
                 if desc and str(desc).strip():
                     log("INFO", f"  Got summary from description ({len(str(desc))} chars)")
                     return str(desc), resolved_external_id
-            log("INFO", "  Node retrieved but description is empty")
+            log("INFO", "  Node retrieved but sourceContext and description are empty")
         else:
             log("INFO", "  instances.retrieve returned no nodes")
     except Exception:

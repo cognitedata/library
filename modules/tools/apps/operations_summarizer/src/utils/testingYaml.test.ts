@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getAppConfig } from "@/config/appConfig";
 import type { ComparisonTestResult } from "@/types/operations";
 import { buildTestingPageYaml } from "./testingYaml";
 
@@ -43,5 +44,9 @@ describe("buildTestingPageYaml", () => {
 		expect(yaml).toContain("line1");
 		expect(yaml).toContain("similarity_score: 92");
 		expect(yaml).toContain("- assets");
+		expect(yaml).toContain(
+			`model: "${getAppConfig().agent.defaultLanguageModel}"`
+		);
+		expect(yaml).not.toContain('model: "azure/gpt-4.1"');
 	});
 });

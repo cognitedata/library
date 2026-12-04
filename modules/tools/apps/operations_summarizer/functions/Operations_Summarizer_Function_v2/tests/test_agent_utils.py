@@ -58,3 +58,43 @@ def test_reuses_existing_config_agent() -> None:
     # Act & Assert
     assert ensure_agent_exists(client) == CONFIG_ID
     client.agents.upsert.assert_not_called()
+
+
+def test_creates_agent_with_configured_default_language_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    monkeypatch.setattr(runtime, "default_language_model", "cognite/balanced", raising=False)
+    client = make_client([])
+    client.get.return_value.json.return_value = {
+        "languageModels": [
+            {"name": "anthropic/claude-3-5-sonnet"},
+            {"name": "cognite/balanced"},
+        ]
+    }
+
+    # Act
+    ensure_agent_exists(client)
+
+    # Assert
+    created_agent = client.agents.upsert.call_args.kwargs["agents"]
+    assert created_agent.model == "cognite/balanced"
+
+
+def test_falls_back_to_first_supported_model_when_default_language_model_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    monkeypatch.setattr(runtime, "default_language_model", "", raising=False)
+    client = make_client([])
+    client.get.return_value.json.return_value = {
+        "languageModels": [
+            {"name": "anthropic/claude-3-5-sonnet"},
+            {"name": "cognite/balanced"},
+        ]
+    }
+
+    # Act
+    ensure_agent_exists(client)
+
+    # Assert
+    created_agent = client.agents.upsert.call_args.kwargs["agents"]
+    assert created_agent.model == "anthropic/claude-3-5-sonnet"

@@ -10,6 +10,7 @@ import {
 	useContext,
 	useMemo,
 	useReducer,
+	useState,
 } from "react";
 import { AgentBootstrap } from "@/contexts/operations-summarizer/AgentBootstrap";
 import { AgentSessionContext } from "@/contexts/operations-summarizer/agentSessionContext";
@@ -35,6 +36,7 @@ interface OperationsContextValue {
 	toggleSummaryContent: (key: keyof SummaryContents) => void;
 	resetTestState: () => void;
 	resetSummaryState: () => void;
+	retryAgentInit: () => void;
 }
 
 const OperationsContext = createContext<OperationsContextValue | null>(null);
@@ -45,6 +47,11 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
 		undefined,
 		createInitialOperationsState
 	);
+	const [agentRetryNonce, setAgentRetryNonce] = useState(0);
+
+	const retryAgentInit = useCallback(() => {
+		setAgentRetryNonce((n) => n + 1);
+	}, []);
 
 	const setSelectedAgent = useCallback((agentId: string | null) => {
 		dispatch({ type: "SET_SELECTED_AGENT", payload: agentId });
@@ -171,6 +178,7 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
 			toggleSummaryContent,
 			resetTestState,
 			resetSummaryState,
+			retryAgentInit,
 		}),
 		[
 			state,
@@ -180,6 +188,7 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
 			toggleSummaryContent,
 			resetTestState,
 			resetSummaryState,
+			retryAgentInit,
 		]
 	);
 
@@ -193,6 +202,7 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
 							selectedAgent={state.selectedAgent}
 							setAgents={setAgents}
 							setSelectedAgent={setSelectedAgent}
+							retryNonce={agentRetryNonce}
 						/>
 						{children}
 					</TestingSessionContext.Provider>

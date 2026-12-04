@@ -10,6 +10,7 @@ from datetime import date as date_type
 
 from cdf_helpers import ensure_space_exists
 from cognite.client import CogniteClient
+from cognite.client.data_classes.data_modeling import NodeId
 from config import runtime
 from logging_utils import log
 
@@ -351,35 +352,36 @@ def save_summary_to_cdf(client: CogniteClient, document: SummaryDocument) -> dic
         if tags:
             file_kwargs["tags"] = tags
 
+        content_bytes = (
+            generate_pdf_from_markdown_in_memory(summary_text, external_id)
+            if generate_pdf
+            else summary_text.encode("utf-8")
+        )
+
         client.data_modeling.instances.apply(CogniteFileApply(**file_kwargs))
 
-        if generate_pdf:
-            pdf_bytes = generate_pdf_from_markdown_in_memory(summary_text, external_id)
+        try:
             client.files.upload_content_bytes(
-                content=pdf_bytes,
+                content=content_bytes,
                 instance_id=(space, external_id),
             )
-            fusion_url = f"https://{fusion_domain}/{project}/search/file/cdf_cdm/v1/CogniteFile/{space}/{external_id}?cluster={cluster}&workspace=industrial-tools"
-            log("INFO", "PDF generated and uploaded to CDF")
-            return {
-                "file_name": file_name,
-                "external_id": external_id,
-                "space": space,
-                "pdf_generated": True,
-                "fusion_url": fusion_url,
-            }
+        except Exception:
+            try:
+                client.data_modeling.instances.delete(NodeId(space, external_id))
+            except Exception:
+                log("WARNING", "Failed to delete orphan CogniteFile node after upload error", include_traceback=True)
+            raise
 
-        client.files.upload_content_bytes(
-            content=summary_text.encode("utf-8"),
-            instance_id=(space, external_id),
-        )
         fusion_url = f"https://{fusion_domain}/{project}/search/file/cdf_cdm/v1/CogniteFile/{space}/{external_id}?cluster={cluster}&workspace=industrial-tools"
-        log("INFO", "Markdown summary uploaded to CDF")
+        if generate_pdf:
+            log("INFO", "PDF generated and uploaded to CDF")
+        else:
+            log("INFO", "Markdown summary uploaded to CDF")
         return {
             "file_name": file_name,
             "external_id": external_id,
             "space": space,
-            "pdf_generated": False,
+            "pdf_generated": generate_pdf,
             "fusion_url": fusion_url,
         }
 

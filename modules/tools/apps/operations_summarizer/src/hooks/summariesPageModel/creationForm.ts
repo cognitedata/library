@@ -30,21 +30,27 @@ export function derivePreservedConfig(
 	};
 }
 
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+/** Local calendar day index, immune to DST transitions. */
+function toLocalDayNumber(date: Date): number {
+	return Math.floor(
+		Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY
+	);
+}
+
 export function useSummariesCreationComputed(state: OperationsState) {
 	const selectedCount = useMemo(
 		() => Object.values(state.summaryContents).filter(Boolean).length,
 		[state.summaryContents]
 	);
 
-	const daysSelected = useMemo(
-		() =>
-			Math.ceil(
-				(state.summaryPeriodEnd.getTime() -
-					state.summaryPeriodStart.getTime()) /
-					(1000 * 60 * 60 * 24)
-			),
-		[state.summaryPeriodStart, state.summaryPeriodEnd]
-	);
+	const daysSelected = useMemo(() => {
+		const diffDays =
+			toLocalDayNumber(state.summaryPeriodEnd) -
+			toLocalDayNumber(state.summaryPeriodStart);
+		return diffDays < 0 ? 0 : diffDays + 1;
+	}, [state.summaryPeriodStart, state.summaryPeriodEnd]);
 
 	return { selectedCount, daysSelected };
 }
@@ -93,7 +99,7 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 		const date = new Date(`${e.target.value}T00:00:00`);
 		if (Number.isNaN(date.getTime())) return;
 		dispatch({ type: "SET_SUMMARY_PERIOD_START", payload: date });
-		if (date > state.summaryPeriodEnd) {
+		if (toLocalDayNumber(date) > toLocalDayNumber(state.summaryPeriodEnd)) {
 			dispatch({ type: "SET_SUMMARY_PERIOD_END", payload: date });
 		}
 	};
@@ -102,7 +108,8 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 		if (!e.target.value) return;
 		const date = new Date(`${e.target.value}T00:00:00`);
 		if (Number.isNaN(date.getTime())) return;
-		if (date < state.summaryPeriodStart) return;
+		if (toLocalDayNumber(date) < toLocalDayNumber(state.summaryPeriodStart))
+			return;
 		dispatch({ type: "SET_SUMMARY_PERIOD_END", payload: date });
 	};
 

@@ -16,11 +16,9 @@ import type {
 	SummaryInstance,
 	TestGenerationProgress,
 } from "@/types/operations";
-import { formatDateShort } from "@/utils/formatting";
-import {
-	extractSummaryContent,
-	getSummaryDisplayDate,
-} from "@/utils/summaryDownload";
+import { formatDateRangeDisplay, formatDateShort } from "@/utils/formatting";
+import { extractSummaryContent } from "@/utils/summaryDownload";
+import { getSummaryPeriod } from "@/utils/summaryPeriod";
 
 export interface TestConfigCardProps {
 	selectedSummary: SummaryInstance;
@@ -56,6 +54,8 @@ export function TestConfigCard({
 	onDismissError,
 }: TestConfigCardProps) {
 	const testPeriodFieldId = useId();
+	const { start, end } = getSummaryPeriod(selectedSummary);
+	const periodDisplay = formatDateRangeDisplay(start, end) || "—";
 
 	return (
 		<Card className="border !bg-white dark:!bg-card-background">
@@ -72,8 +72,7 @@ export function TestConfigCard({
 						</div>
 						<div className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
 							<span>
-								<strong>Period:</strong>{" "}
-								{getSummaryDisplayDate(selectedSummary) || "—"}
+								<strong>Period:</strong> {periodDisplay}
 							</span>
 							<span>
 								<strong>Created:</strong>{" "}

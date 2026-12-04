@@ -11,11 +11,13 @@ export function AgentBootstrap({
 	selectedAgent,
 	setAgents,
 	setSelectedAgent,
+	retryNonce = 0,
 }: {
 	dispatch: Dispatch<OperationsAction>;
 	selectedAgent: string | null;
 	setAgents: (agents: Agent[]) => void;
 	setSelectedAgent: (id: string | null) => void;
+	retryNonce?: number;
 }) {
 	const { sdk, isAuthLoading: isLoading } = useCdfClient();
 	const { mutateAsync: createDefaultAgent } = useEnsureDefaultAgent();
@@ -30,6 +32,7 @@ export function AgentBootstrap({
 	createDefaultAgentRef.current = createDefaultAgent;
 
 	useEffect(() => {
+		void retryNonce;
 		if (!sdk || isLoading || hasInitializedRef.current) return;
 
 		// Claim the initialization slot before the async call so that a
@@ -97,7 +100,7 @@ export function AgentBootstrap({
 			// can start a fresh fetch rather than being blocked by the stale claim.
 			hasInitializedRef.current = false;
 		};
-	}, [sdk, isLoading, setAgents, setSelectedAgent, dispatch]);
+	}, [sdk, isLoading, setAgents, setSelectedAgent, dispatch, retryNonce]);
 
 	return null;
 }

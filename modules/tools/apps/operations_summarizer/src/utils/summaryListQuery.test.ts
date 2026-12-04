@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { queryResponseMock } from "@/test-utils/testDoubles";
 import {
-	buildSummaryInstancesQueryRequest,
 	buildSummaryListFilter,
 	buildSummaryListRequest,
 	buildSummaryServerFilterFingerprint,
-	buildTestReportInstancesQueryRequest,
 	formatSummaryContentTypeBitmapLine,
-	getCogniteFileViewPropertiesSlim,
-	getTestReportExternalIdPrefix,
-	parseSummaryQueryPageResponse,
-	SUMMARY_LIST_QUERY_RESULT_SET,
 	stripSummaryContentTypeBitmapLine,
 } from "./summaryListQuery";
 
@@ -63,8 +56,9 @@ describe("summaryListQuery", () => {
 		}
 	});
 
-	it("query request leaves the date range to the client (C09)", () => {
-		const req = buildSummaryInstancesQueryRequest({
+	it("list request leaves the date range to the client (C09)", () => {
+		const req = buildSummaryListRequest({
+			variant: "operation",
 			limit: 10,
 			filters: {
 				dateFilterEnabled: true,
@@ -73,7 +67,7 @@ describe("summaryListQuery", () => {
 				selectedContentTypes: [],
 			},
 		});
-		expect(JSON.stringify(req)).not.toContain("createdTime");
+		expect(JSON.stringify(req.filter)).not.toContain("createdTime");
 	});
 
 	it("buildSummaryListFilter includes space and prefix", () => {
@@ -83,7 +77,7 @@ describe("summaryListQuery", () => {
 		expect(and.length).toBeGreaterThanOrEqual(2);
 	});
 
-	it("buildSummaryListRequest has view source and limit", () => {
+	it("buildSummaryListRequest has view source, limit, and createdTime descending sort", () => {
 		const req = buildSummaryListRequest({
 			variant: "operation",
 			limit: 10,
@@ -97,6 +91,13 @@ describe("summaryListQuery", () => {
 		expect(req.instanceType).toBe("node");
 		expect(req.limit).toBe(10);
 		expect(req.sources?.[0]?.source?.externalId).toBe("CogniteFile");
+		expect(req.sort).toEqual([
+			{
+				property: ["cdf_cdm", "CogniteFile/v1", "uploadedTime"],
+				direction: "descending",
+				nullsFirst: false,
+			},
+		]);
 	});
 
 	it("buildSummaryListRequest passes cursor when set", () => {
@@ -112,71 +113,5 @@ describe("summaryListQuery", () => {
 			},
 		});
 		expect(req.cursor).toBe("abc");
-	});
-
-	it("buildSummaryInstancesQueryRequest uses query shape and slim properties", () => {
-		const req = buildSummaryInstancesQueryRequest({
-			limit: 15,
-			cursor: "c1",
-			filters: {
-				dateFilterEnabled: false,
-				dateRange: null,
-				contentTypeFilterEnabled: false,
-				selectedContentTypes: [],
-			},
-		});
-		expect(req.with?.[SUMMARY_LIST_QUERY_RESULT_SET]).toBeDefined();
-		expect(req.with?.[SUMMARY_LIST_QUERY_RESULT_SET]).toMatchObject({
-			limit: 15,
-		});
-		expect(req.with?.[SUMMARY_LIST_QUERY_RESULT_SET]).not.toHaveProperty(
-			"sort"
-		);
-		expect(req.select?.[SUMMARY_LIST_QUERY_RESULT_SET]?.limit).toBeUndefined();
-		expect(req.select?.[SUMMARY_LIST_QUERY_RESULT_SET]?.sort).toBeUndefined();
-		expect(
-			req.select?.[SUMMARY_LIST_QUERY_RESULT_SET]?.sources?.[0]?.properties
-		).toEqual([...getCogniteFileViewPropertiesSlim()]);
-		expect(req.cursors?.[SUMMARY_LIST_QUERY_RESULT_SET]).toBe("c1");
-	});
-
-	it("buildTestReportInstancesQueryRequest uses the test-report prefix and slim properties", () => {
-		const req = buildTestReportInstancesQueryRequest({
-			limit: 8,
-			filters: {
-				dateFilterEnabled: false,
-				dateRange: null,
-				contentTypeFilterEnabled: false,
-				selectedContentTypes: [],
-			},
-		});
-		const filter = req.with?.[SUMMARY_LIST_QUERY_RESULT_SET];
-		expect(JSON.stringify(filter)).toContain(getTestReportExternalIdPrefix());
-		expect(
-			req.select?.[SUMMARY_LIST_QUERY_RESULT_SET]?.sources?.[0]?.properties
-		).toEqual([...getCogniteFileViewPropertiesSlim()]);
-		expect(req.with?.[SUMMARY_LIST_QUERY_RESULT_SET]).toMatchObject({
-			limit: 8,
-		});
-	});
-
-	it("parseSummaryQueryPageResponse reads items and nextCursor", () => {
-		const node = { instanceType: "node" as const, externalId: "x", space: "s" };
-		const parsed = parseSummaryQueryPageResponse(
-			queryResponseMock({
-				items: { [SUMMARY_LIST_QUERY_RESULT_SET]: [node] },
-				nextCursor: { [SUMMARY_LIST_QUERY_RESULT_SET]: "nxt" },
-			})
-		);
-		expect(parsed.items).toEqual([node]);
-		expect(parsed.nextCursor).toBe("nxt");
-	});
-
-	it("parseSummaryQueryPageResponse treats empty next cursor as undefined", () => {
-		expect(
-			parseSummaryQueryPageResponse(
-				queryResponseMock({ items: {}, nextCursor: {} })
-			).nextCursor
-		).toBeUndefined();
 	});
 });

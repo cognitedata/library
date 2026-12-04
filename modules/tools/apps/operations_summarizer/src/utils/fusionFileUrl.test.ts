@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import {
 	buildFusionFileSearchUrl,
 	clusterHostFromBaseUrl,
@@ -6,14 +8,16 @@ import {
 	resolveFusionOrigin,
 } from "./fusionFileUrl";
 
-const deployment = vi.hoisted(() => ({ org: "example" }));
-
-vi.mock("../../app.json", () => ({
-	default: { deployments: [deployment] },
-}));
-
-beforeEach(() => {
-	deployment.org = "example";
+describe("C20: fusionFileUrl does not import app.json or reference deployment secrets", () => {
+	it("has zero references to app.json, deployClientId, or deploySecretName", () => {
+		const source = fs.readFileSync(
+			path.resolve(import.meta.dirname, "./fusionFileUrl.ts"),
+			"utf8"
+		);
+		expect(source).not.toContain("app.json");
+		expect(source).not.toContain("deployClientId");
+		expect(source).not.toContain("deploySecretName");
+	});
 });
 
 describe("buildFusionFileSearchUrl", () => {
@@ -41,28 +45,33 @@ describe("clusterHostFromBaseUrl", () => {
 });
 
 describe("resolveFusionOrigin", () => {
-	it("uses the deployment org when the app is running locally", () => {
-		expect(resolveFusionOrigin("https://localhost:3001")).toBe(
-			"https://example.fusion.cognite.com"
-		);
-	});
-
-	it("treats the ORG template placeholder as unset", () => {
-		deployment.org = "ORG";
-		expect(resolveFusionOrigin("https://abc.cogniteappsdata.com")).toBe(
-			"https://abc.cogniteappsdata.com"
-		);
-	});
-
-	it("keeps the current Fusion host", () => {
-		expect(resolveFusionOrigin("https://acme.fusion.cognite.com")).toBe(
+	it("keeps the current Fusion host when running directly inside Fusion", () => {
+		expect(resolveFusionOrigin("https://acme.fusion.cognite.com", "")).toBe(
 			"https://acme.fusion.cognite.com"
+		);
+	});
+
+	it("uses the Fusion referrer origin when hosted in a Flows app iframe", () => {
+		expect(
+			resolveFusionOrigin(
+				"https://abc.cogniteappsdata.com",
+				"https://acme.fusion.cognite.com/my-project/apps"
+			)
+		).toBe("https://acme.fusion.cognite.com");
+	});
+
+	it("falls back to https://fusion.cognite.com on localhost or without a Fusion referrer", () => {
+		expect(resolveFusionOrigin("https://localhost:3001", "")).toBe(
+			"https://fusion.cognite.com"
+		);
+		expect(resolveFusionOrigin("https://abc.cogniteappsdata.com", "")).toBe(
+			"https://fusion.cognite.com"
 		);
 	});
 });
 
 describe("resolveFusionFileUrl", () => {
-	it("looks up the numeric file id and uses the client project and cluster", async () => {
+	it("looks up the numeric file id and uses runtime origin, client project, and cluster", async () => {
 		const retrieve = vi.fn().mockResolvedValue([{ id: 1241735767557533 }]);
 		const url = await resolveFusionFileUrl(
 			{
@@ -83,9 +92,7 @@ describe("resolveFusionFileUrl", () => {
 			},
 		]);
 		expect(url).toContain(
-			"https://example.fusion.cognite.com/example-project/search/file/1241735767557533"
+			"/example-project/search/file/1241735767557533?cluster=example.cognitedata.com&workspace=flows"
 		);
-		expect(url).toContain("cluster=example.cognitedata.com");
-		expect(url).toContain("workspace=flows");
 	});
 });

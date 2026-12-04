@@ -70,25 +70,48 @@ describe(parsePodcastFunctionResult.name, () => {
 		expect(result.cdf_result?.audio_external_id).toBe("sum-1_podcast_audio");
 	});
 
-	it("parses audio-skipped success", () => {
-		const result = parsePodcastFunctionResult({
-			success: true,
-			script: "Script only",
-			audio_generated: false,
-			audio_error: "TTS engine returned no audio",
-		});
-
-		expect(result.audio_generated).toBe(false);
-		expect(result.audio_error).toBe("TTS engine returned no audio");
+	it("throws with detail when audio_error is present even if success is true", () => {
+		expect(() =>
+			parsePodcastFunctionResult({
+				success: true,
+				script: "Script only",
+				audio_generated: false,
+				audio_error: "TTS engine returned no audio",
+			})
+		).toThrow("TTS engine returned no audio");
 	});
 
-	it("throws when success is false", () => {
+	it("throws with detail when cdf_save_error is present even if success is true", () => {
+		expect(() =>
+			parsePodcastFunctionResult({
+				success: true,
+				script: "Script only",
+				cdf_save_error: "403 Forbidden saving podcast file",
+			})
+		).toThrow("403 Forbidden saving podcast file");
+	});
+
+	it("throws when success is false and includes error detail", () => {
 		expect(() =>
 			parsePodcastFunctionResult({
 				success: false,
 				error: "No summary text available",
 			})
 		).toThrow("No summary text available");
+
+		expect(() =>
+			parsePodcastFunctionResult({
+				success: false,
+				audio_error: "TTS quota exceeded",
+			})
+		).toThrow("TTS quota exceeded");
+
+		expect(() =>
+			parsePodcastFunctionResult({
+				success: false,
+				cdf_save_error: "Permission denied",
+			})
+		).toThrow("Permission denied");
 	});
 
 	it("throws on invalid shape", () => {

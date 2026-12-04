@@ -5,6 +5,20 @@
 import { findDateRangeAfterPrefix } from "@/utils/externalIdDates";
 import { getTestReportExternalIdPrefix } from "@/utils/summaryListQuery";
 
+const DATA_TYPE_VOLUME_PATTERNS: ReadonlyArray<readonly RegExp[]> = [
+	[/\*{0,2}Assets?:?\*{0,2}:?[ \t]*(\d+)/i, /(\d+)[ \t]+assets?/i],
+	[/\*{0,2}Files?:?\*{0,2}:?[ \t]*(\d+)/i, /(\d+)[ \t]+files?/i],
+	[/\*{0,2}Equipment:?\*{0,2}:?[ \t]*(\d+)/i, /(\d+)[ \t]+equipment/i],
+	[
+		/\*{0,2}Time[_\s]?Series:?\*{0,2}:?[ \t]*(\d+)/i,
+		/(\d+)[ \t]+time[ \t]+series/i,
+	],
+	[
+		/\*{0,2}Work[_\s]?Orders?:?\*{0,2}:?[ \t]*(\d+)/i,
+		/(\d+)[ \t]+work[ \t]+orders?/i,
+	],
+];
+
 /**
  * Extract total data volume from test report content.
  */
@@ -12,31 +26,15 @@ export function extractDataVolumeFromContent(content: string): number {
 	const totalDataMatch = content.match(/Total\s*Data:\s*(\d+)/i);
 	if (totalDataMatch) return Number.parseInt(totalDataMatch[1], 10);
 
-	const patterns = [
-		/\*\*?Assets?\*\*?:?\s*(\d+)/gi,
-		/\*\*?Files?\*\*?:?\s*(\d+)/gi,
-		/\*\*?Equipment\*\*?:?\s*(\d+)/gi,
-		/\*\*?Time[_\s]?Series\*\*?:?\s*(\d+)/gi,
-		/\*\*?Work[_\s]?Orders?\*\*?:?\s*(\d+)/gi,
-		/(\d+)\s*work\s*orders?/gi,
-		/(\d+)\s*assets?/gi,
-		/(\d+)\s*files?/gi,
-		/(\d+)\s*time\s*series/gi,
-		/(\d+)\s*equipment/gi,
-	];
-
-	const foundValues = new Set<number>();
-
-	for (const pattern of patterns) {
-		const matches = content.matchAll(pattern);
-		for (const match of matches) {
-			foundValues.add(Number.parseInt(match[1], 10));
-		}
-	}
-
 	let total = 0;
-	for (const value of foundValues) {
-		total += value;
+	for (const typePatterns of DATA_TYPE_VOLUME_PATTERNS) {
+		for (const pattern of typePatterns) {
+			const match = content.match(pattern);
+			if (match) {
+				total += Number.parseInt(match[1], 10);
+				break;
+			}
+		}
 	}
 	return total;
 }

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SummaryInstance } from "@/types/operations";
 import { SummaryDetailModal } from "./SummaryDetailModal";
@@ -27,11 +28,40 @@ vi.mock("@/hooks/useFileContent", () => ({
 	useFileContent: () => fileState,
 }));
 
-// PodcastTab mounts an audio player. The modal test renders a stand-in.
+// PodcastTab mounts an audio player. The modal test renders a stateful stand-in.
 vi.mock("@/components/podcast/PodcastTab", () => ({
-	PodcastTab: ({ summary }: { summary: SummaryInstance }) => (
-		<div data-testid="podcast-tab">{summary.externalId}</div>
-	),
+	PodcastTab: ({ summary }: { summary: SummaryInstance }) => {
+		const [status, setStatus] = useState<"idle" | "generating" | "error">(
+			"idle"
+		);
+		return (
+			<div data-testid="podcast-tab" data-status={status}>
+				{summary.externalId}
+				<button
+					type="button"
+					onClick={() => setStatus("generating")}
+					data-testid="start-podcast-gen"
+				>
+					Start generation
+				</button>
+				<button
+					type="button"
+					onClick={() => setStatus("error")}
+					data-testid="trigger-podcast-error"
+				>
+					Trigger error
+				</button>
+				{status === "error" && (
+					<div>
+						<span>Failed to load podcast</span>
+						<button type="button" onClick={() => setStatus("idle")}>
+							Retry load
+						</button>
+					</div>
+				)}
+			</div>
+		);
+	},
 }));
 
 // react-pdf loads a PDF.js worker and canvas that jsdom does not provide.
@@ -125,7 +155,7 @@ describe(SummaryDetailModal.name, () => {
 
 		fireEvent.click(screen.getByRole("tab", { name: /Podcast/i }));
 
-		expect(screen.getByTestId("podcast-tab").textContent).toBe(
+		expect(screen.getByTestId("podcast-tab").textContent).toContain(
 			summary.externalId
 		);
 		expect(
@@ -278,6 +308,44 @@ describe(SummaryDetailModal.name, () => {
 		expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
 		fireEvent.click(screen.getByLabelText(/zoom out pdf/i));
 		expect(screen.getByText("90%")).toBeInTheDocument();
+	});
+
+	it("keeps PodcastTab mounted and preserves state when switching tabs mid-generation", () => {
+		render(
+			<SummaryDetailModal
+				isOpen
+				onClose={vi.fn()}
+				selectedSummary={summary}
+				onDownloadMd={vi.fn()}
+				onDownloadPdf={vi.fn()}
+			/>
+		);
+
+		fireEvent.click(screen.getByRole("tab", { name: /Podcast/i }));
+		fireEvent.click(screen.getByTestId("start-podcast-gen"));
+		expect(screen.getByTestId("podcast-tab")).toHaveAttribute(
+			"data-status",
+			"generating"
+		);
+
+		// Switch back to Summary tab mid-generation
+		fireEvent.click(screen.getByRole("tab", { name: /Summary/i }));
+
+		// PodcastTab stays mounted (hidden) and preserves state
+		const podcastTab = screen.getByTestId("podcast-tab");
+		expect(podcastTab).toHaveAttribute("data-status", "generating");
+		expect(podcastTab.closest('[role="tabpanel"]')).toHaveAttribute("hidden");
+
+		// Switch back to Podcast tab and verify error + Retry state is preserved
+		fireEvent.click(screen.getByRole("tab", { name: /Podcast/i }));
+		expect(podcastTab.closest('[role="tabpanel"]')).not.toHaveAttribute(
+			"hidden"
+		);
+		fireEvent.click(screen.getByTestId("trigger-podcast-error"));
+		expect(screen.getByText("Failed to load podcast")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /Retry load/i })
+		).toBeInTheDocument();
 	});
 
 	it("closes from the dialog close button", () => {

@@ -4,7 +4,12 @@ import { vividScoreBadgeClassName } from "@/utils/testReportUtils";
 
 export function TestingInfoSections() {
 	return (
-		<div className="px-6 py-4 space-y-6 text-sm overflow-y-auto max-h-[calc(85vh-100px)]">
+		<section
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable guide region needs tabIndex=0 for keyboard scrolling (axe scrollable-region-focusable, C24).
+			tabIndex={0}
+			aria-label="Testing feature guide"
+			className="px-6 py-4 space-y-6 text-sm overflow-y-auto max-h-[calc(85vh-100px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+		>
 			<div>
 				<h3 className="font-semibold text-foreground mb-3">
 					Step-by-Step Guide
@@ -71,8 +76,8 @@ export function TestingInfoSections() {
 					<li className="flex gap-2">
 						<span className="font-medium text-foreground shrink-0">9.</span>
 						<span>
-							<strong>Download report:</strong> Export the test case for eval-ui
-							integration or download for local review
+							<strong>Export YAML:</strong> Download or copy the client-side
+							YAML test case for local review or automated evaluation
 						</span>
 					</li>
 				</ol>
@@ -82,7 +87,7 @@ export function TestingInfoSections() {
 				<h4 className="font-medium text-foreground mb-1">
 					About Date Filtering
 				</h4>
-				<p className="text-muted-foreground">
+				<p className="text-foreground/80">
 					The date filter helps you find summaries within a specific time
 					period. When you select a filtered summary, the Test Period dates will
 					be automatically set to match the selected summary's date range.
@@ -90,15 +95,11 @@ export function TestingInfoSections() {
 			</div>
 
 			<div className="p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
-				<h4 className="font-medium text-foreground mb-1">
-					About eval-ui Export
-				</h4>
-				<p className="text-muted-foreground">
-					When you export a test case, it is automatically saved to the
-					agent-evals space in CDF where our evaluation system can access it.
-					The eval-ui app will validate data accuracy, coverage, response
-					quality, and consistency using the exported test configuration and
-					expected results.
+				<h4 className="font-medium text-foreground mb-1">About YAML Export</h4>
+				<p className="text-foreground/80">
+					YAML export and copy run entirely client-side in your browser so you
+					can download or copy the test case configuration and expected counts
+					locally without writing extra files to CDF.
 				</p>
 			</div>
 
@@ -115,24 +116,10 @@ export function TestingInfoSections() {
 								vividScoreBadgeClassName("success")
 							)}
 						>
-							85-100
+							90+
 						</Badge>
 						<span className="text-muted-foreground">
-							Excellent consistency - summaries are very similar
-						</span>
-					</div>
-					<div className="flex items-center gap-3">
-						<Badge
-							variant="success"
-							className={cn(
-								"w-20 justify-center",
-								vividScoreBadgeClassName("success")
-							)}
-						>
-							75-84
-						</Badge>
-						<span className="text-muted-foreground">
-							Good consistency - minor differences detected
+							Excellent — summaries are very similar
 						</span>
 					</div>
 					<div className="flex items-center gap-3">
@@ -143,10 +130,10 @@ export function TestingInfoSections() {
 								vividScoreBadgeClassName("warning")
 							)}
 						>
-							60-74
+							70–89
 						</Badge>
 						<span className="text-muted-foreground">
-							Fair consistency - some notable differences
+							Good — minor differences detected
 						</span>
 					</div>
 					<div className="flex items-center gap-3">
@@ -157,10 +144,10 @@ export function TestingInfoSections() {
 								vividScoreBadgeClassName("error")
 							)}
 						>
-							&lt;60
+							&lt;70
 						</Badge>
 						<span className="text-muted-foreground">
-							Poor consistency - significant differences found
+							Needs attention — significant differences found
 						</span>
 					</div>
 				</div>
@@ -195,7 +182,7 @@ export function TestingInfoSections() {
 				<h4 className="font-medium text-foreground mb-2">
 					Testing Best Practices
 				</h4>
-				<ul className="space-y-1 text-muted-foreground">
+				<ul className="space-y-1 text-foreground/80">
 					<li>
 						Use the same date range as the original summary for accurate
 						comparison
@@ -211,6 +198,6 @@ export function TestingInfoSections() {
 					<li>Save test results to CDF for historical tracking and auditing</li>
 				</ul>
 			</div>
-		</div>
+		</section>
 	);
 }

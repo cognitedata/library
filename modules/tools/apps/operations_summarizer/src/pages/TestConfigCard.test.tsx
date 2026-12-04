@@ -245,6 +245,21 @@ describe("TestConfigCard", () => {
 		);
 	});
 
+	it("displays the summary period range under Period:, not createdTime (C17)", () => {
+		renderCard({
+			selectedSummary: {
+				...selectedSummary,
+				externalId: "ops_summary_2026-11-01_2026-11-05_abc",
+				createdTime: Date.parse("2026-12-03T17:00:00Z"),
+			},
+		});
+
+		const periodLabel = screen.getByText("Period:");
+		const periodContainer = periodLabel.parentElement;
+		expect(periodContainer?.textContent).toContain("Nov 1–5, 2026");
+		expect(periodContainer?.textContent).not.toContain("Dec");
+	});
+
 	it("keeps the data type picker disabled while a test is running", () => {
 		defaultHandlers.onToggleDataType.mockClear();
 		renderCard({ isRunning: true });

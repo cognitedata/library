@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from app_config import AppConfigError, load_app_config
 from config import DATA_TYPE_CONFIGS, get_config, runtime
 
@@ -107,6 +108,38 @@ def test_missing_prompts_names_the_property():
     # Act & Assert
     with pytest.raises(AppConfigError, match="prompts"):
         get_config({}, FakeClient(node))
+
+
+def test_missing_defaults_raises_app_config_error() -> None:
+    # Arrange
+    node = default_node()
+    del node["defaults"]
+    # Act & Assert
+    with pytest.raises(AppConfigError, match="defaults"):
+        get_config({}, FakeClient(node))
+
+
+def test_container_yaml_marks_prompts_and_defaults_non_nullable_and_describes_spaces() -> None:
+    # Arrange
+    container_path = Path(__file__).resolve().parents[3] / "data_modeling" / "OpsSummarizerConfig.Container.yaml"
+    container = yaml.safe_load(container_path.read_text(encoding="utf-8"))
+    props = container["properties"]
+
+    # Assert
+    assert props["prompts"]["nullable"] is False
+    assert props["defaults"]["nullable"] is False
+    assert "podcast function reads" not in props["spaces"]["description"].lower()
+
+
+def test_data_instances_space_and_default_language_model_bound() -> None:
+    # Arrange
+    node = default_node()
+    # Act
+    cfg = get_config({}, FakeClient(node))
+    # Assert
+    assert runtime.data_instances_space == "inst_data"
+    assert cfg["data_instances_space"] == "inst_data"
+    assert runtime.default_language_model == "cognite/balanced"
 
 
 def test_prompts_come_from_the_node():

@@ -8,7 +8,6 @@
 import { AlertCircle, FileText, Plus, RefreshCw, Search } from "lucide-react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { pdfjs } from "react-pdf";
-import { DeleteConfirmation } from "@/components/common/ConfirmationDialog";
 import { DownloadErrorDialog } from "@/components/common/DownloadErrorDialog";
 import { ErrorRecoveryDialog } from "@/components/common/ErrorRecoveryDialog";
 import { SummariesTableSkeleton } from "@/components/common/list-table-skeletons";
@@ -17,7 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SummariesPageModelDepsProvider } from "@/contexts/SummariesPageModelDepsContext";
 import { useSummariesPageModel } from "@/hooks/useSummariesPageModel";
-import { extractSummaryContent } from "@/utils/summaryDownload";
 import { SummaryDetailModal } from "./SummaryDetailModal";
 import {
 	SummariesCreateForm,
@@ -102,6 +100,7 @@ function SummariesPageContent() {
 					<SummariesCreateForm
 						hasSelectedAgent={Boolean(model.state.selectedAgent)}
 						agentError={model.state.agentInitError}
+						onRetryAgent={model.retryAgentInit}
 						generationError={model.generationError}
 						periodStart={model.state.summaryPeriodStart}
 						periodEnd={model.state.summaryPeriodEnd}
@@ -121,9 +120,7 @@ function SummariesPageContent() {
 						showSummary={model.state.showSummary}
 						generatedSummary={model.state.generatedSummary}
 						savedPdfInfo={model.savedPdfInfo}
-						isSaving={model.isSaving}
 						onDownload={model.handleDownloadMarkdown}
-						saveError={model.saveError}
 						onClose={() => model.setShowCreateForm(false)}
 					/>
 				)}
@@ -233,22 +230,6 @@ function SummariesPageContent() {
 				isRetrying={model.isGenerating}
 				operationType="summary generation"
 				preservedConfig={model.preservedConfig}
-			/>
-
-			<DeleteConfirmation
-				open={!!model.deleteCandidate}
-				onOpenChange={(open) => !open && model.setDeleteCandidate(null)}
-				itemType="Summary"
-				itemName={
-					model.deleteCandidate
-						? extractSummaryContent(model.deleteCandidate).name ||
-							"Untitled Summary"
-						: undefined
-				}
-				onConfirm={model.handleDeleteConfirm}
-				onCancel={model.handleDeleteCancel}
-				isProcessing={model.deleteMutation.isPending}
-				additionalConsequences={["Associated reports and data will be removed"]}
 			/>
 		</div>
 	);

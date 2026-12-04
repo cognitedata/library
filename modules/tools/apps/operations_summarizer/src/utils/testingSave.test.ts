@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ComparisonTestResult } from "@/types/operations";
+import { markdownToHtml } from "@/utils/markdown-format";
 import { parseTestReportMetrics, saveTestReportToCdf } from "./testingSave";
 
 type ItemsRequest = { items: Array<{ externalId: string }> };
@@ -83,6 +84,42 @@ describe("saveTestReportToCdf", () => {
 		expect(metrics?.periodStart).toBe("2024-01-01");
 		expect(metrics?.periodEnd).toBe("2024-01-31");
 		expect(metrics?.originalDataCounts.assets).toBe(2);
+		expect(metrics?.baselineExternalId).toBe("s");
+		expect(metrics?.baselineSpace).toBe("ops_summaries");
+	});
+
+	it("emits a GFM pipe table that markdownToHtml renders as <table> rows (C11)", async () => {
+		const upsert = vi.fn().mockResolvedValue(undefined);
+		const retrieve = vi.fn().mockResolvedValue({ items: [] });
+		const sdk = { project: "proj", instances: { upsert, retrieve } };
+
+		await saveTestReportToCdf({
+			sdk,
+			testResult: makeResult(),
+			testStartDate: "2024-01-01",
+			testEndDate: "2024-01-31",
+		});
+
+		const props = (
+			upsert.mock.calls[0][0] as {
+				items: Array<{
+					sources: Array<{ properties: Record<string, unknown> }>;
+				}>;
+			}
+		).items[0].sources[0].properties;
+		const description = props.description as string;
+
+		expect(description).toContain(
+			"| Data Type | Original Count | New Count | Change | Status |"
+		);
+		expect(description).not.toContain("<table");
+
+		const renderedHtml = markdownToHtml(description);
+		expect(renderedHtml).toContain("<table");
+		expect(renderedHtml).toContain("Assets");
+		expect(renderedHtml).toContain("Files");
+		expect(renderedHtml).toMatch(/<td[^>]*>2<\/td>/);
+		expect(renderedHtml).toMatch(/<td[^>]*>1<\/td>/);
 	});
 
 	it("reports saved-with-warning, not failure, when the stats rollup fails after the write", async () => {

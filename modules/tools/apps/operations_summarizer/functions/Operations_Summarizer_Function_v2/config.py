@@ -21,11 +21,13 @@ class Runtime:
     """Values resolved from the config node, then call-data overrides."""
 
     summary_space: str = ""
+    data_instances_space: str = ""
     chunk_size: int = 50
     max_instances_per_datatype: int = 15_000
     instance_query_limit: int = 1000
     helper_agent_name: str = ""
     helper_agent_external_id: str = ""
+    default_language_model: str = ""
     operation_summary_prefix: str = ""
     prompt_header: str = ""
     holistic_summary_template: str = ""
@@ -177,10 +179,12 @@ def bind_from_node(node: dict) -> None:
             else None,
             f"prompts.dataTypes.{name}",
         )
+        view_id = _view_id(views, source["view"])
+        VIEW_ID_MAPPING[name] = view_id
         DATA_TYPE_CONFIGS[name] = DataTypeConfig(
             name=name,
             display_name=source["displayName"],
-            view_id=_view_id(views, source["view"]),
+            view_id=view_id,
             prompt_template=prompt,
             table_columns=columns,
             is_special_case=bool(source.get("isSpecialCase", False)),
@@ -189,11 +193,15 @@ def bind_from_node(node: dict) -> None:
 
     limits = node["limits"]
     runtime.summary_space = node["spaces"]["summaries"]
+    runtime.data_instances_space = _require_text(node["spaces"].get("dataInstances"), "spaces.dataInstances")
     runtime.chunk_size = int(limits["chunkSize"])
     runtime.max_instances_per_datatype = int(limits["maxInstancesPerDatatype"])
     runtime.instance_query_limit = int(limits["instanceQueryLimit"])
     runtime.helper_agent_name = node["agent"]["name"]
     runtime.helper_agent_external_id = _require_text(node["agent"].get("externalId"), "agent.externalId")
+    runtime.default_language_model = _require_text(
+        node["agent"].get("defaultLanguageModel"), "agent.defaultLanguageModel"
+    )
     runtime.operation_summary_prefix = node["externalIdPrefixes"]["operationSummary"]
     _bind_prompts_and_defaults(node)
 
@@ -231,12 +239,15 @@ def get_config(data: dict, client: Any) -> dict:
             summary_contents.update(explicit_contents)
 
     summary_space = _pick(data, "summary_space", runtime.summary_space)
+    data_instances_space = _pick(data, "data_instances_space", runtime.data_instances_space)
     chunk_size = int(_pick(data, "chunk_size", runtime.chunk_size))
     runtime.summary_space = summary_space
+    runtime.data_instances_space = data_instances_space
     runtime.chunk_size = chunk_size
 
     return {
         "summary_space": summary_space,
+        "data_instances_space": data_instances_space,
         "chunk_size": chunk_size,
         "max_instances_per_datatype": runtime.max_instances_per_datatype,
         "prompt_templates": prompt_templates,

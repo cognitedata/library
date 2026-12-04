@@ -1,7 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWithCdfWrapper } from "@/test-utils/wrappers";
-import { SUMMARY_LIST_QUERY_RESULT_SET } from "@/utils/summaryListQuery";
 import { useDefaultTestsPageCdfBundle } from "./useDefaultTestsPageCdfBundle";
 
 const VIEW_KEY = "cdf_cdm/CogniteFile/v1";
@@ -36,12 +35,8 @@ function opsSummaryNode(extId: string) {
 	};
 }
 
-function queryPageResponse(items: unknown[], next?: string) {
-	const key = SUMMARY_LIST_QUERY_RESULT_SET;
-	return {
-		items: { [key]: items },
-		nextCursor: next ? { [key]: next } : {},
-	};
+function listPageResponse(items: unknown[], nextCursor?: string) {
+	return { items, nextCursor };
 }
 
 // Host SDK reads the Fusion shell client. Tests stub useCogniteSdk because there is no shell in jsdom.
@@ -85,12 +80,11 @@ describe("useDefaultTestsPageCdfBundle", () => {
 	});
 
 	it("sets isTestReportsError when the list call fails", async () => {
-		const query = vi.fn().mockRejectedValue(new Error("query failed"));
+		const list = vi.fn().mockRejectedValue(new Error("list failed"));
 		const { Wrapper } = setupWrapper({
 			project: "p",
 			instances: {
-				list: vi.fn().mockResolvedValue({ items: [], nextCursor: undefined }),
-				query,
+				list,
 				retrieve: vi.fn().mockResolvedValue({ items: [] }),
 				delete: vi.fn(),
 				upsert: vi.fn(),
@@ -109,23 +103,18 @@ describe("useDefaultTestsPageCdfBundle", () => {
 	});
 
 	it("wires test reports list, summaries picker, stats, and delete mutation", async () => {
-		const list = vi.fn().mockResolvedValue({
-			items: [testReportNode("test_report_bundle_1")],
-			nextCursor: undefined,
-		});
-		const query = vi.fn().mockImplementation((request: unknown) => {
+		const list = vi.fn().mockImplementation((request: unknown) => {
 			const serialized = JSON.stringify(request);
 			const items = serialized.includes("test_report_")
 				? [testReportNode("test_report_bundle_1")]
 				: [opsSummaryNode("ops_summary_bundle")];
-			return Promise.resolve(queryPageResponse(items));
+			return Promise.resolve(listPageResponse(items));
 		});
 
 		const { Wrapper } = setupWrapper({
 			project: "p",
 			instances: {
 				list,
-				query,
 				retrieve: vi.fn().mockResolvedValue({ items: [] }),
 				delete: vi.fn(),
 				upsert: vi.fn(),
