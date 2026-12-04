@@ -164,6 +164,14 @@ def test_a_model_or_view_that_does_not_exist_is_left_out_and_does_not_fail_here(
     ]
 
 
+def test_a_malformed_model_name_is_left_out_before_links_are_validated() -> None:
+    client = FakeClient([plant()])
+    bad_model: list[ExtraLink] = [{"model": "not-a-model-id", "view": "Pump", "property": "owner"}]
+
+    assert link_views(client, bad_model) == ({}, {})  # type: ignore[arg-type]
+    assert client.data_modeling.data_models.calls == []
+
+
 def test_a_rule_can_name_a_view_of_the_file_by_its_short_name_or_in_full(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {})
     client = FakeClient([plant()])

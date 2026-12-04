@@ -67,7 +67,10 @@ def link_views(
     catalog: dict[str, dict[str, FieldType]] = {}
     same: dict[str, str] = {}
     for model in dict.fromkeys(link["model"] for link in links):
-        space, external_id, version = model.split(":")
+        parts = model.split(":")
+        if len(parts) != 3:
+            continue
+        space, external_id, version = parts
         found = client.data_modeling.data_models.retrieve((space, external_id, version), inline_views=True)
         if not found:
             continue
