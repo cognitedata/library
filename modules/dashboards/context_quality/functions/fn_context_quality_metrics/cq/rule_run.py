@@ -7,7 +7,6 @@ writes nothing about them, so it is exactly the run it was without this feature.
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
 
 from cognite.client import CogniteClient
 from cognite.client.data_classes.data_modeling import ViewId
@@ -84,7 +83,7 @@ def link_views(
     return catalog, same
 
 
-def effective_rules(client: CogniteClient, cfg: RunConfig, payload: Mapping[str, Any]) -> ParsedRules | None:
+def effective_rules(client: CogniteClient, cfg: RunConfig, payload: Mapping[str, object]) -> ParsedRules | None:
     """The rules of this run, read and checked against the fields that exist.
 
     Args:
@@ -141,7 +140,7 @@ def build_catalog(
     return {**catalog, **link_catalog}, same
 
 
-def _names_other_than(sources: Sequence[object], catalog: Mapping[str, Any]) -> bool:
+def _names_other_than(sources: Sequence[object], catalog: Mapping[str, object]) -> bool:
     """Whether a rule is for something that is not in `catalog`: a view of the config file, or a mistake."""
     return any(
         isinstance(entry, Mapping) and entry.get("appliesTo") not in catalog
@@ -184,7 +183,7 @@ def _written(entry: object) -> Mapping[str, object]:
     return entry if isinstance(entry, Mapping) else {"entry": entry}
 
 
-def rule_warnings(parsed: ParsedRules) -> list[dict[str, Any]]:
+def rule_warnings(parsed: ParsedRules) -> list[dict[str, object]]:
     """A warning for each rule that was skipped. The run went on without it, so a mistake in a rule must be seen."""
     return [
         {
@@ -198,7 +197,7 @@ def rule_warnings(parsed: ParsedRules) -> list[dict[str, Any]]:
     ]
 
 
-def rule_summary(parsed: ParsedRules, exclusions: Mapping[tuple[str | None, ...], int]) -> list[dict[str, Any]]:
+def rule_summary(parsed: ParsedRules, exclusions: Mapping[tuple[str | None, ...], int]) -> list[dict[str, object]]:
     """Each rule with its status and how many entities it excluded, for `validate`.
 
     The count is that of the rule's exclusion rows in the dimension that counts its kind first (`HOME_DIMENSION`), so
@@ -208,11 +207,11 @@ def rule_summary(parsed: ParsedRules, exclusions: Mapping[tuple[str | None, ...]
     for (dimension, rule_category, *_), count in exclusions.items():
         rows[(dimension, rule_category)] += count
     kinds = {applied.position: rule_kind(applied) for applied in parsed.applied}
-    summary: list[dict[str, Any]] = []
+    summary: list[dict[str, object]] = []
     for record in rule_records(parsed):
         written = record.definition.get("label")
         label = written.strip() if isinstance(written, str) else written
-        entry: dict[str, Any] = {"position": record.position, "label": label, "status": record.status}
+        entry: dict[str, object] = {"position": record.position, "label": label, "status": record.status}
         if record.status == "skipped":
             entry.update(code=record.code, reason=record.reason, excluded=None)
         elif (kind := kinds[record.position]) is None:
