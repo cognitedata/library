@@ -10,7 +10,7 @@ from cognite.client import CogniteClient
 from cognite.client.data_classes.data_modeling import NodeId, ViewId
 from cognite.client.exceptions import CogniteAPIError
 
-from cq import export, locations, resilience, writer
+from cq import export, locations, measure, resilience, writer
 from cq.availability import encode_warnings, extra_link_truncation_warnings, no_source_warnings
 from cq.batching import Leaf, batch_filter, split_leaves
 from cq.config import DEFAULT_CONFIG, require_resources
@@ -371,7 +371,8 @@ def _timing(**seconds: float) -> dict[str, Any]:
     """Where a call's time went, for its output (a call that succeeds leaves no log): seconds per step, and what made
     reads slower than a plain read (cq.resilience.note): failed requests, fallbacks, restarts."""
     timing: dict[str, Any] = {
-        "seconds": {name: round(value, 1) for name, value in {**seconds, "total": resilience.elapsed()}.items()}
+        "seconds": {name: round(value, 1) for name, value in {**seconds, "total": resilience.elapsed()}.items()},
+        "resources": measure.resources(),
     }
     if events := resilience.events():
         timing["events"] = events
@@ -581,7 +582,14 @@ def export_workbook(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
     It is separate from `finalize` so that a slow or failed export never keeps a run from completing.
     """
     scope = parse_scope(payload.get("scope"), links_given=None)
-    built = export.build_workbook(client, cfg, payload["runId"], int(payload["shardCount"]), measured=scope.measured)
+    built = export.build_workbook(
+        client,
+        cfg,
+        payload["runId"],
+        int(payload["shardCount"]),
+        measured=scope.measured,
+        keep_parts=bool(payload.get("keepParts")),
+    )
     return {"status": "succeeded", "action": "export", **built}
 
 

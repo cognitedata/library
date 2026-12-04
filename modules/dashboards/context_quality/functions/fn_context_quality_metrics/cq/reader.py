@@ -2,7 +2,7 @@
 
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
@@ -18,7 +18,7 @@ from cognite.client.exceptions import CogniteAPIError
 from cq.batching import CHARSET, CountLeaves, Leaf, SampleId, counter, leaf_filter, split_leaves
 from cq.discovery import ENTITY_KEYS, count_entities_by_space, discover_facility_spaces
 from cq.extra_links import ExtraLink, ViewNodes
-from cq.resilience import note, retrying, slice_label, time_left, working_on
+from cq.resilience import limited, note, retrying, slice_label, time_left, working_on
 from cq.types import (
     LoadedData,
     Ref,
@@ -41,6 +41,14 @@ PAGE_SIZES = (500, 250, 100)
 # out
 PAGE_STEP_SECONDS = 60.0
 
+# A view whose instances are only reduced (see `Keep`) is read this many instances per request. Each page is reduced
+# before the next is asked for, so what a call holds at once is a page, however many instances the view has.
+LINK_PAGE = 500
+
+# What to keep of an instance: (space, external id, its properties in the view) -> the value to keep. Used where only a
+# few of an instance's properties are needed, so that the rest is never held: a configured view can be wide.
+type Keep = Callable[[str, str, Mapping[str, Any]], Any]
+
 
 def _list_slice(
     client: CogniteClient,
@@ -49,8 +57,9 @@ def _list_slice(
     spaces: list[str] | None,
     part: Filter | dict[str, Any] | None,
     in_index_order: bool | None = None,
+    keep: Keep | None = None,
 ) -> list[Any]:
-    """The instances of a view that match one slice filter.
+    """The instances of a view that match one slice filter, or what `keep` makes of each when it is given.
 
     A read with no filter is sorted by the whole order of the service's (space, externalId) index, which lets it page
     with cursors from that index instead of scanning. A slice of a batch is not sorted: with the filter on external
@@ -59,6 +68,8 @@ def _list_slice(
     unsorted is read once sorted, in case the service answers that one, before it is cut finer or read by id."""
     if in_index_order is None:
         in_index_order = part is None
+    if keep is not None:
+        return _list_slice_reduced(client, instance_type, view, spaces, part, in_index_order, keep)
     order = [InstanceSort([instance_type, "space"]), InstanceSort([instance_type, "externalId"])]
     return list(
         client.data_modeling.instances.list(
@@ -70,6 +81,54 @@ def _list_slice(
             limit=-1,
         )
     )
+
+
+def _list_slice_reduced(
+    client: CogniteClient,
+    instance_type: str,
+    view: ViewId,
+    spaces: list[str] | None,
+    part: Filter | dict[str, Any] | None,
+    in_index_order: bool,
+    keep: Keep,
+) -> list[Any]:
+    """`_list_slice` for a read that keeps only part of each instance: `LINK_PAGE` instances at a time from the list
+    endpoint, each reduced by `keep` as it arrives and then dropped. The SDK's `list` holds every instance in full
+    before it returns, and its page iterator is neither retried nor held to the read slots, so this makes the request
+    itself, as `_id_pairs_in_pages` does."""
+    flt = Filter.load(part) if isinstance(part, dict) else part
+    if spaces is not None:
+        in_spaces = f.SpaceFilter(spaces, instance_type)
+        flt = in_spaces if flt is None else in_spaces & flt
+    request: dict[str, Any] = {
+        "instanceType": instance_type,
+        "includeTyping": False,
+        "sources": [
+            {"source": {"type": "view", "space": view.space, "externalId": view.external_id, "version": view.version}}
+        ],
+        "limit": LINK_PAGE,
+    }
+    if flt is not None:
+        request["filter"] = flt.dump(camel_case_property=False)
+    if in_index_order:
+        request["sort"] = [
+            InstanceSort([instance_type, "space"]).dump(),
+            InstanceSort([instance_type, "externalId"]).dump(),
+        ]
+    post = retrying(limited(client.post))
+    url = f"/api/v1/projects/{client.config.project}/models/instances/list"
+    key = f"{view.external_id}/{view.version}"
+    kept: list[Any] = []
+    cursor: str | None = None
+    while True:
+        response = post(url, json={**request, "cursor": cursor} if cursor else request).json()
+        for item in response["items"]:
+            props = item.get("properties", {}).get(view.space, {}).get(key)
+            if props is not None:
+                kept.append(keep(item["space"], item["externalId"], props))
+        cursor = response.get("nextCursor")
+        if not cursor:
+            return kept
 
 
 def _id_pairs_in_pages(
@@ -182,6 +241,7 @@ def _list_slice_by_id(
     view: ViewId,
     spaces: list[str] | None,
     part: Filter | dict[str, Any] | None,
+    keep: Keep | None = None,
 ) -> list[Any]:
     """The same instances, found another way: list only the ids that match the slice (no "has data" filter, which makes
     the service scan the view's whole container), then read the properties of those ids in chunks. An instance that has
@@ -190,25 +250,38 @@ def _list_slice_by_id(
     chunks = [pairs[start : start + RETRIEVE_CHUNK] for start in range(0, len(pairs), RETRIEVE_CHUNK)]
     return [
         instance
-        for found in _in_parallel(lambda chunk: _retrieve(client, instance_type, view, chunk), chunks)
+        for found in _in_parallel(lambda chunk: _retrieve(client, instance_type, view, chunk, keep), chunks)
         for instance in found
     ]
 
 
-def _retrieve(client: CogniteClient, instance_type: str, view: ViewId, pairs: list[tuple[str, str]]) -> list[Any]:
-    """The properties of some instances in a view. A chunk that times out is read again as two halves, down to
-    `RETRIEVE_MIN_CHUNK`, because a smaller read is lighter on a busy project."""
+def _retrieve(
+    client: CogniteClient,
+    instance_type: str,
+    view: ViewId,
+    pairs: list[tuple[str, str]],
+    keep: Keep | None = None,
+) -> list[Any]:
+    """The properties of some instances in a view, or what `keep` makes of them. A chunk that times out is read again
+    as two halves, down to `RETRIEVE_MIN_CHUNK`, because a smaller read is lighter on a busy project."""
     try:
         if instance_type == "edge":
             return list(client.data_modeling.instances.retrieve(edges=pairs, sources=view).edges)
-        return list(client.data_modeling.instances.retrieve(nodes=pairs, sources=view).nodes)
+        nodes = client.data_modeling.instances.retrieve(nodes=pairs, sources=view).nodes
+        if keep is None:
+            return list(nodes)
+        return [
+            keep(node.space, node.external_id, props)
+            for node in nodes
+            if node.properties and (props := node.properties.get(view))
+        ]
     except CogniteAPIError as error:
         if error.code != 408 or len(pairs) <= RETRIEVE_MIN_CHUNK:
             raise
         note("properties read in halves")
         half = len(pairs) // 2
-        return _retrieve(client, instance_type, view, pairs[:half]) + _retrieve(
-            client, instance_type, view, pairs[half:]
+        return _retrieve(client, instance_type, view, pairs[:half], keep) + _retrieve(
+            client, instance_type, view, pairs[half:], keep
         )
 
 
@@ -218,21 +291,22 @@ def _read_slice(
     view: ViewId,
     spaces: list[str] | None,
     part: Filter | dict[str, Any] | None,
+    keep: Keep | None = None,
 ) -> list[Any]:
-    """One slice of a view's instances. If the service times out on it (the "has data" filter makes it scan the whole
+    """One slice of a view's instances (reduced by `keep`, when given). If the service times out on it (the "has data" filter makes it scan the whole
     container), a slice is read by id (`_list_slice_by_id`), and a read with no filter, which has no slice to list by
     id,
     is cut into one slice per first character of the external id (the same cut as `cq.batching`, which covers every
     instance exactly once) and each of those is read the same way."""
     with working_on(slice_label(part)):
         try:
-            return _list_slice(client, instance_type, view, spaces, part)
+            return _list_slice(client, instance_type, view, spaces, part, keep=keep)
         except CogniteAPIError as error:
             if error.code != 408:
                 raise
             if part is not None:
                 try:
-                    found = _list_slice(client, instance_type, view, spaces, part, in_index_order=True)
+                    found = _list_slice(client, instance_type, view, spaces, part, in_index_order=True, keep=keep)
                     note("slice read sorted")
                     return found
                 except CogniteAPIError as sorted_error:
@@ -250,32 +324,39 @@ def _read_slice(
                     return [
                         instance
                         for found in _in_parallel(
-                            lambda leaf: _read_slice(client, instance_type, view, spaces, leaf_filter(leaf, edge)),
+                            lambda leaf: _read_slice(
+                                client, instance_type, view, spaces, leaf_filter(leaf, edge), keep
+                            ),
                             finer,
                         )
                         for instance in found
                     ]
                 note("read by id")
-                return _list_slice_by_id(client, instance_type, view, spaces, part)
+                return _list_slice_by_id(client, instance_type, view, spaces, part, keep)
             note("cut by first character")
     by_first_character: list[Leaf] = [("prefix", char) for char in CHARSET] + [("rest", "")]
     found: list[Any] = []
     for leaf in by_first_character:
-        found.extend(_read_slice(client, instance_type, view, spaces, leaf_filter(leaf, instance_type == "edge")))
+        found.extend(_read_slice(client, instance_type, view, spaces, leaf_filter(leaf, instance_type == "edge"), keep))
     return found
 
 
 def _list_instances(
-    client: CogniteClient, instance_type: str, view: ViewId, spaces: list[str] | None, flt: Filter | None
+    client: CogniteClient,
+    instance_type: str,
+    view: ViewId,
+    spaces: list[str] | None,
+    flt: Filter | None,
+    keep: Keep | None = None,
 ) -> list[Any]:
-    """Every instance of a view that matches `flt`. A batch's filter is an OR of slices of external ids; the service
+    """Every instance of a view that matches `flt` (or what `keep` makes of each). A batch's filter is an OR of slices of external ids; the service
     cannot page through an OR efficiently and times out on a big space, so each slice is read on its own. The slices do
     not overlap, so nothing is read twice. A slice that times out is read as `_read_slice` says."""
     body = flt.dump() if flt is not None else None
     parts: list[Any] = body["or"] if body is not None and "or" in body else [flt]
     return [
         instance
-        for found in _in_parallel(lambda part: _read_slice(client, instance_type, view, spaces, part), parts)
+        for found in _in_parallel(lambda part: _read_slice(client, instance_type, view, spaces, part, keep), parts)
         for instance in found
     ]
 
@@ -652,11 +733,13 @@ def load_extra_links(
     The links are validated first (`validate_extra_links`).
     """
     view_ids = validate_extra_links(client, links)
-    return {
-        key: [
-            (node.space, node.external_id, dict(props))
-            for node in _list_instances(client, "node", view_id, spaces, flt)
-            if (props := node.properties.get(view_id)) is not None
-        ]
-        for key, view_id in view_ids.items()
-    }
+    nodes: ViewNodes = {}
+    for key, view_id in view_ids.items():
+        # what the counts and the lists read of a node: its links, and its name for the label
+        wanted = {link["property"] for link in links if (link["model"], link["view"]) == key} | {"name"}
+
+        def keep(space: str, external_id: str, props: Mapping[str, Any], wanted: set[str] = wanted) -> Any:
+            return space, external_id, {name: props[name] for name in wanted if name in props}
+
+        nodes[key] = _list_instances(client, "node", view_id, spaces, flt, keep)
+    return nodes

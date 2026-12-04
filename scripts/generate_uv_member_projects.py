@@ -138,15 +138,14 @@ PACKAGE_SPECS: list[dict[str, object]] = [
         "requires_python": ">=3.11,<3.14",
         "dependencies": [
             "cognite-sdk>=7.89.0,<8",
-            "xlsxwriter>=3.1,<4",
             "pydantic>=2,<3",
         ],
         "deploy_dependencies": [
             "cognite-sdk>=7.89.0,<8",
-            "xlsxwriter>=3.1,<4",
             "pydantic>=2,<3",
         ],
-        "dev_dependencies": ["pytest>=7.0.0"],
+        # xlsxwriter: the tests compare the workbook writer with what it writes, which Excel is known to open
+        "dev_dependencies": ["pytest>=7.0.0", "xlsxwriter>=3.1,<4"],
         "pytest": True,
     },
     {
