@@ -14,5 +14,6 @@ export async function invalidateDashboardQueries(queryClient: QueryClient): Prom
     queryClient.invalidateQueries({ queryKey: ['configured-metric-trends'] }),
     queryClient.invalidateQueries({ queryKey: ['runStatus'] }),
     queryClient.invalidateQueries({ queryKey: ['runWarnings'] }),
+    queryClient.invalidateQueries({ queryKey: ['exclusionRules'] }),
   ]);
 }

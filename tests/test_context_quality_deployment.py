@@ -22,6 +22,7 @@ FUNCTION_DIR = MODULE / "functions" / "fn_context_quality_metrics"
 sys.path.insert(0, str(FUNCTION_DIR))
 
 from cq.config import DEFAULT_CONFIG, build_config, require_resources
+from cq.exclusion_rules import parse_rules
 
 DEFAULTS = read_variables(MODULE / "default.config.yaml")
 LEGACY_RESOURCES = {
@@ -232,6 +233,41 @@ def test_an_invalid_tier_in_the_variables_is_rejected_by_the_function_before_it_
         build_config(function_task(variables)["parameters"]["function"]["data"]["config"])
 
 
+def test_the_plan_gets_the_exclusion_rules_of_the_file_and_of_the_deployment() -> None:
+    data = function_task()["parameters"]["function"]["data"]
+
+    assert data["exclusionRules"] == "${workflow.input.exclusionRules}"  # the rules of the config file of a run
+    assert data["config"]["exclusionRules"] == []  # the deployment's own: none by default
+    assert "exclusionRules" in DEFAULT_CONFIG  # a setting the function knows
+
+
+def test_a_project_can_supply_exclusion_rules_for_every_run_as_a_json_variable() -> None:
+    rule = {
+        "label": "Spare",
+        "appliesTo": "equipment",
+        "field": "description",
+        "operator": "contains",
+        "value": "spare",
+    }
+    variables = {**DEFAULTS, "metricsExclusionRules": json.dumps([rule])}
+
+    config = function_task(variables)["parameters"]["function"]["data"]["config"]
+
+    assert config["exclusionRules"] == [rule]
+    assert build_config(config)["exclusionRules"] == [rule]
+    parsed = parse_rules([build_config(config)["exclusionRules"]], {"equipment": {"description": "text"}})
+    assert [applied.rule.label for applied in parsed.applied] == ["Spare"]
+
+
+def test_the_rules_go_to_the_plan_only_and_not_to_the_steps_that_do_not_count() -> None:
+    tasks = tasks_by_id()
+
+    for name in ("finalize", "export"):
+        data = tasks[name]["parameters"]["function"]["data"]
+        assert "exclusionRules" not in data
+        assert "exclusionRules" not in data["config"]
+
+
 # ---------------------------------------------------------------- the trigger
 
 
@@ -246,6 +282,13 @@ def test_the_trigger_runs_the_production_workflow_on_the_schedule_variable() -> 
         "cronExpression": DEFAULTS["metricsWorkflowSchedule"],
         "timezone": DEFAULTS["metricsWorkflowScheduleTimezone"],
     }
+
+
+def test_the_scheduled_run_passes_no_rules_of_a_file_so_it_applies_the_deployments_rules_only() -> None:
+    trigger = rendered("context_quality.WorkflowTrigger.yaml")
+
+    assert trigger["input"]["exclusionRules"] == []
+    assert set(trigger["input"]) == {"extraLinks", "scope", "planning", "exclusionRules"}
 
 
 def test_the_trigger_credentials_and_group_sources_come_from_the_environment_and_are_never_literal() -> None:
@@ -296,6 +339,7 @@ def test_the_mapping_variables_are_json_text_because_toolkit_reads_a_mapping_as_
         "metricsDefaultOwners",
         "metricsOwnerPrefixRules",
         "metricsExclusions",
+        "metricsExclusionRules",
     ):
         assert isinstance(raw[key], str), key
         json.loads(raw[key])

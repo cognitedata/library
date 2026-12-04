@@ -83,6 +83,7 @@ describe('Rerun configuration', () => {
 
     expect(runService.start).toHaveBeenCalledWith({
       extraLinks: [],
+      exclusionRules: [],
       scope: { dimensions: ['asset-hierarchy', 'files'], configured: false },
     });
   });
@@ -142,6 +143,7 @@ describe('Rerun configuration', () => {
     expect(runService.start).toHaveBeenCalledTimes(1);
     expect(runService.start).toHaveBeenCalledWith({
       extraLinks: [{ model: 'my_space:MyModel:v2', links: ['MyView.owner'] }],
+      exclusionRules: [],
       scope: { dimensions: ['files'], configured: true },
     });
   });

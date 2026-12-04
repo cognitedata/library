@@ -2,8 +2,6 @@ import type { SliceFilters } from './filters';
 import type { DimensionId, MetricId, TrendWindow } from './ids';
 import type {
   ExclusionBucket,
-  ExclusionRule,
-  ExclusionRuleKind,
   InsightSource,
   QualityIssueKind,
 } from './quality';
@@ -56,6 +54,36 @@ export type RunWarningDto = {
   counts: Record<string, number>;
   /** Type codes the warning lists (up to 10); not entity ids. */
   codes: string[];
+};
+
+/** One exclusion rule a run used, with what it did. */
+export type ExclusionRuleDto = {
+  label: string;
+  /** What the rule says, for showing; null for a rule that was too broken to read. */
+  appliesTo: string | null;
+  field: string | null;
+  operator: string | null;
+  value: string | null;
+  status: 'applied' | 'skipped';
+  /** Why a skipped rule was skipped, as the function wrote it. */
+  reason: string | null;
+  /** The entities the rule excluded; null when not known here (skipped, or counted in a dimension this run is not current for). */
+  excluded: number | null;
+  /** An applied rule whose count is 0. */
+  matchedNothing: boolean;
+};
+
+/** The rules used by the runs that some dimensions are current as of, when those runs used the same rules. */
+export type ExclusionRuleGroupDto = {
+  dimensionIds: DimensionId[];
+  rules: ExclusionRuleDto[];
+};
+
+export type ExclusionRulesDto = {
+  /** Empty when no current run used a rule. */
+  groups: ExclusionRuleGroupDto[];
+  /** Dimensions' current runs used different rules, compared by what the rules say. */
+  differs: boolean;
 };
 
 export type RunWarningsDto = {
@@ -447,14 +475,8 @@ export type AppConfigDto = {
   tieringEnabled: boolean;
   viewBindings: ViewBindingDto[];
   ownerMappings: OwnerMappingDto[];
-  exclusionRules: ExclusionRule[];
   scheduleLabel: string;
   notificationRecipients: string[];
-};
-
-export type ExclusionRuleDraft = {
-  kind: ExclusionRuleKind;
-  pattern: string;
 };
 
 export type NotifyOwnerInput = {

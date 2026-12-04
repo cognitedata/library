@@ -3,7 +3,8 @@
 import json
 import time
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Any
 
 from cognite.client import CogniteClient
@@ -15,12 +16,15 @@ from cq.availability import encode_warnings, extra_link_truncation_warnings, no_
 from cq.batching import Leaf, batch_filter, split_leaves
 from cq.config import DEFAULT_CONFIG, require_resources
 from cq.discovery import discover_facility_spaces
+from cq.exclusion_rules import ParsedRules
 from cq.extra_links import (
     ExtraLink,
     count_links,
+    excluded_link_nodes,
     extra_facility_spaces,
     extra_facility_spaces_from_counts,
     find_gaps,
+    link_exclusion_counts,
     parse_extra_links,
 )
 from cq.fanout import finish_tasks, merge_warnings, tasks_fit
@@ -39,6 +43,10 @@ from cq.reader import (
     validate_extra_links,
 )
 from cq.resilience import patiently, phase, watched
+from cq.rule_fields import needed_fields
+from cq.rule_run import effective_rules, rule_records, rule_summary, rule_warnings
+from cq.rule_store import RuleCheck, check_of, rules_for_piece, store_rules, verify_stored
+from cq.run_rows import read_run_rows
 from cq.scope import filter_result, parse_scope
 from cq.types import EntityKey, LoadedData, Row, RowProps, RunConfig
 
@@ -76,31 +84,51 @@ class MissingInputError(RuntimeError):
     """The inputs a run needs are not there. Raised before anything is written, so no run is started or completed."""
 
 
-def compute_run(client: CogniteClient, cfg: RunConfig) -> tuple[LoadedData, dict[str, Any]]:
-    data = load_all(client, cfg)
+def compute_run(
+    client: CogniteClient,
+    cfg: RunConfig,
+    rules: ParsedRules | None = None,
+    fields: Mapping[str, frozenset[str]] | None = None,
+) -> tuple[LoadedData, dict[str, Any]]:
+    """Read every entity, and count. `rules` are the exclusion rules, and `fields` the properties they need."""
+    data = load_all(client, cfg, fields)
     if not data["facility_spaces"]:
         raise MissingInputError(
             "No facility spaces were found: no instance space holds enough entities, or facilitySpaces is empty. "
             "Nothing was written, so the previous run stays current."
         )
-    result = compute(data, cfg, latest_datapoints(client, data))
+    result = compute(data, cfg, latest_datapoints(client, data), rules=rules)
     return data, result
 
 
+def _run_with(client: CogniteClient, cfg: RunConfig, rules: ParsedRules | None) -> tuple[LoadedData, dict[str, Any]]:
+    """`compute_run` for the rules of a run. A run with no rules makes exactly the call it always made."""
+    if rules is None:
+        return compute_run(client, cfg)
+    return compute_run(client, cfg, rules, needed_fields(rules))
+
+
 def extra_link_rows(
-    client: CogniteClient, links: list[ExtraLink], data: LoadedData, cfg: RunConfig
+    client: CogniteClient, links: list[ExtraLink], data: LoadedData, cfg: RunConfig, rules: ParsedRules | None = None
 ) -> tuple[list[Row], list[dict[str, Any]]]:
     """The rows for the payload's extra links: the counts per facility, then the instances without the link.
 
-    Also returns the warnings for lists cut at the cap. A run without links reads no model.
+    The nodes that exclusion rules remove are not counted and are not listed; they are counted as excluded, under the
+    dimension `model/View`. Also returns the warnings for lists cut at the cap. A run without links reads no model.
     """
     if not links:
         return [], []
-    nodes = load_extra_links(client, links)
+    fields = needed_fields(rules) if rules is not None else {}
+    if any("/" in target for target in fields):  # a rule needs more of the file's views than their properties
+        nodes = load_extra_links(client, links, fields=fields)
+    else:
+        nodes = load_extra_links(client, links)
+    excluded = excluded_link_nodes(links, nodes, rules)
     facilities = extra_facility_spaces(nodes, data["facility_spaces"], cfg)
-    gaps = find_gaps(links, nodes, facilities)
-    rows = writer.extra_link_rows(count_links(links, nodes, facilities), facilities)
+    gaps = find_gaps(links, nodes, facilities, excluded)
+    rows = writer.extra_link_rows(count_links(links, nodes, facilities, None, excluded), facilities)
     rows += writer.extra_link_gap_rows(gaps, facilities, cfg["drilldownCap"])
+    rows += writer.exclusion_rows(link_exclusion_counts(facilities, excluded))
     return rows, extra_link_truncation_warnings(gaps, cfg["drilldownCap"])
 
 
@@ -118,13 +146,17 @@ def compute_metrics(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
     links = parse_extra_links(payload.get("extraLinks"))
     if parse_scope(payload.get("scope"), links_given=bool(links)).partial:
         raise ValueError("compute_metrics measures every dimension in one call. Use plan for a run of some of them.")
-    data, result = compute_run(client, cfg)
+    rules = effective_rules(client, cfg, payload)
+    data, result = _run_with(client, cfg, rules)
     main_rows = build_rows(result, cfg)
-    link_rows, link_warnings = extra_link_rows(client, links, data, cfg)
+    link_rows, link_warnings = extra_link_rows(client, links, data, cfg, rules)
     main_rows += link_rows
     found, location_warnings = locations.read(client, data["facility_spaces"])
     main_rows += writer.location_rows(found)
     warnings = [*result["warnings"], *link_warnings, *location_warnings]
+    if rules is not None:
+        main_rows += writer.exclusion_rule_rows(rule_records(rules))
+        warnings += rule_warnings(rules)
     summary = {
         "status": "succeeded",
         "action": "compute_metrics",
@@ -139,11 +171,13 @@ def compute_metrics(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
         "notApplicableRows": sum(1 for k, p in main_rows if k.startswith("agg") and p.get("notApplicable") is True),
         "warnings": warnings,
     }
+    if rules is not None:
+        summary["exclusionRuleRows"] = len(rules.applied) + len(rules.skipped)
     if payload.get("dry_run"):
         summary["dryRun"] = True
         if payload.get("return_rows"):
             summary["rows"] = [
-                dict(key=k, **p) for k, p in main_rows if k.startswith(("agg", "excl", "cls", "xlink", "xgap"))
+                dict(key=k, **p) for k, p in main_rows if k.startswith(("agg", "excl", "cls", "xlink", "xgap", "rule:"))
             ]
         return summary
     run_id, run_ts = writer.new_run_id(), datetime.now(UTC)
@@ -235,9 +269,15 @@ def plan(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict
         "runId": run_id,
         "runTimestamp": writer.now_iso(run_ts),
         "extraLinks": payload.get("extraLinks") if scope.configured else [],
-        "config": _non_default(payload.get("config")),
+        "config": _non_default(payload.get("config"), without=("exclusionRules",)),
         "scope": scope.to_payload(),
     }
+    # The rules are decided with the links that the pieces will have, so that they decide the same. They are stored once
+    # (below), not in the tasks: the plan's tasks must fit in what a task may output, and rules in the shared block would
+    # be paid for once per shard. A task carries only a check, and only when some rule applies.
+    rules = effective_rules(client, cfg, {**payload, "extraLinks": common["extraLinks"]})
+    if rules is not None and rules.count:
+        common["ruleCheck"] = check_of(rules).shared()
 
     def leaves_of(space: str, key: str) -> list[tuple[Leaf, int]]:
         """The slices of a big kind, or of a configured view, of one space."""
@@ -287,12 +327,18 @@ def plan(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict
     found, location_warnings = locations.read(client, facilities)
     nothing += writer.location_rows(found)
     warnings = [*no_source_warnings(_facility_totals(scoped_by_kind, core), unavailable), *location_warnings]
+    if rules is not None:
+        warnings += rule_warnings(rules)
     start = [("run:started", writer.run_row(run_id, run_ts, "started", scope.label())[2])]
     writer.ingest(client, cfg, "relationshipContainer", run_id, run_ts, start)
     written = writer.ingest(client, cfg, "relationshipContainer", run_id, run_ts, nothing)
-    part = writer.run_part_row(None, "plan", encode_warnings(warnings), written)
+    cells = None
+    if rules is not None:  # before any piece starts: the pieces read the rules back
+        written += store_rules(client, cfg, run_id, run_ts, rules)
+        cells = json.dumps({"ruleCheck": check_of(rules).part()}, separators=(",", ":"))
+    part = writer.run_part_row(None, "plan", encode_warnings(warnings), written, cells)
     writer.ingest(client, cfg, "relationshipContainer", run_id, run_ts, [part])
-    return {
+    summary: dict[str, Any] = {
         "status": "succeeded",
         "action": "plan",
         "runId": run_id,
@@ -308,16 +354,19 @@ def plan(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict
         "timing": _timing(),
         "tasks": tasks,
     }
+    if rules is not None:
+        summary["exclusionRules"] = {"applied": rules.count, "skipped": len(rules.skipped)}
+    return summary
 
 
-def _non_default(config: dict[str, Any] | None) -> dict[str, Any]:
+def _non_default(config: dict[str, Any] | None, without: tuple[str, ...] = ()) -> dict[str, Any]:
     """Only the settings that differ from the function's defaults, which every task carries: a task's size counts,
     because what the plan returns may not exceed a task's output limit, and a smaller task lets the run have more of
-    them."""
+    them. `without` names settings that no task carries at all: the exclusion rules, which are stored once."""
     return {
         key: value
         for key, value in (config or {}).items()
-        if DEFAULT_CONFIG.get(key) != value or key not in DEFAULT_CONFIG
+        if key not in without and (DEFAULT_CONFIG.get(key) != value or key not in DEFAULT_CONFIG)
     }
 
 
@@ -379,6 +428,29 @@ def _timing(**seconds: float) -> dict[str, Any]:
     return timing
 
 
+def _custom_view_fields(fields: Mapping[str, frozenset[str]]) -> dict[str, frozenset[str]]:
+    """The part of `fields` that is for the views of the config file (`model/View`), which are read apart from the Core
+    kinds."""
+    return {target: names for target, names in fields.items() if "/" in target}
+
+
+def _core_fields(fields: Mapping[str, frozenset[str]]) -> dict[str, frozenset[str]]:
+    """The part of `fields` that is for the Core kinds, which `load_shard` and `load_batch` read."""
+    return {kind: names for kind, names in fields.items() if "/" not in kind}
+
+
+def _shard_data(
+    client: CogniteClient,
+    spaces: dict[str, str],
+    kinds: frozenset[str] | None,
+    fields: Mapping[str, frozenset[str]],
+) -> LoadedData:
+    """`load_shard`. A piece whose rules need no more of the Core kinds makes exactly the call it always made."""
+    if core := _core_fields(fields):
+        return load_shard(client, spaces, kinds, core)
+    return load_shard(client, spaces) if kinds is None else load_shard(client, spaces, kinds)
+
+
 def compute_shard(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict[str, Any]:
     """Step two, once per shard and in parallel: counts the shard's whole facility spaces and appends their rows."""
     require_resources(cfg, writes=True)
@@ -391,12 +463,15 @@ def compute_shard(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
         listed: list[tuple[str, ...]] = []
         links = parse_extra_links(payload.get("extraLinks"))
         scope = parse_scope(payload.get("scope"), links_given=bool(links))
+        # the rules the plan stored, which this piece must have in full (cq.rule_store); None when the run has none
+        rules = rules_for_piece(client, cfg, payload, _parse_iso(payload["runTimestamp"]))
+        fields = needed_fields(rules) if rules is not None else {}
         if spaces and scope.kinds != frozenset():
             if scope.kinds is None:
                 phase("reading the shard's entities")
-                data = load_shard(client, spaces)
+                data = _shard_data(client, spaces, None, fields)
                 phase("counting")
-                result = compute(data, cfg, latest_datapoints(client, data))
+                result = compute(data, cfg, latest_datapoints(client, data), rules=rules)
                 left_to_the_plan: tuple[str, ...] = ("no-source-entities",)  # the plan says that, for the run
             else:
                 # some dimensions only: read their kinds (and the assets the grain of an entity comes from, when it
@@ -404,20 +479,27 @@ def compute_shard(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
                 # count their kinds, and keep what belongs to the dimensions of the scope
                 needed = scope.kinds | ({"assets"} if _grain_needs_assets(cfg) else frozenset())
                 phase("reading the shard's entities")
-                data = load_shard(client, spaces, needed)
+                data = _shard_data(client, spaces, needed, fields)
                 phase("counting")
-                result = filter_result(compute(data, cfg, latest_datapoints(client, data), kinds=scope.kinds), scope)
+                counted = compute(data, cfg, latest_datapoints(client, data), kinds=scope.kinds, rules=rules)
+                result = filter_result(counted, scope)
                 left_to_the_plan = _NOT_FROM_A_BATCH
             main_rows = build_rows(result, cfg)
             listed = [*export.item_rows(result["drilldown"]), *export.summary_rows(result["agg"])]
             warnings = [w for w in result["warnings"] if w["code"] not in left_to_the_plan]
         if links and extra_spaces:
             phase("reading the configured views")
-            nodes = load_extra_links(client, links, list(extra_spaces))
-            gaps = find_gaps(links, nodes, extra_spaces)
+            custom = _custom_view_fields(fields)
+            if custom:
+                nodes = load_extra_links(client, links, list(extra_spaces), fields=custom)
+            else:
+                nodes = load_extra_links(client, links, list(extra_spaces))
+            excluded = excluded_link_nodes(links, nodes, rules)
+            gaps = find_gaps(links, nodes, extra_spaces, excluded)
             # the plan writes the rows of a view that is empty everywhere, so nothing is filled in here
-            main_rows += writer.extra_link_rows(count_links(links, nodes, extra_spaces, set()), extra_spaces)
+            main_rows += writer.extra_link_rows(count_links(links, nodes, extra_spaces, set(), excluded), extra_spaces)
             main_rows += writer.extra_link_gap_rows(gaps, extra_spaces, cfg["drilldownCap"])
+            main_rows += writer.exclusion_rows(link_exclusion_counts(extra_spaces, excluded))
             warnings = [*warnings, *extra_link_truncation_warnings(gaps, cfg["drilldownCap"])]
             listed += export.item_rows([], gaps)
         return main_rows, warnings, listed
@@ -462,13 +544,25 @@ def compute_batch(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
         main_rows: list[Row] = []
         warnings: list[dict[str, Any]] = []
         listed: list[tuple[str, ...]] = []
+        rules = rules_for_piece(client, cfg, payload, _parse_iso(payload["runTimestamp"]))
+        fields = needed_fields(rules) if rules is not None else {}
         if kinds:
             phase(f"reading the batch's entities ({', '.join(sorted(kinds))})")
-            data = load_batch(client, space, facility, kinds, flt)
+            if core := _core_fields(fields):
+                data = load_batch(client, space, facility, kinds, flt, core)
+            else:
+                data = load_batch(client, space, facility, kinds, flt)
             phase("looking up what the batch links to outside it")
             cross = fetch_cross(client, data, counted, kinds, space)  # type: ignore[arg-type]
             phase("counting")
-            result = compute(data, counted, latest_datapoints(client, data), kinds=kinds, cross=cross)  # type: ignore[arg-type]
+            result = compute(
+                data,  # type: ignore[arg-type]
+                counted,  # type: ignore[arg-type]
+                latest_datapoints(client, data),
+                kinds=kinds,
+                cross=cross,
+                rules=rules,
+            )
             result = filter_result(result, parse_scope(payload.get("scope"), links_given=None))
             main_rows = build_rows(result, counted)  # type: ignore[arg-type]
             listed = [*export.item_rows(result["drilldown"]), *export.summary_rows(result["agg"])]
@@ -477,11 +571,17 @@ def compute_batch(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
         for model, view in views:
             of_view = [link for link in links if link["model"] == model and link["view"] == view]
             phase(f"reading the configured view {view}")
-            nodes = load_extra_links(client, of_view, [space], flt)
-            gaps = find_gaps(of_view, nodes, {space: facility})
+            custom = _custom_view_fields(fields)
+            if custom:
+                nodes = load_extra_links(client, of_view, [space], flt, fields=custom)
+            else:
+                nodes = load_extra_links(client, of_view, [space], flt)
+            excluded = excluded_link_nodes(of_view, nodes, rules)
+            gaps = find_gaps(of_view, nodes, {space: facility}, excluded)
             main_rows += writer.extra_link_rows(
-                count_links(of_view, nodes, {space: facility}, set()), {space: facility}
+                count_links(of_view, nodes, {space: facility}, set(), excluded), {space: facility}
             )
+            main_rows += writer.exclusion_rows(link_exclusion_counts({space: facility}, excluded))
             main_rows += writer.extra_link_gap_rows(gaps, {space: facility}, counted["drilldownCap"])  # type: ignore[arg-type]
             warnings = [*warnings, *extra_link_truncation_warnings(gaps, counted["drilldownCap"])]  # type: ignore[arg-type]
             listed += export.item_rows([], gaps)
@@ -514,30 +614,9 @@ def read_run_parts(
     Waits briefly for them, since a record is searchable a moment after it is written. Raises when a piece has not
     reported by then: the run is then not completed, so it is never shown.
     """
-    container, schema = cfg["relationshipContainer"], cfg["schemaSpace"]
-    url = f"/api/v1/projects/{client.config.project}/streams/{cfg['stream']}/records/filter"
-    body = {
-        "lastUpdatedTime": {
-            "gt": writer.now_iso(run_ts - timedelta(minutes=5)),
-            "lt": writer.now_iso(datetime.now(UTC) + timedelta(minutes=5)),
-        },
-        "sources": [{"source": {"type": "container", "space": schema, "externalId": container}}],
-        "filter": {
-            "and": [
-                {"equals": {"property": [schema, container, "rowKind"], "value": "runPart"}},
-                {"equals": {"property": [schema, container, "runId"], "value": run_id}},
-            ]
-        },
-        "limit": 1000,
-    }
     deadline = time.monotonic() + PART_WAIT_SECONDS
     while True:
-        items = client.post(url, json=body).json().get("items", [])
-        parts = {
-            props["entityId"]: props
-            for item in items
-            if (props := item.get("properties", {}).get(schema, {}).get(container)) is not None
-        }
+        parts = {props["entityId"]: props for _id, props in read_run_rows(client, cfg, run_id, run_ts, "runPart")}
         if all(f"shard-{index}" in parts for index in range(expected)):
             return [
                 *([parts["plan"]] if "plan" in parts else []),
@@ -552,12 +631,27 @@ def read_run_parts(
         time.sleep(PART_POLL_SECONDS)
 
 
+def _rule_check_of(parts: list[RowProps]) -> RuleCheck | None:
+    """What the plan said about the rules of the run in its own part record, or None when the run has no rules."""
+    for part in parts:
+        if part.get("entityId") == "plan" and part.get("cellsJson"):
+            try:
+                cells = json.loads(part["cellsJson"])
+            except json.JSONDecodeError:
+                return None
+            return RuleCheck.from_mapping(cells.get("ruleCheck")) if isinstance(cells, dict) else None
+    return None
+
+
 def finalize(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict[str, Any]:
     """Step three: when every piece has reported, writes the complete marker with the run's warnings and row count."""
     require_resources(cfg, writes=True)
     run_id, run_ts = payload["runId"], _parse_iso(payload["runTimestamp"])
     expected = int(payload["shardCount"])
     parts = read_run_parts(client, cfg, run_id, run_ts, expected)
+    check = _rule_check_of(parts)
+    if check is not None:  # the plan wrote rule rows: the run is not complete without them
+        verify_stored(client, cfg, run_id, run_ts, check)
     warnings = merge_warnings([json.loads(part["warnings"]) if part.get("warnings") else [] for part in parts])
     rows_written = sum(int(part.get("rowsWritten") or 0) for part in parts)
     scope = parse_scope(payload.get("scope"), links_given=None)
@@ -596,17 +690,22 @@ def export_workbook(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
 def validate(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict[str, Any]:
     """Dry check of what compute_metrics would write: totals per metric, no writes."""
     require_resources(cfg, writes=False)
-    data, result = compute_run(client, cfg)
+    rules = effective_rules(client, cfg, payload)
+    data, result = _run_with(client, cfg, rules)
     totals: dict[str, dict[str, int]] = {}
     for (metric, *_, sub), (e, p, i, _value_sum) in result["agg"].items():
         t = totals.setdefault(f"{metric}{'/' + sub if sub else ''}", {"eligible": 0, "passing": 0, "issue": 0})
         t["eligible"] += e
         t["passing"] += p
         t["issue"] += i
-    return {
+    response: dict[str, Any] = {
         "status": "succeeded",
         "action": "validate",
         "facilities": data["facility_spaces"],
         "metrics": totals,
         "warnings": result["warnings"],
     }
+    if rules is not None:
+        response["warnings"] = [*result["warnings"], *rule_warnings(rules)]
+        response["rules"] = rule_summary(rules, result["exclusions"])
+    return response

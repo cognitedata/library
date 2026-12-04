@@ -5,6 +5,19 @@ import { createMockServices } from './createMockServices';
 describe('MockQualityDashboardService', () => {
   const { qualityDashboardService, configurationService } = createMockServices({ latency: 0 });
 
+  it('has demo exclusion rules that exercise every state: counted, matched nothing, skipped', async () => {
+    const { groups, differs } = await qualityDashboardService.getExclusionRules();
+
+    expect(differs).toBe(false);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.rules.map((rule) => [rule.status, rule.matchedNothing, rule.excluded === null])).toEqual([
+      ['applied', false, false],
+      ['applied', true, false],
+      ['skipped', false, true],
+    ]);
+    expect(groups[0]?.dimensionIds.length).toBe(7);
+  });
+
   it('returns deterministic overview dimension cards for default filters', async () => {
     const first = await qualityDashboardService.getOverview({});
     const second = await qualityDashboardService.getOverview({});
@@ -90,15 +103,6 @@ describe('MockQualityDashboardService', () => {
 
 describe('MockConfigurationService', () => {
   const { configurationService } = createMockServices({ latency: 0 });
-
-  it('returns canned preview delta for exclusion rules', async () => {
-    const preview = await configurationService.previewExclusion({
-      kind: 'file-extension',
-      pattern: '.png',
-    });
-
-    expect(preview.additionalExcluded).toBe(4);
-  });
 
   it('persists configuration patches in memory', async () => {
     await configurationService.updateConfig({ maintenanceDimensionEnabled: false });

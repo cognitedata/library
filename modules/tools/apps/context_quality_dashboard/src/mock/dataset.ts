@@ -8,7 +8,6 @@ import type {
   Division,
   Equipment,
   ExclusionBucket,
-  ExclusionRule,
   Facility,
   FileAnnotation,
   FileRecord,
@@ -38,7 +37,7 @@ import {
   MOCK_MODEL_3D,
   MOCK_TIME_SERIES,
 } from './entities';
-import { DEFAULT_EXCLUSION_RULES, SYSTEM_EXCLUSION_BUCKETS } from './exclusions';
+import { SYSTEM_EXCLUSION_BUCKETS } from './exclusions';
 import { MOCK_INSIGHTS } from './insights';
 import { MOCK_SNAPSHOTS } from './snapshots';
 import { MOCK_STATE_FIXTURES, type MockStateFixtures } from './states';
@@ -61,7 +60,6 @@ export type MockDataset = {
   insights: readonly Insight[];
   snapshots: readonly TrendSnapshot[];
   systemExclusionBuckets: readonly ExclusionBucket[];
-  defaultExclusionRules: readonly ExclusionRule[];
   defaultConfig: AppConfigDto;
   /** Demo-only fixtures for not-applicable metrics, untiered entities and run warnings. */
   states: MockStateFixtures;
@@ -85,7 +83,6 @@ export const MOCK_DATASET: MockDataset = {
   insights: MOCK_INSIGHTS,
   snapshots: MOCK_SNAPSHOTS,
   systemExclusionBuckets: SYSTEM_EXCLUSION_BUCKETS,
-  defaultExclusionRules: DEFAULT_EXCLUSION_RULES,
   defaultConfig: DEFAULT_APP_CONFIG,
   states: MOCK_STATE_FIXTURES,
 };
@@ -107,6 +104,5 @@ export function countMockEntities(dataset: MockDataset = MOCK_DATASET): Record<s
     alerts: dataset.alerts.length,
     insights: dataset.insights.length,
     snapshots: dataset.snapshots.length,
-    exclusionRules: dataset.defaultExclusionRules.length,
   };
 }

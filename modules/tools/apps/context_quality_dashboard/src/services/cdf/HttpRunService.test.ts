@@ -6,6 +6,7 @@ import { HttpRunService } from './HttpRunService';
 
 const INPUT = {
   extraLinks: [{ model: 'cdf_cdm:CogniteCore:v1', links: ['CogniteAsset.type'] }],
+  exclusionRules: [],
   scope: { dimensions: ['files'] as const, configured: true },
 };
 
@@ -66,7 +67,7 @@ describe(HttpRunService.name, () => {
   it('starts a run for some dimensions only by sending the scope in the input', async () => {
     const { service, calls } = setup([json({ items: [{ nonce: 'n' }] }), json({ id: 'e' })]);
 
-    await service.start({ extraLinks: [], scope: { dimensions: ['asset-hierarchy'], configured: false } });
+    await service.start({ extraLinks: [], exclusionRules: [], scope: { dimensions: ['asset-hierarchy'], configured: false } });
 
     expect(calls[1]?.body).toMatchObject({
       input: { extraLinks: [], scope: { dimensions: ['asset-hierarchy'], configured: false } },

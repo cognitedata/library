@@ -245,7 +245,7 @@ def test_nodes_read_by_id_are_reduced_as_well() -> None:
         "node",
         ASSET,
         [("plant", "a1")],
-        keep=lambda space, xid, props: (space, xid, props["type"]),
+        keep=lambda space, xid, props, _times: (space, xid, props["type"]),
     )
 
     assert found == [("plant", "a1", {"space": "r", "externalId": "t"})]
@@ -256,12 +256,14 @@ def test_a_slice_read_by_id_hands_keep_to_each_chunk(monkeypatch: pytest.MonkeyP
 
     def retrieve(_client: Any, _type: str, _view: ViewId, chunk: Any, keep: Any) -> list[Any]:
         seen.append(keep)
-        return [keep("plant", xid, {}) for _space, xid in chunk]
+        return [keep("plant", xid, {}, (None, None)) for _space, xid in chunk]
 
     monkeypatch.setattr(reader, "_id_pairs", lambda *_a: [("plant", "a1"), ("plant", "a2")])
     monkeypatch.setattr(reader, "_retrieve", retrieve)
 
-    found = reader._list_slice_by_id(None, "node", ASSET, ["plant"], None, lambda space, xid, _props: (space, xid))  # type: ignore[arg-type]
+    found = reader._list_slice_by_id(
+        None, "node", ASSET, ["plant"], None, lambda space, xid, _props, _times: (space, xid)
+    )  # type: ignore[arg-type]
 
     assert found == [("plant", "a1"), ("plant", "a2")]
     assert len(seen) == 1

@@ -3,7 +3,6 @@ import type { AppConfigDto, DimensionId, MetricId, QualityIssue, SliceFilters, T
 import { matchesSlice } from '../../types';
 
 import {
-  isEligibleEquipment,
   isEligibleFile,
   isEligibleTimeSeries,
   percent,
@@ -100,9 +99,6 @@ export function buildQualityIssues(dataset: MockDataset, config: AppConfigDto): 
   }
 
   for (const eq of dataset.equipment) {
-    if (!isEligibleEquipment(eq, config)) {
-      continue;
-    }
     if (eq.linkedAssetId === null && eq.candidateAssetId !== null) {
       issues.push({
         id: `issue-unmatched-${eq.id}`,
@@ -138,7 +134,7 @@ export function buildQualityIssues(dataset: MockDataset, config: AppConfigDto): 
   }
 
   for (const ts of dataset.timeSeries) {
-    if (!isEligibleTimeSeries(ts, config)) {
+    if (!isEligibleTimeSeries(ts)) {
       continue;
     }
     if (ts.linkedAssetId === null && ts.tagPrefix === 'PI-COMP3-') {
@@ -360,7 +356,7 @@ export function buildQualityIssues(dataset: MockDataset, config: AppConfigDto): 
   }
 
   for (const file of dataset.files) {
-    if (!isEligibleFile(file, config)) {
+    if (!isEligibleFile(file)) {
       continue;
     }
     if (file.linkedAssetId === null) {
@@ -452,7 +448,6 @@ export function filterIssues(
 
 export function computeTierScores(
   dataset: MockDataset,
-  config: AppConfigDto,
   dimensionId: DimensionId,
   filters: SliceFilters
 ): {
@@ -460,7 +455,7 @@ export function computeTierScores(
   overallPercent: number | null;
 } {
   const tierScores = ([1, 2, 3] as Tier[]).map((tier) => {
-    const scorePercent = computeDimensionTierScore(dataset, config, dimensionId, filters, tier);
+    const scorePercent = computeDimensionTierScore(dataset, dimensionId, filters, tier);
     const targetPercent = tier === 1 ? 95 : tier === 2 ? 60 : 0;
     const scored = tier !== 3 && scorePercent !== null;
     return {
@@ -484,7 +479,6 @@ export function computeTierScores(
 
 function computeDimensionTierScore(
   dataset: MockDataset,
-  config: AppConfigDto,
   dimensionId: DimensionId,
   filters: SliceFilters,
   tier: Tier
@@ -500,8 +494,7 @@ function computeDimensionTierScore(
     }
     case 'equipment-asset': {
       const equipment = sliceFilter(dataset.equipment, filters)
-        .filter((eq) => eq.tier === tier)
-        .filter((eq) => isEligibleEquipment(eq, config));
+        .filter((eq) => eq.tier === tier);
       if (equipment.length === 0) {
         return null;
       }
@@ -511,7 +504,7 @@ function computeDimensionTierScore(
     case 'time-series': {
       const series = sliceFilter(dataset.timeSeries, filters)
         .filter((ts) => ts.tier === tier)
-        .filter((ts) => isEligibleTimeSeries(ts, config));
+        .filter((ts) => isEligibleTimeSeries(ts));
       if (series.length === 0) {
         return null;
       }
@@ -545,7 +538,7 @@ function computeDimensionTierScore(
     case 'files': {
       const files = sliceFilter(dataset.files, filters)
         .filter((file) => file.tier === tier)
-        .filter((file) => isEligibleFile(file, config));
+        .filter((file) => isEligibleFile(file));
       if (files.length === 0) {
         return null;
       }

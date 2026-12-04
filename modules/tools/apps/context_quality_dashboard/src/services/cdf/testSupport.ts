@@ -217,3 +217,35 @@ export function extraLinkGapRow(input: ExtraLinkGapInput): PropertyBag {
     detail: 'link not set',
   };
 }
+
+type RuleRowInput = {
+  label: string;
+  appliesTo?: string;
+  field?: string;
+  operator?: string;
+  value?: unknown;
+  status?: 'applied' | 'skipped';
+  code?: string;
+  reason?: string;
+  runId?: string;
+  /** The kind the function resolved the rule to. */
+  kind?: string;
+};
+
+/** An `exclusionRule` row as the function writes it: the category is `rule:<label>`, the rule is JSON text. */
+export function exclusionRuleRow(input: RuleRowInput): PropertyBag {
+  const { label, appliesTo = 'assets', field = 'name', operator = 'startsWith', value = 'TEST-' } = input;
+  const definition = {
+    rule: { label, appliesTo, field, operator, value },
+    status: input.status ?? 'applied',
+    ...(input.code === undefined ? {} : { code: input.code }),
+    ...(input.reason === undefined ? {} : { reason: input.reason }),
+    ...(input.kind === undefined ? {} : { kind: input.kind }),
+  };
+  return {
+    rowKind: 'exclusionRule',
+    runId: input.runId ?? RUN_NEW,
+    exclusionCategory: `rule:${label}`,
+    ruleDefinition: JSON.stringify(definition),
+  };
+}
