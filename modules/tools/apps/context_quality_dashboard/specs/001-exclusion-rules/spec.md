@@ -310,7 +310,8 @@ Rows are raw counts and new properties may only be optional, so older runs stay 
   carries the dimension, as today.
 - **The rules of a run** are written as a new row kind, `exclusionRule`, **one row per rule**, by `plan`, before the
   shards. A row carries the category (`rule:<label>`) and one new optional text property, `ruleDefinition`: the rule
-  as written, with its status (`applied`, or `skipped` and the reason). It carries **no count**: counts come from the
+  as written, with its status (`applied`, or `skipped` and the reason) and its `source` (`deployment` for a rule of
+  `metricsExclusionRules`, `file` for one of the config file), so that the two can be told apart afterwards. It carries **no count**: counts come from the
   exclusion rows, which the app sums by category. The new property is optional and is added to the container and to
   the view, so older runs stay readable and an older deployment only gains a column.
 

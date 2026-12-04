@@ -30,7 +30,7 @@ is:
 | `classification` | Counts per type, class or category | `cls:` |
 | `extraLink`, `extraLinkGap` | Counts for the links of a configuration file, and the instances without the link | `xlink:`, `xgap:` |
 | `location` | A location filter that can be used as a scope: its name, parent and the facilities it covers | `loc:` |
-| `exclusionRule` | One exclusion rule of the run (only when the run has rules): the rule as written (`ruleDefinition`), whether it applied or was skipped and why, and for an applied rule the `kind` of entity it resolved to. It has no count; the counts are in the `exclusion` rows of the same category, `rule:<label>` | `rule:` |
+| `exclusionRule` | One exclusion rule of the run (only when the run has rules): the rule as written (`ruleDefinition`), whether it applied or was skipped and why, where it came from (`source`: `deployment` or `file`), and for an applied rule the `kind` of entity it resolved to. It has no count; the counts are in the `exclusion` rows of the same category, `rule:<label>` | `rule:` |
 | `runPart` | What one parallel piece of a run reports to `finalize`; read only by the function | `part:` |
 
 Rows are raw counts, never percentages. Nothing is ever updated or deleted by the backend, and new properties are only

@@ -159,6 +159,15 @@ def test_the_plan_stores_the_rules_once_and_puts_only_their_count_and_hash_in_th
         assert "exclusionRules" not in data  # the file's rules are in the stream, not in the task
 
 
+def test_a_rule_row_says_whether_the_rule_came_from_the_deployment_or_the_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _out = plan_with(monkeypatch, exclusionRules=[EQUIPMENT], payload={"exclusionRules": [TYPO, FILES]})
+
+    sources = [json.loads(row["ruleDefinition"])["source"] for row in rows_of(client, "exclusionRule")]
+    assert sources == ["deployment", "file", "file"]
+
+
 def test_the_deployments_rules_are_not_copied_into_the_tasks_through_the_config(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

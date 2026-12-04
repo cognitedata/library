@@ -111,6 +111,7 @@ class ExclusionRuleRecord:
     kind: str | None = (
         None  # the kind of entity an applied rule is for, as its views resolve (a view of the file may be one)
     )
+    source: str | None = None  # where the rule came from: "deployment" or "file"
 
 
 # A rule is a few levels deep at most. A definition deeper than this, or one that contains itself, is cut with "...".
@@ -133,7 +134,8 @@ def _text_keys(value: object, path: frozenset[int] = frozenset(), depth: int = 0
 
 def exclusion_rule_rows(records: Sequence[ExclusionRuleRecord]) -> list[Row]:
     """One row per exclusion rule of a run, applied or skipped. `exclusionCategory` is `rule:<label>`, the category of
-    the run's exclusion rows for that rule, and `ruleDefinition` holds the rule, its status and, if skipped, why. A row
+    the run's exclusion rows for that rule, and `ruleDefinition` holds the rule, its status, where it came from (the
+    deployment or the config file) and, if skipped, why. A row
     has no count: the counts are those of the exclusion rows. The key is the position, because two rules can share a
     label (a skipped one and one that applies)."""
     rows: list[Row] = []
@@ -145,6 +147,7 @@ def exclusion_rule_rows(records: Sequence[ExclusionRuleRecord]) -> list[Row]:
             "code": record.code,
             "reason": record.reason,
             "kind": record.kind,
+            "source": record.source,
         }
         rows.append(
             (
