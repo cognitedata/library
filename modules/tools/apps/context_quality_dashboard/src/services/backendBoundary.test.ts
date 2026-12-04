@@ -53,7 +53,7 @@ describe('the sample data stays out of the backend path', () => {
  * metrics workflow, as the signed-in user. It creates and changes no resource.
  */
 const RUN_SERVICE = '/src/services/cdf/HttpRunService.ts';
-/** The one other thing it asks for: a signed download link to the workbook of unlinked items a run wrote to Files. */
+/** The two other things it asks for, both reads: the list of the Excel files of unlinked items a run wrote to Files, and a signed download link to one. */
 const EXPORT_SERVICE = '/src/services/cdf/HttpExportService.ts';
 
 describe('the dashboard only reads the backend', () => {
@@ -61,9 +61,10 @@ describe('the dashboard only reads the backend', () => {
     [...text.matchAll(/\/api\/v1\/projects\/\$\{[^}]*\}\/([^`'"]*)/g)].map((match) => `${path}: ${match[1]}`)
   );
 
-  it('calls exactly the stream lookup, the records filter, the status and the list of runs and a download link', () => {
+  it('calls exactly the stream lookup, the records filter, the status and the list of runs, the list of files and a download link', () => {
     expect(apiPaths.sort()).toEqual([
       `${EXPORT_SERVICE}: files/downloadlink`,
+      `${EXPORT_SERVICE}: files/list`,
       `${RUN_SERVICE}: workflows/executions/${'$'}{encodeURIComponent(executionId)}`,
       `${RUN_SERVICE}: workflows/executions/list`,
       '/src/services/cdf/recordsClient.ts: streams/${encodeURIComponent(config.streamId)}/records/filter',
@@ -89,7 +90,7 @@ describe('the dashboard only reads the backend', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('posts only to the records filter, to start a run and to ask for a download link', () => {
+  it('posts only to the records filter, to start a run, to list the files and to ask for a download link', () => {
     const posters = productionSources()
       .filter(([, text]) => /method:\s*'POST'/.test(text))
       .map(([path]) => path);

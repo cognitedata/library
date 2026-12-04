@@ -110,7 +110,7 @@ describe('DimensionPage', () => {
     );
 
     const filtersSection = await screen.findByLabelText('Global filters');
-    await user.click(within(filtersSection).getAllByRole('combobox')[0]);
+    await user.click(within(filtersSection).getByRole('combobox', { name: /Space/i }));
     await user.click(screen.getByRole('option', { name: 'Demo North' }));
 
     await user.click(screen.getByRole('tab', { name: 'Dimensions' }));

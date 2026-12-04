@@ -53,7 +53,7 @@ describe('AlertsPage', () => {
     });
 
     const filtersSection = screen.getByLabelText('Global filters');
-    const facilityTrigger = within(filtersSection).getAllByRole('combobox')[0];
+    const facilityTrigger = within(filtersSection).getByRole('combobox', { name: /Space/i });
     await user.click(facilityTrigger);
     await user.click(screen.getByRole('option', { name: 'Demo North' }));
 

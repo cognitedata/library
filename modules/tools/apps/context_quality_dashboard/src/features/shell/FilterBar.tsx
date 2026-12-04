@@ -49,14 +49,6 @@ export function FilterBar({
     >
       {showFilterFields ? (
       <div className="flex flex-wrap items-end gap-3 lg:flex-nowrap">
-        <FilterTile
-          label={t('filter.space')}
-          value={toFilterSelectValue(filters.facilityId)}
-          options={spaces}
-          disabled={isLoading}
-          allLabel={t('filter.all')}
-          onValueChange={(value) => onFilterChange('facilityId', fromFilterSelectValue(value))}
-        />
         {locations.length > 0 ? (
           <FilterTile
             label={t('filter.location')}
@@ -67,6 +59,14 @@ export function FilterBar({
             onValueChange={(value) => onFilterChange('locationId', fromFilterSelectValue(value))}
           />
         ) : null}
+        <FilterTile
+          label={t('filter.space')}
+          value={toFilterSelectValue(filters.facilityId)}
+          options={spaces}
+          disabled={isLoading}
+          allLabel={t('filter.all')}
+          onValueChange={(value) => onFilterChange('facilityId', fromFilterSelectValue(value))}
+        />
         <TrendWindowTile
           label={t('trend.window')}
           trendWindow={trendWindow}
