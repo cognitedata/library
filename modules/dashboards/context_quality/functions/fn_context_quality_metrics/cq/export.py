@@ -412,7 +412,10 @@ class _DimensionFiles:
             rows = self._summary()
             sheets.append(SheetSpec("Summary", lambda: iter(rows), len(rows), 7, False, ((1, 3, 30), (4, 7, 14))))
         header: Row = tuple(Head(column) for column in COLUMNS)
-        for title, spool in self._spools.items():
+        for title in _sheet_order(
+            {title: spool.rows for title, spool in self._spools.items()}
+        ):  # as the Summary lists them
+            spool = self._spools[title]
             spool.close()
             sheets.append(
                 SheetSpec(

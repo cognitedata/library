@@ -266,6 +266,27 @@ def test_a_dimension_gets_a_file_with_its_summary_and_a_sheet_for_each_of_its_li
     assert out["measured"] == sorted([*export.DIMENSION_ORDER, "configured"])
 
 
+def test_the_sheets_come_in_the_order_the_summary_lists_them_whatever_order_the_rows_arrive_in() -> None:
+    client = FakeClient()
+    parts(
+        client,
+        export.item_rows([item("equipmentMissingManufacturer", "m1")]),
+        export.item_rows([item("unmatchedWithCandidates", "e1"), item("equipmentMissingSerial", "s1")]),
+    )
+
+    export.build_workbook(client, CFG, RUN, 2, measured={EQUIPMENT})  # type: ignore[arg-type]
+
+    book = read_workbook(client.files.content[name_of(EQUIPMENT)])
+    assert list(book) == [
+        "Summary",
+        "Equipment without asset",
+        "Equipment no serial number",
+        "Equipment no manufacturer",
+    ]
+    listed = [row[0] for row in book["Summary"] if row and row[0].startswith("Equipment ")]
+    assert listed == list(book)[1:]
+
+
 def test_a_dimension_with_nothing_to_list_still_gets_a_file_with_its_summary() -> None:
     client = FakeClient()
     parts(client, [])
