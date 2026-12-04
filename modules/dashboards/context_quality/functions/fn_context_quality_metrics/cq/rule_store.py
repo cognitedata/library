@@ -13,8 +13,6 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
-
 from cognite.client import CogniteClient
 
 from cq import writer
@@ -71,7 +69,7 @@ def store_rules(client: CogniteClient, cfg: RunConfig, run_id: str, run_ts: date
 
 
 def rules_for_piece(
-    client: CogniteClient, cfg: RunConfig, payload: Mapping[str, Any], run_ts: datetime
+    client: CogniteClient, cfg: RunConfig, payload: Mapping[str, object], run_ts: datetime
 ) -> ParsedRules | None:
     """The rules a piece of a run counts with, read back from the stream, or None when the run has no rules that apply.
 
