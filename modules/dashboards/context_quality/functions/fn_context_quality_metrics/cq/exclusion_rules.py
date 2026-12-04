@@ -491,6 +491,7 @@ def _matches(matcher: TargetMatcher, value: object) -> bool:
         case "timestamp":
             moment = parse_timestamp(value)
             return moment is not None and isinstance(operand, datetime) and _time_matches(operator, operand, moment)
+    return False
 
 
 def _text_matches(operator: Operator, operand: Operand, text: str) -> bool:
@@ -509,8 +510,7 @@ def _text_matches(operator: Operator, operand: Operand, text: str) -> bool:
             return text.endswith(operand)
         case Operator.CONTAINS:
             return operand in text
-        case _:
-            return False
+    return False
 
 
 def _number_matches(operator: Operator, operand: Operand, number: float) -> bool:
@@ -527,8 +527,7 @@ def _number_matches(operator: Operator, operand: Operand, number: float) -> bool
             return number > operand
         case Operator.LESS_THAN:
             return number < operand
-        case _:
-            return False
+    return False
 
 
 def _time_matches(operator: Operator, operand: datetime, moment: datetime) -> bool:
