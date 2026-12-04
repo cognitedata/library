@@ -137,6 +137,7 @@ class SkippedRule:
     reason: str
     position: int = 0  # the rule's place among all the rules of the run, in order
     entry: object = None  # the rule as it was written
+    source: str | None = None  # the name of the source the rule came from, when the sources were named
 
 
 @dataclass(frozen=True)
@@ -154,6 +155,7 @@ class AppliedRule:
     targets: Mapping[str, TargetMatcher]  # only the kinds and views that have the field, and that the operator suits
     position: int = 0  # the rule's place among all the rules of the run, in order
     entry: object = None  # the rule as it was written
+    source: str | None = None  # the name of the source the rule came from, when the sources were named
 
     def matches(self, target: str, value: object) -> bool:
         """Whether an entity of this kind or view, whose field has this value, matches the rule."""
@@ -195,7 +197,12 @@ def check_lists(sources: Sequence[object]) -> None:
         _entries(source)
 
 
-def parse_rules(sources: Sequence[object], catalog: FieldCatalog, same: Mapping[str, str] | None = None) -> ParsedRules:
+def parse_rules(
+    sources: Sequence[object],
+    catalog: FieldCatalog,
+    same: Mapping[str, str] | None = None,
+    origins: Sequence[str] = (),
+) -> ParsedRules:
     """Read the rules of every source, in order (the deployment's first, then the file's), and check them.
 
     Args:
@@ -203,23 +210,31 @@ def parse_rules(sources: Sequence[object], catalog: FieldCatalog, same: Mapping[
         catalog: The kinds and views that exist, with their fields.
         same: The views of the config file that are a kind's own Core view, by the kind's name. A rule for one is a
             rule for the other, because they are the same nodes.
+        origins: A name for each source, in the same order ("deployment", "file"). Each rule keeps the name of its
+            source. Empty when the sources are not named; otherwise there must be one for each source.
 
     Returns:
         The rules that apply, in order, and the ones that were skipped, each with its reason.
 
     Raises:
-        ValueError: A source is neither a list nor None.
+        ValueError: A source is neither a list nor None, or `origins` does not name each source.
     """
+    if origins and len(origins) != len(sources):
+        raise ValueError(f"origins must name each of the {len(sources)} sources, not {len(origins)}")
     applied: list[AppliedRule] = []
     skipped: list[SkippedRule] = []
     labels: set[str] = set()
-    entries = [entry for source in sources for entry in _entries(source)]
-    for position, entry in enumerate(entries):
+    entries = [
+        (origins[index] if origins else None, entry)
+        for index, source in enumerate(sources)
+        for entry in _entries(source)
+    ]
+    for position, (origin, entry) in enumerate(entries):
         result = _read(entry, catalog, labels, same or {})
         if isinstance(result, SkippedRule):
-            skipped.append(replace(result, position=position, entry=entry))
+            skipped.append(replace(result, position=position, entry=entry, source=origin))
         else:
-            applied.append(replace(result, position=position, entry=entry))
+            applied.append(replace(result, position=position, entry=entry, source=origin))
     return ParsedRules(tuple(applied), tuple(skipped))
 
 

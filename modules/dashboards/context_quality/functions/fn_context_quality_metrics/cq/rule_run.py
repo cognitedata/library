@@ -111,7 +111,7 @@ def effective_rules(client: CogniteClient, cfg: RunConfig, payload: Mapping[str,
     check_size(sources)
     check_count(sources)
     catalog, same = build_catalog(client, sources, lambda: parse_extra_links(payload.get("extraLinks")))
-    return parse_rules(sources, catalog, same)
+    return parse_rules(sources, catalog, same, origins=("deployment", "file"))
 
 
 def build_catalog(
@@ -158,11 +158,20 @@ def rule_records(parsed: ParsedRules) -> list[ExclusionRuleRecord]:
     """One record per rule, applied or skipped, in the order the rules were written: what the run writes about them.
     Each holds the rule as it was written."""
     records = [
-        ExclusionRuleRecord(applied.position, "applied", _written(applied.entry), kind=rule_kind(applied))
+        ExclusionRuleRecord(
+            applied.position, "applied", _written(applied.entry), kind=rule_kind(applied), source=applied.source
+        )
         for applied in parsed.applied
     ]
     records += [
-        ExclusionRuleRecord(skipped.position, "skipped", _written(skipped.entry), skipped.code.value, skipped.reason)
+        ExclusionRuleRecord(
+            skipped.position,
+            "skipped",
+            _written(skipped.entry),
+            skipped.code.value,
+            skipped.reason,
+            source=skipped.source,
+        )
         for skipped in parsed.skipped
     ]
     return sorted(records, key=lambda record: record.position)

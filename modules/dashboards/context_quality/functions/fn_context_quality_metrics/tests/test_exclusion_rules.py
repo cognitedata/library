@@ -168,6 +168,28 @@ def test_the_deployments_rules_come_before_the_files() -> None:
     assert [applied.rule.label for applied in parsed.applied] == ["d1", "d2", "f1"]
 
 
+def test_a_rule_keeps_the_name_of_the_source_it_came_from() -> None:
+    parsed = parse_rules(
+        [[rule(label="d1"), rule(label="d2", field="descripton")], [rule(label="f1"), rule(label="d1")]],
+        CATALOG,
+        origins=("deployment", "file"),
+    )
+    assert [(applied.rule.label, applied.source) for applied in parsed.applied] == [
+        ("d1", "deployment"),
+        ("f1", "file"),
+    ]
+    assert [(skipped.label, skipped.source) for skipped in parsed.skipped] == [("d2", "deployment"), ("d1", "file")]
+
+
+def test_without_names_a_rule_has_no_source() -> None:
+    assert one(rule()).source is None
+
+
+def test_one_name_for_each_source_is_required() -> None:
+    with pytest.raises(ValueError, match="origins"):
+        parse_rules([[rule()], []], CATALOG, origins=("deployment",))
+
+
 def test_the_available_fields_in_a_reason_are_capped() -> None:
     many = {f"field{n:02d}": "text" for n in range(40)}
     text = describe_fields(many)
