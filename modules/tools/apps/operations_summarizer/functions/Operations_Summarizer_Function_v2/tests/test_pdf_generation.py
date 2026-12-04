@@ -3,19 +3,18 @@ from unittest.mock import MagicMock
 import pdf_generation
 import pytest
 from cognite.client.data_classes.data_modeling import NodeId
-from pdf_generation import SummaryDocument, _infer_fusion_domain, save_summary_to_cdf
 
 
 def test_infer_fusion_domain_exact_cluster_host() -> None:
     # Arrange
     # Act & Assert
-    assert _infer_fusion_domain("plain", "api.cognitedata.com", "") == "fusion.cognite.com"
+    assert pdf_generation._infer_fusion_domain("plain", "api.cognitedata.com", "") == "fusion.cognite.com"
 
 
 def test_infer_fusion_domain_rejects_lookalike_cluster_host() -> None:
     # Arrange
     # Act & Assert
-    assert _infer_fusion_domain("plain", "evil-api.cognitedata.com.attacker.io", "") is None
+    assert pdf_generation._infer_fusion_domain("plain", "evil-api.cognitedata.com.attacker.io", "") is None
 
 
 def test_save_summary_builds_pdf_before_creating_node(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -32,9 +31,9 @@ def test_save_summary_builds_pdf_before_creating_node(monkeypatch: pytest.Monkey
 
     # Act & Assert
     with pytest.raises(RuntimeError, match="PDF build failed"):
-        save_summary_to_cdf(
+        pdf_generation.save_summary_to_cdf(
             client,
-            SummaryDocument(
+            pdf_generation.SummaryDocument(
                 summary_text="# Summary\n- All good\n",
                 start_date="2026-01-01",
                 end_date="2026-01-02",
@@ -59,9 +58,9 @@ def test_save_summary_deletes_node_when_upload_fails(monkeypatch: pytest.MonkeyP
 
     # Act & Assert
     with pytest.raises(RuntimeError, match="Upload 500"):
-        save_summary_to_cdf(
+        pdf_generation.save_summary_to_cdf(
             client,
-            SummaryDocument(
+            pdf_generation.SummaryDocument(
                 summary_text="# Summary\n- All good\n",
                 start_date="2026-01-01",
                 end_date="2026-01-02",
