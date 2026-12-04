@@ -28,8 +28,9 @@ from pydantic import (
 )
 
 type FieldType = Literal["text", "textList", "number", "boolean", "timestamp", "relation"]
-# kind or view -> its fields and their types. A kind is a name of BUILT_IN_KINDS; a custom view is `View` as the config
-# file names it, written `space:model:version/View` here. The system fields are not listed: every entry has them.
+# kind or view -> its fields and their types. A kind is a name of BUILT_IN_KINDS;
+# a custom view is View as the config file names it, written space:model:version/View here.
+# The system fields are not listed: every entry has them.
 type FieldCatalog = Mapping[str, Mapping[str, FieldType]]
 type Operand = str | float | bool | datetime | frozenset[str] | frozenset[float] | None
 
@@ -53,8 +54,8 @@ SYSTEM_FIELDS: Mapping[str, FieldType] = {
 
 # The total size of all the rules of a run. They travel in the workflow input and the plan's task, which are limited.
 MAX_RULES_BYTES = 100_000
-# Each rule is one row in the stream, applied or skipped, and one read of the rows of a run returns at most 1000 of them.
-# More rules than this could not be read back by a piece of the run.
+# Each rule is one row in the stream, applied or skipped, and one read of the rows of a run
+# returns at most 1000 of them. More rules than this could not be read back by a piece of the run.
 MAX_RULES = 900
 # A reason lists the fields that exist, so a misspelling is easy to fix. The warnings of a run are limited to 4000
 # characters, so the list is capped.
@@ -248,7 +249,8 @@ def check_size(sources: Sequence[object]) -> None:
         size = _size(source)
         if size is None:
             raise RulesTooLargeError(
-                "The exclusion rules hold a value that cannot be measured, so they cannot be checked against the limit "
+                "The exclusion rules hold a value that cannot be measured, "
+                "so they cannot be checked against the limit "
                 f"of {MAX_RULES_BYTES} bytes. Use plain text, numbers and lists."
             )
         total += size
@@ -386,8 +388,8 @@ def _targets(applies_to: str, catalog: FieldCatalog) -> list[str]:
 
 
 def _with_same_nodes(targets: list[str], catalog: FieldCatalog, same: Mapping[str, str]) -> list[str]:
-    """The targets, and every other target that holds the same nodes: a kind and the views of the file that are its Core
-    view. An exclusion is about the nodes, so it applies wherever they are counted."""
+    """The targets, and every other target that holds the same nodes: a kind and the views of the
+    file that are its Core view. An exclusion is about the nodes, so it applies wherever they are counted."""
     kinds = {same[target] for target in targets if target in same} | {
         target for target in targets if target in same.values()
     }

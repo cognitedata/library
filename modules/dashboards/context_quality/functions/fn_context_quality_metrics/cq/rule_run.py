@@ -151,8 +151,8 @@ def _names_other_than(sources: Sequence[object], catalog: Mapping[str, object]) 
 
 
 def rule_kind(applied: AppliedRule) -> str | None:
-    """The kind of entity an applied rule is for: its own, or the kind whose Core view it names. None for a rule that is
-    only for views of the config file."""
+    """The kind of entity an applied rule is for: its own, or the kind whose Core view it names.
+    None for a rule that is only for views of the config file."""
     return next((target for target in applied.targets if target in HOME_DIMENSION), None)
 
 

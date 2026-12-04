@@ -2,10 +2,10 @@
 
 The rules cannot travel in the tasks: the plan puts one shared block into every shard task, so rules in it would be
 paid for once per shard (and the tasks must fit in what a task may output). The plan writes them as `exclusionRule`
-rows instead. A task carries only how many rules apply and a short hash of them (`RuleCheck`), and a piece reads the
-rows by run, rebuilds the rules from them, and **refuses to count** unless it has exactly the rules the plan decided:
-a stream that has not caught up would otherwise let a piece count with fewer rules, with no error, and the pieces would
-disagree. A run with no rules that apply has no check and nothing is read.
+rows instead. A task carries only how many rules apply and a short hash of them (RuleCheck), and a piece reads the
+rows by run, rebuilds the rules from them, and refuses to count unless it has exactly the rules the plan decided:
+a stream that has not caught up would otherwise let a piece count with fewer rules, with no error, and the pieces
+would disagree. A run with no rules that apply has no check and nothing is read.
 """
 
 import json
@@ -13,6 +13,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+
 from cognite.client import CogniteClient
 
 from cq import writer
@@ -93,7 +94,8 @@ def rules_for_piece(
             break
         if time.monotonic() >= deadline:
             raise RuleMismatchError(
-                f"The plan decided {check.count} rules for this run, and {len(applied)} could be read from the stream. "
+                f"The plan decided {check.count} rules for this run, "
+                f"and {len(applied)} could be read from the stream. "
                 "This piece did not count, so that it never counts with other rules than the rest."
             )
         time.sleep(RULE_POLL_SECONDS)
@@ -119,7 +121,8 @@ def verify_stored(client: CogniteClient, cfg: RunConfig, run_id: str, run_ts: da
             return
         if time.monotonic() >= deadline:
             raise RuleMismatchError(
-                f"The plan wrote {check.rows} rows for the rules of this run, and {len(stored)} could be read from the "
+                f"The plan wrote {check.rows} rows for the rules of this run, "
+                f"and {len(stored)} could be read from the "
                 "stream. The run is not completed, so it is never shown."
             )
         time.sleep(RULE_POLL_SECONDS)
