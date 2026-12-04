@@ -73,6 +73,10 @@ const exclusion = (dimensionId: string, category: string, count: number): Exclus
   excludedCount: count,
 });
 
+function parsedRules(row: ExclusionRuleRow | null): ExclusionRuleRow[] {
+  return row === null ? [] : [row];
+}
+
 function rule(label: string, overrides: Partial<ExclusionRuleRow> = {}): ExclusionRuleRow {
   return {
     label,
@@ -206,8 +210,8 @@ describe(buildRuleGroups.name, () => {
     const a = parseExclusionRuleRow(exclusionRuleRow({ label: 'A', operator: 'in', value: ['a, b'] }));
     const b = parseExclusionRuleRow(exclusionRuleRow({ label: 'A', operator: 'in', value: ['a', 'b'] }));
     const result = buildRuleGroups([
-      { dimensions: ['files'], rules: a === null ? [] : [a], exclusions: [] },
-      { dimensions: ['time-series'], rules: b === null ? [] : [b], exclusions: [] },
+      { dimensions: ['files'], rules: parsedRules(a), exclusions: [] },
+      { dimensions: ['time-series'], rules: parsedRules(b), exclusions: [] },
     ]);
 
     expect(result.differs).toBe(true);
