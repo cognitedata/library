@@ -203,3 +203,12 @@ def test_an_edge_has_its_times_too() -> None:
         "status": "Approved",
         "createdTime": datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC),
     }
+
+
+def test_missing_instance_times_are_none_so_a_rule_can_still_match_on_is_empty() -> None:
+    asset = Node("plant", "a1", 1, None, None, None, Properties({VIEW: instance_properties()}), None)
+
+    assert extra_values(asset, instance_properties(), frozenset({"createdTime", "lastUpdatedTime"})) == {
+        "createdTime": None,
+        "lastUpdatedTime": None,
+    }

@@ -80,11 +80,13 @@ def extra_values(instance: Node | Edge, props: Mapping[str, object], names: froz
     values: dict[str, object] = {}
     for name in names:
         if name == "createdTime":
-            values[name] = instant(instance.created_time)
+            milliseconds = instance.created_time
         elif name == "lastUpdatedTime":
-            values[name] = instant(instance.last_updated_time)
+            milliseconds = instance.last_updated_time
         else:
             values[name] = plain_value(props.get(name))
+            continue
+        values[name] = None if milliseconds is None else instant(milliseconds)
     return values
 
 
