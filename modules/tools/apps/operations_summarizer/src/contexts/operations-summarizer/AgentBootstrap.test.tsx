@@ -10,6 +10,7 @@ import type { Agent } from "@/types/operations";
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 const stableSdk = partialCogniteClient();
 
+// Stub CdfClientContext to avoid initializing a real CogniteClient/auth flow in unit tests.
 vi.mock("@/contexts/CdfClientContext", () => ({
 	useCdfClient: () => ({
 		sdk: stableSdk,
@@ -17,6 +18,7 @@ vi.mock("@/contexts/CdfClientContext", () => ({
 	}),
 }));
 
+// Stub useEnsureDefaultAgent to isolate AgentBootstrap from CDF agent creation mutations.
 vi.mock("@/hooks/useAgentsCdf", () => ({
 	useEnsureDefaultAgent: () => ({ mutateAsync }),
 }));

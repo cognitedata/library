@@ -4,6 +4,7 @@
  */
 
 import type { CogniteClient } from "@cognite/sdk";
+import { getAppConfig } from "@/config/appConfig";
 import { getInstanceQueryLimit } from "@/config/dataTypes";
 import type { SummaryInstance } from "@/types/operations";
 import { VIEW_IDS } from "@/types/operations";
@@ -80,16 +81,20 @@ export async function computeTestReportStatsRollup(sdk: {
 	let good = 0;
 	let poor = 0;
 
+	const limit = getInstanceQueryLimit();
+	const cap = getAppConfig().limits.maxInstancesPerDatatype;
+	let scanned = 0;
 	let cursor: string | undefined;
 	do {
 		const req = buildSummaryListRequest({
 			variant: "test",
-			limit: getInstanceQueryLimit(),
+			limit,
 			cursor,
 			filters: EMPTY_FILTERS,
 		});
 		const response = await withCdfConcurrency(() => sdk.instances.list(req));
-		const items = mapNodesToSummaryInstances(response.items);
+		const rawItems = response.items ?? [];
+		const items = mapNodesToSummaryInstances(rawItems);
 		for (const report of items) {
 			const { score, volume } = scoreVolumeFromSummary(report);
 			totalTests += 1;
@@ -100,6 +105,16 @@ export async function computeTestReportStatsRollup(sdk: {
 			if (category === "excellent") excellent += 1;
 			else if (category === "good") good += 1;
 			else poor += 1;
+		}
+		scanned += rawItems.length;
+		if (scanned >= cap) {
+			console.warn(
+				`Test report stats backfill reached scan cap (${scanned}/${cap} records); returning partial sums.`
+			);
+			break;
+		}
+		if (rawItems.length < limit) {
+			break;
 		}
 		cursor = response.nextCursor;
 	} while (cursor);

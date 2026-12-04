@@ -70,12 +70,18 @@ vi.mock("react-pdf", () => ({
 	Document: ({
 		children,
 		onLoadSuccess,
+		suspense,
 	}: {
 		children?: React.ReactNode;
 		onLoadSuccess?: (info: { numPages: number }) => void;
+		suspense?: boolean;
 	}) => {
 		onLoadSuccess?.({ numPages: 3 });
-		return <div data-testid="mock-pdf-doc">{children}</div>;
+		return (
+			<div data-testid="mock-pdf-doc" data-suspense={String(suspense)}>
+				{children}
+			</div>
+		);
 	},
 	Page: () => <div data-testid="mock-pdf-page" />,
 }));
@@ -238,6 +244,23 @@ describe(SummaryDetailModal.name, () => {
 		expect(screen.getByLabelText(/previous pdf page/i)).toBeDisabled();
 		fireEvent.click(screen.getByLabelText(/zoom in pdf/i));
 		expect(screen.getByText("110%")).toBeInTheDocument();
+	});
+
+	it("disables react-pdf Suspense so opening a PDF does not suspend the page", () => {
+		pdfState.pdfFile = new Blob(["%PDF"], { type: "application/pdf" });
+		render(
+			<SummaryDetailModal
+				isOpen
+				onClose={vi.fn()}
+				selectedSummary={pdfSummary}
+				onDownloadMd={vi.fn()}
+				onDownloadPdf={vi.fn()}
+			/>
+		);
+		expect(screen.getByTestId("mock-pdf-doc")).toHaveAttribute(
+			"data-suspense",
+			"false"
+		);
 	});
 
 	it("shows empty content fallback when no markdown is available", () => {

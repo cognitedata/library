@@ -19,7 +19,7 @@ ops_agent_model: cognite/balanced
 ops_agent_name: Operation Summarizer Agent
 ops_limits_chunk_size: 50
 ops_limits_instance_query_limit: 1000
-ops_limits_max_instances_per_datatype: 15000
+ops_limits_max_instances_per_datatype: 5000
 ops_limits_summary_list_page_size: 15
 ops_limits_operation_summary_picker_max: 500
 ops_limits_default_page_size: 5

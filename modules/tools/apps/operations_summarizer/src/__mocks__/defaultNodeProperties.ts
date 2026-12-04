@@ -95,7 +95,7 @@ export const DEFAULT_NODE_PROPERTIES: Record<string, unknown> = {
 	limits: {
 		chunkSize: 50,
 		instanceQueryLimit: 1000,
-		maxInstancesPerDatatype: 15000,
+		maxInstancesPerDatatype: 5000,
 		summaryListPageSize: 15,
 		operationSummaryPickerMax: 500,
 		defaultPageSize: 5,

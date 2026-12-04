@@ -36,6 +36,7 @@ export function SummaryPdfViewer({
 				<div className="border border-border rounded-lg shadow-lg bg-white overflow-auto max-h-full">
 					<Document
 						file={pdfFile}
+						suspense={false}
 						onLoadSuccess={handleLoadSuccess}
 						onLoadError={(error) => console.error("PDF load error:", error)}
 						loading={
