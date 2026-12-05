@@ -205,16 +205,15 @@ entityViewFilterValues: []
 fileViewFilterValues: []
 # One or more regexes per view that find the tag in a name; the alias is the capture
 # groups joined by "-". aliasSelection: all | longest when several patterns match
+# Time series: one tag. A signal name such as -VIB-DE is dropped; a three-letter suffix
+# right before the ":" is kept (23-KA-9101_EPR:VALUE gives 23-KA-9101-EPR)
 timeseriesAliasPattern:
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5}[A-Z][-_][A-Z]{1,3})'
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5}[-_][A-Z]{1,3})'
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5})'
+  - '(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([A-Z][0-9]{2}|[A-Z]{3}(?=:|$)))?(?:[-_]([0-9]{2}[A-Z]?))?(?![0-9])'
 timeseriesAliasSelection: longest
+# Assets: the full tag, and the tag without its area number as P&ID bubbles print it
 assetAliasPattern:
-  - '([A-Z]{2,4}[-_.:][0-9]{4,5})'
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5}[A-Z][-_][A-Z]{1,3})'
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5}[-_][A-Z]{1,3})'
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5})'
+  - '(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([A-Z][0-9]{1,2}|[A-Z]{2,3}))?(?:[-_]([0-9]{2}[A-Z]?))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])'
+  - '(?<![0-9A-Z])(?:[0-9]{2}[-_.: ]?)?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([0-9]{2}))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])'
 assetAliasSelection: all
 # Files default to document numbers as well: PH-25578-P-4110006-001.pdf gives
 # PH-25578-P-4110006-001 and PH-25578-P-4110006
@@ -355,14 +354,18 @@ Each view has its own, so time series can keep one alias while assets keep every
 
 ```yaml
 timeseriesAliasPattern:
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5})'
-  - '([A-Z]{2,4}[-_.:][0-9]{4,5})'
+  - '(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([A-Z][0-9]{2}|[A-Z]{3}(?=:|$)))?(?:[-_]([0-9]{2}[A-Z]?))?(?![0-9])'
 timeseriesAliasSelection: longest
 assetAliasPattern:
-  - '([A-Z]{2,4}[-_.:][0-9]{4,5})'
-  - '([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5})'
+  - '(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([A-Z][0-9]{1,2}|[A-Z]{2,3}))?(?:[-_]([0-9]{2}[A-Z]?))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])'
+  - '(?<![0-9A-Z])(?:[0-9]{2}[-_.: ]?)?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([0-9]{2}))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])'
 assetAliasSelection: all
 ```
+
+These are the shipped defaults. The asset patterns give `23-PT-96160-03` both
+`23-PT-96160-03` and `PT-96160-03`, and only match where a tag ends, so `23-KA-9101-EPH`
+does not also get its parent's alias `23-KA-9101`. After changing a pattern, run aliases
+update once with `updateAll: true` so existing aliases are rebuilt.
 
 `fileAliasPattern` defaults to document numbers, so `PH-25578-P-4110006-001.pdf` yields
 `PH-25578-P-4110006-001` and `PH-25578-P-4110006`. That pair needs `fileAliasSelection:
