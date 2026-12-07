@@ -213,9 +213,12 @@ This version also sets `usedFor: node` on every container, maps CDM fields (`Equ
 `Equipment.files`, `Personnel.name`, `Material.description`) from `cdf_cdm` instead of ISA containers,
 removes unused container properties, renames the reverse relations `controlModule` → `controlModules`
 and `productDefinition` → `productDefinitions`, and renames `ProductDefinition.version` to
-`definitionVersion` (`version` is reserved). CDF cannot remove or rename container properties in place:
-if you deployed an earlier version, export the instances, delete the ISA views and containers, redeploy
-and re-ingest.
+`definitionVersion` (`version` is reserved). `WorkOrder` drops `plannedStartTime`, `plannedEndTime`,
+`actualStartTime` and `actualEndTime` in favour of `scheduledStartTime`, `scheduledEndTime`, `startTime`
+and `endTime` from `cdf_cdm:CogniteSchedulable`. The hierarchy containers (`Enterprise`, `Site`, `Area`,
+`ProcessCell`, `Unit`, `EquipmentModule`) now require `cdf_cdm:CogniteAsset`: write the `ISAAsset` node
+before the overlay. CDF cannot remove or rename container properties in place: if you deployed an
+earlier version, export the instances, delete the ISA views and containers, redeploy and re-ingest.
 
 
 ## Consumers

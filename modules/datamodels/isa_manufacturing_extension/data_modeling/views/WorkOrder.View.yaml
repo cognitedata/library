@@ -146,52 +146,52 @@ properties:
       externalId: Personnel
       version: {{ dm_enterprise_version }}
       type: view
-  plannedStartTime:
+  scheduledStartTime:
     container:
-      space: {{ enterprise_space }}
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: plannedStartTime
-    name: Planned Start Time
+    containerPropertyIdentifier: scheduledStartTime
+    name: Scheduled start time
     description: >
       Timestamp indicating when the work order is planned to begin, enabling time-based work
-      scheduling and resource allocation. The plannedStartTime is critical for work planning,
+      scheduling and resource allocation. The scheduledStartTime is critical for work planning,
       schedule optimization, and resource utilization analysis. This timestamp enables temporal
       queries and reporting on work scheduling patterns and schedule adherence metrics. [ISA-95 Level 3]
-  plannedEndTime:
+  scheduledEndTime:
     container:
-      space: {{ enterprise_space }}
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: plannedEndTime
-    name: Planned End Time
+    containerPropertyIdentifier: scheduledEndTime
+    name: Scheduled end time
     description: >
       Timestamp indicating when the work order is planned to complete, enabling time-based work
-      scheduling and resource allocation. The plannedEndTime, combined with plannedStartTime,
+      scheduling and resource allocation. The scheduledEndTime, combined with scheduledStartTime,
       enables calculation of planned duration, capacity utilization, and schedule adherence metrics.
       This timestamp is critical for work planning and schedule optimization. [ISA-95 Level 3]
-  actualStartTime:
+  startTime:
     container:
-      space: {{ enterprise_space }}
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: actualStartTime
-    name: Actual Start Time
+    containerPropertyIdentifier: startTime
+    name: Start time
     description: >
       Timestamp indicating when the work order execution actually began, enabling actual vs. planned
-      performance analysis. The actualStartTime is critical for work performance tracking,
+      performance analysis. The startTime is critical for work performance tracking,
       schedule adherence analysis, and work duration calculations. This timestamp enables temporal
       queries and reporting on work execution patterns and performance metrics. [ISA-95 Level 3]
-  actualEndTime:
+  endTime:
     container:
-      space: {{ enterprise_space }}
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: actualEndTime
-    name: Actual End Time
+    containerPropertyIdentifier: endTime
+    name: End time
     description: >
       Timestamp indicating when the work order execution actually completed, enabling actual vs.
-      planned performance analysis. The actualEndTime, combined with actualStartTime, enables
+      planned performance analysis. The endTime, combined with startTime, enables
       calculation of actual duration, schedule adherence, and work efficiency metrics. This
       timestamp is critical for work performance tracking and schedule optimization. [ISA-95 Level 3]
   productRequest:

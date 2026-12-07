@@ -54,42 +54,6 @@ properties:
     nullable: true
     autoIncrement: false
     name: assignedPersonnel
-  plannedStartTime:
-    description: Planned start timestamp.
-    type:
-      list: false
-      type: timestamp
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: plannedStartTime
-  plannedEndTime:
-    description: Planned end timestamp.
-    type:
-      list: false
-      type: timestamp
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: plannedEndTime
-  actualStartTime:
-    description: Actual start timestamp.
-    type:
-      list: false
-      type: timestamp
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: actualStartTime
-  actualEndTime:
-    description: Actual end timestamp.
-    type:
-      list: false
-      type: timestamp
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: actualEndTime
 indexes:
   workOrderIdIndex:
     properties:
@@ -109,22 +73,6 @@ indexes:
   workTypeIndex:
     properties:
     - workType
-    cursorable: true
-    indexType: btree
-  plannedStartTimeIndex:
-    properties:
-    - plannedStartTime
-    cursorable: true
-    indexType: btree
-  actualStartTimeIndex:
-    properties:
-    - actualStartTime
-    cursorable: true
-    indexType: btree
-  statusPlannedTimeIndex:
-    properties:
-    - workStatus
-    - plannedStartTime
     cursorable: true
     indexType: btree
   assignedPersonnelIndex:

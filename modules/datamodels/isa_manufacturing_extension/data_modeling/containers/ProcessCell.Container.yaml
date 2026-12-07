@@ -66,3 +66,10 @@ indexes:
     - area
     cursorable: true
     indexType: btree
+constraints:
+  requiresCogniteAsset:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteAsset
+      type: container
