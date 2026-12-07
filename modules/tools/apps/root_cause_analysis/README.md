@@ -607,8 +607,8 @@ When the config node cannot be loaded or validated at startup, `AppConfigGate` b
 
 ### Dependencies
 
-- **`@kenjiuno/msgreader-web-ng` (alpha pre-release):** Used to parse Outlook `.msg` files client-side in `src/cognite-file-viewer/parseOutlookMsg.ts` (it is the browser-compatible successor to `@kenjiuno/msgreader` without Node polyfills). Check [npm (`@kenjiuno/msgreader-web-ng`)](https://www.npmjs.com/package/@kenjiuno/msgreader-web-ng) periodically and upgrade to a stable `1.x` release once published.
-- **Parked build-tool bumps:** Minor/patch bumps to `vite`, `@vitejs/plugin-react`, `@biomejs/biome`, and the intentional `typescript6` alias (`scripts/eslint-ts6-preload.cjs`) are upgraded separately with explicit approval.
+- **`@kenjiuno/msgreader-web-ng` (`0.3.0-alpha1`, newest available pre-release):** Used to parse Outlook `.msg` files client-side in `src/cognite-file-viewer/parseOutlookMsg.ts` (it is the browser-compatible successor to `@kenjiuno/msgreader` without Node polyfills). Check [npm (`@kenjiuno/msgreader-web-ng`)](https://www.npmjs.com/package/@kenjiuno/msgreader-web-ng) periodically and upgrade to a stable release once published.
+- **`typescript6` (`npm:typescript@6.0.2`):** Intentional package alias used by `scripts/eslint-ts6-preload.cjs` for the `lint:aura` ESLint preload. Keep pinned at `6.0.2` rather than upgrading to TypeScript 7.
 
 ### Resources
 

@@ -1,5 +1,11 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useCallback, useEffect, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useState,
+} from "react";
 import {
 	buildNavigationSessionStorageKey,
 	clearNavigationSnapshot,
@@ -13,14 +19,32 @@ import appJson from "../../app.json";
 
 const PERSIST_DEBOUNCE_MS = 300;
 
+const defaultDependencies = {
+	useCogniteSdk,
+	buildNavigationSessionStorageKey,
+	clearNavigationSnapshot,
+	createNavigationSnapshot,
+	loadNavigationSnapshot,
+	saveNavigationSnapshot,
+};
+
+export type NavigationSessionPersistenceContextType =
+	typeof defaultDependencies;
+
+export const NavigationSessionPersistenceContext =
+	createContext<NavigationSessionPersistenceContextType>(defaultDependencies);
+
 export interface UseNavigationSessionPersistenceOptions {
 	state: NavigationPersistedState;
 	applySnapshot: (snapshot: PersistedNavigationSnapshot) => void;
 	onSessionRestored?: () => void;
 }
 
-function getInitialRestoreState(storageKey: string | null) {
-	const snapshot = storageKey ? loadNavigationSnapshot(storageKey) : null;
+function getInitialRestoreState(
+	storageKey: string | null,
+	loadSnapshot: typeof loadNavigationSnapshot
+) {
+	const snapshot = storageKey ? loadSnapshot(storageKey) : null;
 	return {
 		storageKey,
 		snapshot,
@@ -33,18 +57,26 @@ export function useNavigationSessionPersistence({
 	applySnapshot,
 	onSessionRestored,
 }: UseNavigationSessionPersistenceOptions) {
-	const sdk = useCogniteSdk();
-	const storageKey = buildNavigationSessionStorageKey(
+	const {
+		useCogniteSdk: useSdk,
+		buildNavigationSessionStorageKey: buildStorageKey,
+		clearNavigationSnapshot: clearSnapshot,
+		createNavigationSnapshot: createSnapshot,
+		loadNavigationSnapshot: loadSnapshot,
+		saveNavigationSnapshot: saveSnapshot,
+	} = useContext(NavigationSessionPersistenceContext);
+	const sdk = useSdk();
+	const storageKey = buildStorageKey(
 		sdk?.project,
 		(appJson as { externalId?: string }).externalId
 	);
 
 	const [restoreState, setRestoreState] = useState(() =>
-		getInitialRestoreState(storageKey)
+		getInitialRestoreState(storageKey, loadSnapshot)
 	);
 
 	if (restoreState.storageKey !== storageKey) {
-		setRestoreState(getInitialRestoreState(storageKey));
+		setRestoreState(getInitialRestoreState(storageKey, loadSnapshot));
 	}
 
 	const isRestoreComplete =
@@ -84,17 +116,17 @@ export function useNavigationSessionPersistence({
 		if (!storageKey || !isRestoreComplete) return;
 
 		const timer = window.setTimeout(() => {
-			saveNavigationSnapshot(storageKey, createNavigationSnapshot(state));
+			saveSnapshot(storageKey, createSnapshot(state));
 		}, PERSIST_DEBOUNCE_MS);
 
 		return () => window.clearTimeout(timer);
-	}, [storageKey, isRestoreComplete, state]);
+	}, [storageKey, isRestoreComplete, state, saveSnapshot, createSnapshot]);
 
 	const clearSession = useCallback(() => {
 		if (storageKey) {
-			clearNavigationSnapshot(storageKey);
+			clearSnapshot(storageKey);
 		}
-	}, [storageKey]);
+	}, [storageKey, clearSnapshot]);
 
 	return { clearSession, storageKey };
 }

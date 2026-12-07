@@ -1,5 +1,5 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 import type { IntakeEntrySearchResult } from "@/hooks/useIntakeEntrySearch";
 import {
@@ -12,6 +12,17 @@ import type {
 	StartingPointData,
 	StartingPointNotification,
 } from "@/types/startingPoint";
+
+const defaultDependencies = {
+	useCogniteSdk,
+	resolveAssetFromRef,
+};
+
+export type ChangeStartingPointViewModelContextType =
+	typeof defaultDependencies;
+
+export const ChangeStartingPointViewModelContext =
+	createContext<ChangeStartingPointViewModelContextType>(defaultDependencies);
 
 export interface ChangeStartingPointViewModel {
 	selectedNotification: StartingPointNotification | null;
@@ -39,7 +50,9 @@ export function useChangeStartingPointViewModel({
 	initialStartingPoint,
 	onSave,
 }: UseChangeStartingPointViewModelOptions): ChangeStartingPointViewModel {
-	const sdk = useCogniteSdk();
+	const { useCogniteSdk: useSdk, resolveAssetFromRef: resolveAsset } =
+		useContext(ChangeStartingPointViewModelContext);
+	const sdk = useSdk();
 
 	const [selectedNotification, setSelectedNotification] =
 		useState<StartingPointNotification | null>(
@@ -89,7 +102,7 @@ export function useChangeStartingPointViewModel({
 
 			setIsResolvingAsset(true);
 			try {
-				const asset = await resolveAssetFromRef(
+				const asset = await resolveAsset(
 					sdk,
 					notification.assetRef.space,
 					notification.assetRef.externalId
@@ -103,7 +116,7 @@ export function useChangeStartingPointViewModel({
 				setIsResolvingAsset(false);
 			}
 		},
-		[sdk]
+		[sdk, resolveAsset]
 	);
 
 	const handleSelectNotification = useCallback(

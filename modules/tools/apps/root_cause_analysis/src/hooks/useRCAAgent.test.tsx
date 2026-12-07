@@ -1,28 +1,29 @@
 import "fake-indexeddb/auto";
 
+import type { CogniteClient } from "@cognite/sdk";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavigationProvider } from "@/contexts/NavigationProvider";
 import { useNavigation } from "@/hooks/useNavigation";
-import { useRCAAgent } from "@/hooks/useRCAAgent";
+import {
+	RCAAgentContext,
+	type RCAAgentContextType,
+	useRCAAgent,
+} from "@/hooks/useRCAAgent";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import {
 	getSession,
 	resetInvestigationDbForTests,
 } from "@/services/investigationSessionStore";
-import { callRcaAnalysisAgent } from "@/services/rcaAnalysisAgent";
-import { pushCauseMapLevel, resetCauseMap } from "@/stores/causeMapStore";
+import {
+	commitCauseMapSnapshot,
+	pushCauseMapLevel,
+	resetCauseMap,
+} from "@/stores/causeMapStore";
 import { defined } from "@/test/defined";
-
-// Isolates hook unit test from real RCA agent network calls
-vi.mock("@/services/rcaAnalysisAgent", () => ({
-	callRcaAnalysisAgent: vi.fn(),
-}));
-
-const mockCallRca = vi.mocked(callRcaAnalysisAgent);
 
 const asset = { space: "cdf_cdm", externalId: "pump-1", name: "Pump 1" };
 const evidence = {
@@ -33,19 +34,37 @@ const evidence = {
 	notifications: [],
 };
 
-function wrapper({ children }: { children: ReactNode }) {
-	return <NavigationProvider>{children}</NavigationProvider>;
+function createWrapper(
+	deps: RCAAgentContextType
+): ComponentType<{ children: ReactNode }> {
+	return ({ children }) => (
+		<NavigationProvider>
+			<RCAAgentContext.Provider value={deps}>
+				{children}
+			</RCAAgentContext.Provider>
+		</NavigationProvider>
+	);
 }
 
-beforeEach(() => {
-	resetCauseMap();
-	resetInvestigationDbForTests();
-	mockCallRca.mockReset();
-	mockCallRca.mockResolvedValue({ text: "", conversation: [] });
-	sessionStorage.clear();
-});
-
 describe("useRCAAgent", () => {
+	let mockCallRca: ReturnType<typeof vi.fn>;
+	let deps: RCAAgentContextType;
+
+	beforeEach(() => {
+		resetCauseMap();
+		resetInvestigationDbForTests();
+		mockCallRca = vi.fn().mockResolvedValue({ text: "", conversation: [] });
+		deps = {
+			useCogniteSdk: () => ({ project: "test-project" }) as CogniteClient,
+			useNavigation,
+			callRcaAnalysisAgent:
+				mockCallRca as RCAAgentContextType["callRcaAnalysisAgent"],
+			commitCauseMapSnapshot,
+			resetCauseMap,
+		};
+		sessionStorage.clear();
+	});
+
 	it("calls the RCA agent and stores the draft text", async () => {
 		mockCallRca.mockResolvedValue({
 			text: "# RCA Report\n\nRoot cause identified.",
@@ -62,7 +81,7 @@ describe("useRCAAgent", () => {
 				navigation: useNavigation(),
 				agent: useRCAAgent(asset, evidence, "High vibration"),
 			}),
-			{ wrapper }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		await act(async () => {
@@ -127,7 +146,7 @@ describe("useRCAAgent", () => {
 				navigation: useNavigation(),
 				agent: useRCAAgent(asset, evidence, "High vibration"),
 			}),
-			{ wrapper }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		await act(async () => {
@@ -161,7 +180,7 @@ describe("useRCAAgent", () => {
 				navigation: useNavigation(),
 				agent: useRCAAgent(asset, undefined, "High vibration"),
 			}),
-			{ wrapper }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		await act(async () => {
@@ -191,7 +210,7 @@ describe("useRCAAgent", () => {
 				agent: useRCAAgent(asset, props.evidence, "High vibration"),
 			}),
 			{
-				wrapper,
+				wrapper: createWrapper(deps),
 				initialProps: { evidence: undefined as ParsedEvidence | undefined },
 			}
 		);
@@ -230,7 +249,7 @@ describe("useRCAAgent", () => {
 				agent: useRCAAgent(asset, props.evidence, "High vibration", true),
 			}),
 			{
-				wrapper,
+				wrapper: createWrapper(deps),
 				initialProps: { evidence: undefined as ParsedEvidence | undefined },
 			}
 		);

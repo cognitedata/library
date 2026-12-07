@@ -1,25 +1,24 @@
-import { useCogniteSdk } from "@cognite/app-sdk/react";
+import type { CogniteClient } from "@cognite/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchAssetDetails } from "@/services/fetchAssetDetails";
-import { useAssetDetails } from "./useAssetDetails";
+import {
+	AssetDetailsContext,
+	type AssetDetailsContextType,
+	useAssetDetails,
+} from "./useAssetDetails";
 
-// Isolates hook unit test from real CDF asset details network calls
-vi.mock("@/services/fetchAssetDetails", () => ({
-	fetchAssetDetails: vi.fn(),
-}));
-
-const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
-const mockFetchAssetDetails = vi.mocked(fetchAssetDetails);
-
-function createWrapper() {
+function createWrapper(deps: AssetDetailsContextType) {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
 	const Wrapper: ComponentType<{ children: ReactNode }> = ({ children }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		<QueryClientProvider client={queryClient}>
+			<AssetDetailsContext.Provider value={deps}>
+				{children}
+			</AssetDetailsContext.Provider>
+		</QueryClientProvider>
 	);
 	return Wrapper;
 }
@@ -40,9 +39,21 @@ function AssetDetailsProbe({
 }
 
 describe(useAssetDetails.name, () => {
+	let mockUseCogniteSdk: ReturnType<typeof vi.fn>;
+	let mockFetchAssetDetails: ReturnType<typeof vi.fn>;
+	let deps: AssetDetailsContextType;
+
 	beforeEach(() => {
-		mockUseCogniteSdk.mockReturnValue({ project: "test-project" } as never);
-		mockFetchAssetDetails.mockReset();
+		mockUseCogniteSdk = vi.fn(
+			() => ({ project: "test-project" }) as CogniteClient
+		);
+		mockFetchAssetDetails = vi.fn();
+		deps = {
+			useCogniteSdk:
+				mockUseCogniteSdk as AssetDetailsContextType["useCogniteSdk"],
+			fetchAssetDetails:
+				mockFetchAssetDetails as AssetDetailsContextType["fetchAssetDetails"],
+		};
 	});
 
 	it("loads asset details when sdk and ref are available", async () => {
@@ -59,7 +70,7 @@ describe(useAssetDetails.name, () => {
 				assetRef={{ space: "cdf_cdm", externalId: "pump-1" }}
 			/>,
 			{
-				wrapper: createWrapper(),
+				wrapper: createWrapper(deps),
 			}
 		);
 
@@ -73,14 +84,14 @@ describe(useAssetDetails.name, () => {
 	});
 
 	it("does not fetch when sdk is missing", () => {
-		mockUseCogniteSdk.mockReturnValue(undefined as never);
+		mockUseCogniteSdk.mockReturnValue(undefined);
 
 		render(
 			<AssetDetailsProbe
 				assetRef={{ space: "cdf_cdm", externalId: "pump-1" }}
 			/>,
 			{
-				wrapper: createWrapper(),
+				wrapper: createWrapper(deps),
 			}
 		);
 

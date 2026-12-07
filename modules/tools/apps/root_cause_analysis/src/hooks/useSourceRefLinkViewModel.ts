@@ -119,6 +119,15 @@ const noopResolver: SourceRefResolverContextValue = {
 export const SourceRefResolverContext =
 	createContext<SourceRefResolverContextValue>(noopResolver);
 
+const defaultDependencies = {
+	useEvidencePreview,
+};
+
+export type SourceRefLinkViewModelContextType = typeof defaultDependencies;
+
+export const SourceRefLinkViewModelContext =
+	createContext<SourceRefLinkViewModelContextType>(defaultDependencies);
+
 const CDF_SOURCE_REF_PREFIX = "https://cdf-source-ref/";
 
 const KNOWN_CDF_SOURCE_REF_TYPES = new Set<CdfSourceRefType>(
@@ -221,7 +230,10 @@ export function useSourceRefLinkViewModel({
 	href?: string;
 	children?: ReactNode;
 }): SourceRefLinkViewModel {
-	const { openPreview } = useEvidencePreview();
+	const { useEvidencePreview: usePreview } = useContext(
+		SourceRefLinkViewModelContext
+	);
+	const { openPreview } = usePreview();
 	const validRefs = useContext(ValidSourceRefsContext);
 	const { ensureResolved } = useContext(SourceRefResolverContext);
 	const parsed = href ? parseCdfHref(href) : null;

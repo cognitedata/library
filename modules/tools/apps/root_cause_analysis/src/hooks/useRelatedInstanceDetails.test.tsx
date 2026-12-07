@@ -1,25 +1,24 @@
-import { useCogniteSdk } from "@cognite/app-sdk/react";
+import type { CogniteClient } from "@cognite/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchRelatedInstanceDetails } from "@/services/fetchRelatedInstanceDetails";
-import { useRelatedInstanceDetails } from "./useRelatedInstanceDetails";
+import {
+	RelatedInstanceDetailsContext,
+	type RelatedInstanceDetailsContextType,
+	useRelatedInstanceDetails,
+} from "./useRelatedInstanceDetails";
 
-// Isolates hook unit test from real CDF related instance network calls
-vi.mock("@/services/fetchRelatedInstanceDetails", () => ({
-	fetchRelatedInstanceDetails: vi.fn(),
-}));
-
-const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
-const mockFetchRelatedInstanceDetails = vi.mocked(fetchRelatedInstanceDetails);
-
-function createWrapper() {
+function createWrapper(deps: RelatedInstanceDetailsContextType) {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
 	const Wrapper: ComponentType<{ children: ReactNode }> = ({ children }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		<QueryClientProvider client={queryClient}>
+			<RelatedInstanceDetailsContext.Provider value={deps}>
+				{children}
+			</RelatedInstanceDetailsContext.Provider>
+		</QueryClientProvider>
 	);
 	return Wrapper;
 }
@@ -44,9 +43,21 @@ function RelatedInstanceProbe({
 }
 
 describe(useRelatedInstanceDetails.name, () => {
+	let mockUseCogniteSdk: ReturnType<typeof vi.fn>;
+	let mockFetchRelatedInstanceDetails: ReturnType<typeof vi.fn>;
+	let deps: RelatedInstanceDetailsContextType;
+
 	beforeEach(() => {
-		mockUseCogniteSdk.mockReturnValue({ project: "test-project" } as never);
-		mockFetchRelatedInstanceDetails.mockReset();
+		mockUseCogniteSdk = vi.fn(
+			() => ({ project: "test-project" }) as CogniteClient
+		);
+		mockFetchRelatedInstanceDetails = vi.fn();
+		deps = {
+			useCogniteSdk:
+				mockUseCogniteSdk as RelatedInstanceDetailsContextType["useCogniteSdk"],
+			fetchRelatedInstanceDetails:
+				mockFetchRelatedInstanceDetails as RelatedInstanceDetailsContextType["fetchRelatedInstanceDetails"],
+		};
 	});
 
 	it("loads related instance details when sdk and ref are available", async () => {
@@ -62,7 +73,7 @@ describe(useRelatedInstanceDetails.name, () => {
 			<RelatedInstanceProbe
 				instanceRef={{ space: "cdf_cdm", externalId: "asset-1", type: "asset" }}
 			/>,
-			{ wrapper: createWrapper() }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		await waitFor(() => {
@@ -75,13 +86,13 @@ describe(useRelatedInstanceDetails.name, () => {
 	});
 
 	it("does not fetch when sdk is missing", () => {
-		mockUseCogniteSdk.mockReturnValue(undefined as never);
+		mockUseCogniteSdk.mockReturnValue(undefined);
 
 		render(
 			<RelatedInstanceProbe
 				instanceRef={{ space: "cdf_cdm", externalId: "asset-1", type: "asset" }}
 			/>,
-			{ wrapper: createWrapper() }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		expect(mockFetchRelatedInstanceDetails).not.toHaveBeenCalled();

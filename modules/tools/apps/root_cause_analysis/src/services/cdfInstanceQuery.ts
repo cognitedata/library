@@ -28,15 +28,15 @@ function nodeExternalIdEqualsFilter(externalId: string): FilterDefinition {
 	return { equals: { property: ["node", "externalId"], value: externalId } };
 }
 
-async function listViewNodes(
+async function searchViewNodes(
 	client: CogniteClient,
 	view: Pick<CdfViewDefinition, "type" | "space" | "externalId" | "version">,
 	options: { filter?: FilterDefinition; limit?: number }
 ): Promise<CdfListNode[]> {
 	const response = await cdfTaskRunner.schedule(() =>
-		client.instances.list({
+		client.instances.search({
+			view: toDmsViewSource(view),
 			instanceType: "node",
-			sources: [{ source: toDmsViewSource(view) }],
 			filter: options.filter,
 			limit: options.limit ?? 100,
 		})
@@ -51,7 +51,7 @@ export async function searchNodesByExternalIdPrefix(
 	query: string,
 	limit: number
 ): Promise<CdfListNode[]> {
-	return listViewNodes(client, view, {
+	return searchViewNodes(client, view, {
 		filter: nodeExternalIdPrefixFilter(query),
 		limit,
 	});
@@ -65,7 +65,7 @@ export async function searchNodesByViewPropertyPrefix(
 	limit: number
 ): Promise<CdfListNode[]> {
 	const viewKey = getViewPropertyKey(view);
-	return listViewNodes(client, view, {
+	return searchViewNodes(client, view, {
 		filter: viewPropertyPrefixFilter(view.space, viewKey, property, query),
 		limit,
 	});
@@ -76,7 +76,7 @@ export async function fetchNodeByExternalId(
 	view: Pick<CdfViewDefinition, "type" | "space" | "externalId" | "version">,
 	externalId: string
 ): Promise<CdfListNode | null> {
-	const items = await listViewNodes(client, view, {
+	const items = await searchViewNodes(client, view, {
 		filter: nodeExternalIdEqualsFilter(externalId),
 		limit: 1,
 	});

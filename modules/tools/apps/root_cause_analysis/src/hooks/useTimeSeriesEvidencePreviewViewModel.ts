@@ -1,5 +1,5 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import {
@@ -13,6 +13,18 @@ import {
 } from "@/utils/timeSeriesDatapoints";
 
 const PREVIEW_DAYS = 7;
+
+const defaultDependencies = {
+	useCogniteSdk,
+};
+
+export type TimeSeriesEvidencePreviewViewModelContextType =
+	typeof defaultDependencies;
+
+export const TimeSeriesEvidencePreviewViewModelContext =
+	createContext<TimeSeriesEvidencePreviewViewModelContextType>(
+		defaultDependencies
+	);
 
 interface TimeSeriesPreviewRange {
 	start: Date;
@@ -35,7 +47,10 @@ export interface TimeSeriesEvidencePreviewViewModel {
 export function useTimeSeriesEvidencePreviewViewModel(
 	timeSeries: InstanceRef
 ): TimeSeriesEvidencePreviewViewModel {
-	const sdk = useCogniteSdk();
+	const { useCogniteSdk: useSdk } = useContext(
+		TimeSeriesEvidencePreviewViewModelContext
+	);
+	const sdk = useSdk();
 	const [points, setPoints] = useState<ChartDatapoint[]>([]);
 	const [range, setRange] = useState<TimeSeriesPreviewRange | null>(null);
 	const [unit, setUnit] = useState<string | null>(null);

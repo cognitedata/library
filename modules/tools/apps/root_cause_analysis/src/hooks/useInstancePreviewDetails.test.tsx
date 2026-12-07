@@ -1,21 +1,17 @@
-import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useInstancePreviewDetails } from "@/hooks/useInstancePreviewDetails";
+import {
+	InstancePreviewDetailsContext,
+	type InstancePreviewDetailsContextType,
+	useInstancePreviewDetails,
+} from "@/hooks/useInstancePreviewDetails";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { InstanceKind } from "@/services/fetchInstanceDetails";
-import { fetchInstancePreviewDetails } from "@/services/fetchInstancePreviewDetails";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import type { ResolvedAsset } from "@/types/asset";
-
-// Isolates hook tests from CDF preview detail network calls
-vi.mock("@/services/fetchInstancePreviewDetails");
-
-const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
-const mockFetchInstancePreviewDetails = vi.mocked(fetchInstancePreviewDetails);
 
 const sampleRef: InstanceRef = {
 	space: "cdf_cdm",
@@ -30,7 +26,9 @@ const sampleAsset: ResolvedAsset = {
 	properties: { status: "open" },
 };
 
-function createWrapper(): ComponentType<{ children: ReactNode }> {
+function createWrapper(
+	deps: InstancePreviewDetailsContextType
+): ComponentType<{ children: ReactNode }> {
 	const queryClient = new QueryClient({
 		defaultOptions: {
 			queries: {
@@ -40,13 +38,28 @@ function createWrapper(): ComponentType<{ children: ReactNode }> {
 	});
 
 	return ({ children }) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		<QueryClientProvider client={queryClient}>
+			<InstancePreviewDetailsContext.Provider value={deps}>
+				{children}
+			</InstancePreviewDetailsContext.Provider>
+		</QueryClientProvider>
 	);
 }
 
 describe(useInstancePreviewDetails.name, () => {
+	let mockUseCogniteSdk: ReturnType<typeof vi.fn>;
+	let mockFetchInstancePreviewDetails: ReturnType<typeof vi.fn>;
+	let deps: InstancePreviewDetailsContextType;
+
 	beforeEach(() => {
-		vi.clearAllMocks();
+		mockUseCogniteSdk = vi.fn(() => createMockCogniteClient());
+		mockFetchInstancePreviewDetails = vi.fn();
+		deps = {
+			useCogniteSdk:
+				mockUseCogniteSdk as InstancePreviewDetailsContextType["useCogniteSdk"],
+			fetchInstancePreviewDetails:
+				mockFetchInstancePreviewDetails as InstancePreviewDetailsContextType["fetchInstancePreviewDetails"],
+		};
 	});
 
 	it("fetches and returns preview details when sdk and ref are provided", async () => {
@@ -56,7 +69,7 @@ describe(useInstancePreviewDetails.name, () => {
 
 		const { result } = renderHook(
 			() => useInstancePreviewDetails(sampleRef, "workOrder"),
-			{ wrapper: createWrapper() }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -70,11 +83,9 @@ describe(useInstancePreviewDetails.name, () => {
 	});
 
 	it("stays idle and does not fetch when ref is null", () => {
-		mockUseCogniteSdk.mockReturnValue(createMockCogniteClient());
-
 		const { result } = renderHook(
 			() => useInstancePreviewDetails(null, "notification"),
-			{ wrapper: createWrapper() }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		expect(result.current.fetchStatus).toBe("idle");
@@ -83,11 +94,11 @@ describe(useInstancePreviewDetails.name, () => {
 	});
 
 	it("stays idle and does not fetch when sdk is unavailable", () => {
-		mockUseCogniteSdk.mockReturnValue(undefined as never);
+		mockUseCogniteSdk.mockReturnValue(undefined);
 
 		const { result } = renderHook(
 			() => useInstancePreviewDetails(sampleRef, "file"),
-			{ wrapper: createWrapper() }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		expect(result.current.fetchStatus).toBe("idle");
@@ -95,14 +106,13 @@ describe(useInstancePreviewDetails.name, () => {
 	});
 
 	it("surfaces an error when fetchInstancePreviewDetails rejects", async () => {
-		mockUseCogniteSdk.mockReturnValue(createMockCogniteClient());
 		mockFetchInstancePreviewDetails.mockRejectedValue(
 			new Error("Instance not found")
 		);
 
 		const { result } = renderHook(
 			() => useInstancePreviewDetails(sampleRef, "timeSeries"),
-			{ wrapper: createWrapper() }
+			{ wrapper: createWrapper(deps) }
 		);
 
 		await waitFor(() => expect(result.current.isError).toBe(true));
@@ -119,7 +129,7 @@ describe(useInstancePreviewDetails.name, () => {
 			({ ref, kind }: { ref: InstanceRef | null; kind: InstanceKind }) =>
 				useInstancePreviewDetails(ref, kind),
 			{
-				wrapper: createWrapper(),
+				wrapper: createWrapper(deps),
 				initialProps: { ref: sampleRef, kind: "workOrder" as InstanceKind },
 			}
 		);

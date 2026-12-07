@@ -1,45 +1,43 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	executeIntakeEntrySearch,
+	IntakeEntrySearchContext,
+	type IntakeEntrySearchContextType,
 	useIntakeEntrySearch,
 } from "@/hooks/useIntakeEntrySearch";
 
-const mockSearchAssetsWithAnd = vi.fn();
-const mockSearchAssetsWithOr = vi.fn();
-const mockSearchNotificationsByPrefix = vi.fn();
-
-// Isolates search hook unit test from real CDF asset search calls
-vi.mock("@/services/assetSearch", () => ({
-	searchAssetsWithAnd: (...args: unknown[]) => mockSearchAssetsWithAnd(...args),
-	searchAssetsWithOr: (...args: unknown[]) => mockSearchAssetsWithOr(...args),
-}));
-
-// Isolates search hook unit test from real CDF notification search calls
-vi.mock("@/services/notificationSearch", () => ({
-	searchNotificationsByPrefix: (...args: unknown[]) =>
-		mockSearchNotificationsByPrefix(...args),
-}));
-
-function wrapper({ children }: { children: ReactNode }) {
+function createWrapper(
+	deps: IntakeEntrySearchContextType
+): ComponentType<{ children: ReactNode }> {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
-	return (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	return ({ children }) => (
+		<QueryClientProvider client={queryClient}>
+			<IntakeEntrySearchContext.Provider value={deps}>
+				{children}
+			</IntakeEntrySearchContext.Provider>
+		</QueryClientProvider>
 	);
 }
 
 describe(useIntakeEntrySearch.name, () => {
+	let mockExecuteSearch: ReturnType<typeof vi.fn>;
+	let deps: IntakeEntrySearchContextType;
+
 	beforeEach(() => {
 		vi.useFakeTimers();
-		mockSearchAssetsWithAnd.mockReset().mockResolvedValue([]);
-		mockSearchAssetsWithOr.mockReset().mockResolvedValue([]);
-		mockSearchNotificationsByPrefix.mockReset().mockResolvedValue([]);
+		mockExecuteSearch = vi.fn().mockResolvedValue({ results: [] });
+		deps = {
+			useCogniteSdk: () => ({ project: "test-project" }) as CogniteClient,
+			executeIntakeEntrySearch:
+				mockExecuteSearch as IntakeEntrySearchContextType["executeIntakeEntrySearch"],
+		};
 	});
 
 	afterEach(() => {
@@ -47,14 +45,16 @@ describe(useIntakeEntrySearch.name, () => {
 	});
 
 	it("debounces full asset search after input changes", async () => {
-		const { result } = renderHook(() => useIntakeEntrySearch(), { wrapper });
+		const { result } = renderHook(() => useIntakeEntrySearch(), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.search("EM7850H");
 		});
 
 		expect(result.current.activeQuery).toBe("");
-		expect(mockSearchAssetsWithAnd).not.toHaveBeenCalled();
+		expect(mockExecuteSearch).not.toHaveBeenCalled();
 
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(300);
@@ -66,14 +66,16 @@ describe(useIntakeEntrySearch.name, () => {
 			await Promise.resolve();
 		});
 
-		expect(mockSearchAssetsWithAnd).toHaveBeenCalledWith(
-			expect.anything(),
+		expect(mockExecuteSearch).toHaveBeenCalledWith(
+			expect.objectContaining({ project: "test-project" }),
 			"EM7850H"
 		);
 	});
 
 	it("clearSearch resets input and active query", () => {
-		const { result } = renderHook(() => useIntakeEntrySearch(), { wrapper });
+		const { result } = renderHook(() => useIntakeEntrySearch(), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.search("pump");
@@ -86,11 +88,17 @@ describe(useIntakeEntrySearch.name, () => {
 });
 
 describe(`${useIntakeEntrySearch.name} query failures`, () => {
+	let mockExecuteSearch: ReturnType<typeof vi.fn>;
+	let deps: IntakeEntrySearchContextType;
+
 	beforeEach(() => {
 		vi.useRealTimers();
-		mockSearchAssetsWithAnd.mockReset().mockResolvedValue([]);
-		mockSearchAssetsWithOr.mockReset().mockResolvedValue([]);
-		mockSearchNotificationsByPrefix.mockReset().mockResolvedValue([]);
+		mockExecuteSearch = vi.fn().mockResolvedValue({ results: [] });
+		deps = {
+			useCogniteSdk: () => ({ project: "test-project" }) as CogniteClient,
+			executeIntakeEntrySearch:
+				mockExecuteSearch as IntakeEntrySearchContextType["executeIntakeEntrySearch"],
+		};
 	});
 
 	afterEach(() => {
@@ -98,17 +106,24 @@ describe(`${useIntakeEntrySearch.name} query failures`, () => {
 	});
 
 	it("surfaces partial failure when only asset search fails", async () => {
-		mockSearchAssetsWithAnd.mockRejectedValue(new Error("asset search down"));
-		mockSearchNotificationsByPrefix.mockResolvedValue([
-			{
-				space: "cdf_idm",
-				externalId: "notif-1",
-				title: "Alarm",
-				description: "Details",
-			},
-		]);
+		mockExecuteSearch.mockResolvedValue({
+			results: [
+				{
+					kind: "notification",
+					notification: {
+						space: "cdf_idm",
+						externalId: "notif-1",
+						title: "Alarm",
+						description: "Details",
+					},
+				},
+			],
+			partialFailure: "assets",
+		});
 
-		const { result } = renderHook(() => useIntakeEntrySearch(), { wrapper });
+		const { result } = renderHook(() => useIntakeEntrySearch(), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.search("alarm");
@@ -126,12 +141,15 @@ describe(`${useIntakeEntrySearch.name} query failures`, () => {
 	});
 
 	it("throws combined error when both searches fail", async () => {
-		mockSearchAssetsWithAnd.mockRejectedValue(new Error("assets failed"));
-		mockSearchNotificationsByPrefix.mockRejectedValue(
-			new Error("notifications failed")
+		mockExecuteSearch.mockRejectedValue(
+			new Error(
+				"Unable to check assets and notifications. Assets: assets failed Notifications: notifications failed"
+			)
 		);
 
-		const { result } = renderHook(() => useIntakeEntrySearch(), { wrapper });
+		const { result } = renderHook(() => useIntakeEntrySearch(), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.search("alarm");
@@ -145,13 +163,32 @@ describe(`${useIntakeEntrySearch.name} query failures`, () => {
 	});
 });
 
+type ExecuteSearchOverrides = Required<
+	NonNullable<Parameters<typeof executeIntakeEntrySearch>[2]>
+>;
+
 describe(executeIntakeEntrySearch.name, () => {
 	const sdk = {} as CogniteClient;
+	let mockSearchAssetsWithAnd: ReturnType<
+		typeof vi.fn<ExecuteSearchOverrides["searchAssetsWithAnd"]>
+	>;
+	let mockSearchAssetsWithOr: ReturnType<
+		typeof vi.fn<ExecuteSearchOverrides["searchAssetsWithOr"]>
+	>;
+	let mockSearchNotificationsByPrefix: ReturnType<
+		typeof vi.fn<ExecuteSearchOverrides["searchNotificationsByPrefix"]>
+	>;
 
 	beforeEach(() => {
-		mockSearchAssetsWithAnd.mockReset().mockResolvedValue([]);
-		mockSearchAssetsWithOr.mockReset().mockResolvedValue([]);
-		mockSearchNotificationsByPrefix.mockReset().mockResolvedValue([]);
+		mockSearchAssetsWithAnd = vi
+			.fn<ExecuteSearchOverrides["searchAssetsWithAnd"]>()
+			.mockResolvedValue([]);
+		mockSearchAssetsWithOr = vi
+			.fn<ExecuteSearchOverrides["searchAssetsWithOr"]>()
+			.mockResolvedValue([]);
+		mockSearchNotificationsByPrefix = vi
+			.fn<ExecuteSearchOverrides["searchNotificationsByPrefix"]>()
+			.mockResolvedValue([]);
 	});
 
 	it("falls back to OR asset search when both AND assets and prefix notifications are empty", async () => {
@@ -164,7 +201,11 @@ describe(executeIntakeEntrySearch.name, () => {
 			},
 		]);
 
-		const outcome = await executeIntakeEntrySearch(sdk, "pump seal");
+		const outcome = await executeIntakeEntrySearch(sdk, "pump seal", {
+			searchAssetsWithAnd: mockSearchAssetsWithAnd,
+			searchAssetsWithOr: mockSearchAssetsWithOr,
+			searchNotificationsByPrefix: mockSearchNotificationsByPrefix,
+		});
 
 		expect(mockSearchAssetsWithAnd).toHaveBeenCalledWith(sdk, "pump seal");
 		expect(mockSearchNotificationsByPrefix).toHaveBeenCalledWith(
@@ -192,7 +233,12 @@ describe(executeIntakeEntrySearch.name, () => {
 
 		const outcome = await executeIntakeEntrySearch(
 			sdk,
-			"notification-4c9e0513-8665-4c5e-8878-dca168bc880b"
+			"notification-4c9e0513-8665-4c5e-8878-dca168bc880b",
+			{
+				searchAssetsWithAnd: mockSearchAssetsWithAnd,
+				searchAssetsWithOr: mockSearchAssetsWithOr,
+				searchNotificationsByPrefix: mockSearchNotificationsByPrefix,
+			}
 		);
 
 		expect(mockSearchAssetsWithOr).not.toHaveBeenCalled();
@@ -211,7 +257,11 @@ describe(executeIntakeEntrySearch.name, () => {
 			},
 		]);
 
-		await executeIntakeEntrySearch(sdk, "c-501");
+		await executeIntakeEntrySearch(sdk, "c-501", {
+			searchAssetsWithAnd: mockSearchAssetsWithAnd,
+			searchAssetsWithOr: mockSearchAssetsWithOr,
+			searchNotificationsByPrefix: mockSearchNotificationsByPrefix,
+		});
 
 		expect(mockSearchAssetsWithOr).not.toHaveBeenCalled();
 	});

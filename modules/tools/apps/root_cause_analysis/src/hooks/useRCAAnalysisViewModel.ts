@@ -1,5 +1,7 @@
 import {
+	createContext,
 	useCallback,
+	useContext,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -22,7 +24,31 @@ import { setRcaPaiaResourceContext } from "@/services/rcaPaiaResourceState";
 import { getCauseMapInspectionSnapshot } from "@/stores/causeMapStore";
 import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
 
+const defaultDependencies = {
+	useNavigation,
+	useInvestigationSessionKey,
+	useRCAAgent,
+	useAskAtlasPaia,
+	useCauseMapStore,
+	getCauseMapInspectionSnapshot,
+	setRcaPaiaResourceContext,
+};
+
+export type RCAAnalysisViewModelContextType = typeof defaultDependencies;
+
+export const RCAAnalysisViewModelContext =
+	createContext<RCAAnalysisViewModelContextType>(defaultDependencies);
+
 export function useRCAAnalysisViewModel() {
+	const {
+		useNavigation: useNav,
+		useInvestigationSessionKey: useSessionKey,
+		useRCAAgent: useRca,
+		useAskAtlasPaia: useAskAtlas,
+		useCauseMapStore: useCauseMap,
+		getCauseMapInspectionSnapshot: getInspectionSnapshot,
+		setRcaPaiaResourceContext: setPaiaContext,
+	} = useContext(RCAAnalysisViewModelContext);
 	const {
 		navigate,
 		activeFlow,
@@ -37,9 +63,9 @@ export function useRCAAnalysisViewModel() {
 		loadEvidenceFromStore,
 		loadRcaFromStore,
 		clearRcaLayerFromStore,
-	} = useNavigation();
+	} = useNav();
 
-	const sessionKey = useInvestigationSessionKey();
+	const sessionKey = useSessionKey();
 	const rawEvidence = sessionKey
 		? investigationEvidenceCache[sessionKey]
 		: undefined;
@@ -158,7 +184,7 @@ export function useRCAAnalysisViewModel() {
 		error,
 		retry,
 		rcaAgentRunning,
-	} = useRCAAgent(selectedAsset, evidence, problemDescription, deferRcaAgent);
+	} = useRca(selectedAsset, evidence, problemDescription, deferRcaAgent);
 
 	const {
 		canAskAtlas,
@@ -166,7 +192,7 @@ export function useRCAAnalysisViewModel() {
 		error: askAtlasError,
 		openAskAtlas,
 		clearError: clearAskAtlasError,
-	} = useAskAtlasPaia();
+	} = useAskAtlas();
 
 	useLayoutEffect(() => {
 		const draftText = rcaText?.trim();
@@ -178,8 +204,8 @@ export function useRCAAnalysisViewModel() {
 			cacheRCA(sessionKey, draftText);
 		}
 
-		setRcaPaiaResourceContext({ sessionKey, rcaText: draftText });
-	}, [sessionKey, rcaText, memoryCachedRca, cacheRCA]);
+		setPaiaContext({ sessionKey, rcaText: draftText });
+	}, [sessionKey, rcaText, memoryCachedRca, cacheRCA, setPaiaContext]);
 
 	const handleExportReport = useCallback(() => {
 		const draftText = rcaText?.trim();
@@ -234,10 +260,8 @@ export function useRCAAnalysisViewModel() {
 		[evidence, selectedAsset]
 	);
 
-	const { levels: causeMapLevels } = useCauseMapStore();
-	const inspectionLevels = getCauseMapInspectionSnapshot(
-		sessionKey ?? undefined
-	);
+	const { levels: causeMapLevels } = useCauseMap();
+	const inspectionLevels = getInspectionSnapshot(sessionKey ?? undefined);
 
 	const hasActiveInvestigation =
 		activeFlow === "investigation" && Boolean(selectedAsset);

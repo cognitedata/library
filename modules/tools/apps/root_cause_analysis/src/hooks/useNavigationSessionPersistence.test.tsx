@@ -1,15 +1,16 @@
+import type { CogniteClient } from "@cognite/sdk";
 import { act, renderHook } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// useNavigationSessionPersistence reads the active CDF project from useCogniteSdk.
-vi.mock("@cognite/app-sdk/react", () => ({
-	useCogniteSdk: vi.fn(),
-}));
-
-import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useNavigationSessionPersistence } from "@/hooks/useNavigationSessionPersistence";
+import {
+	NavigationSessionPersistenceContext,
+	type NavigationSessionPersistenceContextType,
+	useNavigationSessionPersistence,
+} from "@/hooks/useNavigationSessionPersistence";
 import {
 	buildNavigationSessionStorageKey,
+	clearNavigationSnapshot,
 	createNavigationSnapshot,
 	loadNavigationSnapshot,
 	type NavigationPersistedState,
@@ -26,13 +27,27 @@ const DEFAULT_STATE: NavigationPersistedState = {
 	},
 };
 
-function mockProject(project: string | undefined): void {
-	const mockSdk = project
-		? ({ project } as ReturnType<typeof useCogniteSdk>)
-		: undefined;
-	vi.mocked(useCogniteSdk).mockReturnValue(
-		mockSdk as ReturnType<typeof useCogniteSdk>
+function createWrapper(
+	deps: NavigationSessionPersistenceContextType
+): ComponentType<{ children: ReactNode }> {
+	return ({ children }) => (
+		<NavigationSessionPersistenceContext.Provider value={deps}>
+			{children}
+		</NavigationSessionPersistenceContext.Provider>
 	);
+}
+
+function createDeps(
+	project: string | undefined
+): NavigationSessionPersistenceContextType {
+	return {
+		useCogniteSdk: () => (project ? { project } : undefined) as CogniteClient,
+		buildNavigationSessionStorageKey,
+		clearNavigationSnapshot,
+		createNavigationSnapshot,
+		loadNavigationSnapshot,
+		saveNavigationSnapshot,
+	};
 }
 
 describe("useNavigationSessionPersistence", () => {
@@ -41,7 +56,6 @@ describe("useNavigationSessionPersistence", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		sessionStorage.clear();
-		mockProject("test-project");
 	});
 
 	afterEach(() => {
@@ -50,14 +64,15 @@ describe("useNavigationSessionPersistence", () => {
 
 	it("returns null storageKey and skips persistence when sdk has no project", () => {
 		vi.useFakeTimers();
-		mockProject(undefined);
 		const applySnapshot = vi.fn();
 
-		const { result } = renderHook(() =>
-			useNavigationSessionPersistence({
-				state: DEFAULT_STATE,
-				applySnapshot,
-			})
+		const { result } = renderHook(
+			() =>
+				useNavigationSessionPersistence({
+					state: DEFAULT_STATE,
+					applySnapshot,
+				}),
+			{ wrapper: createWrapper(createDeps(undefined)) }
 		);
 
 		vi.advanceTimersByTime(500);
@@ -82,7 +97,10 @@ describe("useNavigationSessionPersistence", () => {
 					state,
 					applySnapshot,
 				}),
-			{ initialProps: { state: DEFAULT_STATE } }
+			{
+				wrapper: createWrapper(createDeps("test-project")),
+				initialProps: { state: DEFAULT_STATE },
+			}
 		);
 
 		vi.advanceTimersByTime(200);
@@ -115,16 +133,18 @@ describe("useNavigationSessionPersistence", () => {
 		const applySnapshot = vi.fn();
 		const onSessionRestored = vi.fn();
 
-		renderHook(() =>
-			useNavigationSessionPersistence({
-				state: {
-					currentPage: "landing",
-					activeFlow: null,
-					startingPoint: null,
-				},
-				applySnapshot,
-				onSessionRestored,
-			})
+		renderHook(
+			() =>
+				useNavigationSessionPersistence({
+					state: {
+						currentPage: "landing",
+						activeFlow: null,
+						startingPoint: null,
+					},
+					applySnapshot,
+					onSessionRestored,
+				}),
+			{ wrapper: createWrapper(createDeps("test-project")) }
 		);
 
 		await act(async () => {
@@ -147,11 +167,13 @@ describe("useNavigationSessionPersistence", () => {
 			createNavigationSnapshot(DEFAULT_STATE)
 		);
 
-		const { result } = renderHook(() =>
-			useNavigationSessionPersistence({
-				state: DEFAULT_STATE,
-				applySnapshot: vi.fn(),
-			})
+		const { result } = renderHook(
+			() =>
+				useNavigationSessionPersistence({
+					state: DEFAULT_STATE,
+					applySnapshot: vi.fn(),
+				}),
+			{ wrapper: createWrapper(createDeps("test-project")) }
 		);
 
 		act(() => {

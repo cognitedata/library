@@ -1,13 +1,23 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 
 import type { AgentConversationMessage } from "@/services/agent/agentChat";
 import {
 	callEvidenceRetrievalAgent,
+	type EvidenceRetrievalContext as EvidenceRetrievalAgentContext,
 	type EvidenceRetrievalAgentResult,
-	type EvidenceRetrievalContext,
 } from "@/services/evidenceRetrievalAgent";
+
+const defaultDependencies = {
+	useCogniteSdk,
+	callEvidenceRetrievalAgent,
+};
+
+export type EvidenceRetrievalContextType = typeof defaultDependencies;
+
+export const EvidenceRetrievalContext =
+	createContext<EvidenceRetrievalContextType>(defaultDependencies);
 
 export interface UseEvidenceRetrievalOptions {
 	enabled?: boolean;
@@ -27,10 +37,12 @@ export interface UseEvidenceRetrievalResult {
 }
 
 export function useEvidenceRetrieval(
-	context: EvidenceRetrievalContext | null,
+	context: EvidenceRetrievalAgentContext | null,
 	options?: UseEvidenceRetrievalOptions
 ): UseEvidenceRetrievalResult {
-	const sdk = useCogniteSdk();
+	const { useCogniteSdk: useSdk, callEvidenceRetrievalAgent: callAgent } =
+		useContext(EvidenceRetrievalContext);
+	const sdk = useSdk();
 	const enabled = options?.enabled !== false;
 	const refreshKey = options?.refreshKey ?? 0;
 	const [retainedConversation, setRetainedConversation] = useState<
@@ -56,7 +68,7 @@ export function useEvidenceRetrieval(
 		queryFn: async ({ signal }) => {
 			if (!sdk) throw new Error("CogniteClient not available");
 			if (!context) throw new Error("Evidence retrieval context is required");
-			return callEvidenceRetrievalAgent(sdk, context, undefined, signal);
+			return callAgent(sdk, context, undefined, signal);
 		},
 		enabled: enabled && Boolean(sdk && context),
 		staleTime: 5 * 60_000,

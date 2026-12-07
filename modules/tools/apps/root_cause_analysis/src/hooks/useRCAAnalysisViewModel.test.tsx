@@ -1,30 +1,20 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useAskAtlasPaia } from "@/hooks/useAskAtlasPaia";
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
-import { useNavigation } from "@/hooks/useNavigation";
-import { useRCAAgent } from "@/hooks/useRCAAgent";
-import { useRCAAnalysisViewModel } from "@/hooks/useRCAAnalysisViewModel";
+import {
+	RCAAnalysisViewModelContext,
+	type RCAAnalysisViewModelContextType,
+	useRCAAnalysisViewModel,
+} from "@/hooks/useRCAAnalysisViewModel";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
-import { resetCauseMap } from "@/stores/causeMapStore";
+import {
+	getCauseMapInspectionSnapshot,
+	resetCauseMap,
+} from "@/stores/causeMapStore";
 import { createMockNavigation } from "@/test/createMockNavigation";
 import { defined } from "@/test/defined";
-
-// Isolates ViewModel unit test from real RCA agent network calls
-vi.mock("@/hooks/useRCAAgent");
-// Isolates ViewModel unit test from real Atlas/PAIA network calls
-vi.mock("@/hooks/useAskAtlasPaia");
-// Provides controllable navigation state for ViewModel unit test
-vi.mock("@/hooks/useNavigation");
-// Provides controllable investigation session key for ViewModel unit test
-vi.mock("@/hooks/useInvestigationSessionKey");
-
-const mockUseRCAAgent = vi.mocked(useRCAAgent);
-const mockUseAskAtlasPaia = vi.mocked(useAskAtlasPaia);
-const mockUseNavigation = vi.mocked(useNavigation);
-const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
 
 const selectedAsset = {
 	space: "cdf_cdm",
@@ -41,15 +31,69 @@ const sessionKey = defined(
 );
 
 describe(useRCAAnalysisViewModel.name, () => {
+	let mockUseNavigation: ReturnType<
+		typeof vi.fn<RCAAnalysisViewModelContextType["useNavigation"]>
+	>;
+	let mockUseInvestigationSessionKey: ReturnType<
+		typeof vi.fn<RCAAnalysisViewModelContextType["useInvestigationSessionKey"]>
+	>;
+	let mockUseRCAAgent: ReturnType<
+		typeof vi.fn<RCAAnalysisViewModelContextType["useRCAAgent"]>
+	>;
+	let mockUseAskAtlasPaia: ReturnType<
+		typeof vi.fn<RCAAnalysisViewModelContextType["useAskAtlasPaia"]>
+	>;
+	let mockUseCauseMapStore: ReturnType<
+		typeof vi.fn<RCAAnalysisViewModelContextType["useCauseMapStore"]>
+	>;
+	let mockSetRcaPaiaResourceContext: ReturnType<
+		typeof vi.fn<RCAAnalysisViewModelContextType["setRcaPaiaResourceContext"]>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
 	beforeEach(() => {
 		resetCauseMap();
-		mockUseAskAtlasPaia.mockReturnValue({
+		mockUseNavigation = vi.fn(() => createMockNavigation());
+		mockUseInvestigationSessionKey = vi.fn(() => sessionKey);
+		mockUseRCAAgent = vi.fn(() => ({
+			rcaText: null,
+			conversation: null,
+			isLoading: false,
+			progressMessage: null,
+			error: null,
+			retry: vi.fn(),
+			rcaAgentRunning: false,
+		}));
+		mockUseAskAtlasPaia = vi.fn(() => ({
 			canAskAtlas: true,
 			isOpening: false,
 			error: null,
 			openAskAtlas: vi.fn(async () => undefined),
 			clearError: vi.fn(),
-		});
+		}));
+		mockUseCauseMapStore = vi.fn(() => ({
+			levels: [],
+			isEditing: false,
+			history: [],
+			historyIndex: -1,
+			snapshotVersion: 0,
+		}));
+		mockSetRcaPaiaResourceContext = vi.fn();
+
+		const mockContext: RCAAnalysisViewModelContextType = {
+			useNavigation: mockUseNavigation,
+			useInvestigationSessionKey: mockUseInvestigationSessionKey,
+			useRCAAgent: mockUseRCAAgent,
+			useAskAtlasPaia: mockUseAskAtlasPaia,
+			useCauseMapStore: mockUseCauseMapStore,
+			getCauseMapInspectionSnapshot,
+			setRcaPaiaResourceContext: mockSetRcaPaiaResourceContext,
+		};
+		wrapper = ({ children }) => (
+			<RCAAnalysisViewModelContext.Provider value={mockContext}>
+				{children}
+			</RCAAnalysisViewModelContext.Provider>
+		);
 	});
 
 	it("hydrates saved evidence from store when cache is empty", async () => {
@@ -70,19 +114,10 @@ describe(useRCAAnalysisViewModel.name, () => {
 				loadEvidenceFromStore,
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
-		mockUseRCAAgent.mockReturnValue({
-			rcaText: null,
-			conversation: null,
-			isLoading: false,
-			progressMessage: null,
-			error: null,
-			retry: vi.fn(),
-			rcaAgentRunning: false,
-		});
 
-		const { result } = renderHook(() => useRCAAnalysisViewModel());
+		const { result } = renderHook(() => useRCAAnalysisViewModel(), { wrapper });
 
+		expect(mockUseNavigation).toHaveBeenCalled();
 		expect(result.current.isHydratingEvidence).toBe(true);
 
 		await act(async () => {
@@ -122,7 +157,6 @@ describe(useRCAAnalysisViewModel.name, () => {
 				loadRcaFromStore: vi.fn(async () => false),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseRCAAgent.mockReturnValue({
 			rcaText: "# Executive Summary",
 			conversation: null,
@@ -133,12 +167,16 @@ describe(useRCAAnalysisViewModel.name, () => {
 			rcaAgentRunning: false,
 		});
 
-		const { result } = renderHook(() => useRCAAnalysisViewModel());
+		const { result } = renderHook(() => useRCAAnalysisViewModel(), { wrapper });
 
 		expect(result.current.hasActiveInvestigation).toBe(true);
 		expect(result.current.rcaText).toBe("# Executive Summary");
 		expect(result.current.askAtlasReady).toBe(true);
 		expect(cacheRCA).toHaveBeenCalledWith(sessionKey, "# Executive Summary");
+		expect(mockSetRcaPaiaResourceContext).toHaveBeenCalledWith({
+			sessionKey,
+			rcaText: "# Executive Summary",
+		});
 
 		act(() => {
 			result.current.handleExportReport();
@@ -172,7 +210,6 @@ describe(useRCAAnalysisViewModel.name, () => {
 				loadRcaFromStore: vi.fn(async () => false),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseRCAAgent.mockReturnValue({
 			rcaText: null,
 			conversation: null,
@@ -183,7 +220,7 @@ describe(useRCAAnalysisViewModel.name, () => {
 			rcaAgentRunning: false,
 		});
 
-		const { result } = renderHook(() => useRCAAnalysisViewModel());
+		const { result } = renderHook(() => useRCAAnalysisViewModel(), { wrapper });
 
 		expect(result.current.error?.message).toBe("Agent unavailable");
 

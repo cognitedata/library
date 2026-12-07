@@ -48,11 +48,11 @@ describe(dedupeNodesByRef.name, () => {
 });
 
 describe(searchNodesByExternalIdPrefix.name, () => {
-	it("queries instances.list with externalId prefix filter", async () => {
-		const list = vi
+	it("queries instances.search with externalId prefix filter", async () => {
+		const search = vi
 			.fn()
 			.mockResolvedValue({ items: [listNode({ externalId: "NOTIF-1" })] });
-		const client = { instances: { list } };
+		const client = { instances: { search } };
 
 		const results = await searchNodesByExternalIdPrefix(
 			client as never,
@@ -62,37 +62,27 @@ describe(searchNodesByExternalIdPrefix.name, () => {
 		);
 
 		expect(results).toHaveLength(1);
-		expect(list).toHaveBeenCalledWith({
+		expect(search).toHaveBeenCalledWith({
+			view: {
+				type: "view",
+				space: getNotificationView().space,
+				externalId: getNotificationView().externalId,
+				version: getNotificationView().version,
+			},
 			instanceType: "node",
-			sources: [
-				{
-					source: {
-						type: "view",
-						space: getNotificationView().space,
-						externalId: getNotificationView().externalId,
-						version: getNotificationView().version,
-					},
-				},
-			],
 			filter: { prefix: { property: ["node", "externalId"], value: "NOTIF" } },
 			limit: 5,
 		});
-		expect(list.mock.calls[0]?.[0]?.sources?.[0]?.source).not.toHaveProperty(
-			"instanceKind"
-		);
-		expect(list.mock.calls[0]?.[0]?.sources?.[0]?.source).not.toHaveProperty(
-			"intake"
-		);
-		expect(list.mock.calls[0]?.[0]?.sources?.[0]?.source).not.toHaveProperty(
-			"canvas"
-		);
+		expect(search.mock.calls[0]?.[0]?.view).not.toHaveProperty("instanceKind");
+		expect(search.mock.calls[0]?.[0]?.view).not.toHaveProperty("intake");
+		expect(search.mock.calls[0]?.[0]?.view).not.toHaveProperty("canvas");
 	});
 });
 
 describe(searchNodesByViewPropertyPrefix.name, () => {
-	it("queries instances.list with view property prefix filter", async () => {
-		const list = vi.fn().mockResolvedValue({ items: [] });
-		const client = { instances: { list } };
+	it("queries instances.search with view property prefix filter", async () => {
+		const search = vi.fn().mockResolvedValue({ items: [] });
+		const client = { instances: { search } };
 
 		await searchNodesByViewPropertyPrefix(
 			client as never,
@@ -102,8 +92,15 @@ describe(searchNodesByViewPropertyPrefix.name, () => {
 			10
 		);
 
-		expect(list).toHaveBeenCalledWith(
+		expect(search).toHaveBeenCalledWith(
 			expect.objectContaining({
+				view: {
+					type: "view",
+					space: getNotificationView().space,
+					externalId: getNotificationView().externalId,
+					version: getNotificationView().version,
+				},
+				instanceType: "node",
 				filter: {
 					prefix: {
 						property: [
@@ -114,18 +111,33 @@ describe(searchNodesByViewPropertyPrefix.name, () => {
 						value: "Pump",
 					},
 				},
+				limit: 10,
 			})
 		);
 	});
 });
 
 describe(fetchNodeByExternalId.name, () => {
-	it("returns null when list is empty", async () => {
+	it("returns null when search is empty", async () => {
+		const search = vi.fn().mockResolvedValue({ items: [] });
 		const client = {
-			instances: { list: vi.fn().mockResolvedValue({ items: [] }) },
+			instances: { search },
 		};
 		await expect(
 			fetchNodeByExternalId(client as never, getNotificationView(), "missing")
 		).resolves.toBeNull();
+		expect(search).toHaveBeenCalledWith({
+			view: {
+				type: "view",
+				space: getNotificationView().space,
+				externalId: getNotificationView().externalId,
+				version: getNotificationView().version,
+			},
+			instanceType: "node",
+			filter: {
+				equals: { property: ["node", "externalId"], value: "missing" },
+			},
+			limit: 1,
+		});
 	});
 });

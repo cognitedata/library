@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useState,
+} from "react";
 
 import { useNavigation } from "@/hooks/useNavigation";
 import {
@@ -7,6 +13,15 @@ import {
 	hasInvestigationRcaDraft,
 } from "@/services/investigationNavigation";
 import type { Page } from "@/types/navigation";
+
+const defaultDependencies = {
+	useNavigation,
+};
+
+export type AgentWorkflowBarViewModelContextType = typeof defaultDependencies;
+
+export const AgentWorkflowBarViewModelContext =
+	createContext<AgentWorkflowBarViewModelContextType>(defaultDependencies);
 
 export interface AgentWorkflowBarViewModel {
 	isVisible: boolean;
@@ -26,6 +41,9 @@ export interface AgentWorkflowBarViewModel {
 export function useAgentWorkflowBarViewModel(
 	stepCount: number
 ): AgentWorkflowBarViewModel {
+	const { useNavigation: useNav } = useContext(
+		AgentWorkflowBarViewModelContext
+	);
 	const {
 		currentPage,
 		navigate,
@@ -37,7 +55,7 @@ export function useAgentWorkflowBarViewModel(
 		fetchStoredSession,
 		loadEvidenceFromStore,
 		loadRcaFromStore,
-	} = useNavigation();
+	} = useNav();
 
 	const sessionKey = activeSessionKey;
 	const memoryEvidence = sessionKey

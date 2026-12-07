@@ -1,3 +1,4 @@
+import { Button } from "@cognite/aura/components/button";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { useCallback, useMemo, useState } from "react";
 
@@ -166,20 +167,12 @@ export function CollapsibleJsonViewer({ value }: CollapsibleJsonViewerProps) {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-center gap-2 border-b border-border px-6 py-2">
-				<button
-					type="button"
-					className="text-xs text-primary hover:underline"
-					onClick={expandAll}
-				>
+				<Button variant="ghost" size="sm" onClick={expandAll}>
 					Expand all
-				</button>
-				<button
-					type="button"
-					className="text-xs text-primary hover:underline"
-					onClick={collapseAll}
-				>
+				</Button>
+				<Button variant="ghost" size="sm" onClick={collapseAll}>
 					Collapse all
-				</button>
+				</Button>
 			</div>
 			<div className="min-h-0 flex-1 overflow-auto px-6 py-4">
 				<JsonTreeNode

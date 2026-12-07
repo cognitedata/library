@@ -1,9 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
-import { useNavigation } from "@/hooks/useNavigation";
-import { useStartDataRetrievalViewModel } from "@/hooks/useStartDataRetrievalViewModel";
+import {
+	StartDataRetrievalViewModelContext,
+	type StartDataRetrievalViewModelContextType,
+	useStartDataRetrievalViewModel,
+} from "@/hooks/useStartDataRetrievalViewModel";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import {
@@ -12,14 +15,6 @@ import {
 } from "@/services/investigationSessionStore";
 import { createMockNavigation } from "@/test/createMockNavigation";
 import { defined } from "@/test/defined";
-
-// Provides controllable navigation state for view model unit test
-vi.mock("@/hooks/useNavigation");
-// Provides controllable investigation session key for view model unit test
-vi.mock("@/hooks/useInvestigationSessionKey");
-
-const mockUseNavigation = vi.mocked(useNavigation);
-const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
 
 const selectedAsset = {
 	space: "cdf_cdm",
@@ -36,9 +31,28 @@ const sessionKey = defined(
 );
 
 describe(useStartDataRetrievalViewModel.name, () => {
+	let mockUseNavigation: ReturnType<
+		typeof vi.fn<StartDataRetrievalViewModelContextType["useNavigation"]>
+	>;
+	let mockUseInvestigationSessionKey: ReturnType<
+		typeof vi.fn<
+			StartDataRetrievalViewModelContextType["useInvestigationSessionKey"]
+		>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
 	beforeEach(() => {
-		mockUseNavigation.mockReset();
-		mockUseInvestigationSessionKey.mockReset();
+		mockUseNavigation = vi.fn(() => createMockNavigation());
+		mockUseInvestigationSessionKey = vi.fn(() => sessionKey);
+		const mockContext: StartDataRetrievalViewModelContextType = {
+			useNavigation: mockUseNavigation,
+			useInvestigationSessionKey: mockUseInvestigationSessionKey,
+		};
+		wrapper = ({ children }) => (
+			<StartDataRetrievalViewModelContext.Provider value={mockContext}>
+				{children}
+			</StartDataRetrievalViewModelContext.Provider>
+		);
 	});
 
 	it("reports checking store while stored session lookup is pending and no memory cache exists", () => {
@@ -51,10 +65,12 @@ describe(useStartDataRetrievalViewModel.name, () => {
 				),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 
-		const { result } = renderHook(() => useStartDataRetrievalViewModel());
+		const { result } = renderHook(() => useStartDataRetrievalViewModel(), {
+			wrapper,
+		});
 
+		expect(mockUseNavigation).toHaveBeenCalled();
 		expect(result.current.isCheckingStore).toBe(true);
 		expect(result.current.showCachedMenu).toBe(false);
 		expect(result.current.cacheAgeIso).toBeNull();
@@ -67,9 +83,10 @@ describe(useStartDataRetrievalViewModel.name, () => {
 				fetchStoredSession: vi.fn(async () => null),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 
-		const { result } = renderHook(() => useStartDataRetrievalViewModel());
+		const { result } = renderHook(() => useStartDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.isCheckingStore).toBe(false);
@@ -87,9 +104,10 @@ describe(useStartDataRetrievalViewModel.name, () => {
 				),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 
-		const { result } = renderHook(() => useStartDataRetrievalViewModel());
+		const { result } = renderHook(() => useStartDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.showCachedMenu).toBe(true);
@@ -112,9 +130,10 @@ describe(useStartDataRetrievalViewModel.name, () => {
 				),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 
-		const { result } = renderHook(() => useStartDataRetrievalViewModel());
+		const { result } = renderHook(() => useStartDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		expect(result.current.isCheckingStore).toBe(false);
 		expect(result.current.showCachedMenu).toBe(true);
@@ -130,9 +149,10 @@ describe(useStartDataRetrievalViewModel.name, () => {
 				fetchStoredSession: vi.fn(async () => null),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 
-		const { result } = renderHook(() => useStartDataRetrievalViewModel());
+		const { result } = renderHook(() => useStartDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.isCheckingStore).toBe(false);

@@ -1,8 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useAgentWorkflowBarViewModel } from "@/hooks/useAgentWorkflowBarViewModel";
-import { useNavigation } from "@/hooks/useNavigation";
+import {
+	AgentWorkflowBarViewModelContext,
+	type AgentWorkflowBarViewModelContextType,
+	useAgentWorkflowBarViewModel,
+} from "@/hooks/useAgentWorkflowBarViewModel";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import {
@@ -11,11 +15,6 @@ import {
 } from "@/services/investigationSessionStore";
 import { createMockNavigation } from "@/test/createMockNavigation";
 import { defined } from "@/test/defined";
-
-// Provides controllable navigation state for workflow bar view model unit test
-vi.mock("@/hooks/useNavigation");
-
-const mockUseNavigation = vi.mocked(useNavigation);
 
 const selectedAsset = {
 	space: "cdf_cdm",
@@ -32,8 +31,21 @@ const sessionKey = defined(
 );
 
 describe(useAgentWorkflowBarViewModel.name, () => {
+	let mockUseNavigation: ReturnType<
+		typeof vi.fn<AgentWorkflowBarViewModelContextType["useNavigation"]>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
 	beforeEach(() => {
-		mockUseNavigation.mockReset();
+		mockUseNavigation = vi.fn(() => createMockNavigation());
+		const mockContext: AgentWorkflowBarViewModelContextType = {
+			useNavigation: mockUseNavigation,
+		};
+		wrapper = ({ children }) => (
+			<AgentWorkflowBarViewModelContext.Provider value={mockContext}>
+				{children}
+			</AgentWorkflowBarViewModelContext.Provider>
+		);
 	});
 
 	it("returns isVisible false when activeFlow is not investigation", () => {
@@ -44,8 +56,11 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4));
+		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4), {
+			wrapper,
+		});
 
+		expect(mockUseNavigation).toHaveBeenCalled();
 		expect(result.current.isVisible).toBe(false);
 	});
 
@@ -57,7 +72,9 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4));
+		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4), {
+			wrapper,
+		});
 
 		expect(result.current.isVisible).toBe(true);
 		expect(result.current.currentStepIndex).toBe(2);
@@ -83,7 +100,9 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4));
+		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.maxReachableIndex).toBe(3);
@@ -112,7 +131,9 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4));
+		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.isStepNavigable(2)).toBe(true);
@@ -139,7 +160,9 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4));
+		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.storedLayersResolved).toBe(true);
@@ -161,7 +184,9 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4));
+		const { result } = renderHook(() => useAgentWorkflowBarViewModel(4), {
+			wrapper,
+		});
 
 		expect(result.current.isResetDialogOpen).toBe(false);
 

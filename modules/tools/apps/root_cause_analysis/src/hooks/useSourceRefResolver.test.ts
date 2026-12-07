@@ -1,45 +1,58 @@
+import type { CogniteClient } from "@cognite/sdk";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as ResolveSourceRefInstance from "@/services/resolveSourceRefInstance";
-import { useSourceRefResolver } from "./useSourceRefResolver";
+import { createMockNavigation } from "@/test/createMockNavigation";
+import {
+	SourceRefResolverContext,
+	type SourceRefResolverContextType,
+	useSourceRefResolver,
+} from "./useSourceRefResolver";
 
-const mockAppend = vi.fn();
-
-// Provides controllable navigation state for hook unit test
-vi.mock("@/hooks/useNavigation", () => ({
-	useNavigation: () => ({
-		investigationEvidenceCache: {
-			"session-1": {
-				files: [],
-				timeSeries: [],
-				workOrders: [],
-				notifications: [],
-				assets: [],
-			},
-		},
-		appendInvestigationEvidenceItem: mockAppend,
-	}),
-}));
-
-// Isolates hook unit test from CDF source ref resolution network calls
-vi.mock("@/services/resolveSourceRefInstance", async (importOriginal) => {
-	const actual = await importOriginal<typeof ResolveSourceRefInstance>();
-	return {
-		...actual,
-		resolveSourceRefsBatch: vi.fn(),
-	};
-});
+function createWrapper(deps: SourceRefResolverContextType) {
+	return ({ children }: { children: ReactNode }) =>
+		createElement(SourceRefResolverContext.Provider, { value: deps }, children);
+}
 
 describe(useSourceRefResolver.name, () => {
+	let mockAppend: ReturnType<
+		typeof vi.fn<
+			ReturnType<typeof createMockNavigation>["appendInvestigationEvidenceItem"]
+		>
+	>;
+	let mockResolveSourceRefsBatch: ReturnType<typeof vi.fn>;
+	let deps: SourceRefResolverContextType;
+
 	beforeEach(() => {
-		vi.clearAllMocks();
+		mockAppend =
+			vi.fn<
+				ReturnType<
+					typeof createMockNavigation
+				>["appendInvestigationEvidenceItem"]
+			>();
+		mockResolveSourceRefsBatch = vi.fn();
+		deps = {
+			useCogniteSdk: () => ({ project: "test-project" }) as CogniteClient,
+			useNavigation: () =>
+				createMockNavigation({
+					investigationEvidenceCache: {
+						"session-1": {
+							files: [],
+							timeSeries: [],
+							workOrders: [],
+							notifications: [],
+							assets: [],
+						},
+					},
+					appendInvestigationEvidenceItem: mockAppend,
+				}),
+			resolveSourceRefsBatch:
+				mockResolveSourceRefsBatch as SourceRefResolverContextType["resolveSourceRefsBatch"],
+		};
 	});
 
 	it("appends resolved registry refs to the investigation cache", async () => {
-		const { resolveSourceRefsBatch } = await import(
-			"@/services/resolveSourceRefInstance"
-		);
-		vi.mocked(resolveSourceRefsBatch).mockResolvedValue({
+		mockResolveSourceRefsBatch.mockResolvedValue({
 			registry: new Map([
 				[
 					"timeseries:cdf_cdm:ts-1",
@@ -54,7 +67,9 @@ describe(useSourceRefResolver.name, () => {
 			relatedAssets: new Map(),
 		});
 
-		const { result } = renderHook(() => useSourceRefResolver("session-1"));
+		const { result } = renderHook(() => useSourceRefResolver("session-1"), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.ensureResolved({
@@ -74,10 +89,7 @@ describe(useSourceRefResolver.name, () => {
 	});
 
 	it("appends resolved asset refs to the assets bucket", async () => {
-		const { resolveSourceRefsBatch } = await import(
-			"@/services/resolveSourceRefInstance"
-		);
-		vi.mocked(resolveSourceRefsBatch).mockResolvedValue({
+		mockResolveSourceRefsBatch.mockResolvedValue({
 			registry: new Map(),
 			relatedAssets: new Map([
 				[
@@ -95,7 +107,9 @@ describe(useSourceRefResolver.name, () => {
 			]),
 		});
 
-		const { result } = renderHook(() => useSourceRefResolver("session-1"));
+		const { result } = renderHook(() => useSourceRefResolver("session-1"), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.ensureResolved({
@@ -115,10 +129,7 @@ describe(useSourceRefResolver.name, () => {
 	});
 
 	it("batches multiple ensureResolved calls into one CDF batch", async () => {
-		const { resolveSourceRefsBatch } = await import(
-			"@/services/resolveSourceRefInstance"
-		);
-		vi.mocked(resolveSourceRefsBatch).mockResolvedValue({
+		mockResolveSourceRefsBatch.mockResolvedValue({
 			registry: new Map([
 				[
 					"timeseries:cdf_cdm:ts-1",
@@ -142,7 +153,9 @@ describe(useSourceRefResolver.name, () => {
 			relatedAssets: new Map(),
 		});
 
-		const { result } = renderHook(() => useSourceRefResolver("session-1"));
+		const { result } = renderHook(() => useSourceRefResolver("session-1"), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.ensureResolved({
@@ -158,8 +171,8 @@ describe(useSourceRefResolver.name, () => {
 		});
 
 		await waitFor(() => {
-			expect(resolveSourceRefsBatch).toHaveBeenCalledTimes(1);
-			expect(resolveSourceRefsBatch).toHaveBeenCalledWith(
+			expect(mockResolveSourceRefsBatch).toHaveBeenCalledTimes(1);
+			expect(mockResolveSourceRefsBatch).toHaveBeenCalledWith(
 				{ project: "test-project" },
 				[
 					{ type: "timeseries", space: "cdf_cdm", externalId: "ts-1" },
@@ -171,10 +184,9 @@ describe(useSourceRefResolver.name, () => {
 	});
 
 	it("does not call CDF without a session key", async () => {
-		const { resolveSourceRefsBatch } = await import(
-			"@/services/resolveSourceRefInstance"
-		);
-		const { result } = renderHook(() => useSourceRefResolver(null));
+		const { result } = renderHook(() => useSourceRefResolver(null), {
+			wrapper: createWrapper(deps),
+		});
 
 		act(() => {
 			result.current.ensureResolved({
@@ -185,7 +197,7 @@ describe(useSourceRefResolver.name, () => {
 		});
 
 		await waitFor(() => {
-			expect(resolveSourceRefsBatch).not.toHaveBeenCalled();
+			expect(mockResolveSourceRefsBatch).not.toHaveBeenCalled();
 		});
 		expect(mockAppend).not.toHaveBeenCalled();
 	});

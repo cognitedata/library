@@ -1,6 +1,13 @@
 import { Button } from "@cognite/aura/components/button";
 import { IconCode, IconCopy, IconX } from "@tabler/icons-react";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { CollapsibleJsonViewer } from "@/components/dev/CollapsibleJsonViewer";
@@ -25,6 +32,7 @@ export function DevAgentConversationButton({
 	const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
 		"idle"
 	);
+	const copyResetTimerRef = useRef<number | null>(null);
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const titleId = useId();
 	const {
@@ -43,10 +51,25 @@ export function DevAgentConversationButton({
 		[conversation]
 	);
 
+	useEffect(() => {
+		return () => {
+			if (copyResetTimerRef.current !== null) {
+				window.clearTimeout(copyResetTimerRef.current);
+				copyResetTimerRef.current = null;
+			}
+		};
+	}, []);
+
 	const handleCopy = useCallback(async () => {
 		const copied = await copyTextToClipboard(formattedJson);
 		setCopyState(copied ? "copied" : "failed");
-		window.setTimeout(() => setCopyState("idle"), 2000);
+		if (copyResetTimerRef.current !== null) {
+			window.clearTimeout(copyResetTimerRef.current);
+		}
+		copyResetTimerRef.current = window.setTimeout(() => {
+			copyResetTimerRef.current = null;
+			setCopyState("idle");
+		}, 2000);
 	}, [formattedJson]);
 
 	useEscapeKey(isOpen, () => handleSetOpen(false));

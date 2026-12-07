@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -70,6 +70,85 @@ describe(DevAgentConversationButton.name, () => {
 			expect.stringContaining('"role": "user"')
 		);
 		expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
+	});
+
+	it("clears the copy-reset timeout on unmount", async () => {
+		vi.useFakeTimers();
+		const consoleErrorSpy = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => undefined);
+		const writeText = vi.fn(async () => undefined);
+		vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+		try {
+			const { unmount } = render(
+				<DevAgentConversationButton
+					conversation={sampleConversation}
+					title="Data retrieval conversation"
+				/>
+			);
+
+			fireEvent.click(
+				screen.getByRole("button", { name: /conversation json/i })
+			);
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button", { name: /^copy$/i }));
+				await Promise.resolve();
+			});
+			expect(
+				screen.getByRole("button", { name: /copied/i })
+			).toBeInTheDocument();
+
+			expect(vi.getTimerCount()).toBe(1);
+
+			unmount();
+
+			expect(vi.getTimerCount()).toBe(0);
+			vi.advanceTimersByTime(2500);
+			expect(consoleErrorSpy).not.toHaveBeenCalled();
+		} finally {
+			consoleErrorSpy.mockRestore();
+			vi.useRealTimers();
+		}
+	});
+
+	it("clears any previous pending timeout when Copy is clicked again", async () => {
+		vi.useFakeTimers();
+		const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
+		const writeText = vi.fn(async () => undefined);
+		vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+		try {
+			render(
+				<DevAgentConversationButton
+					conversation={sampleConversation}
+					title="Data retrieval conversation"
+				/>
+			);
+
+			fireEvent.click(
+				screen.getByRole("button", { name: /conversation json/i })
+			);
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button", { name: /^copy$/i }));
+				await Promise.resolve();
+			});
+			expect(
+				screen.getByRole("button", { name: /copied/i })
+			).toBeInTheDocument();
+
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button", { name: /copied/i }));
+				await Promise.resolve();
+			});
+			expect(writeText).toHaveBeenCalledTimes(2);
+
+			expect(clearTimeoutSpy).toHaveBeenCalledTimes(1);
+			expect(vi.getTimerCount()).toBe(1);
+		} finally {
+			clearTimeoutSpy.mockRestore();
+			vi.useRealTimers();
+		}
 	});
 
 	it("closes the dialog from the close button and backdrop", async () => {

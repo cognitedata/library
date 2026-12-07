@@ -1,5 +1,13 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import type { EvidenceTab } from "@/components/evidence/EvidenceWorkbench";
 import { useAgentAvailability } from "@/hooks/useAgentAvailability";
@@ -10,6 +18,21 @@ import { useNavigation } from "@/hooks/useNavigation";
 import { useOnValueChange } from "@/hooks/useOnValueChange";
 import { enrichEvidence } from "@/services/enrichEvidence";
 import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
+
+const defaultDependencies = {
+	useNavigation,
+	useEvidencePreview,
+	useCogniteSdk,
+	useAgentAvailability,
+	useInvestigationSessionKey,
+	useEvidenceRetrieval,
+	enrichEvidence,
+};
+
+export type DataRetrievalViewModelContextType = typeof defaultDependencies;
+
+export const DataRetrievalViewModelContext =
+	createContext<DataRetrievalViewModelContextType>(defaultDependencies);
 
 function dataRetrievalLoadingMessage(
 	isHydratingCachedEvidence: boolean,
@@ -23,6 +46,15 @@ function dataRetrievalLoadingMessage(
 
 export function useDataRetrievalViewModel() {
 	const {
+		useNavigation: useNav,
+		useEvidencePreview: usePreview,
+		useCogniteSdk: useSdk,
+		useAgentAvailability: useAvailability,
+		useInvestigationSessionKey: useSessionKey,
+		useEvidenceRetrieval: useRetrieval,
+		enrichEvidence: enrichEvidenceFn,
+	} = useContext(DataRetrievalViewModelContext);
+	const {
 		activeFlow,
 		startingPoint,
 		selectedAsset,
@@ -35,16 +67,16 @@ export function useDataRetrievalViewModel() {
 		clearEvidenceEntryMode,
 		loadEvidenceFromStore,
 		clearEvidenceAndRcaLayers,
-	} = useNavigation();
-	const { preview } = useEvidencePreview();
-	const sdk = useCogniteSdk();
+	} = useNav();
+	const { preview } = usePreview();
+	const sdk = useSdk();
 	const {
 		data: agentAvailability,
 		isError: isAgentAvailabilityError,
 		error: agentAvailabilityQueryError,
 		isFetching: isCheckingAgents,
 		refetch: refetchAgentAvailability,
-	} = useAgentAvailability();
+	} = useAvailability();
 	const [activeTab, setActiveTab] = useState<EvidenceTab>("files");
 	const [showRemovedByScope, setShowRemovedByScope] = useState<
 		Record<string, Partial<Record<EvidenceTab, boolean>>>
@@ -52,7 +84,7 @@ export function useDataRetrievalViewModel() {
 	const [evidenceRefreshKey, setEvidenceRefreshKey] = useState(0);
 
 	const isHydratingCachedEvidence = evidenceEntryMode === "use-cached";
-	const sessionKey = useInvestigationSessionKey();
+	const sessionKey = useSessionKey();
 	const memoryCached = sessionKey
 		? investigationEvidenceCache[sessionKey]
 		: undefined;
@@ -155,7 +187,7 @@ export function useDataRetrievalViewModel() {
 		error,
 		refetch,
 		isFetching,
-	} = useEvidenceRetrieval(skipAgentFetch ? null : retrievalContext, {
+	} = useRetrieval(skipAgentFetch ? null : retrievalContext, {
 		enabled: !skipAgentFetch && !agentsUnavailable,
 		refreshKey: evidenceRefreshKey,
 	});
@@ -175,10 +207,10 @@ export function useDataRetrievalViewModel() {
 		if (!enrichmentRequest) return;
 		const { data: evidence, sessionKey: key, sdk: client } = enrichmentRequest;
 
-		void enrichEvidence(client, evidence).then((enriched) => {
+		void enrichEvidenceFn(client, evidence).then((enriched) => {
 			setInvestigationEvidence(key, enriched);
 		});
-	}, [enrichmentRequest, setInvestigationEvidence]);
+	}, [enrichmentRequest, enrichEvidenceFn, setInvestigationEvidence]);
 
 	const hasActiveInvestigation =
 		activeFlow === "investigation" &&

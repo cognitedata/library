@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useMemo,
+	useState,
+} from "react";
 
 import {
 	type EvidencePreviewTarget,
@@ -22,6 +28,16 @@ import {
 	type EvidenceKind,
 } from "@/utils/curateEvidence";
 import { evidenceItemKey } from "@/utils/evidenceItemKey";
+
+const defaultDependencies = {
+	useNavigation,
+	useEvidencePreview,
+};
+
+export type EvidenceWorkbenchViewModelContextType = typeof defaultDependencies;
+
+export const EvidenceWorkbenchViewModelContext =
+	createContext<EvidenceWorkbenchViewModelContextType>(defaultDependencies);
 
 export interface UseEvidenceWorkbenchViewModelParams {
 	cacheKey: string;
@@ -62,14 +78,16 @@ export function useEvidenceWorkbenchViewModel({
 	activeTab,
 	showRemoved,
 }: UseEvidenceWorkbenchViewModelParams): EvidenceWorkbenchViewModel {
+	const { useNavigation: useNav, useEvidencePreview: usePreview } = useContext(
+		EvidenceWorkbenchViewModelContext
+	);
 	const {
 		removedFromEvidence,
 		isEvidenceRemoved,
 		removeEvidenceItems,
 		restoreEvidenceItems,
-	} = useNavigation();
-	const { preview, togglePreview, isPreviewOpen, closePreview } =
-		useEvidencePreview();
+	} = useNav();
+	const { preview, togglePreview, isPreviewOpen, closePreview } = usePreview();
 
 	const removed = removedFromEvidence[cacheKey] ?? EMPTY_REMOVED_EVIDENCE;
 	const curated = useMemo(

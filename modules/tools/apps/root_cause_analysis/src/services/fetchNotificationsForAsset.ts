@@ -167,6 +167,7 @@ export async function fetchNotificationsForAsset(
 	}
 
 	try {
+		// Retain instances.list: direct-relation equals/containsAny/or filter (not a text search), and instances.query returns a different response shape.
 		const response = await cdfTaskRunner.schedule(() =>
 			sdk.instances.list({
 				instanceType: "node",

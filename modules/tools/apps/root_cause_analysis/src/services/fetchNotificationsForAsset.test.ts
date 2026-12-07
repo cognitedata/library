@@ -102,6 +102,42 @@ describe("fetchNotificationsForAsset", () => {
 		expect(list).toHaveBeenCalledOnce();
 	});
 
+	// Retains instances.list: relation equals/containsAny/or filters are not text/prefix lookups for search, and instances.query has a different response shape.
+	it("retains instances.list with bounded limit and view source for relation filters", async () => {
+		const list = vi.fn().mockResolvedValue({ items: [] });
+		const sdk = createMockCogniteClient({ instances: { list } });
+		const view = getNotificationView();
+		const viewKey = getViewPropertyKey({
+			type: "view",
+			space: view.space,
+			externalId: view.externalId,
+			version: view.version,
+		});
+
+		await fetchNotificationsForAsset(sdk, "test-space", "pump-1");
+
+		expect(list).toHaveBeenCalledWith({
+			instanceType: "node",
+			sources: [
+				{
+					source: {
+						type: "view",
+						space: view.space,
+						externalId: view.externalId,
+						version: view.version,
+					},
+				},
+			],
+			filter: {
+				equals: {
+					property: [view.space, viewKey, "asset"],
+					value: { space: "test-space", externalId: "pump-1" },
+				},
+			},
+			limit: expect.any(Number),
+		});
+	});
+
 	it("builds containsAny filters for list-cardinality relations", () => {
 		const filters = buildNotificationAssetRelationFilters(
 			{

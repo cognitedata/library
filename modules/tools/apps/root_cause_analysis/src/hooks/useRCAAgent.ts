@@ -1,5 +1,12 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useReducer,
+	useRef,
+} from "react";
 
 import { useNavigation } from "@/hooks/useNavigation";
 import { useRetryTrigger } from "@/hooks/useRetryTrigger";
@@ -8,6 +15,19 @@ import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { callRcaAnalysisAgent } from "@/services/rcaAnalysisAgent";
 import { commitCauseMapSnapshot, resetCauseMap } from "@/stores/causeMapStore";
 import type { AssetSummary } from "@/types/asset";
+
+const defaultDependencies = {
+	useCogniteSdk,
+	useNavigation,
+	callRcaAnalysisAgent,
+	commitCauseMapSnapshot,
+	resetCauseMap,
+};
+
+export type RCAAgentContextType = typeof defaultDependencies;
+
+export const RCAAgentContext =
+	createContext<RCAAgentContextType>(defaultDependencies);
 
 interface UseRCAAgentResult {
 	rcaText: string | null;
@@ -197,8 +217,15 @@ export function useRCAAgent(
 	problemDescription: string,
 	deferAgent = false
 ): UseRCAAgentResult {
-	const sdk = useCogniteSdk();
-	const { rcaCache, cacheRCA, activeSessionKey } = useNavigation();
+	const {
+		useCogniteSdk: useSdk,
+		useNavigation: useNav,
+		callRcaAnalysisAgent: callAgent,
+		commitCauseMapSnapshot: commitSnapshot,
+		resetCauseMap: resetMap,
+	} = useContext(RCAAgentContext);
+	const sdk = useSdk();
+	const { rcaCache, cacheRCA, activeSessionKey } = useNav();
 
 	const sessionKey = activeSessionKey ?? undefined;
 	const cachedRCA = sessionKey ? rcaCache[sessionKey] : undefined;
@@ -226,7 +253,7 @@ export function useRCAAgent(
 		abortRef.current?.abort();
 		const abort = new AbortController();
 		abortRef.current = abort;
-		resetCauseMap();
+		resetMap();
 
 		let rcaSucceeded = false;
 		let succeededText: string | undefined;
@@ -237,7 +264,7 @@ export function useRCAAgent(
 			problemDescription
 		);
 
-		callRcaAnalysisAgent(
+		callAgent(
 			sdk,
 			{
 				assetSpace: selectedAsset.space,
@@ -271,7 +298,7 @@ export function useRCAAgent(
 				if (abort.signal.aborted) return;
 				dispatch({ type: "FINISH", runKey: currentRunKey });
 				if (rcaSucceeded && sessionKey) {
-					commitCauseMapSnapshot(sessionKey);
+					commitSnapshot(sessionKey);
 					if (succeededText) {
 						cacheRCA(sessionKey, succeededText);
 					}
@@ -290,6 +317,9 @@ export function useRCAAgent(
 		retryKey,
 		cacheRCA,
 		problemDescription,
+		callAgent,
+		commitSnapshot,
+		resetMap,
 	]);
 
 	const retryRCA = useCallback(() => {

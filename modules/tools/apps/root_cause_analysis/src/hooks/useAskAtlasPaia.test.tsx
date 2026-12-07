@@ -3,22 +3,31 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { HostAppContext } from "@/contexts/hostAppContext";
-import { useAskAtlasPaia } from "@/hooks/useAskAtlasPaia";
+import {
+	AskAtlasPaiaContext,
+	type AskAtlasPaiaContextType,
+	useAskAtlasPaia,
+} from "@/hooks/useAskAtlasPaia";
 import type { OpenAskAtlasPaiaParams } from "@/services/openAskAtlasPaia";
 import { createMockHostAppApi } from "@/test/createMockHostAppApi";
 
-function createWrapper(api: HostAppAPI | null) {
+function createWrapper(deps: AskAtlasPaiaContextType) {
 	return ({ children }: { children: ReactNode }) => (
-		<HostAppContext.Provider value={api}>{children}</HostAppContext.Provider>
+		<AskAtlasPaiaContext.Provider value={deps}>
+			{children}
+		</AskAtlasPaiaContext.Provider>
 	);
 }
 
 describe(useAskAtlasPaia.name, () => {
 	it("reports an error when the host API is unavailable", async () => {
 		const openAskAtlas = vi.fn(async () => undefined);
-		const { result } = renderHook(() => useAskAtlasPaia({ openAskAtlas }), {
-			wrapper: createWrapper(null),
+		const deps: AskAtlasPaiaContextType = {
+			useHostAppApi: () => null,
+			openAskAtlas,
+		};
+		const { result } = renderHook(() => useAskAtlasPaia(), {
+			wrapper: createWrapper(deps),
 		});
 
 		await act(async () => {
@@ -46,9 +55,13 @@ describe(useAskAtlasPaia.name, () => {
 				});
 			}
 		);
+		const deps: AskAtlasPaiaContextType = {
+			useHostAppApi: () => api,
+			openAskAtlas,
+		};
 
-		const { result } = renderHook(() => useAskAtlasPaia({ openAskAtlas }), {
-			wrapper: createWrapper(api),
+		const { result } = renderHook(() => useAskAtlasPaia(), {
+			wrapper: createWrapper(deps),
 		});
 
 		await act(async () => {

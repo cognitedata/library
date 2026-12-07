@@ -1,7 +1,14 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import type { CogniteClient } from "@cognite/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { resolveAppConfig } from "@/app-config/load";
 
 import {
@@ -24,6 +31,18 @@ type IntakeEntrySearchPartialFailure = "assets" | "notifications";
 export type IntakeEntrySearchData = {
 	results: IntakeEntrySearchResult[];
 	partialFailure?: IntakeEntrySearchPartialFailure;
+};
+
+type ExecuteIntakeEntrySearchDeps = {
+	searchAssetsWithAnd: typeof searchAssetsWithAnd;
+	searchAssetsWithOr: typeof searchAssetsWithOr;
+	searchNotificationsByPrefix: typeof searchNotificationsByPrefix;
+};
+
+const defaultExecuteDeps: ExecuteIntakeEntrySearchDeps = {
+	searchAssetsWithAnd,
+	searchAssetsWithOr,
+	searchNotificationsByPrefix,
 };
 
 function getIntakeEntryPartialFailureMessage(
@@ -66,11 +85,13 @@ function buildResults(
 
 export async function executeIntakeEntrySearch(
 	sdk: CogniteClient,
-	query: string
+	query: string,
+	overrides?: Partial<ExecuteIntakeEntrySearchDeps>
 ): Promise<IntakeEntrySearchData> {
+	const deps = { ...defaultExecuteDeps, ...overrides };
 	const [assetOutcome, notificationOutcome] = await Promise.allSettled([
-		searchAssetsWithAnd(sdk, query),
-		searchNotificationsByPrefix(sdk, query),
+		deps.searchAssetsWithAnd(sdk, query),
+		deps.searchNotificationsByPrefix(sdk, query),
 	]);
 
 	const outcomes = [assetOutcome, notificationOutcome];
@@ -91,7 +112,7 @@ export async function executeIntakeEntrySearch(
 		assetOutcome.status === "fulfilled" &&
 		notificationOutcome.status === "fulfilled";
 	if (bothSucceeded && assets.length === 0 && notifications.length === 0) {
-		assets = await searchAssetsWithOr(sdk, query);
+		assets = await deps.searchAssetsWithOr(sdk, query);
 	}
 
 	const partialFailure: IntakeEntrySearchPartialFailure | undefined =
@@ -107,8 +128,20 @@ export async function executeIntakeEntrySearch(
 	};
 }
 
+const defaultDependencies = {
+	useCogniteSdk,
+	executeIntakeEntrySearch,
+};
+
+export type IntakeEntrySearchContextType = typeof defaultDependencies;
+
+export const IntakeEntrySearchContext =
+	createContext<IntakeEntrySearchContextType>(defaultDependencies);
+
 export function useIntakeEntrySearch() {
-	const sdk = useCogniteSdk();
+	const { useCogniteSdk: useSdk, executeIntakeEntrySearch: executeSearch } =
+		useContext(IntakeEntrySearchContext);
+	const sdk = useSdk();
 	const [inputQuery, setInputQuery] = useState("");
 	const [activeQuery, setActiveQuery] = useState("");
 	const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -150,7 +183,7 @@ export function useIntakeEntrySearch() {
 		queryKey: ["intake-entry-search", activeQuery],
 		queryFn: async () => {
 			if (!sdk) throw new Error("CogniteClient not available");
-			return executeIntakeEntrySearch(sdk, activeQuery);
+			return executeSearch(sdk, activeQuery);
 		},
 		enabled: Boolean(sdk) && activeQuery.length >= MIN_QUERY_LENGTH,
 		staleTime: 30_000,

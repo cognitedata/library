@@ -1,14 +1,13 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import type { ComponentType, ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import type { StartingPointData } from "@/types/startingPoint";
-import { useChangeStartingPointViewModel } from "./useChangeStartingPointViewModel";
-
-const mockResolveAssetFromRef = vi.fn();
-
-// Isolates view model hook from CDF asset resolution network calls
-vi.mock("@/services/resolveIntakeAsset", () => ({
-	resolveAssetFromRef: (...args: unknown[]) => mockResolveAssetFromRef(...args),
-}));
+import {
+	ChangeStartingPointViewModelContext,
+	type ChangeStartingPointViewModelContextType,
+	useChangeStartingPointViewModel,
+} from "./useChangeStartingPointViewModel";
 
 const initialStartingPoint: StartingPointData = {
 	asset: {
@@ -27,12 +26,36 @@ const initialStartingPoint: StartingPointData = {
 };
 
 describe(useChangeStartingPointViewModel.name, () => {
+	let mockUseCogniteSdk: ReturnType<
+		typeof vi.fn<ChangeStartingPointViewModelContextType["useCogniteSdk"]>
+	>;
+	let mockResolveAssetFromRef: ReturnType<
+		typeof vi.fn<ChangeStartingPointViewModelContextType["resolveAssetFromRef"]>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
+	beforeEach(() => {
+		mockUseCogniteSdk = vi.fn(() => createMockCogniteClient());
+		mockResolveAssetFromRef = vi.fn();
+		const mockContext: ChangeStartingPointViewModelContextType = {
+			useCogniteSdk: mockUseCogniteSdk,
+			resolveAssetFromRef: mockResolveAssetFromRef,
+		};
+		wrapper = ({ children }) => (
+			<ChangeStartingPointViewModelContext.Provider value={mockContext}>
+				{children}
+			</ChangeStartingPointViewModelContext.Provider>
+		);
+	});
+
 	it("initializes from starting point data", () => {
 		const onSave = vi.fn();
-		const { result } = renderHook(() =>
-			useChangeStartingPointViewModel({ initialStartingPoint, onSave })
+		const { result } = renderHook(
+			() => useChangeStartingPointViewModel({ initialStartingPoint, onSave }),
+			{ wrapper }
 		);
 
+		expect(mockUseCogniteSdk).toHaveBeenCalled();
 		expect(result.current.resolvedAsset?.externalId).toBe("pump-1");
 		expect(result.current.problemDescription).toBe("High vibration");
 		expect(result.current.selectedNotification?.externalId).toBe("notif-1");
@@ -41,8 +64,9 @@ describe(useChangeStartingPointViewModel.name, () => {
 
 	it("saveChanges calls onSave with trimmed starting point", () => {
 		const onSave = vi.fn();
-		const { result } = renderHook(() =>
-			useChangeStartingPointViewModel({ initialStartingPoint, onSave })
+		const { result } = renderHook(
+			() => useChangeStartingPointViewModel({ initialStartingPoint, onSave }),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -72,14 +96,16 @@ describe(useChangeStartingPointViewModel.name, () => {
 		});
 
 		const onSave = vi.fn();
-		const { result } = renderHook(() =>
-			useChangeStartingPointViewModel({
-				initialStartingPoint: {
-					asset: initialStartingPoint.asset,
-					problemDescription: "",
-				},
-				onSave,
-			})
+		const { result } = renderHook(
+			() =>
+				useChangeStartingPointViewModel({
+					initialStartingPoint: {
+						asset: initialStartingPoint.asset,
+						problemDescription: "",
+					},
+					onSave,
+				}),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -98,13 +124,15 @@ describe(useChangeStartingPointViewModel.name, () => {
 		await waitFor(() => {
 			expect(result.current.resolvedAsset?.externalId).toBe("pump-linked");
 		});
+		expect(mockResolveAssetFromRef).toHaveBeenCalled();
 		expect(result.current.problemDescription).toContain("Alarm");
 	});
 
 	it("clearAssetOnly removes asset but keeps notification", () => {
 		const onSave = vi.fn();
-		const { result } = renderHook(() =>
-			useChangeStartingPointViewModel({ initialStartingPoint, onSave })
+		const { result } = renderHook(
+			() => useChangeStartingPointViewModel({ initialStartingPoint, onSave }),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -118,8 +146,9 @@ describe(useChangeStartingPointViewModel.name, () => {
 
 	it("clearSelection resets notification, asset, and description", () => {
 		const onSave = vi.fn();
-		const { result } = renderHook(() =>
-			useChangeStartingPointViewModel({ initialStartingPoint, onSave })
+		const { result } = renderHook(
+			() => useChangeStartingPointViewModel({ initialStartingPoint, onSave }),
+			{ wrapper }
 		);
 
 		act(() => {

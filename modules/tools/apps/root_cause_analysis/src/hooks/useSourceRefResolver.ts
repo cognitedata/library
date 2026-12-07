@@ -1,5 +1,5 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useCallback, useRef } from "react";
+import { createContext, useCallback, useContext, useRef } from "react";
 
 import { useNavigation } from "@/hooks/useNavigation";
 import {
@@ -14,6 +14,17 @@ import {
 	sourceRefLookupKey,
 } from "@/services/resolveSourceRefInstance";
 
+const defaultDependencies = {
+	useCogniteSdk,
+	useNavigation,
+	resolveSourceRefsBatch,
+};
+
+export type SourceRefResolverContextType = typeof defaultDependencies;
+
+export const SourceRefResolverContext =
+	createContext<SourceRefResolverContextType>(defaultDependencies);
+
 export interface UseSourceRefResolverResult {
 	ensureResolved: (ref: ParsedCdfSourceRef) => void;
 }
@@ -25,9 +36,14 @@ export interface UseSourceRefResolverResult {
 export function useSourceRefResolver(
 	sessionKey: string | null | undefined
 ): UseSourceRefResolverResult {
-	const sdk = useCogniteSdk();
+	const {
+		useCogniteSdk: useSdk,
+		useNavigation: useNav,
+		resolveSourceRefsBatch: resolveBatch,
+	} = useContext(SourceRefResolverContext);
+	const sdk = useSdk();
 	const { investigationEvidenceCache, appendInvestigationEvidenceItem } =
-		useNavigation();
+		useNav();
 
 	const pendingKeys = useRef(new Set<string>());
 	const failedKeys = useRef(new Set<string>());
@@ -45,10 +61,7 @@ export function useSourceRefResolver(
 		if (batch.length === 0) return;
 
 		try {
-			const { registry, relatedAssets } = await resolveSourceRefsBatch(
-				sdk,
-				batch
-			);
+			const { registry, relatedAssets } = await resolveBatch(sdk, batch);
 
 			for (const ref of batch) {
 				const key = sourceRefLookupKey(ref.type, ref.space, ref.externalId);
@@ -94,7 +107,7 @@ export function useSourceRefResolver(
 				);
 			}
 		}
-	}, [sessionKey, sdk, appendInvestigationEvidenceItem]);
+	}, [sessionKey, sdk, appendInvestigationEvidenceItem, resolveBatch]);
 
 	const scheduleFlush = useCallback(() => {
 		if (flushScheduled.current) return;

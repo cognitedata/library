@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 import { useHostAppApi } from "@/hooks/useHostAppApi";
 import {
@@ -6,13 +6,15 @@ import {
 	openAskAtlasPaia,
 } from "@/services/openAskAtlasPaia";
 
-type UseAskAtlasPaiaDeps = {
-	openAskAtlas: typeof openAskAtlasPaia;
-};
-
-const defaultDeps: UseAskAtlasPaiaDeps = {
+const defaultDependencies = {
+	useHostAppApi,
 	openAskAtlas: openAskAtlasPaia,
 };
+
+export type AskAtlasPaiaContextType = typeof defaultDependencies;
+
+export const AskAtlasPaiaContext =
+	createContext<AskAtlasPaiaContextType>(defaultDependencies);
 
 export interface UseAskAtlasPaiaResult {
 	canAskAtlas: boolean;
@@ -23,10 +25,14 @@ export interface UseAskAtlasPaiaResult {
 }
 
 export function useAskAtlasPaia(
-	overrides?: Partial<UseAskAtlasPaiaDeps>
+	overrides?: Partial<AskAtlasPaiaContextType>
 ): UseAskAtlasPaiaResult {
-	const { openAskAtlas } = { ...defaultDeps, ...overrides };
-	const api = useHostAppApi();
+	const contextDeps = useContext(AskAtlasPaiaContext);
+	const { useHostAppApi: useHostApi, openAskAtlas } = {
+		...contextDeps,
+		...overrides,
+	};
+	const api = useHostApi();
 	const [isOpening, setIsOpening] = useState(false);
 	const [error, setError] = useState<Error | null>(null);
 

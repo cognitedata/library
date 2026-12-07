@@ -136,14 +136,15 @@ export function FileEvidencePreview({ file }: { file: InstanceRef }) {
 						>
 							<IconZoomOut className="size-4" aria-hidden />
 						</Button>
-						<button
-							type="button"
+						<Button
+							variant="ghost"
+							size="sm"
 							onClick={resetZoom}
-							className="min-w-10 text-center text-xs text-muted-foreground transition-colors hover:text-foreground"
+							className="min-w-10 text-xs text-muted-foreground"
 							title="Reset zoom"
 						>
 							{Math.round(zoom * 100)}%
-						</button>
+						</Button>
 						<Button
 							variant="secondary"
 							size="icon-sm"

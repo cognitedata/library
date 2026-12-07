@@ -1,42 +1,17 @@
-import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useAgentAvailability } from "@/hooks/useAgentAvailability";
-import { useDataRetrievalViewModel } from "@/hooks/useDataRetrievalViewModel";
-import { useEvidencePreview } from "@/hooks/useEvidencePreview";
-import { useEvidenceRetrieval } from "@/hooks/useEvidenceRetrieval";
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
-import { useNavigation } from "@/hooks/useNavigation";
+import {
+	DataRetrievalViewModelContext,
+	type DataRetrievalViewModelContextType,
+	useDataRetrievalViewModel,
+} from "@/hooks/useDataRetrievalViewModel";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
-import { enrichEvidence } from "@/services/enrichEvidence";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { createMockNavigation } from "@/test/createMockNavigation";
 import { defined } from "@/test/defined";
-
-// Isolates ViewModel unit test from real evidence retrieval agent calls
-vi.mock("@/hooks/useEvidenceRetrieval");
-// Isolates ViewModel unit test from real agent availability network checks
-vi.mock("@/hooks/useAgentAvailability");
-// Provides controllable navigation state for ViewModel unit test
-vi.mock("@/hooks/useNavigation");
-// Provides controllable investigation session key for ViewModel unit test
-vi.mock("@/hooks/useInvestigationSessionKey");
-// Provides controllable evidence preview state for ViewModel unit test
-vi.mock("@/hooks/useEvidencePreview");
-// Isolates ViewModel unit test from real CDF evidence enrichment calls
-vi.mock("@/services/enrichEvidence", () => ({
-	enrichEvidence: vi.fn(async (_sdk, evidence: ParsedEvidence) => evidence),
-}));
-
-const mockUseEvidenceRetrieval = vi.mocked(useEvidenceRetrieval);
-const mockUseAgentAvailability = vi.mocked(useAgentAvailability);
-const mockUseNavigation = vi.mocked(useNavigation);
-const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
-const mockUseEvidencePreview = vi.mocked(useEvidencePreview);
-const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
-const mockEnrichEvidence = vi.mocked(enrichEvidence);
 
 const selectedAsset = {
 	space: "cdf_cdm",
@@ -62,23 +37,104 @@ const evidence: ParsedEvidence = {
 };
 
 describe(useDataRetrievalViewModel.name, () => {
+	let mockUseNavigation: ReturnType<
+		typeof vi.fn<DataRetrievalViewModelContextType["useNavigation"]>
+	>;
+	let mockUseEvidencePreview: ReturnType<
+		typeof vi.fn<DataRetrievalViewModelContextType["useEvidencePreview"]>
+	>;
+	let mockUseCogniteSdk: ReturnType<
+		typeof vi.fn<DataRetrievalViewModelContextType["useCogniteSdk"]>
+	>;
+	let mockUseAgentAvailability: ReturnType<
+		typeof vi.fn<DataRetrievalViewModelContextType["useAgentAvailability"]>
+	>;
+	let mockUseInvestigationSessionKey: ReturnType<
+		typeof vi.fn<
+			DataRetrievalViewModelContextType["useInvestigationSessionKey"]
+		>
+	>;
+	let mockUseEvidenceRetrieval: ReturnType<
+		typeof vi.fn<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>
+	>;
+	let mockEnrichEvidence: ReturnType<
+		typeof vi.fn<DataRetrievalViewModelContextType["enrichEvidence"]>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
 	beforeEach(() => {
-		mockEnrichEvidence.mockClear();
-		mockUseCogniteSdk.mockReturnValue(createMockCogniteClient());
-		mockUseEvidencePreview.mockReturnValue({
+		mockUseNavigation = vi.fn(() => createMockNavigation());
+		mockUseEvidencePreview = vi.fn(() => ({
 			preview: null,
 			openPreview: vi.fn(),
 			closePreview: vi.fn(),
 			togglePreview: vi.fn(),
 			isPreviewOpen: vi.fn(() => false),
-		});
-		mockUseAgentAvailability.mockReturnValue({
-			data: { ok: true, issues: [] },
-			isError: false,
-			error: null,
-			isFetching: false,
-			refetch: vi.fn(),
-		} as never);
+		}));
+		mockUseCogniteSdk = vi.fn(() => createMockCogniteClient());
+		mockUseAgentAvailability = vi.fn(
+			() =>
+				({
+					data: { ok: true, issues: [] },
+					dataUpdatedAt: 0,
+					error: null,
+					errorUpdatedAt: 0,
+					failureCount: 0,
+					failureReason: null,
+					errorUpdateCount: 0,
+					isError: false,
+					isFetched: true,
+					isFetchedAfterMount: true,
+					isFetching: false,
+					isInitialLoading: false,
+					isLoading: false,
+					isLoadingError: false,
+					isPaused: false,
+					isPending: false,
+					isPlaceholderData: false,
+					isRefetchError: false,
+					isRefetching: false,
+					isStale: false,
+					isSuccess: true,
+					isEnabled: true,
+					status: "success",
+					fetchStatus: "idle",
+					promise: Promise.resolve({ ok: true, issues: [] }),
+					refetch: vi.fn(),
+				}) as ReturnType<
+					DataRetrievalViewModelContextType["useAgentAvailability"]
+				>
+		);
+		mockUseInvestigationSessionKey = vi.fn(() => null);
+		mockUseEvidenceRetrieval = vi.fn(
+			() =>
+				({
+					data: undefined,
+					conversation: null,
+					isLoading: false,
+					error: null,
+					refetch: vi.fn(),
+					isFetching: false,
+				}) as ReturnType<
+					DataRetrievalViewModelContextType["useEvidenceRetrieval"]
+				>
+		);
+		mockEnrichEvidence = vi.fn(async (_sdk, item: ParsedEvidence) => item);
+
+		const mockContext: DataRetrievalViewModelContextType = {
+			useNavigation: mockUseNavigation,
+			useEvidencePreview: mockUseEvidencePreview,
+			useCogniteSdk: mockUseCogniteSdk,
+			useAgentAvailability: mockUseAgentAvailability,
+			useInvestigationSessionKey: mockUseInvestigationSessionKey,
+			useEvidenceRetrieval: mockUseEvidenceRetrieval,
+			enrichEvidence: mockEnrichEvidence,
+		};
+		wrapper = ({ children }) => (
+			<DataRetrievalViewModelContext.Provider value={mockContext}>
+				{children}
+			</DataRetrievalViewModelContext.Provider>
+		);
 	});
 
 	it("reports inactive investigation and navigates back to incident", () => {
@@ -90,18 +146,12 @@ describe(useDataRetrievalViewModel.name, () => {
 				navigate,
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(null);
-		mockUseEvidenceRetrieval.mockReturnValue({
-			data: undefined,
-			conversation: null,
-			isLoading: false,
-			error: null,
-			refetch: vi.fn(),
-			isFetching: false,
-		} as never);
 
-		const { result } = renderHook(() => useDataRetrievalViewModel());
+		const { result } = renderHook(() => useDataRetrievalViewModel(), {
+			wrapper,
+		});
 
+		expect(mockUseNavigation).toHaveBeenCalled();
 		expect(result.current.hasActiveInvestigation).toBe(false);
 		act(() => {
 			result.current.navigateToIncident();
@@ -128,9 +178,11 @@ describe(useDataRetrievalViewModel.name, () => {
 			error: null,
 			refetch: vi.fn(),
 			isFetching: false,
-		} as never);
+		} as ReturnType<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>);
 
-		const { result } = renderHook(() => useDataRetrievalViewModel());
+		const { result } = renderHook(() => useDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.isLoadingEvidence).toBe(true);
@@ -160,9 +212,11 @@ describe(useDataRetrievalViewModel.name, () => {
 			error: new Error("Agent unavailable"),
 			refetch,
 			isFetching: false,
-		} as never);
+		} as ReturnType<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>);
 
-		const { result } = renderHook(() => useDataRetrievalViewModel());
+		const { result } = renderHook(() => useDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		await waitFor(() => {
 			expect(result.current.error?.message).toBe("Agent unavailable");
@@ -194,11 +248,14 @@ describe(useDataRetrievalViewModel.name, () => {
 			error: null,
 			refetch: vi.fn(),
 			isFetching: false,
-		} as never);
+		} as ReturnType<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>);
 
-		const { result } = renderHook(() => useDataRetrievalViewModel());
+		const { result } = renderHook(() => useDataRetrievalViewModel(), {
+			wrapper,
+		});
 
 		await waitFor(() => {
+			expect(mockEnrichEvidence).toHaveBeenCalled();
 			expect(setInvestigationEvidence).toHaveBeenCalledWith(
 				sessionKey,
 				evidence

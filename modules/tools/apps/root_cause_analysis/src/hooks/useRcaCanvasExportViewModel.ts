@@ -4,7 +4,13 @@
 
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import type { CogniteClient } from "@cognite/sdk";
-import { useCallback, useMemo, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useMemo,
+	useState,
+} from "react";
 import type { CanvasSummary } from "@/canvas-builder";
 import {
 	createEmptyCanvas,
@@ -26,6 +32,24 @@ import {
 	type RcaDataCatalog,
 } from "@/services/rcaDataCatalog";
 import type { StartingPointData } from "@/types/startingPoint";
+
+const defaultDependencies = {
+	useCogniteSdk,
+	createEmptyCanvas,
+	findCanvasesByNamePrefix,
+	getCanvasConfig,
+	resetCanvasShell,
+	resolveCanvasFusionLink,
+	selectUniqueCanvasName,
+	uniqueCanvasName,
+	populateRcaCanvasFromReport,
+	buildInvestigationRcaCatalog,
+};
+
+export type RcaCanvasExportViewModelContextType = typeof defaultDependencies;
+
+export const RcaCanvasExportViewModelContext =
+	createContext<RcaCanvasExportViewModelContextType>(defaultDependencies);
 
 type RcaCanvasExportStatus =
 	| "idle"
@@ -82,18 +106,20 @@ export interface RcaCanvasExportViewModel {
 
 function buildCatalogForExport(
 	startingPoint: StartingPointData,
-	evidence: ParsedEvidence
+	evidence: ParsedEvidence,
+	buildCatalog: typeof buildInvestigationRcaCatalog
 ): { catalog: RcaDataCatalog; warnings: string[] } {
-	const catalog = buildInvestigationRcaCatalog(startingPoint.asset, evidence);
+	const catalog = buildCatalog(startingPoint.asset, evidence);
 	return { catalog, warnings: [] };
 }
 
 async function buildCatalogForExportAsync(
 	_client: CogniteClient,
 	startingPoint: StartingPointData,
-	evidence: ParsedEvidence
+	evidence: ParsedEvidence,
+	buildCatalog: typeof buildInvestigationRcaCatalog
 ): Promise<{ catalog: RcaDataCatalog; warnings: string[] }> {
-	return buildCatalogForExport(startingPoint, evidence);
+	return buildCatalogForExport(startingPoint, evidence, buildCatalog);
 }
 
 async function populateCanvasIfPossible(
@@ -103,6 +129,7 @@ async function populateCanvasIfPossible(
 	rcaText: string | undefined,
 	catalog: RcaDataCatalog | null,
 	startingPoint: StartingPointData | null | undefined,
+	populateFromReport: typeof populateRcaCanvasFromReport,
 	onProgress?: (progress: RcaCanvasExportProgress) => void
 ): Promise<{
 	result: RcaCanvasExportResult;
@@ -116,7 +143,7 @@ async function populateCanvasIfPossible(
 	}
 
 	try {
-		const { warnings } = await populateRcaCanvasFromReport(
+		const { warnings } = await populateFromReport(
 			client,
 			client.project,
 			canvasId,
@@ -145,7 +172,19 @@ export function useRcaCanvasExportViewModel({
 	rcaText,
 	evidence,
 }: RcaCanvasExportParams): RcaCanvasExportViewModel {
-	const sdk = useCogniteSdk();
+	const {
+		useCogniteSdk: useSdk,
+		createEmptyCanvas: createCanvas,
+		findCanvasesByNamePrefix: findByNamePrefix,
+		getCanvasConfig: resolveCanvasConfig,
+		resetCanvasShell: resetShell,
+		resolveCanvasFusionLink: resolveFusionLink,
+		selectUniqueCanvasName: selectUniqueName,
+		uniqueCanvasName: resolveUniqueName,
+		populateRcaCanvasFromReport: populateFromReport,
+		buildInvestigationRcaCatalog: buildCatalog,
+	} = useContext(RcaCanvasExportViewModelContext);
+	const sdk = useSdk();
 
 	const [status, setStatus] = useState<RcaCanvasExportStatus>("idle");
 	const [progress, setProgress] = useState<RcaCanvasExportProgress | null>(
@@ -193,12 +232,13 @@ export function useRcaCanvasExportViewModel({
 			const { catalog: built, warnings } = await buildCatalogForExportAsync(
 				sdk,
 				startingPoint,
-				evidence
+				evidence,
+				buildCatalog
 			);
 			setCatalog(built);
 			setCatalogWarnings(warnings);
 			return built;
-		}, [sdk, startingPoint, evidence, reportProgress]);
+		}, [sdk, startingPoint, evidence, reportProgress, buildCatalog]);
 
 	const finalizeWithPopulation = useCallback(
 		async (
@@ -216,6 +256,7 @@ export function useRcaCanvasExportViewModel({
 				rcaText ?? undefined,
 				activeCatalog,
 				startingPoint,
+				populateFromReport,
 				reportProgress
 			);
 
@@ -234,7 +275,14 @@ export function useRcaCanvasExportViewModel({
 				setProgress(RCA_CANVAS_EXPORT_STEPS.complete);
 			}
 		},
-		[sdk, rcaText, catalogWarnings, reportProgress, startingPoint]
+		[
+			sdk,
+			rcaText,
+			catalogWarnings,
+			reportProgress,
+			startingPoint,
+			populateFromReport,
+		]
 	);
 
 	const runCreateWithName = useCallback(
@@ -244,16 +292,19 @@ export function useRcaCanvasExportViewModel({
 			}
 			setStatus("creating");
 			reportProgress(RCA_CANVAS_EXPORT_STEPS.creatingCanvas);
-			const canvasId = await createEmptyCanvas(sdk, getCanvasConfig(), name);
+			const canvasId = await createCanvas(sdk, resolveCanvasConfig(), name);
 			reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
-			const canvasLink = await resolveCanvasFusionLink(
-				sdk,
-				sdk.project,
-				canvasId
-			);
+			const canvasLink = await resolveFusionLink(sdk, sdk.project, canvasId);
 			await finalizeWithPopulation(canvasId, canvasLink, activeCatalog);
 		},
-		[sdk, finalizeWithPopulation, reportProgress]
+		[
+			sdk,
+			finalizeWithPopulation,
+			reportProgress,
+			createCanvas,
+			resolveCanvasConfig,
+			resolveFusionLink,
+		]
 	);
 
 	const startCreate = useCallback(() => {
@@ -291,7 +342,7 @@ export function useRcaCanvasExportViewModel({
 				const activeCatalog = await prepareCatalog();
 				reportProgress(RCA_CANVAS_EXPORT_STEPS.checkingName);
 				// Single prefix fetch serves both conflict detection and suggestion.
-				const candidates = await findCanvasesByNamePrefix(sdk, canvasName);
+				const candidates = await findByNamePrefix(sdk, canvasName);
 				const trimmed = canvasName.trim();
 				const matches = candidates.filter(
 					(candidate) => candidate.name.trim() === trimmed
@@ -302,7 +353,7 @@ export function useRcaCanvasExportViewModel({
 					return;
 				}
 
-				const nextName = selectUniqueCanvasName(
+				const nextName = selectUniqueName(
 					candidates.map((candidate) => candidate.name),
 					canvasName
 				);
@@ -323,6 +374,8 @@ export function useRcaCanvasExportViewModel({
 		prepareCatalog,
 		runCreateWithName,
 		reportProgress,
+		findByNamePrefix,
+		selectUniqueName,
 	]);
 
 	const confirmOverwrite = useCallback(() => {
@@ -341,14 +394,14 @@ export function useRcaCanvasExportViewModel({
 		void (async () => {
 			try {
 				const activeCatalog = catalog ?? (await prepareCatalog());
-				await resetCanvasShell(
+				await resetShell(
 					sdk,
-					getCanvasConfig(),
+					resolveCanvasConfig(),
 					existing.externalId,
 					defaultCanvasName
 				);
 				reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
-				const canvasLink = await resolveCanvasFusionLink(
+				const canvasLink = await resolveFusionLink(
 					sdk,
 					sdk.project,
 					existing.externalId
@@ -372,6 +425,9 @@ export function useRcaCanvasExportViewModel({
 		prepareCatalog,
 		finalizeWithPopulation,
 		reportProgress,
+		resetShell,
+		resolveCanvasConfig,
+		resolveFusionLink,
 	]);
 
 	const confirmNewName = useCallback(() => {
@@ -391,7 +447,7 @@ export function useRcaCanvasExportViewModel({
 			try {
 				const activeCatalog = catalog ?? (await prepareCatalog());
 				const name =
-					resolvedName ?? (await uniqueCanvasName(sdk, defaultCanvasName));
+					resolvedName ?? (await resolveUniqueName(sdk, defaultCanvasName));
 				await runCreateWithName(name, activeCatalog);
 			} catch (err: unknown) {
 				setError(err instanceof Error ? err : new Error(String(err)));
@@ -407,6 +463,7 @@ export function useRcaCanvasExportViewModel({
 		prepareCatalog,
 		runCreateWithName,
 		reportProgress,
+		resolveUniqueName,
 	]);
 
 	const cancelConflict = useCallback(() => {

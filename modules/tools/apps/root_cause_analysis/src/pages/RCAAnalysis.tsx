@@ -1,25 +1,16 @@
 import { Button } from "@cognite/aura/components/button";
 import { Loader } from "@cognite/aura/components/loader";
-import { MessageResponse } from "@cognite/aura/components/message";
 import {
 	IconAlertCircle,
 	IconArrowRight,
-	IconLayoutSidebar,
 	IconRefresh,
-	IconSparkles,
 } from "@tabler/icons-react";
 import { useState } from "react";
 
-import { DevAgentConversationButton } from "@/components/dev/DevAgentConversationButton";
-import { ResizeHandle } from "@/components/layout/ResizeHandle";
 import { AgentResolvingLoader } from "@/components/rca/AgentResolvingLoader";
-import {
-	CauseMapThinkingPanel,
-	Iso14224Header,
-} from "@/components/rca/CauseMapThinkingPanel";
+import { RcaCauseMapSidebar } from "@/components/rca/RcaCauseMapSidebar";
 import { RcaEvidencePanel } from "@/components/rca/RcaEvidencePanel";
-import { RCA_REPORT_MARKDOWN_COMPONENTS } from "@/components/rca/rcaReportMarkdownComponents";
-import { ValidSourceRefsProvider } from "@/components/rca/SourceRefLink";
+import { RcaReportView } from "@/components/rca/RcaReportView";
 import { StreamingActionBar } from "@/components/ui/StreamingText";
 import { branding } from "@/config/branding";
 import { EvidencePreviewProvider } from "@/contexts/EvidencePreviewProvider";
@@ -140,49 +131,19 @@ function RCAAnalysisContent() {
 
 			<div className="flex min-h-0 flex-1 overflow-hidden px-6">
 				{showSidePanels && isCauseMapOpen && (
-					<div
-						className="relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-muted/20"
-						style={{ width: causeMapWidth }}
-					>
-						<Iso14224Header
-							className="bg-muted/10"
-							onClose={() => setIsCauseMapOpen(false)}
-						/>
-						<div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4">
-							{isLoading || showCachedRcaLoading ? (
-								<CauseMapThinkingPanel
-									variant="live"
-									levels={causeMapLevels}
-									isLoading
-									rcaAgentRunning={rcaAgentRunning}
-									className="border-0 rounded-none bg-transparent px-0 shadow-none"
-								/>
-							) : inspectionLevels && inspectionLevels.length > 0 ? (
-								<CauseMapThinkingPanel
-									variant="inspect"
-									levels={inspectionLevels}
-									isLoading={false}
-									rcaAgentRunning={false}
-									className="border-0 rounded-none bg-transparent px-0 shadow-none"
-								/>
-							) : (
-								<p className="px-1 py-4 text-xs text-muted-foreground italic">
-									No cause map data.
-								</p>
-							)}
-						</div>
-
-						<ResizeHandle
-							ref={causeMapResizeRef}
-							label="Resize cause map"
-							edge="right"
-							isResizing={isCauseMapResizing}
-							onMouseDown={startCauseMapResize}
-							onResizeBy={resizeCauseMapBy}
-							className="hover:bg-blue-400/30"
-							activeClassName="bg-blue-400/40"
-						/>
-					</div>
+					<RcaCauseMapSidebar
+						width={causeMapWidth}
+						isLoading={isLoading}
+						showCachedRcaLoading={showCachedRcaLoading}
+						causeMapLevels={causeMapLevels}
+						inspectionLevels={inspectionLevels}
+						rcaAgentRunning={rcaAgentRunning}
+						resizeRef={causeMapResizeRef}
+						isResizing={isCauseMapResizing}
+						onStartResize={startCauseMapResize}
+						onResizeBy={resizeCauseMapBy}
+						onClose={() => setIsCauseMapOpen(false)}
+					/>
 				)}
 
 				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -249,80 +210,21 @@ function RCAAnalysisContent() {
 					)}
 
 					{!isLoading && !showCachedRcaLoading && !error && (
-						<main
-							data-testid="rca-report-scroll-region"
-							className="min-h-0 flex-1 overflow-y-auto p-6"
-						>
-							<div className="mx-auto max-w-4xl">
-								{rcaText && (
-									<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-										{!isCauseMapOpen && (
-											<Button
-												variant="secondary"
-												onClick={() => setIsCauseMapOpen(true)}
-											>
-												<IconLayoutSidebar
-													className="mr-2 h-4 w-4"
-													aria-hidden
-												/>
-												Cause map details
-											</Button>
-										)}
-										<div className="ml-auto flex flex-wrap items-center gap-2">
-											<DevAgentConversationButton
-												conversation={conversation}
-												title="RCA analysis conversation"
-											/>
-											{canAskAtlas && (
-												<Button
-													variant="secondary"
-													onClick={() => void handleAskAtlas()}
-													disabled={isAskAtlasOpening || !askAtlasReady}
-													title={
-														askAtlasReady
-															? "Open Atlas to discuss this RCA draft"
-															: "A completed RCA draft is required before opening Atlas"
-													}
-												>
-													<IconSparkles className="mr-2 h-4 w-4" aria-hidden />
-													Ask Atlas
-												</Button>
-											)}
-											<Button variant="secondary" onClick={retry}>
-												<IconRefresh className="mr-2 h-4 w-4" aria-hidden />
-												Re-run analysis
-											</Button>
-										</div>
-									</div>
-								)}
-								{askAtlasError && (
-									<p className="mb-3 text-sm text-destructive" role="alert">
-										{askAtlasError.message}
-									</p>
-								)}
-								<div className="rounded-lg border border-border bg-background p-6">
-									{rcaText ? (
-										<div className="prose prose-sm max-w-none text-foreground/90">
-											<ValidSourceRefsProvider
-												instances={sourceRefInstances}
-												relatedAssets={relatedAssets}
-												sessionKey={sessionKey}
-											>
-												<MessageResponse
-													components={RCA_REPORT_MARKDOWN_COMPONENTS}
-												>
-													{rcaText}
-												</MessageResponse>
-											</ValidSourceRefsProvider>
-										</div>
-									) : (
-										<p className="py-8 text-center text-sm text-muted-foreground">
-											No analysis results available.
-										</p>
-									)}
-								</div>
-							</div>
-						</main>
+						<RcaReportView
+							rcaText={rcaText ?? undefined}
+							isCauseMapOpen={isCauseMapOpen}
+							onOpenCauseMap={() => setIsCauseMapOpen(true)}
+							conversation={conversation}
+							canAskAtlas={canAskAtlas}
+							isAskAtlasOpening={isAskAtlasOpening}
+							askAtlasReady={askAtlasReady}
+							askAtlasError={askAtlasError}
+							onAskAtlas={handleAskAtlas}
+							onRetry={retry}
+							sourceRefInstances={sourceRefInstances}
+							relatedAssets={relatedAssets}
+							sessionKey={sessionKey}
+						/>
 					)}
 				</div>
 

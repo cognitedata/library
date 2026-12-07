@@ -1,5 +1,5 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { useCallback, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 import type { IntakeEntrySearchResult } from "@/hooks/useIntakeEntrySearch";
 import { useNavigation } from "@/hooks/useNavigation";
@@ -13,6 +13,17 @@ import type {
 	StartingPointData,
 	StartingPointNotification,
 } from "@/types/startingPoint";
+
+const defaultDependencies = {
+	useNavigation,
+	useCogniteSdk,
+	resolveAssetFromRef,
+};
+
+export type IncidentIntakeViewModelContextType = typeof defaultDependencies;
+
+export const IncidentIntakeViewModelContext =
+	createContext<IncidentIntakeViewModelContextType>(defaultDependencies);
 
 export interface IncidentIntakeViewModel {
 	selectedNotification: StartingPointNotification | null;
@@ -32,8 +43,13 @@ export interface IncidentIntakeViewModel {
 }
 
 export function useIncidentIntakeViewModel(): IncidentIntakeViewModel {
-	const { startInvestigationFlow } = useNavigation();
-	const sdk = useCogniteSdk();
+	const {
+		useNavigation: useNav,
+		useCogniteSdk: useSdk,
+		resolveAssetFromRef: resolveAsset,
+	} = useContext(IncidentIntakeViewModelContext);
+	const { startInvestigationFlow } = useNav();
+	const sdk = useSdk();
 
 	const [selectedNotification, setSelectedNotification] =
 		useState<StartingPointNotification | null>(null);
@@ -77,7 +93,7 @@ export function useIncidentIntakeViewModel(): IncidentIntakeViewModel {
 
 			setIsResolvingAsset(true);
 			try {
-				const asset = await resolveAssetFromRef(
+				const asset = await resolveAsset(
 					sdk,
 					notification.assetRef.space,
 					notification.assetRef.externalId
@@ -91,7 +107,7 @@ export function useIncidentIntakeViewModel(): IncidentIntakeViewModel {
 				setIsResolvingAsset(false);
 			}
 		},
-		[sdk]
+		[sdk, resolveAsset]
 	);
 
 	const handleSelectNotification = useCallback(

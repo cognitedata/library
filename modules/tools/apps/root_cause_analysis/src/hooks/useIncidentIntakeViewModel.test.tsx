@@ -1,31 +1,52 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useIncidentIntakeViewModel } from "./useIncidentIntakeViewModel";
-
-const mockStartInvestigationFlow = vi.fn();
-const mockResolveAssetFromRef = vi.fn();
-
-// Provides controllable navigation state for view model unit test
-vi.mock("@/hooks/useNavigation", () => ({
-	useNavigation: () => ({
-		startInvestigationFlow: mockStartInvestigationFlow,
-	}),
-}));
-
-// Isolates view model hook from CDF asset resolution network calls
-vi.mock("@/services/resolveIntakeAsset", () => ({
-	resolveAssetFromRef: (...args: unknown[]) => mockResolveAssetFromRef(...args),
-}));
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
+import { createMockNavigation } from "@/test/createMockNavigation";
+import {
+	IncidentIntakeViewModelContext,
+	type IncidentIntakeViewModelContextType,
+	useIncidentIntakeViewModel,
+} from "./useIncidentIntakeViewModel";
 
 describe(useIncidentIntakeViewModel.name, () => {
+	let mockStartInvestigationFlow: ReturnType<
+		typeof vi.fn<
+			ReturnType<typeof createMockNavigation>["startInvestigationFlow"]
+		>
+	>;
+	let mockResolveAssetFromRef: ReturnType<
+		typeof vi.fn<IncidentIntakeViewModelContextType["resolveAssetFromRef"]>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
 	beforeEach(() => {
-		mockStartInvestigationFlow.mockReset();
-		mockResolveAssetFromRef.mockReset();
+		mockStartInvestigationFlow =
+			vi.fn<
+				ReturnType<typeof createMockNavigation>["startInvestigationFlow"]
+			>();
+		mockResolveAssetFromRef = vi.fn();
+		const mockContext: IncidentIntakeViewModelContextType = {
+			useNavigation: vi.fn(() =>
+				createMockNavigation({
+					startInvestigationFlow: mockStartInvestigationFlow,
+				})
+			),
+			useCogniteSdk: vi.fn(() => createMockCogniteClient()),
+			resolveAssetFromRef: mockResolveAssetFromRef,
+		};
+		wrapper = ({ children }) => (
+			<IncidentIntakeViewModelContext.Provider value={mockContext}>
+				{children}
+			</IncidentIntakeViewModelContext.Provider>
+		);
 	});
 
 	it("selecting an asset enables start when problem description is set", () => {
-		const { result } = renderHook(() => useIncidentIntakeViewModel());
+		const { result } = renderHook(() => useIncidentIntakeViewModel(), {
+			wrapper,
+		});
 
 		act(() => {
 			result.current.handleSelectResult({
@@ -45,7 +66,9 @@ describe(useIncidentIntakeViewModel.name, () => {
 	});
 
 	it("selecting a notification without linked asset requires manual asset selection", () => {
-		const { result } = renderHook(() => useIncidentIntakeViewModel());
+		const { result } = renderHook(() => useIncidentIntakeViewModel(), {
+			wrapper,
+		});
 
 		act(() => {
 			result.current.handleSelectResult({
@@ -71,7 +94,9 @@ describe(useIncidentIntakeViewModel.name, () => {
 			description: "Feed pump",
 		});
 
-		const { result } = renderHook(() => useIncidentIntakeViewModel());
+		const { result } = renderHook(() => useIncidentIntakeViewModel(), {
+			wrapper,
+		});
 
 		act(() => {
 			result.current.handleSelectResult({

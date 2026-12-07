@@ -6,9 +6,10 @@ import type {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { useEvidencePreview } from "@/hooks/useEvidencePreview";
 import {
 	createEmptyByKind,
+	SourceRefLinkViewModelContext,
+	type SourceRefLinkViewModelContextType,
 	SourceRefResolverContext,
 	useSourceRefLinkViewModel,
 	type ValidSourceRefs,
@@ -17,21 +18,6 @@ import {
 
 const mockOpenPreview = vi.fn();
 const mockEnsureResolved = vi.fn();
-
-// Provides controllable evidence preview spy for hook unit tests
-vi.mock("@/hooks/useEvidencePreview", async (importOriginal) => {
-	const actual = await importOriginal<typeof useEvidencePreview>();
-	return {
-		...actual,
-		useEvidencePreview: () => ({
-			preview: null,
-			openPreview: mockOpenPreview,
-			closePreview: vi.fn(),
-			togglePreview: vi.fn(),
-			isPreviewOpen: () => false,
-		}),
-	};
-});
 
 function createWrapper(
 	validRefs: Partial<ValidSourceRefs> = {}
@@ -43,14 +29,25 @@ function createWrapper(
 		displayNames: {},
 		...validRefs,
 	};
+	const mockContext: SourceRefLinkViewModelContextType = {
+		useEvidencePreview: vi.fn(() => ({
+			preview: null,
+			openPreview: mockOpenPreview,
+			closePreview: vi.fn(),
+			togglePreview: vi.fn(),
+			isPreviewOpen: () => false,
+		})),
+	};
 	return ({ children }) => (
-		<ValidSourceRefsContext.Provider value={value}>
-			<SourceRefResolverContext.Provider
-				value={{ ensureResolved: mockEnsureResolved }}
-			>
-				{children}
-			</SourceRefResolverContext.Provider>
-		</ValidSourceRefsContext.Provider>
+		<SourceRefLinkViewModelContext.Provider value={mockContext}>
+			<ValidSourceRefsContext.Provider value={value}>
+				<SourceRefResolverContext.Provider
+					value={{ ensureResolved: mockEnsureResolved }}
+				>
+					{children}
+				</SourceRefResolverContext.Provider>
+			</ValidSourceRefsContext.Provider>
+		</SourceRefLinkViewModelContext.Provider>
 	);
 }
 

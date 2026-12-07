@@ -1,11 +1,13 @@
-import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useTimeSeriesEvidencePreviewViewModel } from "@/hooks/useTimeSeriesEvidencePreviewViewModel";
+import {
+	TimeSeriesEvidencePreviewViewModelContext,
+	type TimeSeriesEvidencePreviewViewModelContextType,
+	useTimeSeriesEvidencePreviewViewModel,
+} from "@/hooks/useTimeSeriesEvidencePreviewViewModel";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
-
-const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
 
 const LATEST_TIMESTAMP = Date.parse("2024-03-15T10:30:00Z");
 
@@ -20,6 +22,10 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 	let mockDatapointsRetrieveLatest: ReturnType<
 		typeof vi.fn<(...args: never[]) => unknown>
 	>;
+	let mockUseCogniteSdk: ReturnType<
+		typeof vi.fn<TimeSeriesEvidencePreviewViewModelContextType["useCogniteSdk"]>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
 
 	beforeEach(() => {
 		mockTimeseriesRetrieve = vi
@@ -49,14 +55,24 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 			},
 		});
 
-		mockUseCogniteSdk.mockReturnValue(mockSdk);
+		mockUseCogniteSdk = vi.fn(() => mockSdk);
+		const mockContext: TimeSeriesEvidencePreviewViewModelContextType = {
+			useCogniteSdk: mockUseCogniteSdk,
+		};
+		wrapper = ({ children }) => (
+			<TimeSeriesEvidencePreviewViewModelContext.Provider value={mockContext}>
+				{children}
+			</TimeSeriesEvidencePreviewViewModelContext.Provider>
+		);
 	});
 
 	it("starts in loading state and resolves recent datapoints with derived SVG path", async () => {
-		const { result } = renderHook(() =>
-			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		const { result } = renderHook(
+			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
+			{ wrapper }
 		);
 
+		expect(mockUseCogniteSdk).toHaveBeenCalled();
 		expect(result.current.loading).toBe(true);
 
 		await waitFor(() => {
@@ -85,8 +101,9 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 				},
 			]);
 
-		const { result } = renderHook(() =>
-			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		const { result } = renderHook(
+			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
+			{ wrapper }
 		);
 
 		await waitFor(() => {
@@ -102,8 +119,9 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 	it("sets error when time series is not found in CDF", async () => {
 		mockTimeseriesRetrieve.mockResolvedValue([]);
 
-		const { result } = renderHook(() =>
-			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		const { result } = renderHook(
+			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
+			{ wrapper }
 		);
 
 		await waitFor(() => {
@@ -117,8 +135,9 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 	it("sets error when SDK throws", async () => {
 		mockTimeseriesRetrieve.mockRejectedValue(new Error("Network timeout"));
 
-		const { result } = renderHook(() =>
-			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		const { result } = renderHook(
+			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
+			{ wrapper }
 		);
 
 		await waitFor(() => {

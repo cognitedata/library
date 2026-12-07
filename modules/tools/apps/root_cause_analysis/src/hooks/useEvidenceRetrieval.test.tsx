@@ -1,17 +1,14 @@
+import type { CogniteClient } from "@cognite/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useEvidenceRetrieval } from "@/hooks/useEvidenceRetrieval";
-import { callEvidenceRetrievalAgent } from "@/services/evidenceRetrievalAgent";
-
-// Isolates hook unit test from real evidence retrieval agent network calls
-vi.mock("@/services/evidenceRetrievalAgent", () => ({
-	callEvidenceRetrievalAgent: vi.fn(),
-}));
-
-const mockCallAgent = vi.mocked(callEvidenceRetrievalAgent);
+import {
+	EvidenceRetrievalContext,
+	type EvidenceRetrievalContextType,
+	useEvidenceRetrieval,
+} from "@/hooks/useEvidenceRetrieval";
 
 const context = {
 	assetSpace: "cdf_cdm",
@@ -38,25 +35,39 @@ const conversation = [
 	},
 ];
 
-function wrapper({ children }: { children: ReactNode }) {
+function createWrapper(
+	deps: EvidenceRetrievalContextType
+): ComponentType<{ children: ReactNode }> {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
-	return (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	return ({ children }) => (
+		<QueryClientProvider client={queryClient}>
+			<EvidenceRetrievalContext.Provider value={deps}>
+				{children}
+			</EvidenceRetrievalContext.Provider>
+		</QueryClientProvider>
 	);
 }
 
-beforeEach(() => {
-	mockCallAgent.mockReset();
-});
-
 describe(useEvidenceRetrieval.name, () => {
+	let mockCallAgent: ReturnType<typeof vi.fn>;
+	let deps: EvidenceRetrievalContextType;
+
+	beforeEach(() => {
+		mockCallAgent = vi.fn();
+		deps = {
+			useCogniteSdk: () => ({ project: "test-project" }) as CogniteClient,
+			callEvidenceRetrievalAgent:
+				mockCallAgent as EvidenceRetrievalContextType["callEvidenceRetrievalAgent"],
+		};
+	});
+
 	it("returns null conversation while loading", () => {
 		mockCallAgent.mockImplementation(() => new Promise(() => undefined));
 
 		const { result } = renderHook(() => useEvidenceRetrieval(context), {
-			wrapper,
+			wrapper: createWrapper(deps),
 		});
 
 		expect(result.current.isLoading).toBe(true);
@@ -67,7 +78,7 @@ describe(useEvidenceRetrieval.name, () => {
 		mockCallAgent.mockResolvedValue({ evidence, conversation: [] });
 
 		const { result } = renderHook(() => useEvidenceRetrieval(context), {
-			wrapper,
+			wrapper: createWrapper(deps),
 		});
 
 		await waitFor(() => {
@@ -81,7 +92,7 @@ describe(useEvidenceRetrieval.name, () => {
 		mockCallAgent.mockResolvedValue({ evidence, conversation });
 
 		const { result } = renderHook(() => useEvidenceRetrieval(context), {
-			wrapper,
+			wrapper: createWrapper(deps),
 		});
 
 		await waitFor(() => {
@@ -92,7 +103,7 @@ describe(useEvidenceRetrieval.name, () => {
 
 	it("does not fetch when context is null", () => {
 		const { result } = renderHook(() => useEvidenceRetrieval(null), {
-			wrapper,
+			wrapper: createWrapper(deps),
 		});
 
 		expect(result.current.isLoading).toBe(false);
@@ -105,7 +116,7 @@ describe(useEvidenceRetrieval.name, () => {
 		const { rerender } = renderHook(
 			({ refreshKey }: { refreshKey: number }) =>
 				useEvidenceRetrieval(context, { refreshKey }),
-			{ wrapper, initialProps: { refreshKey: 0 } }
+			{ wrapper: createWrapper(deps), initialProps: { refreshKey: 0 } }
 		);
 
 		await waitFor(() => {
@@ -126,7 +137,7 @@ describe(useEvidenceRetrieval.name, () => {
 			({ enabled }: { enabled: boolean }) =>
 				useEvidenceRetrieval(enabled ? context : null, { enabled }),
 			{
-				wrapper,
+				wrapper: createWrapper(deps),
 				initialProps: { enabled: true },
 			}
 		);

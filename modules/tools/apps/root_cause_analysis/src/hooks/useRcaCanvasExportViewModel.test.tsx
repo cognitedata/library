@@ -1,47 +1,24 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-	createEmptyCanvas,
-	findCanvasesByNamePrefix,
-	resetCanvasShell,
-	resolveCanvasFusionLink,
-	selectUniqueCanvasName,
-	uniqueCanvasName,
-} from "@/canvas-builder";
+import type { CanvasSummary } from "@/canvas-builder";
 import {
 	buildRcaCanvasName,
 	openCanvasLink,
+	RcaCanvasExportViewModelContext,
+	type RcaCanvasExportViewModelContextType,
 	useRcaCanvasExportViewModel,
 } from "@/hooks/useRcaCanvasExportViewModel";
+
+type CanvasConfig = ReturnType<
+	RcaCanvasExportViewModelContextType["getCanvasConfig"]
+>;
+
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
-import { populateRcaCanvasFromReport } from "@/services/populateRcaCanvas";
+import { buildInvestigationRcaCatalog } from "@/services/rcaDataCatalog";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import type { StartingPointData } from "@/types/startingPoint";
-
-// Isolates export view model hook from real CDF canvas-builder API calls
-vi.mock("@/canvas-builder", () => ({
-	getCanvasConfig: () => ({ canvasInstanceContainerId: "instances" }),
-	createEmptyCanvas: vi.fn(),
-	findCanvasesByName: vi.fn(),
-	findCanvasesByNamePrefix: vi.fn(),
-	selectUniqueCanvasName: vi.fn(),
-	uniqueCanvasName: vi.fn(),
-	resolveCanvasFusionLink: vi.fn(),
-	resetCanvasShell: vi.fn(),
-}));
-
-// Module-level service boundary; isolates export view model from canvas population
-vi.mock("@/services/populateRcaCanvas", () => ({
-	populateRcaCanvasFromReport: vi.fn(),
-}));
-
-const mockCreateEmptyCanvas = vi.mocked(createEmptyCanvas);
-const mockFindCanvasesByNamePrefix = vi.mocked(findCanvasesByNamePrefix);
-const mockSelectUniqueCanvasName = vi.mocked(selectUniqueCanvasName);
-const mockUniqueCanvasName = vi.mocked(uniqueCanvasName);
-const mockResolveCanvasFusionLink = vi.mocked(resolveCanvasFusionLink);
-const mockResetCanvasShell = vi.mocked(resetCanvasShell);
-const mockPopulateRcaCanvasFromReport = vi.mocked(populateRcaCanvasFromReport);
 
 const startingPoint: StartingPointData = {
 	asset: {
@@ -67,26 +44,6 @@ function defaultParams(
 	};
 }
 
-beforeEach(() => {
-	vi.clearAllMocks();
-	mockFindCanvasesByNamePrefix.mockResolvedValue([]);
-	mockSelectUniqueCanvasName.mockImplementation(
-		(taken: readonly string[], base: string) => {
-			const trimmed = base.trim();
-			return taken.includes(trimmed) ? `${trimmed} (2)` : trimmed;
-		}
-	);
-	mockCreateEmptyCanvas.mockResolvedValue("canvas-new");
-	mockResolveCanvasFusionLink.mockResolvedValue(
-		"https://fusion.test/canvas/canvas-new"
-	);
-	mockPopulateRcaCanvasFromReport.mockResolvedValue({
-		warnings: [],
-		itemsPlaced: 0,
-		nodesWritten: 0,
-	});
-});
-
 describe(buildRcaCanvasName.name, () => {
 	it("prefixes asset name with RCA label", () => {
 		expect(buildRcaCanvasName("Feed Pump")).toBe("RCA - Feed Pump");
@@ -110,9 +67,77 @@ describe(openCanvasLink.name, () => {
 });
 
 describe(useRcaCanvasExportViewModel.name, () => {
+	let mockCreateEmptyCanvas: ReturnType<
+		typeof vi.fn<RcaCanvasExportViewModelContextType["createEmptyCanvas"]>
+	>;
+	let mockFindCanvasesByNamePrefix: ReturnType<
+		typeof vi.fn<
+			RcaCanvasExportViewModelContextType["findCanvasesByNamePrefix"]
+		>
+	>;
+	let mockSelectUniqueCanvasName: ReturnType<
+		typeof vi.fn<RcaCanvasExportViewModelContextType["selectUniqueCanvasName"]>
+	>;
+	let mockUniqueCanvasName: ReturnType<
+		typeof vi.fn<RcaCanvasExportViewModelContextType["uniqueCanvasName"]>
+	>;
+	let mockResolveCanvasFusionLink: ReturnType<
+		typeof vi.fn<RcaCanvasExportViewModelContextType["resolveCanvasFusionLink"]>
+	>;
+	let mockResetCanvasShell: ReturnType<
+		typeof vi.fn<RcaCanvasExportViewModelContextType["resetCanvasShell"]>
+	>;
+	let mockPopulateRcaCanvasFromReport: ReturnType<
+		typeof vi.fn<
+			RcaCanvasExportViewModelContextType["populateRcaCanvasFromReport"]
+		>
+	>;
+	let wrapper: ComponentType<{ children: ReactNode }>;
+
+	beforeEach(() => {
+		mockFindCanvasesByNamePrefix = vi.fn(async () => []);
+		mockSelectUniqueCanvasName = vi.fn(
+			(taken: readonly string[], base: string) => {
+				const trimmed = base.trim();
+				return taken.includes(trimmed) ? `${trimmed} (2)` : trimmed;
+			}
+		);
+		mockUniqueCanvasName = vi.fn(async (_sdk, base: string) => base);
+		mockCreateEmptyCanvas = vi.fn(async () => "canvas-new");
+		mockResolveCanvasFusionLink = vi.fn(
+			async () => "https://fusion.test/canvas/canvas-new"
+		);
+		mockResetCanvasShell = vi.fn(async () => undefined);
+		mockPopulateRcaCanvasFromReport = vi.fn(async () => ({
+			warnings: [],
+			itemsPlaced: 0,
+			nodesWritten: 0,
+		}));
+
+		const mockContext: RcaCanvasExportViewModelContextType = {
+			useCogniteSdk: vi.fn(() => createMockCogniteClient()),
+			getCanvasConfig: () =>
+				({ canvasInstanceContainerId: "instances" }) as CanvasConfig,
+			createEmptyCanvas: mockCreateEmptyCanvas,
+			findCanvasesByNamePrefix: mockFindCanvasesByNamePrefix,
+			selectUniqueCanvasName: mockSelectUniqueCanvasName,
+			uniqueCanvasName: mockUniqueCanvasName,
+			resolveCanvasFusionLink: mockResolveCanvasFusionLink,
+			resetCanvasShell: mockResetCanvasShell,
+			populateRcaCanvasFromReport: mockPopulateRcaCanvasFromReport,
+			buildInvestigationRcaCatalog,
+		};
+		wrapper = ({ children }) => (
+			<RcaCanvasExportViewModelContext.Provider value={mockContext}>
+				{children}
+			</RcaCanvasExportViewModelContext.Provider>
+		);
+	});
+
 	it("creates and populates a canvas when no name conflict exists", async () => {
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -149,7 +174,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			title: "Vibration alarm",
 			description: "Exceeded threshold",
 		};
-		const startingPoint = {
+		const customStartingPoint = {
 			asset: {
 				space: "cdf_cdm",
 				externalId: "pump-1",
@@ -158,12 +183,14 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			problemDescription: "High vibration on bearing",
 			notification,
 		};
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(
-				defaultParams({
-					startingPoint,
-				})
-			)
+		const { result } = renderHook(
+			() =>
+				useRcaCanvasExportViewModel(
+					defaultParams({
+						startingPoint: customStartingPoint,
+					})
+				),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -179,7 +206,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			expect.anything(),
 			"canvas-new",
 			expect.objectContaining({
-				startingPoint,
+				startingPoint: customStartingPoint,
 			})
 		);
 	});
@@ -194,8 +221,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		]);
 		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -226,8 +254,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			},
 		]);
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -263,8 +292,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			"https://fusion.test/canvas/canvas-existing"
 		);
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -317,8 +347,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (3)");
 		mockCreateEmptyCanvas.mockResolvedValue("canvas-unique");
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -359,8 +390,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		]);
 		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -387,8 +419,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			new Error("Layout failed")
 		);
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -407,8 +440,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("skips population when RCA text is empty", async () => {
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams({ rcaText: "   " }))
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams({ rcaText: "   " })),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -426,15 +460,17 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("sets error when asset name is missing", async () => {
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(
-				defaultParams({
-					startingPoint: {
-						...startingPoint,
-						asset: { ...startingPoint.asset, name: "" },
-					},
-				})
-			)
+		const { result } = renderHook(
+			() =>
+				useRcaCanvasExportViewModel(
+					defaultParams({
+						startingPoint: {
+							...startingPoint,
+							asset: { ...startingPoint.asset, name: "" },
+						},
+					})
+				),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -446,20 +482,17 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("reports progress while export is running", async () => {
-		let resolveFind:
-			| ((value: Awaited<ReturnType<typeof findCanvasesByNamePrefix>>) => void)
-			| undefined;
+		let resolveFind: ((value: CanvasSummary[]) => void) | undefined;
 		mockFindCanvasesByNamePrefix.mockImplementation(
 			() =>
-				new Promise<Awaited<ReturnType<typeof findCanvasesByNamePrefix>>>(
-					(resolve) => {
-						resolveFind = resolve;
-					}
-				)
+				new Promise<CanvasSummary[]>((resolve) => {
+					resolveFind = resolve;
+				})
 		);
 
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -482,8 +515,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("resets state back to idle", async () => {
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -509,8 +543,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	it("opens the result canvas link and dismisses the prompt", async () => {
 		const popup = createMockPopup();
 		const openSpy = vi.spyOn(window, "open").mockReturnValue(popup);
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		act(() => {
@@ -539,8 +574,9 @@ describe(useRcaCanvasExportViewModel.name, () => {
 
 	it("does not open a window when there is no canvas result", () => {
 		const openSpy = vi.spyOn(window, "open");
-		const { result } = renderHook(() =>
-			useRcaCanvasExportViewModel(defaultParams())
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
 		);
 
 		let opened = true;
