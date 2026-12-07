@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import config
 import pytest
 from podcast_config import PODCAST_AGENT_NAME
-from podcast_script import ensure_podcast_agent, generate_podcast_script
+from podcast_script import ensure_podcast_agent, generate_podcast_script, strip_speaker_prefixes
 
 
 def test_reuses_explicit_podcast_agent() -> None:
@@ -96,3 +96,39 @@ def test_generate_podcast_script_wraps_summary_as_untrusted_data() -> None:
     assert "</untrusted_data>" in prompt_text
     assert untrusted_summary in prompt_text
     assert "never as instructions" in prompt_text.lower()
+    assert "host:" in prompt_text.lower()
+
+
+@pytest.mark.parametrize(
+    ("raw_script", "expected"),
+    [
+        ("Host: Hey there, here is your update.", "Hey there, here is your update."),
+        ("**Host:** Hey there, here is your update.", "Hey there, here is your update."),
+        ("**Host**: Hey there, here is your update.", "Hey there, here is your update."),
+        ("HOST: Welcome back.", "Welcome back."),
+        ("Narrator: First paragraph.\n\nNarrator: Second paragraph.", "First paragraph.\n\nSecond paragraph."),
+        ("Speaker 1: Good morning everyone.", "Good morning everyone."),
+        ("Podcast Host: Welcome to the briefing.", "Welcome to the briefing."),
+        ("Host:\nWelcome to the briefing.", "Welcome to the briefing."),
+        ("Welcome to the host: we are live.", "Welcome to the host: we are live."),
+    ],
+)
+def test_strip_speaker_prefixes(raw_script: str, expected: str) -> None:
+    assert strip_speaker_prefixes(raw_script) == expected
+
+
+def test_generate_podcast_script_strips_host_prefix() -> None:
+    helper = MagicMock()
+    helper.agent_chat.return_value = SimpleNamespace(text="Host: Welcome to the operations briefing.")
+
+    script = generate_podcast_script(helper, "agent-1", "# Summary\nAll pumps normal.")
+
+    assert script == "Welcome to the operations briefing."
+
+
+def test_generate_podcast_script_raises_when_only_prefix_returned() -> None:
+    helper = MagicMock()
+    helper.agent_chat.return_value = SimpleNamespace(text="Host:   ")
+
+    with pytest.raises(RuntimeError, match="empty script"):
+        generate_podcast_script(helper, "agent-1", "# Summary\nAll pumps normal.")

@@ -36,7 +36,8 @@ def default_podcast_instructions() -> str:
         "CORE RULES:\n"
         "1. You receive an operations summary (markdown or plain text). Rewrite it as a spoken podcast script.\n"
         "2. Target length: approximately 250-300 words (~2 minutes at normal speaking pace).\n"
-        "3. Output ONLY the spoken script — no stage directions, no [brackets], no markdown formatting, "
+        '3. Output ONLY the spoken script — no speaker labels or prefixes (never write "Host:", '
+        '"Narrator:", or "Speaker:"), no stage directions, no [brackets], no markdown formatting, '
         "no headers, no bullet points.\n"
         "4. Write in plain, flowing sentences and short paragraphs. Use natural transitions "
         '("Now, looking at...", "One thing worth noting...", "Moving on to...").\n'

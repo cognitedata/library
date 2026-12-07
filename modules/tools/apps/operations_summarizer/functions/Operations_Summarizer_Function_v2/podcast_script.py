@@ -5,6 +5,7 @@ Sends the operations summary to the Podcast Script Generator agent and
 returns the spoken-word script suitable for TTS.
 """
 
+import re
 from typing import Any
 
 import config
@@ -12,6 +13,18 @@ from cdf_helpers import CDFHelper
 from cognite.client.data_classes.agents import Message, TextContent
 from logging_utils import log
 from utils import UNTRUSTED_DATA_INSTRUCTION, wrap_untrusted_data
+
+_SPEAKER_PREFIX_RE = re.compile(
+    r"^[ \t]*[\*_\[]*"
+    r"(?:podcast\s+host|co-?host|host|narrator|speaker(?:\s+\d+)?|announcer|presenter|voice[\s-]?over)"
+    r"[\*_\]]*\s*:\s*[\*_]*[ \t]*",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def strip_speaker_prefixes(script: str) -> str:
+    """Remove leading speaker labels (e.g. ``Host:``, ``**Narrator:**``) from script lines."""
+    return _SPEAKER_PREFIX_RE.sub("", script).strip()
 
 
 def extract_ai_content(response: Any) -> str:
@@ -95,7 +108,9 @@ def generate_podcast_script(
     wrapped_summary = wrap_untrusted_data(summary_markdown)
     prompt = (
         f"{UNTRUSTED_DATA_INSTRUCTION}\n\n"
-        "Here is the operations summary. Rewrite it as a podcast script:\n\n"
+        "Here is the operations summary. Rewrite it as a spoken podcast script.\n"
+        "Output ONLY the spoken words — do not include speaker labels or prefixes "
+        'such as "Host:", "Narrator:", or "Speaker:".\n\n'
         f"{wrapped_summary}"
     )
 
@@ -106,8 +121,8 @@ def generate_podcast_script(
         ],
     )
 
-    script = extract_ai_content(response)
-    if not script.strip():
+    script = strip_speaker_prefixes(extract_ai_content(response))
+    if not script:
         raise RuntimeError("Podcast agent returned an empty script")
 
     return script
