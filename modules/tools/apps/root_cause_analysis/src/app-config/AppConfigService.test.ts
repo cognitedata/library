@@ -200,20 +200,20 @@ describe(createDmsAppConfigService.name, () => {
 	});
 
 	it("skips view entries without a string version and handles missing views array", async () => {
-		const modelWithoutViews = {
+		const modelWithoutViews: DataModel = {
 			...model("v1"),
 			views: undefined,
-		} as unknown as DataModel;
-		const modelWithUntypedView = {
+		} as DataModel;
+		const modelWithUntypedView: DataModel = {
 			...model("v2"),
 			views: [
 				{
 					type: "view" as const,
 					space: SCHEMA_SPACE,
 					externalId: "RCAConfig",
-				},
+				} as NonNullable<DataModel["views"]>[number],
 			],
-		} as unknown as DataModel;
+		};
 
 		await expect(
 			createDmsAppConfigService(

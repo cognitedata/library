@@ -12,31 +12,39 @@ vi.mock("@/app-config/AppConfigGate", () => ({
 	AppConfigGate: ({ children }: { children: ReactNode }) => children,
 }));
 
+// Stubs gate component to isolate App routing tests from agent availability checks
 vi.mock("@/components/layout/AgentAvailabilityGate", () => ({
 	AgentAvailabilityGate: ({ children }: { children: ReactNode }) => children,
 }));
 
+// Stubs page component to isolate App routing unit test
 vi.mock("@/pages/LandingPage", () => ({
 	LandingPage: () => <div>Landing Page</div>,
 }));
+// Stubs page component to isolate App routing unit test
 vi.mock("@/pages/IncidentIntake", () => ({
 	IncidentIntake: () => <div>Incident Intake Page</div>,
 }));
+// Stubs page component to isolate App routing unit test
 vi.mock("@/pages/EquipmentOverview", () => ({
 	EquipmentOverview: () => <div>Equipment Overview Page</div>,
 }));
+// Stubs page component to isolate App routing unit test
 vi.mock("@/pages/DataRetrieval", () => ({
 	DataRetrieval: () => <div>Data Retrieval Page</div>,
 }));
+// Stubs page component to isolate App routing unit test
 vi.mock("@/pages/RCAAnalysis", () => ({
 	RCAAnalysis: () => <div>RCA Analysis Page</div>,
 }));
+// Stubs page component to isolate App routing unit test
 vi.mock("@/pages/ReportGeneration", () => ({
 	ReportGeneration: () => <div>Report Generation Page</div>,
 }));
 
 let currentPage: Page = "landing";
 
+// Provides controllable navigation state for App routing tests
 vi.mock("@/contexts/NavigationProvider", () => ({
 	NavigationProvider: ({ children }: { children: ReactNode }) => (
 		<NavigationContext.Provider value={createMockNavigation({ currentPage })}>

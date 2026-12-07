@@ -16,7 +16,7 @@ export interface StartInvestigationFlowOptions {
 	startingPoint: StartingPointData;
 }
 
-export type InvestigationEntryMode = "run-fresh" | "use-cached";
+type InvestigationEntryMode = "run-fresh" | "use-cached";
 
 export type EvidenceEntryMode = InvestigationEntryMode;
 

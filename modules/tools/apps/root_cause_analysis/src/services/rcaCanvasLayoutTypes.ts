@@ -11,7 +11,7 @@ export type CanvasFdmResourceType =
 	| "limssamplepoint"
 	| "limsresult";
 
-export interface RcaCanvasLayoutFdmRef {
+interface RcaCanvasLayoutFdmRef {
 	resourceType: CanvasFdmResourceType;
 	space: string;
 	externalId: string;
@@ -19,7 +19,7 @@ export interface RcaCanvasLayoutFdmRef {
 }
 
 /** One step in a 5-why chain. */
-export interface RcaCanvasLayoutStep {
+interface RcaCanvasLayoutStep {
 	stepNumber: number;
 	question: string;
 	answer: string;
@@ -29,7 +29,7 @@ export interface RcaCanvasLayoutStep {
 }
 
 /** A single RCA pathway (one canvas column). */
-export interface RcaCanvasLayoutRca {
+interface RcaCanvasLayoutRca {
 	groupNumber: number;
 	title: string;
 	rootCauseStatement?: string;

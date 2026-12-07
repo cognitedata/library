@@ -7,9 +7,9 @@ export class AbortError extends Error {
 	}
 }
 
-export const DEFAULT_CDF_MAX_RETRIES = 5;
-export const DEFAULT_CDF_BASE_DELAY_MS = 250;
-export const DEFAULT_CDF_MAX_DELAY_MS = 15_000;
+const DEFAULT_CDF_MAX_RETRIES = 5;
+const DEFAULT_CDF_BASE_DELAY_MS = 250;
+const DEFAULT_CDF_MAX_DELAY_MS = 15_000;
 
 export type CdfRetryDeps = {
 	maxRetries?: number;

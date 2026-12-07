@@ -148,7 +148,7 @@ const limitsSchema = z.strictObject({
 });
 
 /** Required and optional `{{token}}` placeholders per prompt template. */
-export const PROMPT_PLACEHOLDERS = {
+const PROMPT_PLACEHOLDERS = {
 	rcaAnalysis: {
 		required: [
 			"assetSpace",
@@ -197,7 +197,7 @@ export const PROMPT_PLACEHOLDERS = {
 	askAtlasSeedMessage: { required: [], optional: [] },
 } as const;
 
-export type PromptKey = keyof typeof PROMPT_PLACEHOLDERS;
+type PromptKey = keyof typeof PROMPT_PLACEHOLDERS;
 
 function promptTemplate(key: PromptKey) {
 	const { required, optional } = PROMPT_PLACEHOLDERS[key];
@@ -242,7 +242,7 @@ const promptsSchema = z.strictObject({
 	askAtlasSeedMessage: promptTemplate("askAtlasSeedMessage"),
 });
 
-export const configNodeSchema = z.object({
+const configNodeSchema = z.object({
 	schemaVersion: z
 		.number()
 		.int()

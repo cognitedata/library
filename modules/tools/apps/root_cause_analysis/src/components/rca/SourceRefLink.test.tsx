@@ -8,6 +8,7 @@ import { SourceRefLink, ValidSourceRefsProvider } from "./SourceRefLink";
 const mockOpenPreview = vi.fn();
 const mockEnsureResolved = vi.fn();
 
+// Provides controllable evidence preview state for link unit test
 vi.mock("@/hooks/useEvidencePreview", async (importOriginal) => {
 	const actual = await importOriginal<typeof useEvidencePreview>();
 	return {
@@ -22,6 +23,7 @@ vi.mock("@/hooks/useEvidencePreview", async (importOriginal) => {
 	};
 });
 
+// Isolates link unit test from CDF source ref resolution calls
 vi.mock("@/hooks/useSourceRefResolver", () => ({
 	useSourceRefResolver: () => ({ ensureResolved: mockEnsureResolved }),
 }));

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StartingPointData } from "@/types/startingPoint";
 import { ChangeStartingPointDialog } from "./ChangeStartingPointDialog";
 
+// Isolates dialog unit test from view model CDF resolution logic
 vi.mock("@/hooks/useChangeStartingPointViewModel", () => ({
 	useChangeStartingPointViewModel: () => ({
 		selectedNotification: {

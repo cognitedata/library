@@ -4,10 +4,12 @@ import { generateRcaCanvasLayoutPlan } from "./rcaCanvasLayoutLLM";
 
 const mockCallChatCompletions = vi.fn();
 
+// Isolates layout LLM logic from real chat completions network calls
 vi.mock("@/services/chatCompletions", () => ({
 	callChatCompletions: (...args: unknown[]) => mockCallChatCompletions(...args),
 }));
 
+// Module-level service boundary; function under test imports catalog builder directly
 vi.mock("@/services/rcaDataCatalog", () => ({
 	formatRcaDataCatalogForPrompt: () => "catalog-json",
 }));

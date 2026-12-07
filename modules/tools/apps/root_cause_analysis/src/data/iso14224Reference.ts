@@ -33,7 +33,7 @@ interface ISODetectionMethod {
 	description: string;
 }
 
-export interface ISOFailureMechanism {
+interface ISOFailureMechanism {
 	code: string;
 	abbreviation: string;
 	name: string;

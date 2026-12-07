@@ -7,16 +7,11 @@ import {
 	IconFileText,
 	IconRefresh,
 } from "@tabler/icons-react";
-import { type ComponentType, useCallback, useEffect, useState } from "react";
+import type { ComponentType } from "react";
 
 import { InvestigationProgressConfirmDialog } from "@/components/investigation/InvestigationProgressConfirmDialog";
-import { useNavigation } from "@/hooks/useNavigation";
+import { useAgentWorkflowBarViewModel } from "@/hooks/useAgentWorkflowBarViewModel";
 import { cn } from "@/lib/utils";
-import {
-	getMaxReachableWorkflowBarIndex,
-	getWorkflowBarStepIndex,
-	hasInvestigationRcaDraft,
-} from "@/services/investigationNavigation";
 import type { Page } from "@/types/navigation";
 
 interface WorkflowStep {
@@ -71,128 +66,20 @@ function chevronClipPath(
 
 export function AgentWorkflowBar() {
 	const {
-		currentPage,
-		navigate,
-		activeFlow,
-		resetFlow,
-		activeSessionKey,
-		investigationEvidenceCache,
-		rcaCache,
-		fetchStoredSession,
-		loadEvidenceFromStore,
-		loadRcaFromStore,
-	} = useNavigation();
-
-	const sessionKey = activeSessionKey;
-	const memoryEvidence = sessionKey
-		? investigationEvidenceCache[sessionKey]
-		: undefined;
-	const memoryRca = sessionKey ? rcaCache[sessionKey] : undefined;
-	const memoryRcaText = memoryRca?.trim() ?? "";
-
-	const shouldTrackStoredSession =
-		activeFlow === "investigation" && sessionKey != null;
-
-	const [sessionLookup, setSessionLookup] = useState<{
-		sessionKey: string;
-		hasStoredEvidence: boolean;
-		hasStoredRca: boolean;
-		resolved: boolean;
-	} | null>(null);
-	const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
-
-	useEffect(() => {
-		if (!shouldTrackStoredSession || !sessionKey) {
-			return;
-		}
-
-		let cancelled = false;
-
-		void fetchStoredSession().then((session) => {
-			if (cancelled) return;
-			setSessionLookup({
-				sessionKey,
-				hasStoredEvidence: session?.evidence != null,
-				hasStoredRca: Boolean(session?.rca?.text?.trim()),
-				resolved: true,
-			});
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [shouldTrackStoredSession, sessionKey, fetchStoredSession]);
-
-	const storedSessionLookup =
-		sessionLookup?.sessionKey === sessionKey ? sessionLookup : null;
-
-	const storedLayersResolved =
-		!shouldTrackStoredSession ||
-		storedSessionLookup?.resolved === true ||
-		memoryEvidence != null ||
-		memoryRcaText.length > 0;
-
-	const hasStoredEvidence =
-		shouldTrackStoredSession &&
-		storedSessionLookup?.resolved === true &&
-		storedSessionLookup.hasStoredEvidence;
-
-	const hasStoredRca =
-		shouldTrackStoredSession &&
-		storedSessionLookup?.resolved === true &&
-		storedSessionLookup.hasStoredRca;
-
-	const hasEvidence = memoryEvidence != null || Boolean(hasStoredEvidence);
-	const hasRca = hasInvestigationRcaDraft(
-		sessionKey,
-		rcaCache,
-		Boolean(hasStoredRca)
-	);
-
-	const currentStepIndex = getWorkflowBarStepIndex(currentPage);
-	const maxReachableIndex = getMaxReachableWorkflowBarIndex(
+		isVisible,
 		currentStepIndex,
-		hasEvidence,
-		hasRca
-	);
-	const progressValue = maxReachableIndex + 1;
-	const progressPercent =
-		((maxReachableIndex + 1) / INVESTIGATION_STEPS.length) * 100;
+		maxReachableIndex,
+		progressValue,
+		progressPercent,
+		isResetDialogOpen,
+		setIsResetDialogOpen,
+		openResetDialog,
+		confirmReset,
+		isStepNavigable,
+		handleStepClick,
+	} = useAgentWorkflowBarViewModel(INVESTIGATION_STEPS.length);
 
-	const handleStepClick = useCallback(
-		async (step: WorkflowStep, targetIndex: number) => {
-			if (targetIndex > maxReachableIndex) return;
-
-			const isForwardJump =
-				currentStepIndex >= 0
-					? targetIndex > currentStepIndex
-					: targetIndex > 0;
-
-			if (isForwardJump) {
-				if (targetIndex >= 1 && hasStoredEvidence && memoryEvidence == null) {
-					await loadEvidenceFromStore();
-				}
-				if (targetIndex >= 2 && hasStoredRca && memoryRca == null) {
-					await loadRcaFromStore();
-				}
-			}
-
-			navigate(step.page);
-		},
-		[
-			currentStepIndex,
-			hasStoredEvidence,
-			hasStoredRca,
-			loadEvidenceFromStore,
-			loadRcaFromStore,
-			maxReachableIndex,
-			memoryEvidence,
-			memoryRca,
-			navigate,
-		]
-	);
-
-	if (activeFlow !== "investigation") {
+	if (!isVisible) {
 		return null;
 	}
 
@@ -210,10 +97,7 @@ export function AgentWorkflowBar() {
 						{INVESTIGATION_STEPS.map((step, index) => {
 							const isComplete = index < maxReachableIndex;
 							const isCurrent = currentStepIndex === index;
-							const isNavigable =
-								index <= maxReachableIndex &&
-								(storedLayersResolved ||
-									(currentStepIndex >= 0 && index <= currentStepIndex));
+							const isNavigable = isStepNavigable(index);
 							const isFirst = index === 0;
 							const isLast = index === INVESTIGATION_STEPS.length - 1;
 							const Icon = step.icon;
@@ -237,7 +121,7 @@ export function AgentWorkflowBar() {
 										aria-current={isCurrent ? "step" : undefined}
 										onClick={() => {
 											if (isNavigable) {
-												void handleStepClick(step, index);
+												void handleStepClick(step.page, index);
 											}
 										}}
 										className={cn(
@@ -319,7 +203,7 @@ export function AgentWorkflowBar() {
 						variant="ghost"
 						aria-label="New RCA"
 						title="Start a new RCA (discard current RCA)"
-						onClick={() => setIsResetDialogOpen(true)}
+						onClick={openResetDialog}
 						className="shrink-0 self-center"
 					>
 						<IconRefresh className="size-4" aria-hidden />
@@ -343,10 +227,7 @@ export function AgentWorkflowBar() {
 			<InvestigationProgressConfirmDialog
 				open={isResetDialogOpen}
 				onOpenChange={setIsResetDialogOpen}
-				onConfirm={() => {
-					setIsResetDialogOpen(false);
-					resetFlow();
-				}}
+				onConfirm={confirmReset}
 				title="Start a new RCA?"
 				description="This will discard the entire current RCA, including all of its progress and selections. This action cannot be undone."
 				confirmLabel="Start New RCA"

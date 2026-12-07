@@ -12,6 +12,7 @@ const MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES =
 
 const mockCallChatCompletions = vi.fn();
 
+// Isolates LLM selection logic from real chat completions network calls
 vi.mock("@/services/chatCompletions", () => ({
 	callChatCompletions: (...args: unknown[]) => mockCallChatCompletions(...args),
 }));

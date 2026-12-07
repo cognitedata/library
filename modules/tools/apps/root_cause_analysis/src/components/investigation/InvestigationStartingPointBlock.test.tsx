@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useNavigation } from "@/hooks/useNavigation";
 import { InvestigationStartingPointBlock } from "./InvestigationStartingPointBlock";
 
+// Provides controllable navigation state for starting point block unit test
 vi.mock("@/hooks/useNavigation");
 
 const mockUseNavigation = vi.mocked(useNavigation);

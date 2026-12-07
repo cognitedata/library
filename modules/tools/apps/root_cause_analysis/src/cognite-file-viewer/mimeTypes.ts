@@ -20,7 +20,7 @@ export const ImageMimeType = {
 	WEBP: "image/webp",
 } as const;
 
-export const TextMimeType = {
+const TextMimeType = {
 	TXT: "text/plain",
 	CSV: "text/csv",
 	JSON: "application/json",

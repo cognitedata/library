@@ -27,7 +27,7 @@ import {
 } from "@/services/rcaDataCatalog";
 import type { StartingPointData } from "@/types/startingPoint";
 
-export type RcaCanvasExportStatus =
+type RcaCanvasExportStatus =
 	| "idle"
 	| "checking"
 	| "creating"
@@ -35,7 +35,7 @@ export type RcaCanvasExportStatus =
 	| "success"
 	| "error";
 
-export interface RcaCanvasExportResult {
+interface RcaCanvasExportResult {
 	canvasId: string;
 	canvasLink: string;
 }

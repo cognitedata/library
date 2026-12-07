@@ -19,14 +19,14 @@ export type IntakeEntrySearchResult =
 	| { kind: "asset"; asset: AssetSummary }
 	| { kind: "notification"; notification: StartingPointNotification };
 
-export type IntakeEntrySearchPartialFailure = "assets" | "notifications";
+type IntakeEntrySearchPartialFailure = "assets" | "notifications";
 
 export type IntakeEntrySearchData = {
 	results: IntakeEntrySearchResult[];
 	partialFailure?: IntakeEntrySearchPartialFailure;
 };
 
-export function getIntakeEntryPartialFailureMessage(
+function getIntakeEntryPartialFailureMessage(
 	failure: IntakeEntrySearchPartialFailure
 ): string {
 	if (failure === "assets") {

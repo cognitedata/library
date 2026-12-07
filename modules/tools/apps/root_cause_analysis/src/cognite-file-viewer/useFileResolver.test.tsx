@@ -5,6 +5,7 @@ import { resolveFileDownloadConfig } from "./fileResolution";
 import type { FileSource } from "./types";
 import { useFileResolver } from "./useFileResolver";
 
+// Module-level service boundary; isolates hook unit test from CDF file fetching
 vi.mock("./fileResolution", () => ({
 	resolveFileDownloadConfig: vi.fn(),
 }));

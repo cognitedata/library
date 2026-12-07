@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 
+// Stubs animated streaming text component for deterministic, synchronous test rendering
 vi.mock("@/components/ui/StreamingText", () => ({
 	StreamingText: ({
 		text,

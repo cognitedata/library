@@ -6,10 +6,8 @@ import type { CogniteClient, NodeOrEdge } from "@cognite/sdk";
 
 import type { createCanvasEdge, createCanvasNode } from "./canvas-helpers";
 
-export type CanvasDmsItemNode = NonNullable<
-	ReturnType<typeof createCanvasNode>
->;
-export type CanvasDmsEdge = ReturnType<typeof createCanvasEdge>;
+type CanvasDmsItemNode = NonNullable<ReturnType<typeof createCanvasNode>>;
+type CanvasDmsEdge = ReturnType<typeof createCanvasEdge>;
 export type CanvasDmsInstance = CanvasDmsItemNode | CanvasDmsEdge;
 
 export type CanvasDmsInstanceRef = {

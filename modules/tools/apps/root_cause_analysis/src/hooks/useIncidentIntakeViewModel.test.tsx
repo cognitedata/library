@@ -6,12 +6,14 @@ import { useIncidentIntakeViewModel } from "./useIncidentIntakeViewModel";
 const mockStartInvestigationFlow = vi.fn();
 const mockResolveAssetFromRef = vi.fn();
 
+// Provides controllable navigation state for view model unit test
 vi.mock("@/hooks/useNavigation", () => ({
 	useNavigation: () => ({
 		startInvestigationFlow: mockStartInvestigationFlow,
 	}),
 }));
 
+// Isolates view model hook from CDF asset resolution network calls
 vi.mock("@/services/resolveIntakeAsset", () => ({
 	resolveAssetFromRef: (...args: unknown[]) => mockResolveAssetFromRef(...args),
 }));

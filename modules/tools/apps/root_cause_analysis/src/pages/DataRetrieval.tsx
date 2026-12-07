@@ -1,35 +1,18 @@
-import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { Button } from "@cognite/aura/components/button";
 import { Loader } from "@cognite/aura/components/loader";
 import { IconAlertCircle, IconRefresh } from "@tabler/icons-react";
-import {
-	type CSSProperties,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import type { CSSProperties } from "react";
 
 import { DevAgentConversationButton } from "@/components/dev/DevAgentConversationButton";
 import { EvidencePreviewPanel } from "@/components/evidence/EvidencePreviewPanel";
 import { EvidenceTabBar } from "@/components/evidence/EvidenceTabBar";
-import {
-	type EvidenceTab,
-	EvidenceWorkbench,
-} from "@/components/evidence/EvidenceWorkbench";
+import { EvidenceWorkbench } from "@/components/evidence/EvidenceWorkbench";
 import { InvestigationStartingPointBlock } from "@/components/investigation/InvestigationStartingPointBlock";
 import { StartRCAButton } from "@/components/investigation/StartRCAButton";
 import { AgentAvailabilityAlert } from "@/components/layout/AgentAvailabilityAlert";
 import { StreamingActionBar } from "@/components/ui/StreamingText";
 import { EvidencePreviewProvider } from "@/contexts/EvidencePreviewProvider";
-import { useAgentAvailability } from "@/hooks/useAgentAvailability";
-import { useEvidencePreview } from "@/hooks/useEvidencePreview";
-import { useEvidenceRetrieval } from "@/hooks/useEvidenceRetrieval";
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
-import { useNavigation } from "@/hooks/useNavigation";
-import { useOnValueChange } from "@/hooks/useOnValueChange";
-import { enrichEvidence } from "@/services/enrichEvidence";
-import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
+import { useDataRetrievalViewModel } from "@/hooks/useDataRetrievalViewModel";
 
 const DATA_RETRIEVAL_INSTRUCTION =
 	"Review evidence, open previews, and remove items you do not want in the RCA or canvas export.";
@@ -49,216 +32,50 @@ function dataRetrievalContentColumnStyle(previewOpen: boolean): CSSProperties {
 			};
 }
 
-function dataRetrievalLoadingMessage(
-	isHydratingCachedEvidence: boolean,
-	isSilentHydrating: boolean
-): string {
-	if (isHydratingCachedEvidence || isSilentHydrating) {
-		return "Loading saved evidence…";
-	}
-	return "Running data retrieval agent…";
-}
-
 function DataRetrievalContent() {
 	const {
-		activeFlow,
-		startingPoint,
+		hasActiveInvestigation,
 		selectedAsset,
 		problemDescription,
-		navigate,
-		setInvestigationEvidence,
-		removedFromEvidence,
-		investigationEvidenceCache,
-		evidenceEntryMode,
-		clearEvidenceEntryMode,
-		loadEvidenceFromStore,
-		clearEvidenceAndRcaLayers,
-	} = useNavigation();
-	const { preview } = useEvidencePreview();
-	const sdk = useCogniteSdk();
-	const {
-		data: agentAvailability,
-		isError: isAgentAvailabilityError,
-		error: agentAvailabilityQueryError,
-		isFetching: isCheckingAgents,
-		refetch: refetchAgentAvailability,
-	} = useAgentAvailability();
-	const [activeTab, setActiveTab] = useState<EvidenceTab>("files");
-	const [showRemovedByScope, setShowRemovedByScope] = useState<
-		Record<string, Partial<Record<EvidenceTab, boolean>>>
-	>({});
-	const [evidenceRefreshKey, setEvidenceRefreshKey] = useState(0);
-
-	const isHydratingCachedEvidence = evidenceEntryMode === "use-cached";
-	const sessionKey = useInvestigationSessionKey();
-	const memoryCached = sessionKey
-		? investigationEvidenceCache[sessionKey]
-		: undefined;
-	const silentHydrateAttemptedRef = useRef(false);
-	const skipSilentHydrateRef = useRef(false);
-	const [isSilentHydrating, setIsSilentHydrating] = useState(false);
-
-	useOnValueChange(sessionKey, () => {
-		silentHydrateAttemptedRef.current = false;
-		skipSilentHydrateRef.current = false;
-	});
-
-	useEffect(() => {
-		if (activeFlow !== "investigation" || !evidenceEntryMode) return;
-
-		const useCached = evidenceEntryMode === "use-cached";
-
-		let cancelled = false;
-		void (async () => {
-			try {
-				if (useCached) {
-					await loadEvidenceFromStore();
-				} else {
-					skipSilentHydrateRef.current = true;
-					await clearEvidenceAndRcaLayers();
-					if (!cancelled) setEvidenceRefreshKey((key) => key + 1);
-				}
-			} finally {
-				clearEvidenceEntryMode();
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [
-		activeFlow,
-		evidenceEntryMode,
-		clearEvidenceEntryMode,
-		loadEvidenceFromStore,
-		clearEvidenceAndRcaLayers,
-	]);
-
-	useEffect(() => {
-		if (activeFlow !== "investigation" || !sessionKey || evidenceEntryMode)
-			return;
-		if (memoryCached || silentHydrateAttemptedRef.current) return;
-		if (skipSilentHydrateRef.current) {
-			skipSilentHydrateRef.current = false;
-			return;
-		}
-
-		silentHydrateAttemptedRef.current = true;
-		let cancelled = false;
-		setIsSilentHydrating(true);
-
-		void (async () => {
-			try {
-				await loadEvidenceFromStore();
-			} finally {
-				if (!cancelled) {
-					setIsSilentHydrating(false);
-				}
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-			setIsSilentHydrating(false);
-		};
-	}, [
-		activeFlow,
+		startingPoint,
 		sessionKey,
-		evidenceEntryMode,
-		memoryCached,
-		loadEvidenceFromStore,
-	]);
-
-	const retrievalContext = useMemo(() => {
-		if (!selectedAsset) return null;
-		return {
-			assetSpace: selectedAsset.space,
-			assetExternalId: selectedAsset.externalId,
-			problemDescription,
-		};
-	}, [selectedAsset, problemDescription]);
-
-	const skipAgentFetch = Boolean(
-		memoryCached || isHydratingCachedEvidence || isSilentHydrating
-	);
-	const shouldRunAgent = Boolean(retrievalContext) && !skipAgentFetch;
-	const agentsUnavailable =
-		isAgentAvailabilityError ||
-		(agentAvailability != null && !agentAvailability.ok);
-
-	const {
-		data: retrievalResult,
-		conversation: agentConversation,
-		isLoading,
+		hasPreview,
+		activeTab,
+		onActiveTabChange,
+		showRemoved,
+		onShowRemovedChange,
+		displayEvidence,
+		curated,
+		agentConversation,
+		isLoadingEvidence,
+		loadingMessage,
+		agentsUnavailable,
+		agentAvailabilityIssues,
+		agentAvailabilityErrorMessage,
+		isCheckingAgents,
 		error,
-		refetch,
 		isFetching,
-	} = useEvidenceRetrieval(skipAgentFetch ? null : retrievalContext, {
-		enabled: !skipAgentFetch && !agentsUnavailable,
-		refreshKey: evidenceRefreshKey,
-	});
+		agentRetrievalIncomplete,
+		showRcaAction,
+		navigateToIncident,
+		onRetryAgentAvailability,
+		onRetryRetrieval,
+	} = useDataRetrievalViewModel();
 
-	const data = retrievalResult?.evidence;
-
-	// A refresh re-runs enrichment even when the refetched data is structurally identical.
-	const enrichmentRequest = useMemo(
-		() =>
-			data && sessionKey && sdk
-				? { data, sessionKey, sdk, refreshKey: evidenceRefreshKey }
-				: null,
-		[data, sessionKey, sdk, evidenceRefreshKey]
-	);
-
-	useEffect(() => {
-		if (!enrichmentRequest) return;
-		const { data: evidence, sessionKey: key, sdk: client } = enrichmentRequest;
-
-		void enrichEvidence(client, evidence).then((enriched) => {
-			setInvestigationEvidence(key, enriched);
-		});
-	}, [enrichmentRequest, setInvestigationEvidence]);
-
-	if (activeFlow !== "investigation" || !selectedAsset || !sessionKey) {
+	if (!hasActiveInvestigation || !selectedAsset || !sessionKey) {
 		return (
 			<div className="mx-auto flex max-w-3xl flex-col items-center gap-4 p-8 text-center">
 				<p className="text-sm text-muted-foreground">
 					Start an investigation and select an asset before gathering evidence.
 				</p>
-				<Button variant="secondary" onClick={() => navigate("incident")}>
+				<Button variant="secondary" onClick={navigateToIncident}>
 					Back to intake
 				</Button>
 			</div>
 		);
 	}
 
-	const displayEvidence = investigationEvidenceCache[sessionKey] ?? data;
-	const curated = displayEvidence
-		? getCuratedEvidenceForCache(
-				sessionKey,
-				displayEvidence,
-				removedFromEvidence
-			)
-		: null;
-	const curationScope = `${sessionKey}:${evidenceRefreshKey}`;
-	const showRemovedByTab = showRemovedByScope[curationScope] ?? {};
-	const showRemoved = showRemovedByTab[activeTab] ?? false;
-
-	const isLoadingEvidence =
-		!agentsUnavailable &&
-		(isHydratingCachedEvidence ||
-			isSilentHydrating ||
-			(isLoading && !memoryCached && !displayEvidence));
-	const agentRetrievalIncomplete =
-		shouldRunAgent &&
-		!agentsUnavailable &&
-		!isLoadingEvidence &&
-		!error &&
-		!displayEvidence &&
-		!isFetching;
-	const showRcaAction =
-		!isLoadingEvidence && !error && !agentsUnavailable && displayEvidence;
-
-	const contentColumnStyle = dataRetrievalContentColumnStyle(Boolean(preview));
+	const contentColumnStyle = dataRetrievalContentColumnStyle(hasPreview);
 
 	return (
 		<div
@@ -299,10 +116,7 @@ function DataRetrievalContent() {
 							{isLoadingEvidence && (
 								<div className="flex items-center gap-3 py-12 text-sm text-muted-foreground">
 									<Loader size={16} />
-									{dataRetrievalLoadingMessage(
-										isHydratingCachedEvidence,
-										isSilentHydrating
-									)}
+									{loadingMessage}
 								</div>
 							)}
 
@@ -310,13 +124,9 @@ function DataRetrievalContent() {
 								<AgentAvailabilityAlert
 									title="Cannot run data retrieval agent"
 									description="CDF agent access is required before evidence can be gathered for this investigation."
-									issues={agentAvailability?.issues ?? []}
-									queryErrorMessage={
-										isAgentAvailabilityError
-											? agentAvailabilityQueryError?.message
-											: undefined
-									}
-									onRetry={() => void refetchAgentAvailability()}
+									issues={agentAvailabilityIssues}
+									queryErrorMessage={agentAvailabilityErrorMessage}
+									onRetry={onRetryAgentAvailability}
 									isRetrying={isCheckingAgents}
 								/>
 							)}
@@ -340,7 +150,7 @@ function DataRetrievalContent() {
 									<Button
 										variant="secondary"
 										className="self-start"
-										onClick={() => void refetch()}
+										onClick={onRetryRetrieval}
 										disabled={isFetching}
 									>
 										<IconRefresh className="mr-2 h-4 w-4" aria-hidden />
@@ -369,7 +179,7 @@ function DataRetrievalContent() {
 									<Button
 										variant="secondary"
 										className="self-start"
-										onClick={() => void refetch()}
+										onClick={onRetryRetrieval}
 										disabled={isFetching}
 									>
 										<IconRefresh className="mr-2 h-4 w-4" aria-hidden />
@@ -393,7 +203,7 @@ function DataRetrievalContent() {
 									<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border">
 										<EvidenceTabBar
 											activeTab={activeTab}
-											onActiveTabChange={setActiveTab}
+											onActiveTabChange={onActiveTabChange}
 											evidence={curated}
 										/>
 										<div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -402,14 +212,7 @@ function DataRetrievalContent() {
 												evidence={displayEvidence}
 												activeTab={activeTab}
 												showRemoved={showRemoved}
-												onShowRemovedChange={(nextShowRemoved) =>
-													setShowRemovedByScope((current) => ({
-														[curationScope]: {
-															...current[curationScope],
-															[activeTab]: nextShowRemoved,
-														},
-													}))
-												}
+												onShowRemovedChange={onShowRemovedChange}
 											/>
 										</div>
 									</div>

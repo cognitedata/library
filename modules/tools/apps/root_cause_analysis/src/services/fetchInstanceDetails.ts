@@ -23,8 +23,6 @@ import {
 
 export type { InstanceKind } from "@/services/cdfViews";
 
-export type { FileCategoryInfo } from "@/services/fileCategory";
-
 export interface EnrichedInstance extends InstanceRef {
 	properties: Record<string, unknown>;
 	/**

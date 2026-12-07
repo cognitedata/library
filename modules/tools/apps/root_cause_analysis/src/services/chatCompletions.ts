@@ -7,7 +7,7 @@ import type { CogniteClient } from "@cognite/sdk";
 import { authenticatedPost } from "@/services/cdfHttp";
 import { buildChatCompletionsPath } from "@/utils/api";
 
-export interface ChatCompletionMessage {
+interface ChatCompletionMessage {
 	role: "user" | "assistant" | "system";
 	content: string;
 }

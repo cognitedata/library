@@ -7,6 +7,7 @@ import {
 
 const mockFetchAssetDetails = vi.fn();
 
+// Module-level service boundary; isolates intake asset resolution from CDF fetches
 vi.mock("@/services/fetchAssetDetails", () => ({
 	fetchAssetDetails: (...args: unknown[]) => mockFetchAssetDetails(...args),
 }));

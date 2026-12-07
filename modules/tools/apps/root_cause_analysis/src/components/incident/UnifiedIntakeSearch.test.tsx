@@ -7,10 +7,12 @@ import { UnifiedIntakeSearch } from "@/components/incident/UnifiedIntakeSearch";
 const mockSearch = vi.fn();
 const mockUseIntakeEntrySearch = vi.fn();
 
+// Isolates search component unit test from CDF intake search calls
 vi.mock("@/hooks/useIntakeEntrySearch", () => ({
 	useIntakeEntrySearch: () => mockUseIntakeEntrySearch(),
 }));
 
+// Stubs auto-select hook to isolate search input rendering and interaction
 vi.mock("@/hooks/useAutoselectSingleSearchResult", () => ({
 	useAutoselectSingleSearchResult: vi.fn(),
 }));

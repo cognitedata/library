@@ -44,7 +44,7 @@ export type CdfSourceRefType =
 	| RegistryCdfSourceRefType
 	| RelatedAssetSourceRefType;
 
-export const RELATED_ASSET_SOURCE_REF_TYPES = [
+const RELATED_ASSET_SOURCE_REF_TYPES = [
 	"asset",
 	"equipment",
 ] as const satisfies readonly RelatedAssetSourceRefType[];
@@ -67,7 +67,7 @@ export function sourceRefTypeToRelatedAssetInstanceType(
 	return type;
 }
 
-export type PreviewTier = "instance" | "custom";
+type PreviewTier = "instance" | "custom";
 
 /** Icon key for evidence tabs — resolve to a React component in `evidenceTabUi.ts`. */
 export type EvidenceTabIconKey =
@@ -206,13 +206,12 @@ export type InstancePreviewKind = Extract<
 export const DATA_RETRIEVAL_REF_RESOURCE_DEFS: readonly DataRetrievalRefResourceDef[] =
 	DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST;
 
-export const INSTANCE_PREVIEW_RESOURCE_DEFS =
-	DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
-		(
-			def
-		): def is DataRetrievalRefResourceDef & { preview: { tier: "instance" } } =>
-			def.preview.tier === "instance"
-	);
+const INSTANCE_PREVIEW_RESOURCE_DEFS = DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
+	(
+		def
+	): def is DataRetrievalRefResourceDef & { preview: { tier: "instance" } } =>
+		def.preview.tier === "instance"
+);
 
 const INSTANCE_PREVIEW_KIND_SET = new Set<InstancePreviewKind>(
 	INSTANCE_PREVIEW_RESOURCE_DEFS.map(
@@ -293,14 +292,8 @@ export type DataRetrievalResourceKind = DataRetrievalRefResourceId | "assets";
 
 export type DataRetrievalTabKind = DataRetrievalResourceKind;
 
-export interface PreviewDefMeta {
-	tier: PreviewTier;
-	tabKind?: DataRetrievalTabKind;
-	customPluginId?: "file" | "chart";
-}
-
 /** Tab chrome for related assets (not in {@link DATA_RETRIEVAL_REF_RESOURCE_DEFS}). */
-export const RELATED_ASSETS_EVIDENCE_TAB = {
+const RELATED_ASSETS_EVIDENCE_TAB = {
 	icon: "tool",
 	label: "Related assets",
 	emptyLabel: "No related equipment or assets were returned.",
@@ -317,18 +310,12 @@ export interface ParsedEvidence extends ParsedEvidenceRefs {
 	assets: RelatedAssetRef[];
 }
 
-export interface EnrichedEvidenceRefs {
+interface EnrichedEvidenceRefs {
 	files: EnrichedInstance[];
 	timeSeries: EnrichedInstance[];
 	workOrders: EnrichedInstance[];
 	notifications: EnrichedInstance[];
 }
-
-export interface EnrichedEvidence extends EnrichedEvidenceRefs {
-	assets: RelatedAssetRef[];
-}
-
-export type RefResourceListId = keyof EnrichedEvidenceRefs;
 
 type AssertRegistryMatchesParsedRefs =
 	DataRetrievalRefResourceId extends keyof ParsedEvidenceRefs

@@ -1,7 +1,8 @@
 import DOMPurify from "dompurify";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 
-import { type ParsedOutlookMessage, parseOutlookMsg } from "./parseOutlookMsg";
+import type { ParsedOutlookMessage } from "./parseOutlookMsg";
+import { useOutlookMessage } from "./useOutlookMessage";
 
 const EMAIL_BODY_SANITIZE_OPTIONS = {
 	ALLOWED_TAGS: [
@@ -69,12 +70,16 @@ function SanitizedHtml({ html }: { html: string }) {
 	// A ref callback runs during commit, so the sanitized nodes are in the DOM together with the rest of the message.
 	const attachContent = useCallback(
 		(node: HTMLDivElement | null) => {
-			node?.replaceChildren(
-				DOMPurify.sanitize(html, {
-					...EMAIL_BODY_SANITIZE_OPTIONS,
-					RETURN_DOM_FRAGMENT: true,
-				})
-			);
+			if (!node) return;
+			const sanitized = DOMPurify.sanitize(html, {
+				...EMAIL_BODY_SANITIZE_OPTIONS,
+				RETURN_DOM_FRAGMENT: true,
+			});
+			if (sanitized) {
+				node.replaceChildren(sanitized);
+			} else {
+				node.replaceChildren();
+			}
 		},
 		[html]
 	);
@@ -116,33 +121,7 @@ export function OutlookMessageRenderer({
 	renderLoading?: () => ReactNode;
 	renderError?: (error: Error) => ReactNode;
 }) {
-	const [message, setMessage] = useState<ParsedOutlookMessage | null>(null);
-	const [error, setError] = useState<Error | null>(null);
-
-	useEffect(() => {
-		let cancelled = false;
-
-		fetch(url)
-			.then((response) => {
-				if (!response.ok) throw new Error(`HTTP ${response.status}`);
-				return response.arrayBuffer();
-			})
-			.then((buffer) => {
-				if (cancelled) return;
-				setMessage(parseOutlookMsg(buffer));
-				setError(null);
-			})
-			.catch((err) => {
-				if (!cancelled) {
-					setMessage(null);
-					setError(err instanceof Error ? err : new Error(String(err)));
-				}
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [url]);
+	const { message, error } = useOutlookMessage(url);
 
 	if (error) {
 		return renderError ? renderError(error) : <DefaultError error={error} />;

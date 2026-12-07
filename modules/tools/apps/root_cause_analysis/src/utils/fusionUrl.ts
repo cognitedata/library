@@ -42,10 +42,7 @@ interface FileUrlOptions extends FusionUrlOptions {
  * - `genericView`: `/search/{view}/…` (no segment) + `searchQuery="{externalId}"` after preview_instance (notifications)
  * - `previewOnly`: file DMS hash without searchQuery
  */
-export type DmsFusionHashStyle =
-	| "typedResource"
-	| "genericView"
-	| "previewOnly";
+type DmsFusionHashStyle = "typedResource" | "genericView" | "previewOnly";
 
 export interface DmsFusionLinkConfig {
 	/** When set with `typedResource`, path is `/search/{segment}/…`. Omitted for `genericView`. */

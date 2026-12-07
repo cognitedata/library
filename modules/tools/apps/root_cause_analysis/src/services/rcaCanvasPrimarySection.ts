@@ -47,10 +47,9 @@ export interface PrimaryAssetSectionResult {
 	sectionHeight: number;
 }
 
-export { BOX_PADDING };
-export const FLOC_BOX_GAP = 80;
-export const RESOURCE_COLUMN_GAP = 80;
-export const CATEGORY_STICKY_WIDTH = 240;
+const FLOC_BOX_GAP = 80;
+const RESOURCE_COLUMN_GAP = 80;
+const CATEGORY_STICKY_WIDTH = 240;
 
 interface Bounds {
 	minX: number;

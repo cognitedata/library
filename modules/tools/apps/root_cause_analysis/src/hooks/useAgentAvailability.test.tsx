@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkAgentAvailability } from "@/services/agent/agentAvailabilityService";
 import { useAgentAvailability } from "./useAgentAvailability";
 
+// Isolates hook unit test from real CDF agent availability network calls
 vi.mock("@/services/agent/agentAvailabilityService", () => ({
 	checkAgentAvailability: vi.fn(),
 }));

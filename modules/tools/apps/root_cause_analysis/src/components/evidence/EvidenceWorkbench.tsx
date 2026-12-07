@@ -13,7 +13,7 @@ import {
 } from "@cognite/aura/components/tooltip";
 import { IconArrowBackUp, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { EvidencePreviewContent } from "@/components/evidence/EvidencePreviewContent";
 import { resolveEvidenceTabUi } from "@/components/evidence/evidenceTabUi";
@@ -24,11 +24,12 @@ import {
 import {
 	type EvidencePreviewTarget,
 	type EvidenceTab,
-	evidenceTabForPreviewTarget,
 	previewKey,
-	useEvidencePreview,
 } from "@/hooks/useEvidencePreview";
-import { useNavigation } from "@/hooks/useNavigation";
+import {
+	type EvidenceWorkbenchViewModel,
+	useEvidenceWorkbenchViewModel,
+} from "@/hooks/useEvidenceWorkbenchViewModel";
 import { cn } from "@/lib/utils";
 import {
 	buildEvidencePreviewTarget,
@@ -36,17 +37,12 @@ import {
 	type InstanceRef,
 	type ParsedEvidence,
 } from "@/services/dataRetrievalTypes";
-import { buildFileCategoryDisplayRows } from "@/services/rcaCanvasFileCategoryLayout";
 import {
 	evidenceTabToSourceRefType,
 	getSourceRefBadgeIconClassName,
 } from "@/services/sourceRefBadgeStyles";
 import type { RelatedAssetRef } from "@/types/evidence";
-import {
-	curateEvidence,
-	EMPTY_REMOVED_EVIDENCE,
-	type EvidenceKind,
-} from "@/utils/curateEvidence";
+import type { EvidenceKind } from "@/utils/curateEvidence";
 import { getEvidencePreviewFusionUrl } from "@/utils/evidenceFusionUrl";
 import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
@@ -166,6 +162,7 @@ function FlatEvidenceList({
 	previewLayout,
 	allowCuration,
 	curationAction,
+	viewModel,
 }: {
 	items: InstanceRef[] | RelatedAssetRef[];
 	allItems: InstanceRef[] | RelatedAssetRef[];
@@ -176,54 +173,11 @@ function FlatEvidenceList({
 	previewLayout: "external" | "inline";
 	allowCuration: boolean;
 	curationAction?: ReactNode;
+	viewModel: EvidenceWorkbenchViewModel;
 }) {
-	const { preview, togglePreview, isPreviewOpen, closePreview } =
-		useEvidencePreview();
-	const { isEvidenceRemoved, removeEvidenceItems, restoreEvidenceItems } =
-		useNavigation();
-
 	if (allItems.length === 0) {
 		return <p className="text-sm text-muted-foreground">{emptyLabel}</p>;
 	}
-
-	const toggleAll = (include: boolean) => {
-		const changes = allItems
-			.filter((item) =>
-				include
-					? isEvidenceRemoved(
-							cacheKey,
-							kind,
-							evidenceItemKey(item.space, item.externalId)
-						)
-					: !isEvidenceRemoved(
-							cacheKey,
-							kind,
-							evidenceItemKey(item.space, item.externalId)
-						)
-			)
-			.map((item) => ({
-				kind,
-				itemKey: evidenceItemKey(item.space, item.externalId),
-			}));
-
-		if (include) {
-			restoreEvidenceItems(cacheKey, changes);
-			return;
-		}
-
-		removeEvidenceItems(cacheKey, changes);
-		if (
-			preview &&
-			evidenceTabForPreviewTarget(preview) === kind &&
-			changes.some(
-				(change) =>
-					change.itemKey ===
-					evidenceItemKey(preview.ref.space, preview.ref.externalId)
-			)
-		) {
-			closePreview();
-		}
-	};
 
 	return (
 		<div className="flex flex-col gap-3 px-4">
@@ -242,10 +196,12 @@ function FlatEvidenceList({
 							items={allItems}
 							cacheKey={cacheKey}
 							kind={kind}
-							isEvidenceRemoved={isEvidenceRemoved}
+							isEvidenceRemoved={viewModel.isEvidenceRemoved}
 							includeAll
 							showCount
-							onToggle={toggleAll}
+							onToggle={(include) =>
+								viewModel.toggleAllFlatItems(kind, allItems, include)
+							}
 						/>
 					) : (
 						<span />
@@ -264,7 +220,7 @@ function FlatEvidenceList({
 				{items.map((item) => {
 					const key = evidenceItemKey(item.space, item.externalId);
 					const removed =
-						allowCuration && isEvidenceRemoved(cacheKey, kind, key);
+						allowCuration && viewModel.isEvidenceRemoved(cacheKey, kind, key);
 					const previewTarget = buildEvidencePreviewTarget(kind, item);
 					const fusionUrl = getEvidencePreviewFusionUrl(previewTarget);
 
@@ -275,19 +231,17 @@ function FlatEvidenceList({
 							subtitle={item.externalId}
 							description={item.description}
 							icon={renderIcon(item)}
-							selected={isPreviewOpen(previewTarget)}
+							selected={viewModel.isPreviewOpen(previewTarget)}
 							removed={removed}
-							onSelect={() => togglePreview(previewTarget)}
+							onSelect={() => viewModel.togglePreview(previewTarget)}
 							onRemove={
 								allowCuration
-									? () =>
-											removeEvidenceItems(cacheKey, [{ kind, itemKey: key }])
+									? () => viewModel.removeFlatItem(kind, key)
 									: undefined
 							}
 							onRestore={
 								allowCuration
-									? () =>
-											restoreEvidenceItems(cacheKey, [{ kind, itemKey: key }])
+									? () => viewModel.restoreFlatItem(kind, key)
 									: undefined
 							}
 							previewTarget={previewTarget}
@@ -302,97 +256,36 @@ function FlatEvidenceList({
 }
 
 function FilesByCategoryList({
-	files,
 	allFiles,
 	cacheKey,
 	previewLayout,
 	allowCuration,
+	viewModel,
 }: {
-	files: InstanceRef[];
 	allFiles: InstanceRef[];
 	cacheKey: string;
 	previewLayout: "external" | "inline";
 	allowCuration: boolean;
+	viewModel: EvidenceWorkbenchViewModel;
 }) {
-	const rows = useMemo(
-		() => buildFileCategoryDisplayRows(allFiles),
-		[allFiles]
-	);
-	const visibleFileKeys = useMemo(
-		() =>
-			new Set(
-				files.map((file) => evidenceItemKey(file.space, file.externalId))
-			),
-		[files]
-	);
-	const { togglePreview, isPreviewOpen, preview, closePreview } =
-		useEvidencePreview();
-	const { isEvidenceRemoved, removeEvidenceItems, restoreEvidenceItems } =
-		useNavigation();
 	const { emptyLabel, icon: FileIcon } = resolveEvidenceTabUi("files");
 	const fileIconClassName = cn(
 		"size-4",
 		getSourceRefBadgeIconClassName("file")
-	);
-	const [openSections, setOpenSections] = useState<string[]>(() =>
-		rows.map((row) => row.key)
-	);
-	const visibleOpenSections = openSections.filter((key) =>
-		rows.some((row) => row.key === key)
 	);
 
 	if (allFiles.length === 0) {
 		return <p className="text-sm text-muted-foreground">{emptyLabel}</p>;
 	}
 
-	const closePreviewIfRemoved = (fileKeys: string[]) => {
-		if (
-			preview?.kind === "file" &&
-			fileKeys.includes(
-				evidenceItemKey(preview.ref.space, preview.ref.externalId)
-			)
-		) {
-			closePreview();
-		}
-	};
-
-	const toggleCategory = (categoryFiles: InstanceRef[], include: boolean) => {
-		const changes = categoryFiles
-			.filter((file) =>
-				include
-					? isEvidenceRemoved(
-							cacheKey,
-							"files",
-							evidenceItemKey(file.space, file.externalId)
-						)
-					: !isEvidenceRemoved(
-							cacheKey,
-							"files",
-							evidenceItemKey(file.space, file.externalId)
-						)
-			)
-			.map((file) => ({
-				kind: "files" as const,
-				itemKey: evidenceItemKey(file.space, file.externalId),
-			}));
-
-		if (include) {
-			restoreEvidenceItems(cacheKey, changes);
-			return;
-		}
-
-		removeEvidenceItems(cacheKey, changes);
-		closePreviewIfRemoved(changes.map((change) => change.itemKey));
-	};
-
 	return (
 		<Accordion
 			type="multiple"
-			value={visibleOpenSections}
-			onValueChange={setOpenSections}
+			value={viewModel.visibleOpenFileSections}
+			onValueChange={viewModel.setOpenFileSections}
 			className="space-y-4"
 		>
-			{rows.map((row) => (
+			{viewModel.fileCategoryRows.map((row) => (
 				<AccordionItem key={row.key} value={row.key}>
 					<div className="flex items-center gap-2">
 						<AccordionTrigger aria-label={row.label} className="min-w-0 flex-1">
@@ -403,7 +296,7 @@ function FilesByCategoryList({
 								{(() => {
 									const selectedCount = row.files.filter(
 										(file) =>
-											!isEvidenceRemoved(
+											!viewModel.isEvidenceRemoved(
 												cacheKey,
 												"files",
 												evidenceItemKey(file.space, file.externalId)
@@ -421,8 +314,10 @@ function FilesByCategoryList({
 								items={row.files}
 								cacheKey={cacheKey}
 								kind="files"
-								isEvidenceRemoved={isEvidenceRemoved}
-								onToggle={(include) => toggleCategory(row.files, include)}
+								isEvidenceRemoved={viewModel.isEvidenceRemoved}
+								onToggle={(include) =>
+									viewModel.toggleFileCategory(row.files, include)
+								}
 							/>
 						)}
 					</div>
@@ -433,14 +328,15 @@ function FilesByCategoryList({
 						>
 							{row.files
 								.filter((file) =>
-									visibleFileKeys.has(
+									viewModel.visibleFileKeys.has(
 										evidenceItemKey(file.space, file.externalId)
 									)
 								)
 								.map((file) => {
 									const key = evidenceItemKey(file.space, file.externalId);
 									const removed =
-										allowCuration && isEvidenceRemoved(cacheKey, "files", key);
+										allowCuration &&
+										viewModel.isEvidenceRemoved(cacheKey, "files", key);
 									const previewTarget = buildEvidencePreviewTarget(
 										"files",
 										file
@@ -456,25 +352,17 @@ function FilesByCategoryList({
 											icon={
 												<FileIcon className={fileIconClassName} aria-hidden />
 											}
-											selected={isPreviewOpen(previewTarget)}
+											selected={viewModel.isPreviewOpen(previewTarget)}
 											removed={removed}
-											onSelect={() => togglePreview(previewTarget)}
+											onSelect={() => viewModel.togglePreview(previewTarget)}
 											onRemove={
 												allowCuration
-													? () => {
-															removeEvidenceItems(cacheKey, [
-																{ kind: "files", itemKey: key },
-															]);
-															closePreviewIfRemoved([key]);
-														}
+													? () => viewModel.removeFileItem(key)
 													: undefined
 											}
 											onRestore={
 												allowCuration
-													? () =>
-															restoreEvidenceItems(cacheKey, [
-																{ kind: "files", itemKey: key },
-															])
+													? () => viewModel.restoreFileItem(key)
 													: undefined
 											}
 											previewTarget={previewTarget}
@@ -616,22 +504,20 @@ export function EvidenceWorkbench({
 	previewLayout = "external",
 	allowCuration = true,
 }: EvidenceWorkbenchProps) {
-	const { removedFromEvidence } = useNavigation();
-	const removed = removedFromEvidence[cacheKey] ?? EMPTY_REMOVED_EVIDENCE;
-	const curated = useMemo(
-		() => curateEvidence(evidence, removed),
-		[evidence, removed]
-	);
+	const viewModel = useEvidenceWorkbenchViewModel({
+		cacheKey,
+		evidence,
+		activeTab,
+		showRemoved,
+	});
 
-	const displayEvidence = showRemoved ? evidence : curated;
-	const listProps = { cacheKey, previewLayout, allowCuration };
-	const activeTabRemovedCount = removed[activeTab]?.length ?? 0;
+	const listProps = { cacheKey, previewLayout, allowCuration, viewModel };
 	const activeTabIconClassName = cn(
 		"size-4",
 		getSourceRefBadgeIconClassName(evidenceTabToSourceRefType(activeTab))
 	);
 	const showRemovedControl =
-		activeTabRemovedCount > 0 && onShowRemovedChange ? (
+		viewModel.activeTabRemovedCount > 0 && onShowRemovedChange ? (
 			<ShowRemovedEvidenceControl
 				showRemoved={showRemoved}
 				onChange={onShowRemovedChange}
@@ -643,7 +529,7 @@ export function EvidenceWorkbench({
 		const tabUi = resolveEvidenceTabUi("assets");
 		tabContent = (
 			<FlatEvidenceList
-				items={displayEvidence.assets}
+				items={viewModel.displayEvidence.assets}
 				allItems={evidence.assets}
 				kind="assets"
 				emptyLabel={tabUi.emptyLabel}
@@ -677,16 +563,12 @@ export function EvidenceWorkbench({
 			def.preview.customPluginId === "file"
 		) {
 			tabContent = (
-				<FilesByCategoryList
-					files={displayEvidence[def.id]}
-					allFiles={evidence[def.id]}
-					{...listProps}
-				/>
+				<FilesByCategoryList allFiles={evidence[def.id]} {...listProps} />
 			);
 		} else {
 			tabContent = (
 				<FlatEvidenceList
-					items={displayEvidence[def.id]}
+					items={viewModel.displayEvidence[def.id]}
 					allItems={evidence[def.id]}
 					kind={def.id}
 					emptyLabel={tabUi.emptyLabel}

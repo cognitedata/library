@@ -9,7 +9,7 @@ import type { StartingPointData } from "@/types/startingPoint";
 import { sanitizeForKey } from "@/utils/sanitizeForKey";
 
 export const NAVIGATION_SESSION_SCHEMA_VERSION = 2 as const;
-export const NAVIGATION_SESSION_KEY_PREFIX = "rca-template-nav-session";
+const NAVIGATION_SESSION_KEY_PREFIX = "rca-template-nav-session";
 
 const VALID_PAGES = new Set<Page>([
 	"landing",

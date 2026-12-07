@@ -5,6 +5,7 @@ import { NavigationProvider } from "@/contexts/NavigationProvider";
 import type { IntakeEntrySearchResult } from "@/hooks/useIntakeEntrySearch";
 import { IncidentIntake } from "./IncidentIntake";
 
+// Stubs child search component to isolate IncidentIntake page unit test
 vi.mock("@/components/incident/UnifiedIntakeSearch", () => ({
 	UnifiedIntakeSearch: ({
 		onSelectResult,

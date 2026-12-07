@@ -3,13 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockAppConfig } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
 import { clearPaiaSeededInvestigations } from "@/services/rcaPaiaSession";
+import { createMockHostAppApi } from "@/test/createMockHostAppApi";
 import { openAskAtlasPaia } from "./openAskAtlasPaia";
 
-function createMockHostAppApi(): HostAppAPI {
-	return {
+function createTestHostAppApi(): HostAppAPI {
+	return createMockHostAppApi({
 		sendAgentLayoutMode: vi.fn(async () => undefined),
 		sendAgentMessage: vi.fn(async () => undefined),
-	} as unknown as HostAppAPI;
+	});
 }
 
 function createTestDeps(
@@ -32,7 +33,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("opens PAIA and seeds a new session on first Ask Atlas for an investigation", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 		const buildVisibleSeedMessage = vi.fn(() => "visible-seed");
 		const syncResourceContext = vi.fn();
 		const ensureAgentServerRegistered = vi.fn(async () => undefined);
@@ -65,7 +66,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("reopens the sidebar without re-seeding for the same investigation session", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 
 		await openAskAtlasPaia(
 			api,
@@ -83,7 +84,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("syncs off-screen RCA context even when the investigation is already seeded", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 		const syncResourceContext = vi.fn();
 
 		await openAskAtlasPaia(
@@ -101,7 +102,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("seeds again when a new investigation session key is used", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 		const markSeeded = vi.fn();
 		const seeded = new Set<string>();
 
@@ -133,7 +134,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("throws when session key or report text is missing", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 
 		await expect(
 			openAskAtlasPaia(api, { sessionKey: "", rcaText: "report" })
@@ -144,7 +145,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("uses default resource context sync when no override is provided", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 		const ensureAgentServerRegistered = vi.fn(async () => undefined);
 
 		await openAskAtlasPaia(
@@ -159,7 +160,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("propagates agent server registration failures before opening PAIA", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 
 		await expect(
 			openAskAtlasPaia(
@@ -179,7 +180,7 @@ describe(openAskAtlasPaia.name, () => {
 	});
 
 	it("propagates host API errors from sendAgentLayoutMode", async () => {
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 		vi.mocked(api.sendAgentLayoutMode).mockRejectedValueOnce(
 			new Error("PAIA unavailable")
 		);
@@ -210,7 +211,7 @@ describe("openAskAtlasPaia agent id", () => {
 				agents: { ...base.agents, rcaAnalysisExternalId: "custom_analysis" },
 			})
 		);
-		const api = createMockHostAppApi();
+		const api = createTestHostAppApi();
 		const { getRcaAnalysisAgentId: _fixed, ...deps } = createTestDeps();
 
 		await openAskAtlasPaia(

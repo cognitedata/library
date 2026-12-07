@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchAssetDetails } from "@/services/fetchAssetDetails";
 import { useAssetDetails } from "./useAssetDetails";
 
+// Isolates hook unit test from real CDF asset details network calls
 vi.mock("@/services/fetchAssetDetails", () => ({
 	fetchAssetDetails: vi.fn(),
 }));

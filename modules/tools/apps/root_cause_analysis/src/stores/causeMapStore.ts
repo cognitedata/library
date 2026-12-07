@@ -6,7 +6,7 @@
  * and RCA UI (e.g. CauseMapThinkingPanel) subscribes via useSyncExternalStore.
  */
 
-export interface CauseMapEvaluation {
+interface CauseMapEvaluation {
 	key: string;
 	label: string;
 	failureRate?: number;

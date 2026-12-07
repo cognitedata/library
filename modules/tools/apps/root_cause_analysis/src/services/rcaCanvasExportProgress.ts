@@ -3,8 +3,8 @@ export interface RcaCanvasExportProgress {
 	percent: number;
 }
 
-export const POPULATE_PROGRESS_MIN = 40;
-export const POPULATE_PROGRESS_MAX = 95;
+const POPULATE_PROGRESS_MIN = 40;
+const POPULATE_PROGRESS_MAX = 95;
 
 export function scalePopulateProgress(localPercent: number): number {
 	const clamped = Math.max(0, Math.min(100, localPercent));

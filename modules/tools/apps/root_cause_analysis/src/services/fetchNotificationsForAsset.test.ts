@@ -1,4 +1,3 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createMockAppConfig,
@@ -13,13 +12,14 @@ import {
 } from "@/services/fetchNotificationsForAsset";
 import { getViewPropertyKey } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 
 describe("fetchNotificationsForAsset", () => {
 	it("queries CogniteNotification via asset single relation", async () => {
 		const list = vi.fn().mockResolvedValue({ items: [] });
-		const sdk = { instances: { list } } as unknown as CogniteClient;
+		const sdk = createMockCogniteClient({ instances: { list } });
 		const viewKey = getViewPropertyKey({
 			type: "view",
 			space: getNotificationView().space,
@@ -44,7 +44,7 @@ describe("fetchNotificationsForAsset", () => {
 
 	it("returns empty notifications with warning when the query fails", async () => {
 		const list = vi.fn().mockRejectedValue(new Error("view not found"));
-		const sdk = { instances: { list } } as unknown as CogniteClient;
+		const sdk = createMockCogniteClient({ instances: { list } });
 
 		const result = await fetchNotificationsForAsset(sdk, "cdf_cdm", "pump-1");
 
@@ -76,7 +76,7 @@ describe("fetchNotificationsForAsset", () => {
 				},
 			],
 		});
-		const sdk = { instances: { list } } as unknown as CogniteClient;
+		const sdk = createMockCogniteClient({ instances: { list } });
 
 		const result = await fetchNotificationsForAsset(sdk, "cdf_cdm", "pump-1");
 
@@ -93,7 +93,7 @@ describe("fetchNotificationsForAsset", () => {
 
 	it("schedules instances.list through cdfTaskRunner", async () => {
 		const list = vi.fn().mockResolvedValue({ items: [] });
-		const sdk = { instances: { list } } as unknown as CogniteClient;
+		const sdk = createMockCogniteClient({ instances: { list } });
 		const schedule = vi.spyOn(cdfTaskRunner, "schedule");
 
 		await fetchNotificationsForAsset(sdk, "cdf_cdm", "pump-1");
@@ -188,7 +188,7 @@ describe("assetNotificationsMax from the config", () => {
 			createMockAppConfigWithLimits({ assetNotificationsMax: 7 })
 		);
 		const list = vi.fn().mockResolvedValue({ items: [] });
-		const sdk = { instances: { list } } as unknown as CogniteClient;
+		const sdk = createMockCogniteClient({ instances: { list } });
 
 		await fetchNotificationsForAsset(sdk, "test-space", "pump-1");
 
@@ -219,7 +219,7 @@ describe("assetNotificationsMax from the config", () => {
 		const unusedList = vi.fn();
 		await expect(
 			fetchNotificationsForAsset(
-				{ instances: { list: unusedList } } as unknown as CogniteClient,
+				createMockCogniteClient({ instances: { list: unusedList } }),
 				"sp",
 				"a-1"
 			)
@@ -281,7 +281,7 @@ describe("assetNotificationsMax from the config", () => {
 			],
 		});
 		const result = await fetchNotificationsForAsset(
-			{ instances: { list } } as unknown as CogniteClient,
+			createMockCogniteClient({ instances: { list } }),
 			"sp",
 			"a-1",
 			[{ space: "sp", externalId: "eq-1" }]
@@ -304,7 +304,7 @@ describe("assetNotificationsMax from the config", () => {
 
 		const stringFail = vi.fn().mockRejectedValueOnce("timeout");
 		const warnResult = await fetchNotificationsForAsset(
-			{ instances: { list: stringFail } } as unknown as CogniteClient,
+			createMockCogniteClient({ instances: { list: stringFail } }),
 			"sp",
 			"a-1"
 		);

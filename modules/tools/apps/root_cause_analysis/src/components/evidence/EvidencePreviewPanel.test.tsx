@@ -4,6 +4,7 @@ import { useEvidencePreview } from "@/hooks/useEvidencePreview";
 import { getEvidencePreviewFusionUrl } from "@/utils/evidenceFusionUrl";
 import { EvidencePreviewPanel } from "./EvidencePreviewPanel";
 
+// Isolates panel unit test from evidence preview fetching hook
 vi.mock("@/hooks/useEvidencePreview", () => ({
 	useEvidencePreview: vi.fn(),
 }));
@@ -18,14 +19,17 @@ const mockUseResizablePanel = vi.fn(() => ({
 	resizeBy: mockResizeBy,
 }));
 
+// Stubs panel resize hook for deterministic layout in happy-dom
 vi.mock("@/hooks/useResizablePanel", () => ({
 	useResizablePanel: () => mockUseResizablePanel(),
 }));
 
+// Stubs child preview content component to isolate panel unit test
 vi.mock("@/components/evidence/EvidencePreviewContent", () => ({
 	EvidencePreviewContent: () => <div>Preview body</div>,
 }));
 
+// Module-level helper boundary; provides deterministic Fusion URLs in unit test
 vi.mock("@/utils/evidenceFusionUrl", () => ({
 	getEvidencePreviewFusionUrl: vi.fn(() => "https://fusion.test/dms-file"),
 }));

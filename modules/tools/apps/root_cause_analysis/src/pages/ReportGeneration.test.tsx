@@ -12,8 +12,11 @@ import { createMockNavigation } from "@/test/createMockNavigation";
 import "@/test/mockStreamingText";
 import { defined } from "@/test/defined";
 
+// Provides controllable navigation state for page unit test
 vi.mock("@/hooks/useNavigation");
+// Provides controllable investigation session key for page unit test
 vi.mock("@/hooks/useInvestigationSessionKey");
+// Isolates page unit test from canvas export view model and CDF API calls
 vi.mock("@/hooks/useRcaCanvasExportViewModel");
 
 const mockUseNavigation = vi.mocked(useNavigation);

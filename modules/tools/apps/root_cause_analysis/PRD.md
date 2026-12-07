@@ -151,7 +151,7 @@ Agents are deployed via **Cognite Toolkit** (`agents/`). The app verifies both e
 
 - Programmatic multi-turn chat (not PAIA panel) with registered `navigate_cause_map` client tool
 - Prompt templates live in `config.prompts` (`rcaAnalysis*`) with curated evidence sections driven by `RCA_REF_RESOURCE_DEFS` and related assets when present
-- Model default in `default.config.yaml`: `azure/gpt-5.5`
+- Model default in `default.config.yaml`: `cognite/balanced`
 - Additional tools: query time series datapoints, ask documents
 
 ---

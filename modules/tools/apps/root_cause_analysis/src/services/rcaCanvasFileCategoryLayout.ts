@@ -15,16 +15,14 @@ export interface FileWithCategory {
 	fileCategory?: FileCategoryInfo;
 }
 
-export const INCIDENT_CATEGORY_NAME_PATTERN = /\bincident\b/i;
+const INCIDENT_CATEGORY_NAME_PATTERN = /\bincident\b/i;
 
 /** Extend when customer incident file category codes are known. */
-export const INCIDENT_CATEGORY_CODES: readonly string[] = [];
+const INCIDENT_CATEGORY_CODES: readonly string[] = [];
 
 export const UNCATEGORIZED_LABEL = "Uncategorized";
 
-export interface FileCategoryRow<
-	T extends FileWithCategory = FileWithCategory,
-> {
+interface FileCategoryRow<T extends FileWithCategory = FileWithCategory> {
 	key: string;
 	label: string;
 	files: T[];

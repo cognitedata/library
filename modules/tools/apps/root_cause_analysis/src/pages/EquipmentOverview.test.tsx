@@ -11,8 +11,11 @@ import { EquipmentOverview } from "@/pages/EquipmentOverview";
 
 import "@/test/mockStreamingText";
 
+// Isolates page unit test from real CDF asset details network calls
 vi.mock("@/hooks/useAssetDetails");
+// Provides controllable navigation state for page unit test
 vi.mock("@/hooks/useNavigation");
+// Provides controllable investigation session key for page unit test
 vi.mock("@/hooks/useInvestigationSessionKey");
 
 const mockUseAssetDetails = vi.mocked(useAssetDetails);

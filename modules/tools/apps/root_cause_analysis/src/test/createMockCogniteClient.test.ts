@@ -1,28 +1,46 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createMockCogniteClient } from "./createMockCogniteClient";
 
-import { getClientConfig } from "@/services/cdfHttp";
-import { createMockCogniteClient } from "@/test/createMockCogniteClient";
-
-describe(createMockCogniteClient.name, () => {
-	it("provides defaults used by agent API helpers", async () => {
+describe("createMockCogniteClient", () => {
+	it("returns default project and request metadata", async () => {
 		const client = createMockCogniteClient();
-
 		expect(client.project).toBe("test-project");
-		await expect(getClientConfig(client)).resolves.toEqual({
-			baseUrl: "https://api.cognitedata.com",
-			headers: { Authorization: "Bearer test-token" },
+		expect(client.getBaseUrl()).toBe("https://api.cognitedata.com");
+		expect(await client.authenticate()).toBe("test-token");
+		expect(client.getDefaultRequestHeaders()).toEqual({
+			Authorization: "Bearer test-token",
 		});
 	});
 
-	it("merges overrides", async () => {
+	it("accepts typed instances and profiles overrides without casts", () => {
+		const retrieve = vi.fn();
+		const list = vi.fn();
+		const search = vi.fn();
+		const query = vi.fn();
+		const upsert = vi.fn();
+		const del = vi.fn();
+		const me = vi.fn();
+
 		const client = createMockCogniteClient({
-			project: "custom-project",
-			getBaseUrl: () => "https://custom.cognitedata.com",
+			instances: {
+				retrieve,
+				list,
+				search,
+				query,
+				upsert,
+				delete: del,
+			},
+			profiles: {
+				me,
+			},
 		});
 
-		expect(client.project).toBe("custom-project");
-		await expect(getClientConfig(client)).resolves.toMatchObject({
-			baseUrl: "https://custom.cognitedata.com",
-		});
+		expect(client.instances.retrieve).toBe(retrieve);
+		expect(client.instances.list).toBe(list);
+		expect(client.instances.search).toBe(search);
+		expect(client.instances.query).toBe(query);
+		expect(client.instances.upsert).toBe(upsert);
+		expect(client.instances.delete).toBe(del);
+		expect(client.profiles.me).toBe(me);
 	});
 });

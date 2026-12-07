@@ -69,6 +69,36 @@ describe(getPreviewDisplayProperties.name, () => {
 			getPreviewDisplayProperties("cdf_cdm", "CogniteAsset", "v1", config)
 		).toBeUndefined();
 	});
+
+	it("treats omitted previewDisplayProperties on asset and equipment as null", () => {
+		const base = createMockAppConfig();
+		const { previewDisplayProperties: _assetPreview, ...assetMapping } =
+			base.viewMappings.asset ?? {};
+		const { previewDisplayProperties: _equipPreview, ...equipmentMapping } =
+			base.viewMappings.equipment ?? {};
+		const config = createMockAppConfig({
+			viewMappings: {
+				...base.viewMappings,
+				asset: assetMapping,
+				equipment: equipmentMapping,
+			},
+		});
+
+		const asset = getAssetView(config);
+		const equipment = getEquipmentView(config);
+
+		expect(asset.preview).toEqual({ displayProperties: null });
+		expect(equipment.preview).toEqual({ displayProperties: null });
+		expect(getAssetSearchViews(config)).toHaveLength(1);
+		expect(
+			getPreviewDisplayProperties(
+				asset.space,
+				asset.externalId,
+				asset.version,
+				config
+			)
+		).toBeNull();
+	});
 });
 
 describe(getCanvasDisplayProperties.name, () => {

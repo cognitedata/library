@@ -24,5 +24,3 @@ export const branding = {
 		displayName: "RCA Assistant",
 	},
 } as const;
-
-export type Branding = typeof branding;

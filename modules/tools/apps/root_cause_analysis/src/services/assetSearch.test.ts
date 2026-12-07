@@ -18,6 +18,7 @@ import {
 	searchAssetsWithOr,
 } from "./assetSearch";
 
+// Module-level service boundary; function under test imports it directly
 vi.mock("@/services/instancesSearch", () => ({
 	searchInstances: vi.fn(),
 }));

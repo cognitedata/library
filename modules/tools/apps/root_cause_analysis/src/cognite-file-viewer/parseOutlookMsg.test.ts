@@ -4,6 +4,7 @@ import { parseOutlookMsg } from "./parseOutlookMsg";
 
 const reader = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 
+// Third-party binary MSG parser boundary mocked for deterministic unit tests
 vi.mock("@kenjiuno/msgreader-web-ng", () => ({
 	MsgReader: class {
 		getFileData() {

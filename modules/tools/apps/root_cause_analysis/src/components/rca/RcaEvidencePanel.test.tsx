@@ -9,10 +9,12 @@ import {
 } from "@/hooks/useEvidencePreview";
 import { RcaEvidencePanel } from "./RcaEvidencePanel";
 
+// Stubs child preview content component to isolate panel unit test
 vi.mock("@/components/evidence/EvidencePreviewContent", () => ({
 	EvidencePreviewContent: () => <div>Preview body</div>,
 }));
 
+// Module-level helper boundary; provides deterministic Fusion URLs in unit test
 vi.mock("@/utils/evidenceFusionUrl", () => ({
 	getEvidencePreviewFusionUrl: vi.fn(() => null),
 }));

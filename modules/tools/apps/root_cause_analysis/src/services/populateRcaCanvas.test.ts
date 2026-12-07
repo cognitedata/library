@@ -13,44 +13,53 @@ const mockStartingPointSection = vi.fn();
 const mockPrimarySection = vi.fn();
 const mockAppendPlaced = vi.fn();
 
+// Module-level service boundary; isolates canvas population from LLM layout calls
 vi.mock("@/services/rcaCanvasLayoutLLM", () => ({
 	generateRcaCanvasLayoutPlan: (...args: unknown[]) =>
 		mockGeneratePlan(...args),
 }));
 
+// Module-level service boundary; isolates canvas population from LLM time series selection
 vi.mock("@/services/rcaCanvasTimeSeriesSelectionLLM", () => ({
 	selectSupplementaryTimeSeries: (...args: unknown[]) =>
 		mockSelectTimeSeries(...args),
 }));
 
+// Module-level service boundary; function under test imports layout resolver directly
 vi.mock("@/services/rcaCanvasLayoutResolver", () => ({
 	resolveLayoutPlan: (...args: unknown[]) => mockResolveLayoutPlan(...args),
 }));
 
+// Module-level service boundary; function under test imports layout geometry directly
 vi.mock("@/services/rcaCanvasLayoutGeometry", () => ({
 	layoutRcaCanvasSlots: (...args: unknown[]) => mockLayoutSlots(...args),
 	maxBottomOfItems: (...args: unknown[]) => mockMaxBottom(...args),
 	SECTION_GAP: 10,
 }));
 
+// Module-level service boundary; function under test imports starting point section directly
 vi.mock("@/services/rcaCanvasStartingPointSection", () => ({
 	buildStartingPointSection: (...args: unknown[]) =>
 		mockStartingPointSection(...args),
 }));
 
+// Module-level service boundary; function under test imports notification timeline directly
 vi.mock("@/services/rcaCanvasNotificationTimeline", () => ({
 	buildNotificationTimelineSection: (...args: unknown[]) =>
 		mockNotificationTimeline(...args),
 }));
 
+// Module-level service boundary; function under test imports LIMS section directly
 vi.mock("@/services/rcaCanvasLimsSection", () => ({
 	buildLimsResultsSection: (...args: unknown[]) => mockLimsSection(...args),
 }));
 
+// Module-level service boundary; function under test imports primary section directly
 vi.mock("@/services/rcaCanvasPrimarySection", () => ({
 	buildPrimaryAssetSection: (...args: unknown[]) => mockPrimarySection(...args),
 }));
 
+// Module-level boundary; isolates canvas population from canvas-builder API calls
 vi.mock("@/canvas-builder", () => ({
 	getCanvasConfig: () => ({ canvasInstanceContainerId: "instances" }),
 	appendPlacedCanvasItems: (...args: unknown[]) => mockAppendPlaced(...args),

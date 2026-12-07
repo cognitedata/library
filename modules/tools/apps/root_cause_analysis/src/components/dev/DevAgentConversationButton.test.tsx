@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DevAgentConversationButton } from "@/components/dev/DevAgentConversationButton";
 
+// Controls dev-mode flag to test both dev and non-dev rendering branches
 vi.mock("@/utils/isDevMode", () => ({
 	isDevMode: vi.fn(() => true),
 }));

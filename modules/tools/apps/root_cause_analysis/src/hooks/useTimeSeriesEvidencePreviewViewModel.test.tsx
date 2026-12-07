@@ -1,0 +1,130 @@
+import { useCogniteSdk } from "@cognite/app-sdk/react";
+import { renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useTimeSeriesEvidencePreviewViewModel } from "@/hooks/useTimeSeriesEvidencePreviewViewModel";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
+
+const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
+
+const LATEST_TIMESTAMP = Date.parse("2024-03-15T10:30:00Z");
+
+describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
+	const timeSeries = { space: "test-space", externalId: "ts-pressure-001" };
+	let mockTimeseriesRetrieve: ReturnType<
+		typeof vi.fn<(...args: never[]) => unknown>
+	>;
+	let mockDatapointsRetrieve: ReturnType<
+		typeof vi.fn<(...args: never[]) => unknown>
+	>;
+	let mockDatapointsRetrieveLatest: ReturnType<
+		typeof vi.fn<(...args: never[]) => unknown>
+	>;
+
+	beforeEach(() => {
+		mockTimeseriesRetrieve = vi
+			.fn()
+			.mockResolvedValue([{ id: 1, unit: "bar" }]);
+		mockDatapointsRetrieve = vi.fn().mockResolvedValue([
+			{
+				unit: "bar",
+				datapoints: [
+					{ timestamp: 1, average: 10 },
+					{ timestamp: 2, average: 12 },
+				],
+			},
+		]);
+		mockDatapointsRetrieveLatest = vi.fn().mockResolvedValue([
+			{
+				unit: "bar",
+				datapoints: [{ timestamp: LATEST_TIMESTAMP, value: 99 }],
+			},
+		]);
+
+		const mockSdk = createMockCogniteClient({
+			timeseries: { retrieve: mockTimeseriesRetrieve },
+			datapoints: {
+				retrieve: mockDatapointsRetrieve,
+				retrieveLatest: mockDatapointsRetrieveLatest,
+			},
+		});
+
+		mockUseCogniteSdk.mockReturnValue(mockSdk);
+	});
+
+	it("starts in loading state and resolves recent datapoints with derived SVG path", async () => {
+		const { result } = renderHook(() =>
+			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		);
+
+		expect(result.current.loading).toBe(true);
+
+		await waitFor(() => {
+			expect(result.current.loading).toBe(false);
+		});
+
+		expect(result.current.error).toBeNull();
+		expect(result.current.unit).toBe("bar");
+		expect(result.current.points).toHaveLength(2);
+		expect(result.current.latest).toBe(12);
+		expect(result.current.range?.anchoredToLatest).toBe(false);
+		expect(result.current.path).toMatch(/^M0\.0,/);
+		expect(mockDatapointsRetrieveLatest).not.toHaveBeenCalled();
+	});
+
+	it("falls back to historical window anchored to latest datapoint when recent window is empty", async () => {
+		mockDatapointsRetrieve
+			.mockResolvedValueOnce([{ datapoints: [] }])
+			.mockResolvedValueOnce([
+				{
+					unit: "bar",
+					datapoints: [
+						{ timestamp: LATEST_TIMESTAMP - 86_400_000, average: 20 },
+						{ timestamp: LATEST_TIMESTAMP, average: 99 },
+					],
+				},
+			]);
+
+		const { result } = renderHook(() =>
+			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		);
+
+		await waitFor(() => {
+			expect(result.current.loading).toBe(false);
+		});
+
+		expect(mockDatapointsRetrieveLatest).toHaveBeenCalledTimes(1);
+		expect(result.current.range?.anchoredToLatest).toBe(true);
+		expect(result.current.points).toHaveLength(2);
+		expect(result.current.latest).toBe(99);
+	});
+
+	it("sets error when time series is not found in CDF", async () => {
+		mockTimeseriesRetrieve.mockResolvedValue([]);
+
+		const { result } = renderHook(() =>
+			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		);
+
+		await waitFor(() => {
+			expect(result.current.loading).toBe(false);
+		});
+
+		expect(result.current.error).toBe("Time series not found in CDF.");
+		expect(result.current.points).toHaveLength(0);
+	});
+
+	it("sets error when SDK throws", async () => {
+		mockTimeseriesRetrieve.mockRejectedValue(new Error("Network timeout"));
+
+		const { result } = renderHook(() =>
+			useTimeSeriesEvidencePreviewViewModel(timeSeries)
+		);
+
+		await waitFor(() => {
+			expect(result.current.loading).toBe(false);
+		});
+
+		expect(result.current.error).toBe("Network timeout");
+	});
+});

@@ -5,6 +5,7 @@ import { useSourceRefResolver } from "./useSourceRefResolver";
 
 const mockAppend = vi.fn();
 
+// Provides controllable navigation state for hook unit test
 vi.mock("@/hooks/useNavigation", () => ({
 	useNavigation: () => ({
 		investigationEvidenceCache: {
@@ -20,6 +21,7 @@ vi.mock("@/hooks/useNavigation", () => ({
 	}),
 }));
 
+// Isolates hook unit test from CDF source ref resolution network calls
 vi.mock("@/services/resolveSourceRefInstance", async (importOriginal) => {
 	const actual = await importOriginal<typeof ResolveSourceRefInstance>();
 	return {

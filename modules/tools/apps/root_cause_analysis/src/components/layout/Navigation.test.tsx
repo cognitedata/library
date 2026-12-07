@@ -17,6 +17,7 @@ function renderNavigation() {
 	);
 }
 
+// Provides controllable navigation state for Navigation component unit test
 vi.mock("@/hooks/useNavigation", () => ({
 	useNavigation: vi.fn(() =>
 		createMockNavigation({

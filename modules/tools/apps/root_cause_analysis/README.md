@@ -605,6 +605,11 @@ When the config node cannot be loaded or validated at startup, `AppConfigGate` b
 - **Port in use** – Set `PORT=3002` (or another port) in `.env`.
 - **Build fails** – Run `npm run type-check` to inspect TypeScript errors; if needed, remove `node_modules` and reinstall with `npm install`.
 
+### Dependencies
+
+- **`@kenjiuno/msgreader-web-ng` (alpha pre-release):** Used to parse Outlook `.msg` files client-side in `src/cognite-file-viewer/parseOutlookMsg.ts` (it is the browser-compatible successor to `@kenjiuno/msgreader` without Node polyfills). Check [npm (`@kenjiuno/msgreader-web-ng`)](https://www.npmjs.com/package/@kenjiuno/msgreader-web-ng) periodically and upgrade to a stable `1.x` release once published.
+- **Parked build-tool bumps:** Minor/patch bumps to `vite`, `@vitejs/plugin-react`, `@biomejs/biome`, and the intentional `typescript6` alias (`scripts/eslint-ts6-preload.cjs`) are upgraded separately with explicit approval.
+
 ### Resources
 
 - [Cognite Data Fusion docs](https://docs.cognite.com)

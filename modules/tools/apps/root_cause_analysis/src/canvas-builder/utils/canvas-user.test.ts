@@ -1,5 +1,5 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import type * as CanvasUser from "./canvas-user";
 
@@ -11,7 +11,7 @@ describe("resolveCanvasUserId", () => {
 		({ resolveCanvasUserId } = await import("./canvas-user"));
 	});
 	it("prefers userIdentifier over email from profiles.me", async () => {
-		const client = {
+		const client = createMockCogniteClient({
 			profiles: {
 				me: vi.fn().mockResolvedValue({
 					email: "user@example.com",
@@ -19,13 +19,13 @@ describe("resolveCanvasUserId", () => {
 					userIdentifier: "id-1",
 				}),
 			},
-		} as unknown as CogniteClient;
+		});
 
 		await expect(resolveCanvasUserId(client)).resolves.toBe("id-1");
 	});
 
 	it("falls back to displayName when userIdentifier is missing", async () => {
-		const client = {
+		const client = createMockCogniteClient({
 			profiles: {
 				me: vi.fn().mockResolvedValue({
 					email: null,
@@ -33,13 +33,13 @@ describe("resolveCanvasUserId", () => {
 					userIdentifier: "",
 				}),
 			},
-		} as unknown as CogniteClient;
+		});
 
 		await expect(resolveCanvasUserId(client)).resolves.toBe("Service Bot");
 	});
 
 	it("falls back to email when userIdentifier and displayName are missing", async () => {
-		const client = {
+		const client = createMockCogniteClient({
 			profiles: {
 				me: vi.fn().mockResolvedValue({
 					email: "svc@example.com",
@@ -47,7 +47,7 @@ describe("resolveCanvasUserId", () => {
 					userIdentifier: "",
 				}),
 			},
-		} as unknown as CogniteClient;
+		});
 
 		await expect(resolveCanvasUserId(client)).resolves.toBe("svc@example.com");
 	});
@@ -57,7 +57,7 @@ describe("resolveCanvasUserId", () => {
 			email: "user@example.com",
 			userIdentifier: "id-1",
 		});
-		const client = { profiles: { me } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ profiles: { me } });
 
 		await expect(resolveCanvasUserId(client)).resolves.toBe("id-1");
 		await expect(resolveCanvasUserId(client)).resolves.toBe("id-1");
@@ -66,11 +66,11 @@ describe("resolveCanvasUserId", () => {
 	});
 
 	it("falls back to root-cause-analysis when profile call fails", async () => {
-		const client = {
+		const client = createMockCogniteClient({
 			profiles: {
 				me: vi.fn().mockRejectedValue(new Error("Forbidden")),
 			},
-		} as unknown as CogniteClient;
+		});
 
 		await expect(resolveCanvasUserId(client)).resolves.toBe(
 			"root-cause-analysis"

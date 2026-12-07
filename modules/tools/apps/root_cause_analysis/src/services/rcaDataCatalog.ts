@@ -67,9 +67,6 @@ export interface LimsResultsBySamplePoint {
 	results: LimsCatalogInstanceRef[];
 }
 
-export type { EquipmentTagLink } from "@/services/rcaCanvasLayoutOrdering";
-export type { InstanceDirectRef } from "@/utils/cdfDirectRef";
-
 export interface RcaDataCatalog {
 	primaryAsset: CatalogInstanceRef;
 	assetsAndEquipment: AgentAssetsAndEquipmentRef[];
@@ -1004,7 +1001,7 @@ export function partitionIncidentsAcrossFlocs(
 	return result;
 }
 
-export const UNASSIGNED_FLOC_LABEL = "Unassigned";
+const UNASSIGNED_FLOC_LABEL = "Unassigned";
 
 export interface FlocResourceDisplayRow<T = CatalogInstanceRef> {
 	key: string;

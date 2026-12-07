@@ -16,6 +16,7 @@ import { CauseMapThinkingPanel, Iso14224Header } from "./CauseMapThinkingPanel";
 // Module mocks — all factories are self-contained (no outer-scope references)
 // ---------------------------------------------------------------------------
 
+// Stubs animated loader child component to isolate panel unit test
 vi.mock("@/components/rca/AgentResolvingLoader", () => ({
 	AgentResolvingLoaderCompact: () => (
 		<div data-testid="agent-resolving-loader-compact" />

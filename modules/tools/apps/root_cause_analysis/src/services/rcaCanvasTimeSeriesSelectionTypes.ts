@@ -4,7 +4,7 @@
 
 import { extractJsonFromLlmContent } from "@/services/rcaCanvasLayoutTypes";
 
-export interface TimeSeriesSelectionRef {
+interface TimeSeriesSelectionRef {
 	space: string;
 	externalId: string;
 	reason?: string;

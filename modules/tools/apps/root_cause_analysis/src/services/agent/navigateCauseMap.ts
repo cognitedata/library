@@ -51,7 +51,7 @@ const causeMapRoot: CauseMapNode = isCauseMapNode(causeMapData)
 	? causeMapData
 	: {};
 
-export interface CauseMapEvaluationInput {
+interface CauseMapEvaluationInput {
 	key: string;
 	label: string;
 	relevant: boolean;

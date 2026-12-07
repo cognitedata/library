@@ -243,7 +243,7 @@ describe("createCanvasNode", () => {
 		const unknownItem = {
 			type: "unknown",
 			containerId: "Container",
-		} as unknown as CanvasItem;
+		} as never;
 		const node = createCanvasNode("canvas-01", "node-03", unknownItem, config);
 		expect(node).toBeNull();
 	});
@@ -411,7 +411,7 @@ describe("buildCanvasNodesAndEdges", () => {
 	});
 
 	it("skips null/falsy items", () => {
-		const items = [fdmItem, null as unknown as CanvasItem, fdmItem];
+		const items = [fdmItem, null as never, fdmItem];
 		const { nodes, edges } = buildCanvasNodesAndEdges(
 			items,
 			"canvas-01",
@@ -425,7 +425,7 @@ describe("buildCanvasNodesAndEdges", () => {
 		const unknownItem = {
 			type: "unknown",
 			containerId: "X",
-		} as unknown as CanvasItem;
+		} as never;
 		const { nodes, edges } = buildCanvasNodesAndEdges(
 			[unknownItem],
 			"c",

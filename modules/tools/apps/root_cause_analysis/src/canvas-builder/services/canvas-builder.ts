@@ -227,40 +227,71 @@ async function upsertCanvasRootContext(
 	);
 }
 
+const MAX_LIST_PAGES = 20;
+
+type InstancesListRequest = Parameters<CogniteClient["instances"]["list"]>[0];
+type InstancesListItem = Awaited<
+	ReturnType<CogniteClient["instances"]["list"]>
+>["items"][number];
+
+async function listAllPages(
+	client: CogniteClient,
+	request: Omit<InstancesListRequest, "cursor">,
+	operationName: string
+): Promise<InstancesListItem[]> {
+	const items: InstancesListItem[] = [];
+	let cursor: string | undefined;
+
+	for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+		const response = await cdfTaskRunner.schedule(() =>
+			client.instances.list({
+				...request,
+				cursor,
+			})
+		);
+
+		items.push(...(response.items ?? []));
+		cursor = response.nextCursor;
+		if (!cursor) {
+			return items;
+		}
+	}
+
+	throw new Error(
+		`${operationName} exceeded MAX_LIST_PAGES (${MAX_LIST_PAGES}) while paging CDF instances`
+	);
+}
+
 async function listCanvasChildInstances(
 	client: CogniteClient,
 	canvasId: string,
 	instanceType: "node" | "edge"
 ): Promise<CanvasDmsInstanceRef[]> {
-	const matches: CanvasDmsInstanceRef[] = [];
-	let cursor: string | undefined;
-
-	do {
-		const response = await cdfTaskRunner.schedule(() =>
-			client.instances.list({
-				instanceType,
-				filter: {
-					prefix: {
-						property: [instanceType, "externalId"],
-						value: `${canvasId}_`,
-					},
+	const items = await listAllPages(
+		client,
+		{
+			instanceType,
+			filter: {
+				prefix: {
+					property: [instanceType, "externalId"],
+					value: `${canvasId}_`,
 				},
-				limit: 1000,
-				cursor,
-			})
-		);
+			},
+			limit: 1000,
+		},
+		`listCanvasChildInstances(${instanceType})`
+	);
 
-		for (const item of response.items ?? []) {
-			if (item.externalId && item.space) {
-				matches.push({
-					instanceType,
-					space: item.space,
-					externalId: item.externalId,
-				});
-			}
+	const matches: CanvasDmsInstanceRef[] = [];
+	for (const item of items) {
+		if (item.externalId && item.space) {
+			matches.push({
+				instanceType,
+				space: item.space,
+				externalId: item.externalId,
+			});
 		}
-		cursor = response.nextCursor;
-	} while (cursor);
+	}
 
 	return matches;
 }
@@ -337,32 +368,27 @@ export async function findCanvasesByName(
 	const trimmed = canvasName.trim();
 	if (!trimmed) return [];
 
+	const items = await listAllPages(
+		client,
+		{
+			instanceType: "node",
+			sources: [viewIdToSource(getCanvasViewId())],
+			filter: primaryCanvasRootsFilter(trimmed),
+			limit: 1000,
+		},
+		"findCanvasesByName"
+	);
+
 	const matches: CanvasSummary[] = [];
-	let cursor: string | undefined;
-
-	do {
-		const response = await cdfTaskRunner.schedule(() =>
-			client.instances.list({
-				instanceType: "node",
-				sources: [viewIdToSource(getCanvasViewId())],
-				filter: primaryCanvasRootsFilter(trimmed),
-				limit: 1000,
-				cursor,
-			})
-		);
-
-		for (const item of response.items ?? []) {
-			const name = extractCanvasName(item);
-			if (item.externalId && item.space && name?.trim() === trimmed) {
-				matches.push({
-					externalId: item.externalId,
-					space: item.space,
-					name: name.trim(),
-				});
-			}
+	for (const item of items) {
+		if (item.externalId && item.space) {
+			matches.push({
+				externalId: item.externalId,
+				space: item.space,
+				name: extractCanvasName(item)?.trim() ?? "",
+			});
 		}
-		cursor = response.nextCursor;
-	} while (cursor);
+	}
 
 	return matches;
 }
@@ -383,32 +409,27 @@ export async function findCanvasesByNamePrefix(
 	const trimmed = namePrefix.trim();
 	if (!trimmed) return [];
 
+	const items = await listAllPages(
+		client,
+		{
+			instanceType: "node",
+			sources: [viewIdToSource(getCanvasViewId())],
+			filter: primaryCanvasRootsPrefixFilter(trimmed),
+			limit: 1000,
+		},
+		"findCanvasesByNamePrefix"
+	);
+
 	const matches: CanvasSummary[] = [];
-	let cursor: string | undefined;
-
-	do {
-		const response = await cdfTaskRunner.schedule(() =>
-			client.instances.list({
-				instanceType: "node",
-				sources: [viewIdToSource(getCanvasViewId())],
-				filter: primaryCanvasRootsPrefixFilter(trimmed),
-				limit: 1000,
-				cursor,
-			})
-		);
-
-		for (const item of response.items ?? []) {
-			const name = extractCanvasName(item);
-			if (item.externalId && item.space && name?.trim().startsWith(trimmed)) {
-				matches.push({
-					externalId: item.externalId,
-					space: item.space,
-					name: name.trim(),
-				});
-			}
+	for (const item of items) {
+		if (item.externalId && item.space) {
+			matches.push({
+				externalId: item.externalId,
+				space: item.space,
+				name: extractCanvasName(item)?.trim() ?? "",
+			});
 		}
-		cursor = response.nextCursor;
-	} while (cursor);
+	}
 
 	return matches;
 }

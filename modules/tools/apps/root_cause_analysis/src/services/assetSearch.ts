@@ -70,7 +70,7 @@ export function mapNodeToAsset(
 	);
 }
 
-export function mapSearchItemToAsset(
+function mapSearchItemToAsset(
 	item: NodeOrEdge,
 	config: AssetSearchViewConfig
 ): AssetSummary {

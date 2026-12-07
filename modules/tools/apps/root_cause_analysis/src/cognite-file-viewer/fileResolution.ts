@@ -48,11 +48,6 @@ function evictStaleEntries(): void {
 	}
 }
 
-export function clearFileCache(fileId: number, project?: string): void {
-	const prefix = project ? `${project}:` : "";
-	removeCacheEntry(`${prefix}${fileId}`);
-}
-
 export function clearAllFileCache(): void {
 	for (const key of Array.from(urlCache.keys())) {
 		removeCacheEntry(key);

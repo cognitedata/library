@@ -9,8 +9,6 @@ import {
 	type EvidenceRetrievalContext,
 } from "@/services/evidenceRetrievalAgent";
 
-export type { EvidenceRetrievalAgentResult as EvidenceRetrievalResult };
-
 export interface UseEvidenceRetrievalOptions {
 	enabled?: boolean;
 	/** Bumps the React Query cache key so a prior agent result is not reused (e.g. run-fresh). */

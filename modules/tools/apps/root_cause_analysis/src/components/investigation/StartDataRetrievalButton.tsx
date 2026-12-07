@@ -10,12 +10,9 @@ import {
 	IconChevronDown,
 	IconRefresh,
 } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
 
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
-import { useNavigation } from "@/hooks/useNavigation";
+import { useStartDataRetrievalViewModel } from "@/hooks/useStartDataRetrievalViewModel";
 import { cn } from "@/lib/utils";
-import { formatInvestigationCacheAge } from "@/utils/investigationCacheTime";
 
 interface StartDataRetrievalButtonProps {
 	className?: string;
@@ -25,75 +22,12 @@ export function StartDataRetrievalButton({
 	className,
 }: StartDataRetrievalButtonProps) {
 	const {
-		activeFlow,
-		beginDataRetrieval,
-		fetchStoredSession,
-		investigationEvidenceCache,
-	} = useNavigation();
-	const sessionKey = useInvestigationSessionKey();
-	const memoryCached = sessionKey
-		? investigationEvidenceCache[sessionKey]
-		: undefined;
-
-	const shouldTrackStoredSession =
-		activeFlow === "investigation" && sessionKey != null;
-
-	const [sessionLookup, setSessionLookup] = useState<{
-		sessionKey: string;
-		completedAt: string | null;
-		resolved: boolean;
-	} | null>(null);
-
-	useEffect(() => {
-		if (!shouldTrackStoredSession || !sessionKey) {
-			return;
-		}
-
-		let cancelled = false;
-
-		void fetchStoredSession().then((session) => {
-			if (cancelled) return;
-			setSessionLookup({
-				sessionKey,
-				completedAt: session?.evidence?.completedAt ?? null,
-				resolved: true,
-			});
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [shouldTrackStoredSession, sessionKey, fetchStoredSession]);
-
-	const storedEvidenceCompletedAt =
-		shouldTrackStoredSession &&
-		sessionLookup?.sessionKey === sessionKey &&
-		sessionLookup.resolved
-			? sessionLookup.completedAt
-			: null;
-
-	const isCheckingStore =
-		shouldTrackStoredSession &&
-		!memoryCached &&
-		sessionLookup?.sessionKey !== sessionKey;
-
-	const handleRunFresh = () => {
-		beginDataRetrieval("run-fresh");
-	};
-
-	const handleUseCached = () => {
-		beginDataRetrieval("use-cached");
-	};
-
-	const hasCachedEvidence =
-		memoryCached != null || storedEvidenceCompletedAt != null;
-
-	const showCachedMenu =
-		activeFlow === "investigation" && !isCheckingStore && hasCachedEvidence;
-
-	const cacheAgeIso =
-		storedEvidenceCompletedAt ??
-		(memoryCached ? new Date().toISOString() : null);
+		isCheckingStore,
+		showCachedMenu,
+		cacheAgeLabel,
+		handleRunFresh,
+		handleUseCached,
+	} = useStartDataRetrievalViewModel();
 
 	const primaryButtonClass = cn(
 		buttonVariants({ variant: "default" }),
@@ -145,9 +79,9 @@ export function StartDataRetrievalButton({
 							aria-hidden
 						/>
 						Run fresh data retrieval
-						{cacheAgeIso && (
+						{cacheAgeLabel && (
 							<span className="ml-auto text-xs text-muted-foreground">
-								{formatInvestigationCacheAge(cacheAgeIso)}
+								{cacheAgeLabel}
 							</span>
 						)}
 					</DropdownMenuItem>

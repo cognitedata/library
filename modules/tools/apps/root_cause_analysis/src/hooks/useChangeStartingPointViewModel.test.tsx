@@ -5,6 +5,7 @@ import { useChangeStartingPointViewModel } from "./useChangeStartingPointViewMod
 
 const mockResolveAssetFromRef = vi.fn();
 
+// Isolates view model hook from CDF asset resolution network calls
 vi.mock("@/services/resolveIntakeAsset", () => ({
 	resolveAssetFromRef: (...args: unknown[]) => mockResolveAssetFromRef(...args),
 }));

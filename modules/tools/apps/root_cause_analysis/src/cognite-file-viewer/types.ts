@@ -49,7 +49,7 @@ export interface DocumentAnnotation {
 // Resolved File
 // ============================================================================
 
-export interface ResolvedFile {
+interface ResolvedFile {
 	url?: string;
 	pdfData?: Uint8Array;
 	mimeType: string;
@@ -87,7 +87,7 @@ export interface BoundingRect {
 // Overlay
 // ============================================================================
 
-export interface OverlayRenderInfo {
+interface OverlayRenderInfo {
 	/** Rendered page width in CSS pixels (after zoom/scale) */
 	width: number;
 	/** Rendered page height in CSS pixels (after zoom/scale) */

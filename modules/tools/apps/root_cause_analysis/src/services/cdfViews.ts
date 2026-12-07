@@ -10,12 +10,12 @@ import type { AppConfig, ViewKey, ViewMapping } from "@/app-config/types";
 import type { EntityBadgeVariant } from "@/services/sourceRefBadgeStyles";
 
 /** Property keys to surface on industrial canvas FDM cards for a view. */
-export interface CdfViewCanvasDisplay {
+interface CdfViewCanvasDisplay {
 	displayProperties: readonly string[];
 }
 
 /** Property keys used by asset intake search for a view. */
-export interface CdfViewSearchDisplay {
+interface CdfViewSearchDisplay {
 	/** Properties passed to instances.search (omit to search all indexed fields). */
 	searchProperties?: readonly string[];
 	/** View properties tried in order for the result display name. */
@@ -36,7 +36,7 @@ export interface AssetSearchViewConfig {
 }
 
 /** Property keys to surface in asset/equipment preview panels. */
-export interface CdfViewPreviewDisplay {
+interface CdfViewPreviewDisplay {
 	/**
 	 * Whitelist of property keys to show. `null` shows all scalar properties and
 	 * non-empty arrays of scalars (e.g. aliases). Other non-scalar values are excluded.
@@ -45,10 +45,10 @@ export interface CdfViewPreviewDisplay {
 }
 
 /** Icon key for instance preview side panels. */
-export type PreviewIconKey = "notification" | "workOrder";
+type PreviewIconKey = "notification" | "workOrder";
 
 /** Property keys to show first in notification / work-order preview panels. */
-export interface CdfViewInstancePreviewDisplay {
+interface CdfViewInstancePreviewDisplay {
 	priorityProperties: readonly string[];
 	description: string;
 	icon: PreviewIconKey;
@@ -72,7 +72,7 @@ export interface CdfViewIntakeDisplay {
 export type IntakeSelectionKind = "notification" | "asset" | "incident";
 
 /** Badge variant for intake selection chips. */
-export type IntakeSelectionBadgeVariant = EntityBadgeVariant;
+type IntakeSelectionBadgeVariant = EntityBadgeVariant;
 
 /** Property bag used to build intake chip label/detail/subDetail lines. */
 export type IntakeSelectionFields = Record<string, unknown> & {
@@ -83,7 +83,7 @@ export interface IntakeSelectionFormatContext {
 	fullWidth?: boolean;
 }
 
-export type FormatIntakeSelectionField = (
+type FormatIntakeSelectionField = (
 	fields: IntakeSelectionFields,
 	context: IntakeSelectionFormatContext
 ) => string | undefined;
@@ -329,7 +329,7 @@ function buildIntakeSelection(
  * @param config - Config to read; defaults to the installed config.
  * @returns The definition, or `undefined` when the node does not configure the view.
  */
-export function getViewDefinition(
+function getViewDefinition(
 	key: ViewKey,
 	config?: AppConfig
 ): CdfViewDefinition | undefined {
@@ -351,7 +351,9 @@ export function getViewDefinition(
 		preview:
 			mapping?.previewDisplayProperties !== undefined
 				? { displayProperties: mapping.previewDisplayProperties }
-				: undefined,
+				: ui?.entityLabel
+					? { displayProperties: null }
+					: undefined,
 		instancePreview: buildInstancePreview(ui, mapping),
 		assetRelations: mapping?.assetRelations,
 		search: mapping?.search,

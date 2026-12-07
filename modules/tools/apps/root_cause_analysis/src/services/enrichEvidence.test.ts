@@ -1,4 +1,3 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createMockAppConfig,
@@ -10,6 +9,7 @@ import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { DATA_RETRIEVAL_REF_RESOURCE_DEFS } from "@/services/dataRetrievalTypes";
 import { getViewPropertyKey, getViews } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { enrichEvidence } from "./enrichEvidence";
 
 vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
@@ -41,7 +41,7 @@ function makeNode(
 describe(enrichEvidence.name, () => {
 	it("returns empty evidence unchanged without calling CDF", async () => {
 		const retrieve = vi.fn();
-		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ instances: { retrieve } });
 		const evidence: ParsedEvidence = {
 			files: [],
 			timeSeries: [],
@@ -124,7 +124,7 @@ describe(enrichEvidence.name, () => {
 				return Promise.resolve({ items });
 			}
 		);
-		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ instances: { retrieve } });
 
 		const enriched = await enrichEvidence(client, {
 			files: [{ space: "sp", externalId: "f1" }],
@@ -170,7 +170,7 @@ describe(enrichEvidence.name, () => {
 				],
 			})
 		);
-		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ instances: { retrieve } });
 
 		const enriched = await enrichEvidence(client, {
 			files: [{ space: "sp", externalId: "f1" }],
@@ -197,7 +197,7 @@ describe(enrichEvidence.name, () => {
 				],
 			})
 		);
-		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ instances: { retrieve } });
 
 		const enriched = await enrichEvidence(client, {
 			files: [],
@@ -212,7 +212,7 @@ describe(enrichEvidence.name, () => {
 
 	it("returns every registry ref list even when empty", async () => {
 		const retrieve = vi.fn();
-		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ instances: { retrieve } });
 
 		const enriched = await enrichEvidence(client, {
 			files: [],
@@ -273,7 +273,7 @@ describe(enrichEvidence.name, () => {
 					return Promise.resolve({ items: [] });
 				}
 			);
-			const client = { instances: { retrieve } } as unknown as CogniteClient;
+			const client = createMockCogniteClient({ instances: { retrieve } });
 
 			const enriched = await enrichEvidence(client, {
 				files: [{ space: "sp", externalId: "f-mime" }],

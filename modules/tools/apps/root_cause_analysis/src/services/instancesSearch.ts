@@ -7,7 +7,7 @@ import type {
 import { toDmsViewSource } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 
-export type InstancesSearchOperator = "AND" | "OR";
+type InstancesSearchOperator = "AND" | "OR";
 
 export type InstancesSearchRequest = SearchRequestV3 & {
 	operator?: InstancesSearchOperator;

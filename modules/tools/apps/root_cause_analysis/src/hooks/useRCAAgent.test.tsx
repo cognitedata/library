@@ -17,6 +17,7 @@ import { callRcaAnalysisAgent } from "@/services/rcaAnalysisAgent";
 import { pushCauseMapLevel, resetCauseMap } from "@/stores/causeMapStore";
 import { defined } from "@/test/defined";
 
+// Isolates hook unit test from real RCA agent network calls
 vi.mock("@/services/rcaAnalysisAgent", () => ({
 	callRcaAnalysisAgent: vi.fn(),
 }));

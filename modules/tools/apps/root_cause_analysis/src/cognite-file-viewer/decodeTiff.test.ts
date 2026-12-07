@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { decodeTiffFirstPage } from "@/cognite-file-viewer/decodeTiff";
 
+// Stub UTIF binary TIFF decoding so unit tests do not require real TIFF payloads.
 vi.mock("utif", () => ({
 	default: {
 		decode: vi.fn(() => [{ width: 4, height: 2 }]),
@@ -18,19 +19,24 @@ describe(decodeTiffFirstPage.name, () => {
 	});
 
 	it("returns a PNG data URL and dimensions for the first TIFF page", async () => {
-		vi.spyOn(document, "createElement").mockReturnValue({
+		const fakeCtx: Partial<CanvasRenderingContext2D> = {
+			createImageData: ((w: number, h: number) => ({
+				width: w,
+				height: h,
+				data: new Uint8ClampedArray(w * h * 4),
+				colorSpace: "srgb",
+			})) as CanvasRenderingContext2D["createImageData"],
+			putImageData: vi.fn(),
+		};
+		const fakeCanvas: Partial<HTMLCanvasElement> = {
 			width: 0,
 			height: 0,
-			getContext: () => ({
-				createImageData: (w: number, h: number) => ({
-					width: w,
-					height: h,
-					data: new Uint8ClampedArray(w * h * 4),
-				}),
-				putImageData: vi.fn(),
-			}),
+			getContext: (() => fakeCtx) as never,
 			toDataURL: vi.fn(() => "data:image/png;base64,abc"),
-		} as unknown as HTMLCanvasElement);
+		};
+		vi.spyOn(document, "createElement").mockReturnValue(
+			fakeCanvas as HTMLCanvasElement
+		);
 
 		const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/tiff" });
 
@@ -44,12 +50,15 @@ describe(decodeTiffFirstPage.name, () => {
 	});
 
 	it("throws when canvas context is unavailable", async () => {
-		vi.spyOn(document, "createElement").mockReturnValue({
+		const fakeCanvas: Partial<HTMLCanvasElement> = {
 			width: 0,
 			height: 0,
-			getContext: () => null,
+			getContext: (() => null) as HTMLCanvasElement["getContext"],
 			toDataURL: vi.fn(),
-		} as unknown as HTMLCanvasElement);
+		};
+		vi.spyOn(document, "createElement").mockReturnValue(
+			fakeCanvas as HTMLCanvasElement
+		);
 
 		const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/tiff" });
 

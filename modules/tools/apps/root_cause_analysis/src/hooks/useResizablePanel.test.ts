@@ -102,9 +102,10 @@ describe(useResizablePanel.name, () => {
 		);
 
 		act(() => {
-			result.current.startResize({
+			const mouseEvent: Partial<ReactMouseEvent> = {
 				preventDefault: vi.fn(),
-			} as unknown as ReactMouseEvent);
+			};
+			result.current.startResize(mouseEvent as ReactMouseEvent);
 		});
 
 		act(() => {

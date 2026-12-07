@@ -7,6 +7,7 @@ import { useNavigation } from "@/hooks/useNavigation";
 import { IncidentIntake } from "@/pages/IncidentIntake";
 import { LandingPage } from "./LandingPage";
 
+// Stubs child page component to isolate LandingPage unit test
 vi.mock("@/pages/IncidentIntake", () => ({
 	IncidentIntake: () => <div>Start investigation</div>,
 }));

@@ -46,7 +46,7 @@ import {
 import type { RelatedEntityType } from "@/services/relatedAssets";
 import type { ViewRef } from "@/services/views";
 
-export type RcaLayoutSlotKind =
+type RcaLayoutSlotKind =
 	| "rcaHypothesisLabel"
 	| "rcaHeader"
 	| "stepSticky"
@@ -71,7 +71,7 @@ export const STICKY_WIDTH = 560;
 
 export const RCA_SUMMARY_TEXT_WIDTH = 900;
 /** Line height multiplier used for layout estimates (not written to Fusion style). */
-export const RCA_SUMMARY_LINE_HEIGHT = 1.2;
+const RCA_SUMMARY_LINE_HEIGHT = 1.2;
 export const RCA_SUMMARY_PREFIX = "RCA Summary: ";
 
 /** Average character width as a fraction of font size (proportional sans-serif). */
@@ -83,7 +83,7 @@ export function estimateStickyHeight(text: string): number {
 }
 
 /** Convert a CSS font-size value to pixels (96 dpi). */
-export function parseFontSizeToPx(fontSize: string | number): number {
+function parseFontSizeToPx(fontSize: string | number): number {
 	if (typeof fontSize === "number") {
 		return fontSize;
 	}
@@ -99,7 +99,7 @@ export function parseFontSizeToPx(fontSize: string | number): number {
 	return 32;
 }
 
-export function estimateCharsPerLine(
+function estimateCharsPerLine(
 	maxWidthPx: number,
 	fontSize: string | number
 ): number {
@@ -166,14 +166,6 @@ export function estimateWrappedTextHeight(
 	const fontSizePx = parseFontSizeToPx(fontSize);
 	const lineCount = Math.max(1, wrapped.split("\n").length);
 	return Math.ceil(lineCount * fontSizePx * lineHeight);
-}
-
-/** Layout band height for a text label from its fontSize (px/pt string or number). */
-export function estimateTextLabelLayoutHeight(
-	fontSize: string | number,
-	lineHeight = 1.2
-): number {
-	return Math.ceil(parseFontSizeToPx(fontSize) * lineHeight);
 }
 
 /** Layout height for a placed text annotation (single- or multi-line). */

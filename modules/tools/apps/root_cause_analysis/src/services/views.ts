@@ -5,7 +5,6 @@ import type {
 	AppConfig,
 	OptionalViewKey,
 	RequiredViewKey,
-	ViewKey,
 	ViewReferenceConfig,
 } from "@/app-config/types";
 
@@ -17,8 +16,6 @@ import type {
  */
 
 export type ViewRef = ViewReference;
-
-export type { ViewKey };
 
 /** Required views are always present; optional views only when the node configures them. */
 export type Views = Record<RequiredViewKey, ViewRef> &
@@ -56,9 +53,6 @@ export function getViews(config?: AppConfig): Views {
 		...(views.limsResult && { limsResult: toViewRef(views.limsResult) }),
 	};
 }
-
-/** View reference accepted by instances.search / list / retrieve. */
-export type DmsViewSource = ViewRef;
 
 export function toDmsViewSource(
 	view: Pick<ViewRef, "space" | "externalId" | "version">

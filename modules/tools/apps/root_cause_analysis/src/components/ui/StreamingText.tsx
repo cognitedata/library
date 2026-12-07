@@ -48,7 +48,7 @@ export function StreamingText({
 	);
 }
 
-export function StreamingActionFadeIn({
+function StreamingActionFadeIn({
 	visible,
 	children,
 	className,

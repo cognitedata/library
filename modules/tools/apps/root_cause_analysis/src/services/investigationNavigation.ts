@@ -86,9 +86,7 @@ export interface SessionInput {
 	notification?: StartingPointNotification;
 }
 
-export function startingPointToIdentity(
-	data: StartingPointData
-): IntakeIdentity {
+function startingPointToIdentity(data: StartingPointData): IntakeIdentity {
 	const identity: IntakeIdentity = {
 		assetSpace: "",
 		assetExternalId: "",
@@ -150,7 +148,7 @@ export function hasInvestigationProgress(
 	return Boolean(evidenceCache[sessionKey] || rcaCache[sessionKey]);
 }
 
-export function selectedAssetFromSessionMeta(
+function selectedAssetFromSessionMeta(
 	meta: InvestigationSessionMeta
 ): AssetSummary {
 	return {

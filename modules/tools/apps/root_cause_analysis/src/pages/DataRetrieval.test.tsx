@@ -17,10 +17,15 @@ import { createMockNavigation } from "@/test/createMockNavigation";
 import "@/test/mockStreamingText";
 import { defined } from "@/test/defined";
 
+// Isolates page unit test from real evidence retrieval agent calls
 vi.mock("@/hooks/useEvidenceRetrieval");
+// Isolates page unit test from real agent availability network checks
 vi.mock("@/hooks/useAgentAvailability");
+// Provides controllable navigation state for page unit test
 vi.mock("@/hooks/useNavigation");
+// Provides controllable investigation session key for page unit test
 vi.mock("@/hooks/useInvestigationSessionKey");
+// Isolates page unit test from real CDF evidence enrichment calls
 vi.mock("@/services/enrichEvidence", () => ({
 	enrichEvidence: vi.fn(async (_sdk, evidence: ParsedEvidence) => evidence),
 }));

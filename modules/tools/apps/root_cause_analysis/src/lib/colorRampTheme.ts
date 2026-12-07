@@ -1,6 +1,6 @@
 export const COLOR_RAMP_STORAGE_KEY = "color-ramp-theme";
 
-export const COLOR_RAMP_IDS = [
+const COLOR_RAMP_IDS = [
 	"fjord",
 	"nordic",
 	"aurora",

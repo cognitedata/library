@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CogniteFileViewer } from "./CogniteFileViewer";
 import { useFileResolver } from "./useFileResolver";
 
+// Isolates viewer unit test from CDF file resolution network calls
 vi.mock("./useFileResolver", () => ({
 	useFileResolver: vi.fn(),
 }));
@@ -28,6 +29,7 @@ vi.mock("./loadPdfRenderer", () => ({
 		}),
 }));
 
+// Stubs child renderer to verify renderer selection in isolation
 vi.mock("./OutlookMessageRenderer", () => ({
 	OutlookMessageRenderer: ({ url }: { url: string }) => (
 		<div data-testid="outlook-message-renderer" data-url={url} />

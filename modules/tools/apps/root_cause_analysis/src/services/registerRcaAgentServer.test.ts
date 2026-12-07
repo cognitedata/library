@@ -6,6 +6,7 @@ import {
 	registerRcaAgentServer,
 	unregisterRcaAgentServer,
 } from "@/services/registerRcaAgentServer";
+import { createMockHostAppApi } from "@/test/createMockHostAppApi";
 
 describe(registerRcaAgentServer.name, () => {
 	it("registers the RCA agent server with resources", async () => {
@@ -103,7 +104,7 @@ describe(registerRcaAgentServer.name, () => {
 			actions: new Map(),
 			resources: new Map(),
 		}));
-		const api = { unregisterAgentServer } as unknown as HostAppAPI;
+		const api = createMockHostAppApi({ unregisterAgentServer });
 
 		await registerRcaAgentServer(api, {
 			createServer,
@@ -126,7 +127,7 @@ describe(registerRcaAgentServer.name, () => {
 
 	it("no-ops unregister when the agent server was never registered", async () => {
 		const unregisterAgentServer = vi.fn(async () => undefined);
-		const api = { unregisterAgentServer } as unknown as HostAppAPI;
+		const api = createMockHostAppApi({ unregisterAgentServer });
 
 		await unregisterRcaAgentServer(api);
 

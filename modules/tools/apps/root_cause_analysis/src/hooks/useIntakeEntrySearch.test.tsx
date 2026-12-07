@@ -13,11 +13,13 @@ const mockSearchAssetsWithAnd = vi.fn();
 const mockSearchAssetsWithOr = vi.fn();
 const mockSearchNotificationsByPrefix = vi.fn();
 
+// Isolates search hook unit test from real CDF asset search calls
 vi.mock("@/services/assetSearch", () => ({
 	searchAssetsWithAnd: (...args: unknown[]) => mockSearchAssetsWithAnd(...args),
 	searchAssetsWithOr: (...args: unknown[]) => mockSearchAssetsWithOr(...args),
 }));
 
+// Isolates search hook unit test from real CDF notification search calls
 vi.mock("@/services/notificationSearch", () => ({
 	searchNotificationsByPrefix: (...args: unknown[]) =>
 		mockSearchNotificationsByPrefix(...args),

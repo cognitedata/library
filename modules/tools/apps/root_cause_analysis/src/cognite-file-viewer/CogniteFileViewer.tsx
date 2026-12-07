@@ -1,19 +1,12 @@
 import type React from "react";
-import {
-	lazy,
-	Suspense,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 
-import { decodeTiffFirstPage } from "./decodeTiff";
 import { loadPdfRendererModule } from "./loadPdfRenderer";
-import { getViewerType, isTiffMimeType } from "./mimeTypes";
+import { getViewerType } from "./mimeTypes";
 import { OutlookMessageRenderer } from "./OutlookMessageRenderer";
 import type { CogniteFileViewerProps } from "./types";
 import { useFileResolver } from "./useFileResolver";
+import { useImageDisplay, useTextFileContent } from "./useFileViewerMedia";
 import { computeBaseWidth, useViewport } from "./useViewport";
 
 const LazyPdfRenderer = lazy(() =>
@@ -42,77 +35,6 @@ function DefaultUnsupported({ mimeType }: { mimeType: string | undefined }) {
 			Unsupported file type{mimeType ? `: ${mimeType}` : ""}
 		</div>
 	);
-}
-
-// ---------- Shared image fetch hook (matches Fusion: downloadlink → blob) ----------
-
-interface ImageDisplayState {
-	displayUrl: string | null;
-	naturalSize: { width: number; height: number } | null;
-	error: Error | null;
-}
-
-function useImageDisplay(url: string, mimeType: string): ImageDisplayState {
-	const isTiff = isTiffMimeType(mimeType);
-	const [state, setState] = useState<ImageDisplayState>({
-		displayUrl: null,
-		naturalSize: null,
-		error: null,
-	});
-	const objectUrlRef = useRef<string | null>(null);
-	const [prevInput, setPrevInput] = useState({ url, isTiff });
-
-	if (url !== prevInput.url || isTiff !== prevInput.isTiff) {
-		setPrevInput({ url, isTiff });
-		setState({ displayUrl: null, naturalSize: null, error: null });
-	}
-
-	useEffect(() => {
-		let cancelled = false;
-
-		fetch(url)
-			.then((res) => {
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res.blob();
-			})
-			.then(async (blob) => {
-				if (cancelled) return;
-
-				if (isTiff) {
-					const decoded = await decodeTiffFirstPage(blob);
-					if (cancelled) return;
-					setState({
-						displayUrl: decoded.dataUrl,
-						naturalSize: { width: decoded.width, height: decoded.height },
-						error: null,
-					});
-					return;
-				}
-
-				const objectUrl = URL.createObjectURL(blob);
-				objectUrlRef.current = objectUrl;
-				setState({ displayUrl: objectUrl, naturalSize: null, error: null });
-			})
-			.catch((err) => {
-				if (!cancelled) {
-					setState({
-						displayUrl: null,
-						naturalSize: null,
-						error: err instanceof Error ? err : new Error(String(err)),
-					});
-				}
-			});
-
-		return () => {
-			cancelled = true;
-			if (objectUrlRef.current) {
-				URL.revokeObjectURL(objectUrlRef.current);
-				objectUrlRef.current = null;
-			}
-		};
-	}, [url, isTiff]);
-
-	return state;
 }
 
 // ---------- Image ----------
@@ -264,27 +186,7 @@ function ImageRenderer(props: ImageRendererProps) {
 // ---------- Text ----------
 
 function TextRenderer({ url }: { url: string }) {
-	const [content, setContent] = useState<string | null>(null);
-	const [error, setError] = useState<Error | null>(null);
-
-	useEffect(() => {
-		let cancelled = false;
-		fetch(url)
-			.then((res) => {
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res.text();
-			})
-			.then((text) => {
-				if (!cancelled) setContent(text);
-			})
-			.catch((err) => {
-				if (!cancelled)
-					setError(err instanceof Error ? err : new Error(String(err)));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [url]);
+	const { content, error } = useTextFileContent(url);
 
 	if (error) return <DefaultError error={error} />;
 	if (content === null) return <DefaultLoading />;

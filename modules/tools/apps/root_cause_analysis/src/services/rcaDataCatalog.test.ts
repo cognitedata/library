@@ -71,14 +71,14 @@ describe(buildRcaCanvasFileLimitWarning.name, () => {
 
 describe(buildRcaDataCatalog.name, () => {
 	it("maps resolved asset and caps related resources", () => {
-		const resolved = {
+		const resolved: ResolvedAssetResult = {
 			space: "sp",
 			external_id: "plant",
 			properties: {
 				name: "Main Plant",
-				path: ["plant", "unit-a"],
+				path: ["plant", "unit-a"] as never,
 			},
-		} as unknown as ResolvedAssetResult;
+		};
 
 		const sourceRefs = emptyCachedSourceRefs({
 			assets: [
@@ -495,11 +495,11 @@ function catalogWithEquipmentHierarchy(): RcaDataCatalog {
 
 describe("catalog limits from the config", () => {
 	it("caps each resource list at the configured limit", () => {
-		const resolved = {
+		const resolved: ResolvedAssetResult = {
 			space: "sp",
 			external_id: "plant",
 			properties: { name: "Main Plant" },
-		} as unknown as ResolvedAssetResult;
+		};
 		const sourceRefs = emptyCachedSourceRefs({
 			timeSeries: Array.from({ length: 4 }, (_, i) =>
 				enrichedInstance(`ts-${i}`)

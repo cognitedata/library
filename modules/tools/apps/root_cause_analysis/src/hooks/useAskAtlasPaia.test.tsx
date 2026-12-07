@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { HostAppContext } from "@/contexts/hostAppContext";
 import { useAskAtlasPaia } from "@/hooks/useAskAtlasPaia";
 import type { OpenAskAtlasPaiaParams } from "@/services/openAskAtlasPaia";
+import { createMockHostAppApi } from "@/test/createMockHostAppApi";
 
 function createWrapper(api: HostAppAPI | null) {
 	return ({ children }: { children: ReactNode }) => (
@@ -34,9 +35,9 @@ describe(useAskAtlasPaia.name, () => {
 	});
 
 	it("opens PAIA through the service when the host API is available", async () => {
-		const api = {
+		const api = createMockHostAppApi({
 			sendAgentLayoutMode: vi.fn(async () => undefined),
-		} as unknown as HostAppAPI;
+		});
 		const openAskAtlas = vi.fn(
 			async (_hostApi: HostAppAPI, params: OpenAskAtlasPaiaParams) => {
 				expect(params).toEqual({

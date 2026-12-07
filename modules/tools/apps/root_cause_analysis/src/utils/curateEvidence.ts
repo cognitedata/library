@@ -7,7 +7,6 @@ import {
 	type ParsedEvidence,
 	type ParsedEvidenceRefs,
 } from "@/services/dataRetrievalTypes";
-import type { RelatedAssetRef } from "@/types/evidence";
 import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 export type EvidenceKind = DataRetrievalResourceKind;
@@ -63,5 +62,3 @@ export function getCuratedEvidenceForCache(
 ): ParsedEvidence {
 	return curateEvidence(evidence, removedFromEvidence[cacheKey]);
 }
-
-export type EvidenceItem = InstanceRef | RelatedAssetRef;

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useAgentAvailability } from "@/hooks/useAgentAvailability";
 import { AgentAvailabilityGate } from "./AgentAvailabilityGate";
 
+// Isolates gate unit test from real agent availability network checks
 vi.mock("@/hooks/useAgentAvailability");
 
 const mockUseAgentAvailability = vi.mocked(useAgentAvailability);

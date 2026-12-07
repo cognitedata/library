@@ -1,4 +1,3 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createMockAppConfig,
@@ -12,6 +11,7 @@ import {
 	getWorkOrderView,
 } from "@/services/cdfViews";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { defined } from "@/test/defined";
 import { getCanvasViewId, getViewKey } from "../config";
 import * as apiHelpers from "../utils/api-helpers";
@@ -35,7 +35,7 @@ const mockInstances = {
 	upsert: vi.fn(),
 	delete: vi.fn(),
 };
-const mockClient = { instances: mockInstances } as unknown as CogniteClient;
+const mockClient = createMockCogniteClient({ instances: mockInstances });
 
 function canvasNode(
 	externalId: string,
@@ -152,11 +152,11 @@ describe("findCanvasesByName", () => {
 		expect(mockInstances.list).not.toHaveBeenCalled();
 	});
 
-	it("returns matches with trimmed name verification", async () => {
+	it("maps server-returned items to canvas summaries and skips incomplete items", async () => {
 		mockInstances.list.mockResolvedValueOnce({
 			items: [
 				canvasNode("canvas-1", "IndustrialCanvasInstanceSpace", "RCA - Pump"),
-				canvasNode("canvas-2", "IndustrialCanvasInstanceSpace", "RCA - Other"),
+				canvasNode("", "IndustrialCanvasInstanceSpace", "RCA - Pump"),
 			],
 		});
 
@@ -221,6 +221,44 @@ describe("findCanvasesByName", () => {
 
 		expect(result).toHaveLength(2);
 		expect(mockInstances.list).toHaveBeenCalledTimes(2);
+	});
+
+	it("returns server-matched items whose stored name has surrounding whitespace", async () => {
+		mockInstances.list.mockResolvedValueOnce({
+			items: [
+				canvasNode(
+					"canvas-ws",
+					"IndustrialCanvasInstanceSpace",
+					"  RCA - Pump  "
+				),
+			],
+		});
+
+		const result = await findCanvasesByName(mockClient, "RCA - Pump");
+
+		expect(result).toEqual([
+			{
+				externalId: "canvas-ws",
+				space: "IndustrialCanvasInstanceSpace",
+				name: "RCA - Pump",
+			},
+		]);
+	});
+
+	it("throws a descriptive error when cursor pagination exceeds MAX_LIST_PAGES", async () => {
+		let calls = 0;
+		mockInstances.list.mockImplementation(async () => {
+			calls += 1;
+			return {
+				items: [canvasNode(`canvas-${calls}`, "sp", "RCA - Pump")],
+				nextCursor: calls < 25 ? `cursor-${calls}` : undefined,
+			};
+		});
+
+		await expect(findCanvasesByName(mockClient, "RCA - Pump")).rejects.toThrow(
+			/MAX_LIST_PAGES/
+		);
+		expect(mockInstances.list).toHaveBeenCalledTimes(20);
 	});
 });
 
@@ -300,6 +338,22 @@ describe("findCanvasesByNamePrefix", () => {
 
 		expect(result).toHaveLength(2);
 		expect(mockInstances.list).toHaveBeenCalledTimes(2);
+	});
+
+	it("throws a descriptive error when cursor pagination exceeds MAX_LIST_PAGES", async () => {
+		let calls = 0;
+		mockInstances.list.mockImplementation(async () => {
+			calls += 1;
+			return {
+				items: [canvasNode(`c-${calls}`, "sp", "RCA - Pump")],
+				nextCursor: calls < 25 ? `cursor-${calls}` : undefined,
+			};
+		});
+
+		await expect(
+			findCanvasesByNamePrefix(mockClient, "RCA - Pump")
+		).rejects.toThrow(/MAX_LIST_PAGES/);
+		expect(mockInstances.list).toHaveBeenCalledTimes(20);
 	});
 });
 
@@ -399,7 +453,7 @@ describe("uniqueCanvasName", () => {
 
 describe("createEmptyCanvas", () => {
 	const mockUpsert = vi.fn();
-	const client = {
+	const client = createMockCogniteClient({
 		profiles: {
 			me: vi.fn().mockResolvedValue({
 				email: "analyst@example.com",
@@ -407,7 +461,7 @@ describe("createEmptyCanvas", () => {
 			}),
 		},
 		instances: { upsert: mockUpsert, list: vi.fn(), delete: vi.fn() },
-	} as unknown as CogniteClient;
+	});
 
 	beforeEach(() => {
 		mockUpsert.mockReset().mockResolvedValue({});
@@ -450,9 +504,9 @@ describe("resetCanvasShell", () => {
 	const mockUpsert = vi.fn();
 	const mockDelete = vi.fn();
 	const mockList = vi.fn();
-	const client = {
+	const client = createMockCogniteClient({
 		instances: { list: mockList, upsert: mockUpsert, delete: mockDelete },
-	} as unknown as CogniteClient;
+	});
 
 	beforeEach(() => {
 		mockUpsert.mockReset().mockResolvedValue({});
@@ -492,12 +546,28 @@ describe("resetCanvasShell", () => {
 			]
 		);
 	});
+
+	it("throws a descriptive error when child instance pagination exceeds MAX_LIST_PAGES", async () => {
+		let calls = 0;
+		mockList.mockImplementation(async () => {
+			calls += 1;
+			return {
+				items: [{ externalId: `canvas-01_item-${calls}`, space: "sp" }],
+				nextCursor: calls < 25 ? `cursor-${calls}` : undefined,
+			};
+		});
+
+		await expect(
+			resetCanvasShell(client, DEFAULT_CANVAS_CONFIG, "canvas-01", "RCA - Pump")
+		).rejects.toThrow(/MAX_LIST_PAGES/);
+		expect(mockList).toHaveBeenCalledTimes(20);
+	});
 });
 
 describe("appendPlacedCanvasItems", () => {
 	const mockUpsert = vi.fn();
 	const mockList = vi.fn();
-	const client = {
+	const client = createMockCogniteClient({
 		profiles: {
 			me: vi.fn().mockResolvedValue({
 				email: "analyst@example.com",
@@ -505,7 +575,7 @@ describe("appendPlacedCanvasItems", () => {
 			}),
 		},
 		instances: { upsert: mockUpsert, list: mockList, delete: vi.fn() },
-	} as unknown as CogniteClient;
+	});
 
 	beforeEach(() => {
 		mockUpsert.mockReset().mockResolvedValue({});
@@ -625,9 +695,9 @@ describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge c
 				],
 			})
 			.mockResolvedValueOnce({ items: undefined });
-		const client = {
+		const client = createMockCogniteClient({
 			instances: { list: mockList, upsert: mockUpsert, delete: mockDelete },
-		} as unknown as CogniteClient;
+		});
 
 		await expect(
 			resetCanvasShell(client, DEFAULT_CANVAS_CONFIG, "c1", "   ")
@@ -658,9 +728,9 @@ describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge c
 			organization: "acme-org",
 		});
 
-		const okClient = {
+		const okClient = createMockCogniteClient({
 			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
-		} as unknown as CogniteClient;
+		});
 
 		await expect(
 			resolveCanvasFusionLink(okClient, "my-proj", "canvas-99")
@@ -669,11 +739,11 @@ describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge c
 		vi.spyOn(apiHelpers, "cdfApiFetch").mockRejectedValueOnce(
 			new Error("offline")
 		);
-		const throwingUrlClient = {
+		const throwingUrlClient = createMockCogniteClient({
 			getBaseUrl: () => {
 				throw new Error("no base url");
 			},
-		} as unknown as CogniteClient;
+		});
 
 		await expect(
 			resolveCanvasFusionLink(throwingUrlClient, "my-proj", "canvas-99")

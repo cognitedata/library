@@ -18,6 +18,7 @@ import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { populateRcaCanvasFromReport } from "@/services/populateRcaCanvas";
 import type { StartingPointData } from "@/types/startingPoint";
 
+// Isolates export view model hook from real CDF canvas-builder API calls
 vi.mock("@/canvas-builder", () => ({
 	getCanvasConfig: () => ({ canvasInstanceContainerId: "instances" }),
 	createEmptyCanvas: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/canvas-builder", () => ({
 	resetCanvasShell: vi.fn(),
 }));
 
+// Module-level service boundary; isolates export view model from canvas population
 vi.mock("@/services/populateRcaCanvas", () => ({
 	populateRcaCanvasFromReport: vi.fn(),
 }));

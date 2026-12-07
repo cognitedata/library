@@ -21,6 +21,7 @@ const mockMap = vi.fn((node: { externalId: string }) => ({
 	description: node.externalId,
 }));
 
+// Module-level service boundary; isolates notification search from CDF instance queries
 vi.mock("@/services/cdfInstanceQuery", () => ({
 	fetchNodeByExternalId: (...args: unknown[]) => mockFetchNode(...args),
 	searchNodesByExternalIdPrefix: (...args: unknown[]) =>
@@ -30,6 +31,7 @@ vi.mock("@/services/cdfInstanceQuery", () => ({
 	dedupeNodesByRef: (nodes: unknown[]) => mockDedupe(nodes),
 }));
 
+// Module-level service boundary; function under test imports mapper directly
 vi.mock("@/services/notificationMapper", () => ({
 	mapNodeToStartingPointNotification: (node: { externalId: string }) =>
 		mockMap(node),

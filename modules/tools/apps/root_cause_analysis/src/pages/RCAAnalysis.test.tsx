@@ -18,10 +18,15 @@ import { createMockNavigation } from "@/test/createMockNavigation";
 import "@/test/mockStreamingText";
 import { defined } from "@/test/defined";
 
+// Isolates page unit test from real RCA agent network calls
 vi.mock("@/hooks/useRCAAgent");
+// Isolates page unit test from real Atlas/PAIA network calls
 vi.mock("@/hooks/useAskAtlasPaia");
+// Enables spying on cause map store hooks while preserving real implementation
 vi.mock("@/hooks/useCauseMapStore", async (importOriginal) => importOriginal());
+// Provides controllable navigation state for page unit test
 vi.mock("@/hooks/useNavigation");
+// Provides controllable investigation session key for page unit test
 vi.mock("@/hooks/useInvestigationSessionKey");
 
 const mockUseRCAAgent = vi.mocked(useRCAAgent);

@@ -1,4 +1,3 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createMockAppConfig,
@@ -6,6 +5,7 @@ import {
 } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import {
 	enrichInstancesWithFileCategories,
 	extractFileCategoryRef,
@@ -15,6 +15,7 @@ import {
 
 const mockSchedule = vi.fn((task: () => Promise<unknown>) => task());
 
+// Module-level task runner boundary; no DI parameter on the helper under test
 vi.mock("@/shared/utils/semaphore", () => ({
 	cdfTaskRunner: {
 		schedule: (task: () => Promise<unknown>) => mockSchedule(task),
@@ -81,7 +82,7 @@ describe(enrichInstancesWithFileCategories.name, () => {
 		];
 
 		const result = await enrichInstancesWithFileCategories(
-			{} as CogniteClient,
+			createMockCogniteClient(),
 			instances,
 			new Map()
 		);
@@ -91,7 +92,7 @@ describe(enrichInstancesWithFileCategories.name, () => {
 	});
 
 	it("attaches resolved category metadata to matching files", async () => {
-		const client = {
+		const client = createMockCogniteClient({
 			instances: {
 				retrieve: vi.fn().mockResolvedValue({
 					items: [
@@ -110,7 +111,7 @@ describe(enrichInstancesWithFileCategories.name, () => {
 					],
 				}),
 			},
-		} as unknown as CogniteClient;
+		});
 
 		const instances: EnrichedInstance[] = [
 			{ space: "sp", externalId: "file-1", properties: {} },
@@ -146,7 +147,7 @@ describe(enrichInstancesWithFileCategories.name, () => {
 					items: [{ space: "cat-space", externalId: "cat-1" }],
 				})
 				.mockResolvedValueOnce({ items: [] });
-			const client = { instances: { retrieve } } as unknown as CogniteClient;
+			const client = createMockCogniteClient({ instances: { retrieve } });
 
 			const instances: EnrichedInstance[] = [
 				{ space: "sp", externalId: "file-1", properties: {} },

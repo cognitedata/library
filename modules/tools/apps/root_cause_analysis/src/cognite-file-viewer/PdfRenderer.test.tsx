@@ -92,6 +92,7 @@ vi.mock("./useViewport", () => ({
 	computeBaseWidth: vi.fn(() => 750),
 }));
 
+// Stub CDF annotation queries because PdfRenderer calls useDocumentAnnotations directly.
 vi.mock("./useDocumentAnnotations", () => ({
 	useDocumentAnnotations: vi.fn(() => ({
 		annotations: [
@@ -114,7 +115,7 @@ vi.mock("./useDocumentAnnotations", () => ({
 }));
 
 // Mock ResizeObserver globally
-class MockResizeObserver {
+class MockResizeObserver implements ResizeObserver {
 	private callback: ResizeObserverCallback;
 
 	constructor(callback: ResizeObserverCallback) {
@@ -144,7 +145,7 @@ class MockResizeObserver {
 						devicePixelContentBoxSize: [],
 					},
 				],
-				this as unknown as ResizeObserver
+				this
 			);
 		}, 0);
 	}
@@ -154,57 +155,24 @@ class MockResizeObserver {
 }
 
 describe(PdfRenderer.name, () => {
-	let originalClientWidth: PropertyDescriptor | undefined;
-	let originalClientHeight: PropertyDescriptor | undefined;
-
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.stubGlobal("ResizeObserver", MockResizeObserver);
-
-		// Stub clientWidth and clientHeight on HTMLDivElement prototype
-		originalClientWidth = Object.getOwnPropertyDescriptor(
+		vi.spyOn(
 			window.HTMLDivElement.prototype,
-			"clientWidth"
-		);
-		originalClientHeight = Object.getOwnPropertyDescriptor(
+			"clientWidth",
+			"get"
+		).mockReturnValue(800);
+		vi.spyOn(
 			window.HTMLDivElement.prototype,
-			"clientHeight"
-		);
-
-		Object.defineProperty(window.HTMLDivElement.prototype, "clientWidth", {
-			value: 800,
-			configurable: true,
-		});
-		Object.defineProperty(window.HTMLDivElement.prototype, "clientHeight", {
-			value: 600,
-			configurable: true,
-		});
+			"clientHeight",
+			"get"
+		).mockReturnValue(600);
 	});
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
-		if (originalClientWidth) {
-			Object.defineProperty(
-				window.HTMLDivElement.prototype,
-				"clientWidth",
-				originalClientWidth
-			);
-		} else {
-			delete (
-				window.HTMLDivElement.prototype as unknown as Record<string, unknown>
-			).clientWidth;
-		}
-		if (originalClientHeight) {
-			Object.defineProperty(
-				window.HTMLDivElement.prototype,
-				"clientHeight",
-				originalClientHeight
-			);
-		} else {
-			delete (
-				window.HTMLDivElement.prototype as unknown as Record<string, unknown>
-			).clientHeight;
-		}
+		vi.restoreAllMocks();
 	});
 
 	it("renders loading view initially", () => {

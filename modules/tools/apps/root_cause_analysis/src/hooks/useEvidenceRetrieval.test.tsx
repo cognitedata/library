@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEvidenceRetrieval } from "@/hooks/useEvidenceRetrieval";
 import { callEvidenceRetrievalAgent } from "@/services/evidenceRetrievalAgent";
 
+// Isolates hook unit test from real evidence retrieval agent network calls
 vi.mock("@/services/evidenceRetrievalAgent", () => ({
 	callEvidenceRetrievalAgent: vi.fn(),
 }));

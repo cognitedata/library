@@ -1,9 +1,11 @@
 import { render, screen } from "@testing-library/react";
+import DOMPurify from "dompurify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OutlookMessageRenderer } from "./OutlookMessageRenderer";
 import { parseOutlookMsg } from "./parseOutlookMsg";
 
+// Isolates renderer unit test from binary MSG parsing
 vi.mock("./parseOutlookMsg", () => ({
 	parseOutlookMsg: vi.fn(),
 }));
@@ -170,6 +172,40 @@ describe(OutlookMessageRenderer.name, () => {
 
 		expect(await screen.findByText("No message body.")).toBeInTheDocument();
 
+		vi.unstubAllGlobals();
+	});
+
+	it("renders empty body container when DOMPurify.sanitize returns null", async () => {
+		const mockBuffer = new ArrayBuffer(8);
+		const mockFetch = vi.fn().mockResolvedValue({
+			ok: true,
+			arrayBuffer: () => Promise.resolve(mockBuffer),
+		});
+		vi.stubGlobal("fetch", mockFetch);
+
+		// Spy on DOMPurify.sanitize because it is imported directly by OutlookMessageRenderer
+		// and we need to simulate the DocumentFragment | null return path (e.g. unparseable input).
+		const sanitizeSpy = vi
+			.spyOn(DOMPurify, "sanitize")
+			.mockReturnValue(null as never);
+
+		mockParseOutlookMsg.mockReturnValue({
+			subject: "Malformed Email",
+			from: "Operator <operator@field.test>",
+			to: "Engineer <engineer@office.test>",
+			cc: "—",
+			sentAt: "2026-07-21 10:00:00 UTC",
+			attachmentNames: [],
+			bodyHtml: "<p>Malformed</p>",
+			bodyText: "",
+		});
+
+		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
+
+		expect(await screen.findByText("Malformed Email")).toBeInTheDocument();
+		expect(screen.queryByText("null")).not.toBeInTheDocument();
+
+		sanitizeSpy.mockRestore();
 		vi.unstubAllGlobals();
 	});
 });

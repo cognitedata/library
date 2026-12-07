@@ -80,10 +80,10 @@ rca_limits_max_prompt_report_chars: 80000
 rca_data_retrieval_agent_external_id: agent_rca_data_retrieval
 rca_data_retrieval_agent_name: RCA Data Retrieval Agent
 rca_data_retrieval_agent_description: Gathers operational evidence (files, time series, notifications, work orders, related assets) for a primary CogniteAsset using the query tool only. For use by the Root Cause Analysis Flows app.
-rca_data_retrieval_agent_model: azure/gpt-5.6-terra
+rca_data_retrieval_agent_model: cognite/balanced
 
 # Analysis agent: produces the draft root cause analysis report from the gathered evidence.
 rca_analysis_agent_external_id: agent_rca_analysis
 rca_analysis_agent_name: RCA Analysis Agent
 rca_analysis_agent_description: Produces draft root cause analysis for the Root Cause Analysis Flows app.
-rca_analysis_agent_model: azure/gpt-5.5
+rca_analysis_agent_model: cognite/balanced

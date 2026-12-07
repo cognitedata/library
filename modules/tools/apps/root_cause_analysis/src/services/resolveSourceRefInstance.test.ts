@@ -8,10 +8,12 @@ import {
 	resolveSourceRefsBatch,
 } from "./resolveSourceRefInstance";
 
+// Module-level service boundary; isolates source ref resolution from CDF fetches
 vi.mock("@/services/fetchInstanceDetails", () => ({
 	fetchInstanceDetails: vi.fn(),
 }));
 
+// Module-level service boundary; isolates source ref resolution from related instance fetches
 vi.mock("@/services/fetchRelatedInstanceDetails", () => ({
 	fetchRelatedInstancesWithView: vi.fn(),
 }));

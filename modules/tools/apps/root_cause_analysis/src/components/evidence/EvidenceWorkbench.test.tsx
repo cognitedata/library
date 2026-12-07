@@ -8,8 +8,11 @@ import { useNavigation } from "@/hooks/useNavigation";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { createMockNavigation } from "@/test/createMockNavigation";
 
+// Provides controllable navigation state for workbench unit test
 vi.mock("@/hooks/useNavigation");
+// Isolates workbench unit test from evidence preview fetching hook
 vi.mock("@/hooks/useEvidencePreview");
+// Stubs child preview content component to isolate workbench unit test
 vi.mock("@/components/evidence/EvidencePreviewContent", () => ({
 	EvidencePreviewContent: () => <div data-testid="evidence-preview-content" />,
 }));

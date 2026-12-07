@@ -125,19 +125,19 @@
 	html,
 	body,
 	#root {
-		height: auto !important;
-		min-height: 0 !important;
-		max-height: none !important;
-		overflow: visible !important;
-		display: block !important;
-		background: white !important;
-		color: black !important;
+		height: auto;
+		min-height: 0;
+		max-height: none;
+		overflow: visible;
+		display: block;
+		background: white;
+		color: black;
 	}
 
 	header.sticky,
 	nav[aria-label="Investigation workflow"],
 	.report-export-actions {
-		display: none !important;
+		display: none;
 	}
 
 	/* App shell wrappers (h-screen / overflow-hidden flex containers in
@@ -147,12 +147,12 @@
 	.report-export,
 	.report-export-scroll,
 	.report-export-document {
-		height: auto !important;
-		min-height: 0 !important;
-		max-height: none !important;
-		overflow: visible !important;
-		display: block !important;
-		flex: none !important;
+		height: auto;
+		min-height: 0;
+		max-height: none;
+		overflow: visible;
+		display: block;
+		flex: none;
 	}
 
 	/* Markdown tables / code blocks often render inside overflow containers
@@ -162,17 +162,17 @@
 	.report-export-document figure,
 	.report-export-document table,
 	.report-export-document div[class*="overflow"] {
-		overflow: visible !important;
-		max-height: none !important;
+		overflow: visible;
+		max-height: none;
 	}
 
 	.report-export-document pre {
-		white-space: pre-wrap !important;
-		word-break: break-word !important;
+		white-space: pre-wrap;
+		word-break: break-word;
 	}
 
 	* {
-		-webkit-print-color-adjust: exact !important;
-		print-color-adjust: exact !important;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
 	}
 }

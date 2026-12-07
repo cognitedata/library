@@ -13,7 +13,9 @@ import {
 import { createMockNavigation } from "@/test/createMockNavigation";
 import { defined } from "@/test/defined";
 
+// Provides controllable navigation state for button unit test
 vi.mock("@/hooks/useNavigation");
+// Provides controllable investigation session key for button unit test
 vi.mock("@/hooks/useInvestigationSessionKey");
 
 const mockUseNavigation = vi.mocked(useNavigation);

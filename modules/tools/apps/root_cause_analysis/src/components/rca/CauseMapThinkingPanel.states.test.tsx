@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CauseMapLevel } from "@/stores/causeMapStore";
 import { CauseMapThinkingPanel, Iso14224Header } from "./CauseMapThinkingPanel";
 
+// Stubs animated loader child component to isolate panel state tests
 vi.mock("@/components/rca/AgentResolvingLoader", () => ({
 	AgentResolvingLoaderCompact: () => <div data-testid="thinking-loader" />,
 }));

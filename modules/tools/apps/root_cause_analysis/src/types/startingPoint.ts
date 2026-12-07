@@ -25,9 +25,3 @@ export interface StartingPointData {
 	problemDescription: string;
 	notification?: StartingPointNotification;
 }
-
-export function hasStartingPointNotification(
-	data: StartingPointData
-): data is StartingPointData & { notification: StartingPointNotification } {
-	return data.notification !== undefined;
-}

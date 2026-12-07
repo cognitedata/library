@@ -4,10 +4,7 @@ import { getRcaDraftResourceUri } from "@/services/rcaAgentConstants";
 import { buildRcaPaiaResourceText } from "@/services/rcaPaiaContext";
 import { getRcaPaiaResourceContext } from "@/services/rcaPaiaResourceState";
 
-export {
-	getRcaAgentServerUri,
-	getRcaDraftResourceUri,
-} from "@/services/rcaAgentConstants";
+export { getRcaDraftResourceUri } from "@/services/rcaAgentConstants";
 
 type RcaAgentResourceDeps = {
 	getContext: () => ReturnType<typeof getRcaPaiaResourceContext>;

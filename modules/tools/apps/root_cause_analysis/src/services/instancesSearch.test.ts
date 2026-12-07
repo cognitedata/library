@@ -4,6 +4,7 @@ import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { getEquipmentView } from "./cdfViews";
 import { searchInstances } from "./instancesSearch";
 
+// Bypasses concurrency semaphore throttling in unit tests
 vi.mock("@/shared/utils/semaphore", () => ({
 	cdfTaskRunner: {
 		schedule: (fn: () => Promise<unknown>) => fn(),

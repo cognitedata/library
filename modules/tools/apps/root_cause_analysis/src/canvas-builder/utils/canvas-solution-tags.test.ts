@@ -1,7 +1,7 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { describe, expect, it, vi } from "vitest";
 
 import { createMockAppConfig } from "@/__mocks__/app-config";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import {
 	ensureRcaSolutionTag,
@@ -52,9 +52,9 @@ describe(getRcaSolutionTag.name, () => {
 describe(ensureRcaSolutionTag.name, () => {
 	it("upserts the CogniteSolutionTag node with display name RCA", async () => {
 		const mockUpsert = vi.fn().mockResolvedValue({});
-		const client = {
+		const client = createMockCogniteClient({
 			instances: { upsert: mockUpsert },
-		} as unknown as CogniteClient;
+		});
 
 		await ensureRcaSolutionTag(client);
 

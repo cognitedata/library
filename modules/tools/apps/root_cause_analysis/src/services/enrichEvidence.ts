@@ -19,7 +19,6 @@ import {
 import { toDmsViewSource, type ViewRef } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import type { RelatedAssetRef } from "@/types/evidence";
-import { parseInstanceDirectRef } from "@/utils/cdfDirectRef";
 
 type RetrievedProperties = RetrievedNameDescription & Record<string, unknown>;
 
@@ -226,4 +225,3 @@ export async function enrichEvidence(
 }
 
 // Re-export for file category parsing used in tests
-export { parseInstanceDirectRef };

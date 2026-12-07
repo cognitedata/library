@@ -1,4 +1,3 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createMockAppConfig,
@@ -22,9 +21,11 @@ import type * as FileCategoryModule from "@/services/fileCategory";
 import { enrichInstancesWithFileCategories } from "@/services/fileCategory";
 import { getViewPropertyKey } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 
+// Module-level service boundary; no DI parameter on the helper under test
 vi.mock("@/services/fileCategory", async (importOriginal) => {
 	const actual = await importOriginal<typeof FileCategoryModule>();
 	return {
@@ -299,7 +300,7 @@ describe("instanceRetrieveBatchSize from the config", () => {
 			createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 2 })
 		);
 		const retrieve = vi.fn().mockResolvedValue({ items: [] });
-		const client = { instances: { retrieve } } as unknown as CogniteClient;
+		const client = createMockCogniteClient({ instances: { retrieve } });
 		const refs = ["a", "b", "c"].map((externalId) => ({
 			space: "sp",
 			externalId,

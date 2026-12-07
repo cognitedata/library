@@ -7,6 +7,17 @@ export type MockCogniteClientShape = {
 	getDefaultRequestHeaders?: () => Record<string, string>;
 	post?: CogniteClient["post"];
 	files?: { retrieve: (ids: object[]) => Promise<object[]> };
+	instances?: Partial<
+		Record<
+			"retrieve" | "list" | "search" | "query" | "upsert" | "delete",
+			(...args: never[]) => unknown
+		>
+	>;
+	profiles?: Partial<Pick<CogniteClient["profiles"], "me">>;
+	timeseries?: Partial<Record<"retrieve", (...args: never[]) => unknown>>;
+	datapoints?: Partial<
+		Record<"retrieve" | "retrieveLatest", (...args: never[]) => unknown>
+	>;
 };
 
 const defaultMockCogniteClient: MockCogniteClientShape = {

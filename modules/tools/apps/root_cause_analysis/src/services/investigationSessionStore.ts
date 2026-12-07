@@ -15,9 +15,9 @@ import {
 	type RemovedEvidence,
 } from "@/utils/curateEvidence";
 
-export const INVESTIGATION_DB_NAME = "rca-template-investigations";
-export const INVESTIGATION_DB_VERSION = 1;
-export const INVESTIGATION_SESSION_STORE = "sessions";
+const INVESTIGATION_DB_NAME = "rca-template-investigations";
+const INVESTIGATION_DB_VERSION = 1;
+const INVESTIGATION_SESSION_STORE = "sessions";
 export const MAX_INVESTIGATION_SESSIONS = 10;
 const SESSION_WRITE_DEBOUNCE_MS = 100;
 
@@ -57,12 +57,9 @@ export interface InvestigationSessionRecord {
 	rca?: InvestigationRcaLayer;
 }
 
-export type InvestigationStoreErrorCode =
-	| "unavailable"
-	| "quota_exceeded"
-	| "unknown";
+type InvestigationStoreErrorCode = "unavailable" | "quota_exceeded" | "unknown";
 
-export class InvestigationStoreError extends Error {
+class InvestigationStoreError extends Error {
 	readonly code: InvestigationStoreErrorCode;
 
 	constructor(code: InvestigationStoreErrorCode, message: string) {
@@ -114,7 +111,7 @@ export function resetInvestigationDbForTests(): void {
 	pendingSessionWrites.clear();
 }
 
-export async function openInvestigationDb(): Promise<IDBDatabase> {
+async function openInvestigationDb(): Promise<IDBDatabase> {
 	if (!isIndexedDbAvailable()) {
 		throw new InvestigationStoreError(
 			"unavailable",
@@ -205,8 +202,6 @@ function mergeDisplayFieldsIntoMeta(
 		delete meta.notificationExternalId;
 	}
 }
-
-export { buildInvestigationSessionKey };
 
 export async function getSession(
 	key: string
@@ -323,7 +318,7 @@ export async function touchSession(key: string): Promise<void> {
 	await putSession(existing);
 }
 
-export async function evictOldestBeyond(limit: number): Promise<void> {
+async function evictOldestBeyond(limit: number): Promise<void> {
 	const sessions = await listSessions();
 	if (sessions.length <= limit) return;
 

@@ -7,6 +7,7 @@ import {
 	previewViewForKind,
 } from "@/services/fetchInstancePreviewDetails";
 
+// Module-level service boundary; isolates preview details from full instance fetching
 vi.mock("@/services/fetchInstanceDetails", async (importOriginal) => {
 	const actual = await importOriginal<typeof FetchInstanceDetailsModule>();
 	return {

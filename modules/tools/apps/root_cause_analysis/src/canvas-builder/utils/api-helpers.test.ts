@@ -1,13 +1,13 @@
-import type { CogniteClient } from "@cognite/sdk";
 import { describe, expect, it, vi } from "vitest";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import { cdfApiFetch, parseJsonResponse } from "./api-helpers";
 
 describe("cdfApiFetch", () => {
 	it("authenticates and passes token in Authorization header", async () => {
-		const mockClient = {
+		const mockClient = createMockCogniteClient({
 			authenticate: vi.fn().mockResolvedValue("test-token-abc"),
-		} as unknown as CogniteClient;
+		});
 
 		const mockFetch = vi
 			.fn()
@@ -26,9 +26,9 @@ describe("cdfApiFetch", () => {
 	});
 
 	it("passes additional headers alongside auth headers", async () => {
-		const mockClient = {
+		const mockClient = createMockCogniteClient({
 			authenticate: vi.fn().mockResolvedValue("tok"),
-		} as unknown as CogniteClient;
+		});
 
 		const mockFetch = vi
 			.fn()

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchRelatedInstanceDetails } from "@/services/fetchRelatedInstanceDetails";
 import { useRelatedInstanceDetails } from "./useRelatedInstanceDetails";
 
+// Isolates hook unit test from real CDF related instance network calls
 vi.mock("@/services/fetchRelatedInstanceDetails", () => ({
 	fetchRelatedInstanceDetails: vi.fn(),
 }));

@@ -8,8 +8,6 @@ import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { RelatedAssetRef } from "@/types/evidence";
 import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
 
-export type { InstanceDirectRef };
-
 export type RelatedEntityType = "asset" | "floc" | "equipmentTag" | "equipment";
 
 /** Agent-parsed related entity before mapping to a CDF view type. */
@@ -21,13 +19,6 @@ export interface EnrichedRelatedAsset extends ParsedRelatedEntityRef {
 	entityType: RelatedEntityType;
 	properties: Record<string, unknown>;
 }
-
-export const RELATED_ENTITY_LABELS: Record<RelatedEntityType, string> = {
-	asset: "Asset",
-	floc: "FLOC",
-	equipmentTag: "Equipment Tag",
-	equipment: "Equipment",
-};
 
 export interface RelatedEntityTypeDef {
 	readonly entityType: RelatedEntityType;
@@ -79,7 +70,7 @@ const AGENT_TYPE_TO_ENTITY_TYPE = new Map<string, RelatedEntityType>(
 );
 
 /** @deprecated Use {@link RELATED_ENTITY_TYPE_DEFS} */
-export const AGENT_ASSET_TYPE: Record<RelatedEntityType, string> = {
+const AGENT_ASSET_TYPE: Record<RelatedEntityType, string> = {
 	asset: "asset",
 	floc: "functionalLocation",
 	equipmentTag: "equipmentTag",

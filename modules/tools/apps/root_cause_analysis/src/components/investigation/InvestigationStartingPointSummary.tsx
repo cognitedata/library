@@ -10,7 +10,7 @@ import {
 import type { AssetSummary } from "@/types/asset";
 import type { StartingPointNotification } from "@/types/startingPoint";
 
-export type InvestigationStartingPointChipLayout = "compact" | "full-width";
+type InvestigationStartingPointChipLayout = "compact" | "full-width";
 
 export interface InvestigationStartingPointSummaryProps {
 	asset: AssetSummary;

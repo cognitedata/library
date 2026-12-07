@@ -85,7 +85,7 @@ export function buildIntakeSelectionDisplay(
 	};
 }
 
-export function intakeSelectionFieldsFromNotification(
+function intakeSelectionFieldsFromNotification(
 	notification: StartingPointNotification
 ): IntakeSelectionFields {
 	return {
@@ -96,7 +96,7 @@ export function intakeSelectionFieldsFromNotification(
 	};
 }
 
-export function intakeSelectionFieldsFromAsset(
+function intakeSelectionFieldsFromAsset(
 	asset: AssetSummary
 ): IntakeSelectionFields {
 	return {
@@ -107,7 +107,7 @@ export function intakeSelectionFieldsFromAsset(
 	};
 }
 
-export function intakeSelectionFieldsFromSearchResult(
+function intakeSelectionFieldsFromSearchResult(
 	result: IntakeEntrySearchResult
 ): IntakeSelectionFields {
 	if (result.kind === "notification") {

@@ -5,7 +5,7 @@ import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig } from "@/app-config/types";
 import { authenticatedPost } from "@/services/cdfHttp";
 
-export const AGENTS_API_VERSION = "beta";
+const AGENTS_API_VERSION = "beta";
 
 export type AgentAvailabilityIssue =
 	| { kind: "config"; message: string }
@@ -17,7 +17,7 @@ export interface AgentAvailabilityStatus {
 	issues: AgentAvailabilityIssue[];
 }
 
-export interface AgentAvailabilityService {
+interface AgentAvailabilityService {
 	checkAvailability(
 		client: CogniteClient,
 		config?: AppConfig

@@ -5,8 +5,11 @@ import { CogniteFileViewer } from "./CogniteFileViewer";
 import { decodeTiffFirstPage } from "./decodeTiff";
 import { useFileResolver } from "./useFileResolver";
 
+// Isolates viewer render test from CDF file resolution network calls
 vi.mock("./useFileResolver", () => ({ useFileResolver: vi.fn() }));
+// Third-party/binary TIFF decoding stubbed for unit test isolation
 vi.mock("./decodeTiff", () => ({ decodeTiffFirstPage: vi.fn() }));
+// Stubs lazy PDF renderer loader to avoid heavy pdfjs dependency in happy-dom
 vi.mock("./loadPdfRenderer", () => ({
 	loadPdfRendererModule: () =>
 		Promise.resolve({
