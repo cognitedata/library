@@ -24,6 +24,8 @@ modules = [
     "contextualization/cdf_file_annotation",
     "contextualization/cdf_entity_matching",
     "tools/apps/qualitizer",
+    "dashboards/context_quality",
+    "tools/apps/context_quality_dashboard",
 ]
 
 [packages.quickstartdp]

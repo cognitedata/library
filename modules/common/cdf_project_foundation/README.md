@@ -125,6 +125,34 @@ The Foundation pack's module selector presents all available modules individuall
 | Module | Purpose |
 |--------|---------|
 | [`qualitizer`](../../tools/apps/qualitizer/README.md) | Real-time data quality monitoring and KPI dashboards. Not required for the pack to deploy, but strongly recommended — gives visibility into ingestion health and contextualization coverage from day one. |
+| [`context_quality`](../../dashboards/context_quality/README.md) | Contextualization Quality Dashboard **backend**: a daily workflow that measures how well assets, equipment, time series, files and maintenance data are linked, and stores the results as a run log. |
+| [`context_quality_dashboard`](../../tools/apps/context_quality_dashboard/README.md) | Contextualization Quality Dashboard **app**: the Fusion app that shows the backend's results. Select it together with `context_quality`. |
+
+> **Contextualization Quality Dashboard — install order.** The two modules deploy differently:
+>
+> 1. **Before Step 4, move the app out of `modules/`.** Move `context_quality_dashboard` to where you keep your
+>    Fusion apps. Its `auth/` group is a placeholder that only exists so that Toolkit accepts the module; do not
+>    build or deploy it. Unlike Qualitizer's, the setup wizard does not remove this group, so check that
+>    `modules/tools/apps/context_quality_dashboard` is gone before you build or set up CI/CD.
+> 2. **Backend first, with the Toolkit.** `context_quality` is deployed with `cdf build` / `cdf deploy` in
+>    [Steps 4–5](#step-4--build-and-validate-with-a-dry-run), together with the rest of the pack. Then run it once
+>    ([backend Step 5](../../dashboards/context_quality/README.md#step-5-run-it-once-and-check)).
+> 3. **App separately, with the apps CLI.** Deploy the app with `npx @cognite/cli apps deploy` — see the app's
+>    [Deployment](../../tools/apps/context_quality_dashboard/README.md#deployment) section.
+>
+> What the Foundation setup does not cover:
+>
+> - The setup wizard (Step 3) does not configure the dashboard. Set its `metrics*` variables in
+>   `config.<env>.yaml` and its `CQ_*` values in `.env` by hand
+>   ([backend Steps 2–3](../../dashboards/context_quality/README.md#step-2-set-the-environment-values)).
+> - The backend has its own prerequisites, such as the `record_views` alpha flag in `cdf.toml` — see its
+>   [Prerequisites](../../dashboards/context_quality/README.md#prerequisites).
+> - The backend's group names (`metricsFunctionGroupName`, `metricsDashboardGroupName`) default to `_dev` names; set
+>   them per environment.
+> - The persona groups let users **open** the app (`context-quality-dashboard`); producers and admins can also
+>   deploy it, as for Qualitizer. To **see results**, users must also be members of the backend's dashboard-users
+>   group (`metricsDashboardGroupName`, default `consumer_context_quality_dashboard_dev`, bound to the IdP group
+>   `CQ_DASHBOARD_GROUP_SOURCE_ID`), which grants read access to the run log.
 
 ---
 
@@ -283,6 +311,9 @@ Three CDF groups are deployed, each bound to an Entra ID security group via its 
 | `consumer.Group.yaml` | `consumer_all_dev` / `consumer_oslo_all_prod` | Read-only | READ on data models / instances / timeseries / files / transformations, scoped to `{{ dataset }}` / `{{ instanceSpaces }}` / `{{ schemaSpace }}` — `instanceSpaces` includes the project-level DM space plus one per installed extractor |
 | `producer.Group.yaml` | `producer_all_dev` / `producer_oslo_all_prod` | Read/write | Consumer rights plus WRITE to instances / timeseries / files / RAW, run transformations, workflow orchestration, sessions CREATE, plus `functionsAcl` and `entitymatchingAcl` and read access to `{{ additionalSchemaSpaces }}` (base CDM/IDM + the installed variant's search-solution space) |
 | `admin.Group.yaml` | `admin_all_dev` / `admin_all_prod` | Admin | Full capabilities including `groups:write`, projects, datasets, data models, transformations, workflows, extraction pipelines |
+
+All three groups also have `appHostingAcl` scoped to the Fusion apps the pack ships, `qualitizer` and
+`context-quality-dashboard`: READ and RUN for consumers, READ, WRITE and RUN for producers and admins.
 
 The wizard stores group source IDs in `.env` as `CONSUMER_SOURCE_ID`, `PRODUCER_SOURCE_ID`, `ADMIN_SOURCE_ID` and the config files reference them via `${…}`. These are Entra ID object IDs, **not secrets**.
 

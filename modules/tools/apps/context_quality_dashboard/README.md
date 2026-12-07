@@ -73,6 +73,7 @@ app: you move it out of `modules/` to where you keep your Fusion apps and deploy
 ```bash
 # 1. Download the pack (backend and app) into your Toolkit project
 cdf modules add . # select "Contextualization Quality Dashboard" (dp:context_quality)
+                  # (in a Foundation project, select both modules at `cdf modules init` instead)
 
 # 2. Move the app out of modules/ to your Fusion apps directory
 mv modules/tools/apps/context_quality_dashboard <your-apps-directory>/context_quality_dashboard
@@ -89,7 +90,9 @@ so that Toolkit accepts it. Do not rely on it for access: users get access from 
 ### Prerequisites
 
 This app is the **Contextualization Quality Dashboard App** module of the **Contextualization Quality Dashboard** pack (`dp:context_quality`), next to
-the **Dashboard Backend** module.
+the **Dashboard Backend** module. Both modules are also part of the **Foundation Deployment Pack** (`dp:foundation`),
+whose persona groups let users open this app. To see results, users still need the backend's dashboard-users group
+(`metricsDashboardGroupName`, IdP group `CQ_DASHBOARD_GROUP_SOURCE_ID`).
 
 - The backend [`context_quality`](../../../dashboards/context_quality/README.md) is deployed and has completed
   at least one run. Until then the app shows a first-run screen where you start one (see "Start a run").

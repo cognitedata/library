@@ -104,8 +104,8 @@ checks. The default checks everything.
 | Scenario | Signal | Steps |
 |---|---|---|
 | A. New Toolkit project | no `cdf.toml` | hand off to `cdf-toolkit-setup` §1 for the project itself, then 1-12 |
-| B. Existing Toolkit project, first install | `cdf.toml`, no backend module | 1-12 |
-| C. Backend already deployed (update or upgrade) | backend module present, or the user says it is deployed | 1, 3-7 with the upgrade rules in step 4; 8-11 only if the app changes |
+| B. Existing Toolkit project, first install | `cdf.toml`, no backend module, or the backend module came with the Foundation pack (`dp:foundation`) and is not deployed yet | 1-12 |
+| C. Backend already deployed (update or upgrade) | backend module present and deployed (the workflow exists), or the user says it is deployed | 1, 3-7 with the upgrade rules in step 4; 8-11 only if the app changes |
 | D. App only | backend deployed by someone else | 1 (Node and App Hosting only), 8-12 |
 
 Then **ask** (one question): backend only, or backend and app? Default: both.
@@ -138,7 +138,10 @@ Streams). Do not grant anything. Offline steps (2-5 up to `cdf build`) can conti
 
 ## Step 2 - Add the pack
 
-Skip if the backend module is already in `<org_dir>/modules/` (scenario C, or this skill came from it).
+Skip if the backend module is already in `<org_dir>/modules/` (scenario C, or this skill came from it). A project set
+up from the Foundation Deployment Pack (`dp:foundation`) has both modules when they were selected there; skip the
+`modules add` but still move the app out of `modules/` (below). The Foundation setup wizard does not configure the
+dashboard, so the steps after this one still apply.
 
 **Ask:** where the user keeps Fusion apps (default: `<project root>/apps/`), if the app is in scope.
 

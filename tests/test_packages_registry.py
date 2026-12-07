@@ -25,6 +25,13 @@ def test_context_quality_package_is_cherry_pickable_and_holds_the_backend_and_th
     assert "tools/apps/context_quality_dashboard" not in PACKAGES["tools"].modules
 
 
+def test_foundation_package_holds_the_context_quality_backend_and_the_dashboard() -> None:
+    foundation = PACKAGES["foundation"]
+
+    assert foundation.id == "dp:foundation"
+    assert [module for module in foundation.modules if module in CONTEXT_QUALITY_MODULES] == CONTEXT_QUALITY_MODULES
+
+
 def test_context_quality_modules_are_named_in_their_module_toml() -> None:
     backend = load_module_spec(MODULES / CONTEXT_QUALITY_MODULES[0] / "module.toml")
     dashboard = load_module_spec(MODULES / CONTEXT_QUALITY_MODULES[1] / "module.toml")
