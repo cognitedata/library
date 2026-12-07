@@ -4,6 +4,9 @@ export type PageId = 'overview' | 'dimensions' | 'issues' | 'alerts' | 'configur
 
 export type DimensionsScopeKind = 'builtin' | 'configured';
 
+/** What the person wants to see: the default dimensions, the configured metrics, or both. A view choice, nothing is measured or deleted by it. */
+export type ShowChoice = 'both' | 'default' | 'configured';
+
 export type HostSyncedState = {
   page: PageId;
   dimensionId?: DimensionId;
@@ -12,6 +15,8 @@ export type HostSyncedState = {
   configuredModelId?: string;
   configuredGroupId?: string;
   metricId?: string;
+  /** What to show: the default dimensions or the configured metrics only. Absent means both. */
+  show?: Exclude<ShowChoice, 'both'>;
   /** Whether the run notes panel is open. Absent means closed. */
   runNotesOpen?: boolean;
   /** User finished or skipped the Configuration first-run onboarding. */
@@ -46,6 +51,7 @@ export type AppStateAction =
   | { type: 'setFilters'; filters: HostSyncedState['filters'] }
   | { type: 'setFilter'; key: FilterKey; value?: string }
   | { type: 'setTrendWindow'; trendWindow: TrendWindow }
+  | { type: 'setShow'; show: ShowChoice }
   | { type: 'setRunNotesOpen'; open: boolean }
   | { type: 'setConfigurationOnboardingComplete'; complete: boolean }
   | { type: 'setBuiltInAutoRunAttempted'; attempted: boolean }

@@ -27,6 +27,7 @@ import { QualityOperationsProvider } from './QualityOperationsProvider';
 import { RunExecutionProvider } from './RunExecutionProvider';
 import { RunStatusBanner } from './RunStatusBanner';
 import { RunStatusIndicator } from './RunStatusIndicator';
+import { visibleTabs } from './showMode';
 import { useAppShellViewModel } from './useAppShellViewModel';
 import { useQualityOperations } from './useQualityOperations';
 
@@ -108,6 +109,13 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
     dispatch({ type: 'setConfigurationOnboardingComplete', complete: true });
   }, [dispatch, state.configurationOnboardingComplete, state.configurationOptionalSkipped, viewModel.page]);
 
+  // A shared link can ask for a page that the choice of what to show has taken out of the tabs.
+  useEffect(() => {
+    if (!visibleTabs(state.show).includes(viewModel.page) && viewModel.page !== 'alerts') {
+      viewModel.setPage('overview');
+    }
+  }, [state.show, viewModel]);
+
   // The document scrolls, so a new page would otherwise open at the scroll offset of the page before it.
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
@@ -130,6 +138,7 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
           language={viewModel.language}
           themeMode={viewModel.themeMode}
           showPageTabs={!configurationOnboarding && !awaitingRunStatus}
+          tabPageIds={visibleTabs(state.show)}
           onPageChange={viewModel.setPage}
           onLanguageChange={viewModel.setLanguage}
           onThemeChange={viewModel.setTheme}

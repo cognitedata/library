@@ -50,6 +50,8 @@ export function appStateReducer(state: HostSyncedState, action: AppStateAction):
     }
     case 'setTrendWindow':
       return { ...state, trendWindow: action.trendWindow };
+    case 'setShow':
+      return { ...state, show: action.show === 'both' ? undefined : action.show };
     case 'setRunNotesOpen':
       return { ...state, runNotesOpen: action.open ? true : undefined };
     case 'setConfigurationOnboardingComplete':

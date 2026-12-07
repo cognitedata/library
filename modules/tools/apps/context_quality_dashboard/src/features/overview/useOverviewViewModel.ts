@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
+import type { ShowChoice } from '../../app/state/types';
 import { useAppState } from '../../app/state/useAppState';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useQualityDashboardService } from '../../services/useServices';
@@ -51,6 +52,9 @@ export type OverviewViewModel = {
   navigateToIssues: () => void;
   navigateToConfiguration: () => void;
   setTrendWindow: (trendWindow: TrendWindow) => void;
+  /** What the person chose to see: both kinds of result, the default dimensions only, or the configured metrics only. */
+  show: ShowChoice;
+  setShow: (show: ShowChoice) => void;
   t: (key: string) => string;
 };
 
@@ -147,6 +151,8 @@ export function useOverviewViewModel(): OverviewViewModel {
     navigateToIssues,
     navigateToConfiguration,
     setTrendWindow,
+    show: state.show ?? 'both',
+    setShow: (choice) => dispatch({ type: 'setShow', show: choice }),
     t,
   };
 }

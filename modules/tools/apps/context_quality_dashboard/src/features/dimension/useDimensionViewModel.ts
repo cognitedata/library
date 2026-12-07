@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo } from 'react';
 
-import type { DimensionsScopeKind } from '../../app/state/types';
+import type { DimensionsScopeKind, HostSyncedState } from '../../app/state/types';
 import { useAppState } from '../../app/state/useAppState';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useBackend, useQualityDashboardService } from '../../services/useServices';
@@ -70,6 +70,8 @@ export type DimensionViewModel = {
   isRerunningMetric: boolean;
   allDimensionIds: readonly DimensionId[];
   dimensionsScope: DimensionsScopeKind;
+  /** What the person chose to see; absent for both kinds. */
+  show: HostSyncedState['show'];
   configuredModels: readonly ConfiguredDataModelDto[];
   isConfiguredMetricsLoading: boolean;
   isConfiguredMetricsError: boolean;
@@ -333,6 +335,7 @@ export function useDimensionViewModel(): DimensionViewModel {
     isRerunningMetric,
     allDimensionIds: ALL_DIMENSION_IDS,
     dimensionsScope,
+    show: state.show,
     configuredModels,
     isConfiguredMetricsLoading: configuredMetricsQuery.isLoading,
     isConfiguredMetricsError: configuredMetricsQuery.isError,

@@ -87,3 +87,20 @@ describe('configuration onboarding state', () => {
     expect(completed.configurationOptionalSkipped).toBeUndefined();
   });
 });
+
+describe('the choice of what to show', () => {
+  it('keeps a choice of default or configured only, and drops it for both, so that a shared link is as short as it can be', () => {
+    const configured = appStateReducer(DEFAULT_HOST_SYNCED_STATE, { type: 'setShow', show: 'configured' });
+    const both = appStateReducer(configured, { type: 'setShow', show: 'both' });
+
+    expect(configured.show).toBe('configured');
+    expect(appStateReducer(configured, { type: 'setShow', show: 'default' }).show).toBe('default');
+    expect(both.show).toBeUndefined();
+  });
+
+  it('changes nothing else', () => {
+    const state: HostSyncedState = { ...DEFAULT_HOST_SYNCED_STATE, page: 'dimensions', filters: { facilityId: 'north' } };
+
+    expect(appStateReducer(state, { type: 'setShow', show: 'default' })).toEqual({ ...state, show: 'default' });
+  });
+});

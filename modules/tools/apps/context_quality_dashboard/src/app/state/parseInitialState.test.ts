@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { appStateReducer } from './appStateReducer';
 import { DEFAULT_HOST_SYNCED_STATE } from './defaultState';
 import { parseInitialState } from './parseInitialState';
 
@@ -75,5 +76,22 @@ describe('run notes panel in the initial state', () => {
     expect(parseInitialState(JSON.stringify({ page: 'overview', runNotesOpen: true })).runNotesOpen).toBe(true);
     expect(parseInitialState(JSON.stringify({ page: 'overview', runNotesOpen: 'yes' })).runNotesOpen).toBeUndefined();
     expect(parseInitialState(JSON.stringify({ page: 'overview' })).runNotesOpen).toBeUndefined();
+  });
+});
+
+describe('the choice of what to show in the initial state', () => {
+  it('restores default or configured only, and reads anything else as both', () => {
+    expect(parseInitialState(JSON.stringify({ page: 'overview', show: 'configured' })).show).toBe('configured');
+    expect(parseInitialState(JSON.stringify({ page: 'overview', show: 'default' })).show).toBe('default');
+    expect(parseInitialState(JSON.stringify({ page: 'overview', show: 'both' })).show).toBeUndefined();
+    expect(parseInitialState(JSON.stringify({ page: 'overview', show: 'everything' })).show).toBeUndefined();
+    expect(parseInitialState(JSON.stringify({ page: 'overview', show: 7 })).show).toBeUndefined();
+    expect(parseInitialState(JSON.stringify({ page: 'overview' })).show).toBeUndefined();
+  });
+
+  it('gets back the choice that the host was given as the state, so that a reload or a shared link restores it', () => {
+    const chosen = appStateReducer(DEFAULT_HOST_SYNCED_STATE, { type: 'setShow', show: 'configured' });
+
+    expect(parseInitialState(JSON.stringify(chosen)).show).toBe('configured');
   });
 });

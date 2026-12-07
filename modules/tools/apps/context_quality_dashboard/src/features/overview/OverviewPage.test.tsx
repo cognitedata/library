@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProductShell } from '../../app/ProductShell';
 import { CDF_CAPABILITIES } from '../../services/backendCapabilities';
+import type { AppServices } from '../../services/createServices';
 import { createMockServices } from '../../services/mock/createMockServices';
 import { renderOverview } from '../../test/renderOverview';
 
@@ -437,5 +438,90 @@ describe('OverviewPage configured metrics not configured', () => {
     await user.click(await screen.findByTestId('configured-metrics-open-configuration'));
 
     expect(await screen.findByText('Upload custom configuration file')).toBeInTheDocument();
+  });
+});
+
+describe('the Show control on the Overview', () => {
+  beforeEach(() => {
+    localStorage.setItem('context-quality-dashboard.language', 'en');
+  });
+
+  const CONFIGURED = {
+    models: [
+      {
+        id: 'a:Model:v1',
+        label: 'Model',
+        groups: [
+          {
+            id: 'a:Model:v1/Widget',
+            modelId: 'a:Model:v1',
+            modelLabel: 'Model',
+            viewLabel: 'Widget',
+            metrics: [{ label: 'owner', modelId: 'a:Model:v1', view: 'Widget', totalCount: 10, linkedCount: 9, coveragePercent: 90 }],
+          },
+        ],
+      },
+    ],
+  };
+
+  function withConfigured(configured: unknown = CONFIGURED) {
+    const services = createMockServices({ latency: 0 });
+    vi.spyOn(services.qualityDashboardService, 'getConfiguredMetrics').mockResolvedValue(configured as never);
+    return { ...services, backend: { kind: 'cdf' as const, capabilities: CDF_CAPABILITIES } };
+  }
+
+  function renderShowing(show?: string, services: AppServices = withConfigured()) {
+    return renderOverview(<OverviewPage />, {
+      services,
+      hostInitialState: JSON.stringify({ page: 'overview', ...(show === undefined ? {} : { show }) }),
+    });
+  }
+
+  it('shows the default dimensions and the configured metrics together by default', async () => {
+    renderShowing();
+
+    expect(await screen.findByTestId('dimension-card-asset-hierarchy')).toBeInTheDocument();
+    expect(await screen.findByTestId('configured-metrics-layout')).toBeInTheDocument();
+    expect(screen.getByTestId('show-control-both')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows only the default dimensions when the choice is default', async () => {
+    renderShowing('default');
+
+    expect(await screen.findByTestId('dimension-card-asset-hierarchy')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('configured-metrics-layout')).not.toBeInTheDocument());
+    expect(screen.getByTestId('show-control-default')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows only the configured metrics when the choice is configured', async () => {
+    renderShowing('configured');
+
+    expect(await screen.findByTestId('configured-metrics-layout')).toBeInTheDocument();
+    expect(screen.queryByTestId('dimension-card-asset-hierarchy')).not.toBeInTheDocument();
+    expect(screen.getByTestId('show-control-configured')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('changes what is shown when the choice is changed, and brings everything back with both', async () => {
+    const user = userEvent.setup();
+    renderShowing();
+    await screen.findByTestId('configured-metrics-layout');
+
+    await user.click(screen.getByTestId('show-control-configured'));
+    expect(screen.queryByTestId('dimension-card-asset-hierarchy')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('show-control-default'));
+    await waitFor(() => expect(screen.queryByTestId('configured-metrics-layout')).not.toBeInTheDocument());
+    expect(await screen.findByTestId('dimension-card-asset-hierarchy')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('show-control-both'));
+    expect(await screen.findByTestId('configured-metrics-layout')).toBeInTheDocument();
+    expect(screen.getByTestId('dimension-card-asset-hierarchy')).toBeInTheDocument();
+  });
+
+  it('says how to measure the configured metrics, instead of showing nothing, when none was measured', async () => {
+    renderShowing('configured', createMockServices({ latency: 0 }));
+
+    expect(await screen.findByTestId('show-configured-empty')).toHaveTextContent('No configured metrics have been measured yet');
+    expect(screen.queryByTestId('dimension-card-asset-hierarchy')).not.toBeInTheDocument();
   });
 });

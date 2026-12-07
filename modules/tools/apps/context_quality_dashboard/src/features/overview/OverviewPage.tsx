@@ -16,12 +16,14 @@ import {
   sectionHeadingClassName,
   sectionHeadingDestructiveClassName,
 } from '../shell/sectionHeading';
+import { showsConfigured, showsDefault } from '../shell/showMode';
 
 import { ConfiguredMetricsSection } from './ConfiguredMetricsSection';
 import { buildDimensionCardCounts } from './dimensionCardCounts';
 import { dimensionCardGridClassName } from './dimensionCardGrid';
 import { DimensionOverviewCard } from './DimensionOverviewCard';
 import type { OverviewPresentation } from './overviewPresentation';
+import { ShowControl } from './ShowControl';
 import { useDimensionOverviewTrends } from './useDimensionOverviewTrends';
 import type { OverviewViewModel } from './useOverviewViewModel';
 import { useOverviewViewModel } from './useOverviewViewModel';
@@ -67,11 +69,28 @@ export function OverviewPage() {
   }
 
   const presentation = viewModel.presentation;
+  const show = viewModel.show === 'both' ? undefined : viewModel.show;
+  // nothing configured to show: say how to measure it, where the section itself would show nothing
+  const noConfiguredToShow =
+    show === 'configured' &&
+    viewModel.isConfiguredLoaded &&
+    viewModel.configuredModels.length === 0 &&
+    backend.kind !== 'cdf';
 
   return (
     <div className="space-y-8">
+      <div className="flex justify-end">
+        <ShowControl value={viewModel.show} onChange={viewModel.setShow} t={viewModel.t} />
+      </div>
       <OverviewExclusionRulesNote />
-      <DimensionsSection viewModel={viewModel} presentation={presentation} />
+      {showsDefault(show) ? <DimensionsSection viewModel={viewModel} presentation={presentation} /> : null}
+      {noConfiguredToShow ? (
+        <EmptyState data-testid="show-configured-empty">
+          <EmptyStateTitle>{viewModel.t('show.configured.empty.title')}</EmptyStateTitle>
+          <EmptyStateDescription>{viewModel.t('show.configured.empty.hint')}</EmptyStateDescription>
+        </EmptyState>
+      ) : null}
+      {showsConfigured(show) ? (
       <ConfiguredMetricsSection
         models={viewModel.configuredModels}
         filters={viewModel.filters}
@@ -85,6 +104,7 @@ export function OverviewPage() {
         onOpenConfiguration={viewModel.navigateToConfiguration}
         t={viewModel.t}
       />
+      ) : null}
     </div>
   );
 }
