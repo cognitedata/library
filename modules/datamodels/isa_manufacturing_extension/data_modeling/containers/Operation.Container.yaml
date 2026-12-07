@@ -3,6 +3,7 @@ externalId: Operation
 name: Operation
 description: A procedural element defining an independent processing activity consisting of the
   algorithm necessary for the initiation, organization, and control of phases.
+usedFor: node
 properties:
   operationId:
     description: Unique identifier for the operation.

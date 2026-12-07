@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: Personnel
 name: Personnel
 description: Person involved in manufacturing operations
+usedFor: node
 properties:
   personnelId:
     description: Unique identifier for the personnel record.
@@ -13,16 +14,6 @@ properties:
     nullable: false
     autoIncrement: false
     name: personnelId
-  name:
-    description: name property on this container.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: name
   role:
     description: Role assigned to the person.
     type:
@@ -46,11 +37,6 @@ indexes:
   personnelIdIndex:
     properties:
     - personnelId
-    cursorable: true
-    indexType: btree
-  nameIndex:
-    properties:
-    - name
     cursorable: true
     indexType: btree
   roleIndex:

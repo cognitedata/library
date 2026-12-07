@@ -64,6 +64,19 @@ properties:
       externalId: Recipe
       version: {{ dm_enterprise_version }}
       type: view
+  material:
+    container:
+      space: {{ enterprise_space }}
+      externalId: Batch
+      type: container
+    containerPropertyIdentifier: material
+    name: Material
+    description: The material produced by this batch. [ISA-88]
+    source:
+      space: {{ enterprise_space }}
+      externalId: Material
+      version: {{ dm_enterprise_version }}
+      type: view
   batchSize:
     container:
       space: {{ enterprise_space }}

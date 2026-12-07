@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: WorkOrder
 name: WorkOrder
 description: Specific work instruction for manufacturing execution (ISA-95 Level 3)
+usedFor: node
 properties:
   workOrderId:
     description: Unique identifier for the work order.
@@ -53,16 +54,6 @@ properties:
     nullable: true
     autoIncrement: false
     name: assignedPersonnel
-  equipment:
-    description: Direct relation to related equipment.
-    type:
-      list: true
-      type: direct
-      maxListSize: 100
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: equipment
   plannedStartTime:
     description: Planned start timestamp.
     type:

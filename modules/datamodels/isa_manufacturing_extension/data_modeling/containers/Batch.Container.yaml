@@ -6,6 +6,7 @@ description: 1) The material that is being produced or that has been produced by
   process. Batch means both the material made by and during the process and also an entity that
   represents the production of that material. Batch is used as an abstract contraction of the words
   "the production of a batch."
+usedFor: node
 properties:
   batchId:
     description: Unique identifier for the batch.
@@ -46,24 +47,6 @@ properties:
     nullable: true
     autoIncrement: false
     name: batchSizeUnit
-  startTime:
-    description: Batch start timestamp.
-    type:
-      list: false
-      type: timestamp
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: startTime
-  endTime:
-    description: Batch end timestamp.
-    type:
-      list: false
-      type: timestamp
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: endTime
   batchState:
     description: Current batch state or status.
     type:
@@ -125,22 +108,6 @@ indexes:
   batchStateIndex:
     properties:
     - batchState
-    cursorable: true
-    indexType: btree
-  startTimeIndex:
-    properties:
-    - startTime
-    cursorable: true
-    indexType: btree
-  endTimeIndex:
-    properties:
-    - endTime
-    cursorable: true
-    indexType: btree
-  stateStartTimeIndex:
-    properties:
-    - batchState
-    - startTime
     cursorable: true
     indexType: btree
   recipeIndex:

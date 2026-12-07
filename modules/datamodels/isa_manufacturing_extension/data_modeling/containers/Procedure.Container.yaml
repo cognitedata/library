@@ -4,6 +4,7 @@ name: Procedure
 description: The strategy for carrying out a process. In general, it refers to the strategy for
   making a batch within a process cell. It may also refer to a process that does not result in the
   production of product, such as a clean-in-place procedure.
+usedFor: node
 properties:
   procedureId:
     description: Unique identifier for the procedure.

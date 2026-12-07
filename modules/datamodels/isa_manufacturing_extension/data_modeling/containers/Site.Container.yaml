@@ -4,6 +4,7 @@ name: Site
 description: A component of a batch manufacturing enterprise that is identified by physical,
   geographical, or logical segmentation within the enterprise. A site may contain areas, process
   cells, units, equipment modules, and control modules.
+usedFor: node
 properties:
   siteId:
     description: Unique identifier for the site.

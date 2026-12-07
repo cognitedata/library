@@ -4,6 +4,7 @@ name: ProcessCell
 description: A logical grouping of equipment that includes the equipment required for production of
   one or more batches. It defines the span of logical control of one set of process equipment within
   an area. This term applies to both the physical equipment and the equipment entity.
+usedFor: node
 properties:
   processCellId:
     description: Unique identifier for the process cell.

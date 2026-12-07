@@ -42,7 +42,7 @@ properties:
       production planning, and customer-facing documentation. The requestNumber
       should be unique within the site or product planning context to ensure proper identification.
       [ISA-95 Level 3]
-  productDefinition:
+  productDefinitions:
     source:
       space: {{ enterprise_space }}
       externalId: ProductDefinition

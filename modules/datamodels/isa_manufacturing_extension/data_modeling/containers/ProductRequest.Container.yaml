@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: ProductRequest
 name: ProductRequest
 description: Request to produce specific quantities of products (ISA-95 Level 3)
+usedFor: node
 properties:
   productRequestId:
     description: Unique identifier for the product request.

@@ -247,7 +247,7 @@ properties:
       externalId: SearchISAFile
       version: "{{search_dm_version}}"
       type: view
-  productDefinition:
+  productDefinitions:
     source:
       space: "{{search_space}}"
       externalId: SearchProductDefinition

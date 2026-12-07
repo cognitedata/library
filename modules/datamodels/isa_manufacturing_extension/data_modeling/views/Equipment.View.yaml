@@ -108,8 +108,8 @@ properties:
       conventions and engineering documentation standards. [ISA-88]
   serialNumber:
     container:
-      space: {{ enterprise_space }}
-      externalId: Equipment
+      space: cdf_cdm
+      externalId: CogniteEquipment
       type: container
     containerPropertyIdentifier: serialNumber
     name: Serial number
@@ -144,8 +144,8 @@ properties:
     connectionType: multi_reverse_direct_relation
   files:
     container:
-      space: {{ enterprise_space }}
-      externalId: Equipment
+      space: cdf_cdm
+      externalId: CogniteEquipment
       type: container
     containerPropertyIdentifier: files
     name: files

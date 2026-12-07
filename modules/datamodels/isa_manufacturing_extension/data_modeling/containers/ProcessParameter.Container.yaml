@@ -4,6 +4,7 @@ name: ProcessParameter
 description: Information that is needed to manufacture a material but does not fall into the
   classification of process input or process output. Examples of process parameter information
   are temperature, pressure, and time.
+usedFor: node
 properties:
   processParameterId:
     description: Unique identifier for the process parameter.

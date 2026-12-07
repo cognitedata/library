@@ -23,12 +23,12 @@ properties:
       consistent tracking across all manufacturing operations, from definition creation through
       production to completion. This identifier should align with product planning systems and
       support integration with product planning and production management platforms. [ISA-95 Level 3]
-  version:
+  definitionVersion:
     container:
       space: "{{enterprise_space}}"
       externalId: ProductDefinition
       type: container
-    containerPropertyIdentifier: version
+    containerPropertyIdentifier: definitionVersion
     name: Version
     description: >
       Version of the product definition, typically describing the version's purpose

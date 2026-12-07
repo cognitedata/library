@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: Enterprise
 name: Enterprise
 description: An organization that coordinates the operation of one or more sites.
+usedFor: node
 properties:
   enterpriseId:
     description: Unique identifier for the enterprise.

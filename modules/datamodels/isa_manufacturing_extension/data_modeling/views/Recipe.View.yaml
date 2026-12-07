@@ -69,6 +69,19 @@ properties:
       and site recipes. The recipeType enables filtering and analysis by recipe function, supports
       recipe design patterns, and facilitates recipe management. This classification should follow
       standardized recipe type taxonomies for consistency. [ISA-88]
+  material:
+    container:
+      space: {{ enterprise_space }}
+      externalId: Recipe
+      type: container
+    containerPropertyIdentifier: material
+    name: Material
+    description: The material this recipe produces. [ISA-88]
+    source:
+      space: {{ enterprise_space }}
+      externalId: Material
+      version: {{ dm_enterprise_version }}
+      type: view
   createdDate:
     container:
       space: {{ enterprise_space }}

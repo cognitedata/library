@@ -195,3 +195,12 @@ properties:
       cross-hierarchy relationships and supporting complex organizational structures. The
       assetSpecific field provides a polymorphic relationship capability within the ISA-95
       data model. [ISA-95]
+  erpId:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ISAAsset
+      type: container
+    containerPropertyIdentifier: erpId
+    name: ERP ID
+    description: Identifier of the asset in the ERP system (for example SAP functional location), used to join
+      ISA assets with maintenance and finance records.

@@ -6,6 +6,7 @@ description: A functional group of equipment that can carry out a finite number 
   equipment (a weigh tank, a process heater, a scrubber, etc.). This term applies to both the
   physical equipment and the equipment entity. Examples of minor process activities are dosing
   and weighing.
+usedFor: node
 properties:
   equipmentModuleId:
     description: Unique identifier for the equipment module.

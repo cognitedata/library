@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: Phase
 name: Phase
 description: The lowest level of procedural element in the procedural control model.
+usedFor: node
 properties:
   phaseId:
     description: Unique identifier for the phase.
@@ -132,7 +133,7 @@ indexes:
     - batch
     cursorable: false
     indexType: btree
-  timeSeries_index:
+  timeSeriesIndex:
     properties:
     - timeSeries
     cursorable: false

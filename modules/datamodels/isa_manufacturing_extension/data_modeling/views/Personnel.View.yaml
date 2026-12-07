@@ -25,8 +25,8 @@ properties:
       with human resources systems and support integration with work management platforms. [ISA-95 Level 3]
   name:
     container:
-      space: {{ enterprise_space }}
-      externalId: Personnel
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
     name: Name

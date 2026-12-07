@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: QualityResult
 name: QualityResult
 description: Quality test results and analytical data for materials and batches
+usedFor: node
 properties:
   qualityResultId:
     description: Unique identifier for the quality result.

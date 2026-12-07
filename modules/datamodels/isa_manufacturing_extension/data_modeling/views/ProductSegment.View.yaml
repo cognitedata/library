@@ -247,7 +247,7 @@ properties:
       externalId: ISAFile
       version: {{ dm_enterprise_version }}
       type: view
-  productDefinition:
+  productDefinitions:
     source:
       space: {{ enterprise_space }}
       externalId: ProductDefinition

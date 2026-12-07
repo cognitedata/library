@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: ProductDefinition
 name: ProductDefinition
 description: Definition of the product process and resources (ISA-95 Level 3)
+usedFor: node
 properties:
   productDefinitionId:
     description: Unique identifier for the product definition.
@@ -13,8 +14,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: productDefinitionId
-  version:
-    description: version property on this container.
+  definitionVersion:
+    description: Version of the product definition.
     type:
       list: false
       collation: ucs_basic
@@ -22,7 +23,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: version
+    name: definitionVersion
   status:
     description: Current status of the entity.
     type:
@@ -102,9 +103,9 @@ indexes:
     - status
     cursorable: true
     indexType: btree
-  versionIndex:
+  definitionVersionIndex:
     properties:
-    - version
+    - definitionVersion
     cursorable: true
     indexType: btree
   validFromIndex:

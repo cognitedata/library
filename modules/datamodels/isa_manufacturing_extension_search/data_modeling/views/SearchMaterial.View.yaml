@@ -114,8 +114,8 @@ properties:
       type: view
   description:
     container:
-      space: "{{enterprise_space}}"
-      externalId: Material
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: description
     name: Description

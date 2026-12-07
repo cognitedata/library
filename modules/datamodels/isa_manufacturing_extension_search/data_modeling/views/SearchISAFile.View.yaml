@@ -92,7 +92,7 @@ properties:
         version: "{{search_dm_version}}"
         type: view
       identifier: files
-  productDefinition:
+  productDefinitions:
     name: Product definition
     description: Product definitions related to this file.
     connectionType: multi_reverse_direct_relation

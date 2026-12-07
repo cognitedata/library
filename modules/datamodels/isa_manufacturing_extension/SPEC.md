@@ -66,7 +66,7 @@ rg -n "^externalId:|destinationType:" modules/sourcesystem/cdf_isa_data_dump/tra
 | Kind | Examples | Agent action |
 |------|----------|--------------|
 | Contract | `ISAAsset implements CogniteAsset` (single asset implementer), `WorkOrder`/`Operation implements CogniteActivity`, `ISATimeSeries implements CogniteTimeSeries`, `ISAFile implements CogniteFile`, `Equipment implements CogniteEquipment`, ISA-95 overlay views sharing the `ISAAsset` externalId, search module = schema only | Keep; change only with model-owner approval |
-| Domain scaffolding | ISA-95 / ISA-88 / Level 3 entity properties (`area_type`, `batchId`, `recipeVersion`, …) | Rename/replace/delete to match the source before first prod deploy |
+| Domain scaffolding | ISA-95 / ISA-88 / Level 3 entity properties (`areaType`, `batchId`, `recipeVersion`, …) | Rename/replace/delete to match the source before first prod deploy |
 | Sample data | `cdf_isa_data_dump` (RAW, transformations, workflow, PDFs) | Replace with real extractors/RAW before production |
 
 The ISA containers are **adopter-owned scaffolding**, not an upstream contract: adapting them in place
@@ -124,7 +124,7 @@ on other views.
 | DM space | `dm_dom_*` / `dm_sol_*` | `dm_dom_isa_manufacturing`, `dm_sol_isa_manufacturing_search` |
 | Instance space | `inst_{snake_case}` | `inst_isa_manufacturing`, `inst_oslo_isa_manufacturing` |
 | View / container | PascalCase, singular, not reserved | `ProcessCell`, `MaterialLot` |
-| Property | camelCase (new properties); existing snake_case ids such as `area_type` are kept for compatibility | `recipeVersion` |
+| Property | camelCase, including reverse relations; no reserved names such as `version` | `recipeVersion`, `processCells` |
 | Location filter | `loc_{location}` | `loc_isa_manufacturing_edm` |
 | Data set | `ds_{data_type}_{location}` | `ds_isa_manufacturing` |
 | Transformation | `tr_{source}_{location}_to_{target}` | `tr_isa_asset_all_to_site` |

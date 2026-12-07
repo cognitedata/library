@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: ProductSegment
 name: ProductSegment
 description: Segment of the product process and resources (ISA-95 Level 3)
+usedFor: node
 properties:
   productSegmentId:
     description: Unique identifier for the product segment.
@@ -161,7 +162,7 @@ indexes:
     - validTo
     cursorable: true
     indexType: btree
-  timeSeries_index:
+  timeSeriesIndex:
     properties:
     - timeSeries
     cursorable: false

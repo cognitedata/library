@@ -136,7 +136,7 @@ properties:
       execution to specific equipment units, enabling equipment performance and utilization
       analysis. [ISA-88]
     connectionType: multi_reverse_direct_relation
-  productDefinition:
+  productDefinitions:
     source:
       space: "{{search_space}}"
       externalId: SearchProductDefinition

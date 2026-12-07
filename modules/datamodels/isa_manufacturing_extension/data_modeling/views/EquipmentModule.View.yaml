@@ -110,7 +110,7 @@ properties:
       interpreting the capacity value. Common capacity units include liters, kilograms, cubic meters per hour,
       etc., depending on the nature of the processing activity. This field supports operational planning
       and resource allocation. [ISA-88]
-  controlModule:
+  controlModules:
     source:
       space: {{ enterprise_space }}
       externalId: ControlModule

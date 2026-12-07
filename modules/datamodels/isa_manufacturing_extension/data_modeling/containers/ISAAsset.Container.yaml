@@ -2,6 +2,7 @@ space: {{ enterprise_space }}
 externalId: ISAAsset
 name: ISAAsset
 description: Canonical ISA‑95 asset metadata (single asset tree)
+usedFor: node
 properties:
   assetSpecific:
     description: ISA-95 asset level or specific subtype for this asset.
@@ -22,45 +23,6 @@ properties:
     nullable: true
     autoIncrement: false
     name: erpId
-  equipment:
-    description: Direct relation to related equipment.
-    type:
-      list: true
-      type: direct
-      maxListSize: 100
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: equipment
-  timeSeries:
-    description: Direct relations to associated time series.
-    type:
-      list: true
-      type: direct
-      maxListSize: 100
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: timeSeries
-  files:
-    description: Direct relations to associated files.
-    type:
-      list: true
-      type: direct
-      maxListSize: 100
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: files
-  object3D:
-    description: Direct relation to an associated 3D object.
-    type:
-      list: false
-      type: direct
-    immutable: false
-    nullable: true
-    autoIncrement: false
-    name: object3D
 indexes:
   assetSpecificIndex:
     properties:
@@ -70,11 +32,6 @@ indexes:
   erpIdIndex:
     properties:
     - erpId
-    cursorable: true
-    indexType: btree
-  object3D_index:
-    properties:
-    - object3D
     cursorable: true
     indexType: btree
 constraints:
