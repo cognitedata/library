@@ -9,6 +9,8 @@ import {
   isRuleUsed,
   KIND_DIMENSIONS,
   linksOfModels,
+  linksOfRunConfiguration,
+  requestOfSetup,
   toRunInput,
   validateRunSetup,
   type RunSetup,
@@ -172,6 +174,25 @@ describe(linksOfModels.name, () => {
   });
 });
 
+describe(linksOfRunConfiguration.name, () => {
+  it('lists the links the latest run measured, with their models', () => {
+    const links = linksOfRunConfiguration({
+      runTimestamp: '2026-12-01T04:00:00Z',
+      models: [
+        { model: 'sp:Plant:v1', views: [{ view: 'Pump', properties: ['owner', 'site'] }, { view: 'Valve', properties: ['line'] }] },
+        { model: 'cdf_cdm:CogniteCore:v1', views: [{ view: 'CogniteAsset', properties: ['parent'] }] },
+      ],
+    });
+
+    expect(links).toEqual([PUMP_OWNER, PUMP_SITE, { model: 'sp:Plant:v1', link: 'Valve.line' }, CORE_PARENT]);
+  });
+
+  it('has none when there was no run, or it cannot be read', () => {
+    expect(linksOfRunConfiguration(null)).toEqual([]);
+    expect(linksOfRunConfiguration(undefined)).toEqual([]);
+  });
+});
+
 describe(compareLinks.name, () => {
   it('says which links are new and which current ones the file leaves out', () => {
     const result = compareLinks([PUMP_OWNER, PUMP_SITE], [PUMP_OWNER, CORE_PARENT]);
@@ -290,6 +311,35 @@ describe(isRuleUsed.name, () => {
 
   it('is false for a rule on something that is neither a kind nor a view of the file', () => {
     expect(isRuleUsed(rule('Unknown', 'widgets'), setup({ configured: { kind: 'all' } }), FILE)).toBe(false);
+  });
+});
+
+describe(requestOfSetup.name, () => {
+  it.each<{ name: string; given: Partial<RunSetup>; expected: unknown }>([
+    { name: 'all dimensions without links', given: {}, expected: { kind: 'dimensions' } },
+    { name: 'all dimensions with all links', given: { configured: { kind: 'all' } }, expected: { kind: 'everything' } },
+    {
+      name: 'no dimensions with all links',
+      given: { dimensions: { kind: 'none' }, configured: { kind: 'all' } },
+      expected: { kind: 'configured' },
+    },
+    {
+      name: 'one dimension without links',
+      given: { dimensions: { kind: 'some', ids: ['files'] } },
+      expected: { kind: 'dimension', dimensionId: 'files' },
+    },
+    {
+      name: 'some dimensions with some links',
+      given: { dimensions: { kind: 'some', ids: ['files', 'maintenance'] }, configured: { kind: 'some', links: [PUMP_SITE] } },
+      expected: { kind: 'selection', dimensionIds: ['files', 'maintenance'], links: [PUMP_SITE] },
+    },
+    {
+      name: 'all dimensions with some links',
+      given: { configured: { kind: 'some', links: [PUMP_SITE] } },
+      expected: { kind: 'selection', dimensionIds: ALL_DIMENSION_IDS, links: [PUMP_SITE] },
+    },
+  ])('names $name as the kind of run the dashboard already knows', ({ given, expected }) => {
+    expect(requestOfSetup(setup(given), FILE)).toEqual(expected);
   });
 });
 

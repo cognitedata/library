@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { isBackendError } from '../../services/cdf/backendErrors';
+import type { RunInput } from '../../services/RunService';
 import { useQualityDashboardService, useRunService } from '../../services/useServices';
 import { exclusionRulesOfFile, type RunConfigModel } from '../configuration/runConfigFile';
 import { DEFAULT_POLL_MS, RunConfigFileContext } from '../configuration/runConfigFileContext';
@@ -10,6 +11,7 @@ import { invalidateDashboardQueries } from '../shell/invalidateDashboardQueries'
 
 import { RunLauncherContext, type RunLauncher, type RunPhase } from './runLauncherContext';
 import { toRunInput, type RunRequest } from './runRequest';
+import { requestOfSetup, toRunInput as setupToRunInput, type RunSetup, type SetupFile } from './runSetup';
 
 /** How often the dashboard looks for a run it did not start. */
 export const RUNNING_CHECK_MS = 20_000;
@@ -20,7 +22,8 @@ const ERROR_KEYS: Readonly<Record<string, string>> = {
   network: 'configuration.run.error.network',
 };
 
-type StartArgs = { request: RunRequest; models: readonly RunConfigModel[] | null };
+/** What a run is for, and how to make its input: the input is made when the run is started, so a mistake is a failed start. */
+type StartArgs = { request: RunRequest; makeInput: () => RunInput };
 
 type RunLauncherProviderProps = {
   children: ReactNode;
@@ -39,11 +42,11 @@ export function RunLauncherProvider({ children, runningCheckMs = RUNNING_CHECK_M
   const { pollMs = DEFAULT_POLL_MS, store } = useContext(RunConfigFileContext);
 
   const start = useMutation({
-    mutationFn: async ({ request, models }: StartArgs) => {
+    mutationFn: async ({ request, makeInput }: StartArgs) => {
       if (runService === null) {
         throw new Error('No workflow is configured.');
       }
-      const input = toRunInput(request, models, exclusionRulesOfFile(store.getSnapshot()));
+      const input = makeInput();
       const started = await runService.start(input);
       recordRulesSent(input.exclusionRules.length);
       return { ...started, request };
@@ -114,7 +117,13 @@ export function RunLauncherProvider({ children, runningCheckMs = RUNNING_CHECK_M
   const { mutate } = start;
   const startRun = useCallback(
     (request: RunRequest, models: readonly RunConfigModel[] | null) => {
-      mutate({ request, models });
+      mutate({ request, makeInput: () => toRunInput(request, models, exclusionRulesOfFile(store.getSnapshot())) });
+    },
+    [mutate, store]
+  );
+  const startSetup = useCallback(
+    (setup: RunSetup, file: SetupFile | null) => {
+      mutate({ request: requestOfSetup(setup, file), makeInput: () => setupToRunInput(setup, file) });
     },
     [mutate]
   );
@@ -142,8 +151,9 @@ export function RunLauncherProvider({ children, runningCheckMs = RUNNING_CHECK_M
       otherRunInProgress,
       busy: ownRunGoingOn || otherRunInProgress,
       start: startRun,
+      startSetup,
     }),
-    [phase, request, startError, otherRunInProgress, ownRunGoingOn, startRun]
+    [phase, request, startError, otherRunInProgress, ownRunGoingOn, startRun, startSetup]
   );
 
   if (runService === null) {

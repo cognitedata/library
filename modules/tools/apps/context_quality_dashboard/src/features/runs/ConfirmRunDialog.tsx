@@ -83,7 +83,7 @@ export function ConfirmRunDialog({ open, onOpenChange, request, blocked, onConfi
   );
 }
 
-function ConfirmRunBeforeYouStart({ t }: { t: (key: string) => string }) {
+export function ConfirmRunBeforeYouStart({ t }: { t: (key: string) => string }) {
   return (
     <section className="space-y-3" aria-labelledby="confirm-run-before-you-start">
       <h3 id="confirm-run-before-you-start" className="text-sm font-medium text-foreground">

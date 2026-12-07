@@ -1,10 +1,10 @@
 import type { RunInput } from '../../services/RunService';
-import type { DimensionId, RunExclusionRule } from '../../types';
+import type { DimensionId, RunConfigurationDto, RunExclusionRule } from '../../types';
 import type { RunConfigModel } from '../configuration/runConfigFile';
 import { ALL_DIMENSION_IDS } from '../dimension/dimensionIds';
 
 import { selectedLinksToRunConfigModels } from './configuredGroupRunRequest';
-import type { SelectedLink } from './runRequest';
+import type { RunRequest, SelectedLink } from './runRequest';
 
 /** Which built-in dimensions a run measures. A list with nothing in it is the same as none. */
 export type DimensionChoice =
@@ -70,7 +70,8 @@ const CORE_VIEW_OF_KIND: Readonly<Record<string, string>> = {
   objects3d: 'Cognite3DObject',
 };
 
-const linkKey = ({ model, link }: SelectedLink): string => `${model}\n${link}`;
+/** A link as one text, to tell links apart in sets. */
+export const linkKey = ({ model, link }: SelectedLink): string => `${model}\n${link}`;
 
 function unique(links: readonly SelectedLink[]): SelectedLink[] {
   return [...new Map(links.map((link) => [linkKey(link), link])).values()];
@@ -83,6 +84,13 @@ function viewOf({ link }: SelectedLink): string {
 /** The links of every model of the file, each with its model. */
 export function linksOfModels(models: readonly RunConfigModel[]): SelectedLink[] {
   return models.flatMap(({ model, links }) => links.map((link) => ({ model, link })));
+}
+
+/** The links of a run's configuration (the links that are current on the dashboard), each with its model. */
+export function linksOfRunConfiguration(configuration: RunConfigurationDto | null | undefined): SelectedLink[] {
+  return (configuration?.models ?? []).flatMap(({ model, views }) =>
+    views.flatMap(({ view, properties }) => properties.map((property) => ({ model, link: `${view}.${property}` })))
+  );
 }
 
 /** The built-in dimensions a setup measures. */
@@ -175,6 +183,29 @@ export function toRunInput(setup: RunSetup, file: SetupFile | null): RunInput {
       configured: choosesConfigured(setup),
     },
   };
+}
+
+/**
+ * What the run is for, as the kinds of run the dashboard already knows, so that the banner and the run status keep
+ * their wording. Valid setups only.
+ */
+export function requestOfSetup(setup: RunSetup, file: SetupFile | null): RunRequest {
+  const dimensionIds = measuredDimensions(setup);
+  const [onlyDimension] = dimensionIds;
+  const configured = choosesConfigured(setup);
+  if (setup.dimensions.kind === 'all' && !configured) {
+    return { kind: 'dimensions' };
+  }
+  if (setup.dimensions.kind === 'all' && setup.configured.kind === 'all') {
+    return { kind: 'everything' };
+  }
+  if (dimensionIds.length === 0 && setup.configured.kind === 'all') {
+    return { kind: 'configured' };
+  }
+  if (dimensionIds.length === 1 && onlyDimension !== undefined && !configured) {
+    return { kind: 'dimension', dimensionId: onlyDimension };
+  }
+  return { kind: 'selection', dimensionIds, links: measuredLinks(setup, file) };
 }
 
 /**
