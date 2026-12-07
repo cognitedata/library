@@ -444,9 +444,9 @@ earlier export of it replaces them, so a smaller `ROWS_PER_FILE` leaves no file 
 
 ### Running with a config file
 
-A person can start the workflow from the dashboard's Configuration page with an uploaded config file (a list of
-`space:externalId:version` models, each with `View.property` links). The dashboard passes the links as the execution
-input, `{"extraLinks": [...]}`, and the workflow hands them to the function (see "The metrics function"). The schedule
+A person can start the workflow from the dashboard's **Run setup** dialog (opened by its run buttons) with an uploaded
+config file (a list of `space:externalId:version` models, each with `View.property` links). The dashboard passes the
+links as the execution input, `{"extraLinks": [...]}`, and the workflow hands them to the function (see "The metrics function"). The schedule
 passes `{"extraLinks": []}`, so it never measures extra links. An `exclusionRules` section of the file is passed the same
 way, as `exclusionRules` (see "Exclusion rules"); the schedule passes an empty list.
 
@@ -459,6 +459,12 @@ A `${workflow.input.extraLinks}` reference in the function task's `data` resolve
 (confirmed on a test deployment). **Not yet verified:** that the scheduled trigger's `input` supplies it.
 
 ### Running some dimensions only
+
+The dashboard's Run setup dialog builds this input from what the person chooses: all, some or none of the dimensions, and
+all, some or none of the file's links. Every combination maps to the `extraLinks` and `scope` below, except choosing
+nothing, which the dialog refuses. The file's rules the person left ticked go in `exclusionRules`, also for a run that
+measures no configured links (see "Exclusion rules"). A run is never started without the dialog, except the first run of a
+build that enables `VITE_CQ_AUTO_START_FIRST_RUN`.
 
 A run measures **dimensions** (the cards of the dashboard: `asset-hierarchy`, `equipment-asset`, `time-series`,
 `maintenance`, `files`, `model-3d`, `file-annotation`) and, when a config file was given, the **configured** links. The

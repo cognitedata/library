@@ -1,7 +1,8 @@
 # Spec 002: Run setup
 
 Ticket: none yet (to be filled in).
-Status: draft 2, revised after a review against the app code. Nothing here is built yet.
+Status: built, parts 1 to 6 (section 11), on the branch `feat/cq_run_setup_spec`. Where what was built differs from the
+first draft, the section says so ("As built").
 Depends on: spec 001, exclusion rules (PR #531). This work is **stacked on #531**: its branch is cut from `AT-187`, and
 its pull requests target that branch until #531 has merged, then `main`. Nothing in it waits for #531 to be merged
 before it is built (section 11).
@@ -183,18 +184,24 @@ The dialog is the only way to start a run. Existing entry points open it, with t
 
 The existing confirm text about cost and load ("a run reads the data of every facility space...") moves into the dialog.
 
+**As built.** The first-run "Run additional checks" button also opens the dialog (all dimensions, all links). The opt-in
+auto start of the first run (`VITE_CQ_AUTO_START_FIRST_RUN`) still starts the default checks itself, without the dialog.
+**Run with this file** is no longer disabled when the file matches the links on the dashboard, as it was: the dialog says
+how they compare, and a person may want to measure them again. While a run started here is going on, every run button
+shows "Running"; while another run is going on they are disabled, with the reason.
+
 ### 6.4 The Last runs panel
 
 On the Configuration page, readable by every dashboard user. It has two parts.
 
 **Dimensions.** One row per dimension: the date of its current run, and the rules that run used.
 
-**Configured metrics.** One block per model and view, with its links. Each link shows the date of its current run. A view
-whose links were measured by different runs shows the range ("measured 28 Nov to 2 Dec"). The links whose current run
-is older than the newest run that measured configured metrics (so, after a run of one view, the links of the other views)
-are listed apart, under **"Not in the latest configured
-run"**, collapsed by default, each with its date. The wording is neutral: it says what is true (the link was not in the
-newest configured run), not why.
+**Configured metrics.** *As built:* the links of the newest run that measured any configured link are in blocks by model
+and view, each link with its date, under "Latest configured run: <date>" and the rules of that run. The links whose
+current run is an earlier one (so, after a run of one view, the links of the other views) are listed apart, under
+**"Not in the latest configured run (N)"**, collapsed by default, each with its own date, with a note that a run of some
+links leaves the others out on purpose. The wording says what is true (the link was not in the newest configured run),
+not why. There is no range of dates: the split above makes it unnecessary.
 
 | Part | Measured | Used |
 |---|---|---|
@@ -225,7 +232,10 @@ used by the latest runs" note and the source of the Overview note, so the config
 - A segmented control on Overview: **Both**, **Default**, **Configured**. Default is Both.
 - **Default** hides the configured section on Overview and the configured entries in the Dimensions page switcher.
   **Configured** hides the dimension cards, and the pages built from the default dimensions only: Dimensions for built-in
-  dimensions and Issues (which has no configured data) are removed from navigation. Alerts exists only in the demo
+  dimensions and Issues (which has no configured data) are removed from navigation. *As built:* the Issues tab is left
+  out and the Dimensions tab stays, because the configured views are read there; its switcher offers the configured
+  views only, or the default dimensions too when there are no configured views to offer instead. A link to a page the
+  choice has taken out of the tabs opens the Overview. Alerts exists only in the demo
   (`CDF_CAPABILITIES.alerts` is false for the real backend), so it is not affected there. Nothing is hidden if the shown
   kind has no results yet; an empty state explains how to measure it.
 - **The Excel download of unlinked items does not follow Show.** It is the export of a run, with every dimension in it,
@@ -259,6 +269,10 @@ Reads only. Everything shown comes from the run log as it is:
   #531 writes from the first run.
 
 No new view, container, space or capability. The file stays in the browser. Nothing new is written to the stream.
+
+*As built:* the exclusion rules the app reads (`getExclusionRules`) now also read the run behind each configured link, as
+a set of rules of its own (or part of the set of a run that measured dimensions too), and a new read,
+`getConfiguredLinkRuns`, gives each current link with the time of its run.
 
 ## 8. App
 

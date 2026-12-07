@@ -20,10 +20,10 @@ backend (context_quality)  --writes-->  Records stream  --read by-->  this app (
 
 | Page | What you get |
 |---|---|
-| **Overview** | One card per dimension with its headline score and trend, plus your own *configured metrics* |
+| **Overview** | One card per dimension with its headline score and trend, plus your own *configured metrics*. A **Show** control picks the default dimensions, the configured metrics, or both |
 | **Dimensions** | The metrics of one dimension; open a metric to list the items behind it (first 200) |
 | **Issues** | Patterns behind the gaps, for example the same missing link on many items |
-| **Configuration** | Upload a YAML or JSON file naming your own data-model links and run the backend with it |
+| **Configuration** | Upload a YAML or JSON file naming your own data-model links and run the backend with it, and see when each result was last measured (**Last runs**) and under which exclusion rules |
 | **Download unlinked (Excel)** | Every unlinked item, as Excel files for each dimension from the latest run that measured it (several files when a dimension has many items), one sheet per metric |
 
 Filter by **facility** (an instance space) or **location** (a Fusion location filter). A score is always
@@ -54,6 +54,28 @@ Terms:
   exclusion is counted and shown, so nothing disappears silently.
 - **Configured metric**: a link in *your* data model (`space:externalId:version` + `View.property`), counted as set or not set.
 - **Not applicable**: the metric could not be measured for that scope. It is shown as N/A, not as 0%.
+
+## What the dashboard shows after a run
+
+A run can measure some of the checks only, so there is no single "current run". A **dimension** shows the latest
+completed run that measured it, and each **configured link** the latest completed run that measured that link. The
+Configuration page's **Last runs** panel, which everyone who opens the dashboard can read, says when each result was
+measured and under which rules (how many were applied, and whether they came from the deployment or from the config
+file).
+
+- **A run of some of the checks leaves the rest as it was.** The other results keep their numbers and their dates.
+- **Removing the file does not delete results.** A later run without a file does not measure the configured metrics; they
+  keep the numbers of their last run and their dates. The config file lives in your own browser, so a colleague sees the
+  same Last runs, built from the run log, and not your file.
+- **Removing one link from the file does not remove it from the dashboard either.** A link stays current from the run
+  that last measured it. After a run of the links that are left, it is listed under **Not in the latest configured run**
+  with its own date. The dashboard cannot tell a link that was taken out of the file from one that was just not chosen
+  for that run, so the wording does not say "removed".
+- **The daily run measures the default metrics only** (`scope: all`, no links). Configured metrics refresh only when
+  someone runs them.
+- **Show** (Both, Default metrics, Configured metrics) only changes what you see. It is part of the state Fusion keeps,
+  so a reload or a shared link restores it, and nothing is measured or deleted by it. The download of unlinked items
+  does not follow it.
 
 ## Deployment
 
