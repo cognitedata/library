@@ -226,6 +226,11 @@ function ExclusionRules({ vm }: { vm: RunSetupViewModel }) {
     <section className="space-y-2" data-testid="run-setup-rules">
       <h3 className="text-sm font-medium text-foreground">{t('runSetup.rules.title')}</h3>
       <p className="text-xs text-muted-foreground">{t('runSetup.rules.deployment')}</p>
+      {vm.deploymentRules > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {interpolate(t('runSetup.rules.deploymentCount'), { count: String(vm.deploymentRules) })}
+        </p>
+      ) : null}
       {vm.rules.length === 0 ? null : (
         <div className="space-y-0.5">
           {vm.rules.map((rule) => (

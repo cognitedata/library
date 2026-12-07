@@ -1,5 +1,5 @@
 import type { RunInput } from '../../services/RunService';
-import type { DimensionId, RunConfigurationDto, RunExclusionRule } from '../../types';
+import type { DimensionId, ExclusionRulesDto, RunConfigurationDto, RunExclusionRule } from '../../types';
 import type { RunConfigModel } from '../configuration/runConfigFile';
 import { ALL_DIMENSION_IDS } from '../dimension/dimensionIds';
 
@@ -91,6 +91,15 @@ export function linksOfRunConfiguration(configuration: RunConfigurationDto | nul
   return (configuration?.models ?? []).flatMap(({ model, views }) =>
     views.flatMap(({ view, properties }) => properties.map((property) => ({ model, link: `${view}.${property}` })))
   );
+}
+
+/** How many rules of the deployment the current runs applied. A rule is counted once, however many groups hold it. */
+export function deploymentRuleCount(rules: ExclusionRulesDto | undefined): number {
+  const labels = (rules?.groups ?? [])
+    .flatMap((group) => group.rules)
+    .filter((rule) => rule.status === 'applied' && rule.source === 'deployment')
+    .map((rule) => rule.label);
+  return new Set(labels).size;
 }
 
 /** The built-in dimensions a setup measures. */

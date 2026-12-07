@@ -938,6 +938,7 @@
   "runSetup.configured.compare": "Compared with the links on the dashboard now: {{added}} new, {{notInFile}} not in this file",
   "runSetup.rules.title": "Exclusion rules",
   "runSetup.rules.deployment": "The deployment's rules always apply. Below are the rules of the config file; untick one to leave it out of this run.",
+  "runSetup.rules.deploymentCount": "The latest run applied {{count}} rules from the deployment.",
   "runSetup.rules.notUsed": "Not used in this run",
   "runSetup.summary.title": "What this run does",
   "runSetup.summary.default.all": "It measures all default dimensions.",

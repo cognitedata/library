@@ -6,10 +6,12 @@ import type { DimensionId } from '../../types';
 import type { RunConfigResult } from '../configuration/runConfigFile';
 import { useRunConfigFileViewModel } from '../configuration/useRunConfigFileViewModel';
 import { ALL_DIMENSION_IDS } from '../dimension/dimensionIds';
+import { useExclusionRules } from '../exclusions/useExclusionRules';
 
 import type { SelectedLink } from './runRequest';
 import {
   compareLinks,
+  deploymentRuleCount,
   describeSetup,
   isRuleUsed,
   linkKey,
@@ -32,6 +34,7 @@ const defaultDeps = {
   useRunConfigFile: useStoredConfigFile,
   useRunLauncher,
   useCurrentLinks: useCurrentConfiguredLinks,
+  useRules: useExclusionRules,
 };
 export type RunSetupViewModelDeps = typeof defaultDeps;
 export const RunSetupViewModelContext = createContext<RunSetupViewModelDeps>(defaultDeps);
@@ -58,6 +61,8 @@ export type RunSetupViewModel = {
   isLinkSelected: (link: SelectedLink) => boolean;
   toggleLink: (link: SelectedLink) => void;
   rules: readonly SetupRule[];
+  /** How many rules of the deployment the latest run applied. */
+  deploymentRules: number;
   toggleRule: (label: string) => void;
   /** The links of the file that are new and the current ones it leaves out; null when there is nothing to say. */
   comparison: { added: number; notInFile: number } | null;
@@ -71,12 +76,13 @@ export type RunSetupViewModel = {
 };
 
 export function useRunSetupViewModel(): RunSetupViewModel {
-  const { useRunConfigFile, useRunLauncher: useLauncher, useCurrentLinks } = useContext(RunSetupViewModelContext);
+  const { useRunConfigFile, useRunLauncher: useLauncher, useCurrentLinks, useRules } = useContext(RunSetupViewModelContext);
   const { t } = useLanguage();
   const state = useRunSetupState();
   const { fileName, result } = useRunConfigFile();
   const launcher = useLauncher();
   const currentLinks = useCurrentLinks();
+  const ruleGroups = useRules();
 
   const file = useMemo(
     (): SetupFile | null => (result?.ok === true ? { models: result.models, exclusionRules: result.exclusionRules } : null),
@@ -171,6 +177,7 @@ export function useRunSetupViewModel(): RunSetupViewModel {
     isLinkSelected: (link) => linkKeys.has(linkKey(link)),
     toggleLink,
     rules,
+    deploymentRules: deploymentRuleCount(ruleGroups),
     toggleRule,
     comparison,
     problems,

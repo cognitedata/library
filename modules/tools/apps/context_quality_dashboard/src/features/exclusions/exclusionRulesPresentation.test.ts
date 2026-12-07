@@ -23,6 +23,7 @@ function rule(overrides: Partial<ExclusionRuleDto> = {}): ExclusionRuleDto {
     value: 'TEST-',
     status: 'applied',
     reason: null,
+    source: null,
     excluded: 5,
     matchedNothing: false,
     ...overrides,

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LanguageProvider } from '../../i18n/LanguageProvider';
-import type { RunExclusionRule } from '../../types';
+import type { ExclusionRuleDto, ExclusionRulesDto, RunExclusionRule } from '../../types';
 import type { RunConfigResult } from '../configuration/runConfigFile';
 
 import type { RunLauncher } from './runLauncherContext';
@@ -76,6 +76,18 @@ describe(RunSetupDialog.name, () => {
       { dimensions: { kind: 'some', ids: ['files'] }, configured: { kind: 'none' }, ruleLabels: [] },
       null
     );
+  });
+
+  it('says how many of the deployment\'s rules the latest run applied', () => {
+    renderDialog({ file: null, rules: rulesDto([dtoRule('A', 'deployment'), dtoRule('B', 'deployment'), dtoRule('F', 'file')]) });
+
+    expect(screen.getByTestId('run-setup-rules')).toHaveTextContent('The latest run applied 2 rules from the deployment.');
+  });
+
+  it('does not count deployment rules when the latest run applied none', () => {
+    renderDialog({ file: null, rules: rulesDto([dtoRule('F', 'file')]) });
+
+    expect(screen.getByTestId('run-setup-rules')).not.toHaveTextContent('The latest run applied');
   });
 
   it('keeps the configured metrics off, and says why, when there is no file', () => {
@@ -200,9 +212,10 @@ type Options = {
   currentLinks?: readonly { model: string; link: string }[];
   launcher?: Partial<RunLauncher> | null;
   preset?: SetupPreset;
+  rules?: ExclusionRulesDto;
 };
 
-function renderDialog({ file, currentLinks = [], launcher: given = {}, preset }: Options) {
+function renderDialog({ file, currentLinks = [], launcher: given = {}, preset, rules }: Options) {
   const launcher: RunLauncher = {
     phase: 'idle',
     request: null,
@@ -219,6 +232,7 @@ function renderDialog({ file, currentLinks = [], launcher: given = {}, preset }:
     useRunConfigFile: () => ({ fileName: file === null ? null : 'config.yaml', result }),
     useRunLauncher: () => (given === null ? null : launcher),
     useCurrentLinks: () => currentLinks,
+    useRules: () => rules,
   };
   render(
     <LanguageProvider>
@@ -239,6 +253,25 @@ function OpenOnMount({ preset }: { preset: SetupPreset | undefined }) {
     openSetup(preset);
   }, [openSetup, preset]);
   return null;
+}
+
+function dtoRule(label: string, source: ExclusionRuleDto['source']): ExclusionRuleDto {
+  return {
+    label,
+    appliesTo: 'assets',
+    field: 'name',
+    operator: 'startsWith',
+    value: 'TEST_',
+    status: 'applied',
+    reason: null,
+    source,
+    excluded: 1,
+    matchedNothing: false,
+  };
+}
+
+function rulesDto(rules: ExclusionRuleDto[]): ExclusionRulesDto {
+  return { differs: false, groups: [{ dimensionIds: ['files'], rules }] };
 }
 
 function defaultMetrics(): HTMLElement {

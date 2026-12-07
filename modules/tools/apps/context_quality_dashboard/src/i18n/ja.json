@@ -775,6 +775,7 @@
   "runSetup.configured.compare": "現在ダッシュボードにあるリンクとの比較: 新規{{added}}件、このファイルにないもの{{notInFile}}件",
   "runSetup.rules.title": "除外ルール",
   "runSetup.rules.deployment": "デプロイメントのルールは常に適用されます。以下は設定ファイルのルールです。この実行で使わないルールはチェックを外してください。",
+  "runSetup.rules.deploymentCount": "直近の実行では、デプロイメントのルール{{count}}件が適用されました。",
   "runSetup.rules.notUsed": "この実行では使われません",
   "runSetup.summary.title": "この実行の内容",
   "runSetup.summary.default.all": "デフォルトのディメンションをすべて測定します。",

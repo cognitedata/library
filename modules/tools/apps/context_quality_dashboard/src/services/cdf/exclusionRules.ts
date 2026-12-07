@@ -67,6 +67,7 @@ function toDto(rule: ExclusionRuleRow, excluded: number | null): ExclusionRuleDt
     value: rule.value,
     status: rule.status,
     reason: rule.reason,
+    source: rule.source,
     excluded,
     matchedNothing: rule.status === 'applied' && excluded === 0,
   };

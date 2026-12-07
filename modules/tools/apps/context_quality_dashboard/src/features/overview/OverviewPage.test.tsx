@@ -48,6 +48,7 @@ describe('OverviewPage', () => {
       value: 'TEST-',
       status: 'applied' as const,
       reason: null,
+      source: null,
       excluded: 3,
       matchedNothing: false,
     };

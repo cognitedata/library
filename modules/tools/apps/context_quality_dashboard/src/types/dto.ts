@@ -69,6 +69,8 @@ export type ExclusionRuleDto = {
   reason: string | null;
   /** The entities the rule excluded; null when not known here (skipped, or counted in a dimension this run is not current for). */
   excluded: number | null;
+  /** Where the rule came from; null for a run that did not say. */
+  source: 'deployment' | 'file' | null;
   /** An applied rule whose count is 0. */
   matchedNothing: boolean;
 };

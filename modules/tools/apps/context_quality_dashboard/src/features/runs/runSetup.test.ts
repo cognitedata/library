@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DimensionId, RunExclusionRule } from '../../types';
+import type { DimensionId, ExclusionRuleDto, ExclusionRulesDto, RunExclusionRule } from '../../types';
 import { ALL_DIMENSION_IDS } from '../dimension/dimensionIds';
 
 import {
   compareLinks,
+  deploymentRuleCount,
   describeSetup,
   isRuleUsed,
   KIND_DIMENSIONS,
@@ -343,6 +344,39 @@ describe(requestOfSetup.name, () => {
   });
 });
 
+describe(deploymentRuleCount.name, () => {
+  it('counts the rules of the deployment that the current runs applied, each once however many groups hold it', () => {
+    const rules: ExclusionRulesDto = {
+      differs: true,
+      groups: [
+        { dimensionIds: ['files'], rules: [dtoRule('A', 'deployment'), dtoRule('F', 'file')] },
+        { dimensionIds: ['maintenance'], rules: [dtoRule('A', 'deployment'), dtoRule('B', 'deployment')] },
+      ],
+    };
+
+    expect(deploymentRuleCount(rules)).toBe(2);
+  });
+
+  it('leaves out rules of the file, rules of unknown source and rules that were skipped', () => {
+    const rules: ExclusionRulesDto = {
+      differs: false,
+      groups: [
+        {
+          dimensionIds: ['files'],
+          rules: [dtoRule('F', 'file'), dtoRule('U', null), { ...dtoRule('S', 'deployment'), status: 'skipped' }],
+        },
+      ],
+    };
+
+    expect(deploymentRuleCount(rules)).toBe(0);
+  });
+
+  it('is none while the rules are read or when they cannot be', () => {
+    expect(deploymentRuleCount(undefined)).toBe(0);
+    expect(deploymentRuleCount({ groups: [], differs: false })).toBe(0);
+  });
+});
+
 describe(describeSetup.name, () => {
   it('counts what a run measures and the rules it sends', () => {
     const summary = describeSetup(
@@ -376,6 +410,21 @@ describe(describeSetup.name, () => {
 
 function setup(given: Partial<RunSetup> = {}): RunSetup {
   return { dimensions: { kind: 'all' }, configured: { kind: 'none' }, ruleLabels: [], ...given };
+}
+
+function dtoRule(label: string, source: ExclusionRuleDto['source']): ExclusionRuleDto {
+  return {
+    label,
+    appliesTo: 'assets',
+    field: 'name',
+    operator: 'startsWith',
+    value: 'TEST_',
+    status: 'applied',
+    reason: null,
+    source,
+    excluded: 1,
+    matchedNothing: false,
+  };
 }
 
 function rule(label: string, appliesTo: string, overrides: Partial<RunExclusionRule> = {}): RunExclusionRule {
