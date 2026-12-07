@@ -2,10 +2,10 @@ import type { DimensionId, ExclusionRuleDto, ExclusionRuleGroupDto, ExclusionRul
 
 import type { ExclusionRow, ExclusionRuleRow } from './metricRows';
 
-/** What one run said about its rules, and the dimensions it is the current run of. */
+/** What one run said about its rules, the dimensions it is the current run of, and whether it is current for configured links. */
 export type RunRules = {
   dimensions: readonly DimensionId[];
-  /** The run is current for the configured metrics. */
+  /** The run is the current run of some configured links. */
   configured?: boolean;
   rules: readonly ExclusionRuleRow[];
   exclusions: readonly ExclusionRow[];

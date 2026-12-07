@@ -8,8 +8,8 @@ import {
   describeRule,
   describeRuleResult,
   differingGroupsText,
+  groupName,
   hasTimeSeriesRule,
-  groupScopeText,
   ruleName,
 } from './exclusionRulesPresentation';
 
@@ -39,11 +39,11 @@ export function ExclusionRulesPanel({ rules, sentRuleCount, t }: PanelProps) {
         </Alert>
       ) : null}
       {rules.differs ? <p className="text-sm">{interpolate(t('exclusionRules.differs'), { groups: differingGroupsText(rules, t) })}</p> : null}
-      {rules.groups.map((group) => (
-        <div key={group.dimensionIds.join(',')} className="space-y-1" data-testid="exclusion-rules-group">
+      {rules.groups.map((group, groupIndex) => (
+        <div key={`${String(groupIndex)}-${group.dimensionIds.join(',')}`} className="space-y-1" data-testid="exclusion-rules-group">
           {rules.differs ? (
             <p className="text-xs font-medium">
-              {interpolate(t('exclusionRules.usedFor'), { dimensions: groupScopeText(group, t) })}
+              {interpolate(t('exclusionRules.usedFor'), { dimensions: groupName(group, t) })}
             </p>
           ) : null}
           {group.rules.length === 0 ? (

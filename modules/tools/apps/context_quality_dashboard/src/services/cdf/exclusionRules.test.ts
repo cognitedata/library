@@ -172,6 +172,22 @@ describe(buildRuleGroups.name, () => {
     ]);
   });
 
+  it('says which set of rules the configured metrics were measured under', () => {
+    const result = buildRuleGroups([run(['files'], [rule('A')]), { ...run([], [rule('B')]), configured: true }]);
+
+    expect(result.groups.map((group) => [group.dimensionIds, group.configured])).toEqual([
+      [['files'], false],
+      [[], true],
+    ]);
+    expect(result.differs).toBe(true);
+  });
+
+  it('puts the configured metrics in the group of a run that is current for dimensions too', () => {
+    const result = buildRuleGroups([{ ...run(['files'], [rule('A')]), configured: true }]);
+
+    expect(result.groups).toEqual([expect.objectContaining({ dimensionIds: ['files'], configured: true })]);
+  });
+
   it('says where each rule came from', () => {
     const result = buildRuleGroups([
       run(['files'], [rule('From the deployment', { source: 'deployment' }), rule('From the file', { source: 'file' }), rule('Unknown')]),

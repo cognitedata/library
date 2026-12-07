@@ -349,8 +349,8 @@ describe(deploymentRuleCount.name, () => {
     const rules: ExclusionRulesDto = {
       differs: true,
       groups: [
-        { dimensionIds: ['files'], rules: [dtoRule('A', 'deployment'), dtoRule('F', 'file')] },
-        { dimensionIds: ['maintenance'], rules: [dtoRule('A', 'deployment'), dtoRule('B', 'deployment')] },
+        { dimensionIds: ['files'], configured: false, rules: [dtoRule('A', 'deployment'), dtoRule('F', 'file')] },
+        { dimensionIds: ['maintenance'], configured: false, rules: [dtoRule('A', 'deployment'), dtoRule('B', 'deployment')] },
       ],
     };
 
@@ -362,7 +362,7 @@ describe(deploymentRuleCount.name, () => {
       differs: false,
       groups: [
         {
-          dimensionIds: ['files'],
+          dimensionIds: ['files'], configured: false,
           rules: [dtoRule('F', 'file'), dtoRule('U', null), { ...dtoRule('S', 'deployment'), status: 'skipped' }],
         },
       ],

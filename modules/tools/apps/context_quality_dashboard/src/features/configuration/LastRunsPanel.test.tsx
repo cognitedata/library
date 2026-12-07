@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { LanguageProvider } from '../../i18n/LanguageProvider';
-import type { ConfiguredLinkRunDto, DimensionId } from '../../types';
+import type { ConfiguredLinkRunDto, DimensionId, ExclusionRuleDto, ExclusionRulesDto } from '../../types';
 import { formatLastSuccessfulRun } from '../shell/formatLastSuccessfulRun';
 
 import { LastRunsPanel } from './LastRunsPanel';
@@ -65,6 +65,31 @@ describe(LastRunsPanel.name, () => {
     expect(screen.getByTestId('last-runs-configured')).toHaveTextContent('No configured metrics have been measured yet.');
   });
 
+  it('says under which rules each result was measured: how many, and where they came from', () => {
+    renderPanel({
+      dimensionRuns: { files: NEW, maintenance: NEW },
+      links: [link('CogniteAsset', 'type', NEW)],
+      rules: {
+        differs: true,
+        groups: [
+          { dimensionIds: ['files'], configured: false, rules: [dtoRule('A', 'deployment'), dtoRule('B', 'file')] },
+          { dimensionIds: ['maintenance'], configured: false, rules: [] },
+          { dimensionIds: [], configured: true, rules: [dtoRule('A', 'deployment')] },
+        ],
+      },
+    });
+
+    expect(screen.getByTestId('last-run-dimension-files')).toHaveTextContent('2 applied (1 from the deployment, 1 from the file)');
+    expect(screen.getByTestId('last-run-dimension-maintenance')).toHaveTextContent('No rules');
+    expect(screen.getByTestId('last-runs-configured')).toHaveTextContent('1 applied (1 from the deployment)');
+  });
+
+  it('says nothing about rules for a dimension that was not measured', () => {
+    renderPanel({ dimensionRuns: {} });
+
+    expect(screen.getByTestId('last-run-dimension-files')).not.toHaveTextContent('No rules');
+  });
+
   it('says that the daily run measures the default metrics only', () => {
     renderPanel({});
 
@@ -75,10 +100,11 @@ describe(LastRunsPanel.name, () => {
 type Options = {
   dimensionRuns?: Partial<Record<DimensionId, string>>;
   links?: readonly ConfiguredLinkRunDto[];
+  rules?: ExclusionRulesDto;
 };
 
-function renderPanel({ dimensionRuns, links = [] }: Options) {
-  const deps = { useDimensionRuns: () => dimensionRuns, useLinkRuns: () => links };
+function renderPanel({ dimensionRuns, links = [], rules }: Options) {
+  const deps = { useDimensionRuns: () => dimensionRuns, useLinkRuns: () => links, useRules: () => rules };
   return render(
     <LanguageProvider>
       <LastRunsViewModelContext.Provider value={deps}>
@@ -86,6 +112,21 @@ function renderPanel({ dimensionRuns, links = [] }: Options) {
       </LastRunsViewModelContext.Provider>
     </LanguageProvider>
   );
+}
+
+function dtoRule(label: string, source: ExclusionRuleDto['source']): ExclusionRuleDto {
+  return {
+    label,
+    appliesTo: 'assets',
+    field: 'name',
+    operator: 'startsWith',
+    value: 'TEST_',
+    status: 'applied',
+    reason: null,
+    source,
+    excluded: 1,
+    matchedNothing: false,
+  };
 }
 
 function link(view: string, property: string, measuredAt: string): ConfiguredLinkRunDto {

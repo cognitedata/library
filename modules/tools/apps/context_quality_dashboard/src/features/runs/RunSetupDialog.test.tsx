@@ -271,7 +271,7 @@ function dtoRule(label: string, source: ExclusionRuleDto['source']): ExclusionRu
 }
 
 function rulesDto(rules: ExclusionRuleDto[]): ExclusionRulesDto {
-  return { differs: false, groups: [{ dimensionIds: ['files'], rules }] };
+  return { differs: false, groups: [{ dimensionIds: ['files'], configured: false, rules }] };
 }
 
 function defaultMetrics(): HTMLElement {

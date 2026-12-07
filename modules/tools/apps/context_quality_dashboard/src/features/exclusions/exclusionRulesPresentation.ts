@@ -53,19 +53,16 @@ export function backendMayNotSupportRules(sentRuleCount: number, rules: Exclusio
   return sentRuleCount > 0 && rules.groups.length === 0 && rules.incomplete !== true;
 }
 
-/** What a group of rules was used for: its dimensions, and the configured metrics when its run is current for them. */
-export function groupScopeText(group: ExclusionRuleGroupDto, t: Translate): string {
-  return [
-    ...group.dimensionIds.map((id) => t(`dimension.${id}`)),
-    ...(group.configured === true ? [t('exclusionRules.configuredMetrics')] : []),
-  ].join(', ');
+/** What a set of rules was used for: its dimensions, and the configured metrics when their runs used it. */
+export function groupName(group: ExclusionRuleGroupDto, t: Translate): string {
+  return [...group.dimensionIds.map((id) => t(`dimension.${id}`)), ...(group.configured ? [t('exclusionRules.configured')] : [])].join(', ');
 }
 
-/** Each set of rules, with the dimensions that were measured under it: `Files, Time Series: 2 rule(s)`. */
+/** Each set of rules, with what was measured under it: `Files, Time Series: 2 rule(s)`. */
 export function differingGroupsText(rules: ExclusionRulesDto, t: Translate): string {
   return rules.groups
     .map((group) => {
-      const names = groupScopeText(group, t);
+      const names = groupName(group, t);
       const count =
         group.rules.length === 0
           ? t('exclusionRules.noRules')

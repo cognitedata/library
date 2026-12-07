@@ -78,8 +78,8 @@ export type ExclusionRuleDto = {
 /** The rules used by the runs that some dimensions are current as of, when those runs used the same rules. */
 export type ExclusionRuleGroupDto = {
   dimensionIds: DimensionId[];
-  /** The run that is current for the configured metrics is one of this group's runs. Absent from older producers. */
-  configured?: boolean;
+  /** The configured metrics were measured under these rules too: their runs used them. */
+  configured: boolean;
   rules: ExclusionRuleDto[];
 };
 

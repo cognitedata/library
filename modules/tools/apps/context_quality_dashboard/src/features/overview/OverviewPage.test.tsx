@@ -55,8 +55,8 @@ describe('OverviewPage', () => {
     const differing = vi.spyOn(services.qualityDashboardService, 'getExclusionRules').mockResolvedValue({
       differs: true,
       groups: [
-        { dimensionIds: ['asset-hierarchy'], rules: [rule] },
-        { dimensionIds: ['files'], rules: [] },
+        { dimensionIds: ['asset-hierarchy'], configured: false, rules: [rule] },
+        { dimensionIds: ['files'], configured: false, rules: [] },
       ],
     });
     const { unmount } = renderOverview(<OverviewPage />, { services });

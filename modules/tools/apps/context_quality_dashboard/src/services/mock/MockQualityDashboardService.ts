@@ -507,7 +507,7 @@ export class MockQualityDashboardService implements QualityDashboardService {
     return withLatency(
       () => ({
         differs: false,
-        groups: [{ dimensionIds: [...ALL_DIMENSION_IDS], rules: DEMO_RULES }],
+        groups: [{ dimensionIds: [...ALL_DIMENSION_IDS], configured: false, rules: DEMO_RULES }],
       }),
       this.latency
     );

@@ -28,7 +28,9 @@ export function LastRunsPanel() {
             >
               <span>{t(`dimension.${dimension.id}`)}</span>
               <span className="text-muted-foreground">
-                {dimension.measuredAt === null ? t('lastRuns.notMeasured') : vm.formatTime(dimension.measuredAt)}
+                {dimension.measuredAt === null
+                  ? t('lastRuns.notMeasured')
+                  : `${vm.formatTime(dimension.measuredAt)} · ${vm.describeRules(dimension.rules)}`}
               </span>
             </li>
           ))}
@@ -54,6 +56,8 @@ function ConfiguredRuns({ vm }: { vm: LastRunsViewModel }) {
         <>
           <p className="text-xs text-muted-foreground">
             {interpolate(t('lastRuns.configured.latest'), { date: vm.formatTime(latestAt) })}
+            {' · '}
+            {vm.describeRules(vm.lastRuns.configured.rules)}
           </p>
           {current.map((view) => (
             <ViewBlock key={`${view.model}/${view.view}`} view={view} vm={vm} />
