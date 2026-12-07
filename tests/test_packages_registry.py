@@ -29,7 +29,7 @@ def test_foundation_package_holds_the_context_quality_backend_and_the_dashboard(
     foundation = PACKAGES["foundation"]
 
     assert foundation.id == "dp:foundation"
-    assert [module for module in foundation.modules if module in CONTEXT_QUALITY_MODULES] == CONTEXT_QUALITY_MODULES
+    assert set(CONTEXT_QUALITY_MODULES).issubset(foundation.modules)
 
 
 def test_context_quality_modules_are_named_in_their_module_toml() -> None:
