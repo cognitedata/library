@@ -1,0 +1,17 @@
+externalId: tr_isa_product_segment_all_to_product_segment
+name: ProductSegment
+destination:
+  dataModel:
+    space: {{ enterprise_space }}
+    externalId: {{ enterprise_data_model_external_id }}
+    version: {{ dm_enterprise_version }}
+    destinationType: ProductSegment
+  instanceSpace: {{ instance_space }}
+  type: instances
+dataSetExternalId: {{ dataset_external_id }}
+ignoreNullFields: true
+isPublic: true
+conflictMode: upsert
+authentication:
+  clientId: '{{ ingestion_client_id }}'
+  clientSecret: '{{ ingestion_client_secret }}'

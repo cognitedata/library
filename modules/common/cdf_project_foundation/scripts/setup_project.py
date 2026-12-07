@@ -572,6 +572,8 @@ def build_overlay(
                 "instance_space": _isa_instance_space(site),
                 "environment": env,
             }
+        if (get_sourcesystem_dir(repo_root) / "cdf_isa_data_dump").is_dir():
+            modules_vars["cdf_isa_data_dump"] = {"instance_space": _isa_instance_space(site)}
 
     return {"variables": {"modules": modules_vars}}
 
@@ -598,9 +600,10 @@ def resolve_variant(args_variant: str | None, data_models_dir: Path) -> str:
 def resolve_pack_kind(variant: str, sourcesystem_dir: Path) -> Literal["foundation", "demo"]:
     """Resolve which pack (Foundation or Demo) this project is set up for.
 
-    ISA has no Demo/synthetic-data path — cdf_pi_data_dump/cdf_sap_data_dump/
-    cdf_sharepoint_data_dump are CFIHOS-shaped and write into the CFIHOS DM only —
-    so an ISA project is always Foundation, without asking.
+    ISA has no Demo pack — cdf_pi_data_dump/cdf_sap_data_dump/cdf_sharepoint_data_dump
+    are CFIHOS-shaped and write into the CFIHOS DM only, and ISA's sample data
+    (sourcesystem/cdf_isa_data_dump) is an optional cherry-pick — so an ISA project
+    is always Foundation, without asking.
 
     Otherwise, derived from the installed sourcesystem modules (see
     ``detect_pack_kind``) — there is no override flag, since every cleanup
@@ -893,25 +896,30 @@ def _patch_raw_csv_spaces(csv_path: Path, instance_space: str) -> bool:
 
 
 def patch_data_dump_upload_data_spaces(variant: str, site: str, repo_root: Path | None = None) -> list[Path]:
-    """Patch the literal CFIHOS instance space in CFIHOS data-dump ``upload_data`` files.
+    """Patch the literal instance space in CFIHOS and ISA data-dump ``upload_data`` files.
 
     ``upload_data/`` files are consumed directly from the module source tree by
     ``cdf data upload`` — they are never passed through ``cdf build``, so Toolkit
     ``{{ variable }}`` substitution never applies to them. The space has to be a
     literal value, kept in sync with ``instance_space`` by this wizard instead (see
-    ``_cfihos_instance_space``). Patches ``template.space`` in ``CogniteFileContent``
+    ``_cfihos_instance_space`` / ``_isa_instance_space``). Patches ``template.space`` in ``CogniteFileContent``
     manifests and the space columns of RAW CSVs. ``fileDirectory`` is resolved from the
     directory ``cdf data upload`` runs in, so it is prefixed with the organization
     directory from ``cdf.toml`` when one is set. A ``CogniteFileContent`` manifest whose
     space cannot be located is reported with a warning.
     """
-    if variant != "cfihos_oil_and_gas_extension":
-        return []
-    instance_space = _cfihos_instance_space(site)
-    org_dir = get_org_dir_name(repo_root)
     sourcesystem_dir = get_sourcesystem_dir(repo_root)
+    if variant == "cfihos_oil_and_gas_extension":
+        instance_space = _cfihos_instance_space(site)
+        modules = list_installed_demo_source_system_modules(repo_root)
+    elif variant == "isa_manufacturing_extension":
+        instance_space = _isa_instance_space(site)
+        modules = ["cdf_isa_data_dump"]
+    else:
+        return []
+    org_dir = get_org_dir_name(repo_root)
     patched: list[Path] = []
-    for module in list_installed_demo_source_system_modules(repo_root):
+    for module in modules:
         upload_dir = sourcesystem_dir / module / "upload_data"
         if not upload_dir.is_dir():
             continue
@@ -1000,7 +1008,8 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
     """Delete synthetic data directories and diagram files from the *installed* data model.
 
     - CFIHOS: upload_data/, raw/, workflows/, transformations/ + image files
-    - ISA: files/, raw/, transformations/, workflows/ + image files
+    - ISA: files/, raw/, transformations/, workflows/ + image files (the folders only exist in
+      projects installed before the sample data moved to sourcesystem/cdf_isa_data_dump)
 
     Only touches the extension matching ``variant`` — with ``variant == "cdm"``
     (no extension selected) this is a no-op, even if a stray ISA/CFIHOS directory

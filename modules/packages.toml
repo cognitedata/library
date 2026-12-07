@@ -87,6 +87,7 @@ modules = [
     "sourcesystem/cdf_sap_industry_data_dump",
     "sourcesystem/cdf_pi_industry_data_dump",
     "sourcesystem/cdf_sharepoint_industry_data_dump",
+    "sourcesystem/cdf_isa_data_dump",
 ]
 
 [packages.models]

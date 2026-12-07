@@ -41,7 +41,8 @@ modules/
 │   ├── cdf_files_extractor/     # Foundation: file-source extraction pipeline config
 │   ├── cdf_pi_data_dump/        # Demo: synthetic PI-shaped sample data
 │   ├── cdf_sap_data_dump/       # Demo: synthetic SAP-shaped sample data
-│   └── cdf_sharepoint_data_dump/ # Demo: synthetic SharePoint-shaped sample data
+│   ├── cdf_sharepoint_data_dump/ # Demo: synthetic SharePoint-shaped sample data
+│   └── cdf_isa_data_dump/       # Demo: synthetic ISA-95/ISA-88 sample data for isa_manufacturing_extension
 │
 ├── dashboards/                  # Contextualization Quality Dashboard backend
 │   └── context_quality/         # dp:context_quality

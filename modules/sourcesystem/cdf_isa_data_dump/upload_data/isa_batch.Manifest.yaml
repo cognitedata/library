@@ -1,0 +1,6 @@
+kind: RawRows
+type: rawTable
+table:
+  dbName: isa_all_manufacturing
+  tableName: isa_batch
+key: key
