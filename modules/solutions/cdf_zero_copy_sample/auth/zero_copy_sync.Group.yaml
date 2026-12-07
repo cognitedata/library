@@ -1,0 +1,49 @@
+name: {{ zeroCopyGroupName }}
+sourceId: "{{ zeroCopyGroupSourceId }}"
+metadata:
+  origin: cognite-toolkit
+capabilities:
+  - dataProductsAcl:
+      actions:
+        - CREATE
+        - READ
+        - UPDATE
+        - DELETE
+      scope:
+        dataProductScope:
+          externalIds:
+            - {{ dataProductExternalId }}
+  - workflowOrchestrationAcl:
+      actions:
+        - READ
+        - WRITE
+      scope:
+        all: {}
+  - dataModelsAcl:
+      actions:
+        - READ
+        - WRITE
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - {{ schemaSpace }}
+  - dataModelInstancesAcl:
+      actions:
+        - READ
+        - WRITE
+        - WRITE_PROPERTIES
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - {{ instanceSpace }}
+  - filesAcl:
+      actions:
+        - READ
+        - WRITE
+      scope:
+        all: {}
+  - sessionsAcl:
+      actions:
+        - CREATE
+      scope:
+        all: {}

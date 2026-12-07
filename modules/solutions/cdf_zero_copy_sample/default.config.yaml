@@ -1,0 +1,21 @@
+# Zero Copy Sync Sample Module Configuration
+# Self-contained industrial sample Data Product (Equipment, Sensor, WorkOrder)
+# wired for incremental Iceberg zero-copy synchronization.
+
+# Data Modeling spaces
+schemaSpace: dm_dp_zero_copy_sample
+instanceSpace: inst_zero_copy_sample
+
+# Data Product identity
+dataProductExternalId: zero-copy-equipment-sample
+dataProductVersion: "1.0.0"
+
+# Data Modeling trigger batching defaults
+triggerBatchSize: 100
+triggerBatchTimeout: 60
+
+# Access and workflow trigger authentication (set in .env before deployment)
+zeroCopyGroupName: gp_zero_copy_sync_sample
+zeroCopyGroupSourceId: ${ZERO_COPY_GROUP_SOURCE_ID}
+workflowClientId: ${IDP_CLIENT_ID}
+workflowClientSecret: ${IDP_CLIENT_SECRET}

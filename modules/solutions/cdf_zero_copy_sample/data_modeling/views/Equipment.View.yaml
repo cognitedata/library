@@ -1,0 +1,53 @@
+space: {{ schemaSpace }}
+externalId: Equipment
+name: Equipment
+description: Sample industrial equipment view synced to Iceberg.
+version: v1
+filter:
+  hasData:
+    - type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+properties:
+  name:
+    container:
+      type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    containerPropertyIdentifier: name
+    name: name
+  equipmentType:
+    container:
+      type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    containerPropertyIdentifier: equipmentType
+    name: equipmentType
+  site:
+    container:
+      type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    containerPropertyIdentifier: site
+    name: site
+  status:
+    container:
+      type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    containerPropertyIdentifier: status
+    name: status
+  criticality:
+    container:
+      type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    containerPropertyIdentifier: criticality
+    name: criticality
+  manufacturer:
+    container:
+      type: container
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    containerPropertyIdentifier: manufacturer
+    name: manufacturer

@@ -1,0 +1,28 @@
+externalId: {{ dataProductExternalId }}
+name: Zero Copy Equipment Sample
+description: Self-contained industrial sample Data Product synced to Iceberg tables via CDF Workflows.
+schemaSpace: {{ schemaSpace }}
+isGoverned: false
+tags:
+  - zero-copy
+  - iceberg
+  - sample
+instanceScope:
+  - source:
+      type: view
+      space: {{ schemaSpace }}
+      externalId: Equipment
+    read:
+      - {{ instanceSpace }}
+  - source:
+      type: view
+      space: {{ schemaSpace }}
+      externalId: Sensor
+    read:
+      - {{ instanceSpace }}
+  - source:
+      type: view
+      space: {{ schemaSpace }}
+      externalId: WorkOrder
+    read:
+      - {{ instanceSpace }}

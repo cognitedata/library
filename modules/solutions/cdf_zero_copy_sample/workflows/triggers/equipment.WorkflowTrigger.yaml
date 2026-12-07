@@ -1,0 +1,28 @@
+externalId: cdf_zero-copy-sync-trigger-{{ dataProductExternalId }}-{{ dataProductVersion }}-Equipment-v1
+workflowExternalId: cdf_zero-copy-sync-{{ dataProductExternalId }}-{{ dataProductVersion }}
+workflowVersion: "1"
+input:
+  space: {{ schemaSpace }}
+  viewExternalId: Equipment
+  viewVersion: v1
+triggerRule:
+  triggerType: dataModeling
+  batchSize: {{ triggerBatchSize }}
+  batchTimeout: {{ triggerBatchTimeout }}
+  dataModelingQuery:
+    with:
+      nodes:
+        limit: {{ triggerBatchSize }}
+        mode: noBackfill
+        nodes:
+          filter:
+            hasData:
+              - type: view
+                space: {{ schemaSpace }}
+                externalId: Equipment
+                version: v1
+    select:
+      nodes: {}
+authentication:
+  clientId: "{{ workflowClientId }}"
+  clientSecret: "{{ workflowClientSecret }}"

@@ -1,0 +1,3 @@
+externalId: cdf_zero-copy-sync-{{ dataProductExternalId }}-{{ dataProductVersion }}
+description: Iceberg zero-copy sync for {{ dataProductExternalId }} ({{ dataProductVersion }}).
+maxConcurrentExecutions: 1

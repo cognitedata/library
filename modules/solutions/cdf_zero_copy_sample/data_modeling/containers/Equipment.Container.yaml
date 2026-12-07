@@ -1,0 +1,38 @@
+space: {{ schemaSpace }}
+externalId: Equipment
+name: Equipment
+description: Sample industrial equipment container for Zero Copy Sync.
+usedFor: node
+properties:
+  name:
+    type:
+      type: text
+      list: false
+    nullable: false
+  equipmentType:
+    type:
+      type: text
+      list: false
+    nullable: true
+  site:
+    type:
+      type: text
+      list: false
+    nullable: true
+  status:
+    type:
+      type: text
+      list: false
+    nullable: true
+  criticality:
+    type:
+      type: text
+      list: false
+    nullable: true
+  manufacturer:
+    type:
+      type: text
+      list: false
+    nullable: true
+constraints: {}
+indexes: {}

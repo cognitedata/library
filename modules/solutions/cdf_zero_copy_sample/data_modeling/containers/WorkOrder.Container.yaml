@@ -1,0 +1,38 @@
+space: {{ schemaSpace }}
+externalId: WorkOrder
+name: WorkOrder
+description: Sample maintenance work order container for Zero Copy Sync.
+usedFor: node
+properties:
+  workOrderNumber:
+    type:
+      type: text
+      list: false
+    nullable: false
+  title:
+    type:
+      type: text
+      list: false
+    nullable: true
+  site:
+    type:
+      type: text
+      list: false
+    nullable: true
+  priority:
+    type:
+      type: text
+      list: false
+    nullable: true
+  status:
+    type:
+      type: text
+      list: false
+    nullable: true
+  estimatedHours:
+    type:
+      type: float64
+      list: false
+    nullable: true
+constraints: {}
+indexes: {}
