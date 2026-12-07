@@ -1,28 +1,33 @@
-# ISA Manufacturing Extension v2 Module Configuration
-# This configuration file defines variables used by the ISA-95/ISA-88 manufacturing data model module
-
-# Enterprise schema space for ISA manufacturing views and containers (DOM tier)
-# Aligns with enterprise_space in isa_manufacturing_extension_search
+# Data model identifiers
 enterprise_space: dm_dom_isa_manufacturing
-
-# Shared instance space for ISA manufacturing data instances
-# Aligns with instance_space in isa_manufacturing_extension_search
+search_space: dm_sol_isa_manufacturing_search
+# One instance space for all ISA nodes. When the model is installed and extended, change or add
+# spaces to match derived-domain usage (site, plant, access boundary) — not one space per source
+# system. common/cdf_project_foundation's setup wizard sets this to inst_{site}_isa_manufacturing.
 instance_space: inst_isa_manufacturing
+enterprise_data_model_external_id: ISA_Manufacturing_DOM
+enterprise_data_model_name: ISA manufacturing DOM
+dm_enterprise_version: v1
 
-# Dataset external ID for ISA manufacturing transformations and workflows
-# This dataset is used for lineage tracking and access control
-datasetExternalId: ds_manufacturing_all
+# Governance
+dataset_external_id: ds_manufacturing_all
+dataset_name: ISA manufacturing
+enterprise_location_filter_external_id: loc_manufacturing_all
+enterprise_location_filter_name: ISA manufacturing all locations
+# Owned by isa_manufacturing_extension_search; listed here so admin can scope locationFiltersAcl.
+search_location_filter_external_id: loc_manufacturing_search_all
 
-# Enterprise data model external ID (DOM tier)
-dataModelExternalId: ISA_Manufacturing_DOM
+# Access groups — persona-led; environment token only here (override per config.<env>.yaml)
+# admin + DOM producer + pipeline pp/wf. SOL consumer lives in isa_manufacturing_extension_search.
+# Additive to foundation admin_all_* / producer_all_* / consumer_all_* — do not replace them.
+admin_group_name: admin_isa_all_dev
+dom_producer_group_name: producer_isa_dom_dev
+ingestion_group_name: producer_isa_pp_dev
+operator_group_name: producer_isa_wf_dev
+admin_source_id: ${ISA_ADMIN_GROUP_SOURCE_ID}
+dom_producer_source_id: ${ISA_DOM_PRODUCER_GROUP_SOURCE_ID}
+ingestion_source_id: ${ISA_INGESTION_GROUP_SOURCE_ID}
+operator_source_id: ${ISA_OPERATOR_GROUP_SOURCE_ID}
 
-# Raw database name for ISA manufacturing source tables
-rawDatabase: raw_manufacturing_all_isa
-
-# Enterprise view/data model version — used in all view and data model definitions
-# Aligns with enterprise_dm_version in isa_manufacturing_extension_search
-enterprise_dm_version: v1
-
-# Version of the ISA manufacturing workflow
-# Used in workflow definitions for versioning
-workflowVersion: '1'
+# Sample RAW database (owned by sourcesystem/cdf_isa_data_dump; scoped on pp/wf groups)
+raw_database_isa: raw_manufacturing_all_isa

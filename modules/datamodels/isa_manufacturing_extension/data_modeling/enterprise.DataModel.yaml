@@ -1,0 +1,248 @@
+space: {{ enterprise_space }}
+externalId: {{ enterprise_data_model_external_id }}
+name: "{{ enterprise_data_model_name }}"
+description: ISA-95/88 based manufacturing domain model, aggregating all ISA. This is the Enterprise Data Model (EDM) for the ISA Manufacturing domain, including all views and interfaces.
+version: {{ dm_enterprise_version }}
+views:
+
+# List of Cognite views used as Interfaces in DM
+
+- space: cdf_cdm
+  externalId: CogniteDescribable
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteSourceable
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteSourceSystem
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteSchedulable
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteVisualizable
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteAsset
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteAssetClass
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteAssetType
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteEquipment
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteEquipmentType
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteFile
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteFileCategory
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteActivity
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteTimeSeries
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteAnnotation
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteDiagramAnnotation
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteUnit
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite3DTransformation
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteCubeMap
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite3DObject
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite3DModel
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteCADModel
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite3DRevision
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CognitePointCloudModel
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite360ImageModel
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteCADRevision
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CognitePointCloudRevision
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite360ImageCollection
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CogniteCADNode
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: CognitePointCloudVolume
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite360Image
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite360ImageStation
+  version: v1
+  type: view
+- space: cdf_cdm
+  externalId: Cognite360ImageAnnotation
+  version: v1
+  type: view
+
+# List of Cognite views in extended DM
+
+- space: {{ enterprise_space }}
+  externalId: ISAAsset
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Area
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Batch
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ControlModule
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Enterprise
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Equipment
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: EquipmentModule
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ProcessParameter
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Operation
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Phase
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Procedure
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ProcessCell
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: QualityResult
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Recipe
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Site
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Unit
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: UnitProcedure
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: WorkOrder
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ProductRequest
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ProductDefinition
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ProductSegment
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Material
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: MaterialLot
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: Personnel
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ISAFile
+  version: {{ dm_enterprise_version }}
+  type: view
+- space: {{ enterprise_space }}
+  externalId: ISATimeSeries
+  version: {{ dm_enterprise_version }}
+  type: view
