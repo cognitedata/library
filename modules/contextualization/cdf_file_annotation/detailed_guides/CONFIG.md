@@ -52,7 +52,7 @@ parameters:
 - `targetEntitiesTags` is the Launch IN filter for assets used as diagram-detect match entities (default `DetectInDiagrams`).
 - `debugFileExternalId` (default empty) restricts every stage to one file, for debugging. The file is looked up in `data.fileView.instanceSpace` (required when this is set). Prepare picks the file regardless of its `ToAnnotate`/`Annotated` tags (only `AnnotationInProcess` is skipped), Launch and Finalize only handle that file's annotation state, Promote only handles edges that start at the file, and no other files are annotated. Match entities are still read in full: Launch retrieves all `DetectInDiagrams`/`ScopeWideDetect` assets and files as usual, so the debug file is matched against the same entities as in a normal run. Each stage logs a `DEBUG MODE` line in its config header. Leave empty for normal runs.
 - Possible pipeline tags: `ToAnnotate`, `DetectInDiagrams`, `ScopeWideDetect`, `AnnotationInProcess`, `Annotated`, `AnnotationFailed`, `PromoteAttempted`, `PromotedAuto`, `AmbiguousMatch`.
-- `entityNormalizationPatterns` / `fileNormalizationPatterns` are separate lists (same capture-group semantics as aliases_update `aliasPattern`). Asset aliases and AssetLink promote use the entity list; file aliases and FileLink promote use the file list. Longest match wins. An **empty list** disables filtering for that source only (avoids false-positive structural samples from mixing unrelated shapes).
+- `entityNormalizationPatterns` / `fileNormalizationPatterns` are separate lists, written like aliases_update `aliasPattern`, except that promote joins the capture groups with `_` where aliases_update joins them with `-`. Promote also searches the text as the drawing wrote it, so a tag found with hyphens still matches a hyphen-joined alias. Asset aliases and AssetLink promote use the entity list; file aliases and FileLink promote use the file list. Longest match wins. An **empty list** disables filtering for that source only (avoids false-positive structural samples from mixing unrelated shapes).
 - Casing is preserved: DMS alias `IN` filters are case-sensitive exact matches. Built-in rules remove non-alphanumeric characters and strip leading zeros after extraction.
 
 Example:
@@ -60,7 +60,8 @@ Example:
 ```yaml
 textNormalization:
   entityNormalizationPatterns:
-    - '([0-9]{2})[-_.:]([A-Z]{2,3})[-_.:]([0-9]{4,5})'
+    - '(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([A-Z][0-9]{1,2}|[A-Z]{2,3}))?(?:[-_]([0-9]{2}[A-Z]?))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])'
+    - '(?<![0-9A-Z])(?:[0-9]{2}[-_.: ]?)?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([0-9]{2}))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])'
   fileNormalizationPatterns:
     - '(?<![A-Z])([A-Z]{2,4}-[A-Z0-9]+-[A-Z]-[0-9]+)'
 ```
@@ -150,18 +151,19 @@ Launch passes these constants into Cognite Diagram Detect via
 | Constant | Current default | SDK / API field |
 |----------|-----------------|-----------------|
 | `MIN_TOKENS` | `2` | `minTokens` (annotation service, not inside `DiagramDetectConfig`) |
+| `PARTIAL_MATCH` | `True` | `partialMatch` (annotation service, not inside `DiagramDetectConfig`) |
 | `ANNOTATION_EXTRACT` | `None` | `annotationExtract` — cannot be `True` together with `READ_EMBEDDED_TEXT` |
-| `CASE_SENSITIVE` | `None` | `caseSensitive` |
+| `CASE_SENSITIVE` | `None` | `caseSensitive` — keep it off `False`: pattern mode then returns lowercase text, which the case-sensitive `entityNormalizationPatterns` never match, so promote rejects every pattern hit |
 | `NO_TEXT_INBETWEEN` | `True` | `connectionFlags.noTextInbetween` |
 | `NATURAL_READING_ORDER` | `True` | `connectionFlags.naturalReadingOrder` |
-| `FUZZINESS_FUZZY_SCORE` | `None` | `customizeFuzziness.fuzzyScore` |
+| `FUZZINESS_FUZZY_SCORE` | `1` | `customizeFuzziness.fuzzyScore` |
 | `FUZZINESS_MAX_BOXES` | `None` | `customizeFuzziness.maxBoxes` |
 | `FUZZINESS_MIN_CHARS` | `4` | `customizeFuzziness.minChars` |
 | `DIRECTION_DELTA` | `None` | `directionDelta` |
 | `DIRECTION_WEIGHTS` | `{"left": 1.0, "right": 1.0, "up": 1.0, "down": 1.0}` | `directionWeights` |
-| `MIN_FUZZY_SCORE` | `0.90` | `minFuzzyScore` (`1` disables OCR character substitutions) |
+| `MIN_FUZZY_SCORE` | `0.81` | `minFuzzyScore` (`1` disables OCR character substitutions) |
 | `READ_EMBEDDED_TEXT` | `True` | `readEmbeddedText` |
-| `REMOVE_LEADING_ZEROS` | `None` | `removeLeadingZeros` |
+| `REMOVE_LEADING_ZEROS` | `False` | `removeLeadingZeros` |
 | `SUBSTITUTIONS` | `None` | `substitutions` — when set, replaces the API's default look-alike map |
 
 Confidence thresholds that decide Approved / Suggested / drop after detect
@@ -255,4 +257,5 @@ The `rawDb` / `rawTable*` / `rawManualPatternsCatalog` module variables and the 
 `patternMode`, `structuralAutoPatterns`, and `filterPatternPromoteByScope` are read from `parameters.patternPromote`. If they are left directly under `parameters`, the function ignores them and uses its fallbacks. `patternMode` and `structuralAutoPatterns` fall back to `true`. The scope filter falls back to `false`. `default.config.yaml` ships `structuralAutoPatterns: false`.
 
 Function calls must use `fn_file_annotation` and include `stage`. The supplied workflow
-invokes all four stages in order and finishes with the file-to-asset transformation.
+invokes all four stages in order, then runs the file-to-asset and status report
+transformations in parallel.

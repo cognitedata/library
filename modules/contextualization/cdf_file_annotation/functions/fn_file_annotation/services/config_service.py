@@ -39,6 +39,7 @@ from fa_constants import (
     NATURAL_READING_ORDER,
     NO_TEXT_INBETWEEN,
     PAGE_RANGE,
+    PARTIAL_MATCH,
     PREPARE_FILE_LIMIT,
     PROCESSING_STATUS,
     PROMOTE_CANDIDATE_LIMIT,
@@ -609,7 +610,7 @@ class Config(BaseModel, alias_generator=to_camel):
                     },
                     "annotationService": {
                         "pageRange": PAGE_RANGE,
-                        "partialMatch": True,
+                        "partialMatch": PARTIAL_MATCH,
                         "minTokens": MIN_TOKENS,
                         "diagramDetectConfig": {
                             "annotationExtract": ANNOTATION_EXTRACT,
