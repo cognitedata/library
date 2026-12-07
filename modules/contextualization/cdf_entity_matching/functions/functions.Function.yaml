@@ -7,10 +7,6 @@
   space: {{ functionSpace }}
   metadata:
     version: '{{function_version}}'
-  envVars:
-    # The below two environment variables are set by the Toolkit
-    ENV_TYPE: '${CDF_BUILD_TYPE}'
-    CDF_ENV: '${CDF_ENVIRON}'
   runtime: 'py313'
   functionPath: 'handler.py'
 - name: 'Aliases update'
@@ -20,9 +16,5 @@
   space: {{ functionSpace }}
   metadata:
     version: '{{function_version}}'
-  envVars:
-    # The below two environment variables are set by the Toolkit
-    ENV_TYPE: '${CDF_BUILD_TYPE}'
-    CDF_ENV: '${CDF_ENVIRON}'
   runtime: 'py313'
   functionPath: 'handler.py'
