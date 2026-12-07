@@ -3,25 +3,19 @@ from unittest.mock import MagicMock
 import pdf_generation
 import pytest
 from cognite.client.data_classes.data_modeling import NodeId
-from pdf_generation import (
-    SummaryDocument,
-    _infer_fusion_domain,
-    generate_pdf_from_markdown_in_memory,
-    save_summary_to_cdf,
-)
 from reportlab.platypus import Flowable, Paragraph, SimpleDocTemplate, Table
 
 
 def test_infer_fusion_domain_exact_cluster_host() -> None:
     # Arrange
     # Act & Assert
-    assert _infer_fusion_domain("plain", "api.cognitedata.com", "") == "fusion.cognite.com"
+    assert pdf_generation._infer_fusion_domain("plain", "api.cognitedata.com", "") == "fusion.cognite.com"
 
 
 def test_infer_fusion_domain_rejects_lookalike_cluster_host() -> None:
     # Arrange
     # Act & Assert
-    assert _infer_fusion_domain("plain", "evil-api.cognitedata.com.attacker.io", "") is None
+    assert pdf_generation._infer_fusion_domain("plain", "evil-api.cognitedata.com.attacker.io", "") is None
 
 
 def test_save_summary_builds_pdf_before_creating_node(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -38,9 +32,9 @@ def test_save_summary_builds_pdf_before_creating_node(monkeypatch: pytest.Monkey
 
     # Act & Assert
     with pytest.raises(RuntimeError, match="PDF build failed"):
-        save_summary_to_cdf(
+        pdf_generation.save_summary_to_cdf(
             client,
-            SummaryDocument(
+            pdf_generation.SummaryDocument(
                 summary_text="# Summary\n- All good\n",
                 start_date="2026-01-01",
                 end_date="2026-01-02",
@@ -65,9 +59,9 @@ def test_save_summary_deletes_node_when_upload_fails(monkeypatch: pytest.MonkeyP
 
     # Act & Assert
     with pytest.raises(RuntimeError, match="Upload 500"):
-        save_summary_to_cdf(
+        pdf_generation.save_summary_to_cdf(
             client,
-            SummaryDocument(
+            pdf_generation.SummaryDocument(
                 summary_text="# Summary\n- All good\n",
                 start_date="2026-01-01",
                 end_date="2026-01-02",
@@ -107,7 +101,7 @@ def test_generate_pdf_renders_pipe_table_as_table_flowable(monkeypatch: pytest.M
     )
 
     # Act
-    pdf_bytes = generate_pdf_from_markdown_in_memory(markdown, "report.pdf")
+    pdf_bytes = pdf_generation.generate_pdf_from_markdown_in_memory(markdown, "report.pdf")
 
     # Assert
     assert pdf_bytes.startswith(b"%PDF")
@@ -146,7 +140,7 @@ def test_generate_pdf_non_table_content_unchanged(monkeypatch: pytest.MonkeyPatc
     markdown = "# Title\n\n## Section\n- Item one\n\nClosing note."
 
     # Act
-    pdf_bytes = generate_pdf_from_markdown_in_memory(markdown, "plain.pdf")
+    pdf_bytes = pdf_generation.generate_pdf_from_markdown_in_memory(markdown, "plain.pdf")
 
     # Assert
     assert pdf_bytes.startswith(b"%PDF")
