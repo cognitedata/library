@@ -1,12 +1,44 @@
-space: "{{search_space}}"
-externalId: SearchEnterprise
-name: Search Enterprise
+space: "{{ search_space }}"
+externalId: Enterprise
+name: Enterprise
 description: An organization that coordinates the operation of one or more sites.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   enterpriseId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseId
@@ -20,7 +52,7 @@ properties:
       for multi-enterprise systems and enterprise-level reporting and analysis. [ISA-95 Level 0]
   enterpriseName:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseName
@@ -34,7 +66,7 @@ properties:
       legal entity registrations. [ISA-95 Level 0]
   enterpriseType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseType
@@ -49,15 +81,15 @@ properties:
       [ISA-95 Level 0]
   sites:
     source:
-      space: "{{search_space}}"
-      externalId: SearchSite
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Site
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchSite
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: Site
+        version: "{{ dm_search_version }}"
         type: view
       identifier: enterprise
     name: sites

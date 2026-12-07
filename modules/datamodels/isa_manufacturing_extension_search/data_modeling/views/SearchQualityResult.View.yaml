@@ -1,17 +1,44 @@
-space: "{{search_space}}"
-externalId: SearchQualityResult
-name: Search Quality Result
+space: "{{ search_space }}"
+externalId: QualityResult
+name: QualityResult
 description: Quality test results and analytical data for materials and batches
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   qualityResultId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: qualityResultId
@@ -25,7 +52,7 @@ properties:
       regulatory compliance, and quality assurance processes. [ISA-95 Level 3]
   testName:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testName
@@ -38,7 +65,7 @@ properties:
       records, and regulatory documentation. [ISA-95 Level 3]
   testMethod:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testMethod
@@ -51,7 +78,7 @@ properties:
       testMethod should align with quality management system documentation. [ISA-95 Level 3]
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: batch
@@ -63,13 +90,13 @@ properties:
       batch release decisions. This relationship is essential for batch quality tracking and
       regulatory compliance in batch manufacturing. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Batch
+      version: "{{ dm_search_version }}"
       type: view
   materialLot:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: materialLot
@@ -81,13 +108,13 @@ properties:
       analysis and material release decisions. This relationship is essential for material quality
       tracking and regulatory compliance. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchMaterialLot
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: MaterialLot
+      version: "{{ dm_search_version }}"
       type: view
   resultValue:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: resultValue
@@ -100,7 +127,7 @@ properties:
       and specificationMax to determine compliance with quality specifications. [ISA-95 Level 3]
   resultText:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: resultText
@@ -113,7 +140,7 @@ properties:
       is essential for qualitative test results and pass/fail determinations. [ISA-95 Level 3]
   unitOfMeasure:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: unitOfMeasure
@@ -126,7 +153,7 @@ properties:
       SI units) to ensure consistency and interoperability. [ISA-95 Level 3]
   specificationMin:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: specificationMin
@@ -139,7 +166,7 @@ properties:
       out-of-specification conditions and may trigger quality holds or rejection. [ISA-95 Level 3]
   specificationMax:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: specificationMax
@@ -152,7 +179,7 @@ properties:
       out-of-specification conditions and may trigger quality holds or rejection. [ISA-95 Level 3]
   testDate:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testDate
@@ -164,7 +191,7 @@ properties:
       and supports temporal queries for quality data analysis. [ISA-95 Level 3]
   analyst:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: analyst
@@ -176,13 +203,13 @@ properties:
       quality assurance. This relationship is essential for quality record keeping and regulatory
       compliance. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchPersonnel
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Personnel
+      version: "{{ dm_search_version }}"
       type: view
   status:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: status

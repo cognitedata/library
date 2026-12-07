@@ -1,13 +1,8 @@
-space: "{{search_space}}"
-externalId: SearchEquipment
-name: Search Equipment
+space: "{{ search_space }}"
+externalId: Equipment
+name: Equipment
 description: Search-optimized equipment view. Maps to enterprise Equipment and CogniteEquipment containers without implementing CogniteEquipment to keep the search model decoupled from CDM hierarchy semantics.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   asset:
     container:
@@ -23,21 +18,21 @@ properties:
       follows ISA-95 equipment-to-asset mapping principles and enables integration between asset
       management systems and equipment control systems. [ISA-88, ISA-95]
     source:
-      space: "{{search_space}}"
-      externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISAAsset
+      version: "{{ dm_search_version }}"
       type: view
   activities:
     source:
-      space: "{{search_space}}"
-      externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: WorkOrder
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchWorkOrder
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: WorkOrder
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
     name: Work Orders
@@ -49,7 +44,7 @@ properties:
     connectionType: multi_reverse_direct_relation
   equipmentId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: equipmentId
@@ -75,7 +70,7 @@ properties:
       summarizing the functional role for the associated unit or asset.
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: unit
@@ -88,13 +83,13 @@ properties:
       and process cell organization. This relationship is essential for understanding equipment
       utilization within unit operations and batch execution. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Unit
+      version: "{{ dm_search_version }}"
       type: view
   model:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: model
@@ -122,15 +117,15 @@ properties:
       and unique within the manufacturer's product line. [ISA-88]
   timeSeries:
     source:
-      space: "{{search_space}}"
-      externalId: SearchISATimeSeries
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISATimeSeries
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchISATimeSeries
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: ISATimeSeries
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
     name: Time Series
@@ -151,21 +146,21 @@ properties:
       type: container
     containerPropertyIdentifier: files
     source:
-      space: "{{search_space}}"
-      externalId: SearchISAFile
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISAFile
+      version: "{{ dm_search_version }}"
       type: view
   equipmentModules:
     source:
-      space: "{{search_space}}"
-      externalId: SearchEquipmentModule
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: EquipmentModule
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchEquipmentModule
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: EquipmentModule
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
     name: Equipment Modules
@@ -179,15 +174,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   productSegment:
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductSegment
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchProductSegment
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: ProductSegment
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipmentRequirements
     name: Equipment requirements

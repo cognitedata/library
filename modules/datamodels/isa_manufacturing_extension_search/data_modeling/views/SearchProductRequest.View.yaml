@@ -1,17 +1,44 @@
-space: "{{search_space}}"
-externalId: SearchProductRequest
-name: Search Product Request
+space: "{{ search_space }}"
+externalId: ProductRequest
+name: ProductRequest
 description: Request to produce specific quantities of products (ISA-95 Level 3)
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   productRequestId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: productRequestId
@@ -25,7 +52,7 @@ properties:
       integration with product planning and production management systems. [ISA-95 Level 3]
   requestNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: requestNumber
@@ -40,15 +67,15 @@ properties:
       [ISA-95 Level 3]
   productDefinitions:
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductDefinition
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductDefinition
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchProductDefinition
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: ProductDefinition
+        version: "{{ dm_search_version }}"
         type: view
       identifier: productRequest
     name: Product Definition
@@ -60,7 +87,7 @@ properties:
     connectionType: multi_reverse_direct_relation
   quantityRequested:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: quantityRequested
@@ -73,7 +100,7 @@ properties:
       conjunction with quantityUnit to determine the complete quantity specification. [ISA-95 Level 3]
   quantityUnit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: quantityUnit
@@ -87,7 +114,7 @@ properties:
       [ISA-95 Level 3]
   priority:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: priority
@@ -100,7 +127,7 @@ properties:
       scheduled earlier and receive preferential resource allocation. [ISA-95 Level 3]
   dueDate:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: dueDate
@@ -113,7 +140,7 @@ properties:
       may be derived from customer request requirements or internal product planning. [ISA-95 Level 3]
   requestStatus:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: requestStatus
@@ -127,7 +154,7 @@ properties:
       across the product planning system. [ISA-95 Level 3]
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: unit
@@ -139,13 +166,13 @@ properties:
       navigation from product request to unit level, supporting unit-level production planning analysis and
       production tracking. This relationship is essential for ISA-95 Level 3 production tracking, where product requests produce specific products. [ISA-95 Level 3, ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Unit
+      version: "{{ dm_search_version }}"
       type: view
   files:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: files
@@ -158,21 +185,21 @@ properties:
       and fulfillment activities. Document organization should follow ISA-95 Level 3 document
       classification and naming conventions. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchISAFile
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISAFile
+      version: "{{ dm_search_version }}"
       type: view
   workOrders:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: workOrders
     name: Work orders
     source:
-      space: "{{search_space}}"
-      externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: WorkOrder
+      version: "{{ dm_search_version }}"
       type: view
     description: >
       Relationship collection of all WorkOrder entities that are executed on this product request.

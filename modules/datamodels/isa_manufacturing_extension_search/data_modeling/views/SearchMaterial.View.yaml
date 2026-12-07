@@ -1,17 +1,28 @@
-space: "{{search_space}}"
-externalId: SearchMaterial
-name: Search Material
+space: "{{ search_space }}"
+externalId: Material
+name: Material
 description: Master material definition used in manufacturing
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   materialId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: materialId
@@ -40,7 +51,7 @@ properties:
       to ensure consistency across the enterprise. [ISA-95 Level 3]
   materialClass:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: materialClass
@@ -55,15 +66,15 @@ properties:
       consistency and interoperability. [ISA-95 Level 3]
   materialLots:
     source:
-      space: "{{search_space}}"
-      externalId: SearchMaterialLot
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: MaterialLot
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchMaterialLot
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: MaterialLot
+        version: "{{ dm_search_version }}"
         type: view
       identifier: material
     name: Material Lots
@@ -77,7 +88,7 @@ properties:
     connectionType: multi_reverse_direct_relation
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: batch
@@ -89,13 +100,13 @@ properties:
       This relationship is essential for understanding how materials contribute to batch execution
       and enables material-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Batch
+      version: "{{ dm_search_version }}"
       type: view
   recipe:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: recipe
@@ -108,9 +119,9 @@ properties:
       linked through this relationship represent products that are manufactured according to
       specific recipes in batch or continuous processes. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchRecipe
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Recipe
+      version: "{{ dm_search_version }}"
       type: view
   description:
     container:

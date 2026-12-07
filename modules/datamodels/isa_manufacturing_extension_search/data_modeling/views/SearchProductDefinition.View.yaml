@@ -1,17 +1,44 @@
-space: "{{search_space}}"
-externalId: SearchProductDefinition
-name: Search Product Definition
+space: "{{ search_space }}"
+externalId: ProductDefinition
+name: ProductDefinition
 description: Definition of the production process and resources (ISA-95 Level 3)
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   productDefinitionId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productDefinitionId
@@ -25,7 +52,7 @@ properties:
       support integration with product planning and production management platforms. [ISA-95 Level 3]
   definitionVersion:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: definitionVersion
@@ -38,7 +65,7 @@ properties:
       documentation. [ISA-95 Level 3]
   status:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: status
@@ -50,7 +77,7 @@ properties:
       documentation. [ISA-95 Level 3]
   validFrom:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: validFrom
@@ -62,7 +89,7 @@ properties:
       planning and production planning optimization. [ISA-95 Level 3]
   validTo:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: validTo
@@ -74,7 +101,7 @@ properties:
       planning and production planning optimization. [ISA-95 Level 3]
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: unit
@@ -86,13 +113,13 @@ properties:
       production tracking. This relationship is essential for understanding how units are utilized within the product definition.
       Through the Unit entity, other levels can be accessed.[ISA-95 Level 3, ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Unit
+      version: "{{ dm_search_version }}"
       type: view
   productSegment:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productSegment
@@ -104,13 +131,13 @@ properties:
       This relationship is essential for understanding how product segments are defined and executed within the product definition.
       [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductSegment
+      version: "{{ dm_search_version }}"
       type: view
   productRequest:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productRequest
@@ -122,13 +149,13 @@ properties:
       production tracking. This relationship is essential for understanding how product requests are defined and executed within the product definition.
       [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductRequest
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductRequest
+      version: "{{ dm_search_version }}"
       type: view
   files:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: files
@@ -141,7 +168,7 @@ properties:
       and production planning activities. Document organization should follow ISA-95 Level 3 document
       classification and naming conventions. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchISAFile
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISAFile
+      version: "{{ dm_search_version }}"
       type: view

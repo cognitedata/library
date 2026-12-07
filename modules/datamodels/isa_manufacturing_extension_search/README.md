@@ -1,126 +1,152 @@
-# ISA Manufacturing — Search Solution Model
+# ISA Manufacturing Search — ISA-95/ISA-88 search solution model
 
-A search-optimized **solution** data model for ISA-95/ISA-88 manufacturing operations. This module is the solution layer that consumes containers owned by the enterprise module [`isa_manufacturing_extension`](../isa_manufacturing_extension/README.md). The two modules are decoupled by design.
+## Overview
 
-## Architecture
-
-This module follows the layering described in `.cursor/skills/cognite-data-modeling/references/cdf-enterprise-vs-solution.md`:
+A search-optimized **solution** (`_SOL`) data model for ISA-95/ISA-88 manufacturing operations. This
+module is the solution layer over the containers owned by the enterprise module
+[`isa_manufacturing_extension`](../isa_manufacturing_extension/README.md). It is schema-only: views,
+a data model, a location filter and a consumer access group — no containers, no instances, no
+transformations.
 
 | Layer | Lives in | Pattern |
 |-------|----------|---------|
-| **Enterprise** containers + views | `isa_manufacturing_extension` | `implements:` against `cdf_cdm` for canonical CDM semantics |
-| **Search solution** views (this module) | `dm_sol_isa_manufacturing_search` | **Mapping** to enterprise containers; `implements: cdf_cdm:CogniteDescribable` only |
+| **Enterprise** containers + views | `isa_manufacturing_extension` (`dm_dom_isa_manufacturing`) | `implements:` CDM views for canonical CDM semantics |
+| **Search solution** views (this module) | `dm_sol_isa_manufacturing_search` | **Map** enterprise and CDM containers only — no `implements:` |
 
-Specifically:
+- Views **map** enterprise containers (e.g. `Batch`, `WorkOrder`, `Equipment` in
+  `dm_dom_isa_manufacturing`) and CDM containers (`CogniteDescribable`, `CogniteAsset`, `CogniteFile`,
+  `CogniteTimeSeries`, …) with `container:` + `containerPropertyIdentifier:`. No view `implements:` an
+  enterprise or CDM view, so this model versions independently of both.
+- `name`, `description`, `tags` and `aliases` are mapped explicitly from `cdf_cdm:CogniteDescribable`
+  on every view whose nodes carry them (the CDM-implementing entities and the ISA-95 hierarchy overlays
+  that share the `ISAAsset` node). Views that already exposed the tags as `labels` keep that name
+  instead of adding `tags`. `Material` and `Personnel` keep their own `description` / `name` container
+  properties.
+- Asset-hierarchy properties (`parent`, `root`, `path`, `children`) on the search `ISAAsset` view map
+  the `CogniteAsset` container and self-reference within this space.
+- Reverse direct relations (`ISAAsset.activities`, `ISAAsset.timeSeries`, `Equipment.activities`, …)
+  are re-declared here `through` the search views; the enterprise model declares its own copies.
+- Nodes and edges live in the shared instance space (`inst_isa_manufacturing`, or
+  `inst_{site}_isa_manufacturing` once the foundation setup wizard has a site; the wizard keeps both
+  modules' `instance_space` in sync).
 
-- Views in this module **map** to enterprise containers (e.g. `isa_manufacturing_extension`'s `Batch`, `WorkOrder`, `Equipment` containers in `dm_dom_isa_manufacturing`) using `container:` + `containerPropertyIdentifier:`. They do **not** `implements:` enterprise views. This decouples the search model's lifecycle from enterprise view version bumps.
-- No view in this module `implements: CogniteAsset`, `CogniteFile`, `CogniteTimeSeries`, or `CogniteSourceable`. Asset-hierarchy properties (`parent`, `root`, `path`, `children`) are exposed on the search `ISAAsset` view by referencing the `cdf_cdm:CogniteAsset` container directly and self-referencing within this space. `ISAFile` and `ISATimeSeries` expose CDM file/time-series properties the same way via explicit `CogniteFile` / `CogniteTimeSeries` container mappings. Use the enterprise views for canonical CDM semantics in Asset Explorer / Industry Canvas.
-- All reverse direct relations whose **forward** relation lives on a solution-shaped view (`WorkOrder.assets`, `WorkOrder.equipment`, `ISATimeSeries.assets`, `Equipment.activities`, …) live on the matching view here (`ISAAsset.activities`, `ISAAsset.timeSeries`, `Equipment.activities`, …) — not on the enterprise side.
-- View externalIds in this module (`ISAAsset`, `Equipment`, `WorkOrder`, `Batch`, …) intentionally match the enterprise externalIds. Because the views live in a different space (`dm_sol_isa_manufacturing_search` vs. `dm_dom_isa_manufacturing`), this is not a collision; it gives consumers consistent names whether they read the enterprise or search model.
-- Both modules write/read instances in the **shared instance space** (`inst_isa_manufacturing` by default, or `inst_{site}_isa_manufacturing` once the setup wizard has a site — the two modules' `instance_space` configs are kept in sync by the wizard). External IDs are stable across modules.
+### View externalIds — deliberate exception to the industry template
 
-### Why the model is split into enterprise + search
+The industry template prefixes search view externalIds (`SearchTag`, `SearchEquipment`, …). This module
+keeps the **same externalIds as the enterprise views** (`ISAAsset`, `Equipment`, `WorkOrder`, …) in its
+own space for compatibility with existing consumers. Files are still named `Search<Entity>.View.yaml`.
+Because the spaces differ there is no collision; always qualify the view with its space.
 
-The model is delivered as **two modules** that version independently:
+## Module Components
 
-| Module | Space | Role |
-|--------|-------|------|
-| `isa_manufacturing_extension` | `dm_dom_isa_manufacturing` | Owns containers, indexes, and the canonical CDM-implementing views. Treated as the durable contract. |
-| `isa_manufacturing_extension_search` (this one) | `dm_sol_isa_manufacturing_search` | Maps to the enterprise containers. Hosts solution-shaped reverse relations. Free to bump versions independently. |
+| Resource | Files | Identifier (default) |
+|----------|-------|----------------------|
+| Schema space | `data_modeling/search.Space.yaml` | `{{ search_space }}` (`dm_sol_isa_manufacturing_search`) |
+| Views | `data_modeling/views/Search<Entity>.View.yaml` (26) | `<Entity>` |
+| Data model | `data_modeling/search.DataModel.yaml` | `{{ search_data_model_external_id }}` (`ISA_Manufacturing_Search_SOL`) `{{ dm_search_version }}` (`v2`) |
+| Location filter | `locations/search.LocationFilter.yaml` | `{{ search_location_filter_external_id }}` (`loc_isa_manufacturing_search`) |
+| Access group | `auth/sol_consumer.Group.yaml` | `{{ sol_consumer_group_name }}` (`consumer_isa_sol_dev`) |
 
-Reasons for the split (per `cdf-enterprise-vs-solution.md`):
+### Access group
 
-1. **Containers are the durable contract.** Search views map to enterprise *containers* rather than `implements:`-ing enterprise *views*, so this model can re-shape and re-version without forcing enterprise consumers to migrate.
-2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `WorkOrder.equipment`, `ISATimeSeries.assets`, …) belong to this model, so the matching reverses (`ISAAsset.activities`, `Equipment.activities`, `ISAAsset.timeSeries`, …) live on this side — not on the enterprise model.
-3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. The enterprise `ISAAsset` is the enterprise one; this module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its own `ISAAsset` view, self-referencing within this space, without `implements: CogniteAsset` on the search side.
-4. **Same externalIds in different spaces are intentional.** Both modules expose views named `ISAAsset`, `Equipment`, `WorkOrder`, etc. They live in different spaces, so there is no collision; this gives consumers consistent names whether they read the enterprise or search model.
-5. **Independent lifecycles.** `enterprise_dm_version` (enterprise) and `search_dm_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+`sol_consumer` reads the search and enterprise schema, the instance space and the search location
+filter. Set `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` to the IdP group object ID before `cdf deploy`. Schema
+admin is `admin_isa_all_*` in the enterprise module. The group is additive to the foundation
+`consumer_all_*` group.
 
-## Module structure
+### Configuration
 
-```
-isa_manufacturing_extension_search/
-├── default.config.yaml          # search_space, search_dm_version, enterprise_space refs
-├── module.toml
-├── data_modeling/
-│   ├── dm_sol_isa_manufacturing_search.Space.yaml
-│   ├── dm_sol_search_manufacturing.DataModel.yaml
-│   └── views/
-│       ├── SearchArea.View.yaml
-│       ├── SearchBatch.View.yaml
-│       ├── SearchControlModule.View.yaml
-│       ├── SearchEnterprise.View.yaml
-│       ├── SearchEquipment.View.yaml
-│       ├── SearchEquipmentModule.View.yaml
-│       ├── SearchISAAsset.View.yaml
-│       ├── SearchISAFile.View.yaml
-│       ├── SearchISATimeSeries.View.yaml
-│       ├── SearchMaterial.View.yaml
-│       ├── SearchMaterialLot.View.yaml
-│       ├── SearchOperation.View.yaml
-│       ├── SearchPersonnel.View.yaml
-│       ├── SearchPhase.View.yaml
-│       ├── SearchProcedure.View.yaml
-│       ├── SearchProcessCell.View.yaml
-│       ├── SearchProcessParameter.View.yaml
-│       ├── SearchProductDefinition.View.yaml
-│       ├── SearchProductRequest.View.yaml
-│       ├── SearchProductSegment.View.yaml
-│       ├── SearchQualityResult.View.yaml
-│       ├── SearchRecipe.View.yaml
-│       ├── SearchSite.View.yaml
-│       ├── SearchUnit.View.yaml
-│       ├── SearchUnitProcedure.View.yaml
-│       └── SearchWorkOrder.View.yaml
-└── locations/
-    └── isaManufacturingSearch.LocationFilter.yaml
-```
-
-This module owns **views only** — no containers. All storage and btree indexes live in the enterprise module.
-
-## Versioning policy
-
-- `search_dm_version` (in `default.config.yaml`) bumps **independently** from `enterprise_dm_version` in the enterprise module. Bump it for any breaking change to a `Search*` view.
-- `enterprise_space` and `enterprise_dm_version` are **read-only references**; never modify enterprise containers from this module.
-- Container changes belong in the enterprise module. If you need a new property surfaced for search, add it to the enterprise container first, then add a corresponding mapping in the relevant `Search*` view.
-
-## Consumers
-
-Maintain this list. Update in the same PR that bumps `search_dm_version`. See `cdf-enterprise-vs-solution.md` §10.
-
-| Consumer | Pinned version | Owner | Notes |
-|----------|---------------|-------|-------|
-| _(none yet)_ | — | — | Add entries as apps adopt this model. |
-
-When deprecating a `Search*` view, mark it in the view `description` with `[DEPRECATED — replaced by …]` and keep it deployed for a minimum 90-day window.
-
-## Pending work — phase 2
-
-All 26 ISA Manufacturing enterprise views have search-side `Search*` mirrors in v1. Unlike the CFIHOS search model (which defers equipment-class views to phase 2), this module ships with full ISA-95/ISA-88 entity coverage. Remaining follow-ups:
-
-- **Consumer onboarding:** Pin apps in the Consumers table above as they adopt `dm_isa_manufacturing_domain_model_search`.
-- **`ISAAsset.asset_specific` connection typing:** the polymorphic relation has no end node type defined; define the value type when consumers need typed traversal beyond the enterprise container mapping.
-- **Enterprise index baseline:** Btree indexes on direct-relation properties (including list relations with `maxListSize`) are maintained in `isa_manufacturing_extension`; search views inherit storage via container mapping.
+| Variable | Purpose |
+|----------|---------|
+| `enterprise_space` | Space owning the enterprise containers (read-only reference) |
+| `search_space` | Schema space for this model |
+| `instance_space` | Shared instance space — keep in sync with the enterprise module |
+| `search_data_model_external_id` / `search_data_model_name` | Data model id and display name |
+| `dm_search_version` | Version of every search view and the data model |
+| `search_location_filter_external_id` / `_name` | Search location filter |
+| `sol_consumer_group_name` / `sol_consumer_source_id` | Consumer group name and IdP source ID |
 
 ## Deployment
 
-Deploy the enterprise module **first**, then this module. The search module depends on enterprise containers existing in CDF.
+### Prerequisites
+
+- Cognite Toolkit ≥ 0.9.
+- `isa_manufacturing_extension` deployed first — `cdf build` resolves the enterprise containers in
+  `dm_dom_isa_manufacturing` from CDF, not from the local build.
+- `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` set.
+
+### Deploy
 
 ```bash
-# 1. Build and deploy enterprise containers/views (required before the search build validates cleanly)
+# 1. Enterprise containers/views first
 cdf build -c config.dev.yaml
-cdf deploy   # with only isa_manufacturing_extension selected, or deploy enterprise resources first
+cdf deploy   # with isa_manufacturing_extension selected
 
-# 2. Build and deploy search (requires dm_dom_isa_manufacturing:* containers in CDF)
+# 2. Then this module
 cdf build -c config.dev.yaml
 cdf deploy
 ```
 
 ### Build validation
 
-From Toolkit 0.9, `cdf build` validates with its built-in rules instead of Neat; configure them in [the `[rules]` section and insight codes](https://docs.cognite.com/cdf/deploy/cdf_toolkit/api/cdf_toml#the-rules-section). The search model maps to enterprise containers in `dm_dom_isa_manufacturing`, which the build resolves from CDF — not from the local build output. If you see a `MISSING-REFERENCED-RESOURCE` insight for a container such as `dm_dom_isa_manufacturing:Area`, the enterprise containers are not in your CDF project yet (common after a space rename). Deploy `isa_manufacturing_extension` first, then rebuild with both modules selected.
+`cdf build` validates with its built-in rules ([`[rules]` section and insight codes](https://docs.cognite.com/cdf/deploy/cdf_toolkit/api/cdf_toml#the-rules-section)).
+A `MISSING-REFERENCED-RESOURCE` insight for a container such as `dm_dom_isa_manufacturing:Area` means
+the enterprise containers are not in your CDF project yet — deploy `isa_manufacturing_extension` first,
+then rebuild.
 
-## Changelog
+## Module Structure
 
-- Toolkit 0.9: Neat references replaced by the built-in `cdf build` rules (`MISSING-REFERENCED-RESOURCE` for missing enterprise containers); Toolkit >= 0.9 required.
-- Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.
+```
+isa_manufacturing_extension_search/
+├── module.toml
+├── default.config.yaml
+├── README.md
+├── auth/
+│   └── sol_consumer.Group.yaml
+├── data_modeling/
+│   ├── search.Space.yaml
+│   ├── search.DataModel.yaml
+│   └── views/
+│       └── Search<Entity>.View.yaml     # 26: Area, Batch, ControlModule, Enterprise, Equipment,
+│                                        # EquipmentModule, ISAAsset, ISAFile, ISATimeSeries, Material,
+│                                        # MaterialLot, Operation, Personnel, Phase, Procedure,
+│                                        # ProcessCell, ProcessParameter, ProductDefinition,
+│                                        # ProductRequest, ProductSegment, QualityResult, Recipe,
+│                                        # Site, Unit, UnitProcedure, WorkOrder
+└── locations/
+    └── search.LocationFilter.yaml
+```
+
+## Versioning policy
+
+- `dm_search_version` bumps **independently** of `dm_enterprise_version` in the enterprise module.
+  Bump it for any breaking change to a search view.
+- `enterprise_space` is a read-only reference; never modify enterprise containers from this module.
+  To surface a new property, add it to the enterprise container first, then map it here.
+- **v2** removed `implements: CogniteDescribable` from all search views and mapped the Describable
+  container properties explicitly (map-only solution model). Views are immutable per version, so this
+  required the bump from v1. Re-point consumers from `v1` to `v2`; keep v1 deployed through the
+  deprecation window.
+
+## Consumers
+
+Update this list in the same PR that bumps `dm_search_version`.
+
+| Consumer | Pinned version | Owner | Notes |
+|----------|---------------|-------|-------|
+| _(none yet)_ | — | — | Add entries as apps (Search, Atlas AI, Industrial Canvas) adopt `ISA_Manufacturing_Search_SOL`. |
+
+When deprecating a search view, mark its `description` with `[DEPRECATED — replaced by …]` and keep it
+deployed for at least 90 days.
+
+### Open follow-ups
+
+- **`ISAAsset.assetSpecific` connection typing:** the polymorphic relation has no end node type; define
+  it when consumers need typed traversal.
+- **Index baseline:** btree indexes on direct relations live in `isa_manufacturing_extension`; search
+  views get them through container mapping.
+
+## Support
+
+For issues, questions, or contributions, open an issue or pull request in the
+[cognitedata/library](https://github.com/cognitedata/library) repository.

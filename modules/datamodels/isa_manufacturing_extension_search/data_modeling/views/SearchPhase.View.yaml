@@ -1,12 +1,12 @@
-space: "{{search_space}}"
-externalId: SearchPhase
-name: Search Phase
+space: "{{ search_space }}"
+externalId: Phase
+name: Phase
 description: The lowest level of procedural element in the procedural control model.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   phaseId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseId
@@ -19,7 +19,7 @@ properties:
       recipe execution, and detailed process analysis. [ISA-88]
   phaseName:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseName
@@ -32,7 +32,7 @@ properties:
       used in control system displays, batch records, and operational documentation. [ISA-88]
   phaseClass:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseClass
@@ -47,7 +47,7 @@ properties:
       consistency. [ISA-88]
   operation:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: operation
@@ -59,13 +59,13 @@ properties:
       resource allocation. This relationship is essential for understanding how phases contribute
       to operation execution and batch execution within specific operations. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchOperation
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Operation
+      version: "{{ dm_search_version }}"
       type: view
   equipmentModule:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: equipmentModule
@@ -78,13 +78,13 @@ properties:
       links procedural control (ISA-88) to physical equipment (ISA-88 Equipment Model) and is
       essential for understanding equipment requirements for phase execution. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchEquipmentModule
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: EquipmentModule
+      version: "{{ dm_search_version }}"
       type: view
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: batch
@@ -96,13 +96,13 @@ properties:
       is essential for understanding how phases contribute to batch execution and enables
       phase-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Batch
+      version: "{{ dm_search_version }}"
       type: view
   sequenceNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: sequenceNumber
@@ -115,7 +115,7 @@ properties:
       numbers indicate earlier execution order. [ISA-88]
   phaseState:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseState
@@ -129,7 +129,7 @@ properties:
       manufacturing system. [ISA-88]
   timeSeries:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: timeSeries
@@ -140,22 +140,22 @@ properties:
       This time series is often used in control system displays, batch records, and operational
       documentation. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchISATimeSeries
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISATimeSeries
+      version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   processParameters:
     source:
-      space: "{{search_space}}"
-      externalId: SearchProcessParameter
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProcessParameter
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchProcessParameter
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: ProcessParameter
+        version: "{{ dm_search_version }}"
         type: view
       identifier: phases
     name: Process parameters

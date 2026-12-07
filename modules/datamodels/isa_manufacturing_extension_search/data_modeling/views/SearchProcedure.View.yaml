@@ -1,19 +1,38 @@
-space: "{{search_space}}"
-externalId: SearchProcedure
-name: Search Procedure
+space: "{{ search_space }}"
+externalId: Procedure
+name: Procedure
 description: The strategy for carrying out a process. In general, it refers to the strategy for
   making a batch within a process cell. It may also refer to a process that does not result in the
   production of product, such as a clean-in-place procedure.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   procedureId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: procedureId
@@ -39,7 +58,7 @@ properties:
       is often used in control system displays, batch records, and operational documentation. [ISA-88]
   sequenceNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: sequenceNumber
@@ -52,7 +71,7 @@ properties:
       Lower sequence numbers indicate earlier execution order. [ISA-88]
   recipe:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: recipe
@@ -64,13 +83,13 @@ properties:
       recipe design. This relationship is essential for understanding how procedures contribute to
       recipe execution and enables procedural-level recipe data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchRecipe
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Recipe
+      version: "{{ dm_search_version }}"
       type: view
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: batch
@@ -82,22 +101,22 @@ properties:
       This relationship is essential for understanding how procedures contribute to batch execution
       and enables procedure-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Batch
+      version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   unitProcedures:
     source:
-      space: "{{search_space}}"
-      externalId: SearchUnitProcedure
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: UnitProcedure
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchUnitProcedure
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: UnitProcedure
+        version: "{{ dm_search_version }}"
         type: view
       identifier: procedure
     name: Unit Procedures

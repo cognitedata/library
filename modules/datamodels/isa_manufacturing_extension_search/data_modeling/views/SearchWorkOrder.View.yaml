@@ -1,13 +1,8 @@
-space: "{{search_space}}"
-externalId: SearchWorkOrder
-name: Search Work Order
+space: "{{ search_space }}"
+externalId: WorkOrder
+name: WorkOrder
 description: Search-optimized work order view. Maps to enterprise WorkOrder and CogniteActivity containers.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   assets:
     container:
@@ -23,9 +18,9 @@ properties:
       follows ISA-95 asset-to-activity mapping principles and enables integration between asset
       management systems and work management systems. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISAAsset
+      version: "{{ dm_search_version }}"
       type: view
   equipment:
     container:
@@ -41,9 +36,9 @@ properties:
       equipment maintenance tracking. This relationship is essential for equipment maintenance,
       repair, and operational activities. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchEquipment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Equipment
+      version: "{{ dm_search_version }}"
       type: view
   timeSeries:
     container:
@@ -59,13 +54,13 @@ properties:
       execution. This relationship follows ISA-95 data acquisition standards for process data and
       enables work order performance analysis and condition monitoring. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchISATimeSeries
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISATimeSeries
+      version: "{{ dm_search_version }}"
       type: view
   workOrderId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workOrderId
@@ -79,7 +74,7 @@ properties:
       with maintenance and production systems. [ISA-95 Level 3]
   workOrderNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workOrderNumber
@@ -103,7 +98,7 @@ properties:
       Helps operators and planners quickly understand work content in dashboards and reports.
   workType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workType
@@ -116,7 +111,7 @@ properties:
       classification should follow standardized work type taxonomies for consistency. [ISA-95 Level 3]
   workStatus:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workStatus
@@ -130,7 +125,7 @@ properties:
       order state management across the manufacturing system. [ISA-95 Level 3]
   assignedPersonnel:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: assignedPersonnel
@@ -142,69 +137,69 @@ properties:
       workload management. This relationship is essential for work assignment, personnel scheduling,
       and personnel performance analysis. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchPersonnel
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Personnel
+      version: "{{ dm_search_version }}"
       type: view
-  scheduledStartTime:
+  plannedStartTime:
     container:
-      space: cdf_cdm
-      externalId: CogniteSchedulable
+      space: "{{ enterprise_space }}"
+      externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: scheduledStartTime
-    name: Scheduled start time
+    containerPropertyIdentifier: plannedStartTime
+    name: Planned Start Time
     description: >
       Timestamp indicating when the work order is planned to begin, enabling time-based work
-      scheduling and resource allocation. The scheduledStartTime is critical for work planning,
+      scheduling and resource allocation. The plannedStartTime is critical for work planning,
       schedule optimization, and resource utilization analysis. This timestamp enables temporal
       queries and reporting on work scheduling patterns and schedule adherence metrics. [ISA-95 Level 3]
-  scheduledEndTime:
+  plannedEndTime:
     container:
-      space: cdf_cdm
-      externalId: CogniteSchedulable
+      space: "{{ enterprise_space }}"
+      externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: scheduledEndTime
-    name: Scheduled end time
+    containerPropertyIdentifier: plannedEndTime
+    name: Planned End Time
     description: >
       Timestamp indicating when the work order is planned to complete, enabling time-based work
-      scheduling and resource allocation. The scheduledEndTime, combined with scheduledStartTime,
+      scheduling and resource allocation. The plannedEndTime, combined with plannedStartTime,
       enables calculation of planned duration, capacity utilization, and schedule adherence metrics.
       This timestamp is critical for work planning and schedule optimization. [ISA-95 Level 3]
-  startTime:
+  actualStartTime:
     container:
-      space: cdf_cdm
-      externalId: CogniteSchedulable
+      space: "{{ enterprise_space }}"
+      externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: startTime
-    name: Start time
+    containerPropertyIdentifier: actualStartTime
+    name: Actual Start Time
     description: >
       Timestamp indicating when the work order execution actually began, enabling actual vs. planned
-      performance analysis. The startTime is critical for work performance tracking,
+      performance analysis. The actualStartTime is critical for work performance tracking,
       schedule adherence analysis, and work duration calculations. This timestamp enables temporal
       queries and reporting on work execution patterns and performance metrics. [ISA-95 Level 3]
-  endTime:
+  actualEndTime:
     container:
-      space: cdf_cdm
-      externalId: CogniteSchedulable
+      space: "{{ enterprise_space }}"
+      externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: endTime
-    name: End time
+    containerPropertyIdentifier: actualEndTime
+    name: Actual End Time
     description: >
       Timestamp indicating when the work order execution actually completed, enabling actual vs.
-      planned performance analysis. The endTime, combined with startTime, enables
+      planned performance analysis. The actualEndTime, combined with actualStartTime, enables
       calculation of actual duration, schedule adherence, and work efficiency metrics. This
       timestamp is critical for work performance tracking and schedule optimization. [ISA-95 Level 3]
   productRequest:
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductRequest
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductRequest
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchProductRequest
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: ProductRequest
+        version: "{{ dm_search_version }}"
         type: view
       identifier: workOrders
     name: Product request
@@ -216,15 +211,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   batches:
     source:
-      space: "{{search_space}}"
-      externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Batch
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchBatch
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: Batch
+        version: "{{ dm_search_version }}"
         type: view
       identifier: workOrders
     name: Batches

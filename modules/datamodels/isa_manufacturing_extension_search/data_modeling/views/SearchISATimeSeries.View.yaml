@@ -1,15 +1,10 @@
-space: "{{search_space}}"
-externalId: SearchISATimeSeries
+space: "{{ search_space }}"
+externalId: ISATimeSeries
 name: ISA Time Series
 description: Search-optimized time series view. Maps to CogniteTimeSeries containers
   without implementing CogniteTimeSeries to keep the search model decoupled from CDM
   time series semantics.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   assets:
     name: Assets
@@ -20,9 +15,9 @@ properties:
       type: container
     containerPropertyIdentifier: assets
     source:
-      space: "{{search_space}}"
-      externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ISAAsset
+      version: "{{ dm_search_version }}"
       type: view
   equipment:
     name: Equipment
@@ -33,9 +28,9 @@ properties:
       type: container
     containerPropertyIdentifier: equipment
     source:
-      space: "{{search_space}}"
-      externalId: SearchEquipment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Equipment
+      version: "{{ dm_search_version }}"
       type: view
   name:
     name: Name
@@ -95,15 +90,15 @@ properties:
     description: Work orders related to this time series.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
-      externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: WorkOrder
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchWorkOrder
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: WorkOrder
+        version: "{{ dm_search_version }}"
         type: view
       identifier: timeSeries
   productSegment:
@@ -111,15 +106,15 @@ properties:
     description: Product segments related to this time series.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductSegment
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchProductSegment
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: ProductSegment
+        version: "{{ dm_search_version }}"
         type: view
       identifier: timeSeries
   phases:
@@ -127,14 +122,14 @@ properties:
     description: Phases related to this time series.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
-      externalId: SearchPhase
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Phase
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: SearchPhase
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: Phase
+        version: "{{ dm_search_version }}"
         type: view
       identifier: timeSeries

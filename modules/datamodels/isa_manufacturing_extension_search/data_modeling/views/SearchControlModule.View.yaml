@@ -1,18 +1,37 @@
-space: "{{search_space}}"
-externalId: SearchControlModule
-name: Search Control Module
+space: "{{ search_space }}"
+externalId: ControlModule
+name: ControlModule
 description: The lowest level grouping of equipment in the physical model that can carry out basic
   control.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   controlModuleId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: controlModuleId
@@ -39,7 +58,7 @@ properties:
       used in control system displays, documentation, and operator interfaces. [ISA-88]
   controlType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: controlType
@@ -53,7 +72,7 @@ properties:
       standardized control type taxonomies for consistency. [ISA-88]
   controllerAddress:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: controllerAddress
@@ -67,7 +86,7 @@ properties:
       diagnostics, and remote monitoring of control module performance. [ISA-88]
   equipmentModule:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: equipmentModule
@@ -80,7 +99,7 @@ properties:
       maintenance activities. This relationship is essential for understanding how control
       modules contribute to equipment module operations. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchEquipmentModule
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: EquipmentModule
+      version: "{{ dm_search_version }}"
       type: view

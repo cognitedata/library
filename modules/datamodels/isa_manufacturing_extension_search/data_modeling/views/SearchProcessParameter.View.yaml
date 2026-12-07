@@ -1,19 +1,38 @@
-space: "{{search_space}}"
-externalId: SearchProcessParameter
-name: Search Process Parameter
+space: "{{ search_space }}"
+externalId: ProcessParameter
+name: ProcessParameter
 description: Information that is needed to manufacture a material but does not fall into the
   classification of process input or process output. Examples of process parameter information
   are temperature, pressure, and time.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   processParameterId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: processParameterId
@@ -40,7 +59,7 @@ properties:
       used in control system displays, batch records, and operational documentation. [ISA-88]
   unitOfMeasure:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: unitOfMeasure
@@ -53,7 +72,7 @@ properties:
       SI units) to ensure consistency and interoperability across systems and organizations. [ISA-88]
   targetValue:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: targetValue
@@ -66,7 +85,7 @@ properties:
       conjunction with minValue and maxValue to determine the acceptable operating range. [ISA-88]
   minValue:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: minValue
@@ -79,7 +98,7 @@ properties:
       indicate out-of-specification conditions. [ISA-88]
   maxValue:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: maxValue
@@ -92,7 +111,7 @@ properties:
       indicate out-of-specification conditions. [ISA-88]
   phases:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: phases
@@ -103,13 +122,13 @@ properties:
       navigation from process parameter to phase level, supporting phase-level production planning analysis and
       production tracking. This relationship is essential for ISA-88 production tracking, where process parameters are used to track phases. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: SearchPhase
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: Phase
+      version: "{{ dm_search_version }}"
       type: view
   productSegment:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessParameter
       type: container
     containerPropertyIdentifier: productSegment
@@ -121,7 +140,7 @@ properties:
       product segment-level production planning analysis and production tracking. This relationship is essential for ISA-95 Level 3
       production tracking, where process parameters are used to track product segments. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: ProductSegment
+      version: "{{ dm_search_version }}"
       type: view
