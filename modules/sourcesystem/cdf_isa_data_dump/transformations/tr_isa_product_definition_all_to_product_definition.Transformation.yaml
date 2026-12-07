@@ -1,5 +1,5 @@
 externalId: tr_isa_product_definition_all_to_product_definition
-name: ProductDefinition
+name: ISA product definition to product definition
 destination:
   dataModel:
     space: {{ enterprise_space }}
@@ -9,7 +9,7 @@ destination:
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true
+ignoreNullFields: false
 isPublic: true
 conflictMode: upsert
 authentication:

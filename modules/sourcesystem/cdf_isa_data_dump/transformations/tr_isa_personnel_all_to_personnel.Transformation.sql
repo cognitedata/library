@@ -6,7 +6,6 @@ WITH base AS (
     cast(role as string) AS role,
     cast(siteExternalId as string) AS siteExternalId
   FROM `{{ raw_database_isa }}`.`isa_personnel`
-  WHERE 1=1 -- full reload: is_new('isa_personnel', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

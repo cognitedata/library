@@ -25,7 +25,6 @@ WITH base AS (
     SPLIT(COALESCE(equipmentExternalIds, ''), '\\|') AS equipmentIds,
     SPLIT(COALESCE(fileExternalIds, ''), '\\|') AS fileIds
   FROM `{{ raw_database_isa }}`.`isa_product_segment`
-  WHERE 1=1 -- full reload: is_new('isa_product_segment', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT
@@ -65,7 +64,7 @@ withRefs AS (
     FILTER(
       TRANSFORM(
         materialIds,
-        x -> CASE WHEN TRIM(x) = '' THEN NULL ELSE node_reference('{{ instance_space }}', REPLACE(TRIM(x), '-', '_')) END
+        x -> CASE WHEN TRIM(x) = '' THEN NULL ELSE node_reference('{{ instance_space }}', TRIM(x)) END
       ),
       x -> x IS NOT NULL
     ) AS materialRequirements,

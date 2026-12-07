@@ -7,27 +7,31 @@ Synthetic ISA-95/ISA-88 manufacturing sample data and the transformations that l
 
 The data model modules define schema only. This module owns the demo surface — RAW tables, sample
 rows, sample PDFs, transformations and the workflow — so it can be dropped once real extractors
-are connected. All RAW rows live in `isa_all_manufacturing` and all instances are written to
+are connected. All RAW rows live in `raw_manufacturing_all_isa` and all instances are written to
 `inst_isa_manufacturing`.
 
-Loads are full loads with `conflictMode: upsert`. This is a sample-data choice; for incremental
-loads on a real source, follow the `cdf-transformation` skill (`is_new()`).
+Every transformation always does a full load with `conflictMode: upsert` (no `is_new()`). This is a
+sample-data choice; for incremental loads on a real source, follow the `cdf-transformation` skill.
+`ignoreNullFields` is `true` only where several transformations write to the same nodes (the
+`ISAAsset` tree and its ISA-95 overlays, control modules, equipment modules, work orders and files);
+single-writer views use `false`, so a value removed in RAW is cleared on the next run.
 
 ## Module Components
 
-- `raw/isa.Database.yaml` — the RAW database `isa_all_manufacturing`.
+- `raw/isa.Database.yaml` — the RAW database `raw_manufacturing_all_isa`.
 - `raw/isa_*.Table.yaml` — 20 RAW tables, one per ISA entity (asset, batch, equipment, recipe, …).
 - `upload_data/` — a `Manifest.yaml` and `RawRows.csv` per table, plus `isa_file_content.Manifest.yaml`
   and `data/` with 100 placeholder PDFs. The PDFs upload as `isa_manufacturing_file_<fileName>`, the
   same externalId `tr_isa_file_all_to_isa_file` writes, so the file nodes carry the PDF content.
 - `transformations/` — 29 `tr_isa_*` transformations (RAW → `ISA_Manufacturing_DOM` views).
 - `workflows/` — `wf_all_isa_raw_to_isa_manufacturing` (Workflow, WorkflowVersion, WorkflowTrigger).
-  The trigger schedule never fires by default.
+  The default trigger schedule fires only on 29 February (leap years); run the workflow manually.
 
-The workflow builds the `ISAAsset` tree first (aborts on failure), then runs the ISA-95 overlays
+The workflow builds the `ISAAsset` tree first, then runs the ISA-95 overlays
 (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule) in parallel, followed by personnel,
 control modules, files, equipment, work orders, time series, the ISA-88 procedural chain and the
-ISA-95 Level 3 production entities. Each task depends on the loads whose nodes it references.
+ISA-95 Level 3 production entities. Each task depends on the loads whose nodes it references, and
+any failed task aborts the workflow.
 
 ## Deployment
 
@@ -38,7 +42,7 @@ ISA-95 Level 3 production entities. Each task depends on the loads whose nodes i
   space `dm_dom_isa_manufacturing`, instance space `inst_isa_manufacturing`, data model
   `ISA_Manufacturing_DOM` `v1`, and data set `ds_isa_manufacturing`.
 - An ingestion service principal (`IDP_CLIENT_ID` / `IDP_CLIENT_SECRET`) that runs the
-  transformations and the workflow trigger. It needs RAW READ on `isa_all_manufacturing`, instance
+  transformations and the workflow trigger. It needs RAW READ on `raw_manufacturing_all_isa`, instance
   WRITE on the instance space and transformation/workflow access on the data set — the
   `producer_isa_pp_*` group from `isa_manufacturing_extension` grants exactly this.
 - Deploying this module and uploading the sample rows needs RAW WRITE, transformation/workflow WRITE
@@ -77,7 +81,7 @@ Then upload this module's sample rows (prepend your organization directory if `m
 cdf data upload dir modules/sourcesystem/cdf_isa_data_dump/upload_data --cdf-project <project>
 ```
 
-The manifests hard-code `dbName: isa_all_manufacturing` and the file space `inst_isa_manufacturing`
+The manifests hard-code `dbName: raw_manufacturing_all_isa` and the file space `inst_isa_manufacturing`
 because upload runs outside Toolkit variable substitution; change them if you override
 `raw_database_isa` or `instance_space` (for example a site-derived space from the foundation wizard).
 

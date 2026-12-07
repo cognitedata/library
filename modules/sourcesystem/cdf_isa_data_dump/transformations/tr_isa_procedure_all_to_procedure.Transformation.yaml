@@ -1,5 +1,5 @@
 externalId: tr_isa_procedure_all_to_procedure
-name: Procedure
+name: ISA procedure to procedure
 destination:
   dataModel:
     space: {{ enterprise_space }}
@@ -9,7 +9,7 @@ destination:
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true
+ignoreNullFields: false
 isPublic: true
 conflictMode: upsert
 authentication:

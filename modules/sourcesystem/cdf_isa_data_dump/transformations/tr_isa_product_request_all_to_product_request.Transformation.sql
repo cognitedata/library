@@ -17,7 +17,6 @@ WITH base AS (
     SPLIT(COALESCE(fileExternalIds, ''), '\\|') AS fileIds,
     SPLIT(COALESCE(workOrderExternalIds, ''), '\\|') AS workOrderIds
   FROM `{{ raw_database_isa }}`.`isa_product_request`
-  WHERE 1=1 -- full reload: is_new('isa_product_request', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

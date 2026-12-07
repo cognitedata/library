@@ -1,13 +1,4 @@
-WITH changedEquipmentIds AS (
-  SELECT CAST(`key` AS STRING) AS external_id
-  FROM `{{ raw_database_isa }}`.`isa_equipment`
-  WHERE 1=1 -- full reload: is_new('isa_equipment', lastUpdatedTime)
-  UNION
-  SELECT CAST(equipmentExternalId AS STRING) AS external_id
-  FROM `{{ raw_database_isa }}`.`isa_file`
-  WHERE equipmentExternalId IS NOT NULL AND equipmentExternalId <> ''
-),
-src AS (
+WITH src AS (
   SELECT
     CAST(e.`key` AS STRING) AS external_id,
     CAST(e.equipmentId AS STRING) AS equipmentId,
@@ -19,7 +10,6 @@ src AS (
     CAST(e.serialNumber AS STRING) AS serialNumber,
     CAST(e.assetExternalId AS STRING) AS assetExternalId
   FROM `{{ raw_database_isa }}`.`isa_equipment` e
-  INNER JOIN changedEquipmentIds c ON CAST(e.`key` AS STRING) = c.external_id
 ),
 withRefs AS (
   SELECT

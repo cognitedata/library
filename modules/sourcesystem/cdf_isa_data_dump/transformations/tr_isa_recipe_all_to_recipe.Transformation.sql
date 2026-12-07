@@ -12,7 +12,6 @@ WITH base AS (
     END AS createdDate,
     CAST(status AS string) AS status
   FROM `{{ raw_database_isa }}`.`isa_recipe`
-  WHERE 1=1 -- full reload: is_new('isa_recipe', lastUpdatedTime)
 )
 SELECT
   external_id AS externalId,

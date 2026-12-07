@@ -37,7 +37,6 @@ WITH base AS (
       ELSE node_reference('{{ instance_space }}', CAST(assignedPersonnelExternalId AS string))
     END AS assignedPersonnelRef
   FROM `{{ raw_database_isa }}`.`isa_work_order`
-  WHERE 1=1 -- full reload: is_new('isa_work_order', lastUpdatedTime)
 )
 
 SELECT

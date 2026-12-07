@@ -1,9 +1,9 @@
 workflowExternalId: {{ workflow_external_id }}
 version: '{{ workflow_version }}'
 workflowDefinition:
-  description: 'Run ISA asset build, then overlays in parallel'
+  description: 'Full load of ISA sample RAW: build the ISA asset tree, then overlays and dependent entities'
   tasks:
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
+    - externalId: 't_isatree'
       type: 'transformation'
       parameters:
         transformation:
@@ -14,7 +14,7 @@ workflowDefinition:
       retries: 3
       timeout: 3600
       onFailure: 'abortWorkflow'
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_enterprise'
+    - externalId: 't_enterprise'
       type: 'transformation'
       parameters:
         transformation:
@@ -24,10 +24,10 @@ workflowDefinition:
       description: Upsert Enterprise view fields
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_site'
+        - externalId: 't_isatree'
+    - externalId: 't_site'
       type: 'transformation'
       parameters:
         transformation:
@@ -37,10 +37,10 @@ workflowDefinition:
       description: Upsert Site view fields
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_area'
+        - externalId: 't_isatree'
+    - externalId: 't_area'
       type: 'transformation'
       parameters:
         transformation:
@@ -50,10 +50,10 @@ workflowDefinition:
       description: Upsert Area view fields
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_process_cell'
+        - externalId: 't_isatree'
+    - externalId: 't_process_cell'
       type: 'transformation'
       parameters:
         transformation:
@@ -63,10 +63,10 @@ workflowDefinition:
       description: Upsert ProcessCell view fields
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_unit'
+        - externalId: 't_isatree'
+    - externalId: 't_unit'
       type: 'transformation'
       parameters:
         transformation:
@@ -76,10 +76,10 @@ workflowDefinition:
       description: Upsert Unit view fields
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment_module'
+        - externalId: 't_isatree'
+    - externalId: 't_equipment_module'
       type: 'transformation'
       parameters:
         transformation:
@@ -89,11 +89,11 @@ workflowDefinition:
       description: Upsert EquipmentModule view fields
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_isatree'
+        - externalId: 't_isatree'
     # Personnel
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_personnel'
+    - externalId: 't_personnel'
       type: 'transformation'
       parameters:
         transformation:
@@ -103,11 +103,11 @@ workflowDefinition:
       description: Create Personnel nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_site'
+        - externalId: 't_site'
     # Control Module
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_control_module'
+    - externalId: 't_control_module'
       type: 'transformation'
       parameters:
         transformation:
@@ -117,11 +117,11 @@ workflowDefinition:
       description: Create Control Module nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment_module'
+        - externalId: 't_equipment_module'
     # Control Module Asset Overlay
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_control_module_asset'
+    - externalId: 't_control_module_asset'
       type: 'transformation'
       parameters:
         transformation:
@@ -131,11 +131,11 @@ workflowDefinition:
       description: Create Control Module Asset nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_control_module'
+        - externalId: 't_control_module'
     # Files - Transformation
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_files'
+    - externalId: 't_files'
       type: 'transformation'
       parameters:
         transformation:
@@ -145,16 +145,16 @@ workflowDefinition:
       description: Create Files nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_enterprise'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_site'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_area'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_process_cell'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_unit'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment_module'
+        - externalId: 't_enterprise'
+        - externalId: 't_site'
+        - externalId: 't_area'
+        - externalId: 't_process_cell'
+        - externalId: 't_unit'
+        - externalId: 't_equipment_module'
     # Equipment
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment'
+    - externalId: 't_equipment'
       type: 'transformation'
       parameters:
         transformation:
@@ -164,11 +164,11 @@ workflowDefinition:
       description: Create Equipment nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_files'
+        - externalId: 't_files'
     # EquipmentModule - Equipment Relationship
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment_module_equipment'
+    - externalId: 't_equipment_module_equipment'
       type: 'transformation'
       parameters:
         transformation:
@@ -178,12 +178,12 @@ workflowDefinition:
       description: Create EquipmentModule - Equipment relationship
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment_module'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment'
+        - externalId: 't_equipment_module'
+        - externalId: 't_equipment'
     # Work Order
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_work_order'
+    - externalId: 't_work_order'
       type: 'transformation'
       parameters:
         transformation:
@@ -193,12 +193,12 @@ workflowDefinition:
       description: Create Work Order nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_personnel'
+        - externalId: 't_equipment'
+        - externalId: 't_personnel'
     # TimeSeries
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_timeseries'
+    - externalId: 't_timeseries'
       type: 'transformation'
       parameters:
         transformation:
@@ -208,11 +208,11 @@ workflowDefinition:
       description: Create TimeSeries nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_equipment'
+        - externalId: 't_equipment'
     # Relationship between Work Order and TimeSeries
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_work_order_timeseries'
+    - externalId: 't_work_order_timeseries'
       type: 'transformation'
       parameters:
         transformation:
@@ -222,12 +222,12 @@ workflowDefinition:
       description: Create Work Order - TimeSeries relationship
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_work_order'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_timeseries'
+        - externalId: 't_work_order'
+        - externalId: 't_timeseries'
     # Recipe
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_recipe'
+    - externalId: 't_recipe'
       type: 'transformation'
       parameters:
         transformation:
@@ -237,9 +237,9 @@ workflowDefinition:
       description: Create Recipe nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
     # Batch
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_batch'
+    - externalId: 't_batch'
       type: 'transformation'
       parameters:
         transformation:
@@ -249,13 +249,13 @@ workflowDefinition:
       description: Create Batch nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_recipe'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_work_order'
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_site'
+        - externalId: 't_recipe'
+        - externalId: 't_work_order'
+        - externalId: 't_site'
     # Material
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_material'
+    - externalId: 't_material'
       type: 'transformation'
       parameters:
         transformation:
@@ -265,11 +265,11 @@ workflowDefinition:
       description: Create Material nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_batch'
+        - externalId: 't_batch'
     # MaterialLot
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_material_lot'
+    - externalId: 't_material_lot'
       type: 'transformation'
       parameters:
         transformation:
@@ -279,11 +279,11 @@ workflowDefinition:
       description: Create MaterialLot nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_material'
+        - externalId: 't_material'
     # QualityResult
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_quality_result'
+    - externalId: 't_quality_result'
       type: 'transformation'
       parameters:
         transformation:
@@ -293,11 +293,11 @@ workflowDefinition:
       description: Create QualityResult nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_material_lot'
+        - externalId: 't_material_lot'
     # ProductRequest
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_product_request'
+    - externalId: 't_product_request'
       type: 'transformation'
       parameters:
         transformation:
@@ -307,11 +307,11 @@ workflowDefinition:
       description: Create ProductRequest nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_work_order'
+        - externalId: 't_work_order'
     # Procedure
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_procedure'
+    - externalId: 't_procedure'
       type: 'transformation'
       parameters:
         transformation:
@@ -321,11 +321,11 @@ workflowDefinition:
       description: Create Procedure nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_batch'
+        - externalId: 't_batch'
     # ProductSegment
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_product_segment'
+    - externalId: 't_product_segment'
       type: 'transformation'
       parameters:
         transformation:
@@ -335,11 +335,11 @@ workflowDefinition:
       description: Create ProductSegment nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_material_lot'
+        - externalId: 't_material_lot'
     # ProductDefinition
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_product_definition'
+    - externalId: 't_product_definition'
       type: 'transformation'
       parameters:
         transformation:
@@ -349,11 +349,11 @@ workflowDefinition:
       description: Create ProductDefinition nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_product_segment'
+        - externalId: 't_product_segment'
     # ProcessParameter
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_process_parameter'
+    - externalId: 't_process_parameter'
       type: 'transformation'
       parameters:
         transformation:
@@ -363,11 +363,11 @@ workflowDefinition:
       description: Create ProcessParameter nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_product_segment'
+        - externalId: 't_product_segment'
     # UnitProcedure
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_unit_procedure'
+    - externalId: 't_unit_procedure'
       type: 'transformation'
       parameters:
         transformation:
@@ -377,11 +377,11 @@ workflowDefinition:
       description: Create UnitProcedure nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_procedure'
+        - externalId: 't_procedure'
     # Operation
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_operation'
+    - externalId: 't_operation'
       type: 'transformation'
       parameters:
         transformation:
@@ -391,11 +391,11 @@ workflowDefinition:
       description: Create Operation nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_unit_procedure'
+        - externalId: 't_unit_procedure'
     # Phase
-    - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_phase'
+    - externalId: 't_phase'
       type: 'transformation'
       parameters:
         transformation:
@@ -405,6 +405,6 @@ workflowDefinition:
       description: Create Phase nodes
       retries: 3
       timeout: 3600
-      onFailure: 'skipTask'
+      onFailure: 'abortWorkflow'
       dependsOn:
-        - externalId: 'wf_all_isa_raw_to_isa_manufacturing_t_operation'
+        - externalId: 't_operation'

@@ -1,5 +1,5 @@
 externalId: tr_isa_asset_all_to_enterprise
-name: Enterprise
+name: ISA asset to enterprise
 destination:
   dataModel:
     space: {{ enterprise_space }}
@@ -9,7 +9,7 @@ destination:
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true
+ignoreNullFields: true  # other transformations write to the same nodes
 isPublic: true
 conflictMode: upsert
 authentication:

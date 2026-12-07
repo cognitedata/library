@@ -226,7 +226,7 @@ dataModelExternalId: ISA_Manufacturing_DOM
 
 # Lineage and ingestion
 datasetExternalId: ds_isa_manufacturing
-rawDatabase: isa_all_manufacturing
+rawDatabase: raw_manufacturing_all_isa
 workflowVersion: '1'
 ```
 

@@ -20,7 +20,6 @@ WITH base AS (
     CAST(analystExternalId AS string) AS analystExternalId,
     CAST(status AS string) AS status
   FROM `{{ raw_database_isa }}`.`isa_quality_result`
-  WHERE 1=1 -- full reload: is_new('isa_quality_result', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT
@@ -43,7 +42,7 @@ withRefs AS (
     END AS batch,
     CASE
       WHEN materialLotExternalId IS NULL OR materialLotExternalId = '' THEN NULL
-      ELSE node_reference('{{ instance_space }}', REPLACE(materialLotExternalId, '-', '_'))
+      ELSE node_reference('{{ instance_space }}', materialLotExternalId)
     END AS materialLot,
     CASE
       WHEN analystExternalId IS NULL OR analystExternalId = '' THEN NULL

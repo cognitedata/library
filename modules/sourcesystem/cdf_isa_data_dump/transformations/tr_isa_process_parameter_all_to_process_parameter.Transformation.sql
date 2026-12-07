@@ -11,7 +11,6 @@ WITH base AS (
     SPLIT(COALESCE(phaseExternalIds, ''), '\\|') AS phaseIds,
     SPLIT(COALESCE(productSegmentExternalIds, ''), '\\|') AS segmentIds
   FROM `{{ raw_database_isa }}`.`isa_process_parameter`
-  WHERE 1=1 -- full reload: is_new('isa_process_parameter', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT
@@ -26,7 +25,7 @@ withRefs AS (
     FILTER(
       TRANSFORM(
         phaseIds,
-        x -> CASE WHEN TRIM(x) = '' THEN NULL ELSE node_reference('{{ instance_space }}', REPLACE(TRIM(x), '-', '_')) END
+        x -> CASE WHEN TRIM(x) = '' THEN NULL ELSE node_reference('{{ instance_space }}', TRIM(x)) END
       ),
       x -> x IS NOT NULL
     ) AS phases,

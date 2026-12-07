@@ -17,7 +17,7 @@ datasetExternalId: ds_isa_manufacturing
 dataModelExternalId: ISA_Manufacturing_DOM
 
 # Raw database name for ISA manufacturing source tables
-rawDatabase: isa_all_manufacturing
+rawDatabase: raw_manufacturing_all_isa
 
 # Enterprise view/data model version — used in all view and data model definitions
 # Aligns with enterprise_dm_version in isa_manufacturing_extension_search

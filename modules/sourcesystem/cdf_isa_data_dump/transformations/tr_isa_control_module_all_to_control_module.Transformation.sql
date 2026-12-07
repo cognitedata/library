@@ -8,7 +8,6 @@ WITH base AS (
     cast(controllerAddress as string) AS controllerAddress,
     cast(equipmentModuleExternalId as string) AS equipmentModuleExternalId
   FROM `{{ raw_database_isa }}`.`isa_control_module`
-  WHERE 1=1 -- full reload: is_new('isa_control_module', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

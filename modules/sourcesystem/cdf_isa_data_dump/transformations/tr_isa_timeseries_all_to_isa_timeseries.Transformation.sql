@@ -9,7 +9,6 @@ WITH base AS (
     cast(assetExternalId as string) AS assetExternalId,
     cast(equipmentExternalId as string) AS equipmentExternalId
   FROM `{{ raw_database_isa }}`.`isa_timeseries`
-  WHERE 1=1 -- full reload: is_new('isa_timeseries', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

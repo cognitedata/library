@@ -8,7 +8,6 @@ WITH base AS (
     CAST(recipeExternalId AS string) AS recipeExternalId,
     CAST(batchExternalId AS string) AS batchExternalId
   FROM `{{ raw_database_isa }}`.`isa_procedure`
-  WHERE 1=1 -- full reload: is_new('isa_procedure', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

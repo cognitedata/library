@@ -18,7 +18,6 @@ WITH base AS (
     CAST(siteExternalId AS string) AS siteExternalId,
     CAST(primaryWorkOrderExternalId AS string) AS primaryWorkOrderExternalId
   FROM `{{ raw_database_isa }}`.`isa_batch`
-  WHERE 1=1 -- full reload: is_new('isa_batch', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

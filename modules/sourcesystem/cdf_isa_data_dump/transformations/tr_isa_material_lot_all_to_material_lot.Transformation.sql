@@ -15,7 +15,6 @@ WITH base AS (
     END AS expiryDate,
     CAST(materialExternalId AS string) AS materialExternalId
   FROM `{{ raw_database_isa }}`.`isa_material_lot`
-  WHERE 1=1 -- full reload: is_new('isa_material_lot', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

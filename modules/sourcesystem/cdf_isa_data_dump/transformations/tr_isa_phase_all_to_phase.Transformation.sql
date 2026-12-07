@@ -11,7 +11,6 @@ WITH base AS (
     SPLIT(COALESCE(batchExternalIds, ''), '\\|') AS batchIds,
     SPLIT(COALESCE(timeSeriesExternalIds, ''), '\\|') AS timeseriesIds
   FROM `{{ raw_database_isa }}`.`isa_phase`
-  WHERE 1=1 -- full reload: is_new('isa_phase', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

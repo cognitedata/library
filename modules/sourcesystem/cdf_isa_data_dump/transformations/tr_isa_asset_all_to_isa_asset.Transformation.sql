@@ -5,7 +5,6 @@ WITH base AS (
     cast(parentExternalId as string) AS parentExternalId,
     cast(description as string) AS description
   FROM `{{ raw_database_isa }}`.`isa_asset`
-  WHERE 1=1 -- full reload: is_new('isa_asset', lastUpdatedTime)
 ),
 withRefs AS (
   SELECT

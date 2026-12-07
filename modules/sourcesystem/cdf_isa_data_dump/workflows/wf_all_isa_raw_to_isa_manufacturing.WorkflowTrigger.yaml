@@ -1,5 +1,5 @@
-# The default schedule (Feb 29 at midnight) effectively never fires — run the workflow manually.
-# Set run_workflow_schedule in config.<env>.yaml to enable scheduled runs.
+# The default schedule fires only on 29 February (leap years) at 00:00 UTC — run the workflow manually.
+# Set run_workflow_schedule in config.<env>.yaml to enable regular scheduled runs.
 externalId: {{ workflow_trigger_external_id }}
 triggerRule:
   triggerType: schedule
