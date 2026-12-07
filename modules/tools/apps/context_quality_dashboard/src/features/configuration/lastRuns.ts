@@ -1,0 +1,54 @@
+import type { ConfiguredLinkRunDto, DimensionId } from '../../types';
+import { ALL_DIMENSION_IDS } from '../dimension/dimensionIds';
+
+export type LastRunLink = { property: string; measuredAt: string };
+
+/** The links of one view of one model, with when each was measured. */
+export type LastRunView = { model: string; view: string; links: LastRunLink[] };
+
+export type LastRuns = {
+  /** Every dimension, in the order of the dashboard, with the time of the run it is current as of, or null if none measured it. */
+  dimensions: { id: DimensionId; measuredAt: string | null }[];
+  configured: {
+    /** The time of the newest run that measured any configured link; null when none was measured. */
+    latestAt: string | null;
+    /** The links the newest run measured. */
+    current: LastRunView[];
+    /** The links whose current run is an earlier one: not in the newest configured run, which does not say they were removed. */
+    older: LastRunView[];
+  };
+};
+
+function byView(links: readonly ConfiguredLinkRunDto[]): LastRunView[] {
+  const views = new Map<string, LastRunView>();
+  for (const link of links) {
+    const key = `${link.model}\n${link.view}`;
+    const held = views.get(key) ?? { model: link.model, view: link.view, links: [] };
+    held.links.push({ property: link.property, measuredAt: link.measuredAt });
+    views.set(key, held);
+  }
+  return [...views.values()]
+    .map((view) => ({ ...view, links: [...view.links].sort((a, b) => a.property.localeCompare(b.property)) }))
+    .sort((a, b) => a.model.localeCompare(b.model) || a.view.localeCompare(b.view));
+}
+
+/** What the Last runs panel shows: when each result was measured, and which configured links the newest run left out. */
+export function buildLastRuns(
+  dimensionRuns: Partial<Record<DimensionId, string>> | undefined,
+  links: readonly ConfiguredLinkRunDto[]
+): LastRuns {
+  const newest = links.reduce<number | null>((held, link) => {
+    const at = Date.parse(link.measuredAt);
+    return held === null || at > held ? at : held;
+  }, null);
+  const isNewest = (link: ConfiguredLinkRunDto) => Date.parse(link.measuredAt) === newest;
+  const latest = links.find(isNewest);
+  return {
+    dimensions: ALL_DIMENSION_IDS.map((id) => ({ id, measuredAt: dimensionRuns?.[id] ?? null })),
+    configured: {
+      latestAt: latest?.measuredAt ?? null,
+      current: byView(links.filter(isNewest)),
+      older: byView(links.filter((link) => !isNewest(link))),
+    },
+  };
+}

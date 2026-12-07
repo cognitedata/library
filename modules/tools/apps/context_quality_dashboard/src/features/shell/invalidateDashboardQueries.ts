@@ -6,6 +6,7 @@ export async function invalidateDashboardQueries(queryClient: QueryClient): Prom
     queryClient.invalidateQueries({ queryKey: ['classifications'] }),
     queryClient.invalidateQueries({ queryKey: ['configuredMetrics'] }),
     queryClient.invalidateQueries({ queryKey: ['latestRunConfiguration'] }),
+    queryClient.invalidateQueries({ queryKey: ['configuredLinkRuns'] }),
     queryClient.invalidateQueries({ queryKey: ['customQualityMetrics'] }),
     queryClient.invalidateQueries({ queryKey: ['dimension'] }),
     queryClient.invalidateQueries({ queryKey: ['drilldown'] }),

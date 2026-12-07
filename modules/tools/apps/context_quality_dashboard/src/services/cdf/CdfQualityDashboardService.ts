@@ -30,6 +30,7 @@ import type {
   ConfiguredMetricTrendPointDto,
   ConfiguredDrilldownDto,
   ConfiguredMetricsDto,
+  ConfiguredLinkRunDto,
   RunConfigurationDto,
   CustomQualityMetricDto,
   CustomRuleDrilldownDto,
@@ -790,6 +791,30 @@ export class CdfQualityDashboardService implements QualityDashboardService {
         })),
       })),
     };
+  }
+
+  async getConfiguredLinkRuns(): Promise<ConfiguredLinkRunDto[]> {
+    const current = await this.reader.currentRuns().catch((error: unknown) => {
+      if (isBackendError(error) && error.kind === 'no-completed-run') {
+        return null;
+      }
+      throw error;
+    });
+    if (current === null) {
+      return [];
+    }
+    const { rows, runOf } = await this.reader.currentExtraLinks();
+    const seen = new Map<string, ConfiguredLinkRunDto>();
+    for (const row of rows) {
+      const key = extraLinkKey(row);
+      const run = runOf.get(key);
+      if (run !== undefined && !seen.has(key)) {
+        seen.set(key, { model: row.model, view: row.view, property: row.property, measuredAt: run.runTimestamp });
+      }
+    }
+    return [...seen.values()].sort(
+      (a, b) => a.model.localeCompare(b.model) || a.view.localeCompare(b.view) || a.property.localeCompare(b.property)
+    );
   }
 
   async getRunStatus(): Promise<RunStatusDto> {

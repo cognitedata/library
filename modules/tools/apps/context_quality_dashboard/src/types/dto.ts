@@ -443,6 +443,14 @@ export type RunConfigurationDto = {
   models: { model: string; views: { view: string; properties: string[] }[] }[];
 };
 
+/** One configured link and the time of the run it is current as of: the latest completed run that measured it. */
+export type ConfiguredLinkRunDto = {
+  model: string;
+  view: string;
+  property: string;
+  measuredAt: string;
+};
+
 export type RunScope =
   | { kind: 'all' }
   | { kind: 'dimension'; dimensionId: DimensionId }

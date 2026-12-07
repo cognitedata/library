@@ -174,6 +174,14 @@ describe('Upload custom configuration file section', () => {
     download.mockRestore();
   });
 
+  it('shows when each result was last measured, to anyone who opens the page, with or without a file', async () => {
+    renderConfiguration(createRunConfigFileStore(null));
+
+    expect(await screen.findByTestId('last-runs')).toBeInTheDocument();
+    expect(await screen.findByTestId('last-run-dimension-files')).toBeInTheDocument();
+    expect(screen.getByTestId('last-runs-configured')).toHaveTextContent('No configured metrics have been measured yet.');
+  });
+
   it('hides the example help banner when a configuration file is present', async () => {
     renderConfiguration(storeWith(VALID));
 

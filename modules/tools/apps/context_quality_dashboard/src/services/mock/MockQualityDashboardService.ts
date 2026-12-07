@@ -10,6 +10,7 @@ import type {
   ConfiguredMetricKey,
   ConfiguredMetricTrendPointDto,
   ConfiguredMetricsDto,
+  ConfiguredLinkRunDto,
   RunConfigurationDto,
   AppConfigDto,
   CustomQualityMetricDto,
@@ -510,6 +511,11 @@ export class MockQualityDashboardService implements QualityDashboardService {
       }),
       this.latency
     );
+  }
+
+  /** The demo data has no configured links. */
+  getConfiguredLinkRuns(): Promise<ConfiguredLinkRunDto[]> {
+    return withLatency(() => [], this.latency);
   }
 
   /** The demo data has no config file, so no run was started with one. */
