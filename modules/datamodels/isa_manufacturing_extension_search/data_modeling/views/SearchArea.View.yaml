@@ -44,7 +44,7 @@ properties:
       externalId: Area
       type: container
     containerPropertyIdentifier: areaId
-    name: areaId
+    name: Area ID
     description: >
       Unique identifier for the area entity, conforming to ISA-95 Level 4 hierarchy standards.
       This identifier serves as the primary key for the area and ensures consistent tracking across
@@ -57,7 +57,7 @@ properties:
       externalId: Area
       type: container
     containerPropertyIdentifier: areaName
-    name: areaName
+    name: Area name
     description: >
       Human-readable name for the area, representing a logical or physical grouping of process cells
       within a manufacturing site as defined by ISA-95 Level 4. The area name typically describes
@@ -71,7 +71,7 @@ properties:
       externalId: Area
       type: container
     containerPropertyIdentifier: areaType
-    name: areaType
+    name: Area type
     description: >
       Classification or categorization of the area according to its primary function or operational
       characteristics. Common area types in ISA-95 Level 4 include production areas, storage areas,
@@ -85,7 +85,7 @@ properties:
       externalId: Area
       type: container
     containerPropertyIdentifier: site
-    name: site
+    name: Site
     description: >
       Reference to the parent Site entity that contains this area, establishing the ISA-95 Level 4
       hierarchical relationship. The site relationship enables navigation from area to site level and
@@ -111,7 +111,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: area
-    name: processCells
+    name: Process cells
     description: >
       Reverse relationship collection of all ProcessCell entities that belong to this area. Process
       cells represent collections of units that perform specific manufacturing functions as defined

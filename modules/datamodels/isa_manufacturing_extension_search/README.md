@@ -20,8 +20,11 @@ transformations.
 - `name`, `description`, `tags` and `aliases` are mapped explicitly from `cdf_cdm:CogniteDescribable`
   on every view whose nodes carry them (the CDM-implementing entities and the ISA-95 hierarchy overlays
   that share the `ISAAsset` node). Views that already exposed the tags as `labels` keep that name
-  instead of adding `tags`. `Material` and `Personnel` keep their own `description` / `name` container
-  properties.
+  instead of adding `tags`. `Batch` maps no Describable properties: batch nodes carry no Describable
+  data, so mapping it would hide every batch from the view's default `hasData` filter.
+- Views of CDM types map the properties CDF apps use to recognise them: `type` on `ISAAsset`, `isStep`
+  and `type` on `ISATimeSeries`, `mimeType`, `isUploaded` and `uploadedTime` on `ISAFile`, and
+  `startTime` / `endTime` on `WorkOrder` and `Operation`.
 - Asset-hierarchy properties (`parent`, `root`, `path`, `children`) on the search `ISAAsset` view map
   the `CogniteAsset` container and self-reference within this space.
 - Reverse direct relations (`ISAAsset.activities`, `ISAAsset.timeSeries`, `Equipment.activities`, …)
@@ -125,8 +128,10 @@ isa_manufacturing_extension_search/
   To surface a new property, add it to the enterprise container first, then map it here.
 - **v2** removed `implements: CogniteDescribable` from all search views and mapped the Describable
   container properties explicitly (map-only solution model). Views are immutable per version, so this
-  required the bump from v1. Re-point consumers from `v1` to `v2`; keep v1 deployed through the
-  deprecation window.
+  required the bump from v1. v2 also drops `name`, `description`, `tags`, `aliases` and the duplicate
+  `procedure` reverse from `Batch`, and renames the reverses `productSegment` → `productSegments` and
+  `WorkOrder.productRequest` → `productRequests`. Re-point consumers from `v1` to `v2`; keep v1 deployed
+  through the deprecation window.
 
 ## Consumers
 

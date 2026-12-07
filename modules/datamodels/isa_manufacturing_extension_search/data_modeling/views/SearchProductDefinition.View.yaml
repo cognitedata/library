@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: ProductDefinition
-name: ProductDefinition
+name: Product definition
 description: Definition of the production process and resources (ISA-95 Level 3)
 version: "{{ dm_search_version }}"
 properties:
@@ -42,7 +42,7 @@ properties:
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productDefinitionId
-    name: Product Definition ID
+    name: Product definition ID
     description: >
       Unique identifier for the product definition entity, conforming to ISA-95 Level 3 product
       definition standards. A product definition represents a definition for product segments
@@ -81,7 +81,7 @@ properties:
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: validFrom
-    name: Valid From
+    name: Valid from
     description: >
       Timestamp indicating when the product definition is valid from, enabling time-based product planning and
       production planning. The validFrom, combined with validTo, enables calculation of product definition duration,
@@ -93,7 +93,7 @@ properties:
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: validTo
-    name: Valid To
+    name: Valid to
     description: >
       Timestamp indicating when the product definition is valid to, enabling time-based product planning and
       production planning. The validTo, combined with validFrom, enables calculation of product definition duration,
@@ -123,7 +123,7 @@ properties:
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productSegment
-    name: Product Segment
+    name: Product segment
     description: >
       Reference to the ProductSegment entity that is defined for this product definition, establishing
       the relationship between product definitions and product segments. The productSegment relationship enables
@@ -141,7 +141,7 @@ properties:
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productRequest
-    name: Product Request
+    name: Product request
     description: >
       Reference to the ProductRequest entity that is defined for this product definition, establishing
       the relationship between product definitions and product requests. The productRequest relationship enables

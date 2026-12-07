@@ -49,7 +49,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Procedure Name
+    name: Procedure name
     description: >
       Human-readable name for the procedure, typically describing the overall process or function
       (e.g., "Production Procedure", "Cleaning Procedure", "Quality Check Procedure"). The
@@ -62,7 +62,7 @@ properties:
       externalId: Procedure
       type: container
     containerPropertyIdentifier: sequenceNumber
-    name: Sequence Number
+    name: Sequence number
     description: >
       Numeric value indicating the order or sequence in which this procedure should be executed
       within the recipe, following ISA-88 procedure sequencing standards. The sequenceNumber
@@ -119,7 +119,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: procedure
-    name: Unit Procedures
+    name: Unit procedures
     description: >
       Reverse relationship collection of all UnitProcedure entities that belong to this procedure.
       Unit procedures represent procedural elements that define operations for specific units. This

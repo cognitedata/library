@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: ProductRequest
-name: ProductRequest
+name: Product request
 description: Request to produce specific quantities of products (ISA-95 Level 3)
 version: "{{ dm_search_version }}"
 properties:
@@ -42,7 +42,7 @@ properties:
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: productRequestId
-    name: Product Request ID
+    name: Product request ID
     description: >
       Unique identifier for the product request entity, conforming to ISA-95 Level 3 product
       request standards. A product request represents a request to produce specific quantities
@@ -56,7 +56,7 @@ properties:
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: requestNumber
-    name: Request Number
+    name: Request number
     description: >
       Human-readable request number or identifier assigned to the product request, typically used
       for operational reference and displayed on product planning documents, labels, and reports. The
@@ -78,7 +78,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: productRequest
-    name: Product Definition
+    name: Product definition
     description: >
       Reverse relationship collection of all ProductDefinition entities that are associated with this product request.
       Product definitions represent the definition of the product process and resources. This relationship enables
@@ -91,7 +91,7 @@ properties:
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: quantityRequested
-    name: Quantity Requested
+    name: Quantity requested
     description: >
       The quantity of product to be produced by this product request, expressed as a numeric
       value. The quantityRequested represents the planned or requested production quantity for this
@@ -104,7 +104,7 @@ properties:
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: quantityUnit
-    name: Quantity Unit
+    name: Quantity unit
     description: >
       The unit of measure for the quantityRequested value, conforming to standard unit of measure
       conventions (e.g., "kg", "L", "pieces", "m³"). The quantityUnit provides the dimensional
@@ -131,7 +131,7 @@ properties:
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: dueDate
-    name: Due Date
+    name: Due date
     description: >
       Target completion date for the product request, enabling due-date-based product planning
       and request fulfillment tracking. The dueDate is critical for product planning, scheduling
@@ -144,7 +144,7 @@ properties:
       externalId: ProductRequest
       type: container
     containerPropertyIdentifier: requestStatus
-    name: Request Status
+    name: Request status
     description: >
       Current status of the product request according to ISA-95 Level 3 request lifecycle. Common
       request statuses include "Planned", "Released", "In Progress", "On Hold", "Completed",

@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: ProductSegment
-name: ProductSegment
+name: Product segment
 description: Segment of the product process and resources (ISA-95 Level 3)
 version: "{{ dm_search_version }}"
 properties:
@@ -42,7 +42,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: productSegmentId
-    name: Product Segment ID
+    name: Product segment ID
     description: >
       Unique identifier for the product segment entity, conforming to ISA-95 Level 3 product
       segment standards. A product segment represents a segment for product activities
@@ -56,7 +56,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: setPoints
-    name: Set Points
+    name: Set points
     description: >
       Set points for the product segment, typically describing the set points's purpose
       or time period (e.g., "100%", "50%", "25%"). The set points follows ISA-95 Level 3 naming conventions and should be
@@ -69,7 +69,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: timeRequirements
-    name: Time Requirements
+    name: Time requirements
     description: >
       Time requirements for the product segment, typically describing the time requirements's purpose
       or time period (e.g., "10 minutes", "30 minutes", "1 hour"). The time requirements follows ISA-95 Level 3 naming conventions and should be
@@ -82,7 +82,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: temperatureRequirements
-    name: Temperature Requirements
+    name: Temperature requirements
     description: >
       Temperature requirements for the product segment, typically describing the temperature requirements's purpose
       or time period (e.g., "100°C", "200°C", "300°C"). The temperature requirements follows ISA-95 Level 3 naming conventions and should be
@@ -95,7 +95,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: flowRateRequirements
-    name: Flow Rate Requirements
+    name: Flow rate requirements
     description: >
       Flow rate requirements for the product segment, typically describing the flow rate requirements's purpose
       or time period (e.g., "100 L/h", "200 L/h", "300 L/h"). The flow rate requirements follows ISA-95 Level 3 naming conventions and should be
@@ -108,7 +108,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: pressureRequirements
-    name: Pressure Requirements
+    name: Pressure requirements
     description: >
       Pressure requirements for the product segment, typically describing the pressure requirements's purpose
       or time period (e.g., "100 kPa", "200 kPa", "300 kPa"). The pressure requirements follows ISA-95 Level 3 naming conventions and should be
@@ -121,7 +121,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: phRequirements
-    name: Ph Requirements
+    name: pH requirements
     description: >
       Ph requirements for the product segment, typically describing the ph requirements's purpose
       or time period (e.g., "100 pH", "200 pH", "300 pH"). The ph requirements follows ISA-95 Level 3 naming conventions and should be
@@ -148,7 +148,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: validFrom
-    name: Valid From
+    name: Valid from
     description: >
       Timestamp indicating when the product segment is valid from, enabling
       time-based product scheduling and resource allocation. The validFrom, combined
@@ -161,7 +161,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: validTo
-    name: Valid To
+    name: Valid to
     description: >
       Timestamp indicating when the product segment is valid to, enabling
       time-based product scheduling and resource allocation. The validTo, combined
@@ -174,7 +174,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: compositionRequirements
-    name: Composition Requirements
+    name: Composition requirements
     description: >
       Composition requirements for the product segment, typically describing the composition requirements's purpose
       or time period (e.g., "100%", "50%", "25%"). The composition requirements follows ISA-95 Level 3 naming conventions and should be
@@ -187,7 +187,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: timeSeries
-    name: Time Series
+    name: Time series
     description: >
       Time series for the product segment, typically describing the time series's purpose
       or time period (e.g., "100%", "50%", "25%"). The time series follows ISA-95 Level 3 naming conventions and should be
@@ -205,7 +205,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: materialRequirements
-    name: Material Requirements
+    name: Material requirements
     description: >
       Material requirements for the product segment, typically describing the material requirements's purpose
       or time period (e.g., "100%", "50%", "25%"). The material requirements follows ISA-95 Level 3 naming conventions and should be
@@ -223,7 +223,7 @@ properties:
       externalId: ProductSegment
       type: container
     containerPropertyIdentifier: equipmentRequirements
-    name: Equipment Requirements
+    name: Equipment requirements
     description: >
       Equipment requirements for the product segment, typically describing the equipment requirements's purpose
       or time period (e.g., "100%", "50%", "25%"). The equipment requirements follows ISA-95 Level 3 naming conventions and should be
@@ -248,7 +248,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: productSegment
-    name: Process Parameters
+    name: Process parameters
     description: >
       Reverse relationship collection of all ProcessParameter entities that are associated with this product segment. Process parameters
       represent the process parameters that are used during the product segment execution. This relationship enables
@@ -287,7 +287,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: productSegment
-    name: Product Definition
+    name: Product definition
     description: >
       Reverse relationship collection of all ProductDefinition entities that are associated with this product segment.
       Product definitions represent the definition of the product process and resources. This relationship enables

@@ -42,7 +42,7 @@ properties:
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseId
-    name: enterpriseId
+    name: Enterprise ID
     description: >
       Unique identifier for the enterprise entity, representing the top-level organizational
       entity in the ISA-95 hierarchy. The enterprise represents the entire business enterprise
@@ -56,7 +56,7 @@ properties:
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseName
-    name: enterpriseName
+    name: Enterprise name
     description: >
       Human-readable name for the enterprise, typically representing the legal business entity
       or corporate organization name. The enterpriseName follows ISA-95 Level 0 naming
@@ -70,7 +70,7 @@ properties:
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseType
-    name: enterpriseType
+    name: Enterprise type
     description: >
       Classification or categorization of the enterprise according to its business type, industry
       sector, or organizational structure. Common enterprise types include manufacturing,
@@ -92,7 +92,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: enterprise
-    name: sites
+    name: Sites
     description: >
       Reverse relationship collection of all Site entities that belong to this enterprise,
       establishing the ISA-95 Level 0 to Level 4 hierarchical relationship. Sites represent

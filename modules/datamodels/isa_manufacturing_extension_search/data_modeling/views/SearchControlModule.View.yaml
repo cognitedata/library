@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: ControlModule
-name: ControlModule
+name: Control module
 description: The lowest level grouping of equipment in the physical model that can carry out basic
   control.
 version: "{{ dm_search_version }}"
@@ -35,7 +35,7 @@ properties:
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: controlModuleId
-    name: Control Module ID
+    name: Control module ID
     description: >
       Unique identifier for the control module entity, conforming to ISA-88 Level 1-2 control
       hierarchy standards. A control module represents a basic regulatory or logic control element
@@ -49,7 +49,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Control Module Name
+    name: Control module name
     description: >
       Human-readable name for the control module, typically describing its control function or
       purpose (e.g., "Temperature Control", "Level Control", "Flow Control"). The controlModuleName
@@ -62,7 +62,7 @@ properties:
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: controlType
-    name: Control Type
+    name: Control type
     description: >
       Classification of the control module according to its control function type, following ISA-88
       control module classifications. Common control types include regulatory control (PID loops),
@@ -76,7 +76,7 @@ properties:
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: controllerAddress
-    name: Controller Address
+    name: Controller address
     description: >
       Address or identifier of the controller or control system where the control module is
       implemented. The controllerAddress provides the necessary information to locate and
@@ -90,7 +90,7 @@ properties:
       externalId: ControlModule
       type: container
     containerPropertyIdentifier: equipmentModule
-    name: Equipment Module
+    name: Equipment module
     description: >
       Reference to the EquipmentModule entity that contains or uses this control module. This
       relationship establishes the ISA-88 hierarchical structure where control modules are

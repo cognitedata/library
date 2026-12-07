@@ -44,7 +44,7 @@ properties:
       externalId: Site
       type: container
     containerPropertyIdentifier: siteId
-    name: Site id
+    name: Site ID
     description: >
       Unique identifier for the site entity, conforming to ISA-95 Level 4 hierarchy standards.
       A site represents a physical location where manufacturing operations are performed. The

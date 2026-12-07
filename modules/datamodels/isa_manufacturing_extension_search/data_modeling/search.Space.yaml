@@ -1,2 +1,2 @@
 space: "{{ search_space }}"
-name: ISA manufacturing DM SOL search
+name: ISA manufacturing search DM SOL

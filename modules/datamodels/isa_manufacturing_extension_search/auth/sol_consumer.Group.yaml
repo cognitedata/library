@@ -9,7 +9,6 @@ capabilities:
             - "{{ search_space }}"
             - "{{ enterprise_space }}"
             - cdf_cdm
-            - cdf_idm
             - cdf_cdm_units
   - dataModelInstancesAcl:
       actions: [READ]

@@ -10,7 +10,7 @@ properties:
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseId
-    name: Phase id
+    name: Phase ID
     description: >
       Unique identifier for the phase entity, conforming to ISA-88 procedural element standards.
       A phase represents the lowest level procedural element that performs a specific processing

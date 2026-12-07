@@ -100,7 +100,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: assignedPersonnel
-    name: Work Orders
+    name: Work orders
     description: >
       Reverse relationship collection of all WorkOrder entities assigned to this personnel. Work
       orders represent specific work instructions for manufacturing execution at ISA-95 Level 3.
@@ -122,7 +122,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: analyst
-    name: Quality Results
+    name: Quality results
     description: >
       Reverse relationship collection of all QualityResult entities performed by this personnel.
       Quality Results represent test results and analytical data for materials and batches, enabling

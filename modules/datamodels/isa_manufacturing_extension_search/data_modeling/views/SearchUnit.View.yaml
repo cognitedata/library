@@ -46,7 +46,7 @@ properties:
       externalId: Unit
       type: container
     containerPropertyIdentifier: unitId
-    name: Unit id
+    name: Unit ID
     description: >
       Unique identifier for the unit entity, conforming to ISA-88 Equipment Model standards.
       A unit represents a basic equipment entity that can carry out one or more processing activities.

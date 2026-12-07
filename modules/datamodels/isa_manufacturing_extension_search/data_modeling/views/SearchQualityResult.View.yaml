@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: QualityResult
-name: QualityResult
+name: Quality result
 description: Quality test results and analytical data for materials and batches
 version: "{{ dm_search_version }}"
 properties:
@@ -42,7 +42,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: qualityResultId
-    name: Quality Result ID
+    name: Quality result ID
     description: >
       Unique identifier for the quality result entity, conforming to ISA-95 Level 3 quality
       management standards. A quality result represents quality test results and analytical data
@@ -56,7 +56,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testName
-    name: Test Name
+    name: Test name
     description: >
       Human-readable name for the quality test, typically describing the test type or measurement
       (e.g., "pH Test", "Viscosity Test", "Purity Test", "Microbial Count"). The testName follows
@@ -69,7 +69,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testMethod
-    name: Test Method
+    name: Test method
     description: >
       Reference to the standard test method or procedure used to perform the quality test, enabling
       test method traceability and compliance verification. The testMethod may reference
@@ -100,7 +100,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: materialLot
-    name: Material Lot
+    name: Material lot
     description: >
       Reference to the MaterialLot entity that this quality result is associated with, establishing
       the relationship between quality results and material lots. The materialLot relationship
@@ -118,7 +118,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: resultValue
-    name: Result Value
+    name: Result value
     description: >
       Numeric value of the quality test result, expressed in the unit of measure specified by
       unitOfMeasure. The resultValue represents the actual measured or calculated test result.
@@ -131,7 +131,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: resultText
-    name: Result Text
+    name: Result text
     description: >
       Textual value of the quality test result, used for non-numeric test results or discrete
       outcomes (e.g., "Pass", "Fail", "Acceptable", "Unacceptable", "Within Specification").
@@ -144,7 +144,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: unitOfMeasure
-    name: Unit of Measure
+    name: Unit of measure
     description: >
       The unit of measure for the resultValue, conforming to standard unit of measure conventions
       (e.g., "pH", "cP", "%", "CFU/mL"). The unitOfMeasure provides the dimensional context for
@@ -157,7 +157,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: specificationMin
-    name: Specification Min
+    name: Specification min
     description: >
       The minimum acceptable value for the quality test result, expressed as a numeric value in
       the specified unitOfMeasure. The specificationMin represents the lower bound of the
@@ -170,7 +170,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: specificationMax
-    name: Specification Max
+    name: Specification max
     description: >
       The maximum acceptable value for the quality test result, expressed as a numeric value in
       the specified unitOfMeasure. The specificationMax represents the upper bound of the
@@ -183,7 +183,7 @@ properties:
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testDate
-    name: Test Date
+    name: Test date
     description: >
       Date when the quality test was performed, enabling temporal analysis of quality data and
       test result traceability. The testDate is critical for quality record keeping, regulatory

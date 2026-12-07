@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: EquipmentModule
-name: EquipmentModule
+name: Equipment module
 description: A functional group of equipment that can carry out a finite number of specific minor
   processing activities. An equipment module is typically centered around a piece of process
   equipment (a weigh tank, a process heater, a scrubber, etc.). This term applies to both the
@@ -46,7 +46,7 @@ properties:
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: equipmentModuleId
-    name: Equipment module id
+    name: Equipment module ID
     description: >
       Unique identifier for the equipment module entity, conforming to ISA-88 Equipment Model
       standards. An equipment module represents a functional group of equipment that can perform
@@ -108,7 +108,7 @@ properties:
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: equipment
-    name: equipment
+    name: Equipment
     description: >
       Reference to the Equipment entities that are part of this equipment module, establishing the
       ISA-88 Equipment Model hierarchical relationship. An equipment module is composed of multiple
@@ -155,7 +155,7 @@ properties:
         version: "{{ dm_search_version }}"
         type: view
       identifier: equipmentModule
-    name: Control Modules
+    name: Control modules
     description: >
       Reverse relationship collection of all ControlModule entities that are part of this equipment
       module. Control modules represent control logic components that manage the operation of equipment

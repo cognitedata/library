@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: WorkOrder
-name: WorkOrder
+name: Work order
 description: Search-optimized work order view. Maps to enterprise WorkOrder and CogniteActivity containers.
 version: "{{ dm_search_version }}"
 properties:
@@ -46,7 +46,7 @@ properties:
       externalId: CogniteActivity
       type: container
     containerPropertyIdentifier: timeSeries
-    name: TimeSeries
+    name: Time series
     description: >
       Collection of time series data associated with this work order, enabling real-time and
       historical process data acquisition related to work order execution. Time series may include
@@ -64,7 +64,7 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workOrderId
-    name: Work Order ID
+    name: Work order ID
     description: >
       Unique identifier for the work order entity, conforming to ISA-95 Level 3 work management
       standards. A work order represents a specific work instruction for manufacturing execution.
@@ -78,7 +78,7 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workOrderNumber
-    name: Work Order Number
+    name: Work order number
     description: >
       Human-readable work order number or identifier assigned to the work order, typically used
       for operational reference and displayed on work documents, labels, and reports. The
@@ -102,7 +102,7 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workType
-    name: Work Type
+    name: Work type
     description: >
       Classification of the work order according to its work type or purpose, following ISA-95
       Level 3 work order classifications. Common work types include maintenance, repair, inspection,
@@ -115,7 +115,7 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workStatus
-    name: Work Status
+    name: Work status
     description: >
       Current status of the work order according to ISA-95 Level 3 work order lifecycle. Common
       work statuses include "Planned", "Released", "In Progress", "On Hold", "Completed",
@@ -129,7 +129,7 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: assignedPersonnel
-    name: Assigned Personnel
+    name: Assigned personnel
     description: >
       Reference to the Personnel entity assigned to execute this work order, establishing the
       relationship between work orders and personnel. The assignedPersonnel relationship enables
@@ -141,55 +141,55 @@ properties:
       externalId: Personnel
       version: "{{ dm_search_version }}"
       type: view
-  plannedStartTime:
+  scheduledStartTime:
     container:
-      space: "{{ enterprise_space }}"
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: plannedStartTime
-    name: Planned Start Time
+    containerPropertyIdentifier: scheduledStartTime
+    name: Scheduled start time
     description: >
       Timestamp indicating when the work order is planned to begin, enabling time-based work
-      scheduling and resource allocation. The plannedStartTime is critical for work planning,
+      scheduling and resource allocation. The scheduledStartTime is critical for work planning,
       schedule optimization, and resource utilization analysis. This timestamp enables temporal
       queries and reporting on work scheduling patterns and schedule adherence metrics. [ISA-95 Level 3]
-  plannedEndTime:
+  scheduledEndTime:
     container:
-      space: "{{ enterprise_space }}"
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: plannedEndTime
-    name: Planned End Time
+    containerPropertyIdentifier: scheduledEndTime
+    name: Scheduled end time
     description: >
       Timestamp indicating when the work order is planned to complete, enabling time-based work
-      scheduling and resource allocation. The plannedEndTime, combined with plannedStartTime,
+      scheduling and resource allocation. The scheduledEndTime, combined with scheduledStartTime,
       enables calculation of planned duration, capacity utilization, and schedule adherence metrics.
       This timestamp is critical for work planning and schedule optimization. [ISA-95 Level 3]
-  actualStartTime:
+  startTime:
     container:
-      space: "{{ enterprise_space }}"
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: actualStartTime
-    name: Actual Start Time
+    containerPropertyIdentifier: startTime
+    name: Start time
     description: >
       Timestamp indicating when the work order execution actually began, enabling actual vs. planned
-      performance analysis. The actualStartTime is critical for work performance tracking,
+      performance analysis. The startTime is critical for work performance tracking,
       schedule adherence analysis, and work duration calculations. This timestamp enables temporal
       queries and reporting on work execution patterns and performance metrics. [ISA-95 Level 3]
-  actualEndTime:
+  endTime:
     container:
-      space: "{{ enterprise_space }}"
-      externalId: WorkOrder
+      space: cdf_cdm
+      externalId: CogniteSchedulable
       type: container
-    containerPropertyIdentifier: actualEndTime
-    name: Actual End Time
+    containerPropertyIdentifier: endTime
+    name: End time
     description: >
       Timestamp indicating when the work order execution actually completed, enabling actual vs.
-      planned performance analysis. The actualEndTime, combined with actualStartTime, enables
+      planned performance analysis. The endTime, combined with startTime, enables
       calculation of actual duration, schedule adherence, and work efficiency metrics. This
       timestamp is critical for work performance tracking and schedule optimization. [ISA-95 Level 3]
-  productRequest:
+  productRequests:
     source:
       space: "{{ search_space }}"
       externalId: ProductRequest
@@ -254,7 +254,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm

@@ -1,8 +1,10 @@
 space: "{{ search_space }}"
 externalId: Operation
 name: Operation
-description: Search-optimized operation view. Maps to enterprise Operation and CogniteActivity containers.
-  algorithm necessary for the initiation, organization, and control of phases.
+description: >
+  Search-optimized operation view. Maps to the enterprise Operation and CogniteActivity containers. An
+  operation is a procedural element that groups phases and the algorithm necessary for their initiation,
+  organization, and control. [ISA-88]
 version: "{{ dm_search_version }}"
 properties:
   description:
@@ -71,7 +73,7 @@ properties:
       externalId: CogniteActivity
       type: container
     containerPropertyIdentifier: timeSeries
-    name: TimeSeries
+    name: Time series
     description: >
       Collection of time series data associated with this work order, enabling real-time and
       historical process data acquisition related to work order execution. Time series may include
@@ -83,6 +85,22 @@ properties:
       externalId: ISATimeSeries
       version: "{{ dm_search_version }}"
       type: view
+  startTime:
+    name: Start time
+    description: Actual start time of the operation. Charts uses startTime and endTime to show the operation as an event.
+    container:
+      space: cdf_cdm
+      externalId: CogniteSchedulable
+      type: container
+    containerPropertyIdentifier: startTime
+  endTime:
+    name: End time
+    description: Actual end time of the operation.
+    container:
+      space: cdf_cdm
+      externalId: CogniteSchedulable
+      type: container
+    containerPropertyIdentifier: endTime
   operationId:
     container:
       space: "{{ enterprise_space }}"
@@ -102,7 +120,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Operation Name
+    name: Operation name
     description: >
       Human-readable name for the operation, typically describing the processing task or function
       (e.g., "Heating Operation", "Reaction Operation", "Separation Operation"). The operationName
@@ -115,7 +133,7 @@ properties:
       externalId: Operation
       type: container
     containerPropertyIdentifier: unitProcedure
-    name: Unit Procedure
+    name: Unit procedure
     description: >
       Reference to the UnitProcedure entity that contains this operation, establishing the ISA-88
       hierarchical relationship where unit procedures contain operations. The unitProcedure
@@ -152,7 +170,7 @@ properties:
       externalId: Operation
       type: container
     containerPropertyIdentifier: sequenceNumber
-    name: Sequence Number
+    name: Sequence number
     description: >
       Numeric value indicating the order or sequence in which this operation should be executed
       within the unit procedure, following ISA-88 operation sequencing standards. The sequenceNumber

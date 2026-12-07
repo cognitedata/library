@@ -1,6 +1,6 @@
 space: "{{ search_space }}"
 externalId: ISAAsset
-name: ISAAsset
+name: ISA asset
 description: Search-optimized ISA asset view. Maps to enterprise ISAAsset and CogniteAsset
   containers without implementing CogniteAsset to keep the search model decoupled from CDM
   hierarchy semantics. Hosts reverse relations for search/AI navigation.
@@ -137,7 +137,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm
