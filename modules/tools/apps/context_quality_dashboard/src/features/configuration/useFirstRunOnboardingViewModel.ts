@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useAppState } from '../../app/state/useAppState';
 import { isBackendError } from '../../services/cdf/backendErrors';
+import { useRunSetupState } from '../runs/runSetupContext';
 import { isBuiltInAutoStartEnabled } from '../shell/firstRunOnboardingMode';
 import { useQualityOperations } from '../shell/useQualityOperations';
 
@@ -107,6 +108,7 @@ function skipConfirmationBodyKey(status: BuiltInOnboardingStatus, autoStartEnabl
 export function useFirstRunOnboardingViewModel(): FirstRunOnboardingViewModel {
   const { state, dispatch } = useAppState();
   const fileViewModel = useRunConfigFileViewModel();
+  const { openSetup } = useRunSetupState();
   const operations = useQualityOperations();
   const optionalChecksSkipped = state.configurationOptionalSkipped === true;
 
@@ -149,10 +151,10 @@ export function useFirstRunOnboardingViewModel(): FirstRunOnboardingViewModel {
     fileViewModel.runBuiltIn();
   }, [autoStartEnabled, dispatch, fileViewModel, statusInput]);
 
+  // the person starts the run from the setup, with every default dimension chosen
   const startBuiltIn = useCallback(() => {
-    dispatch({ type: 'setBuiltInAutoRunAttempted', attempted: true });
-    fileViewModel.runBuiltIn();
-  }, [dispatch, fileViewModel]);
+    openSetup({});
+  }, [openSetup]);
 
   const completeOnboarding = useCallback(() => {
     dispatch({ type: 'setConfigurationOnboardingComplete', complete: true });
@@ -177,9 +179,8 @@ export function useFirstRunOnboardingViewModel(): FirstRunOnboardingViewModel {
     if (!runAdditionalEnabled) {
       return;
     }
-    fileViewModel.run();
-    completeOnboarding();
-  }, [completeOnboarding, fileViewModel, runAdditionalEnabled]);
+    openSetup({ configured: { kind: 'all' } });
+  }, [openSetup, runAdditionalEnabled]);
 
   const builtInFailureDetail =
     builtInStatus === 'failed' && fileViewModel.startError !== null ? fileViewModel.startError : null;

@@ -5,6 +5,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { HostApiProvider } from '../app/HostApiContext';
 import { AppStateProvider } from '../app/state/AppStateProvider';
 import { RunLauncherProvider } from '../features/runs/RunLauncherProvider';
+import { RunSetupDialog } from '../features/runs/RunSetupDialog';
+import { RunSetupProvider } from '../features/runs/RunSetupProvider';
 import { QualityOperationsProvider } from '../features/shell/QualityOperationsProvider';
 import { RunExecutionProvider } from '../features/shell/RunExecutionProvider';
 import { LanguageProvider } from '../i18n/LanguageProvider';
@@ -31,9 +33,12 @@ export function renderOverview(ui: ReactElement, options: RenderOverviewOptions 
           <LanguageProvider>
             <QualityOperationsProvider>
               <RunLauncherProvider runningCheckMs={5}>
-                <RunExecutionProvider pollMs={5}>
-                  <AppStateProvider hostInitialState={hostInitialState}>{children}</AppStateProvider>
-                </RunExecutionProvider>
+                <RunSetupProvider>
+                  <RunExecutionProvider pollMs={5}>
+                    <AppStateProvider hostInitialState={hostInitialState}>{children}</AppStateProvider>
+                  </RunExecutionProvider>
+                  <RunSetupDialog />
+                </RunSetupProvider>
               </RunLauncherProvider>
             </QualityOperationsProvider>
           </LanguageProvider>

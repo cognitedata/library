@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsPanel, TabsTrigger } from '@cognite/aura/components
 import { useRef, useState, type ChangeEvent } from 'react';
 
 import { interpolate } from '../../i18n/interpolate';
-import { RunRequestButton } from '../runs/RunRequestButton';
+import { RunSetupButton } from '../runs/RunSetupButton';
 
 import { RunConfigFileReviewDialog } from './RunConfigFileReviewDialog';
 import { RunConfigFileUploadPanel } from './RunConfigFileUploadPanel';
@@ -117,9 +117,9 @@ export function RunConfigEditorCard({
       {result !== null ? (
         <div className={`mt-3 flex flex-wrap items-center gap-2 ${embedded ? '' : 'px-5'}`}>
           {viewModel.canRun && !hidePrimaryRunButton && viewModel.models !== null ? (
-            <RunRequestButton
-              request={{ kind: 'everything' }}
-              models={viewModel.models}
+            <RunSetupButton
+              preset={{ configured: { kind: 'all' } }}
+              testKey="everything"
               label={t(runButtonLabelKey)}
               runningLabel={t('configuration.run.runningButton')}
               variant="default"
@@ -135,9 +135,9 @@ export function RunConfigEditorCard({
         </div>
       ) : !embedded && viewModel.canRun && !hidePrimaryRunButton && viewModel.models !== null ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 px-5">
-          <RunRequestButton
-            request={{ kind: 'everything' }}
-            models={viewModel.models}
+          <RunSetupButton
+            preset={{ configured: { kind: 'all' } }}
+            testKey="everything"
             label={t(runButtonLabelKey)}
             runningLabel={t('configuration.run.runningButton')}
             variant="default"

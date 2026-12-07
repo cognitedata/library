@@ -181,9 +181,10 @@ describe('Rerun configuration', () => {
     await clickRun(user);
 
     expect(await screen.findByTestId('run-status-banner-running')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Running' })).toBeDisabled()
-    );
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Running' }).length).toBeGreaterThan(0));
+    for (const button of screen.getAllByRole('button', { name: 'Running' })) {
+      expect(button).toBeDisabled();
+    }
     expect(runService.start).toHaveBeenCalledTimes(1);
     expect(await screen.findByTestId('run-status-banner-success')).toBeInTheDocument();
     await waitFor(() =>
@@ -327,7 +328,7 @@ describe('Upload custom configuration file section', () => {
     expect(await screen.findByRole('button', { name: 'View configuration' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('run-button-everything')).toBeEnabled());
     await user.click(screen.getByTestId('run-button-everything'));
-    await user.click(await screen.findByTestId('confirm-run-start-everything'));
+    await user.click(await screen.findByRole('button', { name: 'Start run' }));
 
     // the rerun button below shows the run in progress too, so every "Running" button is disabled
     for (const button of await screen.findAllByRole('button', { name: 'Running' })) {
@@ -398,7 +399,9 @@ describe('Upload custom configuration file section', () => {
     await dismissReviewDialog(user);
     await waitFor(() => expect(screen.getByTestId('run-button-everything')).toBeEnabled());
     await user.click(screen.getByTestId('run-button-everything'));
-    await user.click(await screen.findByTestId('confirm-run-start-everything'));
+    expect(await screen.findByRole('radio', { name: 'All dimensions' })).toBeChecked();
+    expect(within(screen.getByTestId('run-setup-configured')).getByRole('radio', { name: 'All links' })).toBeChecked();
+    await user.click(await screen.findByRole('button', { name: 'Start run' }));
 
     expect(await screen.findByTestId('run-status-banner-success')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'View configuration' })).toBeInTheDocument();

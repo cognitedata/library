@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -124,6 +124,8 @@ describe('first-run onboarding page', () => {
     expect(start).not.toHaveBeenCalled();
 
     await user.click(await screen.findByTestId('first-run-built-in-run'));
+    expect(start).not.toHaveBeenCalled(); // the button opens the run setup; the run starts from there
+    await user.click(await screen.findByRole('button', { name: 'Start run' }));
 
     await waitFor(() => {
       expect(start).toHaveBeenCalledWith({
@@ -191,6 +193,31 @@ describe('first-run onboarding page', () => {
 
     await screen.findByTestId('first-run-onboarding');
     expect(screen.getByTestId('run-config-example-card')).toBeInTheDocument();
+  });
+
+  it('opens the run setup for the configured metrics from the additional checks button, and starts nothing yet', async () => {
+    const user = userEvent.setup();
+    const services = cdfServices(backendFetch([]));
+    if (services.runService === null) {
+      throw new Error('Expected run service');
+    }
+    const start = vi.spyOn(services.runService, 'start');
+    const store = createRunConfigFileStore(null);
+    store.save({ fileName: 'sample.yaml', text: '- model: cdf_cdm:CogniteCore:v1\n  links:\n    - CogniteAsset.type\n' });
+    renderOverview(
+      <RunConfigFileContext.Provider value={{ store, pollMs: 5 }}>
+        <ProductShell hostInitialState={JSON.stringify({ page: 'configuration' })} />
+      </RunConfigFileContext.Provider>,
+      { services }
+    );
+
+    await waitFor(() => expect(screen.getByTestId('first-run-run-additional')).toBeEnabled());
+    await user.click(screen.getByTestId('first-run-run-additional'));
+
+    expect(await screen.findByTestId('run-setup-dialog')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'All dimensions' })).toBeChecked();
+    expect(within(screen.getByTestId('run-setup-configured')).getByRole('radio', { name: 'All links' })).toBeChecked();
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('hides the example YAML help banner while a configuration file is present', async () => {

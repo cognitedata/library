@@ -129,14 +129,13 @@ describe('refresh behavior', () => {
     const button = await screen.findByRole('button', { name: 'Rerun Asset Hierarchy' });
     await user.click(button);
     expect(start).not.toHaveBeenCalled(); // a click by mistake starts nothing
-    const dialog = await screen.findByTestId('confirm-run-dialog');
-    expect(dialog).toHaveTextContent('Rerun Asset Hierarchy?');
-    expect(dialog).toHaveTextContent(
-      'This will run the Asset Hierarchy quality check again using the latest data'
-    );
-    expect(dialog).toHaveTextContent('All other results and previous run history will be preserved');
+    const dialog = await screen.findByTestId('run-setup-dialog');
+    expect(dialog).toHaveTextContent('Run setup');
+    expect(screen.getByRole('radio', { name: 'Choose dimensions' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Asset Hierarchy' })).toBeChecked();
+    expect(screen.getByTestId('run-setup-summary')).toHaveTextContent('It measures 1 of the default dimensions.');
 
-    await user.click(screen.getByTestId('confirm-run-start-dimension-asset-hierarchy'));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
 
     await waitFor(() => {
       expect(start).toHaveBeenCalledWith({

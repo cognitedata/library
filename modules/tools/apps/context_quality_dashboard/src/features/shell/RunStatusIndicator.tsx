@@ -5,7 +5,7 @@ import { interpolate } from '../../i18n/interpolate';
 import { useLanguage } from '../../i18n/useLanguage';
 import { DEFAULT_DIMENSION_ID } from '../dimension/useDimensionViewModel';
 import { configuredGroupRunRequest } from '../runs/configuredGroupRunRequest';
-import { RunRequestButton } from '../runs/RunRequestButton';
+import { RunSetupButton } from '../runs/RunSetupButton';
 import { useRunLauncher } from '../runs/useRunLauncher';
 
 import { formatLastSuccessfulRun } from './formatLastSuccessfulRun';
@@ -83,16 +83,16 @@ export function RunStatusIndicator() {
         {refreshLabel}
       </Button>
       {showBuiltinDimensionRunButton ? (
-        <RunRequestButton
-          request={{ kind: 'dimension', dimensionId }}
+        <RunSetupButton
+          preset={{ dimensions: { kind: 'some', ids: [dimensionId] } }}
+          testKey={`dimension-${dimensionId}`}
           label={interpolate(t('run.button.dimension'), { name: t(`dimension.${dimensionId}`) })}
-          models={null}
         />
       ) : null}
       {showConfiguredViewRunButton && configuredRun !== null && configuredGroup !== undefined ? (
-        <RunRequestButton
-          request={configuredRun.request}
-          models={configuredRun.models}
+        <RunSetupButton
+          preset={{ dimensions: { kind: 'none' }, configured: { kind: 'some', links: configuredRun.request.links } }}
+          testKey={`configured-view-${configuredRun.request.groupId}`}
           label={interpolate(t('run.button.configuredView'), { name: configuredGroup.viewLabel })}
         />
       ) : null}

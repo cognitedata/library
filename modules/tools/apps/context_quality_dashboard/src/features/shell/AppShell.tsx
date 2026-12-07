@@ -16,6 +16,8 @@ import { IssuesPage } from '../issues/IssuesPage';
 import { OverviewPage } from '../overview/OverviewPage';
 import { RunNotes } from '../runNotes/RunNotes';
 import { RunLauncherProvider } from '../runs/RunLauncherProvider';
+import { RunSetupDialog } from '../runs/RunSetupDialog';
+import { RunSetupProvider } from '../runs/RunSetupProvider';
 
 import { appContentHorizontalInsetClassName } from './appContentHorizontalInset';
 import { AppTopbar } from './AppTopbar';
@@ -34,9 +36,12 @@ export function AppShell() {
   return (
     <QualityOperationsProvider>
       <RunLauncherProvider>
-        <RunExecutionProvider>
-          <AppShellContent viewModel={viewModel} />
-        </RunExecutionProvider>
+        <RunSetupProvider>
+          <RunExecutionProvider>
+            <AppShellContent viewModel={viewModel} />
+          </RunExecutionProvider>
+          <RunSetupDialog />
+        </RunSetupProvider>
       </RunLauncherProvider>
     </QualityOperationsProvider>
   );
