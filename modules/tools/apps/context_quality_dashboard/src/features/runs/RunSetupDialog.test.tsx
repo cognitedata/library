@@ -113,6 +113,34 @@ describe(RunSetupDialog.name, () => {
     );
   });
 
+  it('measures chosen dimensions and chosen links in one run', async () => {
+    const user = userEvent.setup();
+    const { launcher } = renderDialog({ file: FILE });
+
+    await user.click(within(defaultMetrics()).getByRole('radio', { name: 'Choose dimensions' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Files' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Maintenance Workflow' }));
+    await user.click(within(configuredMetrics()).getByRole('radio', { name: 'Choose links' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Pump.owner' }));
+    await user.click(screen.getByRole('button', { name: 'Start run' }));
+
+    expect(launcher.startSetup).toHaveBeenCalledWith(
+      {
+        dimensions: { kind: 'some', ids: ['maintenance', 'files'] },
+        configured: { kind: 'some', links: [OWNER] },
+        ruleLabels: ['Test assets', 'Spare pumps'],
+      },
+      FILE
+    );
+  });
+
+  it('says what a run costs before it is started', () => {
+    renderDialog({ file: null });
+
+    expect(screen.getByText('Before you start')).toBeInTheDocument();
+    expect(screen.getByText('Once started, the run cannot be cancelled from here.')).toBeInTheDocument();
+  });
+
   it('marks a rule that has nothing to act on in this run', async () => {
     const user = userEvent.setup();
     renderDialog({ file: FILE });

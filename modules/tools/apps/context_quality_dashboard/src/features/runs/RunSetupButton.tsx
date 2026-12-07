@@ -17,10 +17,6 @@ type RunSetupButtonProps = {
   testKey: string;
   variant?: 'default' | 'outline';
   size?: 'default' | 'sm' | 'lg' | 'icon';
-  /** When false, the button stays visible but cannot open the setup. */
-  runEnabled?: boolean;
-  /** Shown on hover when the button is disabled. */
-  disabledTooltip?: string | null;
 };
 
 /**
@@ -34,8 +30,6 @@ export function RunSetupButton({
   testKey,
   variant = 'outline',
   size = 'sm',
-  runEnabled = true,
-  disabledTooltip = null,
 }: RunSetupButtonProps) {
   const { t } = useLanguage();
   const launcher = useRunLauncher();
@@ -61,12 +55,8 @@ export function RunSetupButton({
     );
   }
 
-  const disabled = launcher.busy || !runEnabled;
-  const reason = !disabled
-    ? null
-    : disabledTooltip !== null && disabledTooltip !== ''
-      ? disabledTooltip
-      : t(launcher.busy ? 'run.busy.hint' : 'configuration.run.disabled.generic');
+  const disabled = launcher.busy;
+  const reason = disabled ? t('run.busy.hint') : null;
 
   const button = (
     <Button

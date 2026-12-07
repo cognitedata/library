@@ -37,145 +37,24 @@ const LATEST_RUN_MATCHING_VALID = {
 
 const RUN_CUSTOM_CONFIG_LABEL = 'Run custom configuration file';
 
-describe('Rerun configuration', () => {
+describe('Running from the Configuration page', () => {
   beforeEach(() => {
     localStorage.setItem('context-quality-dashboard.language', 'en');
   });
 
-  it('cannot start a run when the deployment has no workflow, and says so', async () => {
+  it('offers no run when the deployment has no workflow', async () => {
     const user = userEvent.setup();
     renderConfiguration(storeWith(VALID), null);
     await dismissReviewDialog(user);
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Files' }));
-    expect(await screen.findByRole('button', { name: 'Run selected (1)' })).toBeDisabled();
-    expect(screen.getByText(/No workflow is deployed/)).toBeInTheDocument();
-  });
-
-  it('has a disabled run button while nothing is selected', async () => {
-    const user = userEvent.setup();
-    renderConfiguration(storeWith(VALID), runServiceWith(['completed']));
-    await dismissReviewDialog(user);
-
-    expect(screen.getByRole('button', { name: 'Run selected' })).toBeDisabled();
-  });
-
-  it('no longer offers the old run buttons or an everything tab', async () => {
-    const user = userEvent.setup();
-    renderConfiguration(storeWith(VALID), runServiceWith(['completed']));
-    await dismissReviewDialog(user);
-
-    await screen.findByTestId('rerun-configuration');
-    expect(screen.queryByRole('button', { name: 'Run everything' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Run all dimensions' })).not.toBeInTheDocument();
-    expect(screen.queryByText('What would you like to run?')).not.toBeInTheDocument();
-  });
-
-  it('runs picked default dimensions without a configuration file', async () => {
-    const user = userEvent.setup();
-    const runService = runServiceWith(['completed']);
-    renderConfiguration(createRunConfigFileStore(null), runService);
-
-    await user.click(await screen.findByRole('checkbox', { name: 'Files' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Asset Hierarchy' }));
-    await user.click(screen.getByRole('button', { name: 'Run selected (2)' }));
-    await user.click(await screen.findByTestId('confirm-run-start-selection'));
-
-    expect(runService.start).toHaveBeenCalledWith({
-      extraLinks: [],
-      exclusionRules: [],
-      scope: { dimensions: ['asset-hierarchy', 'files'], configured: false },
-    });
-  });
-
-  it('selects all default dimensions and shows the parent as indeterminate for a partial pick', async () => {
-    const user = userEvent.setup();
-    renderConfiguration(createRunConfigFileStore(null), runServiceWith(['completed']));
-    const all = await screen.findByRole('checkbox', { name: 'Select all default dimensions' });
-
-    await user.click(screen.getByRole('checkbox', { name: 'Files' }));
-    expect(all).toHaveAttribute('aria-checked', 'mixed');
-
-    await user.click(all);
-    expect(all).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('button', { name: 'Run selected (7)' })).toBeEnabled();
-
-    await user.click(all);
-    expect(all).toHaveAttribute('aria-checked', 'false');
-  });
-
-  it('groups configured metrics by model and view with selected counts, and selects a whole view', async () => {
-    const user = userEvent.setup();
-    renderConfiguration(storeWith(VALID), runServiceWith(['completed']));
-    await dismissReviewDialog(user);
-    await user.click(await screen.findByRole('tab', { name: /Custom configured metrics/ }));
-
-    const model = await screen.findByTestId('rerun-model-cdf_cdm:CogniteCore:v1');
-    expect(within(model).getByText('CogniteAsset')).toBeInTheDocument();
-    expect(screen.getByTestId('rerun-view-count-cdf_cdm:CogniteCore:v1|CogniteAsset')).toHaveTextContent('0 / 1');
-
-    await user.click(screen.getByTestId('rerun-view-checkbox-cdf_cdm:CogniteCore:v1|CogniteAsset'));
-
-    expect(screen.getByTestId('rerun-view-count-cdf_cdm:CogniteCore:v1|CogniteAsset')).toHaveTextContent('1 / 1');
-    expect(screen.getByTestId('rerun-select-all-metrics')).toHaveAttribute('aria-checked', 'mixed');
-    expect(screen.getByTestId('rerun-summary-metrics')).toHaveTextContent('1 of 3 selected');
-    expect(screen.getByTestId('rerun-summary-metrics')).not.toHaveTextContent('CogniteAsset');
-  });
-
-  it('keeps picks when switching tabs, and runs both groups together with only the picked links', async () => {
-    const user = userEvent.setup();
-    const runService = runServiceWith(['completed']);
-    renderConfiguration(storeWith(VALID), runService);
-    await dismissReviewDialog(user);
-
-    await user.click(await screen.findByRole('checkbox', { name: 'Files' }));
-    await user.click(screen.getByRole('tab', { name: /Custom configured metrics/ }));
-    await user.click(await screen.findByRole('checkbox', { name: 'owner' }));
-    await user.click(screen.getByRole('tab', { name: /Default dimensions/ }));
-
-    expect(screen.getByRole('checkbox', { name: 'Files' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('tab', { name: 'Custom configured metrics' })).toBeInTheDocument();
-    expect(screen.getByTestId('rerun-summary-total')).toHaveTextContent('2 items selected');
-
-    await user.click(screen.getByRole('button', { name: 'Run selected (2)' }));
-    await user.click(await screen.findByTestId('confirm-run-start-selection'));
-
-    expect(runService.start).toHaveBeenCalledTimes(1);
-    expect(runService.start).toHaveBeenCalledWith({
-      extraLinks: [{ model: 'my_space:MyModel:v2', links: ['MyView.owner'] }],
-      exclusionRules: [],
-      scope: { dimensions: ['files'], configured: true },
-    });
-  });
-
-  it('shows an empty state for metrics without a valid configuration, and keeps dimensions usable', async () => {
-    const user = userEvent.setup();
-    renderConfiguration(createRunConfigFileStore(null), runServiceWith(['completed']));
-
-    await user.click(await screen.findByRole('tab', { name: /Custom configured metrics/ }));
-    expect(await screen.findByTestId('rerun-metrics-empty')).toHaveTextContent('No valid configuration');
-
-    await user.click(screen.getByRole('tab', { name: /Default dimensions/ }));
-    await user.click(screen.getByRole('checkbox', { name: 'Files' }));
-    expect(screen.getByRole('button', { name: 'Run selected (1)' })).toBeEnabled();
-  });
-
-  it('starts nothing when the confirmation is cancelled', async () => {
-    const user = userEvent.setup();
-    const runService = runServiceWith(['completed']);
-    renderConfiguration(storeWith(VALID), runService);
-    await dismissReviewDialog(user);
-
-    await user.click(await screen.findByRole('checkbox', { name: 'Files' }));
-    await user.click(screen.getByRole('button', { name: 'Run selected (1)' }));
-    await user.click(await screen.findByTestId('confirm-run-cancel-selection'));
-
-    expect(runService.start).not.toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'View configuration' })).toBeInTheDocument();
+    expect(screen.queryByTestId('run-button-everything')).not.toBeInTheDocument();
   });
 
   it('follows the run, blocks a second submission while it runs, and says when it has finished', async () => {
     const user = userEvent.setup();
-    const runService = runServiceWith(['running', 'running', 'completed']);
+    // enough polls of a run in progress for the test to see it, however slow the machine is
+    const runService = runServiceWith(['running', 'running', 'running', 'running', 'running', 'completed']);
     renderConfiguration(storeWith(VALID), runService);
 
     await clickRun(user);
@@ -187,9 +66,7 @@ describe('Rerun configuration', () => {
     }
     expect(runService.start).toHaveBeenCalledTimes(1);
     expect(await screen.findByTestId('run-status-banner-success')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Run selected (1)' })).toBeEnabled()
-    );
+    await waitFor(() => expect(screen.getByTestId('run-button-everything')).toBeEnabled());
   });
 
   it('shows a progress bar while the run is in progress', async () => {
@@ -202,7 +79,7 @@ describe('Rerun configuration', () => {
     expect(screen.getByTestId('run-config-progress')).toBeInTheDocument();
   });
 
-  it('says the run failed and lists the items it asked for', async () => {
+  it('says the run failed', async () => {
     const user = userEvent.setup();
     renderConfiguration(storeWith(VALID), runServiceWith(['running', 'failed']));
 
@@ -210,7 +87,6 @@ describe('Rerun configuration', () => {
 
     expect(await screen.findByTestId('run-status-banner-failed')).toBeInTheDocument();
     expect(screen.getByTestId('run-status')).toHaveTextContent('The run failed. Nothing was added to the Overview.');
-    expect(await screen.findByTestId('rerun-failed-items')).toHaveTextContent('Files');
   });
 
   it('says the user lacks permission when starting the run is refused', async () => {
@@ -337,23 +213,7 @@ describe('Upload custom configuration file section', () => {
     await screen.findByTestId('run-config-progress');
   });
 
-  it('marks the default dimensions no completed run has measured yet', async () => {
-    const user = userEvent.setup();
-    const services = createMockServices({ latency: 0 });
-    vi.spyOn(services.qualityDashboardService, 'getRunStatus').mockResolvedValue({
-      lastSuccessAt: '2026-11-04T06:00:00.000Z',
-      inProgress: false,
-      scope: { kind: 'all' },
-      dimensionRuns: { files: '2026-11-04T06:00:00.000Z' },
-    });
-    renderConfiguration(storeWith(VALID), runServiceWith(['completed']), services);
-    await dismissReviewDialog(user);
-
-    expect(await screen.findByTestId('rerun-dimension-not-measured-asset-hierarchy')).toHaveTextContent('Not measured yet');
-    expect(screen.queryByTestId('rerun-dimension-not-measured-files')).not.toBeInTheDocument();
-  });
-
-  it('disables Run custom configuration file when the draft matches the latest completed run', async () => {
+  it('keeps Run custom configuration file available when the file matches the latest completed run', async () => {
     const user = userEvent.setup();
     const services = createMockServices({ latency: 0 });
     vi.spyOn(services.qualityDashboardService, 'getLatestRunConfiguration').mockResolvedValue(
@@ -362,31 +222,8 @@ describe('Upload custom configuration file section', () => {
     renderConfiguration(storeWith(VALID), runServiceWith(['completed']), services);
     await dismissReviewDialog(user);
 
-    expect(await screen.findByTestId('run-button-everything')).toBeDisabled();
-    expect(
-      screen.getByText('This file matches the latest completed run. Change the configuration to run it again.')
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('run-button-everything')).toBeEnabled();
     expect(await screen.findByRole('button', { name: 'View configuration' })).toBeInTheDocument();
-  });
-
-  it('enables Run custom configuration file again after the YAML changes', async () => {
-    const user = userEvent.setup();
-    const services = createMockServices({ latency: 0 });
-    vi.spyOn(services.qualityDashboardService, 'getLatestRunConfiguration').mockResolvedValue(
-      LATEST_RUN_MATCHING_VALID
-    );
-    const store = storeWith(VALID);
-    renderConfiguration(store, runServiceWith(['completed']), services);
-    await dismissReviewDialog(user);
-
-    store.save({
-      fileName: 'config.yaml',
-      text: VALID.replace('CogniteAsset.type', 'CogniteAsset.assetClass'),
-    });
-
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: RUN_CUSTOM_CONFIG_LABEL })).toBeEnabled()
-    );
   });
 
   it('shows View configuration after the configuration file run completes successfully', async () => {
@@ -473,7 +310,7 @@ describe('Upload custom configuration file section', () => {
     expect(screen.getByText('The configuration is valid: 1 data models, 1 links.')).toBeInTheDocument();
   });
 
-  it('accepts pasted YAML in the editor and enables Run when it differs from the latest run', async () => {
+  it('accepts pasted YAML in the editor and offers Run', async () => {
     const user = userEvent.setup();
     const store = createRunConfigFileStore(null);
     renderConfiguration(store);
@@ -548,10 +385,9 @@ async function dismissReviewDialog(user: ReturnType<typeof userEvent.setup>): Pr
 
 async function clickRun(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await dismissReviewDialog(user);
-  await user.click(await screen.findByRole('checkbox', { name: 'Files' }));
-  const button = await screen.findByRole('button', { name: 'Run selected (1)' });
+  const button = await screen.findByTestId('run-button-everything');
   await waitFor(() => expect(button).toBeEnabled());
   await user.click(button);
-  // a run is only started after the person has read what it does and confirmed
-  await user.click(await screen.findByTestId('confirm-run-start-selection'));
+  // a run is only started from the run setup, after the person has seen what it does
+  await user.click(await screen.findByRole('button', { name: 'Start run' }));
 }

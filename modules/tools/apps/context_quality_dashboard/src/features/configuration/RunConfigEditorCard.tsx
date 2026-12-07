@@ -123,8 +123,6 @@ export function RunConfigEditorCard({
               label={t(runButtonLabelKey)}
               runningLabel={t('configuration.run.runningButton')}
               variant="default"
-              runEnabled={viewModel.runEnabled}
-              disabledTooltip={viewModel.runDisabledTooltip}
             />
           ) : null}
           {showViewConfiguration ? (
@@ -141,8 +139,6 @@ export function RunConfigEditorCard({
             label={t(runButtonLabelKey)}
             runningLabel={t('configuration.run.runningButton')}
             variant="default"
-            runEnabled={viewModel.runEnabled}
-            disabledTooltip={viewModel.runDisabledTooltip}
           />
         </div>
       ) : null}

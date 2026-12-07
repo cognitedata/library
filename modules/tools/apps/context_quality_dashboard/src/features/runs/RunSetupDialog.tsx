@@ -15,7 +15,7 @@ import { useId } from 'react';
 
 import { interpolate } from '../../i18n/interpolate';
 
-import { ConfirmRunBeforeYouStart } from './ConfirmRunDialog';
+import { RunCostNotes } from './RunCostNotes';
 import type { ChoiceMode } from './runSetupContext';
 import { useRunSetupViewModel, type RunSetupViewModel } from './useRunSetupViewModel';
 
@@ -68,7 +68,7 @@ export function RunSetupDialog() {
             </AlertDescription>
           </Alert>
         ) : null}
-        <ConfirmRunBeforeYouStart t={t} />
+        <RunCostNotes t={t} />
         <DialogFooter>
           <Button variant="outline" onClick={() => vm.onOpenChange(false)}>
             {t('runSetup.cancel')}

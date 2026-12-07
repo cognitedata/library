@@ -1,5 +1,4 @@
 import { ExclusionRulesSection } from '../exclusions/ExclusionRulesSection';
-import { RerunConfigurationSection } from '../runs/RerunConfigurationSection';
 import { sectionHeadingClassName } from '../shell/sectionHeading';
 
 import { FirstRunGuide } from './FirstRunGuide';
@@ -32,7 +31,6 @@ export function RunConfigFileSection() {
         <RunConfigEditorCard viewModel={viewModel} />
       </section>
       <ExclusionRulesSection />
-      <RerunConfigurationSection />
     </div>
   );
 }

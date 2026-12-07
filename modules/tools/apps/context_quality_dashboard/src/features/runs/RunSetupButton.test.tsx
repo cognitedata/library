@@ -42,13 +42,6 @@ describe(RunSetupButton.name, () => {
     expect(screen.getByText(/A run is in progress \(it may be the scheduled one\)/)).toBeInTheDocument();
   });
 
-  it('is disabled, with the reason it was given, when it is not allowed to run', () => {
-    renderButton({ runEnabled: false, disabledTooltip: 'Nothing has changed' });
-
-    expect(screen.getByRole('button', { name: 'Run Files' })).toBeDisabled();
-    expect(screen.getByText('Nothing has changed')).toBeInTheDocument();
-  });
-
   it('shows nothing where no run can be started', () => {
     renderButton({ runService: null });
 
@@ -56,20 +49,12 @@ describe(RunSetupButton.name, () => {
   });
 });
 
-type Options = {
-  runService?: RunService | null;
-  runEnabled?: boolean;
-  disabledTooltip?: string | null;
-};
-
-function renderButton({ runService = runServiceWith(false), runEnabled, disabledTooltip }: Options = {}) {
+function renderButton({ runService = runServiceWith(false) }: { runService?: RunService | null } = {}) {
   return renderOverview(
     <RunSetupButton
       preset={{ dimensions: { kind: 'some', ids: ['files'] } }}
       label="Run Files"
       testKey="dimension-files"
-      runEnabled={runEnabled}
-      disabledTooltip={disabledTooltip}
     />,
     { services: { ...createMockServices({ latency: 0 }), runService } }
   );

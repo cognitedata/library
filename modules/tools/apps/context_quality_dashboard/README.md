@@ -160,13 +160,28 @@ npm run dev                         # https://localhost:3004, opens your project
 The dashboard never starts a run by itself. The app needs `VITE_CQ_WORKFLOW_ID` and `VITE_CQ_WORKFLOW_VERSION`
 (set in `.env.example`) and a user who may run workflows.
 
+Every run is started from one place, the **Run setup** dialog. The run buttons only open it, with their choices made.
+In the dialog you choose:
+
+- **Default metrics:** all dimensions, a choice of dimensions, or none.
+- **Configured metrics:** all links of your config file, a choice of links, or none. They need a valid config file; the
+  dialog says how the file's links compare with the links that are on the dashboard now.
+- **Exclusion rules:** the rules of your config file, each with a check box. Untick one to leave it out of this run. The
+  deployment's rules always apply. A rule that has nothing to act on in this run is marked.
+
+The dialog also says in a few sentences what the run does and what it leaves as it was, and it refuses a run that
+measures nothing or one that is started while another is going on.
+
 - **First run:** on a project with no completed run, the Configuration tab opens a first-run screen. Press
-  **Run built-in checks**. The status shows *Running*, and the results appear in Overview when it completes.
+  **Run built-in checks**, then **Start run**. The status shows *Running*, and the results appear in Overview when it
+  completes.
 - **Later runs:** on the Overview and Dimensions pages, **Refresh** re-reads the latest results; use the run button on a
-  dimension page to re-measure that dimension. In **Configuration**, upload a YAML or JSON file of your own
-  `space:externalId:version` models and `View.property` links, then press **Run with this file**.
+  dimension page to re-measure that dimension, or the one on a configured view to re-measure its links. In
+  **Configuration**, upload a YAML or JSON file of your own `space:externalId:version` models and `View.property` links,
+  then press **Run with this file** to open the dialog with every dimension and every link chosen. To measure only the
+  configured metrics, choose *None* for the default metrics.
 - **If it fails:** open **Run notes** for the reason. A run started right after deploying the backend can fail
-  because the function is still building; wait until it is ready and press **Run built-in checks** again.
+  because the function is still building; wait until it is ready and run again.
 
 The run executes as you, so you need `workflowOrchestrationAcl` write and `sessionsAcl` create, plus
 what the backend's function group holds (see the backend README, "Running with a config file").
