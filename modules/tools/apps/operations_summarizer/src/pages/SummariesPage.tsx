@@ -5,7 +5,14 @@
  * Combines functionality from Generate + Past Summaries.
  */
 
-import { AlertCircle, FileText, Plus, RefreshCw, Search } from "lucide-react";
+import {
+	AlertCircle,
+	FileText,
+	Info,
+	Plus,
+	RefreshCw,
+	Search,
+} from "lucide-react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { pdfjs } from "react-pdf";
 import { DownloadErrorDialog } from "@/components/common/DownloadErrorDialog";
@@ -21,6 +28,7 @@ import {
 	SummariesCreateForm,
 	SummariesListFilters,
 } from "./summaries/SummariesCreateForm";
+import { TestsRefreshErrorDialog } from "./tests/TestsRefreshErrorDialog";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -96,6 +104,17 @@ function SummariesPageContent() {
 					</div>
 				)}
 
+				{model.scanCapReached && (
+					<div
+						role="status"
+						className="flex items-center gap-2 p-3 rounded-md bg-muted/50 border border-border text-sm text-foreground"
+					>
+						<Info className="h-4 w-4 shrink-0 text-muted-foreground" />
+						Showing matches from the first 1000 records. Narrow the filters to
+						see more.
+					</div>
+				)}
+
 				{model.showCreateForm && (
 					<SummariesCreateForm
 						hasSelectedAgent={Boolean(model.state.selectedAgent)}
@@ -107,6 +126,7 @@ function SummariesPageContent() {
 						formatDateForInput={model.formatDateForInput}
 						onStartDateChange={model.handleStartDateChange}
 						onEndDateChange={model.handleEndDateChange}
+						endDateAdjusted={model.endDateAdjusted}
 						enabledDataTypes={model.enabledDataTypes}
 						summaryContents={model.state.summaryContents}
 						onToggleContent={model.toggleSummaryContent}
@@ -224,12 +244,20 @@ function SummariesPageContent() {
 				error={model.generationError || ""}
 				canRetry={model.canRetryGeneration}
 				failedTypes={model.failedGenerationTypes}
+				recoveredMarkdown={model.recoveredMarkdown ?? undefined}
 				onRetry={model.handleErrorRetry}
 				onResetToIdle={model.handleResetToIdle}
 				onClose={model.recoverFromGenerationError}
 				isRetrying={model.isGenerating}
 				operationType="summary generation"
 				preservedConfig={model.preservedConfig}
+			/>
+
+			<TestsRefreshErrorDialog
+				title="Failed to refresh summaries"
+				message={model.refreshFailure}
+				onRetry={model.retryRefresh}
+				onClose={model.dismissRefreshFailure}
 			/>
 		</div>
 	);

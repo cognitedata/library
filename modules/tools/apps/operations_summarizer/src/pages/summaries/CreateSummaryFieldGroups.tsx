@@ -23,6 +23,7 @@ export interface CreateSummaryFieldGroupsProps {
 	endDate: string;
 	onStartDateChange: (event: ChangeEvent<HTMLInputElement>) => void;
 	onEndDateChange: (event: ChangeEvent<HTMLInputElement>) => void;
+	endDateAdjusted?: boolean;
 	enabledDataTypes: string[];
 	summaryContents: SummaryContents;
 	onToggleContent: (dataType: DataTypeName) => void;
@@ -40,6 +41,7 @@ export function CreateSummaryFieldGroups({
 	endDate,
 	onStartDateChange,
 	onEndDateChange,
+	endDateAdjusted,
 	enabledDataTypes,
 	summaryContents,
 	onToggleContent,
@@ -58,15 +60,16 @@ export function CreateSummaryFieldGroups({
 		!hasSelectedAgent || selectedCount === 0 || daysSelected <= 0;
 
 	return (
-		<div className="border-y border-border bg-muted/30 -mx-4 px-4 flex flex-col md:flex-row md:items-center gap-3 py-3 w-full min-w-0 [&_.text-muted-foreground]:text-foreground/80">
-			<div className="flex flex-col md:flex-row md:items-center gap-3 min-w-0 flex-1 w-full">
+		<div className="border-y border-border bg-muted/30 -mx-4 px-4 flex flex-col lg:flex-row lg:items-center gap-3 py-3 w-full min-w-0 [&_.text-muted-foreground]:text-foreground/80">
+			<div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0 flex-1 w-full">
 				<CreateSummaryDateFields
 					startDate={startDate}
 					endDate={endDate}
 					onStartDateChange={onStartDateChange}
 					onEndDateChange={onEndDateChange}
+					endDateAdjusted={endDateAdjusted}
 				/>
-				<div className="hidden md:block h-4 w-px bg-border shrink-0" />
+				<div className="hidden sm:block h-4 w-px bg-border shrink-0" />
 				<DataTypeControl
 					selectedTypes={selectedTypes}
 					onToggle={(dataType) => {
@@ -75,11 +78,11 @@ export function CreateSummaryFieldGroups({
 					label="Data types"
 					size="md"
 					availableTypes={enabledDataTypes}
-					className="min-w-0 w-full md:flex-1"
+					className="min-w-0 w-full sm:flex-1"
 				/>
 			</div>
-			<div className="hidden md:block h-4 w-px bg-border shrink-0" />
-			<div className="flex shrink-0 flex-wrap items-center gap-2 justify-start md:justify-end w-full md:w-auto md:ml-auto min-w-0">
+			<div className="hidden lg:block h-4 w-px bg-border shrink-0" />
+			<div className="flex shrink-0 flex-wrap items-center gap-2 justify-start lg:justify-end w-full lg:w-auto lg:ml-auto min-w-0">
 				<div className="flex flex-wrap items-center gap-2 min-w-0">
 					<Badge variant="secondary" className="text-xs">
 						{daysSelected}d

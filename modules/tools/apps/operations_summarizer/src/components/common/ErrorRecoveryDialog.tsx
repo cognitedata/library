@@ -3,7 +3,14 @@
  * Provides recovery options when operations fail while preserving user configuration.
  */
 
-import { AlertTriangle, RefreshCw, RotateCcw, Settings, X } from "lucide-react";
+import {
+	AlertTriangle,
+	Download,
+	RefreshCw,
+	RotateCcw,
+	Settings,
+	X,
+} from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +20,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { getDisplayName } from "@/config/dataTypes";
+import { downloadAsMarkdown } from "@/utils/summaryDownload";
 
 interface ErrorRecoveryDialogProps {
 	open: boolean;
@@ -26,6 +34,8 @@ interface ErrorRecoveryDialogProps {
 	operationType?: string;
 	/** Data types the function reported as failed. Nothing was saved. */
 	failedTypes?: string[];
+	recoveredMarkdown?: string;
+	onDownloadMarkdown?: () => void;
 	preservedConfig?: {
 		dateRange?: string;
 		dataTypes?: string[];
@@ -44,8 +54,19 @@ export function ErrorRecoveryDialog({
 	isRetrying = false,
 	operationType = "operation",
 	failedTypes,
+	recoveredMarkdown,
+	onDownloadMarkdown,
 	preservedConfig,
 }: ErrorRecoveryDialogProps) {
+	const handleDownloadMarkdown = () => {
+		if (onDownloadMarkdown) {
+			onDownloadMarkdown();
+			return;
+		}
+		if (recoveredMarkdown) {
+			downloadAsMarkdown(recoveredMarkdown, "recovered-summary.md");
+		}
+	};
 	const handleRetry = async () => {
 		try {
 			// The dialog closes itself when a successful run clears the error state.
@@ -130,6 +151,17 @@ export function ErrorRecoveryDialog({
 									<RefreshCw className="h-4 w-4 mr-2" />
 								)}
 								Retry
+							</Button>
+						)}
+
+						{recoveredMarkdown && (
+							<Button
+								variant="outline"
+								onClick={handleDownloadMarkdown}
+								className="w-full justify-start"
+							>
+								<Download className="h-4 w-4 mr-2" />
+								Download markdown
 							</Button>
 						)}
 

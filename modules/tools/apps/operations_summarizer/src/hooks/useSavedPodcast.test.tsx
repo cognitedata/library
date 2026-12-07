@@ -123,4 +123,44 @@ describe(useSavedPodcast.name, () => {
 		});
 		expect(result.current.error?.message).toBe("network down");
 	});
+
+	it("forwards throwOnError option from refetch and returns the promise", async () => {
+		const fetchSavedPodcast = vi
+			.fn()
+			.mockRejectedValue(new Error("still down"));
+		const queryClient = createTestQueryClient();
+
+		function Wrapper({ children }: { children: ReactNode }) {
+			return (
+				<QueryClientProvider client={queryClient}>
+					<UseSavedPodcastContext.Provider
+						value={{
+							useCdfClient: () =>
+								({
+									sdk: { project: "demo" },
+									isAuthLoading: false,
+								}) as ReturnType<
+									typeof import("@/contexts/CdfClientContext").useCdfClient
+								>,
+							fetchSavedPodcast,
+						}}
+					>
+						{children}
+					</UseSavedPodcastContext.Provider>
+				</QueryClientProvider>
+			);
+		}
+
+		const { result } = renderHook(() => useSavedPodcast("sum-1"), {
+			wrapper: Wrapper,
+		});
+
+		await waitFor(() => {
+			expect(result.current.isError).toBe(true);
+		});
+
+		await expect(
+			result.current.refetch({ throwOnError: true })
+		).rejects.toThrow("still down");
+	});
 });

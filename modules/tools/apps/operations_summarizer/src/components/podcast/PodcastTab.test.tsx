@@ -168,4 +168,70 @@ describe(PodcastTab.name, () => {
 		expect(clearError).toHaveBeenCalled();
 		expect(generate).toHaveBeenCalledWith(summary);
 	});
+
+	it("surfaces re-query failure on Retry load with throwOnError", async () => {
+		const refetch = vi.fn().mockRejectedValue(new Error("Retry network error"));
+
+		render(
+			<PodcastTabContext.Provider
+				value={{
+					useSavedPodcast: () => ({
+						podcast: null,
+						isLoading: false,
+						isError: true,
+						error: new Error("Initial load failed"),
+						refetch,
+						hasPodcast: false,
+					}),
+					usePodcastGeneration: () => ({
+						generate: vi.fn(),
+						isGenerating: false,
+						error: null,
+						result: null,
+						clearError: vi.fn(),
+					}),
+				}}
+			>
+				<PodcastTab summary={summary} />
+			</PodcastTabContext.Provider>
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: /Retry load/i }));
+		expect(refetch).toHaveBeenCalledWith({ throwOnError: true });
+		expect(await screen.findByText("Retry network error")).toBeTruthy();
+	});
+
+	it("shows partial script alongside error when generation partially succeeded", () => {
+		render(
+			<PodcastTabContext.Provider
+				value={{
+					useSavedPodcast: () => ({
+						podcast: null,
+						isLoading: false,
+						isError: false,
+						error: null,
+						refetch: vi.fn(),
+						hasPodcast: false,
+					}),
+					usePodcastGeneration: () => ({
+						generate: vi.fn(),
+						isGenerating: false,
+						error: "TTS failed",
+						result: {
+							success: false,
+							script: "Partial generated script",
+							audio_error: "TTS failed",
+						},
+						clearError: vi.fn(),
+					}),
+				}}
+			>
+				<PodcastTab summary={summary} />
+			</PodcastTabContext.Provider>
+		);
+
+		expect(screen.getByText("TTS failed")).toBeTruthy();
+		expect(screen.getByText("Transcript")).toBeTruthy();
+		expect(screen.getByText(/Partial generated script/i)).toBeTruthy();
+	});
 });

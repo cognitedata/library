@@ -82,6 +82,7 @@ interface CreationHandlersDeps {
 		} | null
 	) => void;
 	resolveFusionFileUrl?: (externalId: string) => Promise<string | undefined>;
+	setEndDateAdjusted?: (adjusted: boolean) => void;
 }
 
 export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
@@ -92,6 +93,7 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 		downloadAsMarkdown,
 		setSavedPdfInfo,
 		resolveFusionFileUrl,
+		setEndDateAdjusted,
 	} = deps;
 
 	const handleStartDateChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -101,6 +103,9 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 		dispatch({ type: "SET_SUMMARY_PERIOD_START", payload: date });
 		if (toLocalDayNumber(date) > toLocalDayNumber(state.summaryPeriodEnd)) {
 			dispatch({ type: "SET_SUMMARY_PERIOD_END", payload: date });
+			setEndDateAdjusted?.(true);
+		} else {
+			setEndDateAdjusted?.(false);
 		}
 	};
 
@@ -111,6 +116,7 @@ export function createSummariesCreationHandlers(deps: CreationHandlersDeps) {
 		if (toLocalDayNumber(date) < toLocalDayNumber(state.summaryPeriodStart))
 			return;
 		dispatch({ type: "SET_SUMMARY_PERIOD_END", payload: date });
+		setEndDateAdjusted?.(false);
 	};
 
 	const handleGenerateSummary = async () => {

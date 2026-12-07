@@ -539,6 +539,29 @@ describe(useSummaryGeneration.name, () => {
 		expect(result.current.failedTypes).toEqual([]);
 	});
 
+	it("exposes recoveredMarkdown when SummaryFunctionError includes markdown and clears it on retry or success", async () => {
+		generate.mockRejectedValueOnce(
+			new SummaryFunctionError(
+				"Save failed",
+				[],
+				"# Recovered summary markdown"
+			)
+		);
+		const { result } = renderHook(() => useSummaryGeneration(), { wrapper });
+		await act(async () => {
+			await result.current.generate();
+		});
+		expect(result.current.recoveredMarkdown).toBe(
+			"# Recovered summary markdown"
+		);
+
+		generate.mockResolvedValueOnce(quietResult("# Fresh"));
+		await act(async () => {
+			await result.current.retryGeneration();
+		});
+		expect(result.current.recoveredMarkdown).toBeUndefined();
+	});
+
 	it("resolves retryGeneration with null when there is nothing to retry", async () => {
 		generate.mockReset();
 		const { result } = renderHook(() => useSummaryGeneration(), { wrapper });

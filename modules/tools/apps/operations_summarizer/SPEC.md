@@ -52,7 +52,7 @@ As an analyst, I want to pick a date range and data types and generate a summary
 3. **Given** Work Orders, **When** they are fetched, **Then** they are grouped into Completed, Ongoing, and Scheduled before summarization.
 4. **Given** more instances than the per-type cap, **When** generation finishes, **Then** the summary is truncated and I see a truncation warning.
 5. **Given** a finished run, **Then** the function saves the summary as a `CogniteFile` in the `ops_summaries` space, and the result panel shows the space and external ID.
-6. **Given** any data type fails during a run, **When** the error dialog appears, **Then** nothing is saved, the dialog lists the failed data types, and I can retry (up to three times) or reset.
+6. **Given** any data type fails during a run, **When** the error dialog appears, **Then** nothing is saved, the dialog lists the failed data types, and I can retry (up to three times) or reset. If the function returned partial markdown despite failing, the dialog also offers a "Download markdown" action alongside Retry.
 
 ### User Story 2 — Manage saved summaries (Priority: P1)
 
@@ -62,12 +62,12 @@ As an analyst, I want a history of saved summaries I can filter, open, download,
 
 **Acceptance scenarios**:
 
-1. **Given** saved summaries, **When** the table loads, **Then** rows are cursor-paginated from CDF ordered by creation time descending (most recently created first).
-2. **Given** filters, **When** I set a date range, **Then** rows whose summary period overlaps the range (both end days included) are shown; **When** I toggle data types, **Then** rows are also filtered by type. Both filters are applied client-side while paging through CDF. Clear resets both.
-3. **Given** a row, **When** I view it, **Then** a detail modal shows the summary as Markdown, including a podcast tab when a podcast exists or can be generated.
+1. **Given** saved summaries, **When** the table loads, **Then** rows are cursor-paginated from CDF ordered by `uploadedTime` descending (most recently uploaded first).
+2. **Given** filters, **When** I set a date range, **Then** rows whose summary period overlaps the range (both end days included) are shown; **When** I toggle data types, **Then** rows are also filtered by type. Both filters are applied client-side while paging through CDF up to a 1 000-record scan cap; when the cap is reached with more pages remaining, an info banner advises narrowing the filters. Clear resets both.
+3. **Given** a row, **When** I view it, **Then** a detail modal shows the summary as Markdown, including a podcast tab when a podcast exists or can be generated. If podcast generation partially fails (e.g. audio fails after script generation), the error is shown while any returned script is still displayed and the podcast cache is refreshed.
 4. **Given** a row, **When** I choose Test, **Then** the Tests page opens with that summary as the baseline.
 5. **Given** a row, **When** I delete and confirm, **Then** the instance is removed from CDF.
-6. **Given** the list, **When** I refresh, **Then** the table reloads and shows success or error feedback.
+6. **Given** the list, **When** I refresh, **Then** the table reloads and shows success feedback, or an error dialog with Retry on failure.
 
 ### User Story 3 — Score a summary against a baseline (Priority: P1)
 
@@ -77,11 +77,11 @@ As a manager, I want to re-run a saved summary and see Similarity and Data Accur
 
 **Acceptance scenarios**:
 
-1. **Given** saved summaries, **When** I open Create test, **Then** I can pick a recent baseline and override its date range and data types.
-2. **Given** a baseline, **When** I run the test, **Then** the app regenerates a summary with the same pipeline, compares it to the baseline, and shows two 0–100 scores (Similarity and Data Accuracy) plus comparison analysis text.
+1. **Given** saved summaries, **When** I open Create test, **Then** I can pick a recent baseline (optionally filtered by summary created date) and override its date range and data types.
+2. **Given** a baseline, **When** I run the test, **Then** the app regenerates a summary with the same pipeline, compares it to the baseline, and shows two 0–100 scores (Similarity and Data Accuracy; no third dimension) plus comparison analysis text.
 3. **Given** scores, **When** they render, **Then** tiers are Excellent (90+), Good (70–89), and Needs attention (below 70).
-4. **Given** a finished test, **When** I save, **Then** the report is stored in `ops_summaries` and references the baseline via `baselineExternalId` and `baselineSpace`. YAML export and copy stay client-side.
-5. **Given** saved reports, **When** I am not creating a test, **Then** a stats bar shows total count, average score, and counts per tier, rows are cursor-paginated from CDF ordered by creation time descending (most recently created first), and I can filter the current page by score range.
+4. **Given** a finished test, **When** I save, **Then** the report is stored in `ops_summaries` and references the baseline via `baselineExternalId` and `baselineSpace`. If updating the aggregate stats rollup fails after saving, a non-blocking warning banner with Retry is shown. YAML export and copy stay client-side.
+5. **Given** saved reports, **When** I am not creating a test, **Then** the history list, cards, and aggregate stats bar are Similarity-only (showing total count, average Similarity score, and counts per tier), rows are cursor-paginated from CDF ordered by `uploadedTime` descending, and I can filter the current page by score range. Data Accuracy appears in live results and in the report detail modal ("n/a" when absent).
 6. **Given** a report row, **When** I view, download Markdown, or delete, **Then** those actions match the summaries table pattern (confirm before delete).
 
 ### User Story 4 — Run inside Fusion (Priority: P1)
@@ -155,7 +155,7 @@ View identifiers come from the config node via `src/config/viewIds.ts` (`VIEW_ID
 | Metadata only | Time-series values are not read |
 | Instance page size | Up to 1 000 instances per Data Modeling request |
 | Chunk size | 50 instances per AI call |
-| Per-type cap | 15 000 instances; excess is dropped and warned |
+| Per-type cap | 5 000 instances (config-driven via `ops_limits_max_instances_per_datatype`); excess is dropped and warned |
 | One project per session | Project comes from the Fusion host |
 | Agent writes | Creating a missing agent requires `agents:write` |
 | Summary writes | Require Data Modeling write on `ops_summaries` and Files write |

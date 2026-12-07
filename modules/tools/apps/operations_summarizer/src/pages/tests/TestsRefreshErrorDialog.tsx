@@ -13,13 +13,15 @@ interface TestsRefreshErrorDialogProps {
 	message: string | null;
 	onRetry: () => void;
 	onClose: () => void;
+	title?: string;
 }
 
-/** Modal shown when refreshing the Tests page fails. */
+/** Modal shown when refreshing a page fails. */
 export function TestsRefreshErrorDialog({
 	message,
 	onRetry,
 	onClose,
+	title = "Failed to refresh tests",
 }: TestsRefreshErrorDialogProps) {
 	return (
 		<Dialog open={message !== null} onOpenChange={(open) => !open && onClose()}>
@@ -27,7 +29,7 @@ export function TestsRefreshErrorDialog({
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<AlertTriangle className="h-5 w-5 text-amber-600" />
-						Failed to refresh tests
+						{title}
 					</DialogTitle>
 				</DialogHeader>
 				<Alert variant="warning" className="mt-0">

@@ -138,3 +138,31 @@ describe("C18: SummaryDetailHeader keyboard navigation on tabs", () => {
 		expect(document.activeElement).toBe(summaryTab);
 	});
 });
+
+describe("M05-focus: SummaryDetailHeader focuses active tab on mount", () => {
+	it("focuses the active tab on mount so ArrowRight works without a click", () => {
+		const onTabChange = vi.fn();
+		render(
+			<SummaryDetailHeader
+				selectedSummary={summary}
+				summaryName="Operations summary"
+				isPdfFile={false}
+				activeTab="summary"
+				onTabChange={onTabChange}
+				onDownloadMd={vi.fn()}
+				onDownloadPdf={vi.fn()}
+			/>
+		);
+
+		const summaryTab = screen.getByRole("tab", { name: /summary/i });
+		const podcastTab = screen.getByRole("tab", { name: /podcast/i });
+
+		expect(document.activeElement).toBe(summaryTab);
+
+		fireEvent.keyDown(document.activeElement as HTMLElement, {
+			key: "ArrowRight",
+		});
+		expect(onTabChange).toHaveBeenLastCalledWith("podcast");
+		expect(document.activeElement).toBe(podcastTab);
+	});
+});

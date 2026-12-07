@@ -60,6 +60,26 @@ describe("TestCard", () => {
 		expect(screen.getByText("Untitled Test")).toBeInTheDocument();
 	});
 
+	it('shows "Created:" label when period is empty and "Period:" when period is present', () => {
+		const withoutPeriod = makeReport({
+			externalId: "test_report_no_period",
+			properties: {
+				[VIEW]: {
+					name: "No Period Test",
+					content: "Similarity Score: 75/100",
+				},
+			},
+		});
+		const { unmount } = render(<TestCard testReport={withoutPeriod} />);
+		expect(screen.getByText(/Created:/)).toBeInTheDocument();
+		expect(screen.queryByText(/Period:/)).not.toBeInTheDocument();
+		unmount();
+
+		render(<TestCard testReport={makeReport()} />);
+		expect(screen.getByText(/Period:/)).toBeInTheDocument();
+		expect(screen.queryByText(/Created:/)).not.toBeInTheDocument();
+	});
+
 	it("hides action buttons when callbacks are omitted", () => {
 		render(<TestCard testReport={makeReport()} />);
 		expect(

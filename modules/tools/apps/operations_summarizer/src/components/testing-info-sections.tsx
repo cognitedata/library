@@ -88,9 +88,9 @@ export function TestingInfoSections() {
 					About Date Filtering
 				</h4>
 				<p className="text-foreground/80">
-					The date filter helps you find summaries within a specific time
-					period. When you select a filtered summary, the Test Period dates will
-					be automatically set to match the selected summary's date range.
+					The date filter helps you find summaries created between these dates.
+					When you select a filtered summary, the Test Period dates will be
+					automatically set to match the selected summary's date range.
 				</p>
 			</div>
 

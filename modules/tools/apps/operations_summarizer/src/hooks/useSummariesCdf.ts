@@ -88,6 +88,7 @@ export interface UseSummaryListPageOptions {
 export interface UseSummaryListPageResult {
 	items: SummaryInstance[];
 	nextCursor: string | undefined;
+	scanCapReached: boolean;
 	isLoading: boolean;
 	isFetching: boolean;
 	isError: boolean;
@@ -202,6 +203,7 @@ export function useSummaryListPage(
 				return {
 					items: dedupeSummaryInstancesByNodeId(items),
 					nextCursor,
+					scanCapReached: false,
 				};
 			}
 
@@ -237,9 +239,15 @@ export function useSummaryListPage(
 				collected.overflow
 			);
 
+			const scanCapReached =
+				collected.nextCursor !== undefined &&
+				collected.nextCursor !== SUMMARY_LIST_OVERFLOW_CURSOR &&
+				collected.items.length < pageSize;
+
 			return {
 				items: dedupeSummaryInstancesByNodeId(collected.items),
 				nextCursor: collected.nextCursor,
+				scanCapReached,
 			};
 		},
 		enabled: !!sdk && !isAuthLoading,
@@ -292,10 +300,12 @@ export function useSummaryListPage(
 
 	const items = query.data?.items ?? [];
 	const nextCursor = query.data?.nextCursor;
+	const scanCapReached = query.data?.scanCapReached ?? false;
 
 	return {
 		items,
 		nextCursor,
+		scanCapReached,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		isError: query.isError,

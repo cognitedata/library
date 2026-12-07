@@ -45,6 +45,7 @@ function useDefaultSummariesListPipelineImpl() {
 
 	const {
 		items,
+		scanCapReached,
 		isLoading,
 		isError,
 		refetch,
@@ -78,6 +79,7 @@ function useDefaultSummariesListPipelineImpl() {
 		toggleDateFilter,
 		toggleContentTypeFilter,
 		items,
+		scanCapReached,
 		isLoading,
 		isError,
 		refetch,

@@ -14,6 +14,7 @@ import { useOperations } from "@/contexts/OperationsSummarizerContext";
 import { useSummariesPageModelDeps } from "@/contexts/summariesPageModelDeps";
 import { useEnhancedRefresh } from "@/hooks/useEnhancedRefresh";
 import type { SummaryInstance } from "@/types/operations";
+import { getRefreshError } from "@/utils/errorHandling";
 import { resolveFusionFileUrl } from "@/utils/fusionFileUrl";
 import { parseLocalCalendarDate } from "@/utils/summaryPeriod";
 import {
@@ -60,6 +61,7 @@ export function useSummariesPageModel() {
 		retryGeneration,
 		canRetry: canRetryGeneration,
 		failedTypes: failedGenerationTypes,
+		recoveredMarkdown,
 	} = deps.useSummaryGeneration();
 	const {
 		dateFilterEnabled,
@@ -73,6 +75,7 @@ export function useSummariesPageModel() {
 		toggleDateFilter,
 		toggleContentTypeFilter,
 		items: summaries,
+		scanCapReached,
 		isLoading,
 		isError: isFetchError,
 		refetch,
@@ -99,6 +102,8 @@ export function useSummariesPageModel() {
 	} | null>(null);
 	const [startDate, setStartDate] = useState("");
 	const [endDate, setEndDate] = useState("");
+	const [endDateAdjusted, setEndDateAdjusted] = useState(false);
+	const [refreshFailure, setRefreshFailure] = useState<string | null>(null);
 
 	const enabledDataTypes = useMemo(() => getEnabledDataTypes(), []);
 	const { selectedCount, daysSelected } = useSummariesCreationComputed(state);
@@ -111,11 +116,22 @@ export function useSummariesPageModel() {
 		message: refreshMessage,
 	} = useEnhancedRefresh({
 		onRefresh: async () => {
-			await refetch({ throwOnError: true });
+			try {
+				await refetch({ throwOnError: true });
+			} catch (err) {
+				setRefreshFailure(getRefreshError(err));
+				throw err;
+			}
 		},
 		successMessage: "Summaries refreshed",
 		errorMessage: "Failed to refresh summaries",
 	});
+
+	const dismissRefreshFailure = () => setRefreshFailure(null);
+	const retryRefresh = () => {
+		setRefreshFailure(null);
+		void enhancedRefresh();
+	};
 
 	const {
 		downloadPdf: robustDownloadPdf,
@@ -148,6 +164,7 @@ export function useSummariesPageModel() {
 		downloadAsMarkdown: deps.downloadAsMarkdown,
 		setSavedPdfInfo,
 		resolveFusionFileUrl: resolveSummaryFusionFileUrl,
+		setEndDateAdjusted,
 	});
 
 	const tableHandlers = createSummariesTableHandlers({
@@ -205,6 +222,7 @@ export function useSummariesPageModel() {
 		retryGeneration,
 		canRetryGeneration,
 		failedGenerationTypes,
+		recoveredMarkdown,
 		dateFilterEnabled,
 		dateRange,
 		contentTypeFilterEnabled,
@@ -216,6 +234,7 @@ export function useSummariesPageModel() {
 		toggleDateFilter,
 		toggleContentTypeFilter,
 		summaries,
+		scanCapReached,
 		isLoading,
 		isFetchError,
 		refetch,
@@ -244,6 +263,10 @@ export function useSummariesPageModel() {
 		refreshSuccess,
 		refreshError,
 		refreshMessage,
+		refreshFailure,
+		dismissRefreshFailure,
+		retryRefresh,
+		endDateAdjusted,
 		robustDownloadMarkdown,
 		isDownloadingFile,
 		downloadError,

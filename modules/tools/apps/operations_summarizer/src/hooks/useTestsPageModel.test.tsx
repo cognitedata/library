@@ -592,6 +592,80 @@ describe("useTestsPageModel", () => {
 		expect(result.current.savingError).toBeTruthy();
 	});
 
+	it("saveTestResults sets statsWarning when statsUpdated is false and retry refreshes stats without re-saving", async () => {
+		hoisted.saveTestReportToCdf.mockClear();
+		hoisted.refetchList.mockReset().mockResolvedValue(undefined);
+		hoisted.refetchPicker.mockReset().mockResolvedValue(undefined);
+		hoisted.refetchStats.mockReset().mockResolvedValue(undefined);
+		hoisted.saveTestReportToCdf.mockResolvedValueOnce({
+			externalId: "test_report_1",
+			statsUpdated: false,
+		});
+
+		const { Wrapper } = setup();
+		const { result } = renderHook(() => useTestsPageModel(), {
+			wrapper: Wrapper,
+		});
+
+		act(() => {
+			result.current.setTestStartDate("2024-01-01");
+			result.current.setTestEndDate("2024-01-31");
+			result.current.setTestResultData(makeTestResultData());
+			result.current.setShowCreateForm(true);
+		});
+
+		await act(async () => {
+			await result.current.saveTestResults();
+		});
+
+		expect(result.current.savingError).toBeNull();
+		expect(result.current.showCreateForm).toBe(false);
+		expect(result.current.statsWarning).toBeTruthy();
+
+		hoisted.saveTestReportToCdf.mockClear();
+		hoisted.refetchStats.mockClear();
+		await act(async () => {
+			await result.current.retryStatsWarning();
+		});
+		expect(hoisted.saveTestReportToCdf).not.toHaveBeenCalled();
+		expect(hoisted.refetchStats).toHaveBeenCalledWith({ throwOnError: true });
+		expect(result.current.statsWarning).toBeNull();
+	});
+
+	it("saveTestResults surfaces post-save refetch failure via refreshFailure without marking save as failed", async () => {
+		hoisted.saveTestReportToCdf.mockReset().mockResolvedValueOnce({
+			externalId: "test_report_2",
+			statsUpdated: true,
+		});
+		hoisted.refetchList
+			.mockReset()
+			.mockRejectedValueOnce(new Error("refetch boom"));
+		hoisted.refetchPicker.mockReset().mockResolvedValue(undefined);
+		hoisted.refetchStats.mockReset().mockResolvedValue(undefined);
+
+		const { Wrapper } = setup();
+		const { result } = renderHook(() => useTestsPageModel(), {
+			wrapper: Wrapper,
+		});
+
+		act(() => {
+			result.current.setTestStartDate("2024-01-01");
+			result.current.setTestEndDate("2024-01-31");
+			result.current.setTestResultData(makeTestResultData());
+			result.current.setShowCreateForm(true);
+		});
+
+		await act(async () => {
+			await result.current.saveTestResults();
+		});
+
+		expect(hoisted.refetchList).toHaveBeenCalledWith({ throwOnError: true });
+		expect(result.current.savingError).toBeNull();
+		expect(result.current.showCreateForm).toBe(false);
+		expect(result.current.testResultData).toBeNull();
+		expect(result.current.refreshFailure).toBeTruthy();
+	});
+
 	it("exportToYaml downloadYaml and copyYamlToClipboard", async () => {
 		const { Wrapper } = setup();
 		const { result } = renderHook(() => useTestsPageModel(), {

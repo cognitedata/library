@@ -8,6 +8,7 @@ import type {
 import {
 	getDeleteError,
 	getErrorMessage,
+	getRefreshError,
 	logError,
 } from "@/utils/errorHandling";
 import { buildTestingPageYaml } from "@/utils/testingYaml";
@@ -19,7 +20,9 @@ interface SaveTestReportParams {
 	testEndDate: string;
 }
 
-type SaveTestReportToCdf = (params: SaveTestReportParams) => Promise<void>;
+type SaveTestReportToCdf = (
+	params: SaveTestReportParams
+) => Promise<{ statsUpdated?: boolean } | undefined>;
 
 export function downloadYamlFile(yamlContent: string): void {
 	const blob = new Blob([yamlContent], { type: "text/yaml" });
@@ -48,6 +51,8 @@ interface TestFlowActionsParams {
 	refetch: () => Promise<void>;
 	setIsSaving: (value: boolean) => void;
 	setSavingError: (value: string | null) => void;
+	setStatsWarning: (value: string | null) => void;
+	setRefreshFailure: (value: string | null) => void;
 	setShowCreateForm: (value: boolean) => void;
 	setYamlContent: (value: string) => void;
 	setYamlExported: (value: boolean) => void;
@@ -66,6 +71,8 @@ export async function saveTestResultsAction(
 		refetch,
 		setIsSaving,
 		setSavingError,
+		setStatsWarning,
+		setRefreshFailure,
 		setShowCreateForm,
 		clearResults,
 	} = params;
@@ -73,14 +80,21 @@ export async function saveTestResultsAction(
 	if (!testResult || !sdk) return;
 	setIsSaving(true);
 	setSavingError(null);
+	setStatsWarning(null);
+	let saved = false;
 	try {
-		await saveTestReportToCdf({
+		const outcome = await saveTestReportToCdf({
 			sdk,
 			testResult,
 			testStartDate,
 			testEndDate,
 		});
-		await refetch();
+		saved = true;
+		if (outcome && outcome.statsUpdated === false) {
+			setStatsWarning(
+				"Report saved, but dashboard statistics could not be updated."
+			);
+		}
 		setShowCreateForm(false);
 		clearResults();
 	} catch (error) {
@@ -88,6 +102,15 @@ export async function saveTestResultsAction(
 		setSavingError(getErrorMessage(error, "Saving test results"));
 	} finally {
 		setIsSaving(false);
+	}
+
+	if (saved) {
+		try {
+			await refetch();
+		} catch (error) {
+			logError(error, "Refresh after save");
+			setRefreshFailure(getRefreshError(error));
+		}
 	}
 }
 

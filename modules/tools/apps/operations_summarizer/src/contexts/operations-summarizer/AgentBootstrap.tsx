@@ -21,7 +21,7 @@ export function AgentBootstrap({
 }) {
 	const { sdk, isAuthLoading: isLoading } = useCdfClient();
 	const { mutateAsync: createDefaultAgent } = useEnsureDefaultAgent();
-	const hasInitializedRef = useRef(false);
+	const initializedNonceRef = useRef<number | null>(null);
 	// Track selectedAgent in a ref so the effect doesn't re-run when it changes,
 	// while still reading the latest value when the async result arrives.
 	const selectedAgentRef = useRef(selectedAgent);
@@ -32,13 +32,13 @@ export function AgentBootstrap({
 	createDefaultAgentRef.current = createDefaultAgent;
 
 	useEffect(() => {
-		void retryNonce;
-		if (!sdk || isLoading || hasInitializedRef.current) return;
+		if (!sdk || isLoading || initializedNonceRef.current === retryNonce) return;
 
 		// Claim the initialization slot before the async call so that a
 		// rapid re-render (e.g. sdk reference flip) cannot start a second fetch.
-		hasInitializedRef.current = true;
+		initializedNonceRef.current = retryNonce;
 		let cancelled = false;
+		let completed = false;
 
 		const initializeAgents = async () => {
 			try {
@@ -82,12 +82,14 @@ export function AgentBootstrap({
 				}
 			} catch (error) {
 				if (!cancelled) {
-					// Release the claim so a retry is possible (e.g. after network recovery).
-					hasInitializedRef.current = false;
 					const message =
 						error instanceof Error ? error.message : "Failed to load agents";
 					console.error("Error initializing agents");
 					dispatch({ type: "SET_AGENT_INIT_ERROR", payload: message });
+				}
+			} finally {
+				if (!cancelled) {
+					completed = true;
 				}
 			}
 		};
@@ -96,9 +98,11 @@ export function AgentBootstrap({
 
 		return () => {
 			cancelled = true;
-			// Reset so that StrictMode's second invocation (or a dep-change re-run)
-			// can start a fresh fetch rather than being blocked by the stale claim.
-			hasInitializedRef.current = false;
+			// Reset an in-flight claim so StrictMode's second invocation can start a fresh fetch,
+			// while preserving a completed nonce so sdk-reference flips do not re-trigger init.
+			if (!completed && initializedNonceRef.current === retryNonce) {
+				initializedNonceRef.current = null;
+			}
 		};
 	}, [sdk, isLoading, setAgents, setSelectedAgent, dispatch, retryNonce]);
 

@@ -25,7 +25,7 @@ interface TestReportData {
 	name: string;
 	content: string;
 	score: number;
-	accuracy: number;
+	accuracy: number | null;
 	volume: number;
 	date: string;
 	period: string;

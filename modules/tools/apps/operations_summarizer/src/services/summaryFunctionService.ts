@@ -30,11 +30,17 @@ interface SummaryCdfResult {
 /** Thrown when the function reports `success: false`. Nothing was saved. */
 export class SummaryFunctionError extends Error {
 	readonly failedTypes: DataTypeName[];
+	readonly markdown?: string;
 
-	constructor(message: string, failedTypes: DataTypeName[] = []) {
+	constructor(
+		message: string,
+		failedTypes: DataTypeName[] = [],
+		markdown?: string
+	) {
 		super(message);
 		this.name = "SummaryFunctionError";
 		this.failedTypes = failedTypes;
+		this.markdown = markdown;
 	}
 }
 
@@ -131,11 +137,16 @@ export function parseSummaryFunctionResult(
 		throw new Error("Summary function response is missing a success flag");
 	}
 	if (!record.success) {
+		const recoveredMarkdown =
+			typeof record.markdown === "string" && record.markdown.length > 0
+				? record.markdown
+				: undefined;
 		throw new SummaryFunctionError(
 			typeof record.error === "string"
 				? record.error
 				: "Summary generation failed",
-			parseFailedTypes(record.failed_types)
+			parseFailedTypes(record.failed_types),
+			recoveredMarkdown
 		);
 	}
 	if (typeof record.markdown !== "string") {

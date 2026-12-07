@@ -18,7 +18,6 @@ const OPS_BITMAP_RE = /^OPS:([01]+)\n/;
 
 /**
  * Period covered by a summary: `range:` tag the function writes, else the dates in its external id.
- * Local fallback until `getSummaryPeriod` (Group D1, `utils/summaryPeriod.ts`) is merged; switch to it then.
  */
 function getBaselinePeriod(
 	summary: SummaryInstance,

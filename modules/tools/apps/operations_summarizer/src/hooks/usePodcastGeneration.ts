@@ -71,9 +71,17 @@ export function usePodcastGeneration(): UsePodcastGenerationValue {
 				endDate,
 			});
 			setResult(next);
-			await queryClient.invalidateQueries({
-				queryKey: CDF_QUERY_KEYS.podcast,
-			});
+			const errors = [next.error, next.audio_error, next.cdf_save_error].filter(
+				(msg): msg is string => Boolean(msg?.trim())
+			);
+			if (!next.success || errors.length > 0) {
+				const uniqueErrors = Array.from(new Set(errors));
+				setError(
+					uniqueErrors.length > 0
+						? uniqueErrors.join("; ")
+						: "Podcast generation failed"
+				);
+			}
 			return next;
 		} catch (err) {
 			const message =
@@ -82,6 +90,9 @@ export function usePodcastGeneration(): UsePodcastGenerationValue {
 			throw err instanceof Error ? err : new Error(message);
 		} finally {
 			setIsGenerating(false);
+			await queryClient.invalidateQueries({
+				queryKey: CDF_QUERY_KEYS.podcast,
+			});
 		}
 	}
 

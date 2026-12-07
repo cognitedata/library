@@ -86,4 +86,33 @@ describe("ErrorRecoveryDialog", () => {
 			screen.queryByRole("button", { name: /^retry$/i })
 		).not.toBeInTheDocument();
 	});
+
+	it("shows Download markdown only when recoveredMarkdown is provided and keeps Retry working", async () => {
+		const onRetry = vi.fn().mockResolvedValue(undefined);
+		const onDownloadMarkdown = vi.fn();
+		const { rerender } = render(
+			<ErrorRecoveryDialog {...base} onRetry={onRetry} />
+		);
+		expect(
+			screen.queryByRole("button", { name: /download markdown/i })
+		).not.toBeInTheDocument();
+
+		rerender(
+			<ErrorRecoveryDialog
+				{...base}
+				onRetry={onRetry}
+				recoveredMarkdown="# Saved draft"
+				onDownloadMarkdown={onDownloadMarkdown}
+			/>
+		);
+		const downloadBtn = screen.getByRole("button", {
+			name: /download markdown/i,
+		});
+		expect(downloadBtn).toBeInTheDocument();
+		fireEvent.click(downloadBtn);
+		expect(onDownloadMarkdown).toHaveBeenCalledTimes(1);
+
+		fireEvent.click(screen.getByRole("button", { name: /^retry$/i }));
+		await vi.waitFor(() => expect(onRetry).toHaveBeenCalled());
+	});
 });

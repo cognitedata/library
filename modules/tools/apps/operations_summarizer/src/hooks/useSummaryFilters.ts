@@ -13,12 +13,12 @@
 import { useCallback, useMemo, useState } from "react";
 import type { DataTypeName, SummaryInstance } from "@/types/operations";
 import { VIEW_IDS } from "@/types/operations";
-import { extractDateRangeFromContent } from "@/utils/formatting";
 import { extractFileProperties } from "@/utils/nodeProperties";
 import {
 	SUMMARY_CONTENT_TYPE_BITMAP_ORDER,
 	stripSummaryContentTypeBitmapLine,
 } from "@/utils/summaryListQuery";
+import { getSummaryPeriod, periodOverlaps } from "@/utils/summaryPeriod";
 
 interface DateRange {
 	start: Date;
@@ -157,45 +157,7 @@ function summaryInDateRange(
 	summary: SummaryInstance,
 	filterRange: DateRange
 ): boolean {
-	const viewId = VIEW_IDS.SUMMARY_OUTPUT_FILE;
-	const fileProps = extractFileProperties(summary, viewId);
-
-	// Use the same content extraction logic as extractSummaryContent
-	const content = String(
-		(fileProps?.content as string) ||
-			(fileProps?.sourceContext as string) ||
-			(fileProps?.source as string) ||
-			""
-	);
-	const description = stripSummaryContentTypeBitmapLine(
-		String(fileProps?.description ?? "")
-	);
-
-	// Try to extract date range from content or description
-	let summaryRange = extractDateRangeFromContent(content);
-
-	if (!summaryRange) {
-		// Try to parse from description (format: "Operations Summary: 2024-01-01 to 2024-01-31")
-		const match = description.match(
-			/(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})/
-		);
-		if (match) {
-			const [, startStr, endStr] = match;
-			const start = new Date(startStr);
-			const end = new Date(endStr);
-			if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
-				summaryRange = { start, end };
-			}
-		}
-	}
-
-	if (!summaryRange) return false;
-
-	// Check for overlap
-	return (
-		summaryRange.start <= filterRange.end &&
-		summaryRange.end >= filterRange.start
-	);
+	return periodOverlaps(getSummaryPeriod(summary), filterRange);
 }
 
 export function useSummaryFilters({

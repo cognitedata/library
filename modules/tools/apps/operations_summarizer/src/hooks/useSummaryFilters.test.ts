@@ -66,6 +66,11 @@ describe("useSummaryFilters", () => {
 				},
 			}),
 			summary({
+				externalId: "ops_summary_2024-01-10_2024-01-20_ext_only",
+				createdTime: new Date("2025-06-01").getTime(),
+				properties: {},
+			}),
+			summary({
 				externalId: "far",
 				createdTime: new Date("2025-01-01").getTime(),
 				properties: {

@@ -41,9 +41,10 @@ export function TestReportModal({
 	const scoreVariant = reportData
 		? getScoreBadgeVariant(reportData.score)
 		: null;
-	const accuracyVariant = reportData
-		? getScoreBadgeVariant(reportData.accuracy)
-		: null;
+	const accuracyVariant =
+		reportData && reportData.accuracy !== null
+			? getScoreBadgeVariant(reportData.accuracy)
+			: null;
 
 	return (
 		<Dialog open={isOpen} onOpenChange={onClose}>
@@ -64,7 +65,7 @@ export function TestReportModal({
 										{reportData?.name || "Test Results"}
 									</DialogTitle>
 								</div>
-								{reportData && scoreVariant && accuracyVariant && (
+								{reportData && scoreVariant && (
 									<div className="flex gap-2">
 										<Badge
 											variant={scoreVariant}
@@ -75,15 +76,21 @@ export function TestReportModal({
 										>
 											{reportData.score.toFixed(0)}% Similarity
 										</Badge>
-										<Badge
-											variant={accuracyVariant}
-											className={cn(
-												"text-xs",
-												vividScoreBadgeClassName(accuracyVariant)
-											)}
-										>
-											{reportData.accuracy.toFixed(0)}% Accuracy
-										</Badge>
+										{reportData.accuracy !== null && accuracyVariant ? (
+											<Badge
+												variant={accuracyVariant}
+												className={cn(
+													"text-xs",
+													vividScoreBadgeClassName(accuracyVariant)
+												)}
+											>
+												{reportData.accuracy.toFixed(0)}% Accuracy
+											</Badge>
+										) : (
+											<Badge variant="secondary" className="text-xs">
+												n/a Accuracy
+											</Badge>
+										)}
 									</div>
 								)}
 							</div>

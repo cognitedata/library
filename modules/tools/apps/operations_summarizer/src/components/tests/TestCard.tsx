@@ -75,7 +75,9 @@ export function TestCard({
 							{(period || date) && (
 								<div className="flex items-center gap-1 text-sm text-muted-foreground">
 									<Calendar className="h-4 w-4" />
-									<span>Period: {period || date}</span>
+									<span>
+										{period ? `Period: ${period}` : `Created: ${date}`}
+									</span>
 								</div>
 							)}
 							<div className="flex items-center gap-1 text-sm text-muted-foreground">

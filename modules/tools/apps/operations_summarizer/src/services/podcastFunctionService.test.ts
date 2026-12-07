@@ -70,28 +70,44 @@ describe(parsePodcastFunctionResult.name, () => {
 		expect(result.cdf_result?.audio_external_id).toBe("sum-1_podcast_audio");
 	});
 
-	it("throws with detail when audio_error is present even if success is true", () => {
-		expect(() =>
-			parsePodcastFunctionResult({
-				success: true,
-				script: "Script only",
-				audio_generated: false,
-				audio_error: "TTS engine returned no audio",
-			})
-		).toThrow("TTS engine returned no audio");
+	it("returns a partial result when audio_error is present with a script", () => {
+		const result = parsePodcastFunctionResult({
+			success: true,
+			script: "Script only",
+			audio_generated: false,
+			audio_error: "TTS engine returned no audio",
+		});
+
+		expect(result.success).toBe(false);
+		expect(result.script).toBe("Script only");
+		expect(result.audio_error).toBe("TTS engine returned no audio");
 	});
 
-	it("throws with detail when cdf_save_error is present even if success is true", () => {
-		expect(() =>
-			parsePodcastFunctionResult({
-				success: true,
-				script: "Script only",
-				cdf_save_error: "403 Forbidden saving podcast file",
-			})
-		).toThrow("403 Forbidden saving podcast file");
+	it("returns a partial result when cdf_save_error is present with a script", () => {
+		const result = parsePodcastFunctionResult({
+			success: true,
+			script: "Script only",
+			cdf_save_error: "403 Forbidden saving podcast file",
+		});
+
+		expect(result.success).toBe(false);
+		expect(result.script).toBe("Script only");
+		expect(result.cdf_save_error).toBe("403 Forbidden saving podcast file");
 	});
 
-	it("throws when success is false and includes error detail", () => {
+	it("returns a partial result when success is false with script and audio_error", () => {
+		const result = parsePodcastFunctionResult({
+			success: false,
+			script: "Saved script text",
+			audio_error: "TTS quota exceeded",
+		});
+
+		expect(result.success).toBe(false);
+		expect(result.script).toBe("Saved script text");
+		expect(result.audio_error).toBe("TTS quota exceeded");
+	});
+
+	it("throws when success is false and neither script nor cdf_result is present", () => {
 		expect(() =>
 			parsePodcastFunctionResult({
 				success: false,

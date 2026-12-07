@@ -50,8 +50,9 @@ describe("extractAccuracyFromContent", () => {
 	it("extracts Data Accuracy Score N/100", () => {
 		expect(extractAccuracyFromContent("Data Accuracy Score: 88/100")).toBe(88);
 	});
-	it("falls back to similarity when no accuracy pattern", () => {
-		expect(extractAccuracyFromContent("Similarity Score: 90/100")).toBe(90);
+	it("returns null when no accuracy line exists, not Similarity or 0", () => {
+		expect(extractAccuracyFromContent("Similarity Score: 90/100")).toBeNull();
+		expect(extractAccuracyFromContent("no scores here")).toBeNull();
 	});
 });
 
@@ -186,5 +187,22 @@ describe("extractTestReportData", () => {
 		expect(data.content).toContain("85");
 		expect(data.score).toBe(85);
 		expect(data.date).toBe("Jan 1, 2024");
+	});
+
+	it("returns accuracy: null when no accuracy line is present", () => {
+		const report: SummaryInstance = {
+			externalId: "test_no_acc",
+			space: "s",
+			createdTime: Date.now(),
+			properties: {
+				"cdf_cdm/CogniteFile/v1": {
+					name: "Report No Accuracy",
+					content: "Similarity Score: 85/100.",
+				},
+			},
+		};
+		const data = extractTestReportData(report, "Jan 1, 2024");
+		expect(data.score).toBe(85);
+		expect(data.accuracy).toBeNull();
 	});
 });

@@ -40,8 +40,9 @@ export function extractScoreFromContent(content: string): number | null {
 
 /**
  * Extract data accuracy score from test report content.
+ * Returns null when no accuracy line exists.
  */
-export function extractAccuracyFromContent(content: string): number {
+export function extractAccuracyFromContent(content: string): number | null {
 	const accuracySlashMatch = content.match(
 		/(?:data\s*)?accuracy\s*(?:score)?\s*\**:?\**\s*(\d+(?:\.\d+)?)\s*\/\s*100/i
 	);
@@ -52,5 +53,5 @@ export function extractAccuracyFromContent(content: string): number {
 	);
 	if (accuracyMatch) return Number.parseFloat(accuracyMatch[1]);
 
-	return extractScoreFromContent(content) ?? 0;
+	return null;
 }

@@ -8,12 +8,12 @@ import { partialCogniteClient } from "@/test-utils/testDoubles";
 import type { Agent } from "@/types/operations";
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
-const stableSdk = partialCogniteClient();
+let currentSdk = partialCogniteClient();
 
 // Stub CdfClientContext to avoid initializing a real CogniteClient/auth flow in unit tests.
 vi.mock("@/contexts/CdfClientContext", () => ({
 	useCdfClient: () => ({
-		sdk: stableSdk,
+		sdk: currentSdk,
 		isAuthLoading: false,
 	}),
 }));
@@ -180,5 +180,42 @@ describe("AgentBootstrap", () => {
 		const retryButton = screen.getByRole("button", { name: /retry/i });
 		fireEvent.click(retryButton);
 		expect(onRetryAgent).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not re-run init when sdk reference flips without a retryNonce change (X13)", async () => {
+		const getAgents = mockAgentLists([helperAgent()]);
+		const dispatch = vi.fn();
+		const setAgents = vi.fn();
+		const setSelectedAgent = vi.fn();
+
+		const { rerender } = render(
+			<AgentBootstrap
+				dispatch={dispatch}
+				selectedAgent={null}
+				setAgents={setAgents}
+				setSelectedAgent={setSelectedAgent}
+				retryNonce={0}
+			/>
+		);
+
+		await waitFor(() =>
+			expect(setSelectedAgent).toHaveBeenCalledWith(
+				getAppConfig().agent.externalId
+			)
+		);
+		expect(getAgents).toHaveBeenCalledTimes(1);
+
+		currentSdk = partialCogniteClient();
+		rerender(
+			<AgentBootstrap
+				dispatch={dispatch}
+				selectedAgent={null}
+				setAgents={setAgents}
+				setSelectedAgent={setSelectedAgent}
+				retryNonce={0}
+			/>
+		);
+
+		await waitFor(() => expect(getAgents).toHaveBeenCalledTimes(1));
 	});
 });

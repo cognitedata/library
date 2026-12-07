@@ -98,6 +98,7 @@ function makeDefaultViewModel(
 		toggleDateFilter: vi.fn(),
 		toggleContentTypeFilter: vi.fn(),
 		summaries: [],
+		scanCapReached: false,
 		isLoading: false,
 		isFetchError: false,
 		refetch: vi.fn(),
@@ -132,6 +133,11 @@ function makeDefaultViewModel(
 		refreshSuccess: false,
 		refreshError: false,
 		refreshMessage: "Refresh",
+		refreshFailure: null,
+		dismissRefreshFailure: vi.fn(),
+		retryRefresh: vi.fn(),
+		endDateAdjusted: false,
+		recoveredMarkdown: null,
 		robustDownloadMarkdown: vi.fn(),
 		isDownloadingFile: false,
 		downloadError: null,
@@ -595,5 +601,32 @@ describe("SummariesPage", () => {
 			screen.getByRole("button", { name: /create new summary/i })
 		);
 		expect(mockSetShowCreateForm).toHaveBeenCalledWith(false);
+	});
+
+	it("shows a refresh error dialog with Retry when refreshFailure is set (C16)", () => {
+		const retryRefresh = vi.fn();
+		const dismissRefreshFailure = vi.fn();
+		currentViewModel = makeDefaultViewModel({
+			refreshFailure: "Network timeout",
+			retryRefresh,
+			dismissRefreshFailure,
+		});
+		renderPage();
+		expect(screen.getByText("Failed to refresh summaries")).toBeInTheDocument();
+		expect(screen.getByText("Network timeout")).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+		expect(retryRefresh).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows the scan-cap info banner when scanCapReached is true (C10)", () => {
+		currentViewModel = makeDefaultViewModel({
+			scanCapReached: true,
+		});
+		renderPage();
+		expect(
+			screen.getByText(
+				"Showing matches from the first 1000 records. Narrow the filters to see more."
+			)
+		).toBeInTheDocument();
 	});
 });

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PodcastFunctionService } from "@/services/podcastFunctionService";
 import { createTestQueryClient } from "@/test-utils/wrappers";
 import type { SummaryInstance } from "@/types/operations";
+import { CDF_QUERY_KEYS } from "./cdfQueryKeys";
 import {
 	UsePodcastGenerationContext,
 	usePodcastGeneration,
@@ -78,9 +79,10 @@ describe(usePodcastGeneration.name, () => {
 		expect(invalidateSpy).toHaveBeenCalled();
 	});
 
-	it("exposes error state when generation fails", async () => {
+	it("exposes error state and invalidates podcast cache when generation fails", async () => {
 		const generate = vi.fn().mockRejectedValue(new Error("call failed"));
 		const queryClient = createTestQueryClient();
+		const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
 		function Wrapper({ children }: { children: ReactNode }) {
 			return (
@@ -115,5 +117,55 @@ describe(usePodcastGeneration.name, () => {
 
 		expect(result.current.isGenerating).toBe(false);
 		expect(result.current.error).toBe("call failed");
+		expect(invalidateSpy).toHaveBeenCalledWith({
+			queryKey: CDF_QUERY_KEYS.podcast,
+		});
+	});
+
+	it("stores partial result, sets error, and invalidates podcast cache on partial success", async () => {
+		const partial = {
+			success: false,
+			script: "Partial transcript",
+			audio_error: "TTS failed",
+		};
+		const generate = vi.fn().mockResolvedValue(partial);
+		const queryClient = createTestQueryClient();
+		const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+		function Wrapper({ children }: { children: ReactNode }) {
+			return (
+				<QueryClientProvider client={queryClient}>
+					<UsePodcastGenerationContext.Provider
+						value={{
+							useCdfClient: () =>
+								({
+									sdk: { project: "demo" },
+									isAuthLoading: false,
+								}) as ReturnType<
+									typeof import("@/contexts/CdfClientContext").useCdfClient
+								>,
+							createService: () => ({ generate }),
+						}}
+					>
+						{children}
+					</UsePodcastGenerationContext.Provider>
+				</QueryClientProvider>
+			);
+		}
+
+		const { result } = renderHook(() => usePodcastGeneration(), {
+			wrapper: Wrapper,
+		});
+
+		await act(async () => {
+			await result.current.generate(summary);
+		});
+
+		expect(result.current.isGenerating).toBe(false);
+		expect(result.current.result).toEqual(partial);
+		expect(result.current.error).toBe("TTS failed");
+		expect(invalidateSpy).toHaveBeenCalledWith({
+			queryKey: CDF_QUERY_KEYS.podcast,
+		});
 	});
 });

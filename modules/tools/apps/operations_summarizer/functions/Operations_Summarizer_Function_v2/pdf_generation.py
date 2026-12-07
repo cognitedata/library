@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from datetime import date as date_type
+from xml.sax.saxutils import escape
 
 from cdf_helpers import ensure_space_exists
 from cognite.client import CogniteClient
@@ -78,6 +79,34 @@ def _infer_fusion_domain(project: str, cluster: str, base_url: str) -> str | Non
     return None
 
 
+_TABLE_SEPARATOR_RE = re.compile(r"^[\s|:-]+$")
+
+
+def _is_table_separator_row(line: str) -> bool:
+    """Return True if a pipe-table line is a GFM header separator row (e.g. | --- | --- |)."""
+    stripped = line.strip()
+    return "-" in stripped and bool(_TABLE_SEPARATOR_RE.match(stripped))
+
+
+def _parse_pipe_table_row(line: str) -> list[str]:
+    """Split a GFM pipe table row into stripped cell strings."""
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in stripped.split("|")]
+
+
+def _format_inline_markdown_for_paragraph(text: str) -> str:
+    """XML-escape text and convert inline markdown (**bold**, *italic*, `code`) to ReportLab tags."""
+    escaped = escape(text)
+    escaped = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", escaped)
+    escaped = re.sub(r"\*(.*?)\*", r"<i>\1</i>", escaped)
+    escaped = re.sub(r"`(.*?)`", r'<font face="Courier">\1</font>', escaped)
+    return escaped
+
+
 def generate_pdf_from_markdown_in_memory(markdown_text: str, _filename: str) -> bytes:
     """Generate a PDF from markdown text using reportlab in memory.
 
@@ -90,7 +119,7 @@ def generate_pdf_from_markdown_in_memory(markdown_text: str, _filename: str) -> 
         from reportlab.lib.enums import TA_LEFT
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-        from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+        from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
     except ImportError as exc:
         raise ImportError("reportlab is required for PDF generation. Install it with: pip install reportlab") from exc
 
@@ -176,13 +205,76 @@ def generate_pdf_from_markdown_in_memory(markdown_text: str, _filename: str) -> 
         bulletIndent=35,
     )
 
+    table_cell_style = ParagraphStyle(
+        "CustomTableCell",
+        parent=styles["Normal"],
+        fontSize=9,
+        leading=11,
+        alignment=TA_LEFT,
+    )
+
+    table_header_style = ParagraphStyle(
+        "CustomTableHeader",
+        parent=table_cell_style,
+        fontName="Helvetica-Bold",
+        textColor=HexColor("#1a1a2e"),
+    )
+
     story = []
+
+    def flush_table(pending_lines: list[str]) -> None:
+        if not pending_lines:
+            return
+        parsed_rows = [_parse_pipe_table_row(row) for row in pending_lines if not _is_table_separator_row(row)]
+        pending_lines.clear()
+        if not parsed_rows:
+            return
+        max_cols = max(len(row) for row in parsed_rows)
+        if max_cols == 0:
+            return
+        table_data = [
+            [
+                Paragraph(
+                    _format_inline_markdown_for_paragraph(cell),
+                    table_header_style if row_idx == 0 else table_cell_style,
+                )
+                for cell in row + [""] * (max_cols - len(row))
+            ]
+            for row_idx, row in enumerate(parsed_rows)
+        ]
+        table = Table(table_data, repeatRows=1)
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), HexColor("#e8eef2")),
+                    ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#d0d7de")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        story.append(table)
+        story.append(Spacer(1, 6))
 
     lines = markdown_text.split("\n")
     in_bullet_list = False
+    table_lines: list[str] = []
 
     for line in lines:
         line = line.strip()
+
+        if line.startswith("|"):
+            if in_bullet_list:
+                in_bullet_list = False
+                story.append(Spacer(1, 4))
+            table_lines.append(line)
+            continue
+
+        if table_lines:
+            flush_table(table_lines)
 
         if not line:
             if in_bullet_list:
@@ -254,6 +346,9 @@ def generate_pdf_from_markdown_in_memory(markdown_text: str, _filename: str) -> 
                 story.append(Paragraph(plain_line, current_style, bulletText=bullet_char))
             else:
                 story.append(Paragraph(plain_line, current_style))
+
+    if table_lines:
+        flush_table(table_lines)
 
     doc.build(story)
     pdf_bytes = buffer.getvalue()

@@ -13,7 +13,7 @@ export type UseSavedPodcastValue = {
 	isLoading: boolean;
 	isError: boolean;
 	error: Error | null;
-	refetch: () => void;
+	refetch: (options?: { throwOnError?: boolean }) => Promise<unknown>;
 	hasPodcast: boolean;
 };
 
@@ -56,9 +56,7 @@ export function useSavedPodcast(
 		isLoading: query.isLoading || query.isFetching,
 		isError: query.isError,
 		error: query.error,
-		refetch: () => {
-			void query.refetch();
-		},
+		refetch: (options?: { throwOnError?: boolean }) => query.refetch(options),
 		hasPodcast: !!podcast?.script,
 	};
 }

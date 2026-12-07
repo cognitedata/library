@@ -108,7 +108,8 @@ describe("createSummariesCreationHandlers", () => {
 	});
 
 	it("moves the end date when the new start is later", () => {
-		const { dispatch, handlers } = handlersFor();
+		const setEndDateAdjusted = vi.fn();
+		const { dispatch, handlers } = handlersFor({ setEndDateAdjusted });
 		handlers.handleStartDateChange(input("2024-01-10"));
 		expect(dispatch).toHaveBeenNthCalledWith(1, {
 			type: "SET_SUMMARY_PERIOD_START",
@@ -118,16 +119,19 @@ describe("createSummariesCreationHandlers", () => {
 			type: "SET_SUMMARY_PERIOD_END",
 			payload: new Date("2024-01-10T00:00:00"),
 		});
+		expect(setEndDateAdjusted).toHaveBeenCalledWith(true);
 	});
 
 	it("keeps the end date when the new start is earlier", () => {
-		const { dispatch, handlers } = handlersFor();
+		const setEndDateAdjusted = vi.fn();
+		const { dispatch, handlers } = handlersFor({ setEndDateAdjusted });
 		handlers.handleStartDateChange(input("2023-12-01"));
 		expect(dispatch).toHaveBeenCalledTimes(1);
 		expect(dispatch).toHaveBeenCalledWith({
 			type: "SET_SUMMARY_PERIOD_START",
 			payload: new Date("2023-12-01T00:00:00"),
 		});
+		expect(setEndDateAdjusted).toHaveBeenCalledWith(false);
 	});
 
 	it("ignores an empty, invalid, or inverted end date", () => {
@@ -139,12 +143,14 @@ describe("createSummariesCreationHandlers", () => {
 	});
 
 	it("sets a later end date", () => {
-		const { dispatch, handlers } = handlersFor();
+		const setEndDateAdjusted = vi.fn();
+		const { dispatch, handlers } = handlersFor({ setEndDateAdjusted });
 		handlers.handleEndDateChange(input("2024-02-01"));
 		expect(dispatch).toHaveBeenCalledWith({
 			type: "SET_SUMMARY_PERIOD_END",
 			payload: new Date("2024-02-01T00:00:00"),
 		});
+		expect(setEndDateAdjusted).toHaveBeenCalledWith(false);
 	});
 
 	it("accepts setting end date to the same calendar day as summaryPeriodStart even with non-midnight time (C15)", () => {
@@ -337,6 +343,7 @@ function handlersFor(
 		downloadAsMarkdown: overrides.downloadAsMarkdown ?? vi.fn(),
 		setSavedPdfInfo: overrides.setSavedPdfInfo ?? vi.fn(),
 		resolveFusionFileUrl: overrides.resolveFusionFileUrl,
+		setEndDateAdjusted: overrides.setEndDateAdjusted,
 	};
 	return {
 		dispatch,

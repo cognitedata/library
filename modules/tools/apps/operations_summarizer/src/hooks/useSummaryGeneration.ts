@@ -50,6 +50,7 @@ interface UseSummaryGenerationResult {
 	recoverFromError: () => void;
 	/** Data types the function reported as failed on the last run. */
 	failedTypes?: DataTypeName[];
+	recoveredMarkdown?: string;
 	retryGeneration: () => Promise<SummaryResult | null>;
 	canRetry: boolean;
 }
@@ -118,6 +119,9 @@ export function useSummaryGeneration(): UseSummaryGenerationResult {
 	const [result, setResult] = useState<SummaryResult | null>(null);
 	const [elapsedSeconds, setElapsedSeconds] = useState(0);
 	const [failedTypes, setFailedTypes] = useState<DataTypeName[]>([]);
+	const [recoveredMarkdown, setRecoveredMarkdown] = useState<
+		string | undefined
+	>(undefined);
 
 	const {
 		handleError,
@@ -182,6 +186,7 @@ export function useSummaryGeneration(): UseSummaryGenerationResult {
 		setResult(null);
 		setElapsedSeconds(0);
 		setFailedTypes([]);
+		setRecoveredMarkdown(undefined);
 		recoverFromError();
 	}, [dispatch, recoverFromError]);
 
@@ -210,6 +215,7 @@ export function useSummaryGeneration(): UseSummaryGenerationResult {
 		try {
 			setError(null);
 			setFailedTypes([]);
+			setRecoveredMarkdown(undefined);
 			setProgress({
 				status: "generating",
 				message: "Generating in CDF Function…",
@@ -272,7 +278,10 @@ export function useSummaryGeneration(): UseSummaryGenerationResult {
 			}
 			const message = err instanceof Error ? err.message : String(err);
 			const failure = classifyFailure(err, message);
-			if (err instanceof SummaryFunctionError) setFailedTypes(err.failedTypes);
+			if (err instanceof SummaryFunctionError) {
+				setFailedTypes(err.failedTypes);
+				setRecoveredMarkdown(err.markdown);
+			}
 			handleError(
 				err,
 				"summary-generation",
@@ -341,6 +350,7 @@ export function useSummaryGeneration(): UseSummaryGenerationResult {
 		reset,
 		recoverFromError,
 		failedTypes,
+		recoveredMarkdown,
 		retryGeneration,
 		canRetry,
 	};

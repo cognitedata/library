@@ -168,6 +168,9 @@ function makeDefaultViewModel(
 		refreshFailure: null,
 		dismissRefreshFailure: vi.fn(),
 		retryRefresh: vi.fn(),
+		statsWarning: null,
+		dismissStatsWarning: vi.fn(),
+		retryStatsWarning: vi.fn(),
 		...overrides,
 	};
 }

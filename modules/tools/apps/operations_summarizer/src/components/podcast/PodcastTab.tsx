@@ -3,7 +3,7 @@
  */
 
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { SafeMarkdown } from "@/components/common/SafeMarkdown";
 import { Loader } from "@/components/Loader";
 import { Button } from "@/components/ui/button";
@@ -39,22 +39,38 @@ export function PodcastTab({ summary }: PodcastTabProps) {
 		generate,
 		isGenerating,
 		error: generateError,
+		result: generatedResult,
 		clearError,
 	} = useGeneration();
 
+	const [retryError, setRetryError] = useState<string | null>(null);
+
 	const displayError =
 		generateError ||
+		retryError ||
 		(isError ? error?.message || "Failed to load podcast" : null);
 
-	const script = podcast?.script ?? null;
+	const script = podcast?.script ?? generatedResult?.script ?? null;
 	const audioUrl = podcast?.audioUrl ?? null;
 
 	async function handleGenerate() {
 		clearError();
+		setRetryError(null);
 		try {
 			await generate(summary);
 		} catch {
 			// Error is surfaced via generateError state.
+		}
+	}
+
+	async function handleRetryLoad() {
+		setRetryError(null);
+		try {
+			await refetch({ throwOnError: true });
+		} catch (err) {
+			setRetryError(
+				err instanceof Error ? err.message : "Failed to load podcast"
+			);
 		}
 	}
 
@@ -86,7 +102,7 @@ export function PodcastTab({ summary }: PodcastTabProps) {
 						type="button"
 						variant="ghost"
 						size="sm"
-						onClick={() => refetch()}
+						onClick={() => void handleRetryLoad()}
 						className="h-8"
 					>
 						Retry load

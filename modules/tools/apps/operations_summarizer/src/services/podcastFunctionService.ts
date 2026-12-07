@@ -133,12 +133,16 @@ export function parsePodcastFunctionResult(
 	].filter((msg): msg is string => Boolean(msg?.trim()));
 
 	if (!result.success || errors.length > 0) {
-		const uniqueErrors = Array.from(new Set(errors));
-		throw new Error(
-			uniqueErrors.length > 0
-				? uniqueErrors.join("; ")
-				: "Podcast generation failed"
-		);
+		const hasPartial = Boolean(result.script) || Boolean(result.cdf_result);
+		if (!hasPartial) {
+			const uniqueErrors = Array.from(new Set(errors));
+			throw new Error(
+				uniqueErrors.length > 0
+					? uniqueErrors.join("; ")
+					: "Podcast generation failed"
+			);
+		}
+		result.success = false;
 	}
 
 	return result;

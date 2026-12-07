@@ -23,6 +23,7 @@ export interface SummariesCreateFormProps {
 	formatDateForInput: (date: Date) => string;
 	onStartDateChange: (event: ChangeEvent<HTMLInputElement>) => void;
 	onEndDateChange: (event: ChangeEvent<HTMLInputElement>) => void;
+	endDateAdjusted?: boolean;
 	enabledDataTypes: string[];
 	summaryContents: SummaryContents;
 	onToggleContent: (dataType: DataTypeName) => void;
@@ -50,6 +51,7 @@ export function SummariesCreateForm({
 	formatDateForInput,
 	onStartDateChange,
 	onEndDateChange,
+	endDateAdjusted,
 	enabledDataTypes,
 	summaryContents,
 	onToggleContent,
@@ -81,6 +83,7 @@ export function SummariesCreateForm({
 					endDate={formatDateForInput(periodEnd)}
 					onStartDateChange={onStartDateChange}
 					onEndDateChange={onEndDateChange}
+					endDateAdjusted={endDateAdjusted}
 					enabledDataTypes={enabledDataTypes}
 					summaryContents={summaryContents}
 					onToggleContent={onToggleContent}

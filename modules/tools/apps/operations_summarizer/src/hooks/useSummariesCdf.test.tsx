@@ -657,4 +657,44 @@ describe("useSummariesCdf hooks", () => {
 			expect(upsert).not.toHaveBeenCalled();
 		});
 	});
+
+	it("sets scanCapReached when filtered scan hits the record cap with more pages remaining (C10)", async () => {
+		let callCount = 0;
+		const list = vi.fn().mockImplementation(async () => {
+			callCount += 1;
+			return {
+				items: Array.from({ length: 100 }, (_, i) => ({
+					externalId: `ops_summary_2020-01-01_2020-01-02_${callCount}_${i}`,
+					space: "ops_summaries",
+					createdTime: 1000,
+					properties: { [VIEW_KEY]: { description: "OPS:00001\nEquipment" } },
+				})),
+				nextCursor: `cursor-${callCount}`,
+			};
+		});
+		const { Wrapper } = setupWrapper({
+			project: "p",
+			instances: { list, delete: vi.fn(), upsert: vi.fn(), retrieve: vi.fn() },
+			post: vi.fn(),
+		});
+
+		const { result } = renderHook(
+			() =>
+				useSummaryListPage({
+					variant: "operation",
+					pageSize: 100,
+					serverFilters: {
+						dateFilterEnabled: false,
+						dateRange: null,
+						contentTypeFilterEnabled: true,
+						selectedContentTypes: ["assets"],
+					},
+				}),
+			{ wrapper: Wrapper }
+		);
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+		expect(result.current.scanCapReached).toBe(true);
+		expect(result.current.hasNextPage).toBe(true);
+	});
 });

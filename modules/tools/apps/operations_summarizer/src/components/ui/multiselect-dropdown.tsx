@@ -94,6 +94,12 @@ export function MultiSelectDropdown({
 		lg: "h-12 px-4 text-base",
 	};
 
+	const textSizeClasses = {
+		sm: "text-xs",
+		md: "text-sm",
+		lg: "text-base",
+	};
+
 	const buttonSize = size === "md" ? "default" : size;
 
 	const enabledCount = options.filter((opt) => !opt.disabled).length;
@@ -133,7 +139,7 @@ export function MultiSelectDropdown({
 			<DropdownMenuContent
 				align="start"
 				sideOffset={4}
-				className="min-w-32 max-w-[300px]"
+				className={cn("min-w-32 max-w-[300px]", textSizeClasses[size])}
 			>
 				{(showSelectAll || showClearAll) && (
 					<>
@@ -172,7 +178,10 @@ export function MultiSelectDropdown({
 							onCheckedChange={() => {
 								if (!option.disabled) handleToggleOption(option.value);
 							}}
-							className={cn(option.disabled && "opacity-50")}
+							className={cn(
+								textSizeClasses[size],
+								option.disabled && "opacity-50"
+							)}
 						>
 							{option.label}
 						</DropdownMenuCheckboxItem>

@@ -129,6 +129,24 @@ describe("TestReportModal", () => {
 		expect(screen.queryByText(/^Data Types:/)).not.toBeInTheDocument();
 	});
 
+	it("renders n/a when accuracy is absent instead of Similarity", () => {
+		const noAccuracy: SummaryInstance = {
+			externalId: "test_report_no_accuracy",
+			space: "ops_summaries",
+			createdTime: 1_700_000_000_000,
+			properties: {
+				"cdf_cdm/CogniteFile/v1": {
+					name: "No Accuracy Report",
+					content: "**Similarity Score:** 88/100",
+				},
+			},
+		};
+		renderModal({ selectedReport: noAccuracy });
+		expect(screen.getByText("88% Similarity")).toBeInTheDocument();
+		expect(screen.getByText(/n\/a/i)).toBeInTheDocument();
+		expect(screen.queryByText("88% Accuracy")).not.toBeInTheDocument();
+	});
+
 	it("wires onClose through the dialog open-change handler", () => {
 		const { onClose } = renderModal();
 		// Dialog is controlled via onOpenChange; simulate dismiss by calling the prop path

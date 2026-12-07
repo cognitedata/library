@@ -73,4 +73,31 @@ describe("MultiSelectDropdown", () => {
 		fireEvent.click(screen.getByRole("button", { name: /alpha/i }));
 		expect(screen.getByText("1 of 3 selected")).toBeInTheDocument();
 	});
+
+	it("applies matching text-size classes to menu items for md and sm sizes (S4-font)", () => {
+		const { rerender } = render(
+			<MultiSelectDropdown
+				options={options}
+				selectedValues={["a"]}
+				onSelectionChange={vi.fn()}
+				size="md"
+			/>
+		);
+		fireEvent.click(screen.getByRole("button", { name: /alpha/i }));
+		expect(
+			screen.getByRole("menuitemcheckbox", { name: /alpha/i })
+		).toHaveClass("text-sm");
+
+		rerender(
+			<MultiSelectDropdown
+				options={options}
+				selectedValues={["a"]}
+				onSelectionChange={vi.fn()}
+				size="sm"
+			/>
+		);
+		expect(
+			screen.getByRole("menuitemcheckbox", { name: /alpha/i })
+		).toHaveClass("text-xs");
+	});
 });

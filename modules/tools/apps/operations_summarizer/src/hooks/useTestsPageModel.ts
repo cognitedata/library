@@ -127,6 +127,7 @@ export function useTestsPageModel() {
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [savingError, setSavingError] = useState<string | null>(null);
+	const [statsWarning, setStatsWarning] = useState<string | null>(null);
 
 	const testResult = useMemo(
 		() => deriveComparisonTestResult(testResultData, summaries),
@@ -173,6 +174,15 @@ export function useTestsPageModel() {
 		setRefreshFailure(null);
 		void enhancedRefresh();
 	};
+	const dismissStatsWarning = () => setStatsWarning(null);
+	const retryStatsWarning = async () => {
+		setStatsWarning(null);
+		try {
+			await refetchTestStats({ throwOnError: true });
+		} catch (err) {
+			setStatsWarning(getRefreshError(err));
+		}
+	};
 
 	const selectedSummary = resolveSummaryFromTestSelection(
 		summaries,
@@ -206,13 +216,12 @@ export function useTestsPageModel() {
 			testEndDate,
 			selectedDataTypes,
 			yamlContent,
-			// A rollup-only failure is logged inside the save and is not a save failure.
-			saveTestReportToCdf: async (params) => {
-				await saveTestReportToCdf(params);
-			},
-			refetch,
+			saveTestReportToCdf,
+			refetch: refetchOrThrow,
 			setIsSaving,
 			setSavingError,
+			setStatsWarning,
+			setRefreshFailure,
 			setShowCreateForm,
 			setYamlContent,
 			setYamlExported,
@@ -309,6 +318,9 @@ export function useTestsPageModel() {
 		deleteError,
 		isSaving,
 		savingError,
+		statsWarning,
+		dismissStatsWarning,
+		retryStatsWarning,
 		testResult,
 		selectedSummary,
 		toggleDataType,

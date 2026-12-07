@@ -6,7 +6,7 @@ import {
 	History,
 	Save,
 } from "lucide-react";
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -77,6 +77,10 @@ export function SummaryDetailHeader({
 		summary: null,
 		podcast: null,
 	});
+	const initialActiveTabRef = useRef(activeTab);
+	useEffect(() => {
+		tabRefs.current[initialActiveTabRef.current]?.focus();
+	}, []);
 	const { start, end } = getSummaryPeriod(selectedSummary);
 	const periodDisplay = formatDateRangeDisplay(start, end) || "—";
 

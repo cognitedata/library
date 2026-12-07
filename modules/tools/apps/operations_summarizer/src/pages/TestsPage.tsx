@@ -8,6 +8,8 @@
 import { AlertCircle } from "lucide-react";
 import { DeleteConfirmation } from "@/components/common/ConfirmationDialog";
 import { TestingInfoDialog } from "@/components/TestingInfoDialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { TestsPageModelDepsProvider } from "@/contexts/TestsPageModelDepsContext";
 import { useTestsPageModel } from "@/hooks/useTestsPageModel";
 import { extractSummaryContent } from "@/utils/summaryDownload";
@@ -65,6 +67,32 @@ function TestsPageContent() {
 						<AlertCircle className="h-4 w-4 shrink-0" />
 						{model.deleteError}
 					</div>
+				)}
+
+				{model.statsWarning && (
+					<Alert>
+						<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+							<span>{model.statsWarning}</span>
+							<div className="flex items-center gap-2">
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() => void model.retryStatsWarning()}
+								>
+									Retry
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={model.dismissStatsWarning}
+								>
+									Dismiss
+								</Button>
+							</div>
+						</AlertDescription>
+					</Alert>
 				)}
 
 				{model.showCreateForm && (

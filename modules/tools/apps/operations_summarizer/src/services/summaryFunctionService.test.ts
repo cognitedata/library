@@ -170,6 +170,23 @@ describe(parseSummaryFunctionResult.name, () => {
 		expect(caught).toBeInstanceOf(SummaryFunctionError);
 		if (!(caught instanceof SummaryFunctionError)) return;
 		expect(caught.failedTypes).toEqual([]);
+		expect(caught.markdown).toBeUndefined();
+	});
+
+	it("preserves markdown on SummaryFunctionError when success is false", () => {
+		let caught: unknown;
+		try {
+			parseSummaryFunctionResult({
+				success: false,
+				error: "CDF save failed",
+				markdown: "# Draft summary",
+			});
+		} catch (err) {
+			caught = err;
+		}
+		expect(caught).toBeInstanceOf(SummaryFunctionError);
+		if (!(caught instanceof SummaryFunctionError)) return;
+		expect(caught.markdown).toBe("# Draft summary");
 	});
 
 	it("parses cdf_result.space", () => {
