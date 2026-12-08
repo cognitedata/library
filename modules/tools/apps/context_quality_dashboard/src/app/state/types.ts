@@ -23,8 +23,6 @@ export type HostSyncedState = {
   configurationOnboardingComplete?: boolean;
   /** Built-in auto-start was requested once (avoids duplicate runs on reload). */
   builtInAutoRunAttempted?: boolean;
-  /** User skipped optional additional checks during first-run onboarding. */
-  configurationOptionalSkipped?: boolean;
   filters: {
     facilityId?: string;
     locationId?: string;
@@ -55,7 +53,6 @@ export type AppStateAction =
   | { type: 'setRunNotesOpen'; open: boolean }
   | { type: 'setConfigurationOnboardingComplete'; complete: boolean }
   | { type: 'setBuiltInAutoRunAttempted'; attempted: boolean }
-  | { type: 'setConfigurationOptionalSkipped'; skipped: boolean }
   | { type: 'replace'; state: HostSyncedState };
 
 export type AppStateContextValue = {

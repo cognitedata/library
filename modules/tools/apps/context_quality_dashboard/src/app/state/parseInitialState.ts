@@ -110,10 +110,6 @@ function mergeHostSyncedState(partial: Record<string, unknown>): HostSyncedState
     next.builtInAutoRunAttempted = true;
   }
 
-  if (partial.configurationOptionalSkipped === true) {
-    next.configurationOptionalSkipped = true;
-  }
-
   next.filters = parseFilters(partial.filters);
 
   if (isTrendWindow(partial.trendWindow)) {

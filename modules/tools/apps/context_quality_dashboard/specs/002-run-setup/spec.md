@@ -184,7 +184,7 @@ The dialog is the only way to start a run. Existing entry points open it, with t
 
 The existing confirm text about cost and load ("a run reads the data of every facility space...") moves into the dialog.
 
-**As built.** The first-run "Run additional checks" button also opens the dialog (all dimensions, all links). The opt-in
+**As built.** The first-run screen has one card, with the place for the config file, a line on what the file can hold, and a single **Run setup** button that opens the dialog (all dimensions, and all links when the file is valid). The earlier two buttons, "Run built-in checks" and "Run additional checks", and the "Skip for now" step are gone. The opt-in
 auto start of the first run (`VITE_CQ_AUTO_START_FIRST_RUN`) still starts the default checks itself, without the dialog.
 **Run with this file** is no longer disabled when the file matches the links on the dashboard, as it was: the dialog says
 how they compare, and a person may want to measure them again. While a run started here is going on, every run button

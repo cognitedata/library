@@ -66,26 +66,6 @@ describe('configuration onboarding state', () => {
     expect(attempted.builtInAutoRunAttempted).toBe(true);
   });
 
-  it('persists optional checks skipped during onboarding', () => {
-    const skipped = appStateReducer(DEFAULT_HOST_SYNCED_STATE, {
-      type: 'setConfigurationOptionalSkipped',
-      skipped: true,
-    });
-    expect(skipped.configurationOptionalSkipped).toBe(true);
-  });
-
-  it('clears optional skipped when onboarding is marked complete', () => {
-    const skipped = appStateReducer(DEFAULT_HOST_SYNCED_STATE, {
-      type: 'setConfigurationOptionalSkipped',
-      skipped: true,
-    });
-    const completed = appStateReducer(skipped, {
-      type: 'setConfigurationOnboardingComplete',
-      complete: true,
-    });
-    expect(completed.configurationOnboardingComplete).toBe(true);
-    expect(completed.configurationOptionalSkipped).toBeUndefined();
-  });
 });
 
 describe('the choice of what to show', () => {

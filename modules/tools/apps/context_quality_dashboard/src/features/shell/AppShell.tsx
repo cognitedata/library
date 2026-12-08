@@ -99,16 +99,6 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
     state.configurationOnboardingComplete,
   ]);
 
-  useEffect(() => {
-    if (state.configurationOnboardingComplete === true || state.configurationOptionalSkipped !== true) {
-      return;
-    }
-    if (viewModel.page === 'configuration') {
-      return;
-    }
-    dispatch({ type: 'setConfigurationOnboardingComplete', complete: true });
-  }, [dispatch, state.configurationOnboardingComplete, state.configurationOptionalSkipped, viewModel.page]);
-
   // A shared link can ask for a page that the choice of what to show has taken out of the tabs.
   useEffect(() => {
     if (!visibleTabs(state.show).includes(viewModel.page) && viewModel.page !== 'alerts') {

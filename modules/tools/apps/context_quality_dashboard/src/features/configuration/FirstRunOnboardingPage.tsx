@@ -2,12 +2,7 @@ import { Badge } from '@cognite/aura/components/badge';
 import { Button } from '@cognite/aura/components/button';
 import { Card, CardContent } from '@cognite/aura/components/card';
 import { Progress } from '@cognite/aura/components/progress';
-import {
-  IconCircleCheckFilled,
-  IconInfoCircleFilled,
-  IconSettings,
-  IconX,
-} from '@cognite/aura/icons';
+import { IconCircleCheckFilled, IconInfoCircleFilled, IconX } from '@cognite/aura/icons';
 import { useState } from 'react';
 
 import { interpolate } from '../../i18n/interpolate';
@@ -22,9 +17,8 @@ const onboardingShellClassName = 'mx-auto w-full max-w-[880px] space-y-6 py-1';
 
 export function FirstRunOnboardingPage() {
   const viewModel = useFirstRunOnboardingViewModel();
-  const { t, fileViewModel, optionalChecksSkipped } = viewModel;
+  const { t, fileViewModel } = viewModel;
   const hasConfigDraft = fileViewModel.fileName !== null || fileViewModel.text.trim() !== '';
-  const showExampleHelpBanner = !hasConfigDraft && !optionalChecksSkipped;
 
   return (
     <div className={onboardingShellClassName} data-testid="first-run-onboarding">
@@ -41,180 +35,44 @@ export function FirstRunOnboardingPage() {
       </header>
 
       <div className="space-y-2">
-        <BuiltInStatusCard viewModel={viewModel} />
+        <SetupCard viewModel={viewModel} showExampleHelpBanner={!hasConfigDraft} />
         <BuiltInCoverageFootnote viewModel={viewModel} />
       </div>
-
-      <ConfiguredOptionalSection viewModel={viewModel} showExampleHelpBanner={showExampleHelpBanner} />
     </div>
   );
 }
 
-type ConfiguredOptionalSectionProps = {
+type SetupCardProps = {
   viewModel: ReturnType<typeof useFirstRunOnboardingViewModel>;
   showExampleHelpBanner: boolean;
 };
 
-function ConfiguredOptionalSection({ viewModel, showExampleHelpBanner }: ConfiguredOptionalSectionProps) {
-  const { t, fileViewModel, optionalChecksSkipped } = viewModel;
-
-  if (optionalChecksSkipped) {
-    return (
-      <div className="space-y-2" data-testid="first-run-configured-skipped">
-        <Card
-          className="border border-border bg-card-background shadow-none"
-          data-testid="first-run-step-configured"
-        >
-          <CardContent className="gap-0 p-4">
-            <div className="flex w-full items-start gap-3">
-              <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30"
-                aria-hidden="true"
-              >
-                <IconSettings className="size-5 text-muted-foreground" />
-              </span>
-              <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <h2 className="text-sm font-semibold text-foreground">
-                    {t('configuration.firstRunOnboarding.configured.cardTitle')}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {t('configuration.firstRunOnboarding.configured.body')}
-                  </p>
-                </div>
-                <Badge
-                  variant="secondary"
-                  className="w-fit shrink-0 font-normal"
-                  data-testid="first-run-configured-skipped-badge"
-                >
-                  {t('configuration.firstRunOnboarding.configured.statusLabel.skipped')}
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <p className="text-sm text-muted-foreground" data-testid="first-run-configured-skipped-footnote">
-          {t('configuration.firstRunOnboarding.configured.skippedFootnote')}
-        </p>
-        <div className="flex justify-end pt-1">
-          <Button
-            type="button"
-            data-testid="first-run-continue-after-skip"
-            onClick={viewModel.goToOverview}
-          >
-            {t('configuration.firstRunOnboarding.configured.continueButton')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <Card
-      className="border border-border bg-card-background shadow-none"
-      data-testid="first-run-step-configured"
-    >
-      <CardContent className="space-y-5 p-5">
-        <div className="flex gap-3">
-          <span
-            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30"
-            aria-hidden="true"
-          >
-            <IconSettings className="size-5 text-muted-foreground" />
-          </span>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-foreground">
-                {t('configuration.firstRunOnboarding.configured.cardTitle')}
-              </h2>
-              <Badge variant="secondary" className="font-normal">
-                {t('configuration.firstRunOnboarding.configured.optional')}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {t('configuration.firstRunOnboarding.configured.body')}
-            </p>
-          </div>
-        </div>
-
-        {showExampleHelpBanner ? <RunConfigExampleDownload t={t} /> : null}
-
-        <RunConfigEditorCard
-          viewModel={fileViewModel}
-          hidePrimaryRunButton
-          hideInlineRunStatus
-          embedded
-          compactUpload
-        />
-
-        {fileViewModel.result !== null && fileViewModel.result.ok === false ? (
-          <p className="text-sm text-destructive-foreground" role="alert" data-testid="first-run-config-validation">
-            {t('configuration.firstRunOnboarding.validation.invalid')}
-          </p>
-        ) : null}
-
-        <div className="flex w-full flex-row flex-wrap justify-end gap-3 border-t border-border pt-4">
-          <Button type="button" variant="outline" data-testid="first-run-skip" onClick={viewModel.skip}>
-            {t('configuration.firstRunOnboarding.skip.button')}
-          </Button>
-          <Button
-            type="button"
-            data-testid="first-run-run-additional"
-            disabled={!viewModel.runAdditionalEnabled}
-            onClick={viewModel.runAdditionalChecks}
-          >
-            {viewModel.runAdditionalInProgress
-              ? t('configuration.firstRunOnboarding.runAdditional.loading')
-              : t('configuration.firstRunOnboarding.runAdditional.button')}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-type BuiltInStatusCardProps = {
-  viewModel: ReturnType<typeof useFirstRunOnboardingViewModel>;
-};
-
-function BuiltInStatusCard({ viewModel }: BuiltInStatusCardProps) {
-  const { t, builtInStatus, builtInFailureDetail } = viewModel;
-  const statusLabel = t(viewModel.builtInStatusLabelKey);
+/**
+ * The one place of the first run: the config file (optional) and the Run setup button. The built-in checks need no file,
+ * so the button works without one; the card says what a file can hold, and the badge says how the first run is going.
+ */
+function SetupCard({ viewModel, showExampleHelpBanner }: SetupCardProps) {
+  const { t, fileViewModel, builtInStatus, builtInFailureDetail } = viewModel;
   const showRunningProgress =
     builtInStatus === 'running' || (builtInStatus === 'pending' && viewModel.autoStartEnabled);
-  const showRunButton = (builtInStatus === 'pending' && !viewModel.autoStartEnabled) || builtInStatus === 'failed';
 
   return (
-    <Card
-      className="border border-border bg-card-background shadow-none"
-      data-testid="first-run-step-built-in"
-    >
-      <CardContent className="gap-0 p-4">
+    <Card className="border border-border bg-card-background shadow-none" data-testid="first-run-setup">
+      <CardContent className="space-y-5 p-5">
         <div className="flex w-full items-start gap-3">
           <BuiltInIcon status={builtInStatus} />
           <div className="flex min-w-0 flex-1 items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-1">
-              <h2 className="text-sm font-semibold text-foreground">
-                {t('configuration.firstRunOnboarding.builtIn.cardTitle')}
+              <h2 className="text-base font-semibold text-foreground">
+                {t('configuration.firstRunOnboarding.setup.title')}
               </h2>
-              <p className="text-sm text-muted-foreground">
-                {t(
-                  viewModel.autoStartEnabled
-                    ? 'configuration.firstRunOnboarding.builtIn.cardBody'
-                    : 'configuration.firstRunOnboarding.builtIn.cardBodyManual'
-                )}
-              </p>
-              {showRunButton ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="mt-2"
-                  data-testid="first-run-built-in-run"
-                  onClick={viewModel.startBuiltIn}
-                >
-                  {t('configuration.firstRunOnboarding.builtIn.runButton')}
-                </Button>
-              ) : null}
+              <div className="space-y-2 text-sm text-muted-foreground" data-testid="first-run-config-explainer">
+                <p>{t('configuration.firstRunOnboarding.setup.body')}</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li>{t('configuration.firstRunOnboarding.setup.links')}</li>
+                  <li>{t('configuration.firstRunOnboarding.setup.rules')}</li>
+                </ul>
+              </div>
               {builtInStatus === 'unavailable' ? (
                 <p className="text-sm text-muted-foreground" data-testid="first-run-built-in-status">
                   {t('configuration.firstRun.noRun')}
@@ -238,11 +96,38 @@ function BuiltInStatusCard({ viewModel }: BuiltInStatusCardProps) {
             </div>
             <BuiltInStatusIndicator
               status={builtInStatus}
-              label={statusLabel}
+              label={t(viewModel.builtInStatusLabelKey)}
               showProgress={showRunningProgress}
               progressLabel={t('configuration.run.progressLabel')}
             />
           </div>
+        </div>
+
+        {showExampleHelpBanner ? <RunConfigExampleDownload t={t} /> : null}
+
+        <RunConfigEditorCard
+          viewModel={fileViewModel}
+          hidePrimaryRunButton
+          hideInlineRunStatus
+          embedded
+          compactUpload
+        />
+
+        {fileViewModel.result !== null && fileViewModel.result.ok === false ? (
+          <p className="text-sm text-destructive-foreground" role="alert" data-testid="first-run-config-validation">
+            {t('configuration.firstRunOnboarding.validation.invalid')}
+          </p>
+        ) : null}
+
+        <div className="flex w-full flex-row flex-wrap justify-end gap-3 border-t border-border pt-4">
+          <Button
+            type="button"
+            data-testid="first-run-setup-run"
+            disabled={!viewModel.runSetupEnabled}
+            onClick={viewModel.openRunSetup}
+          >
+            {t('configuration.firstRunOnboarding.setup.button')}
+          </Button>
         </div>
       </CardContent>
     </Card>

@@ -55,20 +55,11 @@ export function appStateReducer(state: HostSyncedState, action: AppStateAction):
     case 'setRunNotesOpen':
       return { ...state, runNotesOpen: action.open ? true : undefined };
     case 'setConfigurationOnboardingComplete':
-      return {
-        ...state,
-        configurationOnboardingComplete: action.complete ? true : undefined,
-        configurationOptionalSkipped: action.complete ? undefined : state.configurationOptionalSkipped,
-      };
+      return { ...state, configurationOnboardingComplete: action.complete ? true : undefined };
     case 'setBuiltInAutoRunAttempted':
       return {
         ...state,
         builtInAutoRunAttempted: action.attempted ? true : undefined,
-      };
-    case 'setConfigurationOptionalSkipped':
-      return {
-        ...state,
-        configurationOptionalSkipped: action.skipped ? true : undefined,
       };
     case 'replace':
       return {

@@ -194,9 +194,10 @@ In the dialog you choose:
 The dialog also says in a few sentences what the run does and what it leaves as it was, and it refuses a run that
 measures nothing or one that is started while another is going on.
 
-- **First run:** on a project with no completed run, the Configuration tab opens a first-run screen. Press
-  **Run built-in checks**, then **Start run**. The status shows *Running*, and the results appear in Overview when it
-  completes.
+- **First run:** on a project with no completed run, the Configuration tab opens a first-run screen with one card. It
+  says what a configuration file can hold (extra links to measure, and exclusion rules), and has a place to upload or
+  paste one; the file is optional. Press **Run setup**, check the choices, then **Start run**. With a valid file the
+  dialog opens with its links chosen. The status shows *Running*, and the results appear in Overview when it completes.
 - **Later runs:** on the Overview and Dimensions pages, **Refresh** re-reads the latest results; use the run button on a
   dimension page to re-measure that dimension, or the one on a configured view to re-measure its links. In
   **Configuration**, upload a YAML or JSON file of your own `space:externalId:version` models and `View.property` links,

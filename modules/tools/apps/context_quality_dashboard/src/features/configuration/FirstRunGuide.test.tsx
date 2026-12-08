@@ -110,7 +110,7 @@ describe('first-run onboarding page', () => {
     localStorage.setItem('context-quality-dashboard.language', 'en');
   });
 
-  it('does not start a run by itself on first visit, and starts the built-in checks from the button', async () => {
+  it('does not start a run by itself on first visit; one Run setup button opens the setup, and the run starts from there', async () => {
     const user = userEvent.setup();
     const services = cdfServices(backendFetch([]));
     if (services.runService === null) {
@@ -123,8 +123,13 @@ describe('first-run onboarding page', () => {
     await screen.findByTestId('first-run-onboarding');
     expect(start).not.toHaveBeenCalled();
 
-    await user.click(await screen.findByTestId('first-run-built-in-run'));
+    expect(screen.queryByTestId('first-run-built-in-run')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('first-run-run-additional')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('first-run-skip')).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Run setup' }));
     expect(start).not.toHaveBeenCalled(); // the button opens the run setup; the run starts from there
+    expect(within(await screen.findByTestId('run-setup-configured')).getByRole('radio', { name: 'None' })).toBeChecked();
     await user.click(await screen.findByRole('button', { name: 'Start run' }));
 
     await waitFor(() => {
@@ -195,7 +200,7 @@ describe('first-run onboarding page', () => {
     expect(screen.getByTestId('run-config-example-card')).toBeInTheDocument();
   });
 
-  it('opens the run setup for the configured metrics from the additional checks button, and starts nothing yet', async () => {
+  it('opens the run setup with all the links of the uploaded file chosen, and starts nothing yet', async () => {
     const user = userEvent.setup();
     const services = cdfServices(backendFetch([]));
     if (services.runService === null) {
@@ -211,13 +216,24 @@ describe('first-run onboarding page', () => {
       { services }
     );
 
-    await waitFor(() => expect(screen.getByTestId('first-run-run-additional')).toBeEnabled());
-    await user.click(screen.getByTestId('first-run-run-additional'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run setup' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Run setup' }));
 
     expect(await screen.findByTestId('run-setup-dialog')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'All dimensions' })).toBeChecked();
     expect(within(screen.getByTestId('run-setup-configured')).getByRole('radio', { name: 'All links' })).toBeChecked();
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('says what a configuration file can hold: extra links to measure and exclusion rules', async () => {
+    renderOverview(<ProductShell hostInitialState={JSON.stringify({ page: 'configuration' })} />, {
+      services: cdfServices(backendFetch([])),
+    });
+
+    const explainer = await screen.findByTestId('first-run-config-explainer');
+    expect(explainer).toHaveTextContent('Extra links to measure');
+    expect(explainer).toHaveTextContent('Exclusion rules');
+    expect(screen.getByTestId('run-config-upload-dropzone')).toBeInTheDocument();
   });
 
   it('hides the example YAML help banner while a configuration file is present', async () => {
@@ -267,44 +283,6 @@ describe('first-run onboarding page', () => {
     });
   });
 
-  it('shows Skipped on the optional card and a Configuration tab footnote when Skip for now is chosen', async () => {
-    const user = userEvent.setup();
-    renderOverview(<ProductShell hostInitialState={JSON.stringify({ page: 'configuration' })} />, {
-      services: cdfServices(backendFetch([])),
-    });
-
-    await screen.findByTestId('first-run-onboarding');
-    await user.click(screen.getByTestId('first-run-skip'));
-
-    expect(await screen.findByTestId('first-run-configured-skipped-badge')).toHaveTextContent('Skipped');
-    expect(screen.getByTestId('first-run-configured-skipped-footnote')).toHaveTextContent(
-      'Configuration tab'
-    );
-    expect(screen.queryByTestId('run-config-upload-dropzone')).not.toBeInTheDocument();
-    expect(screen.getByTestId('first-run-onboarding')).toBeInTheDocument();
-  });
-
-  it('shows the standard Configuration page after Continue to Overview following skip', async () => {
-    const user = userEvent.setup();
-    renderOverview(<ProductShell hostInitialState={JSON.stringify({ page: 'configuration' })} />, {
-      services: cdfServices(backendFetch([])),
-    });
-
-    await screen.findByTestId('first-run-onboarding');
-    await user.click(screen.getByTestId('first-run-skip'));
-    await screen.findByTestId('first-run-configured-skipped-badge');
-
-    await user.click(screen.getByRole('button', { name: 'Continue to Overview' }));
-    await waitFor(() => {
-      expect(screen.queryByTestId('first-run-onboarding')).not.toBeInTheDocument();
-    });
-    expect(screen.getByRole('tab', { name: 'Overview', selected: true })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: 'Configuration' }));
-    expect(await screen.findByRole('heading', { name: 'Upload custom configuration file' })).toBeInTheDocument();
-    expect(screen.queryByTestId('first-run-onboarding')).not.toBeInTheDocument();
-  });
-
   it('says plainly that runs cannot start when this build has no workflow', async () => {
     renderOverview(<ProductShell hostInitialState={JSON.stringify({ page: 'configuration' })} />, {
       services: cdfServices(backendFetch([]), null),
@@ -313,6 +291,6 @@ describe('first-run onboarding page', () => {
     expect(await screen.findByTestId('first-run-built-in-status')).toHaveTextContent(
       'uploading a file here will not start anything'
     );
-    expect(screen.queryByTestId('first-run-run-built-in')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run setup' })).toBeDisabled();
   });
 });
