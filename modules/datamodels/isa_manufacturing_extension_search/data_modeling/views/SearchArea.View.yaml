@@ -51,20 +51,6 @@ properties:
       all manufacturing operations. The areaId follows ISA-95 naming conventions for functional
       location identification, enabling traceability from design through operations and maintenance
       phases. This field is mandatory and immutable once assigned. [ISA-95 Level 4]
-  areaName:
-    container:
-      space: "{{ enterprise_space }}"
-      externalId: Area
-      type: container
-    containerPropertyIdentifier: areaName
-    name: Area name
-    description: >
-      Human-readable name for the area, representing a logical or physical grouping of process cells
-      within a manufacturing site as defined by ISA-95 Level 4. The area name typically describes
-      the functional purpose or physical location of the area (e.g., "Production Area A",
-      "Packaging Zone", "Quality Control Area"). This name should align with ISA-95 functional
-      location naming standards and be descriptive enough for operational personnel to identify the
-      area's purpose and scope within the manufacturing facility. [ISA-95 Level 4]
   areaType:
     container:
       space: "{{ enterprise_space }}"

@@ -16,16 +16,6 @@ properties:
     nullable: false
     autoIncrement: false
     name: processCellId
-  processCellName:
-    description: Human-readable name of the process cell.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: processCellName
   processCellType:
     description: Classification of the process cell.
     type:
@@ -49,11 +39,6 @@ indexes:
   processCellIdIndex:
     properties:
     - processCellId
-    cursorable: true
-    indexType: btree
-  processCellNameIndex:
-    properties:
-    - processCellName
     cursorable: true
     indexType: btree
   processCellTypeIndex:

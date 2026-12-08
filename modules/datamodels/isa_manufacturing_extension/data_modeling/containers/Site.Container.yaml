@@ -16,16 +16,6 @@ properties:
     nullable: false
     autoIncrement: false
     name: siteId
-  siteName:
-    description: Human-readable name of the site.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: siteName
   location:
     description: Geographic or plant location of the site.
     type:
@@ -59,11 +49,6 @@ indexes:
   siteIdIndex:
     properties:
     - siteId
-    cursorable: true
-    indexType: btree
-  siteNameIndex:
-    properties:
-    - siteName
     cursorable: true
     indexType: btree
   countryIndex:

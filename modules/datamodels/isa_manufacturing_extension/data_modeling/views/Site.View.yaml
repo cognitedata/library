@@ -20,12 +20,12 @@ properties:
       operations. This identifier should align with ISA-95 naming conventions for functional
       location identification, enabling traceability from design through operations and maintenance
       phases. [ISA-95 Level 4]
-  siteName:
+  name:
     container:
-      space: {{ enterprise_space }}
-      externalId: Site
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
-    containerPropertyIdentifier: siteName
+    containerPropertyIdentifier: name
     name: Site name
     description: >
       Human-readable name for the site, representing a physical location where manufacturing

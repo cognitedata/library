@@ -52,20 +52,6 @@ properties:
       tracking across all manufacturing operations. This identifier should align with ISA-95 naming
       conventions for functional location identification, enabling traceability from design through
       operations and maintenance phases. [ISA-95 Level 4]
-  processCellName:
-    container:
-      space: "{{ enterprise_space }}"
-      externalId: ProcessCell
-      type: container
-    containerPropertyIdentifier: processCellName
-    name: Process cell name
-    description: >
-      Human-readable name for the process cell, representing a collection of units that perform
-      a specific manufacturing function as defined by ISA-95 Level 4. The process cell name
-      typically describes the functional purpose or processing capability of the cell (e.g.,
-      "Reaction Cell", "Separation Cell", "Packaging Cell"). This name should align with ISA-95
-      functional location naming standards and be descriptive enough for operational personnel to
-      identify the cell's purpose and scope within the manufacturing facility. [ISA-95 Level 4]
   processCellType:
     container:
       space: "{{ enterprise_space }}"

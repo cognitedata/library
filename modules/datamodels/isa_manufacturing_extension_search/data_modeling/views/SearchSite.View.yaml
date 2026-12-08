@@ -52,20 +52,6 @@ properties:
       operations. This identifier should align with ISA-95 naming conventions for functional
       location identification, enabling traceability from design through operations and maintenance
       phases. [ISA-95 Level 4]
-  siteName:
-    container:
-      space: "{{ enterprise_space }}"
-      externalId: Site
-      type: container
-    containerPropertyIdentifier: siteName
-    name: Site name
-    description: >
-      Human-readable name for the site, representing a physical location where manufacturing
-      operations are performed as defined by ISA-95 Level 4. The site name typically describes
-      the physical location or facility name (e.g., "Houston Manufacturing Plant", "Site A",
-      "Main Production Facility"). This name should align with ISA-95 functional location naming
-      standards and be descriptive enough for operational personnel to identify the site's location
-      and purpose. [ISA-95 Level 4]
   location:
     container:
       space: "{{ enterprise_space }}"

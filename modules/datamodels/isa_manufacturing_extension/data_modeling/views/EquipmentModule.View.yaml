@@ -23,17 +23,17 @@ properties:
       should align with ISA-88 equipment classification standards and support integration with
       control systems and engineering databases. Equipment modules bridge physical equipment
       and procedural control in ISA-88 batch control systems. [ISA-88]
-  equipmentModuleName:
+  name:
     container:
-      space: {{ enterprise_space }}
-      externalId: EquipmentModule
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
-    containerPropertyIdentifier: equipmentModuleName
+    containerPropertyIdentifier: name
     name: Equipment module name
     description: >
       Human-readable name for the equipment module, typically describing its functional purpose
       or processing capability (e.g., "Reactor Module", "Distillation Module", "Filtration Module").
-      The equipmentModuleName follows ISA-88 naming conventions for equipment modules and should
+      The name follows ISA-88 naming conventions for equipment modules and should
       be descriptive enough for process engineers and operators to understand the module's function.
       This name is often used in control system displays, batch recipes, and operational documentation.
       [ISA-88]

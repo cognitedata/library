@@ -131,12 +131,6 @@ indexes:
     cursorable: false
     indexType: btree
 constraints:
-  requiresCogniteSourceable:
-    constraintType: requires
-    require:
-      space: cdf_cdm
-      externalId: CogniteSourceable
-      type: container
   requiresCogniteSchedulable:
     constraintType: requires
     require:

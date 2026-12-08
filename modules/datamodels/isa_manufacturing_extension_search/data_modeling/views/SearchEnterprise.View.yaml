@@ -50,20 +50,6 @@ properties:
       Level 0 organizational identification standards and enables consistent tracking across all
       sites, areas, and manufacturing operations within the enterprise. This identifier is critical
       for multi-enterprise systems and enterprise-level reporting and analysis. [ISA-95 Level 0]
-  enterpriseName:
-    container:
-      space: "{{ enterprise_space }}"
-      externalId: Enterprise
-      type: container
-    containerPropertyIdentifier: enterpriseName
-    name: Enterprise name
-    description: >
-      Human-readable name for the enterprise, typically representing the legal business entity
-      or corporate organization name. The enterpriseName follows ISA-95 Level 0 naming
-      conventions and should align with official corporate naming standards. This name is
-      used in enterprise-level reporting, organizational hierarchies, and cross-enterprise
-      data integration. The enterpriseName should be consistent with corporate identity and
-      legal entity registrations. [ISA-95 Level 0]
   enterpriseType:
     container:
       space: "{{ enterprise_space }}"

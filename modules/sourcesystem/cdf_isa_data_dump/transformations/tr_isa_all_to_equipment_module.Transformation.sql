@@ -2,7 +2,6 @@ WITH base AS (
   SELECT
     cast(key as string) AS external_id,
     cast(key as string) AS equipmentModuleId,
-    cast(name as string) AS equipmentModuleName,
     cast(moduleClass as string) AS moduleClass,
     cast(capacity as double) AS capacity,
     cast(capacityUnit as string) AS capacityUnit,
@@ -14,7 +13,6 @@ withRefs AS (
   SELECT
     external_id,
     equipmentModuleId,
-    equipmentModuleName,
     CASE
       WHEN moduleClass IS NULL OR moduleClass = '' THEN NULL
       ELSE moduleClass
@@ -33,7 +31,6 @@ withRefs AS (
 SELECT
   external_id AS externalId,
   FIRST(equipmentModuleId, true) AS equipmentModuleId,
-  FIRST(equipmentModuleName, true) AS equipmentModuleName,
   FIRST(moduleClass, true) AS moduleClass,
   FIRST(capacity, true) AS capacity,
   FIRST(capacityUnit, true) AS capacityUnit,

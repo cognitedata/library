@@ -11,10 +11,6 @@ implements:
   externalId: CogniteSchedulable
   version: v1
   type: view
-- space: cdf_cdm
-  externalId: CogniteSourceable
-  version: v1
-  type: view
 version: {{ dm_enterprise_version }}
 properties:
   batchId:

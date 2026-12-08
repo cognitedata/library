@@ -16,16 +16,6 @@ properties:
     nullable: false
     autoIncrement: false
     name: areaId
-  areaName:
-    description: Human-readable name of the area.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: areaName
   areaType:
     description: Functional classification of the area (for example production or storage).
     type:
@@ -49,11 +39,6 @@ indexes:
   areaIdIndex:
     properties:
     - areaId
-    cursorable: true
-    indexType: btree
-  areaNameIndex:
-    properties:
-    - areaName
     cursorable: true
     indexType: btree
   areaTypeIndex:

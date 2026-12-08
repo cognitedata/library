@@ -20,12 +20,12 @@ properties:
       tracking across all manufacturing operations. This identifier should align with ISA-95 naming
       conventions for functional location identification, enabling traceability from design through
       operations and maintenance phases. [ISA-95 Level 4]
-  processCellName:
+  name:
     container:
-      space: {{ enterprise_space }}
-      externalId: ProcessCell
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
-    containerPropertyIdentifier: processCellName
+    containerPropertyIdentifier: name
     name: Process cell name
     description: >
       Human-readable name for the process cell, representing a collection of units that perform
