@@ -29,8 +29,8 @@ single-writer views use `false`, so a value removed in RAW is cleared on the nex
   and `data/` with 100 placeholder PDFs. The PDFs upload as `isa_manufacturing_file_<fileName>`, the
   same externalId `tr_isa_all_to_isa_file` writes, so the file nodes carry the PDF content.
 - `transformations/` — 29 `tr_isa_*` transformations (RAW → `ISA_Manufacturing_DOM` views).
-- `workflows/` — `wf_isa_all_to_manufacturing` (Workflow, WorkflowVersion, WorkflowTrigger).
-  The default trigger schedule fires only on 29 February (leap years); run the workflow manually.
+- `workflows/` — `wf_isa_all_to_manufacturing` (Workflow, WorkflowVersion).
+  No schedule trigger; run the workflow manually after deploy.
 
 The workflow builds the `ISAAsset` tree first, then runs the ISA-95 overlays
 (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule) in parallel, followed by personnel,
@@ -47,7 +47,7 @@ any failed task aborts the workflow.
   space `dm_dom_isa_manufacturing`, instance space `inst_isa_manufacturing`, data model
   `ISA_Manufacturing_DOM` `v1`, and data set `ds_manufacturing_all`.
 - An ingestion service principal (`IDP_CLIENT_ID` / `IDP_CLIENT_SECRET`) that runs the
-  transformations and the workflow trigger. It needs RAW READ on `raw_manufacturing_all_isa`, instance
+  transformations and the workflow. It needs RAW READ on `raw_manufacturing_all_isa`, instance
   WRITE on the instance space and transformation/workflow access on the data set — the
   `producer_isa_pp_*` group from `isa_manufacturing_extension` grants exactly this.
 - Deploying this module and uploading the sample rows needs RAW WRITE, transformation/workflow WRITE
@@ -95,12 +95,19 @@ Then run `wf_isa_all_to_manufacturing` from the CDF UI.
 
 ### Upgrading from the ISA sample data in `isa_manufacturing_extension`
 
-Earlier versions shipped the sample data inside `isa_manufacturing_extension`, with identifiers that
-did not follow the CDF naming convention. `cdf deploy` creates the new resources and leaves the old
-ones in CDF. In a project that has an earlier version deployed, delete the old `tr_isa_*_all_to_*`
-transformations, the `wf_all_isa_raw_to_isa_manufacturing` workflow, the `isa_all_manufacturing` RAW
-database and the ISA nodes in the instance space, then deploy this module, upload the sample rows and
-run the workflow.
+Earlier versions shipped the sample data inside `isa_manufacturing_extension`, with different
+identifiers. `cdf deploy` creates the new resources and leaves the old ones in CDF, where they can
+still be scheduled or run. After deploying this module, delete:
+
+- The old transformations named `tr_isa_<entity>_all_to_<target>` (for example
+  `tr_isa_asset_all_to_area`). The new ones are `tr_isa_all_to_<target>`, plus
+  `tr_isa_all_to_isa_asset_control_module` and `tr_isa_all_to_equipment_module_equipment`.
+- Workflow version `1` of `wf_isa_all_to_manufacturing`, which runs the old
+  transformations. This module deploys version `v1`.
+- The RAW database `isa_all_manufacturing`, after uploading the sample rows to
+  `raw_manufacturing_all_isa`.
+- The old file nodes in `inst_isa_manufacturing`: `isa_manufacturing_file_<name>` without the
+  `.pdf` suffix, and `isa_manufacturing_file_FILE_<name>`. The new IDs end in `.pdf`.
 
 ## Module Structure
 
