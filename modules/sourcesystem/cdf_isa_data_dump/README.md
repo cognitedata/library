@@ -3,12 +3,17 @@
 ## Overview
 
 Synthetic ISA-95/ISA-88 manufacturing sample data and the transformations that load it into the
-`ISA_Manufacturing_DOM` enterprise data model (`modules/datamodels/isa_manufacturing_extension`).
+`ISA_Manufacturing_DOM` enterprise data model
+([`isa_manufacturing_extension`](../../datamodels/isa_manufacturing_extension/README.md)).
 
 The data model modules define schema only. This module owns the demo surface — RAW tables, sample
 rows, sample PDFs, transformations and the workflow — so it can be dropped once real extractors
 are connected. All RAW rows live in `raw_manufacturing_all_isa` and all instances are written to
 `inst_isa_manufacturing`.
+
+> **Optional search companion:** deploy
+> [`isa_manufacturing_extension_search`](../../datamodels/isa_manufacturing_extension_search/README.md)
+> after the enterprise module if you want the search-optimized `_SOL` views over the same instances.
 
 Every transformation always does a full load with `conflictMode: upsert` (no `is_new()`). This is a
 sample-data choice; for incremental loads on a real source, follow the `cdf-transformation` skill.
@@ -52,9 +57,10 @@ any failed task aborts the workflow.
 ### Adding to an existing Toolkit project
 
 Add `sourcesystem/cdf_isa_data_dump` to your package's module list. Defaults live in
-`default.config.yaml`; override under `variables.modules.sourcesystem.cdf_isa_data_dump` in
-`config.<env>.yaml` only when needed. Keep the shared identifiers in sync with
-`isa_manufacturing_extension`.
+`default.config.yaml`; override under
+`variables.modules.sourcesystem.cdf_isa_data_dump` in `config.<env>.yaml` only when needed.
+Keep the shared identifiers in sync with
+`variables.modules.datamodels.isa_manufacturing_extension`.
 
 Deploy order: `isa_manufacturing_extension` → `isa_manufacturing_extension_search` (optional) →
 `cdf_isa_data_dump`.
