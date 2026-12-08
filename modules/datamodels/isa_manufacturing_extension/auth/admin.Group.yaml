@@ -7,7 +7,6 @@ capabilities:
         spaceIdScope:
           spaceIds:
             - "{{ enterprise_space }}"
-            - "{{ search_space }}"
   - dataModelsAcl:
       actions: [READ]
       scope:
@@ -34,4 +33,3 @@ capabilities:
         idScope:
           ids:
             - "{{ enterprise_location_filter_external_id }}"
-            - "{{ search_location_filter_external_id }}"

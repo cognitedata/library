@@ -5,7 +5,7 @@
 A search-optimized **solution** (`_SOL`) data model for ISA-95/ISA-88 manufacturing operations. This
 module is the solution layer over the containers owned by the enterprise module
 [`isa_manufacturing_extension`](../isa_manufacturing_extension/README.md). It is schema-only: views,
-a data model, a location filter and a consumer access group — no containers, no instances, no
+a data model, a location filter and admin and consumer access groups — no containers, no instances, no
 transformations.
 
 | Layer | Lives in | Pattern |
@@ -48,14 +48,20 @@ Because the spaces differ there is no collision; always qualify the view with it
 | Views | `data_modeling/views/Search<Entity>.View.yaml` (26) | `<Entity>` |
 | Data model | `data_modeling/search.DataModel.yaml` | `{{ search_data_model_external_id }}` (`ISA_Manufacturing_Search_SOL`) `{{ dm_search_version }}` (`v2`) |
 | Location filter | `locations/search.LocationFilter.yaml` | `{{ search_location_filter_external_id }}` (`loc_isa_manufacturing_search`) |
-| Access group | `auth/sol_consumer.Group.yaml` | `{{ sol_consumer_group_name }}` (`consumer_isa_sol_dev`) |
+| Access groups | `auth/admin.Group.yaml`, `auth/sol_consumer.Group.yaml` | `{{ search_admin_group_name }}` (`admin_isa_sol_dev`), `{{ sol_consumer_group_name }}` (`consumer_isa_sol_dev`) |
 
-### Access group
+### Access groups
 
-`sol_consumer` reads the search and enterprise schema, the instance space and the search location
-filter. Set `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` to the IdP group object ID before `cdf deploy`. Schema
-admin is `admin_isa_all_*` in the enterprise module. The group is additive to the foundation
-`consumer_all_*` group.
+| File | Default name | Source ID variable | Purpose |
+|------|--------------|--------------------|---------|
+| `auth/admin.Group.yaml` | `admin_isa_sol_dev` | `ISA_ADMIN_GROUP_SOURCE_ID` | Schema WRITE on the search space, read the enterprise schema, search location filter |
+| `auth/sol_consumer.Group.yaml` | `consumer_isa_sol_dev` | `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` | Read the search and enterprise schema, the instance space and the search location filter |
+
+The search admin group maps to the same IdP group as `admin_isa_all_*` in the enterprise module, so
+one admin group covers both models while each module only scopes the resources it owns. Keep
+`search_admin_source_id` in sync with the enterprise `admin_source_id`. Rename
+`search_admin_group_name` per environment the same way (for example `admin_isa_sol_prod`). Both
+groups are additive to the foundation `admin_all_*` / `consumer_all_*` groups.
 
 ### Configuration
 
@@ -67,6 +73,7 @@ admin is `admin_isa_all_*` in the enterprise module. The group is additive to th
 | `search_data_model_external_id` / `search_data_model_name` | Data model id and display name |
 | `dm_search_version` | Version of every search view and the data model |
 | `search_location_filter_external_id` / `_name` | Search location filter |
+| `search_admin_group_name` / `search_admin_source_id` | Search admin group name and IdP source ID |
 | `sol_consumer_group_name` / `sol_consumer_source_id` | Consumer group name and IdP source ID |
 
 ## Deployment
@@ -76,7 +83,7 @@ admin is `admin_isa_all_*` in the enterprise module. The group is additive to th
 - Cognite Toolkit ≥ 0.9.
 - `isa_manufacturing_extension` deployed first — `cdf build` resolves the enterprise containers in
   `dm_dom_isa_manufacturing` from CDF, not from the local build.
-- `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` set.
+- `ISA_ADMIN_GROUP_SOURCE_ID` and `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` set.
 
 ### Deploy
 
@@ -85,10 +92,16 @@ admin is `admin_isa_all_*` in the enterprise module. The group is additive to th
 cdf build -c config.dev.yaml
 cdf deploy   # with isa_manufacturing_extension selected
 
-# 2. Then this module
+# 2. Then this module (redeploy enterprise + search in the same window when upgrading:
+#    enterprise admin no longer scopes the search space until this group is deployed)
 cdf build -c config.dev.yaml
 cdf deploy
 ```
+
+If you previously overrode `search_space` or `search_location_filter_external_id` under
+`variables.modules.isa_manufacturing_extension`, move those overrides to
+`variables.modules.isa_manufacturing_extension_search`.
+
 
 ### Build validation
 
@@ -105,6 +118,7 @@ isa_manufacturing_extension_search/
 ├── default.config.yaml
 ├── README.md
 ├── auth/
+│   ├── admin.Group.yaml
 │   └── sol_consumer.Group.yaml
 ├── data_modeling/
 │   ├── search.Space.yaml

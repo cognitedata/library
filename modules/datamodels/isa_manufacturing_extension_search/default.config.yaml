@@ -10,7 +10,9 @@ dm_search_version: v2
 search_location_filter_external_id: loc_isa_manufacturing_search
 search_location_filter_name: ISA manufacturing search solution model (SOL)
 
-# SOL consumer only. Schema admin is admin_isa_all_* in the enterprise module.
-# Additive to foundation consumer_all_* — do not replace it.
+# Search schema admin. Shares the IdP group of admin_isa_all_* in the enterprise module.
+# Additive to foundation admin_all_* / consumer_all_* — do not replace them.
+search_admin_group_name: admin_isa_sol_dev
+search_admin_source_id: ${ISA_ADMIN_GROUP_SOURCE_ID}
 sol_consumer_group_name: consumer_isa_sol_dev
 sol_consumer_source_id: ${ISA_SOL_CONSUMER_GROUP_SOURCE_ID}

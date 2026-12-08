@@ -93,11 +93,12 @@ is one-way. The views are grouped by standard and purpose:
 ### Access groups
 
 Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` / `consumer_all_*`
-groups. The search consumer group lives in `isa_manufacturing_extension_search`.
+groups. The groups scope only resources this module owns, so it deploys without the search module.
+The search admin and consumer groups live in `isa_manufacturing_extension_search`.
 
 | File | Default name | Source ID variable | Purpose |
 |------|--------------|--------------------|---------|
-| `auth/admin.Group.yaml` | `admin_isa_all_dev` | `ISA_ADMIN_GROUP_SOURCE_ID` | Schema WRITE on enterprise and search spaces, data set owner, location filters |
+| `auth/admin.Group.yaml` | `admin_isa_all_dev` | `ISA_ADMIN_GROUP_SOURCE_ID` | Schema WRITE on the enterprise space, data set owner, enterprise location filter |
 | `auth/dom_producer.Group.yaml` | `producer_isa_dom_dev` | `ISA_DOM_PRODUCER_GROUP_SOURCE_ID` | Read schema, write instances in `{{ instance_space }}` |
 | `auth/ingestion.Group.yaml` | `producer_isa_pp_dev` | `ISA_INGESTION_GROUP_SOURCE_ID` | Pipeline principal: read `{{ raw_database_isa }}`, run transformations/workflows, write instances |
 | `auth/operator.Group.yaml` | `producer_isa_wf_dev` | `ISA_OPERATOR_GROUP_SOURCE_ID` | Run and monitor the workflow; no instance or schema WRITE |
@@ -113,20 +114,18 @@ All variables live in `default.config.yaml`; override them under
 | Variable | Purpose |
 |----------|---------|
 | `enterprise_space` | Schema space for containers, views and the data model |
-| `search_space` | Search schema space (owned by the search module; scoped on the admin group) |
 | `instance_space` | Instance space for all ISA nodes. The `common/cdf_project_foundation` setup wizard sets it to `inst_{site}_isa_manufacturing` |
 | `enterprise_data_model_external_id` / `enterprise_data_model_name` | Data model id and display name |
 | `dm_enterprise_version` | Version of enterprise views and the data model |
 | `dataset_external_id` / `dataset_name` | Data set for lineage and access scoping |
 | `enterprise_location_filter_external_id` / `_name` | Enterprise location filter |
-| `search_location_filter_external_id` | Search location filter id (owned by the search module) |
 | `*_group_name` / `*_source_id` | Access group names and IdP source IDs |
 | `raw_database_isa` | Sample RAW database owned by `cdf_isa_data_dump`, scoped on the pp/wf groups |
 
 Keep these shared values in sync when you override them:
 
-- With `variables.modules.datamodels.isa_manufacturing_extension_search`: `enterprise_space`,
-  `search_space`, `instance_space` and `search_location_filter_external_id`.
+- With `variables.modules.datamodels.isa_manufacturing_extension_search`: `enterprise_space` and
+  `instance_space`.
 - With `variables.modules.sourcesystem.cdf_isa_data_dump`: `enterprise_space`, `instance_space`,
   `enterprise_data_model_external_id`, `dm_enterprise_version`, `dataset_external_id` and
   `raw_database_isa`.
@@ -154,8 +153,8 @@ cdf deploy --dry-run
 cdf deploy
 ```
 
-Deploy order: this module → `isa_manufacturing_extension_search` (resolves the enterprise containers
-from CDF) → `cdf_isa_data_dump`.
+This module deploys on its own. `isa_manufacturing_extension_search` and `cdf_isa_data_dump` are
+optional and both require this module: deploy it first, then either of them.
 
 ### Sample data
 
