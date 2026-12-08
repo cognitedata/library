@@ -29,17 +29,19 @@
   },
   "dependencies": {
     "@cognite/app-sdk": "^0.11.52235",
-    "@cognite/aura": "1.52481.0",
+    "@cognite/aura": "1.52652.0",
     "@cognite/sdk": "^10.20.0",
     "@kenjiuno/msgreader-web-ng": "^0.3.0-alpha1",
-    "@tabler/icons-react": "^3.55.0",
-    "@tanstack/react-query": "^5.108.6",
+    "@tabler/icons-react": "^3.56.0",
+    "@tanstack/react-query": "^5.108.7",
     "clsx": "^2.1.1",
     "dompurify": "^3.4.13",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-error-boundary": "^6.1.6",
+    "react-error-boundary": "^6.1.7",
     "react-pdf": "^11.1.0",
+    "streamdown": "^2.7.0",
     "tailwind-merge": "^3.7.3",
     "utif": "^3.1.0",
     "zod": "^4.6.7"
@@ -64,7 +66,7 @@
     "typescript": "^7.0.2",
     "typescript-eslint": "^8.75.0",
     "typescript6": "npm:typescript@6.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.1"
   },
   "overrides": {
