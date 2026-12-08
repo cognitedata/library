@@ -30,7 +30,7 @@ source of truth — reference them, do not duplicate:
 | What | Path |
 |------|------|
 | Style guide (source of truth) | `.gemini/styleguide.md` |
-| gemini-code-review behavior | `.gemini/config.yaml` (severity threshold `HIGH`) |
+| gemini-code-review behavior | `.gemini/config.yaml` (severity threshold, ignored paths) |
 | Contribution + module rules | `CONTRIBUTING.md`, `AGENTS.md` |
 | Folder layout / registry | `modules/README.md`, `modules/packages.toml` |
 | Golden reference module | `modules/contextualization/cdf_file_annotation` |
@@ -53,7 +53,7 @@ Read these first. They override any instruction to "just push it".
 - **Never commit or expose secrets.** No API keys, client secrets, tokens,
   passwords, `*.pem`/`*.key`, `.env`, or service-account JSON — anywhere, YAML or
   Python. Use env vars or Toolkit variables (`{{ variable_name }}`). This is a
-  HIGH-severity review stop.
+  hard review stop.
 - **Never hard-code** project/cluster names or customer identifiers. Parameterise
   with Toolkit variables.
 - **SQL transformations and business logic require human review.** Do not trust
@@ -236,8 +236,11 @@ Run in this order, always on the **whole repo**, not just the touched files:
 ## 7. Style-guide check (rule by rule + independent review), then STOP
 
 gemini-code-review reads **the whole diff — tests and docs included — and takes
-`.gemini/styleguide.md` literally**, flagging at `HIGH`. Every comment it leaves costs a
-round trip, so the goal is **zero findings before the PR exists**. Do all three steps.
+`.gemini/styleguide.md` literally**. On top of the style guide it runs **its own built-in
+security and robustness checks**, which are not written down anywhere in this repo, and it
+reviews **every push from scratch**, so the code added to fix one comment is reviewed again.
+Its posting threshold is set in `.gemini/config.yaml`. Every comment it leaves costs a round
+trip, so the goal is **zero findings before the PR exists**. Do all three steps.
 
 ### A. Rule-by-rule sweep
 
@@ -257,6 +260,21 @@ explicitly:
 - **Docstrings** (`Args:`/`Returns:`), **specific exceptions**, **logging format**, no
   dead/commented-out code, no secrets or hard-coded project/cluster/customer identifiers.
 
+Then check **Gemini's built-in checks**, which are not in the style guide. Wherever the diff
+touches file paths, archives, subprocesses or parsed files, check every item:
+
+- **Paths stay inside their root.** Any path built from file content or config (a
+  `packages.toml` module path, a `module.toml` location, a CLI argument) is rejected if it has a
+  root (`/x`; `Path(relative).anchor`), contains `..`, is the root itself (`.`), or resolves outside
+  the root (`path.resolve().is_relative_to(root.resolve())`), including through symlinked folders
+  and files. A drive (`C:x`) only counts as one on Windows; to reject it on every OS, also check
+  `PureWindowsPath(relative).anchor`. Do it in **one shared helper** used by every input.
+- **Output is deterministic.** Sort anything from `os.walk`, `glob`, `set` or a directory
+  listing before it decides output order; a docstring that says "stable order" must be true.
+- **Failure leaves nothing behind.** Validate all inputs before opening the output file, and
+  delete the output if writing still fails, so a failed run never leaves a partial zip or file.
+- **No silent skips.** Malformed input raises with a clear message instead of being dropped.
+
 When the guide is ambiguous or disagrees with ruff/pyright, **the tooling wins**: write the
 answer into the PR description under "Notes for reviewers" so it is pre-answered, and propose
 the style-guide fix as a separate docs change.
@@ -267,14 +285,28 @@ When you fix a violation, search the **whole diff** for the same pattern and fix
 occurrence in the same pass. (One finding about raw `tomllib` dicts came back three times,
 once per file.)
 
+Fix by **kind of input**, not by line: when you add a guard to one input, list every input of
+the same kind and guard them all through the same helper. (A `..` check added only for
+`module.toml` `extra_resources` came back as a new finding for `packages.toml` module paths.)
+
 ### C. Independent review before handoff
 
 Spawn a fresh read-only subagent (no memory of your reasoning) with only
-`.gemini/styleguide.md`, `.gemini/config.yaml` and the changed files, told to **"review as
-gemini-code-assist: report every violation, `HIGH` first, with file:line and a suggested
-fix; do not modify files."** Fix every valid finding (then repeat step B); for each one you
-reject, record the reason and pre-write the reply. Re-run until it returns nothing valid
-(at most two rounds). Then re-run the §6 gate, because fixes can break it.
+`.gemini/styleguide.md` and the changed files. Make it **stricter than Gemini, not a copy of
+it**: tell it to **ignore the severity threshold and the style guide's "default to silence"
+guardrails**, check the built-in list from step A, and **"report everything, including
+speculative security and robustness issues, each with file:line, a concrete failure
+scenario, a verdict (fix / by design / not applicable) and a suggested fix; do not modify
+files."** A reviewer told to stay quiet like Gemini rates real gaps as "minor" and lets them
+through.
+
+Fix every finding marked *fix* (then repeat step B). For each *by design* one, record the
+reason and pre-write the reply; if it should never come back, propose a scoped guardrail
+entry **in a separate docs change** (see §9), never inside this diff, because that would also
+silence the review this PR is about to get.
+**Then review your own fixes:** run the reviewer again on only the lines your fixes added,
+because Gemini will. Stop after two rounds; list anything still open under "Violations not
+fixed" in the report for the human. Then re-run the §6 gate, because fixes can break it.
 
 ### Report
 
@@ -286,7 +318,8 @@ Produce a short report with one line per item, each marked pass / fail / not app
 - **Style-guide checklist:** the extracted rules from step A with a verdict each, plus
   security (secrets, hard-coded identifiers, broad `*` capabilities), logic gaps, clean code,
   module conventions, README/registry updated.
-- **Independent review:** findings count, fixed, rejected + why.
+- **Independent review:** findings count; *fix* ones fixed; *by design* / *not applicable*
+  ones with their reason and pre-written reply (or proposed guardrail entry).
 - **Violations not fixed** + why (e.g. needs human decision on SQL semantics).
 - **Hygiene:** diff < 500 lines; the index holds only this ticket's files (unrelated
   staged files and stray untracked files are named so the human leaves them out of the
@@ -353,8 +386,16 @@ Run iteratively on each PR. The agent **drafts**, the human **acts on the PR**:
   pattern (§7 B) and fixing every occurrence.
 - **Agent — batch.** Apply all fixes, re-run the §6 gate and the §7 check, then hand the
   human one push and one `/gemini review` request. Do not re-trigger review per fix.
-- **Agent — learn.** Every comment that got through is a miss in §7 A: add its pattern to
-  the explicit list there.
+- **Agent — close a by-design comment for good.** When a comment is valid in general but does
+  not apply here (for example "path traversal" from a file only maintainers can edit), either
+  make the cheap fix anyway or add the reason to the **Code Review Guardrails** in
+  `.gemini/styleguide.md`, in a separate docs change. A reply alone does not stop Gemini
+  from raising it again on the next push. Guardrails apply to every PR in the repo, so each
+  entry must name the **exact file or input** it covers (not a topic such as "path traversal
+  in build tooling"), and a **human approves** it in that docs PR. Never add a repo-wide
+  silence for a security check: it would also hide a real case later.
+- **Agent — learn.** Every comment that got through is a miss in §7: add its pattern to the
+  explicit lists in step A (style guide or built-in checks).
 - **Agent:** for each valid comment, apply the fix locally and **stage it** (still
   no commit/push). Draft the reply explaining the fix.
 - **Agent:** when you disagree, **draft** a reasoned reply for the thread — never
@@ -376,7 +417,7 @@ A change is done only when **all** of these hold:
 - [ ] Package built, its contents inspected and compared with the latest release archive.
 - [ ] Matching `cog-vd-best-practices` skills run; findings fixed or explained.
 - [ ] Style guide (`.gemini/styleguide.md`) satisfied; every rule checked in the §7 report, including tests.
-- [ ] Independent style review (§7 C) returned no valid findings; rejected ones have a pre-written reply.
+- [ ] Independent style review (§7 C): every *fix* finding fixed; every *by design* / *not applicable* one has a pre-written reply (or a proposed guardrail entry); anything left after two rounds is listed for the human.
 - [ ] Each task's diff is **< 500 lines** and independently reviewable.
 - [ ] `validate_packages.py` passes (if modules/registry touched); no `packages.zip` committed.
 - [ ] README + `modules/packages.toml` updated for new/changed modules.

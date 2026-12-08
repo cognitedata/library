@@ -24,7 +24,7 @@ backend (context_quality)  --writes-->  Records stream  --read by-->  this app (
 | **Dimensions** | The metrics of one dimension; open a metric to list the items behind it (first 200) |
 | **Issues** | Patterns behind the gaps, for example the same missing link on many items |
 | **Configuration** | Upload a YAML or JSON file naming your own data-model links and run the backend with it |
-| **Download unlinked (Excel)** | Every unlinked item of the latest run, one sheet per metric |
+| **Download unlinked (Excel)** | Every unlinked item, as Excel files for each dimension from the latest run that measured it (several files when a dimension has many items), one sheet per metric |
 
 Filter by **facility** (an instance space) or **location** (a Fusion location filter). A score is always
 *items that pass ÷ items that apply*, shown as a percentage.
@@ -57,6 +57,14 @@ Terms:
 
 ## Deployment
 
+### Install with an AI assistant
+
+The backend module ships a skill that installs the backend and this app as a short interview:
+[`skills/context-quality-install`](../../../dashboards/context_quality/skills/context-quality-install/SKILL.md). Open
+your Toolkit project in Cursor or Claude Code, then copy that folder to `.cursor/skills/` or `.claude/skills/`, or
+tell the agent "follow `<org_dir>/modules/dashboards/context_quality/skills/context-quality-install/SKILL.md`". It
+asks before every deploy, publish and activate.
+
 ### 0. Get the app into your project
 
 Toolkit downloads both modules of the pack, but only the backend is deployed with `cdf deploy`. The app is a Fusion
@@ -87,7 +95,7 @@ the **Dashboard Backend** module.
   at least one run. Until then the app shows a first-run screen where you start one (see "Start a run").
 - Node.js 20+ and npm.
 - A Fusion user in the target project with the backend's `consumer_context_quality_dashboard_dev` group (read access
-  to the stream, schema and the workbook files). To start runs from the app, the user also needs permission to run workflows
+  to the stream, schema and the Excel files). To start runs from the app, the user also needs permission to run workflows
   (see the backend README, "Running with a config file").
 - To deploy the app: the `apphosting:read` and `apphosting:write` capabilities in the target project, for the user or
   the client that deploys. Without them `apps deploy` stops with `Missing capability: AppHosting:WRITE` (403). Users

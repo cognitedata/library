@@ -1,44 +1,55 @@
-"""One Excel workbook of every unlinked (or incomplete) item of a run, a sheet for each list.
+"""The Excel files of every unlinked (or incomplete) item of a run: files for each dimension, a sheet for each list.
 
-The drill-down rows in the stream are capped, so the dashboard can only show a preview. The workbook holds the full
-lists:
+The drill-down rows in the stream are capped, so the dashboard can only show a preview. The files hold the full lists:
 
 1. Each piece of a run (a shard or a batch, cq.runner) writes its items as a small CSV part to Cognite Files while it
    runs. The part names the sheets its rows belong to, and how many.
-2. After the run is complete, the `export` step reads the parts one at a time, writes the rows into the sheets of one
-   workbook in streaming mode, uploads it as `cq-unlinked-{runId}.xlsx`, removes the parts, and removes the workbooks of
-   runs older than `exportRetentionDays`.
-3. A run can be for some dimensions only (cq.scope). Its workbook still holds every dimension: the rows of the
-   dimensions it measured come from its own parts, and the others from the *dimension files* of earlier runs. Each
-   export keeps what it measured as one `cq-unlinked-dim-{dimension}-{runId}.csv` per dimension (an empty one for a
-   dimension with nothing to list, so that it replaces the older rows) and removes the dimension files it replaces.
+2. After the run is complete, the `export` step reads the parts one at a time and writes the rows of each dimension
+   into workbooks, `cq-unlinked-{dimension}-{runId}-{number}.xlsx`, each sheet streamed into the compressed file
+   (cq.xlsx_stream). A workbook holds at most `ROWS_PER_FILE` rows: when it is full it is uploaded and taken off the
+   disk, and the next one is started. What the export holds on disk is therefore the compressed rows of one workbook
+   for each dimension, however many rows there are. The first workbook of a dimension has its `Summary` sheet, and the
+   last one has `last: true` in its metadata, which is how a reader knows that the set is complete.
+3. A run can be for some dimensions only (cq.scope). It writes the files of those dimensions and replaces the files of
+   the same dimensions from earlier runs, once all of its own have been uploaded; the other dimensions keep the files
+   of the run that last measured them.
+4. The parts are removed, and so are the files of runs older than `exportRetentionDays`.
 
-The workbook is a side product: a failure here never fails the run, and the run's numbers do not depend on it.
+The files are a side product: a failure here never fails the run, and the run's numbers do not depend on them.
 """
 
 import csv
+import gzip
 import io
 import json
 import os
 import shutil
 import tempfile
+import time
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
-from contextlib import ExitStack
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
+from itertools import chain
 from typing import Any
 
-import xlsxwriter
 from cognite.client import CogniteClient
 
+from cq import measure
 from cq.scope import CONFIGURED
 from cq.types import DrillItem, RunConfig
+from cq.xlsx_stream import Head, Row, SheetSpec, write_workbook
 
 WORKBOOK_PREFIX = "cq-unlinked-"
 PART_PREFIX = "cq-unlinked-part-"
-DIMENSION_PREFIX = "cq-unlinked-dim-"
-# An Excel sheet holds at most this many rows, the header included.
-MAX_SHEET_ROWS = 1_048_576
+# The most list rows one workbook holds, over all of its sheets. It bounds the disk use of the export: the rows of a
+# workbook wait on the disk compressed (about 20 bytes a row) and the workbook is written compressed (about 50 bytes a
+# row), so a full one takes about 35 MB, and the disk holds one for each dimension at most. It is also below the
+# 1,048,575 rows an Excel sheet can hold, so no sheet is ever cut.
+ROWS_PER_FILE = 500_000
+# How often, in rows, the export looks at what its folder holds (see _DiskWatch).
+SAMPLE_EVERY_ROWS = 5000
 ITEM, SUMMARY = "item", "summary"
 
 COLUMNS = ("Name", "External ID", "Space", "Facility", "Details", "Owner", "Tier", "Classification")
@@ -159,12 +170,8 @@ def part_external_id(run_id: str, piece: int) -> str:
     return f"{PART_PREFIX}{run_id}-{piece:04d}.csv"
 
 
-def workbook_external_id(run_id: str) -> str:
-    return f"{WORKBOOK_PREFIX}{run_id}.xlsx"
-
-
-def dimension_external_id(dimension: str, run_id: str) -> str:
-    return f"{DIMENSION_PREFIX}{dimension}-{run_id}.csv"
+def file_external_id(dimension: str, run_id: str, number: int) -> str:
+    return f"{WORKBOOK_PREFIX}{dimension}-{run_id}-{number:03d}.xlsx"
 
 
 def link_sheet(view: str, prop: str) -> str:
@@ -275,71 +282,181 @@ def _sheet_order(counts: dict[str, int]) -> list[str]:
     return known + sorted(sheet for sheet in counts if sheet not in known)
 
 
-def _read_part(client: CogniteClient, external_id: str) -> Iterator[list[str]]:
+class _Steps:
+    """The seconds the export spent in each of its steps, for its output: a run that is close to the call's time limit
+    can then be seen to be, and the step that takes the time named."""
+
+    def __init__(self) -> None:
+        self.seconds: dict[str, float] = defaultdict(float)
+
+    @contextmanager
+    def track(self, name: str) -> Iterator[None]:
+        started = time.monotonic()
+        try:
+            yield
+        finally:
+            self.seconds[name] += time.monotonic() - started
+
+
+def _read_part(client: CogniteClient, external_id: str, steps: _Steps) -> Iterator[list[str]]:
     """The rows of a part, one at a time, without the header."""
-    content = client.files.download_bytes(external_id=external_id).decode("utf-8")
+    with steps.track("download"):
+        content = client.files.download_bytes(external_id=external_id).decode("utf-8")
     reader = csv.reader(io.StringIO(content))
     next(reader, None)
     yield from reader
 
 
-class _DimensionFile:
-    """A dimension file of an earlier run: the lists and summary lines of one dimension, as that run measured them."""
+class _DiskWatch:
+    """The most the export's folder held at any moment it was looked at: while rows are spooled, and when a workbook has
+    been written and is still on the disk beside the spools that have not been used yet."""
 
-    def __init__(self, file: Any) -> None:
-        meta = file.metadata or {}
-        self.external_id: str = file.external_id
-        self.dimension: str = meta.get("dimension", "")
-        self.run_id: str = meta.get("runId", "")
-        self.sheets: dict[str, int] = json.loads(meta.get("sheets", "{}"))
+    def __init__(self, folder: str) -> None:
+        self._folder = folder
+        self.peak = 0
+        self._calls = 0
 
+    def sample(self) -> None:
+        self.peak = max(self.peak, measure.folder_bytes(self._folder))
 
-def dimension_files(client: CogniteClient, dataset: int) -> list[_DimensionFile]:
-    found = client.files.list(external_id_prefix=DIMENSION_PREFIX, data_set_ids=[dataset], limit=-1)
-    return [_DimensionFile(file) for file in found if file.external_id and (file.metadata or {}).get("dimension")]
-
-
-def newest_by_dimension(files: Iterable[_DimensionFile]) -> dict[str, _DimensionFile]:
-    """The dimension file of the latest run (run ids sort by time) for each dimension."""
-    newest: dict[str, _DimensionFile] = {}
-    for file in files:
-        if file.dimension not in newest or file.run_id > newest[file.dimension].run_id:
-            newest[file.dimension] = file
-    return newest
+    def tick(self) -> None:
+        """Called for every row; looks at the folder now and then."""
+        self._calls += 1
+        if self._calls % SAMPLE_EVERY_ROWS == 0:
+            self.sample()
 
 
-def _read_dimension_file(client: CogniteClient, external_id: str) -> Iterator[list[str]]:
-    """The rows of a dimension file, from disk so that a big one is never held in memory."""
-    folder = tempfile.mkdtemp()
-    try:
-        path = os.path.join(folder, "dimension.csv")
-        client.files.download_to_path(path, external_id=external_id)
-        with open(path, newline="", encoding="utf-8") as handle:
-            reader = csv.reader(handle)
-            next(reader, None)
-            yield from reader
-    finally:
-        shutil.rmtree(folder, ignore_errors=True)
+class _Spool:
+    """The rows of one list of the workbook being written, kept on the disk compressed (about a tenth of their size) until
+    the workbook is built from them."""
 
-
-class _DimensionOut:
-    """What a run measured of one dimension, written as it goes into the workbook: the dimension file it leaves."""
-
-    def __init__(self, folder: str, dimension: str, run_id: str) -> None:
-        self.dimension, self.run_id = dimension, run_id
-        self.path = os.path.join(folder, dimension_external_id(dimension, run_id))
-        self._handle = open(self.path, "w", newline="", encoding="utf-8")  # noqa: SIM115 - held open until close()
+    def __init__(self, folder: str, name: str) -> None:
+        self.path = os.path.join(folder, f"{name}.csv.gz")
+        self._handle = gzip.open(self.path, "wt", newline="", encoding="utf-8", compresslevel=1)  # noqa: SIM115
         self._writer = csv.writer(self._handle)
-        self._writer.writerow(PART_HEADER)
-        self.sheets: dict[str, int] = defaultdict(int)
+        self.rows = 0
 
-    def add(self, row: list[str]) -> None:
+    def add(self, row: Iterable[str]) -> None:
         self._writer.writerow(row)
-        if row[0] == ITEM:
-            self.sheets[row[1]] += 1
+        self.rows += 1
 
     def close(self) -> None:
         self._handle.close()
+
+    def read(self) -> Iterator[tuple[str, ...]]:
+        with gzip.open(self.path, "rt", newline="", encoding="utf-8") as handle:
+            for row in csv.reader(handle):
+                yield tuple(row)
+
+    def release(self) -> None:
+        os.remove(self.path)
+
+
+class _DimensionFiles:
+    """The workbooks of one dimension of a run, written as the rows arrive.
+
+    The rows of each list are spooled compressed; when a workbook holds `ROWS_PER_FILE` rows it is built from them
+    (cq.xlsx_stream, which writes each sheet into the compressed file as it goes, and releases the spool of a sheet as
+    soon as that sheet is written), uploaded and removed from the disk before the next is started. The disk holds the
+    compressed spools and the compressed workbook of one dimension, a small part of what the rows are as text.
+    `summary` gives the rows of the first workbook's `Summary` sheet.
+    """
+
+    def __init__(
+        self,
+        client: CogniteClient,
+        dataset: int,
+        folder: str,
+        dimension: str,
+        run_id: str,
+        summary: Callable[[], list[Row]],
+        missing: list[int],
+        watch: _DiskWatch,
+        steps: _Steps,
+    ) -> None:
+        self._client, self._dataset, self._folder, self._watch, self._steps = client, dataset, folder, watch, steps
+        self.uploaded_bytes = 0
+        self._dimension, self._run_id, self._summary, self._missing = dimension, run_id, summary, missing
+        self.names: list[str] = []
+        self.rows = 0
+        self._in_file = 0
+        self._spools: dict[str, _Spool] = {}
+        self._start()
+
+    def _start(self) -> None:
+        self.names.append(file_external_id(self._dimension, self._run_id, len(self.names) + 1))
+        self._spools = {}
+        self._in_file = 0
+
+    def add(self, title: str, row: Iterable[str]) -> None:
+        if self._in_file >= ROWS_PER_FILE:
+            self._finish(last=False)
+            self._start()
+        spool = self._spools.get(title)
+        if spool is None:
+            spool = self._spools[title] = _Spool(
+                self._folder, f"spool-{self._dimension}-{len(self.names)}-{len(self._spools)}"
+            )
+        spool.add(row)
+        self._watch.tick()
+        self._in_file += 1
+        self.rows += 1
+
+    def close(self) -> None:
+        """Finishes the last workbook, which says that the set is complete."""
+        self._finish(last=True)
+
+    def _sheets(self) -> list[SheetSpec]:
+        sheets: list[SheetSpec] = []
+        if len(self.names) == 1:
+            rows = self._summary()
+            sheets.append(SheetSpec("Summary", lambda: iter(rows), len(rows), 7, False, ((1, 3, 30), (4, 7, 14))))
+        header: Row = tuple(Head(column) for column in COLUMNS)
+        for title in _sheet_order(
+            {title: spool.rows for title, spool in self._spools.items()}
+        ):  # as the Summary lists them
+            spool = self._spools[title]
+            spool.close()
+            sheets.append(
+                SheetSpec(
+                    title,
+                    lambda spool=spool: chain([header], spool.read()),  # type: ignore[misc]
+                    spool.rows + 1,
+                    len(COLUMNS),
+                    True,
+                    ((1, 2, 34), (3, 4, 26), (5, 6, 36), (7, 8, 16)),
+                    spool.release,
+                )
+            )
+        return sheets
+
+    def _finish(self, last: bool) -> None:
+        name = self.names[-1]
+        path = os.path.join(self._folder, name)
+        self._watch.sample()  # every spool is on the disk
+        with self._steps.track("building"):
+            write_workbook(path, self._sheets())
+        self._watch.sample()  # the workbook is, with the spools of the other dimensions
+        metadata = {
+            "runId": self._run_id,
+            "dimension": self._dimension,
+            "file": str(len(self.names)),
+            "sheets": json.dumps({title: spool.rows for title, spool in self._spools.items()}),
+            "missingPieces": json.dumps(self._missing),
+            **({"last": "true"} if last else {}),
+        }
+        self.uploaded_bytes += os.path.getsize(path)
+        with self._steps.track("uploading"):
+            self._client.files.upload(
+                path=path,
+                name=name,
+                external_id=name,
+                mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                data_set_id=self._dataset,
+                overwrite=True,
+                metadata=metadata,
+            )
+        os.remove(path)
 
 
 def build_workbook(
@@ -349,14 +466,16 @@ def build_workbook(
     pieces: int,
     now: datetime | None = None,
     measured: Iterable[str] | None = None,
+    keep_parts: bool = False,
 ) -> dict[str, Any]:
-    """Assembles the workbook of a run from its parts, uploads it, and tidies up. -> what was done.
+    """Writes the files of a run from its parts, uploads them, and tidies up. -> what was done.
 
     `measured` names the dimensions the run measured (CONFIGURED for the configured links); every dimension when None.
-    The workbook holds all dimensions: those the run did not measure come from the dimension files of earlier runs.
+    `keep_parts` leaves the parts where they are, which is for trying the export again on the same run: they are
+    otherwise removed once the files are written, and an export of a run needs them.
     """
     with ExitStack() as cleanup:
-        return _build_workbook(client, cfg, run_id, pieces, now, measured, cleanup)
+        return _build_workbook(client, cfg, run_id, pieces, now, measured, keep_parts, cleanup)
 
 
 def _build_workbook(
@@ -366,6 +485,7 @@ def _build_workbook(
     pieces: int,
     now: datetime | None,
     measured: Iterable[str] | None,
+    keep_parts: bool,
     cleanup: ExitStack,
 ) -> dict[str, Any]:
     """The work of `build_workbook`. What it creates on disk is removed by `cleanup`, whether it succeeds or fails."""
@@ -378,176 +498,146 @@ def _build_workbook(
     found = client.files.retrieve_multiple(external_ids=wanted, ignore_unknown_ids=True)
     present = {file.external_id: file for file in found}
     missing = [piece for piece, name in enumerate(wanted) if name not in present]
-    every_dimension_file = dimension_files(client, dataset)
-    earlier = {
-        dimension: file
-        for dimension, file in newest_by_dimension(every_dimension_file).items()
-        if dimension not in this_run and file.run_id != run_id
-    }
+    if not present:
+        # An export removes the parts it used, so a run that was exported has none, and writing its files again from
+        # nothing would put empty ones over the real ones.
+        return {
+            "exported": False,
+            "reason": f"None of the {pieces} parts of run {run_id} exist (an export removes them when it succeeds)",
+            "missingPieces": missing,
+        }
+    steps = _Steps()
+    started = time.monotonic()
     counts: dict[str, int] = defaultdict(int)
     for file in present.values():
         for sheet, count in json.loads((file.metadata or {}).get("sheets", "{}")).items():
             if SHEET_DIMENSION.get(sheet, CONFIGURED) in this_run:  # a list of a dimension the run left out has no rows
                 counts[sheet] += count
-    for old in earlier.values():
-        for sheet, count in old.sheets.items():
-            counts[sheet] += count
-    order = _sheet_order(counts)
+    # The numbers of the metric cards are small: they are read from the parts first, so that the first workbook of a
+    # dimension can start with them. The lists are then read in a second pass and never held.
+    totals: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
+    with steps.track("totals"):
+        for name in wanted:
+            if name not in present:
+                continue
+            for row in _read_part(client, name, steps):
+                if row[0] == SUMMARY and row[1] in this_run:
+                    entry = totals[(row[1], row[2], row[3])]
+                    for index in range(3):
+                        entry[index] += int(row[4 + index])
     folder = tempfile.mkdtemp()
     cleanup.callback(shutil.rmtree, folder, ignore_errors=True)
-    path = os.path.join(folder, workbook_external_id(run_id))
-    book = xlsxwriter.Workbook(path, {"constant_memory": True})
-    header = book.add_format({"bold": True, "bg_color": "#E4E6E8", "bottom": 1})
-    summary = book.add_worksheet("Summary")
-    sheets = {title: book.add_worksheet(title) for title in order}
-    next_row = dict.fromkeys(order, 1)
-    for title, sheet in sheets.items():
-        sheet.write_row(0, 0, COLUMNS, header)
-        sheet.freeze_panes(1, 0)
-        sheet.autofilter(0, 0, min(counts[title], MAX_SHEET_ROWS - 1), len(COLUMNS) - 1)
-        sheet.set_column(0, 1, 34)
-        sheet.set_column(2, 3, 26)
-        sheet.set_column(4, 5, 36)
-        sheet.set_column(6, 7, 16)
-    totals: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
-    outs: dict[str, _DimensionOut] = {}
-    for dimension in everything:
-        if dimension in this_run:
-            outs[dimension] = _DimensionOut(folder, dimension, run_id)
-            cleanup.callback(outs[dimension].close)
-
-    def take(row: list[str], out: _DimensionOut | None) -> None:
-        if row[0] == ITEM:
-            title = row[1]
-            if title in sheets and next_row[title] < MAX_SHEET_ROWS:
-                sheets[title].write_row(next_row[title], 0, row[2:10])
-                next_row[title] += 1
-                if out is not None:
-                    out.add(row)
-        elif row[0] == SUMMARY:
-            entry = totals[(row[1], row[2], row[3])]
-            entry[0] += int(row[4])
-            entry[1] += int(row[5])
-            entry[2] += int(row[6])
-            if out is not None:
-                out.add(row)
-
-    for name in wanted:
-        if name not in present:
-            continue
-        for row in _read_part(client, name):
-            if row[0] in (ITEM, SUMMARY) and row_dimension(row) in this_run:
-                take(row, outs[row_dimension(row)])
-    for old in earlier.values():
-        for row in _read_dimension_file(client, old.external_id):
-            take(row, None)
-    sources = {dimension: run_id for dimension in everything if dimension in this_run}
-    sources.update({dimension: old.run_id for dimension, old in earlier.items()})
-    _write_summary(summary, header, totals, counts, order, missing, run_id, sources)
-    book.close()
-    for out in outs.values():
-        out.close()
-        name = dimension_external_id(out.dimension, run_id)
-        client.files.upload(
-            path=out.path,
-            name=name,
-            external_id=name,
-            mime_type="text/csv",
-            data_set_id=dataset,
-            overwrite=True,
-            metadata={"runId": run_id, "dimension": out.dimension, "sheets": json.dumps(dict(out.sheets))},
+    watch = _DiskWatch(folder)
+    disk = measure.disk_mb(folder)
+    files = {
+        dimension: _DimensionFiles(
+            client,
+            dataset,
+            folder,
+            dimension,
+            run_id,
+            partial(_summary_rows, dimension=dimension, totals=totals, counts=counts, missing=missing, run_id=run_id),
+            missing,
+            watch,
+            steps,
         )
-        os.remove(out.path)
-    external_id = workbook_external_id(run_id)
-    client.files.upload(
-        path=path,
-        name=external_id,
-        external_id=external_id,
-        mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        data_set_id=dataset,
-        overwrite=True,
-        metadata={"runId": run_id, "missingPieces": json.dumps(missing), "measured": json.dumps(sorted(this_run))},
+        for dimension in everything
+        if dimension in this_run
+    }
+    with steps.track("rows"):  # reading, spooling, and the building and uploading that the rows lead to
+        for name in wanted:
+            if name not in present:
+                continue
+            for row in _read_part(client, name, steps):
+                if row[0] == ITEM and row_dimension(row) in this_run:
+                    files[row_dimension(row)].add(row[1], row[2:10])
+        for dimension_files in files.values():
+            dimension_files.close()
+    uploaded = {name for dimension_files in files.values() for name in dimension_files.names}
+    with steps.track("tidying"):
+        if present and not keep_parts:
+            client.files.delete(external_id=list(present), ignore_unknown_ids=True)
+        # what an export of this dimension left that this one did not write: its earlier runs, and the files of this run
+        # that an earlier export of it wrote (a smaller `ROWS_PER_FILE` writes more)
+        replaced = [
+            file.external_id
+            for file in client.files.list(external_id_prefix=WORKBOOK_PREFIX, data_set_ids=[dataset], limit=-1)
+            if file.external_id
+            and file.external_id not in uploaded
+            and (file.metadata or {}).get("dimension") in this_run
+        ]
+        if replaced:
+            client.files.delete(external_id=replaced, ignore_unknown_ids=True)
+        removed = remove_old_files(client, cfg, dataset, uploaded, now or datetime.now(UTC))
+    seconds = dict(steps.seconds)
+    seconds["reading"] = max(
+        0.0, seconds.pop("rows", 0.0) - seconds.get("building", 0.0) - seconds.get("uploading", 0.0)
     )
-    os.remove(path)
-    if present:
-        client.files.delete(external_id=list(present), ignore_unknown_ids=True)
-    replaced = [
-        file.external_id
-        for file in every_dimension_file
-        if file.dimension in sources and file.run_id != sources[file.dimension]
-    ]
-    if replaced:
-        client.files.delete(external_id=replaced, ignore_unknown_ids=True)
-    removed = remove_old_workbooks(client, cfg, dataset, external_id, now or datetime.now(UTC))
+    seconds["total"] = time.monotonic() - started
     return {
         "exported": True,
-        "externalId": external_id,
-        "sheets": len(order),
-        "rows": sum(counts.values()),
+        "files": len(uploaded),
+        "rows": sum(dimension_files.rows for dimension_files in files.values()),
         "missingPieces": missing,
         "measured": sorted(this_run),
-        "keptFrom": {dimension: old.run_id for dimension, old in earlier.items()},
         "removed": removed,
+        "uploadedBytes": sum(f.uploaded_bytes for f in files.values()),
+        # where the time went, in seconds: the totals pass, the rows (reading and spooling), building and uploading the
+        # workbooks, and tidying up; `download` is the part of the first two spent fetching the parts
+        "seconds": {
+            name: round(seconds.get(name, 0.0), 2)
+            for name in ("totals", "reading", "building", "uploading", "tidying", "download", "total")
+        },
+        # what the export used, to check on a project that it fits: the disk it had, the most its folder held, memory
+        "resources": {
+            **measure.resources(),
+            "disk": {"totalMb": disk["totalMb"], "freeAtStartMb": disk["freeMb"]},
+            "peakFolderBytes": watch.peak,
+        },
     }
 
 
-def _write_summary(
-    sheet: Any,
-    header: Any,
+def _summary_rows(
+    *,
+    dimension: str,
     totals: dict[tuple[str, str, str], list[int]],
     counts: dict[str, int],
-    order: list[str],
     missing: list[int],
     run_id: str,
-    sources: dict[str, str],
-) -> None:
-    sheet.write_row(0, 0, ("Dimension", "Metric", "Field", "Eligible", "Passing", "Remaining", "Share passing"), header)
-    sheet.set_column(0, 2, 30)
-    sheet.set_column(3, 6, 14)
-    ordered = sorted(
-        totals.items(),
-        key=lambda item: (
-            DIMENSION_ORDER.index(item[0][0]) if item[0][0] in DIMENSION_ORDER else len(DIMENSION_ORDER),
-            item[0][1:],
-        ),
-    )
-    row = 1
-    for (dim, metric, sub), (eligible, passing, issue) in ordered:
+) -> list[Row]:
+    """The `Summary` sheet of a dimension: the numbers of its metric cards, and how many rows each of its lists has."""
+    rows: list[Row] = [
+        tuple(
+            Head(name) for name in ("Dimension", "Metric", "Field", "Eligible", "Passing", "Remaining", "Share passing")
+        )
+    ]
+    for (dim, metric, sub), (eligible, passing, issue) in sorted(
+        (item for item in totals.items() if item[0][0] == dimension), key=lambda item: item[0][1:]
+    ):
         share = f"{round(100 * passing / eligible)}%" if eligible else ""
-        sheet.write_row(
-            row,
-            0,
-            (DIMENSION_NAMES.get(dim, dim), METRIC_LABELS.get(metric, metric), sub, eligible, passing, issue, share),
+        rows.append(
+            (DIMENSION_NAMES.get(dim, dim), METRIC_LABELS.get(metric, metric), sub, eligible, passing, issue, share)
         )
-        row += 1
-    row += 1
-    sheet.write_row(row, 0, ("List (sheet)", "Rows"), header)
-    for title in order:
-        row += 1
-        sheet.write_row(row, 0, (title, counts[title]))
-    row += 2
-    sheet.write_row(row, 0, ("Dimension", "Measured in run"), header)
-    for dimension in (*DIMENSION_ORDER, CONFIGURED):
-        if dimension in sources:
-            row += 1
-            sheet.write_row(row, 0, (DIMENSION_NAMES.get(dimension, "Configured metrics"), sources[dimension]))
-    row += 2
-    sheet.write(row, 0, f"Run {run_id}")
+    rows += [(), (Head("List (sheet)"), Head("Rows"))]
+    own = {title: rows_ for title, rows_ in counts.items() if SHEET_DIMENSION.get(title, CONFIGURED) == dimension}
+    rows += [(title, counts[title]) for title in _sheet_order(own)]
+    rows += [(), (f"Run {run_id}",)]
     if missing:
-        sheet.write(
-            row + 1, 0, f"Incomplete: the lists of {len(missing)} parts of the run could not be exported ({missing})."
-        )
+        rows.append((f"Incomplete: the lists of {len(missing)} parts of the run could not be exported ({missing}).",))
+    return rows
 
 
-def remove_old_workbooks(client: CogniteClient, cfg: RunConfig, dataset: int, keep: str, now: datetime) -> int:
-    """Deletes the workbooks of runs older than `exportRetentionDays`. -> how many."""
+def remove_old_files(client: CogniteClient, cfg: RunConfig, dataset: int, keep: set[str], now: datetime) -> int:
+    """Deletes the files of runs older than `exportRetentionDays`, except `keep` and the parts. -> how many.
+
+    That is also what removes the single workbooks and the dimension files that earlier versions wrote."""
     cutoff = int((now - timedelta(days=cfg["exportRetentionDays"])).timestamp() * 1000)
     old = [
         file.external_id
         for file in client.files.list(external_id_prefix=WORKBOOK_PREFIX, data_set_ids=[dataset], limit=-1)
         if file.external_id
-        and file.external_id != keep
-        and not file.external_id.startswith((PART_PREFIX, DIMENSION_PREFIX))
+        and file.external_id not in keep
+        and not file.external_id.startswith(PART_PREFIX)
         and (file.created_time or 0) < cutoff
     ]
     if old:

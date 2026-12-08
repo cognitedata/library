@@ -12,6 +12,73 @@ import tomllib
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
+
+
+@dataclass(frozen=True)
+class ModuleManifest:
+    """The `extra_resources` part of a module's `module.toml`."""
+
+    extra_resource_locations: tuple[str, ...]
+
+    @classmethod
+    def from_dict(cls, data: dict[str, object], module_toml: Path) -> Self:
+        """Parse the `extra_resources` of an already loaded `module.toml`.
+
+        Args:
+            data: The loaded `module.toml`.
+            module_toml: Path to the file, for the error message.
+
+        Returns:
+            The manifest; its `extra_resource_locations` are relative to the modules folder.
+
+        Raises:
+            ValueError: If `extra_resources` is not a list of tables with a string `location`.
+        """
+        entries = data.get("extra_resources", [])
+        if not isinstance(entries, list):
+            raise ValueError(f"{module_toml}: extra_resources must be a list")
+        locations: list[str] = []
+        for entry in entries:
+            location = entry.get("location") if isinstance(entry, dict) else None
+            if not isinstance(location, str) or not location:
+                raise ValueError(f"{module_toml}: every extra_resources entry needs a string location")
+            locations.append(location)
+        return cls(extra_resource_locations=tuple(locations))
+
+    @classmethod
+    def load(cls, module_toml: Path) -> Self:
+        """Read and parse a `module.toml` (see `from_dict`)."""
+        with open(module_toml, "rb") as f:
+            return cls.from_dict(tomllib.load(f), module_toml)
+
+
+def path_inside(root: Path, relative: str, what: str) -> Path:
+    """Join a path read from the registry or a module.toml to `root`, rejecting any path that leaves it.
+
+    Args:
+        root: The modules folder.
+        relative: The path as written in `packages.toml` or `module.toml`.
+        what: What the path is, for the error message.
+
+    Returns:
+        `root / relative`.
+
+    Raises:
+        ValueError: If the path has a root or drive (`/x`, `C:x`), contains `..`, is `root` itself (`.`), or
+            resolves outside `root` (for example through a symlink).
+    """
+    relative_path = Path(relative)
+    path = root / relative_path
+    resolved, resolved_root = path.resolve(), root.resolve()
+    if (
+        relative_path.anchor
+        or ".." in relative_path.parts
+        or resolved == resolved_root
+        or not resolved.is_relative_to(resolved_root)
+    ):
+        raise ValueError(f"{what} '{relative}' must point to something inside {root}")
+    return path
 
 
 @dataclass(frozen=True)
@@ -103,7 +170,11 @@ def validate_module_paths(
         return False
 
     for module_path in modules:
-        full_path = base_path_obj / module_path
+        try:
+            full_path = path_inside(base_path_obj, module_path, f"Package '{package_name}' module path")
+        except ValueError as e:
+            print(f"ERROR: {e}")
+            return False
         if not full_path.exists():
             print(f"ERROR: Package '{package_name}' module path '{module_path}' does not exist at '{full_path}'")
             return False
@@ -131,23 +202,17 @@ def validate_module_paths(
             )
             return False
 
-        extra_resources_raw = module_data.get("extra_resources", [])
-        if not isinstance(extra_resources_raw, list):
-            print(f"ERROR: Package '{package_name}' module '{module_path}' extra_resources must be a list")
+        try:
+            locations = ModuleManifest.from_dict(module_data, module_toml).extra_resource_locations
+            resource_paths = [
+                path_inside(base_path_obj, location, f"Extra resource of module '{module_path}'")
+                for location in locations
+            ]
+        except ValueError as e:
+            print(f"ERROR: Package '{package_name}': {e}")
             return False
 
-        for extra_resource in extra_resources_raw:
-            if not isinstance(extra_resource, dict):
-                print(f"ERROR: Package '{package_name}' module '{module_path}' has an invalid extra_resource entry")
-                return False
-            location = extra_resource.get("location")
-            if not isinstance(location, str) or not location:
-                print(
-                    f"ERROR: Package '{package_name}' module '{module_path}' has an extra_resource without a location"
-                )
-                return False
-
-            resource_path = base_path_obj / location
+        for resource_path in resource_paths:
             if not resource_path.exists():
                 print(
                     f"ERROR: Package '{package_name}' module '{module_path}' refers to a non-existent file: {resource_path}"

@@ -52,6 +52,16 @@ describe(FilterBar.name, () => {
     expect(onFilterChange).toHaveBeenCalledWith('locationId', 'site');
   });
 
+  it('puts the location tile before the space tile, because a location narrows the spaces', () => {
+    renderFilterBar({ locations: [{ id: 'site', label: 'Site' }] });
+
+    const names = screen.getAllByRole('combobox').map((tile) => tile.getAttribute('aria-label') ?? tile.textContent ?? '');
+
+    expect(names.findIndex((name) => /Location/i.test(name))).toBeLessThan(
+      names.findIndex((name) => /Space/i.test(name))
+    );
+  });
+
   it('reports trend window changes', async () => {
     const user = userEvent.setup();
     const onTrendWindowChange = vi.fn();

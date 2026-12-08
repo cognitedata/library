@@ -42,7 +42,7 @@ documentation: >
    externalId - External id of the view
    version - Version of the view
    aliasPattern - One regex, or a list of them, that finds the tag in an instance's name.
-                  The alias is the capture groups of a matching pattern joined by "_"
+                  The alias is the capture groups of a matching pattern joined by "-"
    aliasSelection - What to keep when several patterns match one name: 'all' for one alias
                     per matching pattern, or 'longest' for only the longest
    filterProperty - Optional property to filter on, e.g. tags

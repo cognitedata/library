@@ -163,13 +163,26 @@ DOCUMENT_PATTERNS = [
 ]
 
 # The equipment tag patterns shipped in the module's default.config.yaml, for
-# assetAliasPattern. The first one reads the tag without its unit prefix, so a name such
-# as 23-DB-9101 has to yield both the short and the full tag under 'all'.
+# assetAliasPattern. The first reads the full tag, the second the tag without its area
+# number as printed in P&ID instrument bubbles, so 23-DB-9101 yields both under 'all'.
 SHIPPED_ASSET_PATTERNS = [
-    r"([A-Z]{2,4}[-_.:][0-9]{4,5})",
-    r"([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5}[A-Z][-_][A-Z]{1,3})",
-    r"([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5}[-_][A-Z]{1,3})",
-    r"([0-9]{2}[-_.:][A-Z]{2,4}[-_.:][0-9]{4,5})",
+    (
+        r"(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)"
+        + r"(?:[-_]([A-Z][0-9]{1,2}|[A-Z]{2,3}))?(?:[-_]([0-9]{2}[A-Z]?))?(?![-_.:+]?[0-9A-Z]|[ ]?[(])"
+    ),
+    (
+        r"(?<![0-9A-Z])(?:[0-9]{2}[-_.: ]?)?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)(?:[-_]([0-9]{2}))?"
+        + r"(?![-_.:+]?[0-9A-Z]|[ ]?[(])"
+    ),
+]
+
+# The time series pattern shipped in the module's default.config.yaml, for
+# timeseriesAliasPattern.
+SHIPPED_TIMESERIES_PATTERNS = [
+    (
+        r"(?<![0-9A-Z])([0-9]{2})[-_.: ]?([A-Z]{1,5})[-_.: ]?([0-9]{4,5}[A-Z]?)"
+        + r"(?:[-_]([A-Z][0-9]{2}|[A-Z]{3}(?=:|$)))?(?:[-_]([0-9]{2}[A-Z]?))?(?![0-9])"
+    ),
 ]
 
 
@@ -280,11 +293,66 @@ class TestOptimizedMetadataProcessor(unittest.TestCase):
         asset_view = ViewId(space="cdf_cdm", external_id="CogniteAsset", version="v1")
         node = MagicMock()
         node.external_id = "23-DB-9101"
-        node.properties = {asset_view: {"name": "23-DB-9101", "aliases": ["23-DB-9101", "DB-9101"]}}
+        node.properties = {asset_view: {"name": "23-DB-9101", "aliases": ["23_DB_9101", "DB_9101"]}}
 
         result = processor.process_asset_metadata(node, asset_view, "inst_location", update_all=True)
 
-        self.assertEqual(result.sources[0].properties["aliases"], ["DB-9101", "23-DB-9101"])
+        self.assertEqual(result.sources[0].properties["aliases"], ["23-DB-9101", "DB-9101"])
+
+    def test_shipped_asset_patterns_do_not_give_a_child_tag_its_parent_alias(self) -> None:
+        """A sub-component or sequenced instrument must not share an alias with its parent tag."""
+        processor = OptimizedMetadataProcessor(
+            self.logger,
+            asset_alias_rule=AliasRule.from_config(SHIPPED_ASSET_PATTERNS, selection="all"),
+        )
+        asset_view = ViewId(space="cdf_cdm", external_id="CogniteAsset", version="v1")
+        expected = {
+            "23-KA-9101-EPH": ["23-KA-9101-EPH"],
+            "23-KA-9101-M01-04": ["23-KA-9101-M01-04"],
+            "23-PT-96160-03": ["23-PT-96160-03", "PT-96160-03"],
+            "23-HS-92501B-05": ["23-HS-92501B-05", "HS-92501B-05"],
+            "60-EN-9011A+80E2": None,
+        }
+        for name, aliases in expected.items():
+            node = MagicMock()
+            node.external_id = name
+            node.properties = {asset_view: {"name": name, "aliases": []}}
+
+            result = processor.process_asset_metadata(node, asset_view, "inst_location")
+
+            with self.subTest(name=name):
+                if aliases is None:
+                    self.assertIsNone(result)
+                else:
+                    self.assertEqual(result.sources[0].properties["aliases"], aliases)
+
+    def test_shipped_timeseries_pattern_reads_one_tag_from_a_pi_point_name(self) -> None:
+        """The alias keeps sub-components and a three-letter suffix right before ":", not a longer signal name."""
+        processor = OptimizedMetadataProcessor(
+            self.logger,
+            timeseries_alias_rule=AliasRule.from_config(SHIPPED_TIMESERIES_PATTERNS, selection="longest"),
+        )
+        expected = {
+            "VAL_23-KA-9101-VIB-DE:X.Value": "23-KA-9101",
+            "23_FT_92537_03:Z.X.Value": "23-FT-92537-03",
+            "23-KA-9101-M01_OC_low stage_NOC3low:VALUE": "23-KA-9101-M01",
+            "23-PA-9201A Discharge P": "23-PA-9201A",
+            "23-KA-9101-M01-39B:X.Value": "23-KA-9101-M01-39B",
+            # A three-letter suffix counts as part of the tag only right before the ":" or at the end.
+            "23-KA-9101_EPR:VALUE": "23-KA-9101-EPR",
+            "23-ESDV-92521-PST:VALUE": "23-ESDV-92521-PST",
+            "23-KA-9101-VIB:X": "23-KA-9101-VIB",
+            "23-KA-9101-EPR": "23-KA-9101-EPR",
+        }
+        for name, alias in expected.items():
+            node = MagicMock()
+            node.external_id = name
+            node.properties = {self.view_id: {"name": name, "aliases": []}}
+
+            result = processor.process_timeseries_metadata(node, self.view_id, "inst_location")
+
+            with self.subTest(name=name):
+                self.assertEqual(result.sources[0].properties["aliases"], [alias])
 
     def test_a_single_group_tag_pattern_still_normalizes_separators(self) -> None:
         """One capture group for the whole tag must still yield hyphens between tokens."""
