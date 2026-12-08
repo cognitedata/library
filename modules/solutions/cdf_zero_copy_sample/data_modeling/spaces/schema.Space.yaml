@@ -1,3 +1,0 @@
-space: {{ schemaSpace }}
-name: Zero Copy Sample Schema
-description: Schema space for the Zero Copy Sync sample Data Product views and containers.

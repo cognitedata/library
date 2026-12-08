@@ -167,7 +167,7 @@ modules = [
 [packages.zero_copy_sync]
 id = "dp:zero_copy_sync"
 title = "Zero Copy Sync Sample"
-description = "Self-contained sample Data Product with parameterized Iceberg zero-copy sync workflow and per-view data modeling triggers."
+description = "Data Product (defaulting to Cognite Core views) with parameterized Iceberg zero-copy sync workflow and per-view data modeling triggers."
 canCherryPick = false
 modules = [
     "solutions/cdf_zero_copy_sample",

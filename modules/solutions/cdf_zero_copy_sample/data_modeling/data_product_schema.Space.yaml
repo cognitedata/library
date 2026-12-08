@@ -1,0 +1,3 @@
+space: {{ dataProductSchemaSpace }}
+name: Zero Copy Sync Data Product schema
+description: Schema space owned by the Zero Copy Sync Data Product (dataProductSchemaSpace).

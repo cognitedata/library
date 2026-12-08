@@ -22,16 +22,21 @@ capabilities:
   - dataModelsAcl:
       actions:
         - READ
-        - WRITE
       scope:
         spaceIdScope:
           spaceIds:
             - {{ schemaSpace }}
+            - {{ dataProductSchemaSpace }}
+  - dataModelsAcl:
+      actions:
+        - WRITE
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - {{ dataProductSchemaSpace }}
   - dataModelInstancesAcl:
       actions:
         - READ
-        - WRITE
-        - WRITE_PROPERTIES
       scope:
         spaceIdScope:
           spaceIds:

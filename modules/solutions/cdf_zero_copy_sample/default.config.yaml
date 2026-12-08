@@ -1,21 +1,36 @@
-# Zero Copy Sync Sample Module Configuration
-# Self-contained industrial sample Data Product (Equipment, Sensor, WorkOrder)
-# wired for incremental Iceberg zero-copy synchronization.
+# Zero Copy Sync Module Configuration
+#
+# Override these in config.<env>.yaml under variables.modules.solutions.cdf_zero_copy_sample.
+# Defaults target the Cognite Core Data Model (cdf_cdm) views with instances in inst_location,
+# matching the common/cdf_dq_runtime conventions.
 
-# Data Modeling spaces
-schemaSpace: dm_dp_zero_copy_sample
-instanceSpace: inst_zero_copy_sample
+# --- Synced views ----------------------------------------------------------------------
+# Schema space of the synced views (defaults to Cognite Core: cdf_cdm).
+schemaSpace: cdf_cdm
+# Version of every synced view.
+viewVersion: v1
+# External IDs of the synced views in schemaSpace.
+viewAssetExternalId: CogniteAsset
+viewEquipmentExternalId: CogniteEquipment
+viewTimeSeriesExternalId: CogniteTimeSeries
+# Instance space holding the nodes to sync. Must already exist; this module does not
+# create or own it.
+instanceSpace: inst_location
 
-# Data Product identity
-dataProductExternalId: zero-copy-equipment-sample
+# --- Data product ----------------------------------------------------------------------
+# Schema space owned exclusively by the Data Product (created by this module). Must not be
+# a cdf_* system space or a space owned by another Data Product.
+dataProductSchemaSpace: dm_sol_zero_copy
+# Data product external ID and semantic version.
+dataProductExternalId: zero-copy-core
 dataProductVersion: "1.0.0"
 
-# Data Modeling trigger batching defaults
+# --- Data Modeling trigger batching defaults -------------------------------------------
 triggerBatchSize: 100
 triggerBatchTimeout: 60
 
-# Access and workflow trigger authentication (set in .env before deployment)
-zeroCopyGroupName: gp_zero_copy_sync_sample
+# --- Access and workflow trigger authentication (set in .env before deployment) --------
+zeroCopyGroupName: gp_zero_copy_sync
 zeroCopyGroupSourceId: ${ZERO_COPY_GROUP_SOURCE_ID}
 workflowClientId: ${IDP_CLIENT_ID}
 workflowClientSecret: ${IDP_CLIENT_SECRET}

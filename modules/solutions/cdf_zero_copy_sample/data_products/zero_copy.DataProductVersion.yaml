@@ -1,0 +1,14 @@
+dataProductExternalId: {{ dataProductExternalId }}
+version: "{{ dataProductVersion }}"
+status: published
+description: Views configured for Zero Copy Iceberg sync (defaults to Cognite Core views).
+views:
+  - space: {{ schemaSpace }}
+    externalId: {{ viewAssetExternalId }}
+    version: "{{ viewVersion }}"
+  - space: {{ schemaSpace }}
+    externalId: {{ viewEquipmentExternalId }}
+    version: "{{ viewVersion }}"
+  - space: {{ schemaSpace }}
+    externalId: {{ viewTimeSeriesExternalId }}
+    version: "{{ viewVersion }}"

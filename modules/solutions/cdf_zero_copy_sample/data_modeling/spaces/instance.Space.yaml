@@ -1,3 +1,0 @@
-space: {{ instanceSpace }}
-name: Zero Copy Sample Instances
-description: Instance space holding sample Equipment, Sensor, and WorkOrder nodes for Iceberg zero-copy sync.

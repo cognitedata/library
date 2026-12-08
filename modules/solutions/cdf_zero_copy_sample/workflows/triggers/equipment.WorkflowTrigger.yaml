@@ -1,10 +1,10 @@
-externalId: cdf_zero-copy-sync-trigger-{{ dataProductExternalId }}-{{ dataProductVersion }}-Equipment-v1
+externalId: cdf_zero-copy-sync-trigger-{{ dataProductExternalId }}-{{ dataProductVersion }}-{{ viewEquipmentExternalId }}-{{ viewVersion }}
 workflowExternalId: cdf_zero-copy-sync-{{ dataProductExternalId }}-{{ dataProductVersion }}
 workflowVersion: "1"
 input:
   space: {{ schemaSpace }}
-  viewExternalId: Equipment
-  viewVersion: v1
+  viewExternalId: {{ viewEquipmentExternalId }}
+  viewVersion: "{{ viewVersion }}"
 triggerRule:
   triggerType: dataModeling
   batchSize: {{ triggerBatchSize }}
@@ -19,8 +19,8 @@ triggerRule:
             hasData:
               - type: view
                 space: {{ schemaSpace }}
-                externalId: Equipment
-                version: v1
+                externalId: {{ viewEquipmentExternalId }}
+                version: "{{ viewVersion }}"
     select:
       nodes: {}
 authentication:
