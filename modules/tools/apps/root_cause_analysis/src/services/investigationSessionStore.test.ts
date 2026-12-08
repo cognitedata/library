@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import type { SessionInput } from "@/services/investigationNavigation";
@@ -43,6 +43,7 @@ describe("investigationSessionStore", () => {
 	});
 
 	afterEach(() => {
+		vi.restoreAllMocks();
 		resetInvestigationDbForTests();
 	});
 
@@ -182,5 +183,87 @@ describe("investigationSessionStore", () => {
 		await pendingWriteExpectation;
 		await new Promise((resolve) => setTimeout(resolve, 120));
 		expect(await getSession(key)).toBeNull();
+	});
+
+	it("keeps both layers when evidence and RCA are upserted concurrently", async () => {
+		const input = makeSessionInput("c05-race");
+		const key = defined(buildInvestigationSessionKey(input.identity));
+
+		await Promise.all([
+			upsertRcaLayer(input, { text: "Bearing wear", causeMapLevels: [] }),
+			upsertEvidenceLayer(input, {
+				data: createEmptyParsedEvidence(),
+				removed: EMPTY_REMOVED_EVIDENCE,
+			}),
+		]);
+
+		const session = await getSession(key);
+		expect({ evidence: !!session?.evidence, rca: !!session?.rca }).toEqual({
+			evidence: true,
+			rca: true,
+		});
+	});
+
+	it("clearEvidenceAndRcaLayers after a non-awaited upsert leaves no session", async () => {
+		const input = makeSessionInput("c15-clear");
+		const key = defined(buildInvestigationSessionKey(input.identity));
+
+		const pending = upsertEvidenceLayer(input, {
+			data: createEmptyParsedEvidence(),
+			removed: EMPTY_REMOVED_EVIDENCE,
+		}).catch(() => undefined);
+
+		await clearEvidenceAndRcaLayers(key);
+		await pending;
+		await new Promise((resolve) => setTimeout(resolve, 400));
+
+		expect(await getSession(key)).toBeNull();
+	});
+
+	it("quota retry does not drop the target session's existing sibling layer", async () => {
+		const target = makeSessionInput("c15-target");
+		const targetKey = defined(buildInvestigationSessionKey(target.identity));
+
+		await upsertEvidenceLayer(target, {
+			data: createEmptyParsedEvidence(),
+			removed: EMPTY_REMOVED_EVIDENCE,
+		});
+		for (let i = 0; i < MAX_INVESTIGATION_SESSIONS - 1; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 5));
+			await upsertRcaLayer(makeSessionInput(`c15-other-${i}`), {
+				text: "x",
+				causeMapLevels: [],
+			});
+		}
+		expect((await listSessions()).length).toBe(MAX_INVESTIGATION_SESSIONS);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+
+		const realPut = IDBObjectStore.prototype.put;
+		let thrown = false;
+		vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+			this: IDBObjectStore,
+			value: unknown,
+			k?: IDBValidKey
+		) {
+			if (!thrown) {
+				thrown = true;
+				throw new DOMException("full", "QuotaExceededError");
+			}
+			return realPut.call(this, value, k);
+		});
+
+		await upsertRcaLayer(target, { text: "new rca", causeMapLevels: [] });
+		vi.restoreAllMocks();
+
+		const session = await getSession(targetKey);
+		expect({
+			thrown,
+			evidence: !!session?.evidence,
+			rca: session?.rca?.text,
+		}).toEqual({
+			thrown: true,
+			evidence: true,
+			rca: "new rca",
+		});
 	});
 });

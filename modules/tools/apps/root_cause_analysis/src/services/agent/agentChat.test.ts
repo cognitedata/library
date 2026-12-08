@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chatWithAgent, chatWithRcaAgent } from "@/services/agent/agentChat";
 import { RCA_CLIENT_TOOLS } from "@/services/agent/clientTools";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { resetCauseMap } from "@/stores/causeMapStore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
@@ -277,5 +278,44 @@ describe("agent chat error hints", () => {
 
 		expect(String(error)).toContain("agents:run");
 		expect(String(error)).toContain("(see README.md).");
+	});
+});
+
+describe("cdfTaskRunner routing", () => {
+	it("schedules raw fetch through cdfTaskRunner and retries 429 responses", async () => {
+		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
+		const fetchSpy = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(
+				new Response("rate limited", {
+					status: 429,
+					headers: { "Retry-After": "0" },
+				})
+			)
+			.mockResolvedValueOnce(
+				new Response(
+					JSON.stringify({
+						response: {
+							type: "result",
+							messages: [
+								{
+									role: "agent",
+									content: { type: "text", text: "Recovered after 429" },
+								},
+							],
+						},
+					}),
+					{
+						status: 200,
+						headers: { "Content-Type": "application/json" },
+					}
+				)
+			);
+
+		const result = await chatWithAgent(client, "agent_rca_analysis", "hello");
+
+		expect(scheduleSpy).toHaveBeenCalled();
+		expect(fetchSpy).toHaveBeenCalledTimes(2);
+		expect(result.text).toBe("Recovered after 429");
 	});
 });

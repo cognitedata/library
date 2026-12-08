@@ -1,6 +1,6 @@
 # Root Cause Analysis — Product Requirements Document
 
-**Version:** 0.0.5  
+**Version:** 0.1.0  
 **Last updated:** December 2026  
 **Platform:** Cognite Flows (embedded in Cognite Fusion)
 
@@ -9,6 +9,8 @@
 ## 1. Overview
 
 **Root Cause Analysis** (Flows external id: `root-cause-analysis`) is an AI-assisted root cause analysis application for industrial equipment failures. A reliability engineer selects an asset (or starts from a maintenance notification), gathers operational evidence from Cognite Data Fusion (CDF), runs an ISO 14224-oriented AI draft analysis with a live cause-map walk, and exports findings as a printable PDF report or Industrial Canvas.
+
+> Behavior, contracts, and CDF touchpoints are specified in [SPEC.md](SPEC.md). This document covers the *why*: users, goals, scope, and success metrics.
 
 Without this tool, engineers must manually search CDF for files, time series, notifications, and work orders; cross-reference ISO reliability taxonomies; and write RCA reports from scratch. Root Cause Analysis replaces that fragmented workflow with a guided four-step investigation that grounds AI output in curated CDF evidence.
 
@@ -98,7 +100,7 @@ These steps span multiple CDF views, AI agents, and export formats. Root Cause A
 - Agent returns JSON buckets: `files`, `time_series`, `notifications`, `work_orders`, `related_assets` (capped per agent instructions)
 - Registry-driven tabs show counts; engineers can preview instances and remove items from the curated set
 - Removed items are hidden by default with an optional **Show all evidence** control
-- **Continue to RCA analysis** advances to step 3; a split menu offers **Use cached RCA** when a prior draft exists
+- **Continue to RCA analysis** advances to step 3; when a saved RCA exists for the same investigation, the primary button resumes it and a dropdown offers **Re-run RCA analysis**
 - Both configured agents (`agent_rca_data_retrieval`, `agent_rca_analysis`) MUST exist in CDF before the workflow is shown; missing agents block the app with retry
 
 ### 6.4 Step 3 — RCA Analysis
@@ -123,8 +125,9 @@ These steps span multiple CDF views, AI agents, and export formats. Root Cause A
 
 - Report header includes asset identity and problem description; body renders cached RCA markdown
 - **Download PDF** invokes `window.print()` with print styles that hide app chrome
-- **Create Industrial Canvas** builds a canvas with incident summary, 5-whys pathways, notification timeline, and primary asset section (see §8)
+- **Open in Industrial Canvas** builds a canvas with incident summary, 5-whys pathways, notification timeline, and primary asset section (see §8)
 - Missing RCA cache shows guidance to return to RCA Analysis
+- Investigations survive a page reload: the current page and starting point are restored from session storage, and evidence and the RCA draft from IndexedDB (last 10 investigations kept)
 
 ---
 
@@ -226,7 +229,7 @@ Loaded and validated at startup by `src/app-config/` (`AppConfigGate` + Zod `z.s
 
 ### 10.4 Evidence type registry
 
-`src/services/dataRetrievalTypes.ts` — source of truth for evidence buckets, preview tabs, and RCA prompt sections. See `specs/004-data-retrieval/spec.md` for the extension checklist.
+`src/services/dataRetrievalTypes.ts` — source of truth for evidence buckets, preview tabs, and RCA prompt sections. See [SPEC.md §9](SPEC.md#9-evidence-registry-and-extension-points) for the extension checklist.
 
 ---
 
@@ -288,6 +291,6 @@ Loaded and validated at startup by `src/app-config/` (`AppConfigGate` + Zod `z.s
 
 - Module setup, configuration, deployment, and troubleshooting: [README.md](README.md)
 - Certification brief: [App-Brief.md](App-Brief.md)
-- Coding conventions and spec workflow: [AGENTS.md](AGENTS.md)
-- Feature specs: [`specs/`](specs/) (spec-kit behavior reference per feature)
-- Adding an evidence type: [`specs/004-data-retrieval/spec.md` → Registry](specs/004-data-retrieval/spec.md#registry)
+- Coding conventions: [AGENTS.md](AGENTS.md)
+- Application specification (behavior, contracts, CDF touchpoints): [SPEC.md](SPEC.md)
+- Adding an evidence type: [SPEC.md §9.2](SPEC.md#92-adding-an-evidence-type)

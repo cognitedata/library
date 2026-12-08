@@ -208,4 +208,39 @@ describe(OutlookMessageRenderer.name, () => {
 		sanitizeSpy.mockRestore();
 		vi.unstubAllGlobals();
 	});
+
+	it("strips style and target attributes, adds rel=noopener noreferrer to links, and blocks remote images", async () => {
+		mockParseOutlookMsg.mockReturnValue({
+			subject: "s",
+			from: "a",
+			to: "b",
+			cc: "-",
+			sentAt: "2026-07-21",
+			attachmentNames: [],
+			bodyHtml:
+				'<p>lead</p><a href="https://e.example" target="_blank" style="position:fixed">x</a><div style="background:url(https://t.example/p.png)">y</div><img src="https://t.example/pixel.png" alt="tracker" />',
+			bodyText: "",
+		});
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue({
+				ok: true,
+				arrayBuffer: async () => new ArrayBuffer(1),
+			})
+		);
+
+		const { container } = render(
+			<OutlookMessageRenderer url="https://cdf.test/e.msg" />
+		);
+		expect(await screen.findByText("x")).toBeInTheDocument();
+
+		const anchor = container.querySelector("a");
+		expect(anchor?.getAttribute("rel")).toBe("noopener noreferrer");
+		expect(anchor?.getAttribute("target")).toBeNull();
+		expect(container.querySelector("img")).toBeNull();
+		expect(container.innerHTML).not.toMatch(/position:\s*fixed/);
+		expect(container.innerHTML).not.toMatch(/t\.example/);
+
+		vi.unstubAllGlobals();
+	});
 });

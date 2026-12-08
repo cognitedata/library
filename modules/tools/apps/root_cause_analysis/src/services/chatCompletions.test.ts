@@ -1,8 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { type CogniteClient, HttpError } from "@cognite/sdk";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { callChatCompletions } from "@/services/chatCompletions";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { buildChatCompletionsPath } from "@/utils/api";
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 describe(callChatCompletions.name, () => {
 	it("posts with default options and returns the first choice content", async () => {
@@ -96,5 +102,32 @@ describe(callChatCompletions.name, () => {
 				messages: [{ role: "user", content: "Hello" }],
 			})
 		).rejects.toThrow("Upstream 502");
+	});
+
+	it("schedules through cdfTaskRunner and retries a 429 once then succeeds", async () => {
+		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
+		const post = vi
+			.fn()
+			.mockRejectedValueOnce(
+				new HttpError(
+					429,
+					{ error: { code: 429, message: "Too Many Requests" } },
+					{ "retry-after": "0" }
+				)
+			)
+			.mockResolvedValue({
+				data: { choices: [{ message: { content: "{}" } }] },
+			});
+		const client = createMockCogniteClient({
+			post: post as CogniteClient["post"],
+		});
+
+		await expect(
+			callChatCompletions(client, "proj", {
+				messages: [{ role: "user", content: "hi" }],
+			})
+		).resolves.toBe("{}");
+		expect(scheduleSpy).toHaveBeenCalled();
+		expect(post).toHaveBeenCalledTimes(2);
 	});
 });

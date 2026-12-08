@@ -3,7 +3,9 @@
  * Authenticated CDF API calls - framework-agnostic
  */
 
-import type { CogniteClient } from "@cognite/sdk";
+import { type CogniteClient, HttpError } from "@cognite/sdk";
+
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 
 async function createCdfApiHeaders(
 	client: CogniteClient,
@@ -27,12 +29,23 @@ export async function cdfApiFetch(
 		client,
 		options.headers as Record<string, string>
 	);
-	return fetch(url, {
-		...options,
-		headers: {
-			...headers,
-			...(options.headers as Record<string, string>),
-		},
+	return cdfTaskRunner.schedule(async () => {
+		const res = await fetch(url, {
+			...options,
+			headers: {
+				...headers,
+				...(options.headers as Record<string, string>),
+			},
+		});
+		if (res.status === 429) {
+			const retryAfter = res.headers.get("retry-after");
+			throw new HttpError(
+				429,
+				{ error: { code: 429, message: "Too Many Requests" } },
+				retryAfter !== null ? { "retry-after": retryAfter } : {}
+			);
+		}
+		return res;
 	});
 }
 

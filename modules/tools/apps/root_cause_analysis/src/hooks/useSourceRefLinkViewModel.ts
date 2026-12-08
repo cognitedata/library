@@ -134,6 +134,14 @@ const KNOWN_CDF_SOURCE_REF_TYPES = new Set<CdfSourceRefType>(
 	ALL_CDF_SOURCE_REF_TYPES
 );
 
+function safeDecodeURIComponent(value: string): string {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
+}
+
 function parseCdfHref(href: string): ParsedCdfSourceRef | null {
 	if (!href.startsWith(CDF_SOURCE_REF_PREFIX)) return null;
 
@@ -150,8 +158,8 @@ function parseCdfHref(href: string): ParsedCdfSourceRef | null {
 	const spaceEnd = afterType.indexOf("/");
 	if (spaceEnd === -1) return null;
 
-	const space = decodeURIComponent(afterType.slice(0, spaceEnd));
-	const externalId = decodeURIComponent(afterType.slice(spaceEnd + 1));
+	const space = safeDecodeURIComponent(afterType.slice(0, spaceEnd));
+	const externalId = safeDecodeURIComponent(afterType.slice(spaceEnd + 1));
 	if (!space || !externalId) return null;
 
 	return { type: type as CdfSourceRefType, space, externalId };

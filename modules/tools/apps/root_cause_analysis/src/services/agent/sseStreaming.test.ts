@@ -5,6 +5,7 @@ import {
 	extractAllActions,
 	handleStreamingResponse,
 	type InternalAgentResponse,
+	SSEStreamLimitError,
 } from "@/services/agent/sseStreaming";
 
 afterEach(() => {
@@ -160,5 +161,26 @@ describe(handleStreamingResponse.name, () => {
 		const result = await handleStreamingResponse(response, "agent-1");
 
 		expect(result.response.messages[0]?.content.text).toBe("recovered");
+	});
+
+	it("throws a typed error when the stream exceeds the byte cap", async () => {
+		const chunk = "a".repeat(1024 * 1024);
+		const chunks = Array.from({ length: 12 }, () => `data: ${chunk}\n`);
+		const response = createStreamResponse(chunks);
+
+		await expect(handleStreamingResponse(response, "agent-1")).rejects.toThrow(
+			SSEStreamLimitError
+		);
+	});
+
+	it("throws a typed error when the stream exceeds the event cap", async () => {
+		const eventLine =
+			'data: {"response":{"type":"progress","content":"step"}}\n';
+		const chunks = [eventLine.repeat(10_005)];
+		const response = createStreamResponse(chunks);
+
+		await expect(handleStreamingResponse(response, "agent-1")).rejects.toThrow(
+			SSEStreamLimitError
+		);
 	});
 });

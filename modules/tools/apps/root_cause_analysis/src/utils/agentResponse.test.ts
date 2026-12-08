@@ -14,6 +14,33 @@ describe(parseJsonFromAgentResponse.name, () => {
 	it("parses plain JSON payloads", () => {
 		expect(parseJsonFromAgentResponse<number[]>(" [1, 2] ")).toEqual([1, 2]);
 	});
+
+	it("parses fenced JSON followed by trailing prose containing a brace", () => {
+		const result = parseJsonFromAgentResponse<{
+			files: Array<{ space: string; externalId: string; name: string }>;
+		}>(
+			'```json\n{"files":[{"space":"s","externalId":"f1","name":"Manual"}]}\n```\nNote: see {appendix} for details.'
+		);
+
+		expect(result).toEqual({
+			files: [{ space: "s", externalId: "f1", name: "Manual" }],
+		});
+	});
+
+	it("handles nested braces and braces inside string literals", () => {
+		const result = parseJsonFromAgentResponse<{
+			outer: { inner: string; note: string };
+		}>('Prefix {"outer":{"inner":"a}","note":"{b}"}} trailing {extra}');
+
+		expect(result).toEqual({ outer: { inner: "a}", note: "{b}" } });
+	});
+
+	it("returns null on unparseable text", () => {
+		expect(
+			parseJsonFromAgentResponse("I could not find any data {sorry}")
+		).toBeNull();
+		expect(parseJsonFromAgentResponse("no json here")).toBeNull();
+	});
 });
 
 describe(toError.name, () => {

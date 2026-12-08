@@ -2,6 +2,7 @@
  * ISO 14224 cause map — five fixed sections, concurrent loading affordances.
  */
 
+import { Button } from "@cognite/aura/components/button";
 import { IconX } from "@tabler/icons-react";
 import { useCallback, useState } from "react";
 
@@ -130,13 +131,15 @@ export function Iso14224Header({
 				ISO 14224 Cause Map
 			</h2>
 			{onClose && (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon"
+					aria-label="Close cause map panel"
 					onClick={onClose}
-					className="p-0.5 rounded hover:bg-muted/60 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
 				>
-					<IconX className="w-3.5 h-3.5" />
-				</button>
+					<IconX className="w-3.5 h-3.5" aria-hidden />
+				</Button>
 			)}
 		</header>
 	);

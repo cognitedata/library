@@ -91,18 +91,20 @@ function App() {
 	return (
 		<CogniteSdkProvider
 			loadingFallback={
-				<div
+				<main
 					className="p-8 text-muted-foreground"
 					role="status"
 					aria-live="polite"
 				>
+					<h1 className="sr-only">Root Cause Analysis</h1>
 					Connecting to CDF…
-				</div>
+				</main>
 			}
 			errorFallback={
-				<div className="p-8 text-destructive" role="alert">
+				<main className="p-8 text-destructive" role="alert">
+					<h1 className="sr-only">Root Cause Analysis</h1>
 					Failed to connect to CDF
-				</div>
+				</main>
 			}
 		>
 			<AppConfigGate>

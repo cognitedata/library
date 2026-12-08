@@ -88,4 +88,42 @@ describe(callEvidenceRetrievalAgent.name, () => {
 			expect.anything()
 		);
 	});
+
+	it("rejects (so UI shows error + Retry and empty evidence is not cached) on an unparseable reply", async () => {
+		vi.mocked(chatWithAgent).mockResolvedValue({
+			text: "I could not find any data {sorry}",
+			raw: {
+				agentId: "a",
+				agentExternalId: "x",
+				response: { type: "result", messages: [] },
+			},
+			conversation: [],
+		});
+
+		await expect(
+			callEvidenceRetrievalAgent(createMockCogniteClient(), {
+				assetSpace: "s",
+				assetExternalId: "pump-1",
+			})
+		).rejects.toThrow();
+	});
+
+	it("parses fenced JSON followed by trailing prose containing a brace", async () => {
+		vi.mocked(chatWithAgent).mockResolvedValue({
+			text: '```json\n{"files":[{"space":"s","externalId":"f1","name":"Manual"}]}\n```\nNote: see {appendix} for details.',
+			raw: {
+				agentId: "a",
+				agentExternalId: "x",
+				response: { type: "result", messages: [] },
+			},
+			conversation: [],
+		});
+
+		const result = await callEvidenceRetrievalAgent(createMockCogniteClient(), {
+			assetSpace: "s",
+			assetExternalId: "pump-1",
+		});
+
+		expect(result.evidence.files).toHaveLength(1);
+	});
 });

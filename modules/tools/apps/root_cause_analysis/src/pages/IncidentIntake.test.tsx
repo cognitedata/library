@@ -78,4 +78,19 @@ describe(IncidentIntake.name, () => {
 
 		expect(startButton).toBeEnabled();
 	});
+
+	it("moves focus to the problem description after selecting an asset (C55)", async () => {
+		const user = userEvent.setup();
+		render(
+			<NavigationProvider>
+				<IncidentIntake />
+			</NavigationProvider>
+		);
+
+		await user.click(screen.getByRole("button", { name: "Pick asset" }));
+
+		expect(document.activeElement).toBe(
+			screen.getByLabelText("Problem description")
+		);
+	});
 });

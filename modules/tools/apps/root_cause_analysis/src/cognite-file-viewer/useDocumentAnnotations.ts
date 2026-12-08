@@ -18,6 +18,8 @@ type DocumentAnnotationClient = Pick<CogniteClient, "project"> & {
 
 const STALE_TIME = 5 * 60 * 1000; // 5 minutes
 const MAX_CACHE_SIZE = 50;
+export const MAX_ANNOTATION_PAGES = 20;
+export const MAX_ANNOTATION_RECORDS = 5000;
 
 interface CacheEntry {
 	data: DocumentAnnotation[];
@@ -97,8 +99,17 @@ async function fetchAllAnnotations(
 
 	const allEdges: EdgeDefinition[] = [];
 	let cursor: string | undefined;
+	let pagesFetched = 0;
 
 	do {
+		if (pagesFetched >= MAX_ANNOTATION_PAGES) {
+			console.warn(
+				`[useDocumentAnnotations] Reached max annotation pages (${MAX_ANNOTATION_PAGES}) for ${containerId}; stopping pagination.`
+			);
+			break;
+		}
+		pagesFetched += 1;
+
 		const response = await cdfTaskRunner.schedule(() =>
 			client.instances.query({
 				with: {
@@ -166,6 +177,14 @@ async function fetchAllAnnotations(
 				a.instanceType === "edge"
 		);
 		allEdges.push(...edges);
+
+		if (allEdges.length >= MAX_ANNOTATION_RECORDS) {
+			console.warn(
+				`[useDocumentAnnotations] Reached max annotation records (${MAX_ANNOTATION_RECORDS}) for ${containerId}; truncating.`
+			);
+			allEdges.length = MAX_ANNOTATION_RECORDS;
+			break;
+		}
 
 		cursor =
 			edges.length < queryLimit ? undefined : response.nextCursor?.annotations;

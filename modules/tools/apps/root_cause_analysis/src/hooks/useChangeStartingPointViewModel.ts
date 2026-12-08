@@ -1,5 +1,11 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { createContext, useCallback, useContext, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useRef,
+	useState,
+} from "react";
 
 import type { IntakeEntrySearchResult } from "@/hooks/useIntakeEntrySearch";
 import {
@@ -66,6 +72,7 @@ export function useChangeStartingPointViewModel({
 	const [problemDescription, setProblemDescription] = useState(
 		initialStartingPoint.problemDescription
 	);
+	const resolveRequestIdRef = useRef(0);
 
 	const hasEntrySelection = Boolean(
 		selectedNotification || resolvedAsset || isResolvingAsset
@@ -80,6 +87,8 @@ export function useChangeStartingPointViewModel({
 		!isResolvingAsset;
 
 	const clearSelection = useCallback(() => {
+		resolveRequestIdRef.current += 1;
+		setIsResolvingAsset(false);
 		setSelectedNotification(null);
 		setResolvedAsset(null);
 		setResolveError(null);
@@ -87,6 +96,8 @@ export function useChangeStartingPointViewModel({
 	}, []);
 
 	const clearAssetOnly = useCallback(() => {
+		resolveRequestIdRef.current += 1;
+		setIsResolvingAsset(false);
 		setResolvedAsset(null);
 	}, []);
 
@@ -100,6 +111,7 @@ export function useChangeStartingPointViewModel({
 				return;
 			}
 
+			const requestId = ++resolveRequestIdRef.current;
 			setIsResolvingAsset(true);
 			try {
 				const asset = await resolveAsset(
@@ -107,13 +119,17 @@ export function useChangeStartingPointViewModel({
 					notification.assetRef.space,
 					notification.assetRef.externalId
 				);
+				if (resolveRequestIdRef.current !== requestId) return;
 				setResolvedAsset(asset);
 			} catch (err) {
+				if (resolveRequestIdRef.current !== requestId) return;
 				setResolveError(
 					err instanceof Error ? err.message : "Failed to load linked asset"
 				);
 			} finally {
-				setIsResolvingAsset(false);
+				if (resolveRequestIdRef.current === requestId) {
+					setIsResolvingAsset(false);
+				}
 			}
 		},
 		[sdk, resolveAsset]
@@ -121,6 +137,8 @@ export function useChangeStartingPointViewModel({
 
 	const handleSelectNotification = useCallback(
 		(notification: StartingPointNotification) => {
+			resolveRequestIdRef.current += 1;
+			setIsResolvingAsset(false);
 			setSelectedNotification(notification);
 			setResolvedAsset(null);
 			setResolveError(null);
@@ -136,6 +154,8 @@ export function useChangeStartingPointViewModel({
 	);
 
 	const handleSelectAsset = useCallback((asset: AssetSummary) => {
+		resolveRequestIdRef.current += 1;
+		setIsResolvingAsset(false);
 		setSelectedNotification(null);
 		setResolvedAsset(asset);
 		setResolveError(null);
@@ -153,6 +173,8 @@ export function useChangeStartingPointViewModel({
 	);
 
 	const handleManualAssetSelect = useCallback((asset: AssetSummary) => {
+		resolveRequestIdRef.current += 1;
+		setIsResolvingAsset(false);
 		setResolvedAsset(asset);
 		setResolveError(null);
 	}, []);

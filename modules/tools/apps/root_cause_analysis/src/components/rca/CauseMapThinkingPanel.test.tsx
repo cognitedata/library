@@ -118,7 +118,7 @@ describe(Iso14224Header.name, () => {
 		expect(screen.queryByRole("button")).toBeNull();
 	});
 
-	it("renders a close button when onClose is provided", () => {
+	it("renders a close button with an accessible name when onClose is provided (C49)", () => {
 		// Arrange
 		const onClose = vi.fn();
 
@@ -126,6 +126,7 @@ describe(Iso14224Header.name, () => {
 		render(<Iso14224Header onClose={onClose} />);
 
 		// Assert
-		expect(screen.getByRole("button")).toBeDefined();
+		const closeButton = screen.getByRole("button", { name: /close/i });
+		expect(closeButton).toBeDefined();
 	});
 });

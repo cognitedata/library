@@ -236,6 +236,7 @@ export function useRCAAgent(
 	);
 	const [retryKey, retry] = useRetryTrigger();
 	const abortRef = useRef<AbortController | null>(null);
+	const lastCompletedRunKeyRef = useRef<string | null>(null);
 
 	const shouldRunAgent = Boolean(
 		selectedAsset &&
@@ -250,6 +251,16 @@ export function useRCAAgent(
 			return;
 		}
 
+		const currentRunKey = buildRunKey(
+			sessionKey,
+			retryKey,
+			selectedAsset,
+			problemDescription
+		);
+		if (lastCompletedRunKeyRef.current === currentRunKey) {
+			return;
+		}
+
 		abortRef.current?.abort();
 		const abort = new AbortController();
 		abortRef.current = abort;
@@ -257,12 +268,6 @@ export function useRCAAgent(
 
 		let rcaSucceeded = false;
 		let succeededText: string | undefined;
-		const currentRunKey = buildRunKey(
-			sessionKey,
-			retryKey,
-			selectedAsset,
-			problemDescription
-		);
 
 		callAgent(
 			sdk,
@@ -296,6 +301,7 @@ export function useRCAAgent(
 			})
 			.finally(() => {
 				if (abort.signal.aborted) return;
+				lastCompletedRunKeyRef.current = currentRunKey;
 				dispatch({ type: "FINISH", runKey: currentRunKey });
 				if (rcaSucceeded && sessionKey) {
 					commitSnapshot(sessionKey);

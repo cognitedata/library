@@ -99,13 +99,16 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 		[removedFromEvidence]
 	);
 
-	const shouldAutoHydrateFromRestoreRef = useRef(false);
+	const shouldAutoHydrateFromRestoreRef = useRef<string | null>(null);
 
 	const applyPersistedNavigationSnapshot = useCallback(
 		(snapshot: PersistedNavigationSnapshot) => {
 			dispatch({ type: "applyPersistedSnapshot", snapshot });
-			shouldAutoHydrateFromRestoreRef.current =
-				shouldAutoHydrateSnapshot(snapshot);
+			shouldAutoHydrateFromRestoreRef.current = shouldAutoHydrateSnapshot(
+				snapshot
+			)
+				? resolveActiveSessionKey(snapshot.startingPoint)
+				: null;
 		},
 		[]
 	);
@@ -122,17 +125,17 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 		});
 
 	useEffect(() => {
-		if (!shouldAutoHydrateFromRestoreRef.current) return;
-		if (activeFlow !== "investigation" || !activeSessionKey) {
-			shouldAutoHydrateFromRestoreRef.current = false;
-			return;
-		}
-		if (!PAGES_AUTO_HYDRATING_FROM_IDB.has(currentPage)) {
-			shouldAutoHydrateFromRestoreRef.current = false;
+		const pendingSessionKey = shouldAutoHydrateFromRestoreRef.current;
+		if (!pendingSessionKey) return;
+		if (
+			activeFlow !== "investigation" ||
+			activeSessionKey !== pendingSessionKey ||
+			!PAGES_AUTO_HYDRATING_FROM_IDB.has(currentPage)
+		) {
 			return;
 		}
 
-		shouldAutoHydrateFromRestoreRef.current = false;
+		shouldAutoHydrateFromRestoreRef.current = null;
 		const page = currentPage;
 		void (async () => {
 			await loadEvidenceFromStore();
@@ -165,9 +168,12 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const resetFlow = useCallback(() => {
+		if (activeSessionKey) {
+			void clearSessionLayers(activeSessionKey);
+		}
 		clearNavigationSession();
 		dispatch({ type: "resetFlow" });
-	}, [clearNavigationSession]);
+	}, [activeSessionKey, clearNavigationSession, clearSessionLayers]);
 
 	const updateStartingPoint = useCallback(
 		async (next: StartingPointData) => {

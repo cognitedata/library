@@ -63,7 +63,7 @@ describe(FlatEvidenceList.name, () => {
 		);
 
 		await user.click(
-			screen.getByRole("button", { name: "Remove from investigation" })
+			screen.getByRole("button", { name: /Remove .* from investigation/ })
 		);
 		expect(viewModel.removeFlatItem).toHaveBeenCalledWith(
 			"timeSeries",

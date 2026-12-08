@@ -1,6 +1,7 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { useEffect, useRef, useState } from "react";
 import { useStableByKey } from "@/hooks/useStableByKey";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { resolveFileDownloadConfig } from "./fileResolution";
 import { inferMimeTypeFromUrl } from "./mimeTypes";
 import type { FileSource, UseFileResolverResult } from "./types";
@@ -95,7 +96,9 @@ export function useFileResolver(
 								},
 							};
 
-				const [fileInfo] = await activeClient.files.retrieve([idParam]);
+				const [fileInfo] = await cdfTaskRunner.schedule(() =>
+					activeClient.files.retrieve([idParam])
+				);
 				if (cancelled()) return;
 
 				const resolved = await resolveFileDownloadConfig(

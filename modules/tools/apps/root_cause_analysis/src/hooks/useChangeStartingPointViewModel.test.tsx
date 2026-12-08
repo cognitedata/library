@@ -2,7 +2,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
-import type { StartingPointData } from "@/types/startingPoint";
+import type { AssetSummary } from "@/types/asset";
+import type {
+	StartingPointData,
+	StartingPointNotification,
+} from "@/types/startingPoint";
 import {
 	ChangeStartingPointViewModelContext,
 	type ChangeStartingPointViewModelContextType,
@@ -160,4 +164,58 @@ describe(useChangeStartingPointViewModel.name, () => {
 		expect(result.current.problemDescription).toBe("");
 		expect(result.current.showUnifiedSearch).toBe(true);
 	});
+
+	it("ignores late linked-asset resolution after clearing selection", async () => {
+		const deferred = createDeferredAsset();
+		mockResolveAssetFromRef.mockReturnValue(deferred.promise);
+
+		const notification: StartingPointNotification = {
+			space: "s",
+			externalId: "n1",
+			title: "Alarm",
+			description: "Alarm details",
+			assetRef: { space: "s", externalId: "late-asset" },
+		};
+		const lateAsset: AssetSummary = {
+			space: "s",
+			externalId: "late-asset",
+			name: "Late",
+			description: "",
+		};
+		const initialAsset: AssetSummary = { ...lateAsset, externalId: "init" };
+
+		const { result } = renderHook(
+			() =>
+				useChangeStartingPointViewModel({
+					initialStartingPoint: {
+						asset: initialAsset,
+						problemDescription: "x",
+					},
+					onSave: vi.fn(),
+				}),
+			{ wrapper }
+		);
+
+		act(() => {
+			result.current.handleSelectResult({ kind: "notification", notification });
+		});
+		act(() => {
+			result.current.clearSelection();
+		});
+		await act(async () => {
+			deferred.resolve(lateAsset);
+			await deferred.promise;
+		});
+
+		expect(result.current.selectedNotification).toBeNull();
+		expect(result.current.resolvedAsset).toBeNull();
+	});
 });
+
+function createDeferredAsset() {
+	let resolve: (asset: AssetSummary) => void = () => undefined;
+	const promise = new Promise<AssetSummary>((res) => {
+		resolve = res;
+	});
+	return { promise, resolve };
+}

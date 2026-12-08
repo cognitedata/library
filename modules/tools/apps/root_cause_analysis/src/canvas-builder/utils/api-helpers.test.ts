@@ -1,7 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import { cdfApiFetch, parseJsonResponse } from "./api-helpers";
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
 
 describe("cdfApiFetch", () => {
 	it("authenticates and passes token in Authorization header", async () => {
@@ -46,6 +52,33 @@ describe("cdfApiFetch", () => {
 		expect(options.method).toBe("POST");
 
 		vi.unstubAllGlobals();
+	});
+
+	it("schedules through cdfTaskRunner and retries 429 responses", async () => {
+		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
+		const mockClient = createMockCogniteClient({
+			authenticate: vi.fn().mockResolvedValue("tok"),
+		});
+		const mockFetch = vi
+			.fn()
+			.mockResolvedValueOnce(
+				new Response("rate limited", {
+					status: 429,
+					headers: { "Retry-After": "0" },
+				})
+			)
+			.mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+		vi.stubGlobal("fetch", mockFetch);
+
+		const response = await cdfApiFetch(
+			mockClient,
+			"https://api.cognitedata.com/api/v1/projects/p",
+			{ method: "GET" }
+		);
+
+		expect(scheduleSpy).toHaveBeenCalled();
+		expect(mockFetch).toHaveBeenCalledTimes(2);
+		expect(response.status).toBe(200);
 	});
 });
 

@@ -59,7 +59,7 @@ describe(FilesByCategoryList.name, () => {
 		expect(viewModel.toggleFileCategory).toHaveBeenCalledWith(files, false);
 
 		await user.click(
-			screen.getByRole("button", { name: "Remove from investigation" })
+			screen.getByRole("button", { name: /Remove .* from investigation/ })
 		);
 		expect(viewModel.removeFileItem).toHaveBeenCalledWith("models:file-1");
 	});

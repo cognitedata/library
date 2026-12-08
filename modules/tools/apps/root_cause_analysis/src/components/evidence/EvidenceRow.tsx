@@ -99,7 +99,7 @@ export function EvidenceRow({
 											variant="ghost"
 											size="icon"
 											onClick={onRestore}
-											aria-label="Use in RCA"
+											aria-label={`Use in RCA: ${title}`}
 											className={ghostIconButtonClassName}
 										>
 											<IconArrowBackUp className="size-4" aria-hidden />
@@ -114,7 +114,7 @@ export function EvidenceRow({
 								variant="ghost"
 								size="icon"
 								onClick={onRemove}
-								aria-label="Remove from investigation"
+								aria-label={`Remove ${title} from investigation`}
 								className={ghostIconButtonClassName}
 							>
 								<IconX className="size-4" aria-hidden />

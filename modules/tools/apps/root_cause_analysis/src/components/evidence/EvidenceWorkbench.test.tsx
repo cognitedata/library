@@ -106,7 +106,7 @@ describe(EvidenceWorkbench.name, () => {
 		);
 
 		expect(screen.getByText("Motor")).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: /motor/i }));
+		await user.click(screen.getByRole("button", { name: /^motor/i }));
 
 		expect(togglePreview).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -275,7 +275,7 @@ describe(EvidenceWorkbench.name, () => {
 
 		expect(screen.getByText("Manual")).toBeInTheDocument();
 		await user.click(
-			screen.getAllByRole("button", { name: "Remove from investigation" })[0]
+			screen.getAllByRole("button", { name: /Remove .* from investigation/ })[0]
 		);
 
 		expect(removeEvidenceItems).toHaveBeenCalledWith(cacheKey, [
@@ -313,7 +313,7 @@ describe(EvidenceWorkbench.name, () => {
 		);
 
 		await user.click(
-			screen.getByRole("button", { name: "Remove from investigation" })
+			screen.getByRole("button", { name: /Remove .* from investigation/ })
 		);
 
 		expect(screen.getByRole("button", { name: "Manuals" })).toHaveAttribute(
@@ -546,7 +546,7 @@ describe(EvidenceWorkbench.name, () => {
 			/>
 		);
 
-		const restoreButton = screen.getByRole("button", { name: "Use in RCA" });
+		const restoreButton = screen.getByRole("button", { name: /Use in RCA:/ });
 		await user.hover(restoreButton);
 		expect(await screen.findByText("Use in RCA")).toBeInTheDocument();
 

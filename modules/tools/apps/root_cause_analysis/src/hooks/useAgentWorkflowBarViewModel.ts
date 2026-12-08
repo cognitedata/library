@@ -55,6 +55,7 @@ export function useAgentWorkflowBarViewModel(
 		fetchStoredSession,
 		loadEvidenceFromStore,
 		loadRcaFromStore,
+		clearEvidenceAndRcaLayers,
 	} = useNav();
 
 	const sessionKey = activeSessionKey;
@@ -79,6 +80,8 @@ export function useAgentWorkflowBarViewModel(
 		if (!shouldTrackStoredSession || !sessionKey) {
 			return;
 		}
+		void investigationEvidenceCache;
+		void rcaCache;
 
 		let cancelled = false;
 
@@ -95,7 +98,13 @@ export function useAgentWorkflowBarViewModel(
 		return () => {
 			cancelled = true;
 		};
-	}, [shouldTrackStoredSession, sessionKey, fetchStoredSession]);
+	}, [
+		shouldTrackStoredSession,
+		sessionKey,
+		fetchStoredSession,
+		investigationEvidenceCache,
+		rcaCache,
+	]);
 
 	const storedSessionLookup =
 		sessionLookup?.sessionKey === sessionKey ? sessionLookup : null;
@@ -179,8 +188,9 @@ export function useAgentWorkflowBarViewModel(
 
 	const confirmReset = useCallback(() => {
 		setIsResetDialogOpen(false);
+		void clearEvidenceAndRcaLayers();
 		resetFlow();
-	}, [resetFlow]);
+	}, [clearEvidenceAndRcaLayers, resetFlow]);
 
 	return {
 		isVisible: activeFlow === "investigation",

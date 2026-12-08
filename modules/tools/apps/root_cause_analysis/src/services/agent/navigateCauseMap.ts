@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import causeMapData from "@/assets/merged_cause_maps.json";
 import { pushCauseMapLevel } from "@/stores/causeMapStore";
 
@@ -51,13 +53,20 @@ const causeMapRoot: CauseMapNode = isCauseMapNode(causeMapData)
 	? causeMapData
 	: {};
 
-interface CauseMapEvaluationInput {
-	key: string;
-	label: string;
-	relevant: boolean;
-	reason: string;
-	failureRate?: number;
-}
+const causeMapEvaluationSchema = z.object({
+	key: z.string(),
+	label: z.string(),
+	relevant: z.boolean(),
+	reason: z.string(),
+	failureRate: z.number().optional(),
+});
+
+const navigateCauseMapArgsSchema = z.object({
+	level_name: z.string().optional(),
+	parent_path: z.array(z.string()).default([]),
+	selected_key: z.string().min(1),
+	evaluations: z.array(causeMapEvaluationSchema).min(1),
+});
 
 function lookupCauseMapNode(path: string[]): CauseMapNode | null {
 	let node: unknown = causeMapRoot;
@@ -103,17 +112,21 @@ export function handleNavigateCauseMap(args: Record<string, unknown>): {
 	ok: boolean;
 	text: string;
 } {
-	const levelName = String(args.level_name || "Unknown Level");
-	const parentPath = (args.parent_path as string[]) || [];
-	const selectedKey = String(args.selected_key || "");
-	const evaluations = (args.evaluations as CauseMapEvaluationInput[]) || [];
-
-	if (!selectedKey || evaluations.length === 0) {
+	const parsed = navigateCauseMapArgsSchema.safeParse(args);
+	if (!parsed.success) {
+		const issues = parsed.error.issues
+			.map((issue) => `${issue.path.join(".") || "args"}: ${issue.message}`)
+			.join("; ");
 		return {
 			ok: false,
-			text: "Both 'evaluations' (non-empty array) and 'selected_key' are required.",
+			text: `Invalid navigate_cause_map arguments: ${issues}`,
 		};
 	}
+
+	const levelName = parsed.data.level_name || "Unknown Level";
+	const parentPath = parsed.data.parent_path;
+	const selectedKey = parsed.data.selected_key;
+	const evaluations = parsed.data.evaluations;
 
 	const parentNode =
 		parentPath.length > 0 ? lookupCauseMapNode(parentPath) : causeMapRoot;

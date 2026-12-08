@@ -4,6 +4,7 @@
 
 import type { CogniteClient } from "@cognite/sdk";
 
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { DEFAULT_USER_ID } from "../constants";
 
 let cachedCanvasUserId: Promise<string> | undefined;
@@ -24,7 +25,7 @@ export async function resolveCanvasUserId(
 
 async function fetchCanvasUserId(client: CogniteClient): Promise<string> {
 	try {
-		const profile = await client.profiles.me();
+		const profile = await cdfTaskRunner.schedule(() => client.profiles.me());
 
 		const userIdentifier =
 			typeof profile.userIdentifier === "string"

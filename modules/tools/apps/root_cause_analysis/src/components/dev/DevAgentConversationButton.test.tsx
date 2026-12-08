@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DevAgentConversationButton } from "@/components/dev/DevAgentConversationButton";
+import { isDevMode } from "@/utils/isDevMode";
 
 // Controls dev-mode flag to test both dev and non-dev rendering branches
 vi.mock("@/utils/isDevMode", () => ({
@@ -21,6 +22,18 @@ const sampleConversation = [
 ];
 
 describe(DevAgentConversationButton.name, () => {
+	it("renders nothing in production mode even when conversation is non-empty (RCA-11)", () => {
+		vi.mocked(isDevMode).mockReturnValueOnce(false);
+		const { container } = render(
+			<DevAgentConversationButton
+				conversation={sampleConversation}
+				title="Test conversation"
+			/>
+		);
+
+		expect(container).toBeEmptyDOMElement();
+	});
+
 	it("renders nothing when conversation is empty", () => {
 		const { container } = render(
 			<DevAgentConversationButton conversation={[]} title="Test conversation" />

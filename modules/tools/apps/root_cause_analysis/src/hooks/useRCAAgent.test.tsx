@@ -270,4 +270,52 @@ describe("useRCAAgent", () => {
 		expect(result.current.agent.isLoading).toBe(false);
 		expect(mockCallRca).not.toHaveBeenCalled();
 	});
+
+	it("does not re-run the agent after retry when only the evidence object identity changes", async () => {
+		const mkEvidence = (): ParsedEvidence => ({
+			files: [{ space: "cdf_cdm", externalId: "f1" }],
+			timeSeries: [],
+			assets: [],
+			workOrders: [],
+			notifications: [],
+		});
+		const stableSdk = { project: "test-project" } as CogniteClient;
+		const stableDeps: RCAAgentContextType = {
+			...deps,
+			useCogniteSdk: () => stableSdk,
+		};
+		mockCallRca.mockResolvedValue({ text: "# RCA", conversation: [] });
+
+		const { result, rerender } = renderHook(
+			(props: { evidence: ParsedEvidence | undefined }) => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, props.evidence, "Leak"),
+			}),
+			{
+				wrapper: createWrapper(stableDeps),
+				initialProps: { evidence: undefined as ParsedEvidence | undefined },
+			}
+		);
+
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: { asset, problemDescription: "Leak" },
+			});
+		});
+
+		rerender({ evidence: mkEvidence() });
+		await waitFor(() => expect(mockCallRca).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(result.current.agent.isLoading).toBe(false));
+
+		act(() => result.current.agent.retry());
+		await waitFor(() => expect(mockCallRca).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(result.current.agent.isLoading).toBe(false));
+		await new Promise((r) => setTimeout(r, 200));
+		const afterRetry = mockCallRca.mock.calls.length;
+
+		rerender({ evidence: mkEvidence() });
+		await new Promise((r) => setTimeout(r, 300));
+
+		expect(mockCallRca).toHaveBeenCalledTimes(afterRetry);
+	});
 });

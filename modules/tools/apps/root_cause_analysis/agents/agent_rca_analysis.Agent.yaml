@@ -47,6 +47,7 @@ instructions: >
   functional locations and CogniteAsset; equipment for CogniteEquipment. Use cdf-source-ref links in
   5-why table Data columns when citing any corpus item.
 model: "{{ rca_analysis_agent_model }}"
+runtimeVersion: 1.3.0
 tools:
   - type: query
     name: Query Cognite Core

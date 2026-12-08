@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { createMockNavigation } from "@/test/createMockNavigation";
+import type { AssetSummary } from "@/types/asset";
+import type { StartingPointNotification } from "@/types/startingPoint";
 import {
 	IncidentIntakeViewModelContext,
 	type IncidentIntakeViewModelContextType,
@@ -137,4 +139,99 @@ describe(useIncidentIntakeViewModel.name, () => {
 			},
 		});
 	});
+
+	it("ignores late linked-asset resolution after clearing selection", async () => {
+		const deferred = createDeferredAsset();
+		mockResolveAssetFromRef.mockReturnValue(deferred.promise);
+
+		const notification: StartingPointNotification = {
+			space: "s",
+			externalId: "n1",
+			title: "Alarm",
+			description: "Alarm details",
+			assetRef: { space: "s", externalId: "late-asset" },
+		};
+		const lateAsset: AssetSummary = {
+			space: "s",
+			externalId: "late-asset",
+			name: "Late",
+			description: "",
+		};
+
+		const { result } = renderHook(() => useIncidentIntakeViewModel(), {
+			wrapper,
+		});
+
+		act(() => {
+			result.current.handleSelectResult({ kind: "notification", notification });
+		});
+		act(() => {
+			result.current.clearSelection();
+		});
+		await act(async () => {
+			deferred.resolve(lateAsset);
+			await deferred.promise;
+		});
+
+		expect(result.current.selectedNotification).toBeNull();
+		expect(result.current.resolvedAsset).toBeNull();
+	});
+
+	it("ignores late linked-asset resolution after selecting another notification without linked asset", async () => {
+		const deferred = createDeferredAsset();
+		mockResolveAssetFromRef.mockReturnValue(deferred.promise);
+
+		const notificationA: StartingPointNotification = {
+			space: "s",
+			externalId: "n1",
+			title: "Alarm",
+			description: "Alarm details",
+			assetRef: { space: "s", externalId: "late-asset" },
+		};
+		const notificationB: StartingPointNotification = {
+			space: "s",
+			externalId: "n2",
+			title: "Other",
+			description: "Other details",
+		};
+		const lateAsset: AssetSummary = {
+			space: "s",
+			externalId: "late-asset",
+			name: "Late",
+			description: "",
+		};
+
+		const { result } = renderHook(() => useIncidentIntakeViewModel(), {
+			wrapper,
+		});
+
+		act(() => {
+			result.current.handleSelectResult({
+				kind: "notification",
+				notification: notificationA,
+			});
+		});
+		act(() => {
+			result.current.handleSelectResult({
+				kind: "notification",
+				notification: notificationB,
+			});
+		});
+		await act(async () => {
+			deferred.resolve(lateAsset);
+			await deferred.promise;
+		});
+
+		expect(result.current.selectedNotification?.externalId).toBe("n2");
+		expect(result.current.resolvedAsset).toBeNull();
+		expect(result.current.needsManualAsset).toBe(true);
+	});
 });
+
+function createDeferredAsset() {
+	let resolve: (asset: AssetSummary) => void = () => undefined;
+	const promise = new Promise<AssetSummary>((res) => {
+		resolve = res;
+	});
+	return { promise, resolve };
+}

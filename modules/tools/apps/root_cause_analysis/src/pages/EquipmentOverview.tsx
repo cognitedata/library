@@ -91,14 +91,20 @@ export function EquipmentOverview() {
 			/>
 
 			{isLoading && (
-				<div className="flex items-center gap-3 py-12 text-sm text-muted-foreground">
-					<Loader size={16} />
+				<div
+					role="status"
+					className="flex items-center gap-3 py-12 text-sm text-muted-foreground"
+				>
+					<Loader size={16} aria-hidden />
 					Loading asset details…
 				</div>
 			)}
 
 			{!isLoading && error && (
-				<div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-5">
+				<div
+					role="alert"
+					className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-5"
+				>
 					<div className="flex items-start gap-3">
 						<IconAlertCircle
 							className="mt-0.5 h-5 w-5 shrink-0 text-destructive"

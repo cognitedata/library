@@ -193,7 +193,10 @@ function RCAAnalysisContent() {
 
 					{!isLoading && !showCachedRcaLoading && error && (
 						<div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-8">
-							<div className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-destructive/30 bg-destructive/10 p-6">
+							<div
+								role="alert"
+								className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-destructive/30 bg-destructive/10 p-6"
+							>
 								<IconAlertCircle
 									className="h-8 w-8 text-destructive/70"
 									aria-hidden

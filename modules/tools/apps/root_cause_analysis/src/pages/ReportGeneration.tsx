@@ -179,7 +179,7 @@ export function ReportGeneration() {
 				)}
 
 				{canvasExport.error && (
-					<p className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-destructive">
 						{canvasExport.error.message}
 						{canvasExport.result && (
 							<>

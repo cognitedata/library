@@ -1,20 +1,43 @@
+import "fake-indexeddb/auto";
+
+import type { CogniteClient } from "@cognite/sdk";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NavigationProvider } from "@/contexts/NavigationProvider";
 import {
 	AgentWorkflowBarViewModelContext,
 	type AgentWorkflowBarViewModelContextType,
 	useAgentWorkflowBarViewModel,
 } from "@/hooks/useAgentWorkflowBarViewModel";
+import { useNavigation } from "@/hooks/useNavigation";
+import {
+	NavigationSessionPersistenceContext,
+	type NavigationSessionPersistenceContextType,
+} from "@/hooks/useNavigationSessionPersistence";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import {
+	getSession,
 	INVESTIGATION_SESSION_SCHEMA_VERSION,
 	type InvestigationSessionRecord,
+	resetInvestigationDbForTests,
+	upsertEvidenceLayer,
+	upsertRcaLayer,
 } from "@/services/investigationSessionStore";
+import {
+	buildNavigationSessionStorageKey,
+	clearNavigationSnapshot,
+	createNavigationSnapshot,
+	loadNavigationSnapshot,
+	saveNavigationSnapshot,
+} from "@/services/navigationSessionStore";
+import { resetCauseMap } from "@/stores/causeMapStore";
+import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { createMockNavigation } from "@/test/createMockNavigation";
 import { defined } from "@/test/defined";
+import { EMPTY_REMOVED_EVIDENCE } from "@/utils/curateEvidence";
 
 const selectedAsset = {
 	space: "cdf_cdm",
@@ -177,10 +200,12 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 
 	it("manages reset dialog open state and confirms reset", () => {
 		const resetFlow = vi.fn();
+		const clearEvidenceAndRcaLayers = vi.fn(async () => undefined);
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
 				activeFlow: "investigation",
 				resetFlow,
+				clearEvidenceAndRcaLayers,
 			})
 		);
 
@@ -199,7 +224,91 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 			result.current.confirmReset();
 		});
 		expect(result.current.isResetDialogOpen).toBe(false);
+		expect(clearEvidenceAndRcaLayers).toHaveBeenCalledOnce();
 		expect(resetFlow).toHaveBeenCalledOnce();
+	});
+});
+
+describe("useAgentWorkflowBarViewModel stored session refresh (C10)", () => {
+	const persistenceDeps: NavigationSessionPersistenceContextType = {
+		useCogniteSdk: (): CogniteClient =>
+			createMockCogniteClient({ project: "qa-proj" }),
+		buildNavigationSessionStorageKey,
+		clearNavigationSnapshot,
+		createNavigationSnapshot,
+		loadNavigationSnapshot,
+		saveNavigationSnapshot,
+	};
+
+	const navWrapper: ComponentType<{ children: ReactNode }> = ({ children }) => (
+		<NavigationSessionPersistenceContext.Provider value={persistenceDeps}>
+			<NavigationProvider>{children}</NavigationProvider>
+		</NavigationSessionPersistenceContext.Provider>
+	);
+
+	beforeEach(() => {
+		resetInvestigationDbForTests();
+		resetCauseMap();
+		sessionStorage.clear();
+	});
+
+	afterEach(() => {
+		resetInvestigationDbForTests();
+		sessionStorage.clear();
+	});
+
+	it("marks steps 3 and 4 non-navigable after clearEvidenceAndRcaLayers", async () => {
+		const asset = { space: "sp", externalId: "pump-c10", name: "Pump" };
+		const c10Key = defined(
+			buildInvestigationSessionKey({
+				assetSpace: "sp",
+				assetExternalId: "pump-c10",
+				problemDescription: "Leak",
+			})
+		);
+		const input = {
+			identity: {
+				assetSpace: "sp",
+				assetExternalId: "pump-c10",
+				problemDescription: "Leak",
+			},
+			assetName: "Pump",
+		};
+		await upsertEvidenceLayer(input, {
+			data: createEmptyParsedEvidence(),
+			removed: EMPTY_REMOVED_EVIDENCE,
+		});
+		await upsertRcaLayer(input, { text: "RCA text", causeMapLevels: [] });
+
+		const { result } = renderHook(
+			() => ({ nav: useNavigation(), bar: useAgentWorkflowBarViewModel(4) }),
+			{ wrapper: navWrapper }
+		);
+		act(() =>
+			result.current.nav.startInvestigationFlow({
+				startingPoint: { asset, problemDescription: "Leak" },
+			})
+		);
+		await waitFor(() =>
+			expect(result.current.nav.activeSessionKey).toBe(c10Key)
+		);
+		await waitFor(async () =>
+			expect((await getSession(c10Key))?.rca).toBeDefined()
+		);
+		await waitFor(() =>
+			expect(result.current.bar.isStepNavigable(3)).toBe(true)
+		);
+
+		await act(async () => {
+			await result.current.nav.clearEvidenceAndRcaLayers();
+		});
+		await new Promise((resolve) => setTimeout(resolve, 300));
+
+		expect({
+			memEvidence: result.current.nav.investigationEvidenceCache[c10Key],
+			step3: result.current.bar.isStepNavigable(2),
+			step4: result.current.bar.isStepNavigable(3),
+		}).toEqual({ memEvidence: undefined, step3: false, step4: false });
 	});
 });
 

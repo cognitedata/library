@@ -61,7 +61,7 @@ type RcaCanvasExportStatus =
 
 interface RcaCanvasExportResult {
 	canvasId: string;
-	canvasLink: string;
+	canvasLink?: string;
 }
 
 export interface RcaCanvasExportParams {
@@ -125,7 +125,7 @@ async function buildCatalogForExportAsync(
 async function populateCanvasIfPossible(
 	client: CogniteClient,
 	canvasId: string,
-	canvasLink: string,
+	canvasLink: string | undefined,
 	rcaText: string | undefined,
 	catalog: RcaDataCatalog | null,
 	startingPoint: StartingPointData | null | undefined,
@@ -136,7 +136,7 @@ async function populateCanvasIfPossible(
 	warnings: string[];
 	populateError: Error | null;
 }> {
-	const result = { canvasId, canvasLink };
+	const result: RcaCanvasExportResult = { canvasId, canvasLink };
 
 	if (!rcaText?.trim() || !catalog) {
 		return { result, warnings: [], populateError: null };
@@ -243,7 +243,7 @@ export function useRcaCanvasExportViewModel({
 	const finalizeWithPopulation = useCallback(
 		async (
 			canvasId: string,
-			canvasLink: string,
+			canvasLink: string | undefined,
 			activeCatalog: RcaDataCatalog | null
 		) => {
 			if (!sdk) return;
@@ -388,29 +388,49 @@ export function useRcaCanvasExportViewModel({
 		setPopulateWarnings([]);
 		setConflict(null);
 		setSuggestedNewName(null);
-		setStatus("creating");
-		reportProgress(RCA_CANVAS_EXPORT_STEPS.resettingCanvas);
+		setStatus("populating");
+		reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
 
 		void (async () => {
 			try {
 				const activeCatalog = catalog ?? (await prepareCatalog());
+				const canvasLink = await resolveFusionLink(
+					sdk,
+					sdk.project,
+					existing.externalId
+				);
+				const outcome = await populateCanvasIfPossible(
+					sdk,
+					existing.externalId,
+					canvasLink,
+					rcaText ?? undefined,
+					activeCatalog,
+					startingPoint,
+					populateFromReport,
+					reportProgress
+				);
+
+				if (outcome.populateError) {
+					setError(outcome.populateError);
+					setStatus("error");
+					setProgress(null);
+					return;
+				}
+
+				reportProgress(RCA_CANVAS_EXPORT_STEPS.resettingCanvas);
 				await resetShell(
 					sdk,
 					resolveCanvasConfig(),
 					existing.externalId,
 					defaultCanvasName
 				);
-				reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
-				const canvasLink = await resolveFusionLink(
-					sdk,
-					sdk.project,
-					existing.externalId
-				);
-				await finalizeWithPopulation(
-					existing.externalId,
-					canvasLink,
-					activeCatalog
-				);
+
+				setResult(outcome.result);
+				setPopulateWarnings([...catalogWarnings, ...outcome.warnings]);
+				setShowOpenPrompt(true);
+				setError(null);
+				setStatus("success");
+				setProgress(RCA_CANVAS_EXPORT_STEPS.complete);
 			} catch (err: unknown) {
 				setError(err instanceof Error ? err : new Error(String(err)));
 				setStatus("error");
@@ -422,8 +442,11 @@ export function useRcaCanvasExportViewModel({
 		defaultCanvasName,
 		conflict,
 		catalog,
+		catalogWarnings,
+		rcaText,
+		startingPoint,
 		prepareCatalog,
-		finalizeWithPopulation,
+		populateFromReport,
 		reportProgress,
 		resetShell,
 		resolveCanvasConfig,

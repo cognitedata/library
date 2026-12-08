@@ -219,6 +219,35 @@ describe("toolkit config drift", () => {
 			resourceServerUri: defaultOf("rca_agent_resource_server_uri"),
 		});
 	});
+
+	it("aligns data retrieval agent sorts with SPEC §5.1", () => {
+		expect(dataRetrievalAgentYaml).toMatch(
+			/2\. \*\*Files\*\*[\s\S]*?Sort by `externalId` \*\*ascending\*\*/
+		);
+		expect(dataRetrievalAgentYaml).toMatch(
+			/3\. \*\*Time series\*\*[\s\S]*?Sort by `name` ascending, then `externalId` ascending/
+		);
+		expect(dataRetrievalAgentYaml).toMatch(
+			/4\. \*\*Notifications\*\*[\s\S]*?Sort by `sourceCreatedTime` \*\*descending\*\* \(nulls last\), then `externalId` ascending/
+		);
+		expect(dataRetrievalAgentYaml).toMatch(
+			/5\. \*\*Work orders\*\*[\s\S]*?Sort by `sourceCreatedTime` \*\*descending\*\* \(nulls last\), then `externalId` ascending/
+		);
+		expect(dataRetrievalAgentYaml).not.toContain("startTime");
+		expect(dataRetrievalAgentYaml).toContain(
+			'"sort": [{"property": ["node", "externalId"], "direction": "ascending"}]'
+		);
+		expect(dataRetrievalAgentYaml).toContain(
+			'"sourceCreatedTime"], "direction": "descending", "nullsFirst": false}, {"property": ["node", "externalId"], "direction": "ascending"}'
+		);
+	});
+
+	it.each([
+		["data retrieval", dataRetrievalAgentYaml],
+		["analysis", analysisAgentYaml],
+	] as const)("%s agent YAML pins runtimeVersion 1.3.0", (_name, yaml) => {
+		expect(yaml).toMatch(/^runtimeVersion:\s*"?1\.3\.0"?\s*$/m);
+	});
 });
 
 function defaultOf(variable: string): string | number {

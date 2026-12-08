@@ -9,7 +9,6 @@ import {
 } from "@/services/agent/agentChat";
 import {
 	buildEvidenceRetrievalBucketPromptLines,
-	createEmptyParsedEvidence,
 	getEvidenceRetrievalAgentJsonKeys,
 	type ParsedEvidence,
 	parseEvidenceAgentPayload,
@@ -46,6 +45,13 @@ export function buildEvidenceRetrievalPrompt(
 		}
 	);
 }
+export class EvidenceAgentParseError extends Error {
+	constructor(message = "Data retrieval agent returned an unparseable reply") {
+		super(message);
+		this.name = "EvidenceAgentParseError";
+	}
+}
+
 export interface EvidenceRetrievalAgentResult {
 	evidence: ParsedEvidence;
 	conversation: AgentConversationMessage[];
@@ -69,16 +75,20 @@ export async function callEvidenceRetrievalAgent(
 		throw new Error("Data retrieval agent returned no text reply");
 	}
 
-	try {
-		const payload = parseJsonFromAgentResponse<AgentPayload>(text);
-		return {
-			evidence: parseEvidenceAgentPayload(payload, {
-				space: context.assetSpace,
-				externalId: context.assetExternalId,
-			}),
-			conversation,
-		};
-	} catch {
-		return { evidence: createEmptyParsedEvidence(), conversation };
+	const payload = parseJsonFromAgentResponse<AgentPayload>(text);
+	if (
+		payload === null ||
+		typeof payload !== "object" ||
+		Array.isArray(payload)
+	) {
+		throw new EvidenceAgentParseError();
 	}
+
+	return {
+		evidence: parseEvidenceAgentPayload(payload, {
+			space: context.assetSpace,
+			externalId: context.assetExternalId,
+		}),
+		conversation,
+	};
 }

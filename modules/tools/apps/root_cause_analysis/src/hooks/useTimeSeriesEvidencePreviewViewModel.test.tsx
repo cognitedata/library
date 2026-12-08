@@ -1,12 +1,14 @@
+import { HttpError } from "@cognite/sdk";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	TimeSeriesEvidencePreviewViewModelContext,
 	type TimeSeriesEvidencePreviewViewModelContextType,
 	useTimeSeriesEvidencePreviewViewModel,
 } from "@/hooks/useTimeSeriesEvidencePreviewViewModel";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 const LATEST_TIMESTAMP = Date.parse("2024-03-15T10:30:00Z");
@@ -146,4 +148,69 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 
 		expect(result.current.error).toBe("Network timeout");
 	});
+
+	it("schedules SDK calls through cdfTaskRunner and retries 429 responses", async () => {
+		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
+		mockTimeseriesRetrieve
+			.mockRejectedValueOnce(
+				new HttpError(
+					429,
+					{ error: { code: 429, message: "Too Many Requests" } },
+					{ "retry-after": "0" }
+				)
+			)
+			.mockResolvedValueOnce([{ id: 1, unit: "bar" }]);
+		mockDatapointsRetrieve
+			.mockRejectedValueOnce(
+				new HttpError(
+					429,
+					{ error: { code: 429, message: "Too Many Requests" } },
+					{ "retry-after": "0" }
+				)
+			)
+			.mockResolvedValueOnce([{ datapoints: [] }])
+			.mockResolvedValueOnce([
+				{
+					unit: "bar",
+					datapoints: [
+						{ timestamp: LATEST_TIMESTAMP - 86_400_000, average: 20 },
+						{ timestamp: LATEST_TIMESTAMP, average: 99 },
+					],
+				},
+			]);
+		mockDatapointsRetrieveLatest
+			.mockRejectedValueOnce(
+				new HttpError(
+					429,
+					{ error: { code: 429, message: "Too Many Requests" } },
+					{ "retry-after": "0" }
+				)
+			)
+			.mockResolvedValueOnce([
+				{
+					unit: "bar",
+					datapoints: [{ timestamp: LATEST_TIMESTAMP, value: 99 }],
+				},
+			]);
+
+		const { result } = renderHook(
+			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
+			{ wrapper }
+		);
+
+		await waitFor(() => {
+			expect(result.current.loading).toBe(false);
+		});
+
+		expect(scheduleSpy).toHaveBeenCalled();
+		expect(result.current.error).toBeNull();
+		expect(mockTimeseriesRetrieve).toHaveBeenCalledTimes(2);
+		expect(mockDatapointsRetrieve).toHaveBeenCalledTimes(3);
+		expect(mockDatapointsRetrieveLatest).toHaveBeenCalledTimes(2);
+		expect(result.current.latest).toBe(99);
+	});
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
 });

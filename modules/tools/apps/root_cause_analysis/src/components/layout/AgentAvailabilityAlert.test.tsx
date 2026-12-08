@@ -17,6 +17,7 @@ describe(AgentAvailabilityAlert.name, () => {
 			/>
 		);
 
+		expect(screen.getByRole("alert")).toBeInTheDocument();
 		expect(screen.getByText("CDF agents unavailable")).toBeInTheDocument();
 		expect(screen.getByText("Network error")).toBeInTheDocument();
 		expect(screen.getByText("Agent lookup failed: 401")).toBeInTheDocument();

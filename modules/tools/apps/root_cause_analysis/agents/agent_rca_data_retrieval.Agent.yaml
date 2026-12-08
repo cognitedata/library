@@ -30,16 +30,16 @@ instructions: >
   1. **Confirm the primary asset** — `retrieve_instances` for the given space/externalId (CogniteAsset). Read `parent` from that instance for step 6. If retrieve returns nothing, still run the reverse lookups; use empty arrays where nothing is found.
 
 
-  2. **Files** — `list_instances` of CogniteFile linked to the primary asset (reverse relation via `assets`). `assets` is a **list** relation — use `containsAny`, **never** `equals`. Sort by `name` **ascending**. Cap **50**.
+  2. **Files** — `list_instances` of CogniteFile linked to the primary asset (reverse relation via `assets`). `assets` is a **list** relation — use `containsAny`, **never** `equals`. Sort by `externalId` **ascending**. Cap **50**.
 
 
-  3. **Time series** — `list_instances` of CogniteTimeSeries linked to the primary asset (reverse relation via `assets`). `assets` is a **list** relation — use `containsAny`, **never** `equals`. Sort by `name` ascending. Cap **50**.
+  3. **Time series** — `list_instances` of CogniteTimeSeries linked to the primary asset (reverse relation via `assets`). `assets` is a **list** relation — use `containsAny`, **never** `equals`. Sort by `name` ascending, then `externalId` ascending. Cap **50**.
 
 
-  4. **Notifications** — `list_instances` of CogniteNotification where `asset` equals the primary asset ref. `asset` is a **single** relation — use `equals`, **never** `containsAny`. Sort by `startTime` **descending**. Cap **50**.
+  4. **Notifications** — `list_instances` of CogniteNotification where `asset` equals the primary asset ref. `asset` is a **single** relation — use `equals`, **never** `containsAny`. Sort by `sourceCreatedTime` **descending** (nulls last), then `externalId` ascending. Cap **50**.
 
 
-  5. **Work orders** — `list_instances` of CogniteMaintenanceOrder linked to the primary asset (reverse relation via `assets`). `assets` is a **list** relation — use `containsAny`, **never** `equals`. Sort by `startTime` **descending**. Cap **50**. Do **not** put CogniteNotification instances in `work_orders`.
+  5. **Work orders** — `list_instances` of CogniteMaintenanceOrder linked to the primary asset (reverse relation via `assets`). `assets` is a **list** relation — use `containsAny`, **never** `equals`. Sort by `sourceCreatedTime` **descending** (nulls last), then `externalId` ascending. Cap **50**. Do **not** put CogniteNotification instances in `work_orders`.
 
 
   6. **Related assets (mandatory, one hop)** — always run both lookups. Cap **15** after merge. Never include the primary asset. Never expand to siblings, grandchildren, or further hops.
@@ -105,7 +105,7 @@ instructions: >
     "view_external_id": "{{ rca_file_view_external_id }}",
     "view_version": "{{ rca_file_view_version }}",
     "filter": "{\"containsAny\":{\"property\":[\"{{ rca_file_view_space }}\",\"{{ rca_file_view_external_id }}/{{ rca_file_view_version }}\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
-    "sort": [{"property": ["{{ rca_file_view_space }}", "{{ rca_file_view_external_id }}/{{ rca_file_view_version }}", "name"], "direction": "ascending"}],
+    "sort": [{"property": ["node", "externalId"], "direction": "ascending"}],
     "limit": 50
   }
 
@@ -116,7 +116,7 @@ instructions: >
     "view_external_id": "{{ rca_time_series_view_external_id }}",
     "view_version": "{{ rca_time_series_view_version }}",
     "filter": "{\"containsAny\":{\"property\":[\"{{ rca_time_series_view_space }}\",\"{{ rca_time_series_view_external_id }}/{{ rca_time_series_view_version }}\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
-    "sort": [{"property": ["{{ rca_time_series_view_space }}", "{{ rca_time_series_view_external_id }}/{{ rca_time_series_view_version }}", "name"], "direction": "ascending"}],
+    "sort": [{"property": ["{{ rca_time_series_view_space }}", "{{ rca_time_series_view_external_id }}/{{ rca_time_series_view_version }}", "name"], "direction": "ascending"}, {"property": ["node", "externalId"], "direction": "ascending"}],
     "limit": 50
   }
 
@@ -127,7 +127,7 @@ instructions: >
     "view_external_id": "{{ rca_notification_view_external_id }}",
     "view_version": "{{ rca_notification_view_version }}",
     "filter": "{\"equals\":{\"property\":[\"{{ rca_notification_view_space }}\",\"{{ rca_notification_view_external_id }}/{{ rca_notification_view_version }}\",\"asset\"],\"value\":{\"space\":\"SPACE\",\"externalId\":\"ID\"}}}",
-    "sort": [{"property": ["{{ rca_notification_view_space }}", "{{ rca_notification_view_external_id }}/{{ rca_notification_view_version }}", "startTime"], "direction": "descending"}],
+    "sort": [{"property": ["{{ rca_notification_view_space }}", "{{ rca_notification_view_external_id }}/{{ rca_notification_view_version }}", "sourceCreatedTime"], "direction": "descending", "nullsFirst": false}, {"property": ["node", "externalId"], "direction": "ascending"}],
     "limit": 50
   }
 
@@ -138,7 +138,7 @@ instructions: >
     "view_external_id": "{{ rca_work_order_view_external_id }}",
     "view_version": "{{ rca_work_order_view_version }}",
     "filter": "{\"containsAny\":{\"property\":[\"{{ rca_work_order_view_space }}\",\"{{ rca_work_order_view_external_id }}/{{ rca_work_order_view_version }}\",\"assets\"],\"values\":[{\"space\":\"SPACE\",\"externalId\":\"ID\"}]}}",
-    "sort": [{"property": ["{{ rca_work_order_view_space }}", "{{ rca_work_order_view_external_id }}/{{ rca_work_order_view_version }}", "startTime"], "direction": "descending"}],
+    "sort": [{"property": ["{{ rca_work_order_view_space }}", "{{ rca_work_order_view_external_id }}/{{ rca_work_order_view_version }}", "sourceCreatedTime"], "direction": "descending", "nullsFirst": false}, {"property": ["node", "externalId"], "direction": "ascending"}],
     "limit": 50
   }
 
@@ -154,6 +154,7 @@ instructions: >
   }
 
 model: "{{ rca_data_retrieval_agent_model }}"
+runtimeVersion: 1.3.0
 tools:
   - type: query
     name: Query operational evidence

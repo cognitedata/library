@@ -24,9 +24,9 @@ Without this app, reliability engineers manually search Cognite Data Fusion (CDF
 2. **Equipment Overview** – Verify the primary asset's properties and review the bundled ISO 14224 equipment class, failure modes, and mechanism reference panels, then click **Start data retrieval**.
 3. **Data Retrieval** – Review the files, time series, notifications, work orders, and related assets gathered by the retrieval agent, preview items, exclude irrelevant items from the corpus, and click **Continue to RCA analysis**.
 4. **RCA Analysis** – Follow the live ISO 14224 cause-map walk as the analysis agent drafts the report, inspect cited evidence via clickable badges, optionally open **Ask Atlas** for follow-up questions, and click **Export & share RCA**.
-5. **Report Export** – Click **Download PDF** to print or save the formatted report, or **Create Industrial Canvas** to publish an interactive canvas in Fusion.
+5. **Report Export** – Click **Download PDF** to print or save the formatted report, or **Open in Industrial Canvas** to publish an interactive canvas in Fusion.
 
-Product goals, personas, and acceptance criteria are in [PRD.md](PRD.md). Feature-level behavior and CDF touchpoints are specified under [`specs/`](specs/); update the matching spec when user-visible behavior or CDF reads/writes change.
+Product goals, personas, and scope are in [PRD.md](PRD.md). Behavior, config and agent contracts, and CDF touchpoints are specified in [SPEC.md](SPEC.md); update it when user-visible behavior or CDF reads/writes change.
 
 Before certifying or handing over the app, fill in [App-Brief.md](App-Brief.md) with your own details (customer, tier, owner, maintainer, support path, users, business value, milestones, user role, problem, and success criteria). Changing the maintainer alias after certification triggers re-certification.
 
@@ -441,7 +441,7 @@ npx @cognite/cli@latest apps status .
 - [ ] Operational instance spaces and schema spaces are included in end-user `dataModelInstances:read` and `dataModels:read` grants.
 - [ ] Representative assets have linked files, time series, notifications, or work orders matching the configured `viewMappings` and agent instructions.
 - [ ] Opening the app in Fusion passes `AppConfigGate` and `AgentAvailabilityGate`, completes intake → Data Retrieval → RCA Analysis, and renders clickable citations.
-- [ ] (Optional) **Create Industrial Canvas** creates a canvas in `IndustrialCanvasInstanceSpace` and opens the Fusion canvas link.
+- [ ] (Optional) **Open in Industrial Canvas** creates a canvas in `IndustrialCanvasInstanceSpace` and opens the Fusion canvas link.
 - [ ] `apps status .` shows **PUBLISHED** with **VALID** developer (and production certification) signatures, and the version is activated.
 
 ### Editing the config node
@@ -487,10 +487,10 @@ root_cause_analysis/
 ├── app.json                    # Flows app identity and CLI deployment target placeholders
 ├── manifest.json               # Host CSP network permissions (Google Fonts)
 ├── PRD.md                      # Product requirements, workflow, and personas
+├── SPEC.md                     # Application specification (behavior, contracts, CDF touchpoints)
 ├── App-Brief.md                # Certification brief template
-├── AGENTS.md                   # Coding standards and spec-kit workflow
+├── AGENTS.md                   # Coding standards
 ├── CLAUDE.md                   # Agent instructions pointer
-├── specs/                      # Spec-kit feature specifications (001–007)
 ├── src/
 │   ├── __mocks__/              # Shared test fixtures (including app-config.fixture.json)
 │   ├── app-config/             # Loads, validates (Zod), and gates on the RCAConfig node
@@ -555,23 +555,23 @@ Full coding standards, dependency-injection patterns, ViewModel structure, and t
 
 #### Adding an evidence type
 
-Use this when Data Retrieval should gather a new bucket of CDF instances alongside files, time series, notifications, and work orders. Canonical checklist: [`specs/004-data-retrieval/spec.md` → Registry](specs/004-data-retrieval/spec.md#registry).
+Use this when Data Retrieval should gather a new bucket of CDF instances alongside files, time series, notifications, and work orders. Canonical checklist: [SPEC.md §9.2](SPEC.md#92-adding-an-evidence-type).
 
 1. Add a row to `DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST` in [`src/services/dataRetrievalTypes.ts`](src/services/dataRetrievalTypes.ts) and add matching fields on `ParsedEvidenceRefs` and `EnrichedEvidenceRefs` (enforced at compile time by `_registrySyncCheck`).
 2. Add the view coordinates and `viewMappings` entry to [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml), [`default.config.yaml`](default.config.yaml), [`src/app-config/schema.ts`](src/app-config/schema.ts), and [`src/__mocks__/app-config.fixture.json`](src/__mocks__/app-config.fixture.json).
 3. In [`src/services/cdfViews.ts`](src/services/cdfViews.ts), add UI metadata to `VIEW_UI` and, if introducing a new `InstanceKind`, extend `InstanceKind` and `INSTANCE_RETRIEVAL_KEYS` (plus `CANVAS_VIEW_KEYS` / `INSTANCE_PREVIEW_VIEW_KEYS` where applicable).
 4. Update [`agents/agent_rca_data_retrieval.Agent.yaml`](agents/agent_rca_data_retrieval.Agent.yaml) so the agent populates the new JSON bucket, then redeploy the Toolkit module.
-5. Add unit tests (`dataRetrievalTypes.test.ts`, `toolkit-drift.test.ts`, and `enrichEvidence.test.ts` / `evidenceRetrievalAgent.test.ts` as needed) and update [`specs/004-data-retrieval/spec.md`](specs/004-data-retrieval/spec.md).
+5. Add unit tests (`dataRetrievalTypes.test.ts`, `toolkit-drift.test.ts`, and `enrichEvidence.test.ts` / `evidenceRetrievalAgent.test.ts` as needed) and update [SPEC.md](SPEC.md).
 
 #### Adding an intake starting-point type
 
-Use this when investigation intake should accept a new selectable starting entity alongside assets and notifications (for example impact incidents). Canonical guide: [`specs/002-asset-intake/spec.md`](specs/002-asset-intake/spec.md).
+Use this when investigation intake should accept a new selectable starting entity alongside assets and notifications (for example impact incidents). Canonical guide: [SPEC.md §9.4](SPEC.md#94-adding-an-intake-starting-point-type).
 
 1. Configure the view on `RCAConfig` (`dataModel.views` and `viewMappings.<key>.intakeSelection` in [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml)) and ensure `VIEW_UI` and `INTAKE_SELECTION_KEYS` in [`src/services/cdfViews.ts`](src/services/cdfViews.ts) include the kind (`badgeVariant`, `clearLabel`, `searchSectionLabel`, and optional `formatDetail` / `formatSubDetail`).
 2. If the type needs a new badge color or icon, add a variant to [`src/services/sourceRefBadgeStyles.ts`](src/services/sourceRefBadgeStyles.ts).
 3. Add a search service and mapper, extend [`src/hooks/useIntakeEntrySearch.ts`](src/hooks/useIntakeEntrySearch.ts) (`IntakeEntrySearchResult`), and extend [`src/types/startingPoint.ts`](src/types/startingPoint.ts) (plus [`src/services/investigationSessionKey.ts`](src/services/investigationSessionKey.ts) if it participates in session identity).
 4. Add a fields adapter in [`src/services/intakeSelection.ts`](src/services/intakeSelection.ts) and render chips with [`SelectionDetailBadge`](src/components/incident/SelectionDetailBadge.tsx).
-5. Add tests (`intakeSelection.test.ts`, `cdfViews.test.ts`, UI tests) and update [`specs/002-asset-intake/spec.md`](specs/002-asset-intake/spec.md).
+5. Add tests (`intakeSelection.test.ts`, `cdfViews.test.ts`, UI tests) and update [SPEC.md](SPEC.md).
 
 ## Support
 

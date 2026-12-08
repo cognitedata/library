@@ -561,7 +561,7 @@ describe("DataRetrieval", () => {
 		expect(screen.getByText("Pump 001")).toBeInTheDocument();
 		expect(screen.queryByLabelText("Evidence preview")).not.toBeInTheDocument();
 
-		await user.click(screen.getByRole("button", { name: /manual/i }));
+		await user.click(screen.getByRole("button", { name: /^manual/i }));
 
 		const preview = screen.getByLabelText("Evidence preview");
 		expect(preview).toBeInTheDocument();

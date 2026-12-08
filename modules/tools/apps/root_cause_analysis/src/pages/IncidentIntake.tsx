@@ -1,6 +1,7 @@
 import { Button } from "@cognite/aura/components/button";
 import { Label } from "@cognite/aura/components/label";
 import { Textarea } from "@cognite/aura/components/textarea";
+import { useEffect, useRef } from "react";
 
 import {
 	AssetResolvingBadge,
@@ -32,6 +33,17 @@ export function IncidentIntake() {
 		clearAssetOnly,
 		startInvestigation,
 	} = useIncidentIntakeViewModel();
+
+	const problemDescriptionRef = useRef<HTMLTextAreaElement>(null);
+	const prevShowUnifiedSearchRef = useRef(showUnifiedSearch);
+
+	useEffect(() => {
+		const wasShowingSearch = prevShowUnifiedSearchRef.current;
+		prevShowUnifiedSearchRef.current = showUnifiedSearch;
+		if (wasShowingSearch && !showUnifiedSearch && !needsManualAsset) {
+			problemDescriptionRef.current?.focus();
+		}
+	}, [showUnifiedSearch, needsManualAsset]);
 
 	return (
 		<PageShell
@@ -95,6 +107,7 @@ export function IncidentIntake() {
 				<div className="flex flex-col gap-2">
 					<Label htmlFor="problem-description">Problem description</Label>
 					<Textarea
+						ref={problemDescriptionRef}
 						id="problem-description"
 						rows={6}
 						className="min-h-[8.5rem] w-full max-w-full"

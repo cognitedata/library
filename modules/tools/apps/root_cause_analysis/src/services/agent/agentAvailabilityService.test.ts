@@ -1,7 +1,8 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { CogniteError } from "@cognite/sdk";
+import { CogniteError, HttpError } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockAppConfig } from "@/__mocks__/app-config";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import {
 	ApiAgentAvailabilityService,
@@ -147,5 +148,37 @@ describe("agent ids from config", () => {
 		expect(result.issues).toEqual([
 			{ kind: "missing", agentIds: ["custom_retrieval", "custom_analysis"] },
 		]);
+	});
+
+	it("schedules through cdfTaskRunner and retries a 429 once then reports ok", async () => {
+		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
+		const post = vi
+			.fn()
+			.mockRejectedValueOnce(
+				new HttpError(
+					429,
+					{ error: { code: 429, message: "Too Many Requests" } },
+					{ "retry-after": "0" }
+				)
+			)
+			.mockImplementation(
+				async (
+					_path: string,
+					opts: { data: { items: Array<{ externalId: string }> } }
+				) => ({
+					data: { items: opts.data.items },
+				})
+			);
+		const client = createMockCogniteClient({
+			post: post as CogniteClient["post"],
+		});
+
+		const status = await new ApiAgentAvailabilityService().checkAvailability(
+			client
+		);
+
+		expect(scheduleSpy).toHaveBeenCalled();
+		expect(status.ok).toBe(true);
+		expect(post).toHaveBeenCalledTimes(2);
 	});
 });

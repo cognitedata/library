@@ -31,15 +31,9 @@ const EMAIL_BODY_SANITIZE_OPTIONS = {
 		"pre",
 		"blockquote",
 	],
-	ALLOWED_ATTR: [
-		"href",
-		"target",
-		"rel",
-		"class",
-		"style",
-		"colspan",
-		"rowspan",
-	],
+	ALLOWED_ATTR: ["href", "rel", "class", "colspan", "rowspan"],
+	FORBID_ATTR: ["style", "target"],
+	FORBID_TAGS: ["img"],
 };
 
 function DefaultLoading() {
@@ -71,11 +65,36 @@ function SanitizedHtml({ html }: { html: string }) {
 	const attachContent = useCallback(
 		(node: HTMLDivElement | null) => {
 			if (!node) return;
-			const sanitized = DOMPurify.sanitize(html, {
-				...EMAIL_BODY_SANITIZE_OPTIONS,
-				RETURN_DOM_FRAGMENT: true,
+			DOMPurify.addHook("afterSanitizeAttributes", (currentNode) => {
+				if (currentNode.tagName.toUpperCase() === "A") {
+					currentNode.setAttribute("rel", "noopener noreferrer");
+					currentNode.removeAttribute("target");
+				}
 			});
+			let sanitized: DocumentFragment | null = null;
+			try {
+				sanitized = DOMPurify.sanitize(html, {
+					...EMAIL_BODY_SANITIZE_OPTIONS,
+					RETURN_DOM_FRAGMENT: true,
+				});
+			} finally {
+				DOMPurify.removeHook("afterSanitizeAttributes");
+			}
 			if (sanitized) {
+				// Defense-in-depth enforcement on the sanitized fragment (also ensures
+				// deterministic attribute/tag stripping across DOM implementations).
+				for (const img of Array.from(sanitized.querySelectorAll("img"))) {
+					img.remove();
+				}
+				for (const styled of Array.from(
+					sanitized.querySelectorAll("[style]")
+				)) {
+					styled.removeAttribute("style");
+				}
+				for (const anchor of Array.from(sanitized.querySelectorAll("a"))) {
+					anchor.setAttribute("rel", "noopener noreferrer");
+					anchor.removeAttribute("target");
+				}
 				node.replaceChildren(sanitized);
 			} else {
 				node.replaceChildren();

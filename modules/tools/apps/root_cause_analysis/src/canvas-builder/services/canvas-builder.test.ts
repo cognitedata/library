@@ -736,6 +736,12 @@ describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge c
 			resolveCanvasFusionLink(okClient, "my-proj", "canvas-99")
 		).resolves.toContain("https://acme-org.fusion.cognite.com/my-proj/");
 
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				fusion: { ...base.fusion, fallbackOrganization: "fallback-org" },
+			})
+		);
 		vi.spyOn(apiHelpers, "cdfApiFetch").mockRejectedValueOnce(
 			new Error("offline")
 		);
@@ -748,7 +754,243 @@ describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge c
 		await expect(
 			resolveCanvasFusionLink(throwingUrlClient, "my-proj", "canvas-99")
 		).resolves.toContain(
-			"https://cognite.fusion.cognite.com/my-proj/industrial-canvas/canvas?canvasId=canvas-99&cluster=westeurope-1.cognitedata.com"
+			"https://fallback-org.fusion.cognite.com/my-proj/industrial-canvas/canvas?canvasId=canvas-99&cluster=westeurope-1.cognitedata.com"
 		);
+	});
+});
+
+describe("C18 resetCanvasShell preserves root metadata", () => {
+	const EXTRA_TAG = { space: "other-space", externalId: "my-custom-tag" };
+	const rootItem = {
+		externalId: "canvas-01",
+		space: "IndustrialCanvasInstanceSpace",
+		properties: {
+			cdf_industrial_canvas: {
+				[getViewKey(getCanvasViewId())]: {
+					name: "RCA - Pump",
+					visibility: "private",
+					createdBy: "alice",
+					solutionTags: [EXTRA_TAG],
+					context: [{ some: "ctx" }],
+				},
+			},
+		},
+	};
+
+	const upsert = vi.fn();
+	const del = vi.fn();
+	const list = vi.fn();
+	const retrieve = vi.fn();
+	const client = createMockCogniteClient({
+		profiles: {
+			me: vi.fn().mockResolvedValue({ userIdentifier: "bob-the-resetter" }),
+		},
+		instances: { list, upsert, delete: del, retrieve },
+	});
+
+	beforeEach(() => {
+		upsert.mockReset().mockResolvedValue({});
+		del.mockReset().mockResolvedValue({});
+		retrieve.mockReset().mockResolvedValue({ items: [rootItem] });
+		list.mockReset().mockImplementation(async (req: { filter?: unknown }) => {
+			const f = JSON.stringify(req.filter ?? {});
+			if (f.includes('"equals"')) return { items: [rootItem] };
+			return { items: [] };
+		});
+	});
+
+	it("keeps visibility, createdBy and existing solution tags on the root upsert and adds the RCA tag if missing", async () => {
+		await resetCanvasShell(
+			client,
+			DEFAULT_CANVAS_CONFIG,
+			"canvas-01",
+			"RCA - Pump"
+		);
+
+		const rootCall = upsert.mock.calls
+			.map(
+				(c) =>
+					c[0] as {
+						items: Array<{
+							externalId?: string;
+							sources?: Array<{ properties?: Record<string, unknown> }>;
+						}>;
+					}
+			)
+			.find((arg) => arg.items[0]?.externalId === "canvas-01");
+		const props = rootCall?.items[0]?.sources?.[0]?.properties ?? {};
+
+		expect(props.visibility, "visibility reset from private").toBe("private");
+		expect(props.createdBy, "createdBy overwritten").toBe("alice");
+		expect(props.solutionTags, "custom solution tag dropped").toEqual(
+			expect.arrayContaining([
+				EXTRA_TAG,
+				{
+					externalId: "rca-troubleshooting-rca",
+					space: "SolutionTagsInstanceSpace",
+				},
+			])
+		);
+	});
+});
+
+describe("C21 appendPlacedCanvasItems partial failure", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	function woItem(id: string, x: number) {
+		return {
+			type: "fdmInstance" as const,
+			containerId: "FdmInstanceContainerReference",
+			instanceExternalId: id,
+			instanceSpace: "sp",
+			viewExternalId: getWorkOrderView().externalId,
+			viewSpace: getWorkOrderView().space,
+			viewVersion: getWorkOrderView().version,
+			label: id,
+			x,
+			y: 0,
+		};
+	}
+
+	it("does not leave a partial batch written without cleanup when batch 2 fails", async () => {
+		installAppConfig(createMockAppConfigWithLimits({ upsertBatchSize: 1 }));
+		const written: string[] = [];
+		const upsert = vi
+			.fn()
+			.mockImplementationOnce(
+				async (arg: { items: Array<{ externalId: string }> }) => {
+					written.push(...arg.items.map((i) => i.externalId));
+					return {};
+				}
+			)
+			.mockRejectedValueOnce(new Error("batch 2 boom"));
+		const del = vi.fn().mockResolvedValue({});
+		const list = vi.fn().mockResolvedValue({
+			items: [
+				{
+					externalId: "canvas-01",
+					space: "IndustrialCanvasInstanceSpace",
+					properties: {
+						cdf_industrial_canvas: {
+							[getViewKey(getCanvasViewId())]: { name: "x" },
+						},
+					},
+				},
+			],
+		});
+		const client = createMockCogniteClient({
+			instances: { upsert, list, delete: del },
+		});
+
+		await expect(
+			appendPlacedCanvasItems(client, DEFAULT_CANVAS_CONFIG, "canvas-01", [
+				woItem("a", 0),
+				woItem("b", 1),
+			])
+		).rejects.toThrow("batch 2 boom");
+
+		expect(written.length, "precondition: batch 1 was written").toBeGreaterThan(
+			0
+		);
+		const deleted = del.mock.calls.flatMap((c) =>
+			(c[0] as Array<{ externalId: string }>).map((i) => i.externalId)
+		);
+		expect(
+			deleted,
+			`batch 1 nodes ${JSON.stringify(written)} remain in CDF with no rollback (delete calls: ${del.mock.calls.length})`
+		).toEqual(expect.arrayContaining(written));
+	});
+
+	it("surfaces the partial canvas id and name when rollback itself fails", async () => {
+		installAppConfig(createMockAppConfigWithLimits({ upsertBatchSize: 1 }));
+		const upsert = vi
+			.fn()
+			.mockResolvedValueOnce({})
+			.mockRejectedValueOnce(new Error("batch 2 boom"));
+		const del = vi.fn().mockRejectedValue(new Error("delete denied"));
+		const list = vi.fn().mockResolvedValue({
+			items: [
+				{
+					externalId: "canvas-01",
+					space: "IndustrialCanvasInstanceSpace",
+					properties: {
+						cdf_industrial_canvas: {
+							[getViewKey(getCanvasViewId())]: { name: "RCA - Pump" },
+						},
+					},
+				},
+			],
+		});
+		const client = createMockCogniteClient({
+			instances: { upsert, list, delete: del },
+		});
+
+		await expect(
+			appendPlacedCanvasItems(client, DEFAULT_CANVAS_CONFIG, "canvas-01", [
+				woItem("a", 0),
+				woItem("b", 1),
+			])
+		).rejects.toThrow(/canvas-01.*RCA - Pump|RCA - Pump.*canvas-01/);
+	});
+});
+
+describe("C27 Fusion link fallback uses config fusion.fallbackOrganization", () => {
+	afterEach(() => {
+		installAppConfig(createMockAppConfig());
+		vi.restoreAllMocks();
+	});
+
+	it("uses fallbackOrganization 'acme' when the project GET fails (rejects)", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				fusion: { ...base.fusion, fallbackOrganization: "acme" },
+			})
+		);
+		vi.spyOn(apiHelpers, "cdfApiFetch").mockRejectedValueOnce(
+			new Error("offline")
+		);
+		const client = createMockCogniteClient({
+			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
+		});
+
+		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
+		expect(link).toContain("https://acme.");
+	});
+
+	it("uses fallbackOrganization 'acme' when the project GET returns non-ok", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				fusion: { ...base.fusion, fallbackOrganization: "acme" },
+			})
+		);
+		vi.spyOn(apiHelpers, "cdfApiFetch").mockResolvedValueOnce({
+			ok: false,
+		} as Response);
+		const client = createMockCogniteClient({
+			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
+		});
+
+		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
+		expect(link).toContain("https://acme.");
+	});
+
+	it("omits the link (returns undefined) when project GET fails and fallbackOrganization is absent", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				fusion: { ...base.fusion, fallbackOrganization: undefined },
+			})
+		);
+		vi.spyOn(apiHelpers, "cdfApiFetch").mockRejectedValueOnce(
+			new Error("offline")
+		);
+		const client = createMockCogniteClient({
+			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
+		});
+
+		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
+		expect(link).toBeUndefined();
 	});
 });

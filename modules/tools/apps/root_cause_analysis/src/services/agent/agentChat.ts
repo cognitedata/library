@@ -1,4 +1,4 @@
-import type { CogniteClient } from "@cognite/sdk";
+import { type CogniteClient, HttpError } from "@cognite/sdk";
 
 import { RCA_CLIENT_TOOLS } from "@/services/agent/clientTools";
 import { executeRcaClientTool } from "@/services/agent/navigateCauseMap";
@@ -9,6 +9,7 @@ import {
 	type InternalAgentResponse,
 } from "@/services/agent/sseStreaming";
 import { getClientConfig } from "@/services/cdfHttp";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { CDF_API_VERSION, MAX_MESSAGES_PER_TURN } from "@/utils/api";
 
 export type AgentConversationMessage =
@@ -37,15 +38,27 @@ async function postInternalChat(
 	const { baseUrl, headers } = await getClientConfig(client);
 	const url = `${baseUrl}/api/v1/projects/${project}/ai/internal/agents/chat`;
 
-	const response = await fetch(url, {
-		method: "POST",
-		headers: {
-			...headers,
-			"Content-Type": "application/json",
-			"cdf-version": CDF_API_VERSION,
-		},
-		body: JSON.stringify(payload),
-		signal,
+	const response = await cdfTaskRunner.schedule(async () => {
+		const res = await fetch(url, {
+			method: "POST",
+			headers: {
+				...headers,
+				"Content-Type": "application/json",
+				"cdf-version": CDF_API_VERSION,
+			},
+			body: JSON.stringify(payload),
+			signal,
+		});
+		if (res.status === 429) {
+			const retryAfter = res.headers.get("retry-after");
+			const errBody = await res.text();
+			throw new HttpError(
+				429,
+				{ error: { code: 429, message: errBody || "Too Many Requests" } },
+				retryAfter !== null ? { "retry-after": retryAfter } : {}
+			);
+		}
+		return res;
 	});
 
 	if (!response.ok) {

@@ -176,3 +176,16 @@
 		print-color-adjust: exact;
 	}
 }
+
+/* Responsive reflow at <=1024px (C57, C58): prevent clipping of primary actions
+   and stack side/preview panels instead of covering evidence controls. */
+@media (max-width: 1024px) {
+	.report-export-actions > * {
+		flex-wrap: wrap;
+	}
+
+	[aria-label="Evidence preview"] {
+		max-width: 100%;
+		width: 100%;
+	}
+}

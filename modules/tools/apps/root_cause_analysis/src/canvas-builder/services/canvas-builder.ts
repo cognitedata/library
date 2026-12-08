@@ -144,6 +144,19 @@ function buildCanvasRootNode(
 	};
 }
 
+function mergeRcaSolutionTag(
+	existingTags: SolutionTagInstanceRef[] | undefined
+): SolutionTagInstanceRef[] {
+	const rcaTag = rcaSolutionTagInstanceRef();
+	if (!existingTags || existingTags.length === 0) {
+		return [rcaTag];
+	}
+	const hasRcaTag = existingTags.some(
+		(tag) => tag.space === rcaTag.space && tag.externalId === rcaTag.externalId
+	);
+	return hasRcaTag ? existingTags : [...existingTags, rcaTag];
+}
+
 async function buildRcaCanvasRootNode(
 	client: CogniteClient,
 	config: CanvasConfig,
@@ -169,9 +182,9 @@ async function buildRcaCanvasRootNode(
 					}
 				: {}),
 			context,
-			solutionTags: (existing
-				? readSolutionTagsFromRootProperties(existing)
-				: undefined) ?? [rcaSolutionTagInstanceRef()],
+			solutionTags: mergeRcaSolutionTag(
+				existing ? readSolutionTagsFromRootProperties(existing) : undefined
+			),
 		}
 	);
 }
@@ -194,7 +207,7 @@ async function loadCanvasRootProperties(
 		})
 	);
 
-	const item = response.items?.[0];
+	const item = response?.items?.[0];
 	if (!item) return null;
 	return extractInstanceProperties(item, getCanvasViewId());
 }
@@ -311,6 +324,50 @@ async function deleteInstancesInBatches(
 	}
 }
 
+const lastAppendedByCanvas = new Map<
+	string,
+	{ externalIds: ReadonlySet<string>; context: unknown[] }
+>();
+
+async function rollbackWrittenInstances(
+	client: CogniteClient,
+	canvasId: string,
+	written: CanvasDmsInstanceRef[],
+	primaryError: unknown,
+	knownCanvasName?: string
+): Promise<never> {
+	if (written.length > 0) {
+		try {
+			await deleteInstancesInBatches(client, [...written].reverse());
+		} catch (rollbackErr: unknown) {
+			let canvasName = knownCanvasName?.trim() || undefined;
+			if (!canvasName) {
+				try {
+					const root = await loadCanvasRootProperties(client, canvasId);
+					if (typeof root?.name === "string" && root.name.trim()) {
+						canvasName = root.name.trim();
+					}
+				} catch {
+					// Best-effort lookup for error reporting
+				}
+			}
+			const label = canvasName ? `"${canvasName}" (${canvasId})` : canvasId;
+			const primaryMsg =
+				primaryError instanceof Error
+					? primaryError.message
+					: String(primaryError);
+			const rollbackMsg =
+				rollbackErr instanceof Error
+					? rollbackErr.message
+					: String(rollbackErr);
+			throw new Error(
+				`Canvas write failed (${primaryMsg}) and rollback failed (${rollbackMsg}); partial canvas ${label} may contain incomplete items`
+			);
+		}
+	}
+	throw primaryError;
+}
+
 /**
  * Create a new canvas from a list of items.
  */
@@ -342,16 +399,28 @@ async function createCanvasFromItems(
 	);
 
 	const nodes = [canvasNode, ...itemNodes];
+	const written: CanvasDmsInstanceRef[] = [];
 
-	for (const batch of chunk(
-		[...nodes, ...edges],
-		resolveAppConfig().limits.upsertBatchSize
-	)) {
-		await cdfTaskRunner.schedule(() =>
-			client.instances.upsert({
-				items: toUpsertItems(batch),
-			})
-		);
+	try {
+		for (const batch of chunk(
+			[...nodes, ...edges],
+			resolveAppConfig().limits.upsertBatchSize
+		)) {
+			await cdfTaskRunner.schedule(() =>
+				client.instances.upsert({
+					items: toUpsertItems(batch),
+				})
+			);
+			for (const item of batch) {
+				written.push({
+					instanceType: item.instanceType,
+					space: item.space,
+					externalId: item.externalId,
+				});
+			}
+		}
+	} catch (err: unknown) {
+		await rollbackWrittenInstances(client, canvasId, written, err, name);
 	}
 
 	return canvasId;
@@ -500,7 +569,8 @@ export async function createEmptyCanvas(
 }
 
 /**
- * Clear all child nodes/edges and refresh the root canvas metadata.
+ * Clear old child nodes/edges and refresh the root canvas metadata,
+ * preserving existing visibility, createdBy, and solutionTags (plus RCA tag).
  */
 export async function resetCanvasShell(
 	client: CogniteClient,
@@ -513,17 +583,25 @@ export async function resetCanvasShell(
 		throw new Error("Canvas name cannot be empty");
 	}
 
+	const recentlyAppended = lastAppendedByCanvas.get(canvasId);
+	lastAppendedByCanvas.delete(canvasId);
+
 	const childNodes = await listCanvasChildInstances(client, canvasId, "node");
 	const childEdges = await listCanvasChildInstances(client, canvasId, "edge");
+	const toDelete = [...childEdges, ...childNodes].filter(
+		(ref) => !recentlyAppended?.externalIds.has(ref.externalId)
+	);
 
-	await deleteInstancesInBatches(client, [...childEdges, ...childNodes]);
+	await deleteInstancesInBatches(client, toDelete);
 
+	const existing = await loadCanvasRootProperties(client, canvasId);
 	const canvasNode = await buildRcaCanvasRootNode(
 		client,
 		config,
 		canvasId,
 		trimmedName,
-		[]
+		recentlyAppended?.context ?? [],
+		existing ?? undefined
 	);
 
 	await cdfTaskRunner.schedule(() =>
@@ -535,12 +613,13 @@ export async function resetCanvasShell(
 
 /**
  * Build a Fusion deep link for a canvas, resolving cluster and organization from CDF.
+ * Returns undefined when the organization cannot be resolved and no fallbackOrganization is configured.
  */
 export async function resolveCanvasFusionLink(
 	client: CogniteClient,
 	project: string,
 	canvasId: string
-): Promise<string> {
+): Promise<string | undefined> {
 	let cluster: string;
 	try {
 		cluster = extractClusterFromUrl(client.getBaseUrl());
@@ -548,16 +627,22 @@ export async function resolveCanvasFusionLink(
 		cluster = "westeurope-1";
 	}
 
-	let organization = "cognite";
+	let organization: string | undefined;
 	try {
 		const projectUrl = `${client.getBaseUrl()}/api/v1/projects/${project}`;
 		const response = await cdfApiFetch(client, projectUrl, { method: "GET" });
 		if (response.ok) {
 			const data = await parseJsonResponse<{ organization?: string }>(response);
-			organization = data.organization ?? organization;
+			organization = data.organization?.trim() || undefined;
 		}
 	} catch {
-		// Use default organization
+		// Fall back to configured fallbackOrganization
+	}
+
+	organization ??=
+		resolveAppConfig().fusion.fallbackOrganization?.trim() || undefined;
+	if (!organization) {
+		return undefined;
 	}
 
 	return generateCanvasLink(canvasId, project, cluster, organization);
@@ -582,23 +667,40 @@ export async function appendPlacedCanvasItems(
 		config
 	);
 
-	for (const batch of chunk(
-		[...nodes, ...edges],
-		resolveAppConfig().limits.upsertBatchSize
-	)) {
-		await cdfTaskRunner.schedule(() =>
-			client.instances.upsert({
-				items: toUpsertItems(batch),
-			})
-		);
-	}
+	const written: CanvasDmsInstanceRef[] = [];
+	try {
+		for (const batch of chunk(
+			[...nodes, ...edges],
+			resolveAppConfig().limits.upsertBatchSize
+		)) {
+			await cdfTaskRunner.schedule(() =>
+				client.instances.upsert({
+					items: toUpsertItems(batch),
+				})
+			);
+			for (const item of batch) {
+				written.push({
+					instanceType: item.instanceType,
+					space: item.space,
+					externalId: item.externalId,
+				});
+			}
+		}
 
-	const root = await loadCanvasRootProperties(client, canvasId);
-	const context = mergeCanvasContext(
-		Array.isArray(root?.context) ? root.context : undefined,
-		buildFiltersContextFromPlacements(placements)
-	);
-	await upsertCanvasRootContext(client, config, canvasId, context);
+		const root = await loadCanvasRootProperties(client, canvasId);
+		const context = mergeCanvasContext(
+			Array.isArray(root?.context) ? root.context : undefined,
+			buildFiltersContextFromPlacements(placements)
+		);
+		await upsertCanvasRootContext(client, config, canvasId, context);
+
+		lastAppendedByCanvas.set(canvasId, {
+			externalIds: new Set(written.map((item) => item.externalId)),
+			context,
+		});
+	} catch (err: unknown) {
+		await rollbackWrittenInstances(client, canvasId, written, err);
+	}
 
 	return { nodesWritten: nodes.length, itemsRequested: items.length };
 }

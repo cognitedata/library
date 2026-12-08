@@ -66,4 +66,45 @@ describe("handleNavigateCauseMap", () => {
 			9.13
 		);
 	});
+
+	it("returns ok:false without throwing when evaluations is a string", () => {
+		const call = () =>
+			handleNavigateCauseMap({
+				level_name: "x",
+				parent_path: "cause_map_PU",
+				evaluations: "abc",
+				selected_key: "k",
+			});
+
+		expect(call).not.toThrow();
+		expect(call().ok).toBe(false);
+		expect(getCauseMapSnapshot().levels).toHaveLength(0);
+	});
+
+	it("returns ok:false without throwing when evaluations contains null", () => {
+		const call = () =>
+			handleNavigateCauseMap({
+				level_name: "x",
+				evaluations: [null],
+				selected_key: "k",
+			});
+
+		expect(call).not.toThrow();
+		expect(call().ok).toBe(false);
+		expect(getCauseMapSnapshot().levels).toHaveLength(0);
+	});
+
+	it("rejects string parent_path and does not push a level", () => {
+		const result = handleNavigateCauseMap({
+			level_name: "x",
+			parent_path: "cause_map_PU",
+			evaluations: [
+				{ key: "cause_map_PU", label: "PU", relevant: true, reason: "r" },
+			],
+			selected_key: "AIR",
+		});
+
+		expect(result.ok).toBe(false);
+		expect(getCauseMapSnapshot().levels).toHaveLength(0);
+	});
 });

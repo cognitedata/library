@@ -102,6 +102,7 @@ type PendingSessionWrite = {
 };
 
 const pendingSessionWrites = new Map<string, PendingSessionWrite>();
+const sessionKeyLocks = new Map<string, Promise<void>>();
 
 export function resetInvestigationDbForTests(): void {
 	dbPromise = null;
@@ -109,6 +110,30 @@ export function resetInvestigationDbForTests(): void {
 		clearTimeout(pending.timer);
 	}
 	pendingSessionWrites.clear();
+	sessionKeyLocks.clear();
+}
+
+async function withSessionKeyLock<T>(
+	key: string,
+	fn: () => Promise<T>
+): Promise<T> {
+	const previous = sessionKeyLocks.get(key) ?? Promise.resolve();
+	let release!: () => void;
+	const current = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	const next = previous.then(() => current);
+	sessionKeyLocks.set(key, next);
+
+	await previous;
+	try {
+		return await fn();
+	} finally {
+		release();
+		if (sessionKeyLocks.get(key) === next) {
+			sessionKeyLocks.delete(key);
+		}
+	}
 }
 
 async function openInvestigationDb(): Promise<IDBDatabase> {
@@ -312,17 +337,25 @@ async function deleteSession(key: string): Promise<void> {
 }
 
 export async function touchSession(key: string): Promise<void> {
-	const existing = await getSession(key);
-	if (!existing) return;
-	existing.meta.lastAccessedAt = nowIso();
-	await putSession(existing);
+	await withSessionKeyLock(key, async () => {
+		const existing = await getSession(key);
+		if (!existing) return;
+		existing.meta.lastAccessedAt = nowIso();
+		await putSession(existing);
+	});
 }
 
-async function evictOldestBeyond(limit: number): Promise<void> {
+async function evictOldestBeyond(
+	limit: number,
+	excludeKey?: string
+): Promise<void> {
 	const sessions = await listSessions();
 	if (sessions.length <= limit) return;
 
-	const sorted = [...sessions].sort(
+	const candidates = excludeKey
+		? sessions.filter((session) => session.key !== excludeKey)
+		: sessions;
+	const sorted = [...candidates].sort(
 		(left, right) =>
 			new Date(left.meta.lastAccessedAt).getTime() -
 			new Date(right.meta.lastAccessedAt).getTime()
@@ -362,38 +395,43 @@ export async function upsertEvidenceLayer(
 		throw new InvestigationStoreError("unknown", "Invalid session identity");
 	}
 
-	try {
-		const record = await upsertSessionBase(key, input);
-		record.evidence = {
-			...layer,
-			removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
-			completedAt: layer.completedAt ?? nowIso(),
-		};
-		record.meta.lastAccessedAt = nowIso();
-		await putSession(record);
-		await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-		return record;
-	} catch (err) {
-		const wrapped = wrapStoreError(err);
-		if (wrapped.code === "quota_exceeded") {
-			await evictOldestBeyond(Math.max(1, MAX_INVESTIGATION_SESSIONS - 1));
-			try {
-				const record = await upsertSessionBase(key, input);
-				record.evidence = {
-					...layer,
-					removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
-					completedAt: layer.completedAt ?? nowIso(),
-				};
-				record.meta.lastAccessedAt = nowIso();
-				await putSession(record);
-				await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-				return record;
-			} catch (retryErr) {
-				throw wrapStoreError(retryErr);
+	return withSessionKeyLock(key, async () => {
+		try {
+			const record = await upsertSessionBase(key, input);
+			record.evidence = {
+				...layer,
+				removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
+				completedAt: layer.completedAt ?? nowIso(),
+			};
+			record.meta.lastAccessedAt = nowIso();
+			await putSession(record);
+			await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
+			return record;
+		} catch (err) {
+			const wrapped = wrapStoreError(err);
+			if (wrapped.code === "quota_exceeded") {
+				await evictOldestBeyond(
+					Math.max(1, MAX_INVESTIGATION_SESSIONS - 1),
+					key
+				);
+				try {
+					const record = await upsertSessionBase(key, input);
+					record.evidence = {
+						...layer,
+						removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
+						completedAt: layer.completedAt ?? nowIso(),
+					};
+					record.meta.lastAccessedAt = nowIso();
+					await putSession(record);
+					await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
+					return record;
+				} catch (retryErr) {
+					throw wrapStoreError(retryErr);
+				}
 			}
+			throw wrapped;
 		}
-		throw wrapped;
-	}
+	});
 }
 
 export async function upsertRcaLayer(
@@ -405,59 +443,61 @@ export async function upsertRcaLayer(
 		throw new InvestigationStoreError("unknown", "Invalid session identity");
 	}
 
-	try {
-		const record = await upsertSessionBase(key, input);
-		record.rca = {
-			...layer,
-			completedAt: layer.completedAt ?? nowIso(),
-		};
-		record.meta.lastAccessedAt = nowIso();
-		await putSession(record);
-		await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-		return record;
-	} catch (err) {
-		const wrapped = wrapStoreError(err);
-		if (wrapped.code === "quota_exceeded") {
-			await evictOldestBeyond(Math.max(1, MAX_INVESTIGATION_SESSIONS - 1));
-			try {
-				const record = await upsertSessionBase(key, input);
-				record.rca = {
-					...layer,
-					completedAt: layer.completedAt ?? nowIso(),
-				};
-				record.meta.lastAccessedAt = nowIso();
-				await putSession(record);
-				await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-				return record;
-			} catch (retryErr) {
-				throw wrapStoreError(retryErr);
+	return withSessionKeyLock(key, async () => {
+		try {
+			const record = await upsertSessionBase(key, input);
+			record.rca = {
+				...layer,
+				completedAt: layer.completedAt ?? nowIso(),
+			};
+			record.meta.lastAccessedAt = nowIso();
+			await putSession(record);
+			await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
+			return record;
+		} catch (err) {
+			const wrapped = wrapStoreError(err);
+			if (wrapped.code === "quota_exceeded") {
+				await evictOldestBeyond(
+					Math.max(1, MAX_INVESTIGATION_SESSIONS - 1),
+					key
+				);
+				try {
+					const record = await upsertSessionBase(key, input);
+					record.rca = {
+						...layer,
+						completedAt: layer.completedAt ?? nowIso(),
+					};
+					record.meta.lastAccessedAt = nowIso();
+					await putSession(record);
+					await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
+					return record;
+				} catch (retryErr) {
+					throw wrapStoreError(retryErr);
+				}
 			}
+			throw wrapped;
 		}
-		throw wrapped;
-	}
+	});
 }
 
 export async function deleteRcaLayer(key: string): Promise<void> {
-	const existing = await getSession(key);
-	if (!existing) return;
-	delete existing.rca;
-	existing.meta.lastAccessedAt = nowIso();
-	if (!existing.evidence && !existing.rca) {
-		await deleteSession(key);
-		return;
-	}
-	await putSession(existing);
+	await withSessionKeyLock(key, async () => {
+		const existing = await getSession(key);
+		if (!existing) return;
+		delete existing.rca;
+		existing.meta.lastAccessedAt = nowIso();
+		if (!existing.evidence && !existing.rca) {
+			await deleteSession(key);
+			return;
+		}
+		await putSession(existing);
+	});
 }
 
 /** Run fresh evidence also invalidates RCA (built on old corpus). */
 export async function clearEvidenceAndRcaLayers(key: string): Promise<void> {
-	const existing = await getSession(key);
-	if (!existing) return;
-	delete existing.evidence;
-	delete existing.rca;
-	if (!existing.evidence && !existing.rca) {
+	cancelPendingSessionWrite(key);
+	await withSessionKeyLock(key, async () => {
 		await deleteSession(key);
-		return;
-	}
-	await putSession(existing);
+	});
 }

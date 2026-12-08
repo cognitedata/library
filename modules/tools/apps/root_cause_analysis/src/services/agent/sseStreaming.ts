@@ -42,6 +42,25 @@ interface SSECallbacks {
 	onChunk?: (chunk: string) => void;
 }
 
+export const MAX_SSE_BYTES = 10 * 1024 * 1024;
+export const MAX_SSE_EVENTS = 10_000;
+
+export class SSEStreamLimitError extends Error {
+	readonly limitType: "bytes" | "events";
+	readonly limit: number;
+
+	constructor(limitType: "bytes" | "events", limit: number) {
+		super(
+			limitType === "bytes"
+				? `SSE stream exceeded maximum byte limit (${limit} bytes)`
+				: `SSE stream exceeded maximum event limit (${limit} events)`
+		);
+		this.name = "SSEStreamLimitError";
+		this.limitType = limitType;
+		this.limit = limit;
+	}
+}
+
 // ============================================================================
 // SSE Parsing
 // ============================================================================
@@ -137,6 +156,8 @@ export async function handleStreamingResponse(
 	let buffer = "";
 	let finalResponse: InternalAgentResponse | null = null;
 	let isDone = false;
+	let totalBytes = 0;
+	let eventCount = 0;
 
 	try {
 		while (!isDone) {
@@ -147,6 +168,11 @@ export async function handleStreamingResponse(
 				// Flush remaining bytes from the decoder
 				buffer += decoder.decode(new Uint8Array(), { stream: false });
 			} else {
+				totalBytes += value.byteLength;
+				if (totalBytes > MAX_SSE_BYTES) {
+					await reader.cancel();
+					throw new SSEStreamLimitError("bytes", MAX_SSE_BYTES);
+				}
 				buffer += decoder.decode(value, { stream: true });
 			}
 
@@ -162,6 +188,12 @@ export async function handleStreamingResponse(
 				const parsed = parseSSEDataLine(trimmed);
 
 				if (!parsed) continue;
+
+				eventCount += 1;
+				if (eventCount > MAX_SSE_EVENTS) {
+					await reader.cancel();
+					throw new SSEStreamLimitError("events", MAX_SSE_EVENTS);
+				}
 
 				if (
 					typeof parsed === "object" &&

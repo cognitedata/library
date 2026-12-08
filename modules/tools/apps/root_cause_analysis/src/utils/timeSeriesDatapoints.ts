@@ -1,9 +1,6 @@
 import type { Aggregate } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 
-/** Maximum valid value threshold for filtering outliers. */
-const MAX_VALID_VALUE = 1_000_000;
-
 const PREVIEW_AGGREGATES: Aggregate[] = ["average", "min", "max", "count"];
 
 export interface ChartDatapoint {
@@ -121,9 +118,7 @@ function toTimestampMs(timestamp: number | string | Date): number {
 }
 
 function isValidValue(value: number): boolean {
-	return (
-		Number.isFinite(value) && !Number.isNaN(value) && value < MAX_VALID_VALUE
-	);
+	return Number.isFinite(value);
 }
 
 /** Maps raw CDF datapoints (raw or aggregated) into chart-friendly points. */

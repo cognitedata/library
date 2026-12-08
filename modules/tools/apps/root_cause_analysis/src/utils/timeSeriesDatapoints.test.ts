@@ -85,9 +85,21 @@ describe(parseChartDatapoints.name, () => {
 		expect(
 			parseChartDatapoints([
 				{ timestamp: 1, value: Number.NaN },
-				{ timestamp: 2, value: 5 },
+				{ timestamp: 2, value: Number.POSITIVE_INFINITY },
+				{ timestamp: 3, value: 5 },
 			])
-		).toEqual([{ timestamp: 2, value: 5 }]);
+		).toEqual([{ timestamp: 3, value: 5 }]);
+	});
+
+	it("keeps legitimate values >= 1e6", () => {
+		const points = parseChartDatapoints([
+			{ timestamp: 1, average: 2e6 },
+			{ timestamp: 2, average: 3e6 },
+		]);
+		expect(points).toEqual([
+			{ timestamp: 1, value: 2e6 },
+			{ timestamp: 2, value: 3e6 },
+		]);
 	});
 });
 

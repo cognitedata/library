@@ -153,4 +153,17 @@ describe(useSourceRefLinkViewModel.name, () => {
 		expect(result.current.isResolved).toBe(false);
 		expect(mockEnsureResolved).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		["https://cdf-source-ref/file/sp/AB%"],
+		["https://cdf-source-ref/file/sp/%zz"],
+		["https://cdf-source-ref/file/%/x"],
+	])("does not throw for malformed percent-encoding in href %s", (href) => {
+		expect(() =>
+			renderHook(
+				() => useSourceRefLinkViewModel({ href, children: "LinkText" }),
+				{ wrapper: createWrapper() }
+			)
+		).not.toThrow();
+	});
 });

@@ -589,6 +589,44 @@ describe(useRcaCanvasExportViewModel.name, () => {
 
 		openSpy.mockRestore();
 	});
+
+	it("does not reset (delete children of) the existing canvas before population has succeeded", async () => {
+		const resetCalls: string[] = [];
+		let resetHappenedBeforePopulate: boolean | undefined;
+		mockFindCanvasesByNamePrefix.mockResolvedValue([
+			{
+				externalId: "canvas-existing",
+				space: "sp",
+				name: "RCA - Feed Pump",
+			},
+		]);
+		mockResetCanvasShell.mockImplementation(async (_c, _cfg, id) => {
+			resetCalls.push(id);
+		});
+		mockPopulateRcaCanvasFromReport.mockImplementation(async () => {
+			resetHappenedBeforePopulate = resetCalls.length > 0;
+			throw new Error("LLM layout failed");
+		});
+
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper }
+		);
+
+		act(() => result.current.startCreate());
+		await waitFor(() => expect(result.current.isConflictDialogOpen).toBe(true));
+		act(() => result.current.confirmOverwrite());
+		await waitFor(() =>
+			expect(mockPopulateRcaCanvasFromReport).toHaveBeenCalled()
+		);
+		await waitFor(() => expect(result.current.status).toBe("error"));
+
+		expect(
+			resetHappenedBeforePopulate,
+			"existing canvas children were deleted (resetCanvasShell) before populate ran; populate then failed => content lost"
+		).toBe(false);
+		expect(resetCalls).toEqual([]);
+	});
 });
 
 function createMockPopup(): Window {

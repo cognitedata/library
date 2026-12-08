@@ -88,7 +88,9 @@ describe(EvidenceRow.name, () => {
 		);
 
 		await user.click(
-			screen.getByRole("button", { name: "Remove from investigation" })
+			screen.getByRole("button", {
+				name: "Remove Pressure from investigation",
+			})
 		);
 		expect(onRemove).toHaveBeenCalledOnce();
 
@@ -108,7 +110,9 @@ describe(EvidenceRow.name, () => {
 			</ul>
 		);
 
-		await user.click(screen.getByRole("button", { name: "Use in RCA" }));
+		await user.click(
+			screen.getByRole("button", { name: "Use in RCA: Pressure" })
+		);
 		expect(onRestore).toHaveBeenCalledOnce();
 	});
 });

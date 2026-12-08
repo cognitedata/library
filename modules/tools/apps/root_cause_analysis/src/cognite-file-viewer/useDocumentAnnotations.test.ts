@@ -133,4 +133,61 @@ describe(useDocumentAnnotations.name, () => {
 		expect(request.with.annotations.limit).toBe(5);
 		expect(request.select.annotations.limit).toBe(5);
 	});
+
+	it("stops pagination at the page cap and logs a warning", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				limits: { ...base.limits, annotationQueryLimit: 1 },
+			})
+		);
+		const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+		let pageIndex = 0;
+		query.mockImplementation(async () => {
+			pageIndex += 1;
+			if (pageIndex > 50) {
+				throw new Error("Infinite pagination loop was not capped");
+			}
+			const edge: EdgeDefinition = {
+				instanceType: "edge",
+				space: "cdf_cdm",
+				externalId: `annotation-${pageIndex}`,
+				version: 1,
+				createdTime: 0,
+				lastUpdatedTime: 0,
+				type: { space: "cdf_cdm", externalId: "diagrams.AssetLink" },
+				startNode: { space: "cdf_cdm", externalId: "file-capped" },
+				endNode: { space: "cdf_cdm", externalId: `asset-${pageIndex}` },
+				properties: {
+					cdf_cdm: {
+						"CogniteDiagramAnnotation/v1": {
+							status: "Approved",
+							startNodePageNumber: 1,
+						},
+					},
+				},
+			};
+			return {
+				items: { annotations: [edge] },
+				nextCursor: { annotations: `cursor-${pageIndex}` },
+			};
+		});
+
+		const { result } = renderHook(() =>
+			useDocumentAnnotations(
+				client,
+				{ space: "cdf_cdm", externalId: "file-capped" },
+				1
+			)
+		);
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+		expect(result.current.error).toBeNull();
+		expect(query.mock.calls.length).toBeLessThanOrEqual(20);
+		expect(warnSpy).toHaveBeenCalled();
+
+		warnSpy.mockRestore();
+	});
 });

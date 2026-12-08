@@ -5,7 +5,6 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
-	useRef,
 	useState,
 } from "react";
 
@@ -15,7 +14,6 @@ import { useEvidencePreview } from "@/hooks/useEvidencePreview";
 import { useEvidenceRetrieval } from "@/hooks/useEvidenceRetrieval";
 import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
-import { useOnValueChange } from "@/hooks/useOnValueChange";
 import { enrichEvidence } from "@/services/enrichEvidence";
 import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
 
@@ -84,18 +82,21 @@ export function useDataRetrievalViewModel() {
 	const [evidenceRefreshKey, setEvidenceRefreshKey] = useState(0);
 
 	const isHydratingCachedEvidence = evidenceEntryMode === "use-cached";
+	const isPreparingFreshRun = evidenceEntryMode === "run-fresh";
 	const sessionKey = useSessionKey();
 	const memoryCached = sessionKey
 		? investigationEvidenceCache[sessionKey]
 		: undefined;
-	const silentHydrateAttemptedRef = useRef(false);
-	const skipSilentHydrateRef = useRef(false);
-	const [isSilentHydrating, setIsSilentHydrating] = useState(false);
-
-	useOnValueChange(sessionKey, () => {
-		silentHydrateAttemptedRef.current = false;
-		skipSilentHydrateRef.current = false;
-	});
+	const [silentHydrateCompletedKey, setSilentHydrateCompletedKey] = useState<
+		string | null
+	>(null);
+	const isSilentHydrating = Boolean(
+		activeFlow === "investigation" &&
+			sessionKey &&
+			!evidenceEntryMode &&
+			!memoryCached &&
+			silentHydrateCompletedKey !== sessionKey
+	);
 
 	useEffect(() => {
 		if (activeFlow !== "investigation" || !evidenceEntryMode) return;
@@ -108,9 +109,11 @@ export function useDataRetrievalViewModel() {
 				if (useCached) {
 					await loadEvidenceFromStore();
 				} else {
-					skipSilentHydrateRef.current = true;
 					await clearEvidenceAndRcaLayers();
-					if (!cancelled) setEvidenceRefreshKey((key) => key + 1);
+					if (!cancelled) {
+						if (sessionKey) setSilentHydrateCompletedKey(sessionKey);
+						setEvidenceRefreshKey((key) => key + 1);
+					}
 				}
 			} finally {
 				clearEvidenceEntryMode();
@@ -123,45 +126,30 @@ export function useDataRetrievalViewModel() {
 	}, [
 		activeFlow,
 		evidenceEntryMode,
+		sessionKey,
 		clearEvidenceEntryMode,
 		loadEvidenceFromStore,
 		clearEvidenceAndRcaLayers,
 	]);
 
 	useEffect(() => {
-		if (activeFlow !== "investigation" || !sessionKey || evidenceEntryMode)
-			return;
-		if (memoryCached || silentHydrateAttemptedRef.current) return;
-		if (skipSilentHydrateRef.current) {
-			skipSilentHydrateRef.current = false;
-			return;
-		}
+		if (!isSilentHydrating || !sessionKey) return;
 
-		silentHydrateAttemptedRef.current = true;
 		let cancelled = false;
-		setIsSilentHydrating(true);
-
 		void (async () => {
 			try {
 				await loadEvidenceFromStore();
 			} finally {
 				if (!cancelled) {
-					setIsSilentHydrating(false);
+					setSilentHydrateCompletedKey(sessionKey);
 				}
 			}
 		})();
 
 		return () => {
 			cancelled = true;
-			setIsSilentHydrating(false);
 		};
-	}, [
-		activeFlow,
-		sessionKey,
-		evidenceEntryMode,
-		memoryCached,
-		loadEvidenceFromStore,
-	]);
+	}, [isSilentHydrating, sessionKey, loadEvidenceFromStore]);
 
 	const retrievalContext = useMemo(() => {
 		if (!selectedAsset) return null;
@@ -173,7 +161,10 @@ export function useDataRetrievalViewModel() {
 	}, [selectedAsset, problemDescription]);
 
 	const skipAgentFetch = Boolean(
-		memoryCached || isHydratingCachedEvidence || isSilentHydrating
+		memoryCached ||
+			isHydratingCachedEvidence ||
+			isPreparingFreshRun ||
+			isSilentHydrating
 	);
 	const shouldRunAgent = Boolean(retrievalContext) && !skipAgentFetch;
 	const agentsUnavailable =
@@ -235,6 +226,7 @@ export function useDataRetrievalViewModel() {
 	const isLoadingEvidence =
 		!agentsUnavailable &&
 		(isHydratingCachedEvidence ||
+			isPreparingFreshRun ||
 			isSilentHydrating ||
 			(isLoading && !memoryCached && !displayEvidence));
 	const loadingMessage = dataRetrievalLoadingMessage(

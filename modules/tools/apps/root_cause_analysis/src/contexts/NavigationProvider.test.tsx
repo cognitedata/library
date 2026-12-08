@@ -20,6 +20,7 @@ vi.mock("@/services/investigationSessionStore", () => ({
 import { NavigationProvider } from "@/contexts/NavigationProvider";
 import { useNavigation } from "@/hooks/useNavigation";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
+import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import {
 	clearEvidenceAndRcaLayers,
 	deleteRcaLayer,
@@ -29,9 +30,15 @@ import {
 	upsertEvidenceLayer,
 	upsertRcaLayer,
 } from "@/services/investigationSessionStore";
+import {
+	buildNavigationSessionStorageKey,
+	type PersistedNavigationSnapshot,
+} from "@/services/navigationSessionStore";
+import { defined } from "@/test/defined";
 import type { StartingPointData } from "@/types/startingPoint";
 import { EMPTY_REMOVED_EVIDENCE } from "@/utils/curateEvidence";
 import { evidenceItemKey } from "@/utils/evidenceItemKey";
+import appJson from "../../app.json";
 
 const STARTING_POINT: StartingPointData = {
 	asset: { space: "sp_assets", externalId: "pump-101", name: "Pump 101" },
@@ -295,5 +302,112 @@ describe("NavigationProvider", () => {
 		expect(() => renderHook(() => useNavigation())).toThrow(
 			"useNavigation must be used within NavigationProvider"
 		);
+	});
+
+	it("hydrates evidence and RCA caches when restored page is report-generation (C06)", async () => {
+		const navStorageKey = defined(
+			buildNavigationSessionStorageKey(
+				"test-project",
+				(appJson as { externalId?: string }).externalId
+			)
+		);
+		const sessionKey = defined(
+			buildInvestigationSessionKey({
+				assetSpace: STARTING_POINT.asset.space,
+				assetExternalId: STARTING_POINT.asset.externalId,
+				problemDescription: STARTING_POINT.problemDescription,
+			})
+		);
+		const storedRecord: InvestigationSessionRecord = {
+			schemaVersion: 2,
+			key: sessionKey,
+			meta: {
+				assetSpace: STARTING_POINT.asset.space,
+				assetExternalId: STARTING_POINT.asset.externalId,
+				assetName: STARTING_POINT.asset.name,
+				problemDescription: STARTING_POINT.problemDescription,
+				savedAt: "2026-01-01T00:00:00.000Z",
+				lastAccessedAt: "2026-01-01T00:00:00.000Z",
+			},
+			evidence: {
+				data: {
+					...SAMPLE_EVIDENCE,
+					files: [{ space: "f", externalId: "d1", name: "Doc" }],
+				},
+				removed: EMPTY_REMOVED_EVIDENCE,
+				completedAt: "2026-01-01T00:00:00.000Z",
+			},
+			rca: {
+				text: "Stored RCA",
+				causeMapLevels: [],
+				completedAt: "2026-01-01T00:00:00.000Z",
+			},
+		};
+		vi.mocked(getSession).mockResolvedValue(storedRecord);
+
+		const snapshot: PersistedNavigationSnapshot = {
+			schemaVersion: 2,
+			savedAt: new Date().toISOString(),
+			currentPage: "report-generation",
+			activeFlow: "investigation",
+			startingPoint: STARTING_POINT,
+		};
+		sessionStorage.setItem(navStorageKey, JSON.stringify(snapshot));
+
+		const { result } = renderHook(() => useNavigation(), { wrapper });
+		await waitFor(() =>
+			expect(result.current.activeSessionKey).toBe(sessionKey)
+		);
+
+		await waitFor(() => {
+			expect(result.current.rcaCache[sessionKey]).toBe("Stored RCA");
+		});
+		expect(result.current.currentPage).toBe("report-generation");
+		expect(
+			result.current.investigationEvidenceCache[sessionKey]?.files.length
+		).toBe(1);
+	});
+
+	it("clears sessionStorage without rewriting a landing snapshot on resetFlow (C09)", async () => {
+		const navStorageKey = defined(
+			buildNavigationSessionStorageKey(
+				"test-project",
+				(appJson as { externalId?: string }).externalId
+			)
+		);
+		const { result } = renderHook(() => useNavigation(), { wrapper });
+
+		act(() => {
+			result.current.startInvestigationFlow({ startingPoint: STARTING_POINT });
+		});
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(sessionStorage.getItem(navStorageKey)).not.toBeNull();
+
+		act(() => {
+			result.current.resetFlow();
+		});
+		await new Promise((resolve) => setTimeout(resolve, 500));
+
+		expect(sessionStorage.getItem(navStorageKey)).toBeNull();
+	});
+
+	it("clears IndexedDB session layers on resetFlow (C13)", async () => {
+		const { result } = renderHook(() => useNavigation(), { wrapper });
+
+		act(() => {
+			result.current.startInvestigationFlow({ startingPoint: STARTING_POINT });
+		});
+		const sessionKey = defined(result.current.activeSessionKey);
+		act(() => {
+			result.current.setInvestigationEvidence(sessionKey, SAMPLE_EVIDENCE);
+		});
+
+		act(() => {
+			result.current.resetFlow();
+		});
+
+		await waitFor(() => {
+			expect(clearEvidenceAndRcaLayers).toHaveBeenCalledWith(sessionKey);
+		});
 	});
 });

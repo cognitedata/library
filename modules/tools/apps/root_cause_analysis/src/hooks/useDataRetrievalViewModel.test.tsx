@@ -1,5 +1,11 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ComponentType, ReactNode } from "react";
+import {
+	type ComponentType,
+	type ReactNode,
+	StrictMode,
+	useState,
+} from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -7,6 +13,11 @@ import {
 	type DataRetrievalViewModelContextType,
 	useDataRetrievalViewModel,
 } from "@/hooks/useDataRetrievalViewModel";
+import {
+	EvidenceRetrievalContext,
+	type EvidenceRetrievalContextType,
+	useEvidenceRetrieval,
+} from "@/hooks/useEvidenceRetrieval";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
@@ -276,5 +287,154 @@ describe(useDataRetrievalViewModel.name, () => {
 		});
 		expect(result.current.activeTab).toBe("timeSeries");
 		expect(result.current.showRemoved).toBe(false);
+	});
+
+	it("calls the retrieval agent once on fresh entry (run-fresh) under StrictMode", async () => {
+		const callAgent = vi.fn().mockResolvedValue({
+			evidence,
+			conversation: [],
+		});
+		const clearEvidenceAndRcaLayers = vi.fn(
+			() =>
+				new Promise<void>((resolve) => {
+					setTimeout(resolve, 16);
+				})
+		);
+		const sdk = createMockCogniteClient();
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+
+		const retrievalDeps: EvidenceRetrievalContextType = {
+			useCogniteSdk: () => sdk,
+			callEvidenceRetrievalAgent:
+				callAgent as EvidenceRetrievalContextType["callEvidenceRetrievalAgent"],
+		};
+
+		function Harness() {
+			const [entryMode, setEntryMode] = useState<
+				"run-fresh" | "use-cached" | null
+			>("run-fresh");
+			const navValue = createMockNavigation({
+				activeFlow: "investigation",
+				selectedAsset,
+				problemDescription,
+				activeSessionKey: sessionKey,
+				investigationEvidenceCache: {},
+				evidenceEntryMode: entryMode,
+				clearEvidenceEntryMode: () => setEntryMode(null),
+				clearEvidenceAndRcaLayers,
+				loadEvidenceFromStore: vi.fn(async () => false),
+			});
+			const vmDeps: DataRetrievalViewModelContextType = {
+				useNavigation: () => navValue,
+				useEvidencePreview: mockUseEvidencePreview,
+				useCogniteSdk: () => sdk,
+				useAgentAvailability: mockUseAgentAvailability,
+				useInvestigationSessionKey: () => sessionKey,
+				useEvidenceRetrieval,
+				enrichEvidence: mockEnrichEvidence,
+			};
+
+			return (
+				<DataRetrievalViewModelContext.Provider value={vmDeps}>
+					<StrictModeConsumer />
+				</DataRetrievalViewModelContext.Provider>
+			);
+		}
+
+		let latestResult: ReturnType<typeof useDataRetrievalViewModel> | undefined;
+		function StrictModeConsumer() {
+			latestResult = useDataRetrievalViewModel();
+			return null;
+		}
+
+		const strictWrapper = ({ children }: { children: ReactNode }) => (
+			<StrictMode>
+				<QueryClientProvider client={queryClient}>
+					<EvidenceRetrievalContext.Provider value={retrievalDeps}>
+						<Harness />
+						{children}
+					</EvidenceRetrievalContext.Provider>
+				</QueryClientProvider>
+			</StrictMode>
+		);
+
+		renderHook(() => null, { wrapper: strictWrapper });
+
+		await waitFor(() => {
+			expect(latestResult?.displayEvidence).toBeDefined();
+		});
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(callAgent).toHaveBeenCalledTimes(1);
+	});
+
+	it("calls the retrieval agent once on cache-miss silent hydrate and surfaces one-shot failure under StrictMode", async () => {
+		const callAgent = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("Unparseable agent reply"))
+			.mockResolvedValue({
+				evidence,
+				conversation: [],
+			});
+		const loadEvidenceFromStore = vi.fn(
+			() =>
+				new Promise<boolean>((resolve) => {
+					setTimeout(() => resolve(false), 16);
+				})
+		);
+		const sdk = createMockCogniteClient();
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+
+		const retrievalDeps: EvidenceRetrievalContextType = {
+			useCogniteSdk: () => sdk,
+			callEvidenceRetrievalAgent:
+				callAgent as EvidenceRetrievalContextType["callEvidenceRetrievalAgent"],
+		};
+
+		const navValue = createMockNavigation({
+			activeFlow: "investigation",
+			selectedAsset,
+			problemDescription,
+			activeSessionKey: sessionKey,
+			investigationEvidenceCache: {},
+			evidenceEntryMode: null,
+			loadEvidenceFromStore,
+		});
+		const vmDeps: DataRetrievalViewModelContextType = {
+			useNavigation: () => navValue,
+			useEvidencePreview: mockUseEvidencePreview,
+			useCogniteSdk: () => sdk,
+			useAgentAvailability: mockUseAgentAvailability,
+			useInvestigationSessionKey: () => sessionKey,
+			useEvidenceRetrieval,
+			enrichEvidence: mockEnrichEvidence,
+		};
+
+		const strictWrapper = ({ children }: { children: ReactNode }) => (
+			<StrictMode>
+				<QueryClientProvider client={queryClient}>
+					<EvidenceRetrievalContext.Provider value={retrievalDeps}>
+						<DataRetrievalViewModelContext.Provider value={vmDeps}>
+							{children}
+						</DataRetrievalViewModelContext.Provider>
+					</EvidenceRetrievalContext.Provider>
+				</QueryClientProvider>
+			</StrictMode>
+		);
+
+		const { result } = renderHook(() => useDataRetrievalViewModel(), {
+			wrapper: strictWrapper,
+		});
+
+		await waitFor(() => {
+			expect(result.current.error?.message).toBe("Unparseable agent reply");
+		});
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(callAgent).toHaveBeenCalledTimes(1);
 	});
 });

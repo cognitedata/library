@@ -114,6 +114,13 @@ export function useNavigationSessionPersistence({
 
 	useEffect(() => {
 		if (!storageKey || !isRestoreComplete) return;
+		if (
+			state.currentPage === "landing" &&
+			state.activeFlow === null &&
+			state.startingPoint === null
+		) {
+			return;
+		}
 
 		const timer = window.setTimeout(() => {
 			saveSnapshot(storageKey, createSnapshot(state));

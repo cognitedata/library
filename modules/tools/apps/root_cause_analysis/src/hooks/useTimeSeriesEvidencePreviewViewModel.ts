@@ -2,6 +2,7 @@ import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import {
 	buildAggregatedDatapointsRequest,
 	type ChartDatapoint,
@@ -72,8 +73,10 @@ export function useTimeSeriesEvidencePreviewViewModel(
 			};
 
 			const fetchAggregated = async (start: Date, end: Date) => {
-				const datapoints = await sdk.datapoints.retrieve(
-					buildAggregatedDatapointsRequest(instanceId, start, end)
+				const datapoints = await cdfTaskRunner.schedule(() =>
+					sdk.datapoints.retrieve(
+						buildAggregatedDatapointsRequest(instanceId, start, end)
+					)
 				);
 				const series = extractDatapointsSeries(datapoints);
 				return {
@@ -83,9 +86,11 @@ export function useTimeSeriesEvidencePreviewViewModel(
 			};
 
 			try {
-				const items = await sdk.timeseries.retrieve([{ instanceId }], {
-					ignoreUnknownIds: true,
-				});
+				const items = await cdfTaskRunner.schedule(() =>
+					sdk.timeseries.retrieve([{ instanceId }], {
+						ignoreUnknownIds: true,
+					})
+				);
 				const ts = items[0];
 				if (!ts) {
 					if (!cancelled) setError("Time series not found in CDF.");
@@ -109,9 +114,10 @@ export function useTimeSeriesEvidencePreviewViewModel(
 					return;
 				}
 
-				const latestResult = await sdk.datapoints.retrieveLatest(
-					[{ instanceId }],
-					{ ignoreUnknownIds: true }
+				const latestResult = await cdfTaskRunner.schedule(() =>
+					sdk.datapoints.retrieveLatest([{ instanceId }], {
+						ignoreUnknownIds: true,
+					})
 				);
 				const latestSeries = latestResult[0];
 				const latestPoint = parseChartDatapoints(

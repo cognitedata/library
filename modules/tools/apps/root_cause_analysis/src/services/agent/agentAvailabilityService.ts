@@ -4,6 +4,7 @@ import { CogniteError } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig } from "@/app-config/types";
 import { authenticatedPost } from "@/services/cdfHttp";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 
 const AGENTS_API_VERSION = "beta";
 
@@ -34,16 +35,18 @@ export class ApiAgentAvailabilityService implements AgentAvailabilityService {
 
 		let payload: { items?: Array<{ externalId?: string }> };
 		try {
-			const response = await authenticatedPost<{
-				items?: Array<{ externalId?: string }>;
-			}>(client, `/api/v1/projects/${client.project}/ai/agents/byids`, {
-				data: {
-					items: ids.map((externalId) => ({ externalId })),
-				},
-				headers: {
-					"cdf-version": AGENTS_API_VERSION,
-				},
-			});
+			const response = await cdfTaskRunner.schedule(() =>
+				authenticatedPost<{
+					items?: Array<{ externalId?: string }>;
+				}>(client, `/api/v1/projects/${client.project}/ai/agents/byids`, {
+					data: {
+						items: ids.map((externalId) => ({ externalId })),
+					},
+					headers: {
+						"cdf-version": AGENTS_API_VERSION,
+					},
+				})
+			);
 			payload = response.data;
 		} catch (err) {
 			const status = err instanceof CogniteError ? err.status : undefined;

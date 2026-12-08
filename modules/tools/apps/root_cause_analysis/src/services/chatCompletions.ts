@@ -5,6 +5,7 @@
 import type { CogniteClient } from "@cognite/sdk";
 
 import { authenticatedPost } from "@/services/cdfHttp";
+import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { buildChatCompletionsPath } from "@/utils/api";
 
 interface ChatCompletionMessage {
@@ -44,12 +45,10 @@ export async function callChatCompletions(
 		body.model = options.model;
 	}
 
-	const response = await authenticatedPost<ChatCompletionResponse>(
-		client,
-		path,
-		{
+	const response = await cdfTaskRunner.schedule(() =>
+		authenticatedPost<ChatCompletionResponse>(client, path, {
 			data: body,
-		}
+		})
 	);
 
 	const content = response.data.choices?.[0]?.message?.content;
