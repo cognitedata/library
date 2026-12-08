@@ -197,7 +197,6 @@ export async function handleStreamingResponse(
 
 				if (
 					typeof parsed === "object" &&
-					parsed !== null &&
 					"done" in parsed &&
 					(parsed as { done: boolean }).done
 				) {

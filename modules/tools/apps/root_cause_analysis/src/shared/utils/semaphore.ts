@@ -131,7 +131,7 @@ export default class QueuedTaskRunner<
 > {
 	private pendingTasks: PendingTask<AsyncFn, AsyncFnResult>[] = [];
 	private currentPendingTasks: number = 0;
-	private readonly maxConcurrentTasks: number = 1;
+	private readonly maxConcurrentTasks: number;
 	private readonly retryDeps: CdfRetryDeps;
 
 	public constructor(

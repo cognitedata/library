@@ -265,8 +265,7 @@ export function useRCAAnalysisViewModel() {
 
 	const hasActiveInvestigation =
 		activeFlow === "investigation" && Boolean(selectedAsset);
-	const showSidePanels =
-		isLoading || showCachedRcaLoading || (!isLoading && !error);
+	const showSidePanels = isLoading || showCachedRcaLoading || !error;
 
 	return {
 		hasActiveInvestigation,
