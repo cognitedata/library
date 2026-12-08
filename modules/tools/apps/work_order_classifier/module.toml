@@ -1,0 +1,5 @@
+[module]
+title = "Work Order Classifier Application"
+id = "dp:work_order_classifier:work_order_classifier"
+package_id = "dp:work_order_classifier"
+description = "Reads work order data from Cognite Data Fusion and classifies failure modes according to ISO 14224 using an AI agent."

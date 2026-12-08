@@ -1,0 +1,16 @@
+{
+	"name": "Work Order Classifier",
+	"description": "Reads work order data from Cognite Data Fusion and classifies failure modes according to ISO 14224 using an AI agent.",
+	"externalId": "work-order-classifier",
+	"versionTag": "0.0.1",
+	"infra": "appsApi",
+	"deployments": [
+		{
+			"org": "ORG",
+			"project": "PROJECT",
+			"baseUrl": "BASE_URL",
+			"deployClientId": "CLIENT_ID",
+			"deploySecretName": "SECRET_NAME"
+		}
+	]
+}

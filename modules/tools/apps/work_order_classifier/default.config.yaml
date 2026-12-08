@@ -1,0 +1,21 @@
+# Defaults for the Work Order Classifier module.
+# Do not rename the fixed identifiers (spaces, WOCConfig_SOL, WOCConfig, woc_config).
+# The app looks them up by those names.
+
+# CDF project the module is deployed to. Used in the agent external id: {cdf_project}_{woc_agent_external_id_suffix}.
+cdf_project: <cdf-project>
+
+woc_config_version: v1
+woc_agent_model: cognite/fast
+woc_agent_runtime_version: "1.3.0"
+woc_agent_external_id_suffix: work_order_classifier_helper_agent
+woc_agent_name: Work Order Classifier Helper
+woc_agent_description: AI agent for classifying work orders and providing assistance with work order analysis.
+woc_limits_lookup: 1
+woc_limits_page: 1000
+woc_limits_max_messages_per_turn: 100
+woc_limits_agents_cache_ttl_ms: 300000
+woc_limits_cache_short_ms: 10000
+woc_limits_cache_medium_ms: 30000
+woc_limits_cache_long_ms: 60000
+woc_limits_cache_very_long_ms: 300000

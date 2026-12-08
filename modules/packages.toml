@@ -182,6 +182,15 @@ modules = [
     "tools/apps/work_package_generator",
 ]
 
+[packages.work_order_classifier]
+id = "dp:work_order_classifier"
+title = "Work Order Classifier"
+description = "Reads work order data from Cognite Data Fusion and classifies failure modes according to ISO 14224 using an AI agent."
+canCherryPick = false
+modules = [
+    "tools/apps/work_order_classifier",
+]
+
 [packages.custom]
 id = "dp:emptymodule"
 title = "Empty Module"
