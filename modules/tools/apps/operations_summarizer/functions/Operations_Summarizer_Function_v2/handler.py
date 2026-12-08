@@ -43,6 +43,7 @@ Podcast calls (``task`` = ``"podcast"``) also accept:
     }
 """
 
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
 from agent_utils import ensure_agent_exists
@@ -80,6 +81,40 @@ def handle(
     return _handle_summary(data, client)
 
 
+@dataclass
+class _FetchedType:
+    """Rows fetched for one data type, how the fetch was capped, and any truncation warning."""
+
+    rows: list
+    truncation: dict
+    warning: str | None
+
+
+@dataclass(frozen=True)
+class _SummaryRun:
+    """Resolved inputs shared by the summary steps of one handler call."""
+
+    client: CogniteClient
+    cfg: dict
+    summary_contents: dict[str, bool]
+    start_date: date
+    end_date: date
+    start_dt: datetime
+    end_dt: datetime
+    context: SummaryContext
+
+
+@dataclass
+class _TypesOutcome:
+    """Aggregated result of summarising every selected data type."""
+
+    sections: list[str] = field(default_factory=list)
+    truncation_warnings: list[str] = field(default_factory=list)
+    instance_counts: dict = field(default_factory=dict)
+    data_type_truncation: dict = field(default_factory=dict)
+    failed_types: list[str] = field(default_factory=list)
+
+
 def _handle_summary(
     data: dict | None = None,
     client: CogniteClient = None,
@@ -91,11 +126,8 @@ def _handle_summary(
         log("INFO", "OPERATIONS SUMMARIZER v2 STARTED")
 
         cfg = get_config(data, client)
-        summary_contents = cfg["summary_contents"]
-        explicit_contents = data.get("summary_contents")
-        if isinstance(explicit_contents, dict) and not data.get("persona_key"):
-            summary_contents = {dt: bool(explicit_contents.get(dt, False)) for dt in DATA_TYPE_ORDER}
-        if not any(summary_contents.get(dt, False) for dt in DATA_TYPE_ORDER):
+        summary_contents = _resolve_summary_contents(cfg, data)
+        if not any(summary_contents.values()):
             return {
                 "markdown": "",
                 "success": False,
@@ -108,11 +140,7 @@ def _handle_summary(
             return {"markdown": "", "success": False, "error": period_error or "Summary period could not be resolved"}
         log("INFO", "Summary period resolved")
 
-        tz = timezone(timedelta(hours=runtime.timezone_offset_hours))
-        start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=tz)
-        end_dt = datetime.combine(end_date + timedelta(days=1), datetime.min.time(), tzinfo=tz)
-
-        summary_prompt = cfg["prompt_templates"]
+        start_dt, end_dt = _period_bounds(start_date, end_date)
 
         log("INFO", "Ensuring agent exists...")
         selected_agent = ensure_agent_exists(
@@ -122,126 +150,58 @@ def _handle_summary(
         )
         log("INFO", "Summary agent ready")
 
-        cdf_helper = CDFHelper(client)
-        summary_context = SummaryContext(cdf_helper, selected_agent, start_dt, end_dt, summary_prompt, cfg)
+        run = _SummaryRun(
+            client,
+            cfg,
+            summary_contents,
+            start_date,
+            end_date,
+            start_dt,
+            end_dt,
+            SummaryContext(CDFHelper(client), selected_agent, start_dt, end_dt, cfg["prompt_templates"], cfg),
+        )
+        outcome = _summarize_types(run)
 
-        per_type_sections: list[str] = []
-        truncation_warnings: list[str] = []
-        instance_counts: dict = {}
-        data_type_truncation: dict = {}
-        failed_types: list[str] = []
-
-        for dt in DATA_TYPE_ORDER:
-            if not summary_contents.get(dt, False):
-                continue
-            config = DATA_TYPE_CONFIGS.get(dt)
-            if config is None:
-                continue
-
-            log("INFO", f"Processing {dt}...")
-            try:
-                data_instances_space = cfg.get("data_instances_space") or runtime.data_instances_space or None
-                rows, truncated, had_more = fetch_instances_for_data_type(
-                    client,
-                    FetchRequest(dt, config, start_dt, end_dt, space=data_instances_space),
-                )
-                log("INFO", f"  -> {len(rows)} {dt}")
-                instance_counts[dt] = len(rows)
-                data_type_truncation[dt] = {
-                    "limit": runtime.max_instances_per_datatype,
-                    "had_more_in_cdf": bool(truncated and had_more),
-                }
-
-                if truncated and had_more:
-                    truncation_warnings.append(
-                        f"{dt}: included up to {runtime.max_instances_per_datatype:,} instances; "
-                        "additional data exists in CDF."
-                    )
-
-                if dt == "work_orders" and config.is_special_case:
-                    if rows:
-                        _, section = process_work_orders(
-                            rows,
-                            summary_context,
-                        )
-                    else:
-                        section = (
-                            "## Work orders\n\n"
-                            "No work orders were completed, ongoing, or scheduled "
-                            "during the summary period."
-                        )
-                elif rows:
-                    _, section = process_dataset(
-                        rows,
-                        dt,
-                        summary_context,
-                    )
-                else:
-                    section = (
-                        f"\n### {config.display_name} (0)\n"
-                        f"No new {config.display_name.lower()} added during this period."
-                    )
-
-                if section:
-                    per_type_sections.append(section.lstrip("\n"))
-            except Exception:
-                log("ERROR", f"Error processing {dt}", include_traceback=True)
-                failed_types.append(dt)
-
-        if failed_types:
+        if outcome.failed_types:
             return {
                 "markdown": "",
                 "success": False,
-                "error": f"Failed to summarize: {', '.join(failed_types)}",
-                "failed_types": failed_types,
-                "instance_counts": instance_counts,
-                "data_type_truncation": data_type_truncation,
+                "error": f"Failed to summarize: {', '.join(outcome.failed_types)}",
+                "failed_types": outcome.failed_types,
+                "instance_counts": outcome.instance_counts,
+                "data_type_truncation": outcome.data_type_truncation,
             }
 
-        full_text = compile_summary_markdown(
-            per_type_sections,
-            SummaryMarkdownOptions(
-                start_date,
-                end_date,
-                truncation_warnings=truncation_warnings or None,
-                include_work_orders=summary_contents.get("work_orders", False),
-            ),
+        full_text = strip_html_tags(
+            compile_summary_markdown(
+                outcome.sections,
+                SummaryMarkdownOptions(
+                    start_date,
+                    end_date,
+                    truncation_warnings=outcome.truncation_warnings or None,
+                    include_work_orders=summary_contents.get("work_orders", False),
+                ),
+            )
         )
-        full_text = strip_html_tags(full_text)
         result = {"markdown": full_text, "success": True}
 
         if cfg.get("save_to_cdf", True):
             try:
-                log("INFO", "Saving summary to CDF...")
-                active_content_types = [k for k in DATA_TYPE_ORDER if summary_contents.get(k)]
-                cdf_result = save_summary_to_cdf(
-                    client,
-                    SummaryDocument(
-                        full_text,
-                        str(start_date),
-                        str(end_date),
-                        generate_pdf=cfg.get("generate_pdf", True),
-                        fusion_domain=cfg.get("fusion_domain"),
-                        summary_space=cfg.get("summary_space"),
-                        content_types=active_content_types,
-                    ),
-                )
-                result["cdf_result"] = cdf_result
-                log("INFO", "Summary saved to CDF")
+                result["cdf_result"] = _save_summary(run, full_text)
             except Exception as e:
                 log("ERROR", "Error saving to CDF", include_traceback=True)
                 return {
                     "markdown": full_text,
                     "success": False,
                     "error": f"Failed to save summary: {e}",
-                    "instance_counts": instance_counts,
-                    "data_type_truncation": data_type_truncation,
-                    "truncation_warnings": truncation_warnings,
+                    "instance_counts": outcome.instance_counts,
+                    "data_type_truncation": outcome.data_type_truncation,
+                    "truncation_warnings": outcome.truncation_warnings,
                 }
 
-        result["truncation_warnings"] = truncation_warnings
-        result["instance_counts"] = instance_counts
-        result["data_type_truncation"] = data_type_truncation
+        result["truncation_warnings"] = outcome.truncation_warnings
+        result["instance_counts"] = outcome.instance_counts
+        result["data_type_truncation"] = outcome.data_type_truncation
 
         log("INFO", "OPERATIONS SUMMARIZER v2 COMPLETED SUCCESSFULLY")
         return result
@@ -250,6 +210,101 @@ def _handle_summary(
         msg = f"Error generating summary: {e}"
         log("ERROR", "Error generating summary", include_traceback=True)
         return {"markdown": msg, "success": False, "error": msg}
+
+
+def _resolve_summary_contents(cfg: dict, data: dict) -> dict[str, bool]:
+    """Per-type flags: an explicit ``summary_contents`` overrides config unless a persona preset is set."""
+    source = cfg["summary_contents"]
+    explicit_contents = data.get("summary_contents")
+    if isinstance(explicit_contents, dict) and not data.get("persona_key"):
+        source = explicit_contents
+    return {dt: bool(source.get(dt, False)) for dt in DATA_TYPE_ORDER}
+
+
+def _period_bounds(start_date: date, end_date: date) -> tuple[datetime, datetime]:
+    """Timezone-aware [start, end) bounds; the end date is inclusive in the summary period."""
+    tz = timezone(timedelta(hours=runtime.timezone_offset_hours))
+    start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=tz)
+    end_dt = datetime.combine(end_date + timedelta(days=1), datetime.min.time(), tzinfo=tz)
+    return start_dt, end_dt
+
+
+def _summarize_types(run: _SummaryRun) -> _TypesOutcome:
+    """Fetch and summarise every enabled data type; a failing type is recorded, not raised."""
+    outcome = _TypesOutcome()
+    for dt in DATA_TYPE_ORDER:
+        if not run.summary_contents.get(dt, False):
+            continue
+        config = DATA_TYPE_CONFIGS.get(dt)
+        if config is None:
+            continue
+
+        log("INFO", f"Processing {dt}...")
+        try:
+            space = run.cfg.get("data_instances_space") or runtime.data_instances_space or None
+            request = FetchRequest(dt, config, run.start_dt, run.end_dt, space=space)
+            fetched = _fetch_type(run.client, request)
+            outcome.instance_counts[dt] = len(fetched.rows)
+            outcome.data_type_truncation[dt] = fetched.truncation
+            if fetched.warning:
+                outcome.truncation_warnings.append(fetched.warning)
+
+            section = _render_section(request, fetched.rows, run.context)
+            if section:
+                outcome.sections.append(section.lstrip("\n"))
+        except Exception:
+            log("ERROR", f"Error processing {dt}", include_traceback=True)
+            outcome.failed_types.append(dt)
+    return outcome
+
+
+def _fetch_type(client: CogniteClient, request: FetchRequest) -> _FetchedType:
+    """Fetch rows for one data type and describe whether the instance cap truncated them."""
+    rows, truncated, had_more = fetch_instances_for_data_type(client, request)
+    log("INFO", f"  -> {len(rows)} {request.data_type}")
+    cut_off = bool(truncated and had_more)
+    warning = (
+        f"{request.data_type}: included up to {runtime.max_instances_per_datatype:,} instances; "
+        "additional data exists in CDF."
+        if cut_off
+        else None
+    )
+    truncation = {"limit": runtime.max_instances_per_datatype, "had_more_in_cdf": cut_off}
+    return _FetchedType(rows, truncation, warning)
+
+
+def _render_section(request: FetchRequest, rows: list, summary_context: SummaryContext) -> str:
+    """Markdown section for one data type; placeholder text when there are no rows."""
+    dt, config = request.data_type, request.config
+    is_work_orders = dt == "work_orders" and config.is_special_case
+    if not rows:
+        if is_work_orders:
+            return "## Work orders\n\nNo work orders were completed, ongoing, or scheduled during the summary period."
+        return f"\n### {config.display_name} (0)\nNo new {config.display_name.lower()} added during this period."
+    if is_work_orders:
+        _, section = process_work_orders(rows, summary_context)
+    else:
+        _, section = process_dataset(rows, dt, summary_context)
+    return section
+
+
+def _save_summary(run: _SummaryRun, full_text: str) -> dict:
+    """Persist the summary (and optional PDF) to CDF. Raises on failure; the caller builds the error payload."""
+    log("INFO", "Saving summary to CDF...")
+    cdf_result = save_summary_to_cdf(
+        run.client,
+        SummaryDocument(
+            full_text,
+            str(run.start_date),
+            str(run.end_date),
+            generate_pdf=run.cfg.get("generate_pdf", True),
+            fusion_domain=run.cfg.get("fusion_domain"),
+            summary_space=run.cfg.get("summary_space"),
+            content_types=[dt for dt in DATA_TYPE_ORDER if run.summary_contents.get(dt)],
+        ),
+    )
+    log("INFO", "Summary saved to CDF")
+    return cdf_result
 
 
 # =============================================================================

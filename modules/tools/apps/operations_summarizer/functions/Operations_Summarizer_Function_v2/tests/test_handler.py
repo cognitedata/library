@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, call
@@ -306,3 +306,122 @@ def test_handler_passes_configured_data_instances_space_to_fetch(
     # Assert
     assert result["success"] is True
     assert captured_spaces == ["inst_source_only"]
+
+
+def test_save_failure_keeps_markdown_and_reports_counts(saved: MagicMock) -> None:
+    # Arrange
+    saved.side_effect = RuntimeError("disk full")
+
+    # Act
+    result = _run()
+
+    # Assert
+    assert result["success"] is False
+    assert result["error"] == "Failed to save summary: disk full"
+    assert "### Section" in result["markdown"]
+    assert result["instance_counts"] == {"assets": 1, "files": 1}
+    assert result["truncation_warnings"] == []
+    assert result["data_type_truncation"]["assets"]["had_more_in_cdf"] is False
+
+
+def test_truncation_is_reported_per_type_and_as_warning(saved: MagicMock, handler_mocks: HandlerMocks) -> None:
+    # Arrange
+    handler_mocks.fetch.return_value = ([_ROW], True, True)
+
+    # Act
+    result = _run()
+
+    # Assert
+    assert result["success"] is True
+    assert len(result["truncation_warnings"]) == 2
+    assert result["truncation_warnings"][0].startswith("assets: included up to")
+    assert result["data_type_truncation"]["files"] == {
+        "limit": runtime.max_instances_per_datatype,
+        "had_more_in_cdf": True,
+    }
+
+
+def test_persona_key_ignores_explicit_summary_contents(saved: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    fetched: list[str] = []
+
+    def fetch(_client: Any, request: FetchRequest) -> tuple[list[object], bool, bool]:
+        fetched.append(request.data_type)
+        return [object()], False, False
+
+    monkeypatch.setattr(handler, "fetch_instances_for_data_type", fetch)
+
+    # Act
+    result = _run(summary_contents={"assets": True}, persona_key="engineer")
+
+    # Assert
+    assert result["success"] is True
+    assert fetched == ["assets", "files"]
+
+
+def test_empty_type_yields_placeholder_section(saved: MagicMock, handler_mocks: HandlerMocks) -> None:
+    # Arrange
+    handler_mocks.fetch.return_value = ([], False, False)
+
+    # Act
+    result = _run()
+
+    # Assert
+    assert result["success"] is True
+    handler_mocks.process.assert_not_called()
+    assert "No new files added during this period." in result["markdown"]
+    assert result["instance_counts"] == {"assets": 0, "files": 0}
+
+
+def test_empty_work_orders_yield_special_placeholder(saved: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    cfg = _config()
+    cfg["summary_contents"] = {"work_orders": True}
+    monkeypatch.setattr(handler, "get_config", lambda _data, _client: cfg)
+    monkeypatch.setattr(handler, "DATA_TYPE_ORDER", ["work_orders"])
+    monkeypatch.setattr(
+        handler,
+        "DATA_TYPE_CONFIGS",
+        {"work_orders": SimpleNamespace(display_name="Work orders", is_special_case=True)},
+    )
+    monkeypatch.setattr(handler, "fetch_instances_for_data_type", MagicMock(return_value=([], False, False)))
+
+    # Act
+    result = _run()
+
+    # Assert
+    assert result["success"] is True
+    assert "No work orders were completed, ongoing, or scheduled during the summary period." in result["markdown"]
+
+
+def test_period_bounds_end_is_exclusive_next_midnight(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange
+    monkeypatch.setattr(runtime, "timezone_offset_hours", 2)
+
+    # Act
+    start, end = handler._period_bounds(date(2026, 11, 1), date(2026, 11, 24))
+
+    # Assert
+    assert start.isoformat() == "2026-11-01T00:00:00+02:00"
+    assert end.isoformat() == "2026-11-25T00:00:00+02:00"
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({}, {"assets": True, "files": True}),
+        ({"summary_contents": {"assets": True}}, {"assets": True, "files": False}),
+        ({"summary_contents": {"assets": True}, "persona_key": "engineer"}, {"assets": True, "files": True}),
+    ],
+)
+def test_resolve_summary_contents(
+    data: dict[str, Any], expected: dict[str, bool], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    monkeypatch.setattr(handler, "DATA_TYPE_ORDER", list(_TYPES))
+
+    # Act
+    result = handler._resolve_summary_contents(_config(), data)
+
+    # Assert
+    assert result == expected
