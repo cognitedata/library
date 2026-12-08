@@ -1,8 +1,9 @@
 import type { HostAppAPI } from "@cognite/app-sdk";
 import { renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useHostApp } from "./useHostApp";
+import { HostAppContext, useHostApp } from "./useHostApp";
 
 function createMockHostApi(): HostAppAPI {
 	return {
@@ -47,6 +48,26 @@ describe(useHostApp.name, () => {
 
 		await waitFor(() => {
 			expect(result.current).toBeNull();
+		});
+	});
+
+	it("uses connectToHostApp injected via HostAppContext", async () => {
+		const api = createMockHostApi();
+		const connectToHostApp = vi.fn().mockResolvedValue({ api });
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(
+				HostAppContext.Provider,
+				{ value: { connectToHostApp } },
+				children
+			);
+
+		const { result } = renderHook(() => useHostApp(), { wrapper });
+
+		await waitFor(() => {
+			expect(result.current).toBe(api);
+		});
+		expect(connectToHostApp).toHaveBeenCalledWith({
+			applicationName: "root-cause-analysis",
 		});
 	});
 });

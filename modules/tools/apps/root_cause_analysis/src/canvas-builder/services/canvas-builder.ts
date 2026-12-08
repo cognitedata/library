@@ -7,7 +7,12 @@ import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig } from "@/app-config/types";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { getCanvasViewId, getViewKey, viewIdToSource } from "../config";
+import {
+	getCanvasConfig,
+	getCanvasViewId,
+	getViewKey,
+	viewIdToSource,
+} from "../config";
 import type { CanvasConfig, CanvasItem, CanvasSummary } from "../types";
 import { cdfApiFetch, parseJsonResponse } from "../utils/api-helpers";
 import {
@@ -189,21 +194,21 @@ async function buildRcaCanvasRootNode(
 	);
 }
 
-async function loadCanvasRootProperties(
+export async function loadCanvasRootProperties(
 	client: CogniteClient,
-	canvasId: string
+	canvasId: string,
+	space = getCanvasConfig().canvasSpaceInstance
 ): Promise<Record<string, unknown> | null> {
 	const response = await cdfTaskRunner.schedule(() =>
-		client.instances.list({
-			instanceType: "node",
-			sources: [viewIdToSource(getCanvasViewId())],
-			filter: {
-				equals: {
-					property: ["node", "externalId"],
-					value: canvasId,
+		client.instances.retrieve({
+			items: [
+				{
+					instanceType: "node",
+					space,
+					externalId: canvasId,
 				},
-			},
-			limit: 1,
+			],
+			sources: [viewIdToSource(getCanvasViewId())],
 		})
 	);
 
@@ -218,7 +223,11 @@ async function upsertCanvasRootContext(
 	canvasId: string,
 	context: unknown[]
 ): Promise<void> {
-	const existing = await loadCanvasRootProperties(client, canvasId);
+	const existing = await loadCanvasRootProperties(
+		client,
+		canvasId,
+		config.canvasSpaceInstance
+	);
 	if (!existing) {
 		throw new Error(`Canvas not found: ${canvasId}`);
 	}
@@ -334,7 +343,8 @@ async function rollbackWrittenInstances(
 	canvasId: string,
 	written: CanvasDmsInstanceRef[],
 	primaryError: unknown,
-	knownCanvasName?: string
+	knownCanvasName?: string,
+	canvasSpaceInstance?: string
 ): Promise<never> {
 	if (written.length > 0) {
 		try {
@@ -343,7 +353,11 @@ async function rollbackWrittenInstances(
 			let canvasName = knownCanvasName?.trim() || undefined;
 			if (!canvasName) {
 				try {
-					const root = await loadCanvasRootProperties(client, canvasId);
+					const root = await loadCanvasRootProperties(
+						client,
+						canvasId,
+						canvasSpaceInstance
+					);
 					if (typeof root?.name === "string" && root.name.trim()) {
 						canvasName = root.name.trim();
 					}
@@ -420,7 +434,14 @@ async function createCanvasFromItems(
 			}
 		}
 	} catch (err: unknown) {
-		await rollbackWrittenInstances(client, canvasId, written, err, name);
+		await rollbackWrittenInstances(
+			client,
+			canvasId,
+			written,
+			err,
+			name,
+			config.canvasSpaceInstance
+		);
 	}
 
 	return canvasId;
@@ -594,7 +615,11 @@ export async function resetCanvasShell(
 
 	await deleteInstancesInBatches(client, toDelete);
 
-	const existing = await loadCanvasRootProperties(client, canvasId);
+	const existing = await loadCanvasRootProperties(
+		client,
+		canvasId,
+		config.canvasSpaceInstance
+	);
 	const canvasNode = await buildRcaCanvasRootNode(
 		client,
 		config,
@@ -687,7 +712,11 @@ export async function appendPlacedCanvasItems(
 			}
 		}
 
-		const root = await loadCanvasRootProperties(client, canvasId);
+		const root = await loadCanvasRootProperties(
+			client,
+			canvasId,
+			config.canvasSpaceInstance
+		);
 		const context = mergeCanvasContext(
 			Array.isArray(root?.context) ? root.context : undefined,
 			buildFiltersContextFromPlacements(placements)
@@ -699,7 +728,14 @@ export async function appendPlacedCanvasItems(
 			context,
 		});
 	} catch (err: unknown) {
-		await rollbackWrittenInstances(client, canvasId, written, err);
+		await rollbackWrittenInstances(
+			client,
+			canvasId,
+			written,
+			err,
+			undefined,
+			config.canvasSpaceInstance
+		);
 	}
 
 	return { nodesWritten: nodes.length, itemsRequested: items.length };

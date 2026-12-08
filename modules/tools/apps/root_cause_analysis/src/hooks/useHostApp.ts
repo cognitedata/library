@@ -1,20 +1,22 @@
 import { connectToHostApp, type HostAppAPI } from "@cognite/app-sdk";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 const HOST_APPLICATION_NAME = "root-cause-analysis";
 
-type UseHostAppDeps = {
-	connectToHostApp: typeof connectToHostApp;
-};
-
-const defaultDeps: UseHostAppDeps = {
+const defaultDependencies = {
 	connectToHostApp,
 };
 
+export type HostAppContextType = typeof defaultDependencies;
+
+export const HostAppContext =
+	createContext<HostAppContextType>(defaultDependencies);
+
 export function useHostApp(
-	overrides?: Partial<UseHostAppDeps>
+	overrides?: Partial<HostAppContextType>
 ): HostAppAPI | null {
-	const { connectToHostApp: connect } = { ...defaultDeps, ...overrides };
+	const contextDeps = useContext(HostAppContext);
+	const { connectToHostApp: connect } = { ...contextDeps, ...overrides };
 	const [api, setApi] = useState<HostAppAPI | null>(null);
 
 	useEffect(() => {

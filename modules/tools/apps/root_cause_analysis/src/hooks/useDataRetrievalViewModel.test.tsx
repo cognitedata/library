@@ -437,4 +437,114 @@ describe(useDataRetrievalViewModel.name, () => {
 
 		expect(callAgent).toHaveBeenCalledTimes(1);
 	});
+
+	it("logs enrichment failure without unhandled rejection and keeps un-enriched evidence", async () => {
+		const consoleErrorSpy = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
+		const setInvestigationEvidence = vi.fn();
+		const enrichmentError = new Error("Enrichment failed");
+		mockEnrichEvidence.mockRejectedValue(enrichmentError);
+		mockUseNavigation.mockReturnValue(
+			createMockNavigation({
+				activeFlow: "investigation",
+				selectedAsset,
+				problemDescription,
+				activeSessionKey: sessionKey,
+				investigationEvidenceCache: {},
+				setInvestigationEvidence,
+				loadEvidenceFromStore: vi.fn(async () => false),
+			})
+		);
+		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
+		mockUseEvidenceRetrieval.mockReturnValue({
+			data: { evidence, conversation: [] },
+			conversation: [],
+			isLoading: false,
+			error: null,
+			refetch: vi.fn(),
+			isFetching: false,
+		} as ReturnType<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>);
+
+		try {
+			const { result } = renderHook(() => useDataRetrievalViewModel(), {
+				wrapper,
+			});
+
+			await waitFor(() => {
+				expect(consoleErrorSpy).toHaveBeenCalled();
+			});
+
+			expect(setInvestigationEvidence).not.toHaveBeenCalled();
+			expect(result.current.displayEvidence).toEqual(evidence);
+		} finally {
+			consoleErrorSpy.mockRestore();
+		}
+	});
+
+	it("does not write enrichment result for a stale sessionKey after session changes", async () => {
+		let resolveFirstEnrichment: ((value: ParsedEvidence) => void) | undefined;
+		const enrichedForOldSession: ParsedEvidence = {
+			...evidence,
+			files: [
+				{
+					space: "cdf_cdm",
+					externalId: "file-1",
+					name: "Enriched Manual",
+				},
+			],
+		};
+		mockEnrichEvidence
+			.mockImplementationOnce(
+				() =>
+					new Promise<ParsedEvidence>((resolve) => {
+						resolveFirstEnrichment = resolve;
+					})
+			)
+			.mockImplementation(async (_sdk, item: ParsedEvidence) => item);
+
+		let currentSessionKey: string | null = sessionKey;
+		const setInvestigationEvidence = vi.fn();
+		mockUseNavigation.mockReturnValue(
+			createMockNavigation({
+				activeFlow: "investigation",
+				selectedAsset,
+				problemDescription,
+				activeSessionKey: sessionKey,
+				investigationEvidenceCache: {},
+				setInvestigationEvidence,
+				loadEvidenceFromStore: vi.fn(async () => false),
+			})
+		);
+		mockUseInvestigationSessionKey.mockImplementation(() => currentSessionKey);
+		mockUseEvidenceRetrieval.mockReturnValue({
+			data: { evidence, conversation: [] },
+			conversation: [],
+			isLoading: false,
+			error: null,
+			refetch: vi.fn(),
+			isFetching: false,
+		} as ReturnType<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>);
+
+		const { rerender } = renderHook(() => useDataRetrievalViewModel(), {
+			wrapper,
+		});
+
+		await waitFor(() => {
+			expect(mockEnrichEvidence).toHaveBeenCalledTimes(1);
+		});
+
+		currentSessionKey = "other-session-key";
+		rerender();
+
+		await act(async () => {
+			resolveFirstEnrichment?.(enrichedForOldSession);
+			await Promise.resolve();
+		});
+
+		expect(setInvestigationEvidence).not.toHaveBeenCalledWith(
+			sessionKey,
+			enrichedForOldSession
+		);
+	});
 });

@@ -294,5 +294,65 @@ describe(enrichEvidence.name, () => {
 			expect(enriched.assets[0]?.name).toBe("Asset via title");
 			expect(enriched.assets[1]?.name).toBe("a-2");
 		});
+
+		it("keeps un-enriched refs when a batch retrieve fails instead of rejecting", async () => {
+			installAppConfig(
+				createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 1 })
+			);
+			const consoleErrorSpy = vi
+				.spyOn(console, "error")
+				.mockImplementation(() => {});
+			const retrieve = vi.fn(
+				(request: {
+					items?: Array<{ externalId: string }>;
+					sources: Array<{ source: { externalId: string } }>;
+				}) => {
+					const ids = (request.items ?? []).map((item) => item.externalId);
+					if (ids.includes("a-1")) {
+						return Promise.reject(new Error("Batch failed"));
+					}
+					if (ids.includes("a-2")) {
+						return Promise.resolve({
+							items: [
+								makeNode("a-2", "sp", getViews().asset.space, ASSET_VIEW_KEY, {
+									name: "Pump 2",
+									description: "Backup pump",
+								}),
+							],
+						});
+					}
+					return Promise.resolve({ items: [] });
+				}
+			);
+			const client = createMockCogniteClient({ instances: { retrieve } });
+
+			try {
+				const enriched = await enrichEvidence(client, {
+					files: [],
+					timeSeries: [],
+					workOrders: [],
+					notifications: [],
+					assets: [
+						{ space: "sp", externalId: "a-1", type: "asset" },
+						{ space: "sp", externalId: "a-2", type: "asset" },
+					],
+				});
+
+				expect(enriched.assets[0]).toEqual({
+					space: "sp",
+					externalId: "a-1",
+					type: "asset",
+					name: "a-1",
+				});
+				expect(enriched.assets[1]).toMatchObject({
+					externalId: "a-2",
+					name: "Pump 2",
+					description: "Backup pump",
+				});
+				expect(consoleErrorSpy).toHaveBeenCalled();
+			} finally {
+				consoleErrorSpy.mockRestore();
+			}
+		});
 	});
 });

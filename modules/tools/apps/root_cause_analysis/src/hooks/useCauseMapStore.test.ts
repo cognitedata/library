@@ -1,8 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCauseMapStore } from "@/hooks/useCauseMapStore";
-import { pushCauseMapLevel, resetCauseMap } from "@/stores/causeMapStore";
+import {
+	CauseMapStoreContext,
+	useCauseMapStore,
+} from "@/hooks/useCauseMapStore";
+import {
+	type CauseMapState,
+	pushCauseMapLevel,
+	resetCauseMap,
+} from "@/stores/causeMapStore";
 
 describe(useCauseMapStore.name, () => {
 	beforeEach(() => {
@@ -36,5 +44,32 @@ describe(useCauseMapStore.name, () => {
 		});
 
 		expect(result.current.levels).toEqual([]);
+	});
+
+	it("reads from store dependencies injected via CauseMapStoreContext", () => {
+		const snapshot: CauseMapState = {
+			snapshotVersion: 1,
+			levels: [
+				{
+					name: "Root Cause",
+					selectedKey: "bearing-wear",
+					evaluations: [],
+				},
+			],
+		};
+		const subscribeCauseMap = vi.fn(() => () => {});
+		const getCauseMapSnapshot = vi.fn(() => snapshot);
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(
+				CauseMapStoreContext.Provider,
+				{ value: { subscribeCauseMap, getCauseMapSnapshot } },
+				children
+			);
+
+		const { result } = renderHook(() => useCauseMapStore(), { wrapper });
+
+		expect(result.current).toBe(snapshot);
+		expect(subscribeCauseMap).toHaveBeenCalledTimes(1);
+		expect(getCauseMapSnapshot).toHaveBeenCalled();
 	});
 });

@@ -1,7 +1,9 @@
 import { renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+	AutoselectSingleSearchResultContext,
 	shouldAutoselectSingleSearchResult,
 	useAutoselectSingleSearchResult,
 } from "@/hooks/useAutoselectSingleSearchResult";
@@ -71,5 +73,34 @@ describe(useAutoselectSingleSearchResult.name, () => {
 		);
 
 		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it("uses useOnValueChange injected via AutoselectSingleSearchResultContext", () => {
+		const useOnValueChange = vi.fn();
+		const onSelect = vi.fn();
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(
+				AutoselectSingleSearchResultContext.Provider,
+				{ value: { useOnValueChange } },
+				children
+			);
+
+		renderHook(
+			() =>
+				useAutoselectSingleSearchResult({
+					enabled: true,
+					activeQuery: "pump",
+					isSearching: false,
+					results: [{ id: "1" }],
+					resetKey: "reset-1",
+					onSelect,
+				}),
+			{ wrapper }
+		);
+
+		expect(useOnValueChange).toHaveBeenCalledWith(
+			"reset-1",
+			expect.any(Function)
+		);
 	});
 });

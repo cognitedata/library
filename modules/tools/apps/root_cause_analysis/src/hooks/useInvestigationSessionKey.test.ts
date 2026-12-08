@@ -1,8 +1,11 @@
 import { renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
+import {
+	InvestigationSessionKeyContext,
+	useInvestigationSessionKey,
+} from "@/hooks/useInvestigationSessionKey";
 import {
 	NavigationContext,
 	type NavigationContextType,
@@ -30,5 +33,24 @@ describe(useInvestigationSessionKey.name, () => {
 		});
 
 		expect(result.current).toBeNull();
+	});
+
+	it("uses useNavigation injected via InvestigationSessionKeyContext", () => {
+		const useNavigation = vi.fn(
+			() => ({ activeSessionKey: "injected-session" }) as NavigationContextType
+		);
+		const wrapper = ({ children }: { children: ReactNode }) =>
+			createElement(
+				InvestigationSessionKeyContext.Provider,
+				{ value: { useNavigation } },
+				children
+			);
+
+		const { result } = renderHook(() => useInvestigationSessionKey(), {
+			wrapper,
+		});
+
+		expect(result.current).toBe("injected-session");
+		expect(useNavigation).toHaveBeenCalledTimes(1);
 	});
 });

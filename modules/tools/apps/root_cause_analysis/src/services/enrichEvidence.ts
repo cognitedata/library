@@ -80,28 +80,36 @@ async function retrieveManyWithView(
 
 	await Promise.all(
 		batches.map(async (batch) => {
-			const response = await cdfTaskRunner.schedule(() =>
-				sdk.instances.retrieve({
-					items: batch.map((ref) => ({
-						instanceType: "node",
-						space: ref.space,
-						externalId: ref.externalId,
-					})),
-					sources: [{ source }],
-				})
-			);
-
-			for (const node of response.items) {
-				const props = readViewProperties(
-					node.properties as
-						| Record<string, Record<string, Record<string, unknown>>>
-						| undefined,
-					view.space,
-					viewKey
+			try {
+				const response = await cdfTaskRunner.schedule(() =>
+					sdk.instances.retrieve({
+						items: batch.map((ref) => ({
+							instanceType: "node",
+							space: ref.space,
+							externalId: ref.externalId,
+						})),
+						sources: [{ source }],
+					})
 				);
-				byKey.set(instanceRefKey(node.space, node.externalId), {
-					...props,
-					...parseNameDescription(props),
+
+				for (const node of response.items) {
+					const props = readViewProperties(
+						node.properties as
+							| Record<string, Record<string, Record<string, unknown>>>
+							| undefined,
+						view.space,
+						viewKey
+					);
+					byKey.set(instanceRefKey(node.space, node.externalId), {
+						...props,
+						...parseNameDescription(props),
+					});
+				}
+			} catch (error: unknown) {
+				console.error("Failed to retrieve evidence metadata batch", {
+					view: viewKey,
+					batchSize: batch.length,
+					error,
 				});
 			}
 		})

@@ -45,7 +45,7 @@ export function buildEvidenceRetrievalPrompt(
 		}
 	);
 }
-export class EvidenceAgentParseError extends Error {
+class EvidenceAgentParseError extends Error {
 	constructor(message = "Data retrieval agent returned an unparseable reply") {
 		super(message);
 		this.name = "EvidenceAgentParseError";

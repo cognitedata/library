@@ -42,8 +42,8 @@ interface SSECallbacks {
 	onChunk?: (chunk: string) => void;
 }
 
-export const MAX_SSE_BYTES = 10 * 1024 * 1024;
-export const MAX_SSE_EVENTS = 10_000;
+const MAX_SSE_BYTES = 10 * 1024 * 1024;
+const MAX_SSE_EVENTS = 10_000;
 
 export class SSEStreamLimitError extends Error {
 	readonly limitType: "bytes" | "events";

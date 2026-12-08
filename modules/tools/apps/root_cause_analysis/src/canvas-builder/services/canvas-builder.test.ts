@@ -22,6 +22,7 @@ import {
 	findCanvasesByName,
 	findCanvasesByNamePrefix,
 	generateCanvasLink,
+	loadCanvasRootProperties,
 	resetCanvasShell,
 	resolveCanvasFusionLink,
 	selectUniqueCanvasName,
@@ -504,14 +505,21 @@ describe("resetCanvasShell", () => {
 	const mockUpsert = vi.fn();
 	const mockDelete = vi.fn();
 	const mockList = vi.fn();
+	const mockRetrieve = vi.fn();
 	const client = createMockCogniteClient({
-		instances: { list: mockList, upsert: mockUpsert, delete: mockDelete },
+		instances: {
+			list: mockList,
+			upsert: mockUpsert,
+			delete: mockDelete,
+			retrieve: mockRetrieve,
+		},
 	});
 
 	beforeEach(() => {
 		mockUpsert.mockReset().mockResolvedValue({});
 		mockDelete.mockReset().mockResolvedValue({});
 		mockList.mockReset();
+		mockRetrieve.mockReset().mockResolvedValue({ items: [] });
 	});
 
 	it("deletes child nodes and edges then upserts RCA tag and root", async () => {
@@ -566,7 +574,7 @@ describe("resetCanvasShell", () => {
 
 describe("appendPlacedCanvasItems", () => {
 	const mockUpsert = vi.fn();
-	const mockList = vi.fn();
+	const mockRetrieve = vi.fn();
 	const client = createMockCogniteClient({
 		profiles: {
 			me: vi.fn().mockResolvedValue({
@@ -574,12 +582,17 @@ describe("appendPlacedCanvasItems", () => {
 				userIdentifier: "user-1",
 			}),
 		},
-		instances: { upsert: mockUpsert, list: mockList, delete: vi.fn() },
+		instances: {
+			upsert: mockUpsert,
+			retrieve: mockRetrieve,
+			list: vi.fn(),
+			delete: vi.fn(),
+		},
 	});
 
 	beforeEach(() => {
 		mockUpsert.mockReset().mockResolvedValue({});
-		mockList.mockReset().mockResolvedValue({
+		mockRetrieve.mockReset().mockResolvedValue({
 			items: [
 				{
 					externalId: "canvas-01",
@@ -647,7 +660,7 @@ describe("appendPlacedCanvasItems", () => {
 
 	it("chunks item upserts by upsertBatchSize and throws when canvas root is missing", async () => {
 		installAppConfig(createMockAppConfigWithLimits({ upsertBatchSize: 1 }));
-		mockList.mockResolvedValue({ items: [] });
+		mockRetrieve.mockResolvedValue({ items: [] });
 
 		try {
 			await expect(
@@ -696,7 +709,12 @@ describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge c
 			})
 			.mockResolvedValueOnce({ items: undefined });
 		const client = createMockCogniteClient({
-			instances: { list: mockList, upsert: mockUpsert, delete: mockDelete },
+			instances: {
+				list: mockList,
+				upsert: mockUpsert,
+				delete: mockDelete,
+				retrieve: vi.fn().mockResolvedValue({ items: [] }),
+			},
 		});
 
 		await expect(
@@ -865,7 +883,7 @@ describe("C21 appendPlacedCanvasItems partial failure", () => {
 			)
 			.mockRejectedValueOnce(new Error("batch 2 boom"));
 		const del = vi.fn().mockResolvedValue({});
-		const list = vi.fn().mockResolvedValue({
+		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
 					externalId: "canvas-01",
@@ -879,7 +897,7 @@ describe("C21 appendPlacedCanvasItems partial failure", () => {
 			],
 		});
 		const client = createMockCogniteClient({
-			instances: { upsert, list, delete: del },
+			instances: { upsert, retrieve, delete: del },
 		});
 
 		await expect(
@@ -908,7 +926,7 @@ describe("C21 appendPlacedCanvasItems partial failure", () => {
 			.mockResolvedValueOnce({})
 			.mockRejectedValueOnce(new Error("batch 2 boom"));
 		const del = vi.fn().mockRejectedValue(new Error("delete denied"));
-		const list = vi.fn().mockResolvedValue({
+		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
 					externalId: "canvas-01",
@@ -922,7 +940,7 @@ describe("C21 appendPlacedCanvasItems partial failure", () => {
 			],
 		});
 		const client = createMockCogniteClient({
-			instances: { upsert, list, delete: del },
+			instances: { upsert, retrieve, delete: del },
 		});
 
 		await expect(
@@ -992,5 +1010,50 @@ describe("C27 Fusion link fallback uses config fusion.fallbackOrganization", () 
 
 		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
 		expect(link).toBeUndefined();
+	});
+});
+
+describe("loadCanvasRootProperties", () => {
+	it("calls instances.retrieve with the canvas externalId and space, and returns extracted properties", async () => {
+		const retrieve = vi.fn().mockResolvedValueOnce({
+			items: [
+				canvasNode("canvas-42", "IndustrialCanvasInstanceSpace", "RCA - Valve"),
+			],
+		});
+		const list = vi.fn();
+		const client = createMockCogniteClient({
+			instances: { retrieve, list },
+		});
+
+		const props = await loadCanvasRootProperties(client, "canvas-42");
+
+		expect(retrieve).toHaveBeenCalledWith({
+			items: [
+				{
+					instanceType: "node",
+					space: "IndustrialCanvasInstanceSpace",
+					externalId: "canvas-42",
+				},
+			],
+			sources: [
+				{
+					source: getCanvasViewId(),
+				},
+			],
+		});
+		expect(list).not.toHaveBeenCalled();
+		expect(props).toEqual({ name: "RCA - Valve" });
+	});
+
+	it("returns null when instances.retrieve finds no matching canvas", async () => {
+		const retrieve = vi.fn().mockResolvedValueOnce({ items: [] });
+		const client = createMockCogniteClient({
+			instances: { retrieve },
+		});
+
+		const props = await loadCanvasRootProperties(client, "missing-canvas");
+
+		expect(retrieve).toHaveBeenCalledTimes(1);
+		expect(props).toBeNull();
 	});
 });

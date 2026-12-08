@@ -198,9 +198,25 @@ export function useDataRetrievalViewModel() {
 		if (!enrichmentRequest) return;
 		const { data: evidence, sessionKey: key, sdk: client } = enrichmentRequest;
 
-		void enrichEvidenceFn(client, evidence).then((enriched) => {
-			setInvestigationEvidence(key, enriched);
-		});
+		let cancelled = false;
+		void enrichEvidenceFn(client, evidence)
+			.then((enriched) => {
+				if (!cancelled) {
+					setInvestigationEvidence(key, enriched);
+				}
+			})
+			.catch((enrichmentError: unknown) => {
+				if (!cancelled) {
+					console.error("Failed to enrich investigation evidence", {
+						sessionKey: key,
+						error: enrichmentError,
+					});
+				}
+			});
+
+		return () => {
+			cancelled = true;
+		};
 	}, [enrichmentRequest, enrichEvidenceFn, setInvestigationEvidence]);
 
 	const hasActiveInvestigation =

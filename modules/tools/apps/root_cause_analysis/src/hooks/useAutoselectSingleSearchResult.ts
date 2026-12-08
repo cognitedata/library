@@ -1,8 +1,18 @@
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 
 import { useOnValueChange } from "@/hooks/useOnValueChange";
 
 const DEFAULT_MIN_QUERY_LENGTH = 2;
+
+const defaultDependencies = {
+	useOnValueChange,
+};
+
+export type AutoselectSingleSearchResultContextType =
+	typeof defaultDependencies;
+
+export const AutoselectSingleSearchResultContext =
+	createContext<AutoselectSingleSearchResultContextType>(defaultDependencies);
 
 export function shouldAutoselectSingleSearchResult(options: {
 	enabled: boolean;
@@ -43,9 +53,13 @@ export function useAutoselectSingleSearchResult<T>(options: {
 		onSelect,
 	} = options;
 
+	const { useOnValueChange: useValueChange } = useContext(
+		AutoselectSingleSearchResultContext
+	);
+
 	const consumedQueryRef = useRef<string | null>(null);
 
-	useOnValueChange(resetKey, () => {
+	useValueChange(resetKey, () => {
 		consumedQueryRef.current = null;
 	});
 

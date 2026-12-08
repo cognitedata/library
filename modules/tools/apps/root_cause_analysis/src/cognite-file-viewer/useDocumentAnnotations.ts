@@ -18,8 +18,8 @@ type DocumentAnnotationClient = Pick<CogniteClient, "project"> & {
 
 const STALE_TIME = 5 * 60 * 1000; // 5 minutes
 const MAX_CACHE_SIZE = 50;
-export const MAX_ANNOTATION_PAGES = 20;
-export const MAX_ANNOTATION_RECORDS = 5000;
+const MAX_ANNOTATION_PAGES = 20;
+const MAX_ANNOTATION_RECORDS = 5000;
 
 interface CacheEntry {
 	data: DocumentAnnotation[];

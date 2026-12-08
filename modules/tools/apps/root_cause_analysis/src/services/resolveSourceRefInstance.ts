@@ -24,10 +24,6 @@ import type { ResolvedAsset } from "@/types/asset";
 import type { RelatedAssetRef } from "@/types/evidence";
 
 export type { CdfSourceRefType } from "@/services/dataRetrievalTypes";
-export {
-	cdfSourceRefTypeToCacheKind,
-	cdfSourceRefTypeToInstanceKind,
-} from "@/services/dataRetrievalTypes";
 
 export interface ParsedCdfSourceRef {
 	type: CdfSourceRefType;

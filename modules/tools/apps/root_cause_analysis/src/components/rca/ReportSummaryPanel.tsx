@@ -7,7 +7,7 @@ import {
 
 import type { StartingPointNotification } from "@/types/startingPoint";
 
-export interface ReportSummaryAsset {
+interface ReportSummaryAsset {
 	name: string;
 	sourceId?: string;
 	space: string;

@@ -185,7 +185,7 @@ export interface RelatedInstanceViewDefinition extends CdfViewDefinition {
 }
 
 /** How an asset link is stored on a notification or work-order view. */
-export interface NotificationAssetRelation {
+interface NotificationAssetRelation {
 	readonly property: string;
 	readonly cardinality: "single" | "list";
 	/** Which investigation refs to match against this property. */
