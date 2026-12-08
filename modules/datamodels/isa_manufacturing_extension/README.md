@@ -89,7 +89,7 @@ Set the four `ISA_*_GROUP_SOURCE_ID` environment variables to the IdP group obje
 ### Configuration
 
 All variables live in `default.config.yaml`; override them under
-`variables.modules.isa_manufacturing_extension` in `config.<env>.yaml`.
+`variables.modules.datamodels.isa_manufacturing_extension` in `config.<env>.yaml`.
 
 | Variable | Purpose |
 |----------|---------|
@@ -106,10 +106,11 @@ All variables live in `default.config.yaml`; override them under
 
 Keep these shared values in sync when you override them:
 
-- With `isa_manufacturing_extension_search`: `enterprise_space`, `search_space`, `instance_space` and
-  `search_location_filter_external_id`.
-- With `cdf_isa_data_dump`: `enterprise_space`, `instance_space`, `enterprise_data_model_external_id`,
-  `dm_enterprise_version`, `dataset_external_id` and `raw_database_isa`.
+- With `variables.modules.datamodels.isa_manufacturing_extension_search`: `enterprise_space`,
+  `search_space`, `instance_space` and `search_location_filter_external_id`.
+- With `variables.modules.sourcesystem.cdf_isa_data_dump`: `enterprise_space`, `instance_space`,
+  `enterprise_data_model_external_id`, `dm_enterprise_version`, `dataset_external_id` and
+  `raw_database_isa`.
 
 ## Deployment
 
