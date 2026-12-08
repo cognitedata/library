@@ -6,7 +6,9 @@ A search-optimized **solution** (`_SOL`) data model for ISA-95/ISA-88 manufactur
 module is the solution layer over the containers owned by the enterprise module
 [`isa_manufacturing_extension`](../isa_manufacturing_extension/README.md). It is schema-only: views,
 a data model, a location filter and admin and consumer access groups — no containers, no instances, no
-transformations.
+transformations. Sample RAW rows, PDFs, transformations and the load workflow live in
+[`sourcesystem/cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md) (optional; drop
+once real extractors are connected).
 
 | Layer | Lives in | Pattern |
 |-------|----------|---------|
@@ -65,6 +67,9 @@ groups are additive to the foundation `admin_all_*` / `consumer_all_*` groups.
 
 ### Configuration
 
+All variables live in `default.config.yaml`; override them under
+`variables.modules.datamodels.isa_manufacturing_extension_search` in `config.<env>.yaml`.
+
 | Variable | Purpose |
 |----------|---------|
 | `enterprise_space` | Space owning the enterprise containers (read-only reference) |
@@ -75,6 +80,9 @@ groups are additive to the foundation `admin_all_*` / `consumer_all_*` groups.
 | `search_location_filter_external_id` / `_name` | Search location filter |
 | `search_admin_group_name` / `search_admin_source_id` | Search admin group name and IdP source ID |
 | `sol_consumer_group_name` / `sol_consumer_source_id` | Consumer group name and IdP source ID |
+
+Keep `enterprise_space` and `instance_space` in sync with
+`variables.modules.datamodels.isa_manufacturing_extension`.
 
 ## Deployment
 
@@ -99,8 +107,8 @@ cdf deploy
 ```
 
 If you previously overrode `search_space` or `search_location_filter_external_id` under
-`variables.modules.isa_manufacturing_extension`, move those overrides to
-`variables.modules.isa_manufacturing_extension_search`.
+`variables.modules.datamodels.isa_manufacturing_extension`, move those overrides to
+`variables.modules.datamodels.isa_manufacturing_extension_search`.
 
 
 ### Build validation

@@ -127,7 +127,7 @@ cdf_isa_data_dump/
 ├── transformations/
 │   └── tr_isa_*.Transformation.{yaml,sql}  # 29 pairs
 └── workflows/
-    └── wf_isa_all_to_manufacturing.Workflow{,Version,Trigger}.yaml
+    └── wf_isa_all_to_manufacturing.Workflow{,Version}.yaml
 ```
 
 ## Support
