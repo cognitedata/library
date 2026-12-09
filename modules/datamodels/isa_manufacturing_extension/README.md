@@ -29,15 +29,19 @@ dropped once real extractors are connected.
 
 ### Data model architecture diagram
 
-![ISA Manufacturing Data Model Architecture](ISA%20DM-ISA%20DM.drawio.svg)
+![ISA Manufacturing Data Model: views and relations](isa_data_model_views.svg)
 
-The draw.io diagram is available on request for project-specific changes. It shows:
+The diagram shows all 26 views and every direct relation between them, labelled with the property
+name. A solid arrow has a `multi_reverse_direct_relation` declared back on the target; a dashed arrow
+is one-way. The views are grouped by standard and purpose:
 
-- **ISA-95 organizational hierarchy**: Enterprise → Site → Area → ProcessCell → Unit → EquipmentModule
-- **ISA-88 procedural hierarchy**: Recipe → Procedure → UnitProcedure → Operation → Phase
-- **ISA-95 Level 3 production management**: ProductDefinition → ProductRequest → ProductSegment
-- **Process data integration**: how ProcessParameters and ISATimeSeries link to ISA-88 and ISA-95 entities
-- **Work order integration**: how WorkOrders bridge production planning and execution
+- **Physical model (where)**: Enterprise → Site → Area (shared ISA-95 / ISA-88 levels) → ProcessCell →
+  Unit → EquipmentModule → ControlModule, plus Equipment
+- **ISA-88 batch control (how)**: Recipe → Procedure → UnitProcedure → Operation → Phase, with
+  ProcessParameter, and Batch as the hub that ties the procedure, material, work orders and quality together
+- **ISA-95 Level 3 operations management (what)**: ProductDefinition, ProductRequest and ProductSegment
+  for planning; WorkOrder and Personnel for execution; Material, MaterialLot and QualityResult for material and quality
+- **Cognite Core Data Model (CDM)**: ISAAsset, ISATimeSeries and ISAFile, which most views link to for context
 
 ### Why the model is split into enterprise + search
 
@@ -152,7 +156,7 @@ isa_manufacturing_extension/
 ├── default.config.yaml
 ├── README.md
 ├── SPEC.md                              # adaptation contract (how to extend)
-├── ISA DM-ISA DM.drawio.svg
+├── isa_data_model_views.svg             # views and relations diagram
 ├── auth/
 │   ├── admin.Group.yaml
 │   ├── dom_producer.Group.yaml
