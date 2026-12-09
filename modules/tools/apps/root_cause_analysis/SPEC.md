@@ -50,7 +50,7 @@ Startup is a chain of gates. Each blocks the workflow until it passes.
 
 - **SR-3** The app MUST list data models in `dm_sol_rca_app` (`allVersions=false`), take the latest `RCAConfig_SOL`, read the `RCAConfig` view version from it, then retrieve node `inst_rca_app_config` / `rca_config`.
 - **SR-4** The node MUST be validated by `parseConfigNode` (`src/app-config/schema.ts`, `z.strictObject`). All issues are reported together as `RCAConfig.<path>: <message>`.
-- **SR-5** Failures MUST map to one of these setup screens (`AppConfigError.kind`), each with a fix hint and **Retry**:
+- **SR-5** Failures MUST map to one of these setup screens (`AppConfigLoadError.kind`), each with a fix hint and **Retry**:
 
 | `kind` | Screen title | Trigger |
 |---|---|---|
@@ -97,7 +97,7 @@ Startup is a chain of gates. Each blocks the workflow until it passes.
 
 | Layer | Store | Contents | Notes |
 |---|---|---|---|
-| Navigation shell | `sessionStorage`, key `rca-template-nav-session-<project>-<appExternalId>` | `currentPage`, `activeFlow`, `startingPoint`, `savedAt` (schema v2) | Debounced 300 ms; invalid or wrong-version snapshots are discarded |
+| Navigation shell | `sessionStorage`, key `rca-template-nav-session-<project>[-<appExternalId>][-<userIdentifier>]` | `currentPage`, `activeFlow`, `startingPoint`, `savedAt` (schema v2) | Debounced 300 ms; invalid or wrong-version snapshots are discarded |
 | Investigation session | IndexedDB `rca-template-investigations`, store `sessions` | Meta, evidence layer (`ParsedEvidence` + removed items), RCA layer (markdown text + committed cause-map levels) (schema v2) | LRU: at most **10** sessions; oldest evicted, also on quota errors |
 
 - **NAV-10** On reload with a saved shell snapshot, the app MUST restore the page and starting point. If the restored page is `data-retrieval`, `analysis-rca`, or `report-generation`, evidence (and for the last two, RCA) MUST be auto-hydrated from IndexedDB.
@@ -195,7 +195,7 @@ Both agents are Toolkit resources deployed by this module. External IDs, view re
 - Tools: one **query** tool scoped to the Core (`cdf_cdm` / `CogniteCore` / `v1`) and Process Industries (`cdf_idm` / `CogniteProcessIndustries` / `v1`) data models. No Python tools.
 - Behavior: a deterministic one-hop crawl. `list_instances` / `retrieve_instances` only, never `search_instances`.
 - Relation filters: list relations (`CogniteFile.assets`, `CogniteTimeSeries.assets`, `CogniteMaintenanceOrder.assets`) use `containsAny`; single relations (`CogniteNotification.asset`, `CogniteAsset.parent`) use `equals`.
-- Output: JSON only, with keys `files`, `time_series`, `notifications`, `work_orders`, and `related_entities` (legacy `related_assets` accepted).
+- Output: JSON only, with keys `files`, `time_series`, `notifications`, `work_orders`, and `related_entities` or `related_assets` (the shipped agent YAML emits `related_assets`; the prompt requests `related_entities` and the parser accepts both).
 - Caps and ordering: files 50 (`externalId` asc); time series 50 (`name` asc, then `externalId`); notifications and work orders 50 (`sourceCreatedTime` desc, nulls last, then `externalId`); related entities 15 after merge. Under the cap return everything. Never rank or filter by problem text.
 - Related entities (always attempted): the primary's **parent** (type `asset`) and the **children** whose `parent` equals the primary (type `equipment`, sorted by `name`). Never the primary itself, siblings, or further hops. Merge order: parent, then children.
 
@@ -375,7 +375,7 @@ LIMS is not in the registry. Catalog/canvas code already tolerates `limsSamplePo
 
 ### 10.1 Quality gates
 
-Done means all of these pass (see [AGENTS.md](AGENTS.md)): `npm run type-check`, `npm run lint` (Biome), `npm run lint:aura` (ESLint `aura/no-overriding-styles`), `npm test` (Vitest), `npm run test:coverage` (v8, thresholds in `vitest.config.ts`), `npm run build`. Every module with logic has a co-located `*.test.ts(x)`.
+Done means all of these pass (see [AGENTS.md](AGENTS.md)): `npm run type-check`, `npm run lint` (Biome), `npm run lint:aura` (ESLint `aura/no-overriding-styles`), `npm run format:check`, `npm test` (Vitest), `npm run test:coverage` (v8, thresholds in `vitest.config.ts`), `npm run build`. Every module with logic has a co-located `*.test.ts(x)`.
 
 ### 10.2 Accessibility and UX
 
@@ -430,5 +430,4 @@ Done means all of these pass (see [AGENTS.md](AGENTS.md)): `npm run type-check`,
 
 ## 12. Open items
 
-- Session reload behavior was documented as "returns to landing" in earlier feature specs; the code now restores the page and starting point (§3.4). This spec reflects the code.
-- Feature-level notes formerly under `specs/001`–`007` are folded into this document. Once `specs/` and `.specify/` are removed, repoint remaining references in `AGENTS.md` and any source comments.
+None currently.

@@ -12,6 +12,7 @@ qa
 .pnpm-store
 .specify
 specs
+plans
 
 # Environment variables
 .env

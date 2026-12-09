@@ -37,13 +37,7 @@ export default defineConfig({
 			"Permissions-Policy": "clipboard-write=*",
 		},
 		watch: {
-			ignored: [
-				"**/*.md",
-				"**/specs/**",
-				"**/.cursor/**",
-				"**/dist/**",
-				"**/*.test.{ts,tsx}",
-			],
+			ignored: ["**/*.md", "**/.cursor/**", "**/dist/**", "**/*.test.{ts,tsx}"],
 		},
 	},
 	worker: {

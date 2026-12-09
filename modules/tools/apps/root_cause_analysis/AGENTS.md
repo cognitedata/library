@@ -1,13 +1,11 @@
 # Coding Standards
 
-## 0. Product Spec (spec-driven development)
+## 0. Product Spec
 
-This app uses [github/spec-kit](https://github.com/github/spec-kit) for spec-driven development. Specs live under `specs/<NNN>-<feature-name>/spec.md`, one directory per feature.
+`SPEC.md` is the single source of truth for product behavior, CDF touchpoints, and config/agent contracts.
 
-- To start a new feature, run `/speckit.specify <description>` in Claude Code or Cursor. It generates a properly numbered feature directory and a spec to fill in. Then run `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.implement`.
-- When user-visible behavior changes in an existing feature, update its `specs/<NNN>-<feature>/spec.md` before or alongside the code change.
-- When a feature touches Cognite Data Fusion data, the spec must document existing CDF views read from, new views needed, and spaces used.
-- **Adding a data-retrieval evidence type:** follow the registry checklist in [`specs/004-data-retrieval/spec.md` (Registry)](specs/004-data-retrieval/spec.md#registry); see also [README → Adding an evidence type](README.md#adding-an-evidence-type).
+- When user-visible behavior, a CDF read/write, or a config/agent contract changes, update [`SPEC.md`](SPEC.md) in the same change.
+- **Adding a data-retrieval evidence type:** follow the registry checklist in [`SPEC.md` (§9.2 Adding an evidence type)](SPEC.md#92-adding-an-evidence-type).
 
 ---
 
@@ -125,18 +123,7 @@ Every new module with logic (service, hook, component, utility) must include a c
 ### Conventions
 
 - Files: `*.test.ts(x)`; runner: **Vitest**; linter/formatter: **Biome** (tabs, double quotes) + **ESLint** (`aura/no-overriding-styles` only)
-- **Quality commands** (run from `modules/tools/apps/root_cause_analysis`):
-  ```bash
-  npm run type-check
-  npm run lint
-  npm run lint:aura
-  npm run format:check
-  npx vitest run --silent --reporter=dot
-  ```
-  Or for a single test file:
-  ```bash
-  npx vitest run <path/to/test.ts> --silent --reporter=dot
-  ```
+- **Quality commands:** see [`SPEC.md` (§10.1 Quality gates)](SPEC.md#101-quality-gates) (run from `modules/tools/apps/root_cause_analysis`). Single test file: `npx vitest run <path/to/test.ts> --silent --reporter=dot`.
 - Structure: Arrange / Act / Assert (add explicit comments for longer tests)
 - One behavior per test
 - Keep helper functions at the bottom of the file
@@ -211,19 +198,10 @@ function createMockWindow(overrides: Partial<Window> = {}): Window {
 
 ## 6. Commits and pull requests
 
-Use [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
-
-- Commit in **small, buildable steps** while lint and tests remain green for this repo. Split **unrelated** edits into separate commits before opening a pull request.
-- **Subject line:** `type[(scope)][!]: description` — imperative mood, no trailing period, blank line before an optional body. Use `!` before `:` and/or a **`BREAKING CHANGE:`** footer for incompatible changes (full rules in the link above).
-- **Types** (pick the narrowest match): `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`. **Scope:** optional short area (`auth`, `chat`, `deps`); omit if it would be vague.
-- **Body:** only for non-obvious motivation or behaviour; keep it short and do not repeat the diff. **Footers** (for example `Fixes #123`) when this project tracks issues that way.
-- **Pull requests:** title and **Summary** should match the same vocabulary; do not replace conventional commits with only a PR headline.
-- Before committing: review **`git status`** and **`git diff`** (including staged); unstage and commit separately if the index mixes unrelated concerns.
+Follow [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) and the commit/PR rules in the repository root [`AGENTS.md`](../../../../AGENTS.md#commits-and-pull-requests).
 
 ---
 
 ## 7. CDF Access and Runtime Configuration
 
-- All queries to CDF must go through `cdfTaskRunner` (`@/shared/utils/semaphore`). Batch repeated queries (`list`, `retrieve`, `search`) where possible.
-- Read runtime configuration through `useAppConfig()` (in hooks and components) or `resolveAppConfig(override?)` (in plain services and helpers). Never read configuration at module import time.
-- Do not add hard-coded view references, property names, agent external IDs, canvas spaces, or record/batch limit literals in TypeScript code. Put deployment data and prompt templates on the `RCAConfig` node (`data_modeling/rca_config.Node.yaml`, `default.config.yaml`, `src/app-config/schema.ts`, and `src/__mocks__/app-config.fixture.json`), and keep `src/app-config/toolkit-drift.test.ts` green.
+Follow the CDF call rules in [`SPEC.md` (§8.4 Rules every CDF call follows)](SPEC.md#84-rules-every-cdf-call-follows) and the configuration contract in [`SPEC.md` (§7 Configuration contract)](SPEC.md#7-configuration-contract). Never read configuration at module import time, never hard-code view references/property names/agent IDs/canvas spaces/limits in TypeScript, and keep `src/app-config/toolkit-drift.test.ts` green.

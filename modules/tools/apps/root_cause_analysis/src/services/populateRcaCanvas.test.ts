@@ -8,7 +8,6 @@ const mockResolveLayoutPlan = vi.fn();
 const mockLayoutSlots = vi.fn();
 const mockMaxBottom = vi.fn();
 const mockNotificationTimeline = vi.fn();
-const mockLimsSection = vi.fn();
 const mockStartingPointSection = vi.fn();
 const mockPrimarySection = vi.fn();
 const mockAppendPlaced = vi.fn();
@@ -47,11 +46,6 @@ vi.mock("@/services/rcaCanvasStartingPointSection", () => ({
 vi.mock("@/services/rcaCanvasNotificationTimeline", () => ({
 	buildNotificationTimelineSection: (...args: unknown[]) =>
 		mockNotificationTimeline(...args),
-}));
-
-// Module-level service boundary; function under test imports LIMS section directly
-vi.mock("@/services/rcaCanvasLimsSection", () => ({
-	buildLimsResultsSection: (...args: unknown[]) => mockLimsSection(...args),
 }));
 
 // Module-level service boundary; function under test imports primary section directly
@@ -111,7 +105,6 @@ describe(populateRcaCanvasFromReport.name, () => {
 			items: [{ type: "sticky" }],
 			sectionHeight: 40,
 		});
-		mockLimsSection.mockReturnValue({ items: [], sectionHeight: 0 });
 		mockPrimarySection.mockReturnValue({
 			items: [{ type: "fdmInstance", instanceExternalId: "primary" }],
 		});
@@ -183,7 +176,6 @@ describe(populateRcaCanvasFromReport.name, () => {
 		mockMaxBottom.mockReturnValue(200);
 		mockStartingPointSection.mockReturnValue({ items: [], sectionHeight: 0 });
 		mockNotificationTimeline.mockReturnValue({ items: [], sectionHeight: 0 });
-		mockLimsSection.mockReturnValue({ items: [], sectionHeight: 0 });
 		mockPrimarySection.mockReturnValue({
 			items: [{ type: "fdmInstance", instanceExternalId: "primary" }],
 		});
@@ -205,47 +197,5 @@ describe(populateRcaCanvasFromReport.name, () => {
 				message: "Writing items to canvas…",
 			})
 		);
-	});
-
-	it("advances layout when LIMS section has height", async () => {
-		mockGeneratePlan.mockResolvedValue({
-			rcas: [
-				{
-					groupNumber: 1,
-					title: "RCA 1",
-					steps: [{ stepNumber: 1, question: "Q", answer: "A", fdmRefs: [] }],
-				},
-			],
-		});
-		mockSelectTimeSeries.mockResolvedValue({
-			timeSeries: [{ space: "sp", externalId: "ts-1" }],
-			warnings: [],
-		});
-		mockResolveLayoutPlan.mockReturnValue({
-			slots: [{ id: "slot-1" }],
-			warnings: [],
-		});
-		mockLayoutSlots.mockReturnValue([
-			{ type: "fdmInstance", instanceExternalId: "rca-item" },
-		]);
-		mockMaxBottom.mockReturnValue(200);
-		mockStartingPointSection.mockReturnValue({ items: [], sectionHeight: 0 });
-		mockNotificationTimeline.mockReturnValue({ items: [], sectionHeight: 0 });
-		mockLimsSection.mockReturnValue({
-			items: [{ type: "fdmInstance", instanceExternalId: "lims-item" }],
-			sectionHeight: 30,
-		});
-		mockPrimarySection.mockReturnValue({
-			items: [{ type: "fdmInstance", instanceExternalId: "primary" }],
-		});
-		mockAppendPlaced.mockResolvedValue({ nodesWritten: 2, itemsRequested: 2 });
-
-		await populateRcaCanvasFromReport({} as never, "proj", "canvas-1", {
-			rcaText: "# Report",
-			catalog: minimalCatalog(),
-		});
-
-		expect(mockLimsSection).toHaveBeenCalled();
-		expect(mockPrimarySection).toHaveBeenCalled();
 	});
 });

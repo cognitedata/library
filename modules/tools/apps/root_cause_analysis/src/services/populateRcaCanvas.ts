@@ -17,7 +17,6 @@ import {
 } from "@/services/rcaCanvasLayoutGeometry";
 import { generateRcaCanvasLayoutPlan } from "@/services/rcaCanvasLayoutLLM";
 import { resolveLayoutPlan } from "@/services/rcaCanvasLayoutResolver";
-import { buildLimsResultsSection } from "@/services/rcaCanvasLimsSection";
 import { buildNotificationTimelineSection } from "@/services/rcaCanvasNotificationTimeline";
 import { buildPrimaryAssetSection } from "@/services/rcaCanvasPrimarySection";
 import {
@@ -98,11 +97,6 @@ export async function populateRcaCanvasFromReport(
 	if (timelineHeight > 0) {
 		nextSectionY += timelineHeight + SECTION_GAP;
 	}
-	const { items: limsItems, sectionHeight: limsHeight } =
-		buildLimsResultsSection(input.catalog, nextSectionY);
-	if (limsHeight > 0) {
-		nextSectionY += limsHeight + SECTION_GAP;
-	}
 	const primaryCatalog = {
 		...input.catalog,
 		timeSeries: selectionResult.timeSeries,
@@ -115,7 +109,6 @@ export async function populateRcaCanvasFromReport(
 		...startingPointItems,
 		...rcaItems,
 		...timelineItems,
-		...limsItems,
 		...primaryItems,
 	];
 	warnings.push(...buildTimelineExportWarnings(input.catalog, timelineItems));

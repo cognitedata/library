@@ -2,7 +2,7 @@
  * Registry of instance-ref resource types returned by the data retrieval agent.
  *
  * When adding a type, extend {@link DATA_RETRIEVAL_REF_RESOURCE_DEFS} and follow the
- * checklist in `specs/004-data-retrieval/spec.md` (Registry section).
+ * checklist in `SPEC.md` §9.2 (Adding an evidence type).
  */
 
 import type {

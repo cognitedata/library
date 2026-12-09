@@ -28,7 +28,7 @@ export interface EnrichedInstance extends InstanceRef {
 	/**
 	 * Sample point that triggered fetch of this LIMS result.
 	 * Not set by fetchInstanceDetails — must be assigned when merging limsResults
-	 * after a sample point is added (see specs/004-data-retrieval § LIMS).
+	 * after a sample point is added (see SPEC.md §9.6).
 	 */
 	sourceSamplePoint?: InstanceRef;
 	linkedAssetRefs?: InstanceDirectRef[];

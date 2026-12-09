@@ -181,40 +181,15 @@ Deploy the Toolkit module first so `inst_rca_app_config` / `rca_config` and both
 
 ##### 3.1 Views and expected instance relations
 
-With the shipped Cognite Core (`cdf_cdm`) and Process Industries (`cdf_idm`) defaults:
-
-| View key | Shipped view | Expected relationships / use |
-| --- | --- | --- |
-| `asset` | `cdf_cdm` / `CogniteAsset` / `v1` | Primary asset (intake search + hierarchy root) and parent `CogniteAsset` (`parent` single relation) |
-| `equipment` | `cdf_cdm` / `CogniteAsset` / `v1` | Equipment-like child assets (`parent` equals primary asset in the shipped Cognite Core mapping; may point to a distinct equipment view when retargeted) |
-| `file` | `cdf_cdm` / `CogniteFile` / `v1` | Evidence files linked via `assets[]` (`containsAny`) and optional `category` |
-| `fileCategory` | `cdf_cdm` / `CogniteFileCategory` / `v1` | File category lookup for grouping files |
-| `timeSeries` | `cdf_cdm` / `CogniteTimeSeries` / `v1` | Evidence time series linked via `assets[]` (`containsAny`) |
-| `notification` | `cdf_idm` / `CogniteNotification` / `v1` | Intake search and evidence notifications linked via `asset` (`equals`, single relation) |
-| `workOrder` | `cdf_idm` / `CogniteMaintenanceOrder` / `v1` | Evidence work orders linked via `assets[]` (`containsAny`, list relation) |
-| `diagramAnnotation` | `cdf_cdm` / `CogniteDiagramAnnotation` / `v1` | Interactive P&ID / document annotation overlays in the file viewer |
-| `incident`, `limsSamplePoint`, `limsResult` | *(optional, omitted)* | Optional views skipped when absent from `dataModel.views` |
+The shipped configuration reads Cognite Core (`cdf_cdm`) and Process Industries (`cdf_idm`) views (`CogniteAsset`, `CogniteFile`, `CogniteFileCategory`, `CogniteTimeSeries`, `CogniteNotification`, `CogniteMaintenanceOrder`, `CogniteDiagramAnnotation`); optional views (`incident`, `limsSamplePoint`, `limsResult`) are omitted by default. See [`SPEC.md` §8.1](SPEC.md#81-reads-shipped-defaults) for the full view list and expected relations.
 
 ##### 3.2 Industrial Canvas (export)
 
-- **Canvas schema space:** `canvas.schemaSpace` (shipped `cdf_industrial_canvas`, views `Canvas` `v7`, `FdmInstanceContainerReference` `v1`, `CanvasAnnotation` `v1`).
-- **Created canvases:** written as nodes in `canvas.instanceSpace` (shipped `IndustrialCanvasInstanceSpace`) and tagged with `solutionTag` (`SolutionTagsInstanceSpace` / `rca-troubleshooting-rca`). Keep `solutionTag.externalId` as `rca-troubleshooting-rca` on existing projects so previously exported canvases remain discoverable.
+Canvas export writes nodes to `canvas.instanceSpace` (default `IndustrialCanvasInstanceSpace`) using `canvas.schemaSpace` (`cdf_industrial_canvas`) and tags them with `solutionTag` (`SolutionTagsInstanceSpace` / `rca-troubleshooting-rca`). Keep `solutionTag.externalId` as `rca-troubleshooting-rca` on existing projects so previously exported canvases remain discoverable. See [`SPEC.md` §6](SPEC.md#6-industrial-canvas-export) and [`SPEC.md` §8.2](SPEC.md#82-writes).
 
 ##### 3.3 Capabilities
 
-CDF Data Modeling access is space-scoped rather than view-scoped. Grant end-user capabilities on the schema and instance spaces used by your project:
-
-| Capability | Actions | Scope for the shipped config | Used for |
-| --- | --- | --- | --- |
-| `dataModels` | `READ` | `dm_sol_rca_app`, `cdf_cdm`, `cdf_idm`, `cdf_industrial_canvas`, `cdf_apps_shared`, `cdf_cdm_units` (plus any custom schema spaces) | Resolving `RCAConfig_SOL`, operational views, canvas views, and agent Query tools |
-| `dataModelInstances` | `READ` | `inst_rca_app_config`, operational instance spaces holding assets, files, file categories, time series, notifications, work orders, diagram annotations, plus `IndustrialCanvasInstanceSpace` and `SolutionTagsInstanceSpace` | Reading `rca_config`, intake search, evidence enrichment, diagram overlays, and canvas name-conflict checks |
-| `dataModelInstances` | `WRITE` | `inst_rca_app_config` | Config editors and Toolkit deploy identity only |
-| `dataModelInstances` | `READ`, `WRITE` | `IndustrialCanvasInstanceSpace`, `SolutionTagsInstanceSpace` | Creating/updating Industrial Canvases and upserting the solution tag on export |
-| `agents` | `READ`, `RUN` | `agent_rca_data_retrieval`, `agent_rca_analysis` (or your configured external IDs) | Startup agent availability check, evidence retrieval, RCA draft generation, and Ask Atlas |
-| `agents` | `WRITE` | `all` | Toolkit deploy identity only (`cdf deploy`) |
-| `userProfiles` | `READ` | Project members | `profiles.me()` for canvas author attribution (falls back to `root-cause-analysis`) |
-| `files` | `READ` | Data sets or `all` covering operational files | PDF, image, TIFF, and Outlook `.msg` content previews and `askDocument` agent tool |
-| `timeSeries` | `READ` | Data sets, asset roots, or `all` covering operational time series | Time-series chart previews and `queryTimeSeriesDatapoints` agent tool |
+CDF Data Modeling access is space-scoped rather than view-scoped. Grant end-user `dataModels:read`, `dataModelInstances:read` (and `write` for canvas spaces), `agents:read`/`run`, `userProfiles:read`, `files:read`, and `timeSeries:read` capabilities across the schema and instance spaces used by your project. See [`SPEC.md` §8.3](SPEC.md#83-required-capabilities) for the complete capability matrix.
 
 ##### 3.4 Retargeting to a customer data model
 
@@ -342,12 +317,7 @@ Reply using the headings and bullet lists below only (no code fence, no markdown
 
 #### 4. AI agents
 
-Unlike apps that create an agent at runtime, Root Cause Analysis deploys two dedicated CDF AI agents via Cognite Toolkit ([`agents/agent_rca_data_retrieval.Agent.yaml`](agents/agent_rca_data_retrieval.Agent.yaml) and [`agents/agent_rca_analysis.Agent.yaml`](agents/agent_rca_analysis.Agent.yaml)):
-
-1. **`agent_rca_data_retrieval`** – Runs a deterministic one-hop graph crawl using the Query tool only and returns JSON buckets (`files`, `time_series`, `notifications`, `work_orders`, `related_assets`).
-2. **`agent_rca_analysis`** – Runs programmatic multi-turn chat with the `navigate_cause_map` client tool, `queryTimeSeriesDatapoints`, and `askDocument`, and reads `<resourceServerUri>://rca-draft` when opened in Ask Atlas.
-
-On startup (after `AppConfigGate` loads `rca_config`), `AgentAvailabilityGate` calls `/ai/agents/byids` for `config.agents.dataRetrievalExternalId` and `config.agents.rcaAnalysisExternalId`. If either agent is missing or inaccessible, the app blocks the workflow and offers **Retry**.
+Root Cause Analysis deploys two dedicated CDF AI agents via Cognite Toolkit ([`agents/agent_rca_data_retrieval.Agent.yaml`](agents/agent_rca_data_retrieval.Agent.yaml) and [`agents/agent_rca_analysis.Agent.yaml`](agents/agent_rca_analysis.Agent.yaml)). On startup, `AgentAvailabilityGate` verifies both exist via `/ai/agents/byids` and blocks with **Retry** if either is missing or inaccessible. See [`SPEC.md` §5](SPEC.md#5-ai-agents) and [`SPEC.md` §2.3](SPEC.md#23-agent-gate-agentavailabilitygate).
 
 #### 5. Deploy the app
 
@@ -463,55 +433,11 @@ When a rebuild **is** required:
 
 Bump `rca_config_version` only when adding or changing a top-level property on `RCAConfig.Container.yaml` / `RCAConfig.View.yaml`, and bump `RCAConfig.View.yaml` and `RCAConfig_SOL.DataModel.yaml` together.
 
-| Property | Change per customer? | Purpose / shipped default |
-| --- | --- | --- |
-| `schemaVersion` | Never (app contract) | `1` |
-| `dataModel.views.*` | If views differ | Required: `asset`, `equipment`, `file`, `fileCategory`, `timeSeries`, `notification`, `workOrder`, `diagramAnnotation`; optional: `incident`, `limsSamplePoint`, `limsResult` |
-| `viewMappings.*` | If property names differ | Per-view `canvasDisplayProperties`, `previewDisplayProperties` (`null` = all scalars), `instancePreview`, `assetRelations`, `search`, `intake`, `intakeSelection` |
-| `agents` | If agent IDs differ | `agent_rca_data_retrieval`, `agent_rca_analysis`, `resourceServerUri: "root-cause-analysis"` |
-| `canvas` | If canvas spaces/versions differ | `cdf_industrial_canvas` (`Canvas` `v7`, child views `v1`), `IndustrialCanvasInstanceSpace` |
-| `solutionTag` | Rarely | `cdf_apps_shared` / `CogniteSolutionTag` / `v1`, `SolutionTagsInstanceSpace`, `rca-troubleshooting-rca` |
-| `fusion` | Outside standard Fusion hosts | `.fusion.cognite.com`, workspaces `industrial-tools`, `fallbackOrganization: ""` |
-| `cluster` | Rarely | `apiHostSuffix: "cognitedata.com"`, `hostAliases: { "api.cognitedata.com": "api" }` |
-| `limits` | Optional tuning | Catalog caps, search limits, DMS batch sizes (1–1000), `annotationQueryLimit` (1–10000), `datapointsLimit`, `maxPromptReportChars` |
-| `prompts` | Optional prompt tuning | 10 prompt templates (`rcaAnalysis*`, `evidenceRetrieval`, `canvasLayout`, `timeSeriesSelection`, `askAtlas*`) validated against `PROMPT_PLACEHOLDERS` |
+For the full `RCAConfig` section schema and shipped defaults, see [`SPEC.md` §7.2](SPEC.md#72-sections).
 
 ## Module Structure
 
-```text
-root_cause_analysis/
-├── module.toml                 # Toolkit module definition (dp:root_cause_analysis:root_cause_analysis)
-├── default.config.yaml         # Default rca_* Toolkit variables
-├── agents/                     # Toolkit AI agents (data retrieval and RCA analysis)
-├── data_modeling/              # Spaces, RCAConfig container/view/data model, rca_config node
-├── app.json                    # Flows app identity and CLI deployment target placeholders
-├── manifest.json               # Host CSP network permissions (Google Fonts)
-├── PRD.md                      # Product requirements, workflow, and personas
-├── SPEC.md                     # Application specification (behavior, contracts, CDF touchpoints)
-├── App-Brief.md                # Certification brief template
-├── AGENTS.md                   # Coding standards
-├── CLAUDE.md                   # Agent instructions pointer
-├── src/
-│   ├── __mocks__/              # Shared test fixtures (including app-config.fixture.json)
-│   ├── app-config/             # Loads, validates (Zod), and gates on the RCAConfig node
-│   ├── assets/                 # Branding SVGs and ISO 14224 merged cause maps
-│   ├── canvas-builder/         # Vendored Industrial Canvas writer (see src/canvas-builder/README.md)
-│   ├── cognite-file-viewer/    # PDF, diagram annotation, image, TIFF, and Outlook .msg viewers
-│   ├── components/             # UI components (equipment, evidence, incident, layout, rca, ui)
-│   ├── config/                 # Static UI branding configuration
-│   ├── contexts/               # Navigation and host-app providers
-│   ├── data/                   # Bundled ISO 14224 reference profiles and annex tables
-│   ├── hooks/                  # ViewModels and data/preview hooks
-│   ├── pages/                  # Landing, IncidentIntake, EquipmentOverview, DataRetrieval, RCAAnalysis, ReportGeneration
-│   ├── services/               # CDF queries, view getters, evidence registry, agent chat, canvas layout
-│   ├── shared/                 # Concurrency semaphore (cdfTaskRunner) and shared helpers
-│   ├── stores/                 # Live cause-map store
-│   ├── test/                   # Test helpers and mock CogniteClient
-│   ├── types/                  # Domain types
-│   └── utils/                  # Fusion deep links, datapoint helpers, formatting
-├── scripts/                    # Build runner (build.mjs) and ESLint TypeScript 6 preload
-└── package.json
-```
+See [`SPEC.md` §11](SPEC.md#11-source-map) for the full source and module layout. Key top-level files are `module.toml`, `default.config.yaml`, `data_modeling/`, `agents/`, `app.json`, `manifest.json`, and `src/`.
 
 ### Key technologies
 
@@ -553,49 +479,21 @@ Full coding standards, dependency-injection patterns, ViewModel structure, and t
 
 ### Extending the app
 
-#### Adding an evidence type
-
-Use this when Data Retrieval should gather a new bucket of CDF instances alongside files, time series, notifications, and work orders. Canonical checklist: [SPEC.md §9.2](SPEC.md#92-adding-an-evidence-type).
-
-1. Add a row to `DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST` in [`src/services/dataRetrievalTypes.ts`](src/services/dataRetrievalTypes.ts) and add matching fields on `ParsedEvidenceRefs` and `EnrichedEvidenceRefs` (enforced at compile time by `_registrySyncCheck`).
-2. Add the view coordinates and `viewMappings` entry to [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml), [`default.config.yaml`](default.config.yaml), [`src/app-config/schema.ts`](src/app-config/schema.ts), and [`src/__mocks__/app-config.fixture.json`](src/__mocks__/app-config.fixture.json).
-3. In [`src/services/cdfViews.ts`](src/services/cdfViews.ts), add UI metadata to `VIEW_UI` and, if introducing a new `InstanceKind`, extend `InstanceKind` and `INSTANCE_RETRIEVAL_KEYS` (plus `CANVAS_VIEW_KEYS` / `INSTANCE_PREVIEW_VIEW_KEYS` where applicable).
-4. Update [`agents/agent_rca_data_retrieval.Agent.yaml`](agents/agent_rca_data_retrieval.Agent.yaml) so the agent populates the new JSON bucket, then redeploy the Toolkit module.
-5. Add unit tests (`dataRetrievalTypes.test.ts`, `toolkit-drift.test.ts`, and `enrichEvidence.test.ts` / `evidenceRetrievalAgent.test.ts` as needed) and update [SPEC.md](SPEC.md).
-
-#### Adding an intake starting-point type
-
-Use this when investigation intake should accept a new selectable starting entity alongside assets and notifications (for example impact incidents). Canonical guide: [SPEC.md §9.4](SPEC.md#94-adding-an-intake-starting-point-type).
-
-1. Configure the view on `RCAConfig` (`dataModel.views` and `viewMappings.<key>.intakeSelection` in [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml)) and ensure `VIEW_UI` and `INTAKE_SELECTION_KEYS` in [`src/services/cdfViews.ts`](src/services/cdfViews.ts) include the kind (`badgeVariant`, `clearLabel`, `searchSectionLabel`, and optional `formatDetail` / `formatSubDetail`).
-2. If the type needs a new badge color or icon, add a variant to [`src/services/sourceRefBadgeStyles.ts`](src/services/sourceRefBadgeStyles.ts).
-3. Add a search service and mapper, extend [`src/hooks/useIntakeEntrySearch.ts`](src/hooks/useIntakeEntrySearch.ts) (`IntakeEntrySearchResult`), and extend [`src/types/startingPoint.ts`](src/types/startingPoint.ts) (plus [`src/services/investigationSessionKey.ts`](src/services/investigationSessionKey.ts) if it participates in session identity).
-4. Add a fields adapter in [`src/services/intakeSelection.ts`](src/services/intakeSelection.ts) and render chips with [`SelectionDetailBadge`](src/components/incident/SelectionDetailBadge.tsx).
-5. Add tests (`intakeSelection.test.ts`, `cdfViews.test.ts`, UI tests) and update [SPEC.md](SPEC.md).
+- **Adding an evidence type:** follow the registry checklist in [`SPEC.md` §9.2](SPEC.md#92-adding-an-evidence-type).
+- **Adding a related entity type:** see [`SPEC.md` §9.3](SPEC.md#93-adding-a-related-entity-type).
+- **Adding an intake starting-point type:** follow [`SPEC.md` §9.4](SPEC.md#94-adding-an-intake-starting-point-type).
 
 ## Support
 
 ### Known limitations
 
-- **Private-link or custom Fusion hosts.** Organization detection matches `fusion.hostSuffix` (shipped `.fusion.cognite.com`). On custom hosts, update `fusion.hostSuffix` or set `fusion.fallbackOrganization` on `rca_config`.
-- **Theming and branding.** Aura theme tokens and `src/config/branding.ts` assets are compiled at build time; changing them requires a rebuild.
-- **Fonts.** `@cognite/aura` loads Inter, Space Grotesk, and Source Code Pro from `fonts.googleapis.com` (allowed in `manifest.json`).
-- **Document pan controls.** Panning a zoomed PDF or image uses pointer middle-drag, touch, or wheel; dedicated keyboard pan buttons are not included.
+See [`SPEC.md` §10.3](SPEC.md#103-known-limitations) for known limitations (private-link/custom Fusion hosts, build-time branding/theming, external fonts, and document pan controls).
 
 ### Troubleshooting
 
 #### Setup screen (`AppConfigGate`)
 
-When the config node cannot be loaded or validated at startup, `AppConfigGate` blocks the app and displays one of these screens:
-
-| Screen title (`error.kind`) | Cause | Fix |
-| --- | --- | --- |
-| **Root Cause Analysis is not set up** (`schemaMissing`) | `RCAConfig_SOL` data model or `RCAConfig` view was not found in `dm_sol_rca_app` | Build and deploy the `root_cause_analysis` Toolkit module (`cdf build` + `cdf deploy`) to this CDF project |
-| **Root Cause Analysis config was not found** (`notFound`) | Schema exists, but node `inst_rca_app_config` / `rca_config` is missing | Deploy `data_modeling/rca_config.Node.yaml` via `cdf deploy` |
-| **You can't read the Root Cause Analysis config** (`forbidden`) | Signed-in user received HTTP 403 reading the model or node | Grant `dataModels:read` on `dm_sol_rca_app` and `dataModelInstances:read` on `inst_rca_app_config` |
-| **This config version is not supported** (`unsupportedVersion`) | `schemaVersion` on `rca_config` is not `1` | Deploy a matching version of the `root_cause_analysis` Toolkit module and Flows app |
-| **The Root Cause Analysis config is invalid** (`invalid`) | One or more `RCAConfig.<path>` Zod validation checks failed (missing required key, out-of-range limit, or missing/unknown `{{token}}` prompt placeholder) | Fix the listed paths in `data_modeling/rca_config.Node.yaml` (or `config.<env>.yaml`), run `cdf build` + `cdf deploy`, and click **Retry** |
-| **The config could not be loaded** (`network`) | Transient network or CDF API error | Check connectivity and project status, then click **Retry** |
+When the config node cannot be loaded or validated at startup, `AppConfigGate` blocks the app with a diagnostic screen (`schemaMissing`, `notFound`, `forbidden`, `unsupportedVersion`, `invalid`, or `network`). See [`SPEC.md` §2.2](SPEC.md#22-config-gate-appconfiggate) for each error kind, cause, and fix.
 
 #### Other common issues
 
