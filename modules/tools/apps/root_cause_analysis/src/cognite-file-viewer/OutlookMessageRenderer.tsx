@@ -3,7 +3,6 @@ import { type ReactNode, useCallback } from "react";
 
 import type { ParsedOutlookMessage } from "./parseOutlookMsg";
 import { useOutlookMessage } from "./useOutlookMessage";
-import { DefaultError, DefaultLoading } from "./ViewerFallbacks";
 
 const EMAIL_BODY_SANITIZE_OPTIONS = {
 	ALLOWED_TAGS: [
@@ -126,25 +125,13 @@ export function OutlookMessageRenderer({
 	renderError,
 }: {
 	url: string;
-	renderLoading?: () => ReactNode;
-	renderError?: (error: Error) => ReactNode;
+	renderLoading: () => ReactNode;
+	renderError: (error: Error) => ReactNode;
 }) {
 	const { message, error } = useOutlookMessage(url);
 
-	if (error) {
-		return renderError ? (
-			renderError(error)
-		) : (
-			<DefaultError error={error} label="Failed to load email" />
-		);
-	}
-	if (!message) {
-		return renderLoading ? (
-			renderLoading()
-		) : (
-			<DefaultLoading label="Loading email..." />
-		);
-	}
+	if (error) return renderError(error);
+	if (!message) return renderLoading();
 
 	return (
 		<div

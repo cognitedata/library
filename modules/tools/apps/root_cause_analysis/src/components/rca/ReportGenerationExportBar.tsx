@@ -9,14 +9,12 @@ import type { RcaCanvasExportViewModel } from "@/hooks/useRcaCanvasExportViewMod
 
 export interface ReportGenerationExportBarProps {
 	canvasExport: RcaCanvasExportViewModel;
-	hasAsset: boolean;
 	hasEvidence: boolean;
 	onOpenIndustrialCanvas: () => void;
 }
 
 export function ReportGenerationExportBar({
 	canvasExport,
-	hasAsset,
 	hasEvidence,
 	onOpenIndustrialCanvas,
 }: ReportGenerationExportBarProps) {
@@ -41,7 +39,7 @@ export function ReportGenerationExportBar({
 						<Button
 							type="button"
 							onClick={onOpenIndustrialCanvas}
-							disabled={!hasAsset || canvasExport.isBusy || !hasEvidence}
+							disabled={canvasExport.isBusy || !hasEvidence}
 						>
 							{canvasExport.isBusy ? (
 								<Loader className="mr-2 size-4" aria-hidden />

@@ -1,4 +1,6 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { useStoredSessionLookup } from "@/hooks/useStoredSessionLookup";
@@ -6,6 +8,14 @@ import {
 	INVESTIGATION_SESSION_SCHEMA_VERSION,
 	type InvestigationSessionRecord,
 } from "@/services/investigationSessionStore";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
+
+function createWrapper() {
+	const queryClient = createTestQueryClient();
+	return ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	);
+}
 
 const mockSession: InvestigationSessionRecord = {
 	key: "session-1",
@@ -28,13 +38,15 @@ const mockSession: InvestigationSessionRecord = {
 describe(useStoredSessionLookup.name, () => {
 	it("reports isTracking false and isChecking false when not in investigation flow", () => {
 		const fetchStoredSession = vi.fn(async () => mockSession);
-		const { result } = renderHook(() =>
-			useStoredSessionLookup({
-				activeFlow: null,
-				sessionKey: "session-1",
-				fetchStoredSession,
-				select: (session) => session?.rca?.completedAt ?? null,
-			})
+		const { result } = renderHook(
+			() =>
+				useStoredSessionLookup({
+					activeFlow: null,
+					sessionKey: "session-1",
+					fetchStoredSession,
+					select: (session) => session?.rca?.completedAt ?? null,
+				}),
+			{ wrapper: createWrapper() }
 		);
 
 		expect(result.current.isTracking).toBe(false);
@@ -53,13 +65,15 @@ describe(useStoredSessionLookup.name, () => {
 				})
 		);
 
-		const { result } = renderHook(() =>
-			useStoredSessionLookup({
-				activeFlow: "investigation",
-				sessionKey: "session-1",
-				fetchStoredSession,
-				select: (session) => session?.rca?.completedAt ?? null,
-			})
+		const { result } = renderHook(
+			() =>
+				useStoredSessionLookup({
+					activeFlow: "investigation",
+					sessionKey: "session-1",
+					fetchStoredSession,
+					select: (session) => session?.rca?.completedAt ?? null,
+				}),
+			{ wrapper: createWrapper() }
 		);
 
 		expect(result.current.isTracking).toBe(true);

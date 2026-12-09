@@ -11,6 +11,13 @@ vi.mock("./useFileViewerMedia", () => ({
 
 const mockUseTextFileContent = vi.mocked(useTextFileContent);
 
+const defaultFallbacks = {
+	renderLoading: () => <div>Loading file...</div>,
+	renderError: (error: Error) => (
+		<div>Failed to load file: {error.message}</div>
+	),
+};
+
 describe("TextRenderer", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -18,7 +25,9 @@ describe("TextRenderer", () => {
 
 	it("renders loading state while content is null", () => {
 		mockUseTextFileContent.mockReturnValue({ content: null, error: null });
-		render(<TextRenderer url="https://files.test/notes.txt" />);
+		render(
+			<TextRenderer url="https://files.test/notes.txt" {...defaultFallbacks} />
+		);
 		expect(screen.getByText("Loading file...")).toBeInTheDocument();
 	});
 
@@ -27,7 +36,9 @@ describe("TextRenderer", () => {
 			content: null,
 			error: new Error("HTTP 500"),
 		});
-		render(<TextRenderer url="https://files.test/notes.txt" />);
+		render(
+			<TextRenderer url="https://files.test/notes.txt" {...defaultFallbacks} />
+		);
 		expect(
 			screen.getByText("Failed to load file: HTTP 500")
 		).toBeInTheDocument();
@@ -38,7 +49,9 @@ describe("TextRenderer", () => {
 			content: "Line 1\nLine 2",
 			error: null,
 		});
-		render(<TextRenderer url="https://files.test/notes.txt" />);
+		render(
+			<TextRenderer url="https://files.test/notes.txt" {...defaultFallbacks} />
+		);
 		const pre = screen.getByText(/Line 1/);
 		expect(pre.tagName).toBe("PRE");
 		expect(pre).toHaveTextContent("Line 1 Line 2");

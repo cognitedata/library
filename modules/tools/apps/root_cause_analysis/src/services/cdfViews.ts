@@ -151,11 +151,10 @@ export interface CdfViewDefinition {
 	intakeSelection?: CdfViewIntakeSelectionDisplay;
 	/**
 	 * Logical key when this view is used for data-retrieval instance fetch/enrich
-	 * ({@link resolveViewForInstanceKind}).
+	 * ({@link getInstanceKindView}).
 	 *
-	 * Set on views included in `INSTANCE_RETRIEVAL_VIEWS`. Must match `instanceKind` on
-	 * the corresponding `DATA_RETRIEVAL_REF_RESOURCE_DEFS` row when registry-driven.
-	 * Each value must be unique across that list.
+	 * Must match `instanceKind` on the corresponding
+	 * `DATA_RETRIEVAL_REF_RESOURCE_DEFS` row when registry-driven.
 	 *
 	 * @example 'file' | 'timeSeries' | 'workOrder' | 'notification'
 	 */
@@ -343,33 +342,11 @@ function requireView(key: ViewKey, config?: AppConfig): CdfViewDefinition {
 	return view;
 }
 
-function requireInstanceKindView(
-	key: ViewKey,
+export function getInstanceKindView(
 	kind: InstanceKind,
 	config?: AppConfig
 ): InstanceKindView {
-	return { ...requireView(key, config), instanceKind: kind };
-}
-
-export function getNotificationView(config?: AppConfig): InstanceKindView {
-	return requireInstanceKindView("notification", "notification", config);
-}
-
-export function getFileView(config?: AppConfig): InstanceKindView {
-	return requireInstanceKindView("file", "file", config);
-}
-
-export function getTimeSeriesView(config?: AppConfig): InstanceKindView {
-	return requireInstanceKindView("timeSeries", "timeSeries", config);
-}
-
-export function getWorkOrderView(config?: AppConfig): InstanceKindView {
-	return requireInstanceKindView("workOrder", "workOrder", config);
-}
-
-/** File view without instance-kind or canvas metadata. */
-export function getCogniteFileView(config?: AppConfig): CdfViewDefinition {
-	return requireView("file", config);
+	return { ...requireView(kind, config), instanceKind: kind };
 }
 
 export function getFileCategoryView(config?: AppConfig): CdfViewDefinition {
@@ -378,42 +355,16 @@ export function getFileCategoryView(config?: AppConfig): CdfViewDefinition {
 
 export type RelatedAssetInstanceType = "asset" | "equipment";
 
-function requireRelatedView(
-	key: RelatedAssetInstanceType,
-	config?: AppConfig
-): RelatedInstanceViewDefinition {
-	const view = requireView(key, config);
-	const { entityLabel, preview } = view;
-	if (!entityLabel || !preview) {
-		throw new Error(`View "${key}" is missing preview configuration`);
-	}
-	return { ...view, entityLabel, preview };
-}
-
-export function getAssetView(
-	config?: AppConfig
-): RelatedInstanceViewDefinition {
-	return requireRelatedView("asset", config);
-}
-
-export function getEquipmentView(
-	config?: AppConfig
-): RelatedInstanceViewDefinition {
-	return requireRelatedView("equipment", config);
-}
-
 export function getRelatedAssetView(
 	type: RelatedAssetInstanceType,
 	config?: AppConfig
 ): RelatedInstanceViewDefinition {
-	return requireRelatedView(type, config);
-}
-
-export function resolveViewForInstanceKind(
-	kind: InstanceKind,
-	config?: AppConfig
-): InstanceKindView {
-	return requireInstanceKindView(kind, kind, config);
+	const view = requireView(type, config);
+	const { entityLabel, preview } = view;
+	if (!entityLabel || !preview) {
+		throw new Error(`View "${type}" is missing preview configuration`);
+	}
+	return { ...view, entityLabel, preview };
 }
 
 const CANVAS_VIEW_KEYS = [
@@ -493,26 +444,18 @@ export function getPreviewConfig(
 	return preview;
 }
 
-/** CDF view used to retrieve notification / work-order preview details. */
-export function getInstancePreviewViewForKind(
-	kind: InstancePreviewViewKind,
-	config?: AppConfig
-): InstanceKindView {
-	return resolveViewForInstanceKind(kind, config);
-}
-
 /** Instance preview metadata for notification / work-order evidence tabs. */
 export function getInstancePreviewConfigForKind(
 	kind: InstancePreviewViewKind,
 	config?: AppConfig
 ): InstancePreviewConfig {
-	return getPreviewConfig(getInstancePreviewViewForKind(kind, config));
+	return getPreviewConfig(getInstanceKindView(kind, config));
 }
 
 export function getNotificationIntakeDisplay(
 	config?: AppConfig
 ): CdfViewIntakeDisplay {
-	const intake = getNotificationView(config).intake;
+	const intake = getInstanceKindView("notification", config).intake;
 	if (!intake) {
 		throw new Error("The notification view is missing intake configuration");
 	}
@@ -551,7 +494,7 @@ export function getIntakeSelectionConfig(
 export function getAssetSearchViews(
 	config?: AppConfig
 ): readonly AssetSearchViewConfig[] {
-	const asset = getAssetView(config);
+	const asset = getRelatedAssetView("asset", config);
 	const { search } = asset;
 	if (!search) return [];
 	return [

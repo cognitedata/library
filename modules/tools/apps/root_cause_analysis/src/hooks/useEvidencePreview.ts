@@ -5,14 +5,14 @@ import {
 	type EvidencePreviewTarget,
 	tabKindForPreviewTargetKind,
 } from "@/services/dataRetrievalTypes";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 export type { EvidencePreviewTarget } from "@/services/dataRetrievalTypes";
 
 export type EvidenceTab = DataRetrievalTabKind;
 
 export function previewKey(target: EvidencePreviewTarget): string {
-	return `${target.kind}:${evidenceItemKey(target.ref.space, target.ref.externalId)}`;
+	return `${target.kind}:${instanceKey(target.ref)}`;
 }
 
 export function evidenceTabForPreviewTarget(

@@ -21,9 +21,6 @@ export const STICKY_NOTE_ANNOTATION_TYPE = "stickyAnnotation" as const;
 /** Plain text label overlay (Fusion Text tool — no sticky background). */
 export const TEXT_ANNOTATION_TYPE = "textAnnotation" as const;
 
-/** Legacy wire/CRDT alias — deserialize only; prefer `textAnnotation` on write. */
-export const TEXT_ANNOTATION_LEGACY_TYPE = "text" as const;
-
 export const DEFAULT_TEXT_FONT_SIZE = "36px";
 export const DEFAULT_TEXT_FILL = "rgb(0, 0, 0)";
 export const DEFAULT_TEXT_Z_INDEX = 2;

@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useRcaCanvasExportViewModel } from "@/hooks/useRcaCanvasExportViewModel";
 import { ReportGeneration } from "@/pages/ReportGeneration";
@@ -15,12 +14,10 @@ import { defined } from "@/test/defined";
 // Provides controllable navigation state for page unit test
 vi.mock("@/hooks/useNavigation");
 // Provides controllable investigation session key for page unit test
-vi.mock("@/hooks/useInvestigationSessionKey");
 // Isolates page unit test from canvas export view model and CDF API calls
 vi.mock("@/hooks/useRcaCanvasExportViewModel");
 
 const mockUseNavigation = vi.mocked(useNavigation);
-const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
 const mockUseRcaCanvasExportViewModel = vi.mocked(useRcaCanvasExportViewModel);
 
 const idleCanvasExport = {
@@ -65,7 +62,6 @@ const sessionKey = defined(
 
 describe("ReportGeneration", () => {
 	beforeEach(() => {
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseRcaCanvasExportViewModel.mockReturnValue(idleCanvasExport);
 	});
 
@@ -82,8 +78,6 @@ describe("ReportGeneration", () => {
 				currentPage: "report-generation",
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
-
 		render(<ReportGeneration />);
 		expect(screen.getByText(/no rca draft is cached/i)).toBeInTheDocument();
 	});

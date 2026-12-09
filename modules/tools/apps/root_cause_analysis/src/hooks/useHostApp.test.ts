@@ -1,9 +1,17 @@
 import type { HostAppAPI } from "@cognite/app-sdk";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import { HostAppContext, useHostApp } from "./useHostApp";
+
+function createQueryWrapper() {
+	const queryClient = createTestQueryClient();
+	return ({ children }: { children: ReactNode }) =>
+		createElement(QueryClientProvider, { client: queryClient }, children);
+}
 
 function createMockHostApi(): HostAppAPI {
 	return {
@@ -29,7 +37,9 @@ describe(useHostApp.name, () => {
 		const api = createMockHostApi();
 		const connectToHostApp = vi.fn().mockResolvedValue({ api });
 
-		const { result } = renderHook(() => useHostApp({ connectToHostApp }));
+		const { result } = renderHook(() => useHostApp({ connectToHostApp }), {
+			wrapper: createQueryWrapper(),
+		});
 
 		await waitFor(() => {
 			expect(result.current).toBe(api);
@@ -44,7 +54,9 @@ describe(useHostApp.name, () => {
 			.fn()
 			.mockRejectedValue(new Error("host unavailable"));
 
-		const { result } = renderHook(() => useHostApp({ connectToHostApp }));
+		const { result } = renderHook(() => useHostApp({ connectToHostApp }), {
+			wrapper: createQueryWrapper(),
+		});
 
 		await waitFor(() => {
 			expect(result.current).toBeNull();
@@ -54,11 +66,16 @@ describe(useHostApp.name, () => {
 	it("uses connectToHostApp injected via HostAppContext", async () => {
 		const api = createMockHostApi();
 		const connectToHostApp = vi.fn().mockResolvedValue({ api });
+		const queryClient = createTestQueryClient();
 		const wrapper = ({ children }: { children: ReactNode }) =>
 			createElement(
-				HostAppContext.Provider,
-				{ value: { connectToHostApp } },
-				children
+				QueryClientProvider,
+				{ client: queryClient },
+				createElement(
+					HostAppContext.Provider,
+					{ value: { connectToHostApp } },
+					children
+				)
 			);
 
 		const { result } = renderHook(() => useHostApp(), { wrapper });

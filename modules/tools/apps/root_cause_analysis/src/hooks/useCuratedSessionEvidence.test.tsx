@@ -32,6 +32,7 @@ describe(useCuratedSessionEvidence.name, () => {
 		};
 
 		const navValue = createMockNavigation({
+			activeSessionKey: "session-1",
 			selectedAsset: { space: "sp", externalId: "asset-1", name: "Main Pump" },
 			investigationEvidenceCache: { "session-1": rawEvidence },
 			removedFromEvidence: {
@@ -47,7 +48,6 @@ describe(useCuratedSessionEvidence.name, () => {
 
 		mockDeps = {
 			useNavigation: vi.fn(() => navValue),
-			useInvestigationSessionKey: vi.fn(() => "session-1"),
 		};
 
 		wrapper = ({ children }) => (

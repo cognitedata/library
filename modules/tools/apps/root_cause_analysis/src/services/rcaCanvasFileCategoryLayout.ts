@@ -4,7 +4,7 @@
 
 import { resolveAppConfig } from "@/app-config/load";
 import type { FileCategoryInfo } from "@/services/fileCategory";
-import { catalogInstanceKey } from "@/services/rcaDataCatalog";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 /** Minimal shape for file category grouping (canvas catalog refs and enriched files). */
 export interface FileWithCategory {
@@ -45,7 +45,7 @@ export function categoryDisplayLabel(fileCategory?: FileCategoryInfo): string {
 
 export function categoryGroupKey(fileCategory?: FileCategoryInfo): string {
 	if (!fileCategory) return "__uncategorized__";
-	return catalogInstanceKey(fileCategory.space, fileCategory.externalId);
+	return instanceKey(fileCategory);
 }
 
 export function isIncidentCategoryFile(file: FileWithCategory): boolean {

@@ -2,21 +2,20 @@
  * Build and position the primary-asset section below RCA rows.
  */
 
-import { DEFAULT_FDM_CARD_Z_INDEX } from "@/canvas-builder/constants";
 import {
 	CARD_HEIGHT,
 	CARD_WIDTH,
 	ROW_GAP,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { getFileView, getTimeSeriesView } from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import { groupFilesByCategoryForFloc } from "@/services/rcaCanvasFileCategoryLayout";
 import {
 	BOX_PADDING,
+	boundsOfItems,
 	createBoxAnnotation,
-	emptyBounds,
-	includeBounds,
-	placeStickyItem,
+	itemRect,
+	placeCard,
 	STEP_DATA_GAP,
 } from "@/services/rcaCanvasLayoutGeometry";
 import {
@@ -24,13 +23,9 @@ import {
 	createCanvasCatalogIndex,
 	stickyNoteItem,
 } from "@/services/rcaCanvasLayoutResolver";
-import {
-	CANVAS_ANNOTATION_CONTAINER,
-	fdmInstanceItem,
-} from "@/services/rcaCanvasLayoutTypes";
+import { fdmInstanceItem } from "@/services/rcaCanvasLayoutTypes";
 import {
 	type CatalogInstanceRef,
-	catalogInstanceKey,
 	collectFlocFiles,
 	collectFlocTimeSeries,
 	type FlocResourcePartition,
@@ -41,6 +36,7 @@ import {
 	sortFlocsByPathDistance,
 } from "@/services/rcaDataCatalog";
 import type { AgentAssetsAndEquipmentRef } from "@/services/relatedAssets";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 export interface PrimaryAssetSectionResult {
 	items: CanvasItem[];
@@ -57,36 +53,9 @@ interface LayoutRowResult {
 	rowWidth: number;
 }
 
-function placeFdmItem(item: CanvasItem, x: number, y: number): CanvasItem {
-	const existingProps = item.properties ?? {};
-	const zIndex =
-		typeof existingProps.zIndex === "number"
-			? existingProps.zIndex
-			: DEFAULT_FDM_CARD_Z_INDEX;
-
-	return {
-		...item,
-		x,
-		y,
-		width: CARD_WIDTH,
-		height: CARD_HEIGHT,
-		maxWidth: item.maxWidth ?? 600,
-		maxHeight: item.maxHeight ?? 600,
-		properties: { ...existingProps, zIndex },
-	};
-}
-
-function stickyDimensions(item: CanvasItem): { width: number; height: number } {
-	const props = item.properties ?? {};
-	const width =
-		typeof props.width === "number" ? props.width : CATEGORY_STICKY_WIDTH;
-	const height = typeof props.height === "number" ? props.height : CARD_HEIGHT;
-	return { width, height };
-}
-
 function buildFileCanvasItem(resource: CatalogInstanceRef): CanvasItem {
 	return fdmInstanceItem(
-		getFileView(),
+		getInstanceKindView("file"),
 		resource,
 		resource.name ?? resource.externalId
 	);
@@ -94,7 +63,7 @@ function buildFileCanvasItem(resource: CatalogInstanceRef): CanvasItem {
 
 function buildTimeSeriesCanvasItem(resource: CatalogInstanceRef): CanvasItem {
 	return fdmInstanceItem(
-		getTimeSeriesView(),
+		getInstanceKindView("timeSeries"),
 		resource,
 		resource.name ?? resource.externalId
 	);
@@ -124,7 +93,7 @@ function placeResourceRow(
 	const items: CanvasItem[] = [];
 	let colX = startX;
 	for (const resource of resources) {
-		const placed = placeFdmItem(buildItem(resource), colX, startY);
+		const placed = placeCard(buildItem(resource), colX, startY);
 		items.push(placed);
 		colX += CARD_WIDTH + STEP_DATA_GAP;
 	}
@@ -144,15 +113,13 @@ function placeCategoryRow(
 	}
 
 	const sticky = stickyNoteItem(label, CATEGORY_STICKY_WIDTH);
-	const { width: stickyWidth, height: stickyHeight } = stickyDimensions(sticky);
-	const stickyHeightAligned = Math.max(stickyHeight, CARD_HEIGHT);
-	const placedSticky = placeStickyItem(
-		sticky,
-		startX,
-		startY,
-		stickyWidth,
-		stickyHeightAligned
-	);
+	const placedSticky = placeCard(sticky, startX, startY, {
+		width: CATEGORY_STICKY_WIDTH,
+		minHeight: CARD_HEIGHT,
+	});
+	const stickyRect = itemRect(placedSticky);
+	const stickyWidth = stickyRect?.width ?? CATEGORY_STICKY_WIDTH;
+	const stickyHeightAligned = stickyRect?.height ?? CARD_HEIGHT;
 
 	const fileStartX = startX + stickyWidth + STEP_DATA_GAP;
 	const { items: fileItems, rowWidth: filesWidth } = placeResourceRow(
@@ -186,7 +153,7 @@ function layoutAssetHierarchy(
 	const rowY = boxY + BOX_PADDING;
 	let hierarchyMaxRight = contentX;
 
-	const flocItem = placeFdmItem(
+	const flocItem = placeCard(
 		buildCatalogAssetCanvasItem(
 			floc.space,
 			floc.externalId,
@@ -202,7 +169,7 @@ function layoutAssetHierarchy(
 
 	let colX = contentX + CARD_WIDTH + STEP_DATA_GAP;
 	for (const equipment of getDirectEquipmentForFloc(catalog, flocRef)) {
-		const equipItem = placeFdmItem(
+		const equipItem = placeCard(
 			buildCatalogAssetCanvasItem(
 				equipment.space,
 				equipment.externalId,
@@ -273,7 +240,6 @@ function layoutFlocBox(
 	boxX: number,
 	boxY: number
 ): { items: CanvasItem[]; boxHeight: number } {
-	const bounds = emptyBounds();
 	const { items: hierarchyItems, hierarchyMaxRight } = layoutAssetHierarchy(
 		catalog,
 		index,
@@ -293,25 +259,7 @@ function layoutFlocBox(
 	);
 
 	const items = [...hierarchyItems, ...resourceItems];
-
-	for (const item of items) {
-		if (item.type === CANVAS_ANNOTATION_CONTAINER) {
-			const props = item.properties ?? {};
-			const x = typeof props.x === "number" ? props.x : 0;
-			const y = typeof props.y === "number" ? props.y : (item.y ?? 0);
-			const w = typeof props.width === "number" ? props.width : CARD_WIDTH;
-			const h = typeof props.height === "number" ? props.height : CARD_HEIGHT;
-			includeBounds(bounds, x, y, w, h);
-		} else {
-			includeBounds(
-				bounds,
-				item.x ?? 0,
-				item.y ?? 0,
-				item.width ?? CARD_WIDTH,
-				item.height ?? CARD_HEIGHT
-			);
-		}
-	}
+	const bounds = boundsOfItems(items);
 
 	if (!Number.isFinite(bounds.minX)) {
 		const box = createBoxAnnotation(
@@ -345,7 +293,7 @@ export function buildPrimaryAssetSection(
 	let boxY = startY;
 
 	for (const floc of sortedFlocs) {
-		const flocKey = catalogInstanceKey(floc.space, floc.externalId);
+		const flocKey = instanceKey(floc);
 		const partition = partitions.get(flocKey) ?? {
 			flocRow: [],
 		};

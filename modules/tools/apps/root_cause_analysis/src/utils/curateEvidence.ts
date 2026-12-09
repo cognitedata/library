@@ -7,7 +7,7 @@ import {
 	type ParsedEvidence,
 	type ParsedEvidenceRefs,
 } from "@/services/dataRetrievalTypes";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 export type EvidenceKind = DataRetrievalResourceKind;
 
@@ -21,7 +21,7 @@ function isRemoved(
 	kind: EvidenceKind,
 	item: InstanceRef
 ): boolean {
-	const key = evidenceItemKey(item.space, item.externalId);
+	const key = instanceKey(item);
 	return removed[kind].includes(key);
 }
 

@@ -18,7 +18,6 @@ interface AssetPropertyListProps {
 	instanceType?: RelatedAssetInstanceType;
 	/** When set, overrides view-derived preview property whitelist. */
 	displayProperties?: readonly string[];
-	heading?: string;
 	showHeading?: boolean;
 	bordered?: boolean;
 }
@@ -27,9 +26,7 @@ export function AssetPropertyList({
 	asset,
 	instanceType = "asset",
 	displayProperties,
-	heading,
 	showHeading = true,
-	bordered,
 }: AssetPropertyListProps) {
 	const view = getRelatedAssetView(instanceType);
 	const whitelist =
@@ -37,12 +34,11 @@ export function AssetPropertyList({
 	const entries = Object.entries(
 		filterPreviewProperties(asset.properties, whitelist)
 	).filter(([key]) => !["name", "description"].includes(key));
-	const showBorder = bordered ?? showHeading;
 
 	return (
 		<section
 			className={cn(
-				showBorder && "rounded-lg border border-border bg-muted/20 p-5"
+				showHeading && "rounded-lg border border-border bg-muted/20 p-5"
 			)}
 		>
 			{showHeading ? (
@@ -54,7 +50,7 @@ export function AssetPropertyList({
 						)}
 						aria-hidden
 					/>
-					{heading ?? `${view.entityLabel} properties`}
+					{`${view.entityLabel} properties`}
 				</h2>
 			) : null}
 			{entries.length > 0 ? (

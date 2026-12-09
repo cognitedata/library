@@ -1,8 +1,25 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import { TimeSeriesEvidencePreview } from "./TimeSeriesEvidencePreview";
+
+function renderWithQueryClient(ui: ReactElement) {
+	const queryClient = createTestQueryClient();
+	const result = render(
+		<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+	);
+	return {
+		...result,
+		rerender: (nextUi: ReactElement) =>
+			result.rerender(
+				<QueryClientProvider client={queryClient}>{nextUi}</QueryClientProvider>
+			),
+	};
+}
 
 const mockTimeseriesRetrieve = vi.fn();
 const mockDatapointsRetrieve = vi.fn();
@@ -47,7 +64,9 @@ describe(TimeSeriesEvidencePreview.name, () => {
 	});
 
 	it("retrieves aggregated DM datapoints for the last seven days", async () => {
-		render(<TimeSeriesEvidencePreview timeSeries={timeSeries} />);
+		renderWithQueryClient(
+			<TimeSeriesEvidencePreview timeSeries={timeSeries} />
+		);
 
 		await waitFor(() => {
 			expect(mockDatapointsRetrieve).toHaveBeenCalledTimes(1);
@@ -63,7 +82,9 @@ describe(TimeSeriesEvidencePreview.name, () => {
 	});
 
 	it("renders chart with visible start and end dates", async () => {
-		render(<TimeSeriesEvidencePreview timeSeries={timeSeries} />);
+		renderWithQueryClient(
+			<TimeSeriesEvidencePreview timeSeries={timeSeries} />
+		);
 
 		await waitFor(() => {
 			expect(screen.getByText(/2 points/)).toBeInTheDocument();
@@ -88,7 +109,9 @@ describe(TimeSeriesEvidencePreview.name, () => {
 				},
 			]);
 
-		render(<TimeSeriesEvidencePreview timeSeries={timeSeries} />);
+		renderWithQueryClient(
+			<TimeSeriesEvidencePreview timeSeries={timeSeries} />
+		);
 
 		await waitFor(() => {
 			expect(mockDatapointsRetrieveLatest).toHaveBeenCalled();
@@ -121,7 +144,7 @@ describe(TimeSeriesEvidencePreview.name, () => {
 		const first = { space: "test-space", externalId: "ts-pressure-001" };
 		const second = { space: "test-space", externalId: "ts-pressure-002" };
 
-		const { rerender } = render(
+		const { rerender } = renderWithQueryClient(
 			<TimeSeriesEvidencePreview timeSeries={first} />
 		);
 
@@ -137,7 +160,9 @@ describe(TimeSeriesEvidencePreview.name, () => {
 	it("shows not-found message when time series is missing", async () => {
 		mockTimeseriesRetrieve.mockResolvedValue([]);
 
-		render(<TimeSeriesEvidencePreview timeSeries={timeSeries} />);
+		renderWithQueryClient(
+			<TimeSeriesEvidencePreview timeSeries={timeSeries} />
+		);
 
 		await waitFor(() => {
 			expect(

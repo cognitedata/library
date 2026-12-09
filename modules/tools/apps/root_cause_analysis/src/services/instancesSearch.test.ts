@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getViews } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { getEquipmentView } from "./cdfViews";
+import { getRelatedAssetView } from "./cdfViews";
 import { searchInstances } from "./instancesSearch";
 
 // Bypasses concurrency semaphore throttling in unit tests
@@ -17,7 +17,7 @@ describe(searchInstances.name, () => {
 		const sdk = { instances: { search } };
 
 		await searchInstances(sdk as never, {
-			view: getEquipmentView(),
+			view: getRelatedAssetView("equipment"),
 			query: "pump",
 			limit: 10,
 		});
@@ -36,7 +36,7 @@ describe(searchInstances.name, () => {
 		const schedule = vi.spyOn(cdfTaskRunner, "schedule");
 
 		await searchInstances(sdk as never, {
-			view: getEquipmentView(),
+			view: getRelatedAssetView("equipment"),
 			query: "tank",
 			limit: 5,
 		});

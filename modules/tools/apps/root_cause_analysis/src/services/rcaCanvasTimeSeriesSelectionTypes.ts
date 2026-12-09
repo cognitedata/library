@@ -2,7 +2,12 @@
  * Types and parsing for LLM-selected supplementary time series on the RCA canvas.
  */
 
-import { isRecord } from "@/utils/agentResponse";
+import { z } from "zod";
+import {
+	lenientArray,
+	nonEmptyTrimmedString,
+	optionalTrimmedString,
+} from "@/services/rcaCanvasLayoutTypes";
 
 interface TimeSeriesSelectionRef {
 	space: string;
@@ -14,37 +19,30 @@ export interface TimeSeriesSelectionPlan {
 	selectedTimeSeries: TimeSeriesSelectionRef[];
 }
 
-function parseSelectionRef(value: unknown): TimeSeriesSelectionRef | null {
-	if (!isRecord(value)) return null;
-	const { space, externalId, reason } = value;
-	if (typeof space !== "string" || typeof externalId !== "string") {
-		return null;
-	}
-	if (!space.trim() || !externalId.trim()) return null;
+const selectionRefSchema = z
+	.object({
+		space: nonEmptyTrimmedString,
+		externalId: nonEmptyTrimmedString,
+		reason: optionalTrimmedString,
+	})
+	.transform(({ space, externalId, reason }) => ({
+		space,
+		externalId,
+		...(reason ? { reason } : {}),
+	}));
 
-	return {
-		space: space.trim(),
-		externalId: externalId.trim(),
-		...(typeof reason === "string" && reason.trim()
-			? { reason: reason.trim() }
-			: {}),
-	};
-}
+const selectionPlanSchema = z.object({
+	selectedTimeSeries: lenientArray(selectionRefSchema),
+});
 
 export function parseTimeSeriesSelectionPlan(
 	raw: unknown
 ): TimeSeriesSelectionPlan {
-	if (!isRecord(raw) || !Array.isArray(raw.selectedTimeSeries)) {
+	const result = selectionPlanSchema.safeParse(raw);
+	if (!result.success) {
 		throw new Error(
 			"Time series selection must be an object with a selectedTimeSeries array"
 		);
 	}
-
-	const selectedTimeSeries: TimeSeriesSelectionRef[] = [];
-	for (const entry of raw.selectedTimeSeries) {
-		const parsed = parseSelectionRef(entry);
-		if (parsed) selectedTimeSeries.push(parsed);
-	}
-
-	return { selectedTimeSeries };
+	return result.data;
 }

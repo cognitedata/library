@@ -15,6 +15,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { safeStorage, useDocumentDrag } from "./useDocumentDrag";
 
 // ============================================================================
 // Types
@@ -60,23 +61,6 @@ const DEFAULT_WIDTH = 480;
 
 /**
  * Hook for creating resizable panels with drag-to-resize functionality.
- *
- * @example
- * ```tsx
- * const { width, isResizing, resizeRef, startResize, resizeBy } = useResizablePanel({
- *   minWidth: 320,
- *   maxWidth: 720,
- *   defaultWidth: 420,
- *   storageKey: "evidence-preview-panel-width",
- * });
- *
- * return (
- *   <aside style={{ width }}>
- *     <ResizeHandle ref={resizeRef} onMouseDown={startResize} onResizeBy={resizeBy} ... />
- *     {children}
- *   </aside>
- * );
- * ```
  */
 export function useResizablePanel(
 	options: ResizablePanelOptions = {}
@@ -94,20 +78,19 @@ export function useResizablePanel(
 	// Initialize width from localStorage or default
 	const [width, setWidthState] = useState<number>(() => {
 		if (storageKey) {
-			try {
-				const saved = localStorage.getItem(storageKey);
-				if (saved) {
-					const parsed = Number.parseInt(saved, 10);
-					if (!Number.isNaN(parsed)) {
-						return Math.min(Math.max(parsed, minWidth), maxWidth);
-					}
+			const saved = safeStorage.get(storageKey);
+			if (saved) {
+				const parsed = Number.parseInt(saved, 10);
+				if (!Number.isNaN(parsed)) {
+					return Math.min(Math.max(parsed, minWidth), maxWidth);
 				}
-			} catch {
-				// localStorage not available
 			}
 		}
 		return defaultWidth;
 	});
+
+	const widthRef = useRef(width);
+	widthRef.current = width;
 
 	const [isResizing, setIsResizing] = useState(false);
 
@@ -123,11 +106,7 @@ export function useResizablePanel(
 			const clamped = clampWidth(newWidth);
 			setWidthState(clamped);
 			if (storageKey) {
-				try {
-					localStorage.setItem(storageKey, clamped.toString());
-				} catch {
-					// localStorage not available
-				}
+				safeStorage.set(storageKey, clamped.toString());
 			}
 		},
 		[clampWidth, storageKey]
@@ -135,9 +114,9 @@ export function useResizablePanel(
 
 	const resizeBy = useCallback(
 		(deltaPx: number) => {
-			updateWidth(width + deltaPx);
+			updateWidth(widthRef.current + deltaPx);
 		},
-		[width, updateWidth]
+		[updateWidth]
 	);
 
 	// Start resize handler
@@ -146,51 +125,21 @@ export function useResizablePanel(
 		setIsResizing(true);
 	}, []);
 
-	// Handle resize drag
-	useEffect(() => {
-		if (!isResizing) return;
-
-		const handleMouseMove = (e: MouseEvent) => {
-			let newWidth: number;
-
-			if (resizeFrom === "left") {
-				// Panel is on right, resizing from left edge
-				newWidth = window.innerWidth - e.clientX;
-			} else {
-				// Panel is on left, resizing from right edge
-				newWidth = e.clientX;
-			}
-
+	useDocumentDrag(
+		isResizing,
+		"ew-resize",
+		(e) => {
+			const newWidth =
+				resizeFrom === "left" ? window.innerWidth - e.clientX : e.clientX;
 			setWidthState(clampWidth(newWidth));
-		};
-
-		const handleMouseUp = () => {
+		},
+		() => {
 			setIsResizing(false);
-			// Save to localStorage on mouse up
 			if (storageKey) {
-				try {
-					localStorage.setItem(storageKey, width.toString());
-				} catch {
-					// localStorage not available
-				}
+				safeStorage.set(storageKey, widthRef.current.toString());
 			}
-		};
-
-		// Add event listeners
-		document.addEventListener("mousemove", handleMouseMove);
-		document.addEventListener("mouseup", handleMouseUp);
-
-		// Prevent text selection while resizing
-		document.body.style.userSelect = "none";
-		document.body.style.cursor = "ew-resize";
-
-		return () => {
-			document.removeEventListener("mousemove", handleMouseMove);
-			document.removeEventListener("mouseup", handleMouseUp);
-			document.body.style.userSelect = "";
-			document.body.style.cursor = "";
-		};
-	}, [isResizing, clampWidth, storageKey, width, resizeFrom]);
+		}
+	);
 
 	return {
 		width,

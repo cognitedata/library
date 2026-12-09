@@ -22,12 +22,12 @@ import {
 	type FileCategoryDisplayRow,
 } from "@/services/rcaCanvasFileCategoryLayout";
 import type { RelatedAssetRef } from "@/types/evidence";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import {
 	curateEvidence,
 	EMPTY_REMOVED_EVIDENCE,
 	type EvidenceKind,
 } from "@/utils/curateEvidence";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 const defaultDependencies = {
 	useNavigation,
@@ -99,12 +99,7 @@ export function useEvidenceWorkbenchViewModel({
 		[evidence.files]
 	);
 	const visibleFileKeys = useMemo(
-		() =>
-			new Set(
-				displayEvidence.files.map((file) =>
-					evidenceItemKey(file.space, file.externalId)
-				)
-			),
+		() => new Set(displayEvidence.files.map(instanceKey)),
 		[displayEvidence.files]
 	);
 	const [openFileSections, setOpenFileSections] = useState<string[]>(() =>
@@ -124,12 +119,7 @@ export function useEvidenceWorkbenchViewModel({
 			const matchesKind =
 				(kind === "files" && preview.kind === "file") ||
 				evidenceTabForPreviewTarget(preview) === kind;
-			if (
-				matchesKind &&
-				itemKeys.includes(
-					evidenceItemKey(preview.ref.space, preview.ref.externalId)
-				)
-			) {
+			if (matchesKind && itemKeys.includes(instanceKey(preview.ref))) {
 				closePreview();
 			}
 		},
@@ -145,20 +135,12 @@ export function useEvidenceWorkbenchViewModel({
 			const changes = items
 				.filter((item) =>
 					include
-						? isEvidenceRemoved(
-								cacheKey,
-								kind,
-								evidenceItemKey(item.space, item.externalId)
-							)
-						: !isEvidenceRemoved(
-								cacheKey,
-								kind,
-								evidenceItemKey(item.space, item.externalId)
-							)
+						? isEvidenceRemoved(cacheKey, kind, instanceKey(item))
+						: !isEvidenceRemoved(cacheKey, kind, instanceKey(item))
 				)
 				.map((item) => ({
 					kind,
-					itemKey: evidenceItemKey(item.space, item.externalId),
+					itemKey: instanceKey(item),
 				}));
 
 			if (include) {

@@ -1,4 +1,5 @@
 import type { HostAppAPI } from "@cognite/app-sdk";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -10,12 +11,16 @@ import {
 } from "@/hooks/useAskAtlasPaia";
 import type { OpenAskAtlasPaiaParams } from "@/services/openAskAtlasPaia";
 import { createMockHostAppApi } from "@/test/createMockHostAppApi";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 
 function createWrapper(deps: AskAtlasPaiaContextType) {
+	const queryClient = createTestQueryClient();
 	return ({ children }: { children: ReactNode }) => (
-		<AskAtlasPaiaContext.Provider value={deps}>
-			{children}
-		</AskAtlasPaiaContext.Provider>
+		<QueryClientProvider client={queryClient}>
+			<AskAtlasPaiaContext.Provider value={deps}>
+				{children}
+			</AskAtlasPaiaContext.Provider>
+		</QueryClientProvider>
 	);
 }
 
@@ -40,7 +45,9 @@ describe(useAskAtlasPaia.name, () => {
 		});
 
 		expect(openAskAtlas).not.toHaveBeenCalled();
-		expect(result.current.error?.message).toMatch(/fusion/i);
+		await waitFor(() => {
+			expect(result.current.error?.message).toMatch(/fusion/i);
+		});
 	});
 
 	it("opens PAIA through the service when the host API is available", async () => {

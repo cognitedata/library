@@ -6,6 +6,24 @@ interface RcaAnalysisLoadingStateProps {
 	progressMessage: string | null;
 }
 
+function SkeletonBlock({
+	titleWidth,
+	lineWidth,
+}: {
+	titleWidth: string;
+	lineWidth: string;
+}) {
+	return (
+		<div className="animate-pulse space-y-5">
+			<div className={`h-4 ${titleWidth} rounded bg-muted/35`} />
+			<div className="space-y-2.5">
+				<div className="h-3 w-full rounded bg-muted/25" />
+				<div className={`h-3 ${lineWidth} rounded bg-muted/25`} />
+			</div>
+		</div>
+	);
+}
+
 export function RcaAnalysisLoadingState({
 	showCachedRcaLoading,
 	progressMessage,
@@ -21,23 +39,9 @@ export function RcaAnalysisLoadingState({
 						/>
 					) : (
 						<>
-							<div className="animate-pulse space-y-5">
-								<div className="h-4 w-2/5 rounded bg-muted/35" />
-								<div className="space-y-2.5">
-									<div className="h-3 w-full rounded bg-muted/25" />
-									<div className="h-3 w-4/5 rounded bg-muted/25" />
-								</div>
-							</div>
-
+							<SkeletonBlock titleWidth="w-2/5" lineWidth="w-4/5" />
 							<AgentResolvingLoader message={progressMessage} />
-
-							<div className="animate-pulse space-y-5">
-								<div className="h-4 w-1/3 rounded bg-muted/35" />
-								<div className="space-y-2.5">
-									<div className="h-3 w-full rounded bg-muted/25" />
-									<div className="h-3 w-3/4 rounded bg-muted/25" />
-								</div>
-							</div>
+							<SkeletonBlock titleWidth="w-1/3" lineWidth="w-3/4" />
 						</>
 					)}
 				</div>

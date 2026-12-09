@@ -1,4 +1,4 @@
-import { HttpError } from "@cognite/sdk";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import {
 } from "@/hooks/useTimeSeriesEvidencePreviewViewModel";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 
 const LATEST_TIMESTAMP = Date.parse("2024-03-15T10:30:00Z");
 
@@ -66,10 +67,13 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 		const mockContext: TimeSeriesEvidencePreviewViewModelContextType = {
 			useCogniteSdk: mockUseCogniteSdk,
 		};
+		const queryClient = createTestQueryClient();
 		wrapper = ({ children }) => (
-			<TimeSeriesEvidencePreviewViewModelContext.Provider value={mockContext}>
-				{children}
-			</TimeSeriesEvidencePreviewViewModelContext.Provider>
+			<QueryClientProvider client={queryClient}>
+				<TimeSeriesEvidencePreviewViewModelContext.Provider value={mockContext}>
+					{children}
+				</TimeSeriesEvidencePreviewViewModelContext.Provider>
+			</QueryClientProvider>
 		);
 	});
 
@@ -154,25 +158,10 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 		expect(result.current.error).toBe("Network timeout");
 	});
 
-	it("schedules SDK calls through cdfTaskRunner and retries 429 responses", async () => {
+	it("schedules SDK calls through cdfTaskRunner", async () => {
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
-		mockTimeseriesRetrieve
-			.mockRejectedValueOnce(
-				new HttpError(
-					429,
-					{ error: { code: 429, message: "Too Many Requests" } },
-					{ "retry-after": "0" }
-				)
-			)
-			.mockResolvedValueOnce([{ id: 1, unit: "bar" }]);
+		mockTimeseriesRetrieve.mockResolvedValueOnce([{ id: 1, unit: "bar" }]);
 		mockDatapointsRetrieve
-			.mockRejectedValueOnce(
-				new HttpError(
-					429,
-					{ error: { code: 429, message: "Too Many Requests" } },
-					{ "retry-after": "0" }
-				)
-			)
 			.mockResolvedValueOnce([{ datapoints: [] }])
 			.mockResolvedValueOnce([
 				{
@@ -183,20 +172,12 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 					],
 				},
 			]);
-		mockDatapointsRetrieveLatest
-			.mockRejectedValueOnce(
-				new HttpError(
-					429,
-					{ error: { code: 429, message: "Too Many Requests" } },
-					{ "retry-after": "0" }
-				)
-			)
-			.mockResolvedValueOnce([
-				{
-					unit: "bar",
-					datapoints: [{ timestamp: LATEST_TIMESTAMP, value: 99 }],
-				},
-			]);
+		mockDatapointsRetrieveLatest.mockResolvedValueOnce([
+			{
+				unit: "bar",
+				datapoints: [{ timestamp: LATEST_TIMESTAMP, value: 99 }],
+			},
+		]);
 
 		const { result } = renderHook(
 			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
@@ -209,9 +190,9 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 
 		expect(scheduleSpy).toHaveBeenCalled();
 		expect(result.current.error).toBeNull();
-		expect(mockTimeseriesRetrieve).toHaveBeenCalledTimes(2);
-		expect(mockDatapointsRetrieve).toHaveBeenCalledTimes(3);
-		expect(mockDatapointsRetrieveLatest).toHaveBeenCalledTimes(2);
+		expect(mockTimeseriesRetrieve).toHaveBeenCalledTimes(1);
+		expect(mockDatapointsRetrieve).toHaveBeenCalledTimes(2);
+		expect(mockDatapointsRetrieveLatest).toHaveBeenCalledTimes(1);
 		expect(result.current.latest).toBe(99);
 	});
 

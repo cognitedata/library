@@ -4,6 +4,7 @@ import {
 	IconFileReport,
 	IconTool,
 } from "@tabler/icons-react";
+import type { ComponentType } from "react";
 
 import type { StartingPointNotification } from "@/types/startingPoint";
 
@@ -21,6 +22,21 @@ export interface ReportSummaryPanelProps {
 	problemDescription: string;
 	asset: ReportSummaryAsset;
 	notification?: StartingPointNotification;
+}
+
+function FieldHeading({
+	icon: Icon,
+	label,
+}: {
+	icon: ComponentType<{ className?: string }>;
+	label: string;
+}) {
+	return (
+		<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
+			<Icon className="size-3.5 shrink-0" aria-hidden />
+			{label}
+		</h2>
+	);
 }
 
 export function ReportSummaryPanel({
@@ -51,20 +67,14 @@ export function ReportSummaryPanel({
 
 			<div className="space-y-3">
 				<div>
-					<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
-						<IconAlertTriangle className="size-3.5 shrink-0" aria-hidden />
-						Problem statement
-					</h2>
+					<FieldHeading icon={IconAlertTriangle} label="Problem statement" />
 					<p className="text-sm leading-relaxed text-foreground print:text-[#000]">
 						{problemDescription.trim() || "—"}
 					</p>
 				</div>
 
 				<div>
-					<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
-						<IconTool className="size-3.5 shrink-0" aria-hidden />
-						Asset
-					</h2>
+					<FieldHeading icon={IconTool} label="Asset" />
 					<div className="space-y-0.5 text-sm">
 						<p className="font-medium text-foreground print:text-[#000]">
 							{asset.name}
@@ -87,10 +97,7 @@ export function ReportSummaryPanel({
 
 				{notification ? (
 					<div>
-						<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
-							<IconBell className="size-3.5 shrink-0" aria-hidden />
-							Notification
-						</h2>
+						<FieldHeading icon={IconBell} label="Notification" />
 						<div className="space-y-0.5 text-sm">
 							<p className="font-medium text-foreground print:text-[#000]">
 								{notification.title || notification.externalId}

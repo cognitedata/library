@@ -6,41 +6,27 @@
  * is visible before 5-whys pathways.
  */
 
-import {
-	DEFAULT_FDM_CARD_Z_INDEX,
-	NOTIFICATION_FDM_Z_INDEX,
-	NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-} from "@/canvas-builder/constants";
+import { NOTIFICATION_FDM_Z_INDEX } from "@/canvas-builder/constants";
 import {
 	CARD_HEIGHT,
-	CARD_WIDTH,
 	NOTIFICATION_CARD_HEIGHT,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { getNotificationView } from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import {
 	HYPOTHESIS_LABEL_GAP,
-	placeStickyItem,
-	placeTextLabel,
-	SECTION_TITLE_FILL,
-	SECTION_TITLE_FONT_SIZE,
-	STEP_DATA_GAP,
+	type PlaceCardOptions,
+	titledCardRow,
 } from "@/services/rcaCanvasLayoutGeometry";
 import {
 	buildCatalogAssetCanvasItem,
 	createCanvasCatalogIndex,
-	estimateStickyHeight,
 	STICKY_WIDTH,
 	stickyNoteItem,
-	textAnnotationItem,
-	textAnnotationLayoutHeight,
 } from "@/services/rcaCanvasLayoutResolver";
 import { fdmInstanceItem } from "@/services/rcaCanvasLayoutTypes";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
-import type {
-	StartingPointData,
-	StartingPointNotification,
-} from "@/types/startingPoint";
+import type { StartingPointData } from "@/types/startingPoint";
 
 export type RcaCanvasStartingPoint = Partial<StartingPointData>;
 
@@ -57,103 +43,51 @@ export function buildStartingPointSection(
 	startingPoint: RcaCanvasStartingPoint,
 	startY: number
 ): StartingPointSectionResult {
-	const items: CanvasItem[] = [];
-	const titleItem = textAnnotationItem(
-		SECTION_TITLE,
-		{},
-		{
-			fontSize: SECTION_TITLE_FONT_SIZE,
-			fill: SECTION_TITLE_FILL,
-			zIndex: NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-		}
-	);
-	const headerHeight = textAnnotationLayoutHeight(titleItem);
-	const cardsY = startY + headerHeight + HYPOTHESIS_LABEL_GAP;
-
-	items.push(placeTextLabel(titleItem, 0, startY));
-
-	let colX = 0;
-	let rowHeight = CARD_HEIGHT;
+	const cards: Array<{ item: CanvasItem; opts?: PlaceCardOptions }> = [];
 
 	const problemDescription = startingPoint.problemDescription?.trim() ?? "";
 	if (problemDescription) {
-		const stickyText = `${PROBLEM_STATEMENT_PREFIX}${problemDescription}`;
-		const sticky = stickyNoteItem(stickyText, STICKY_WIDTH);
-		const stickyHeight = estimateStickyHeight(stickyText);
-		items.push(
-			placeStickyItem(sticky, colX, cardsY, STICKY_WIDTH, stickyHeight)
-		);
-		colX += STICKY_WIDTH + STEP_DATA_GAP;
-		rowHeight = Math.max(rowHeight, stickyHeight);
+		cards.push({
+			item: stickyNoteItem(
+				`${PROBLEM_STATEMENT_PREFIX}${problemDescription}`,
+				STICKY_WIDTH
+			),
+		});
 	}
 
 	const notification = startingPoint.notification;
 	if (notification) {
-		items.push(placeNotificationCard(notification, colX, cardsY));
-		colX += CARD_WIDTH + STEP_DATA_GAP;
-		rowHeight = Math.max(rowHeight, NOTIFICATION_CARD_HEIGHT);
+		cards.push({
+			item: fdmInstanceItem(
+				getInstanceKindView("notification"),
+				notification,
+				notification.title || notification.externalId
+			),
+			opts: {
+				height: NOTIFICATION_CARD_HEIGHT,
+				maxHeight: NOTIFICATION_CARD_HEIGHT,
+				zIndex: NOTIFICATION_FDM_Z_INDEX,
+			},
+		});
 	}
 
 	const index = createCanvasCatalogIndex(catalog);
 	const asset = catalog.primaryAsset;
-	const assetItem = buildCatalogAssetCanvasItem(
-		asset.space,
-		asset.externalId,
-		catalog,
-		index,
-		asset.name
-	);
-	items.push(placeFdmItem(assetItem, colX, cardsY, CARD_HEIGHT));
-	colX += CARD_WIDTH + STEP_DATA_GAP;
-	rowHeight = Math.max(rowHeight, CARD_HEIGHT);
+	cards.push({
+		item: buildCatalogAssetCanvasItem(
+			asset.space,
+			asset.externalId,
+			catalog,
+			index,
+			asset.name
+		),
+	});
 
-	return {
-		items,
-		sectionHeight: headerHeight + HYPOTHESIS_LABEL_GAP + rowHeight,
-	};
-}
-
-function placeFdmItem(
-	item: CanvasItem,
-	x: number,
-	y: number,
-	height: number
-): CanvasItem {
-	const existingProps = item.properties ?? {};
-	const zIndex =
-		typeof existingProps.zIndex === "number"
-			? existingProps.zIndex
-			: DEFAULT_FDM_CARD_Z_INDEX;
-
-	return {
-		...item,
-		x,
-		y,
-		width: CARD_WIDTH,
-		height,
-		maxWidth: 600,
-		maxHeight: 600,
-		properties: { ...existingProps, zIndex },
-	};
-}
-
-function placeNotificationCard(
-	notification: StartingPointNotification,
-	x: number,
-	y: number
-): CanvasItem {
-	return fdmInstanceItem(
-		getNotificationView(),
-		notification,
-		notification.title || notification.externalId,
-		{
-			properties: { zIndex: NOTIFICATION_FDM_Z_INDEX },
-			x,
-			y,
-			width: CARD_WIDTH,
-			height: NOTIFICATION_CARD_HEIGHT,
-			maxWidth: 600,
-			maxHeight: NOTIFICATION_CARD_HEIGHT,
-		}
-	);
+	return titledCardRow({
+		title: SECTION_TITLE,
+		startY,
+		gap: HYPOTHESIS_LABEL_GAP,
+		minRowHeight: CARD_HEIGHT,
+		cards,
+	});
 }

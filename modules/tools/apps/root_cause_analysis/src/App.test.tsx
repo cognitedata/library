@@ -1,8 +1,10 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationContext } from "@/hooks/useNavigation";
 import { createMockNavigation } from "@/test/createMockNavigation";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import type { Page } from "@/types/navigation";
 import App from "./App";
 
@@ -53,7 +55,11 @@ vi.mock("@/contexts/NavigationProvider", () => ({
 }));
 
 function renderApp() {
-	return render(<App />);
+	return render(
+		<QueryClientProvider client={createTestQueryClient()}>
+			<App />
+		</QueryClientProvider>
+	);
 }
 
 describe("App", () => {

@@ -1,7 +1,7 @@
 import { resolveAppConfig } from "@/app-config/load";
 import type { CdfListNode } from "@/services/cdfInstanceQuery";
 import { readViewNodeProperties } from "@/services/cdfInstanceQuery";
-import { getNotificationView } from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import {
 	buildNotificationProblemDescriptionLines,
 	readNotificationIntakeDate,
@@ -27,7 +27,10 @@ function readAssetRef(
 export function mapNodeToStartingPointNotification(
 	node: CdfListNode
 ): StartingPointNotification {
-	const rawProps = readViewNodeProperties(node, getNotificationView());
+	const rawProps = readViewNodeProperties(
+		node,
+		getInstanceKindView("notification")
+	);
 	const mapping = resolveAppConfig().viewMappings.notification;
 	const descriptionProp = mapping?.descriptionProperty;
 	const description = descriptionProp

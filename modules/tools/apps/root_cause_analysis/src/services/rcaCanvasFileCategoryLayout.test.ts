@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createMockAppConfig } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
 import type { FileCategoryInfo } from "@/services/fileCategory";
@@ -87,8 +87,6 @@ describe("rcaCanvasFileCategoryLayout", () => {
 		});
 
 		describe("conventions from config", () => {
-			afterEach(() => installAppConfig(createMockAppConfig()));
-
 			it("matches incident files using incidentFileCategoryCodes and incidentFileCategoryNamePattern from config", () => {
 				const base = createMockAppConfig();
 				installAppConfig(

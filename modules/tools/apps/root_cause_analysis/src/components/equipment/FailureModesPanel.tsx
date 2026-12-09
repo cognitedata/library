@@ -5,6 +5,7 @@ import type {
 	ISOFailureMode,
 } from "@/data/iso14224Reference";
 import { cn } from "@/lib/utils";
+import { IsoPanel, IsoUnrecognisedClassFallback } from "./IsoPanel";
 
 interface FailureModesPanelProps {
 	profile: ISOEquipmentProfile | null;
@@ -12,27 +13,26 @@ interface FailureModesPanelProps {
 
 export function FailureModesPanel({ profile }: FailureModesPanelProps) {
 	return (
-		<section className="rounded-lg border border-border bg-background p-5">
-			<h2 className="mb-1 flex items-center gap-2 text-xl font-semibold text-foreground">
+		<IsoPanel
+			icon={
 				<IconAlertTriangle
 					className="h-4 w-4 text-muted-foreground"
 					aria-hidden
 				/>
-				Common failure modes
-			</h2>
-			<p className="mb-4 text-xs text-muted-foreground">
-				{profile
+			}
+			title="Common failure modes"
+			subtitle={
+				profile
 					? `Dominant failure modes for ${profile.classLabel} per ${profile.isoTableRef}`
-					: "No equipment-class-specific failure mode data available."}
-			</p>
+					: "No equipment-class-specific failure mode data available."
+			}
+		>
 			{profile ? (
 				<FailureModeTable modes={profile.failureModes} />
 			) : (
-				<p className="text-xs italic text-muted-foreground">
-					Equipment class not recognised — unable to display failure modes.
-				</p>
+				<IsoUnrecognisedClassFallback subject="failure modes" />
 			)}
-		</section>
+		</IsoPanel>
 	);
 }
 

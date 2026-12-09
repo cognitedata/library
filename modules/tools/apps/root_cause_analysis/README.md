@@ -474,7 +474,7 @@ Full coding standards, dependency-injection patterns, ViewModel structure, and t
 
 - **Config holds data, code keeps behaviour.** View coordinates, property names, agent IDs, canvas spaces, limits, and prompt templates live on `rca_config` and are read via `useAppConfig()` (hooks/components) or `resolveAppConfig(override?)` (services). UI labels, icons, storage keys, chip formatters, and `instanceKind` stay in [`src/services/cdfViews.ts`](src/services/cdfViews.ts) (`VIEW_UI`). Never read config at module import time.
 - **Validate config with Zod.** Section schemas in [`src/app-config/schema.ts`](src/app-config/schema.ts) use `z.strictObject` so unknown keys inside sections fail fast while unknown top-level view properties are ignored.
-- **All CDF calls go through `cdfTaskRunner`** (`@/shared/utils/semaphore`), and every new module with logic includes a `*.test.ts(x)` file in the same change.
+- **All CDF calls go through `cdfTaskRunner`** (`@/shared/utils/semaphore`, concurrency-limited; 429 retries are handled by the Cognite SDK), and every new module with logic includes a `*.test.ts(x)` file in the same change.
 
 ### Extending the app
 

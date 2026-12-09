@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { defined } from "@/test/defined";
 import type { AssetSummary } from "@/types/asset";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import {
 	buildInvestigationRcaCatalog,
-	catalogInstanceKey,
 	collectFlocFiles,
 	collectFlocTimeSeries,
 	computePathDistanceFromPrimary,
@@ -16,12 +16,6 @@ import {
 	type RcaDataCatalog,
 	sortFlocsByPathDistance,
 } from "./rcaDataCatalog";
-
-describe(catalogInstanceKey.name, () => {
-	it("joins space and externalId", () => {
-		expect(catalogInstanceKey("sp", "asset-1")).toBe("sp:asset-1");
-	});
-});
 
 describe(formatRcaDataCatalogForPrompt.name, () => {
 	it("includes primary asset and section headers", () => {
@@ -89,7 +83,9 @@ describe(partitionResourcesForFloc.name, () => {
 		const partition = partitionResourcesForFloc(catalog, floc, assignedKeys);
 
 		expect(partition.flocRow[0]?.externalId).toBe("ts-1");
-		expect(assignedKeys.has(catalogInstanceKey("sp", "ts-1"))).toBe(true);
+		expect(
+			assignedKeys.has(instanceKey({ space: "sp", externalId: "ts-1" }))
+		).toBe(true);
 	});
 });
 
@@ -98,8 +94,8 @@ describe(partitionResourcesAcrossFlocs.name, () => {
 		const catalog = catalogWithEquipmentHierarchy();
 		const partitions = partitionResourcesAcrossFlocs(catalog);
 
-		const unitKey = catalogInstanceKey("sp", "unit-1");
-		const plantKey = catalogInstanceKey("sp", "plant");
+		const unitKey = instanceKey({ space: "sp", externalId: "unit-1" });
+		const plantKey = instanceKey({ space: "sp", externalId: "plant" });
 
 		expect(partitions.get(unitKey)?.flocRow).toHaveLength(1);
 		expect(partitions.get(plantKey)?.flocRow).toHaveLength(0);
@@ -207,6 +203,110 @@ describe(buildInvestigationRcaCatalog.name, () => {
 		type HasRemovedKey = Extract<keyof RcaDataCatalog, RemovedKeys>;
 		const check: HasRemovedKey extends never ? true : false = true;
 		expect(check).toBe(true);
+	});
+
+	it("preserves linkedAssetRefs, sourceCreatedTime, fileCategory, sourceUnit, parentRef, and path fields", () => {
+		const selected: AssetSummary = {
+			space: "sp",
+			externalId: "plant",
+			name: "Plant",
+			path: ["plant"],
+		};
+		const evidence: ParsedEvidence = {
+			assets: [
+				{
+					space: "sp",
+					externalId: "unit-1",
+					type: "asset",
+					name: "Unit 1",
+					path: ["plant", "unit-1"],
+					parentRef: { space: "sp", externalId: "plant" },
+				},
+				{
+					space: "sp",
+					externalId: "eq-1",
+					type: "equipment",
+					name: "Pump",
+					path: ["plant", "unit-1", "eq-1"],
+					parentRef: { space: "sp", externalId: "unit-1" },
+				},
+			],
+			timeSeries: [
+				{
+					space: "sp",
+					externalId: "ts-1",
+					name: "Flow",
+					sourceUnit: "m3/h",
+					linkedAssetRefs: [{ space: "sp", externalId: "eq-1" }],
+				},
+			],
+			files: [
+				{
+					space: "sp",
+					externalId: "doc-1",
+					name: "Manual",
+					fileCategory: {
+						space: "models",
+						externalId: "cat-1",
+						name: "Manuals",
+					},
+					linkedAssetRefs: [{ space: "sp", externalId: "unit-1" }],
+				},
+			],
+			workOrders: [],
+			notifications: [
+				{
+					space: "sp",
+					externalId: "n-1",
+					name: "Alarm",
+					sourceCreatedTime: "2026-07-01T12:00:00Z",
+					linkedAssetRefs: [{ space: "sp", externalId: "eq-1" }],
+				},
+			],
+		};
+
+		const catalog = buildInvestigationRcaCatalog(selected, evidence);
+
+		expect(catalog.primaryAsset.path).toEqual(["plant"]);
+		expect(catalog.assetsAndEquipment).toEqual([
+			{
+				space: "sp",
+				externalId: "unit-1",
+				type: "functionalLocation",
+				name: "Unit 1",
+				path: ["plant", "unit-1"],
+				parentRef: { space: "sp", externalId: "plant" },
+			},
+			{
+				space: "sp",
+				externalId: "eq-1",
+				type: "equipment",
+				name: "Pump",
+				path: ["plant", "unit-1", "eq-1"],
+				parentRef: { space: "sp", externalId: "unit-1" },
+			},
+		]);
+		expect(catalog.timeSeries[0]).toEqual({
+			space: "sp",
+			externalId: "ts-1",
+			name: "Flow",
+			sourceUnit: "m3/h",
+			linkedAssetRefs: [{ space: "sp", externalId: "eq-1" }],
+		});
+		expect(catalog.files[0]).toEqual({
+			space: "sp",
+			externalId: "doc-1",
+			name: "Manual",
+			fileCategory: { space: "models", externalId: "cat-1", name: "Manuals" },
+			linkedAssetRefs: [{ space: "sp", externalId: "unit-1" }],
+		});
+		expect(catalog.notifications[0]).toEqual({
+			space: "sp",
+			externalId: "n-1",
+			name: "Alarm",
+			sourceCreatedTime: "2026-07-01T12:00:00Z",
+			linkedAssetRefs: [{ space: "sp", externalId: "eq-1" }],
+		});
 	});
 });
 

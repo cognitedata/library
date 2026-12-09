@@ -1,11 +1,20 @@
-import { useTextFileContent } from "./useFileViewerMedia";
-import { DefaultError, DefaultLoading } from "./ViewerFallbacks";
+import type { ReactNode } from "react";
 
-export function TextRenderer({ url }: { url: string }) {
+import { useTextFileContent } from "./useFileViewerMedia";
+
+export function TextRenderer({
+	url,
+	renderLoading,
+	renderError,
+}: {
+	url: string;
+	renderLoading: () => ReactNode;
+	renderError: (error: Error) => ReactNode;
+}) {
 	const { content, error } = useTextFileContent(url);
 
-	if (error) return <DefaultError error={error} />;
-	if (content === null) return <DefaultLoading />;
+	if (error) return renderError(error);
+	if (content === null) return renderLoading();
 
 	return (
 		<pre

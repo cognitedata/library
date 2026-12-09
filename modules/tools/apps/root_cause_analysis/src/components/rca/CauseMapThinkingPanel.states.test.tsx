@@ -1,8 +1,9 @@
 ﻿import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CauseMapLevel } from "@/stores/causeMapStore";
-import { CauseMapThinkingPanel, Iso14224Header } from "./CauseMapThinkingPanel";
+import { CauseMapFiveSections, Iso14224Header } from "./CauseMapThinkingPanel";
 
 // Stubs animated loader child component to isolate panel state tests
 vi.mock("@/components/rca/AgentResolvingLoader", () => ({
@@ -21,10 +22,27 @@ const level: CauseMapLevel = {
 	],
 };
 
-describe("CauseMapThinkingPanel states", () => {
+describe("CauseMapFiveSections states", () => {
+	it("renders all five ISO 14224 section titles", () => {
+		render(
+			<CauseMapFiveSections
+				variant="live"
+				levels={[]}
+				isLoading={false}
+				rcaAgentRunning={false}
+			/>
+		);
+
+		expect(screen.getByText("Equipment Class")).toBeInTheDocument();
+		expect(screen.getByText("Failure Mode")).toBeInTheDocument();
+		expect(screen.getByText("Failure Mechanism")).toBeInTheDocument();
+		expect(screen.getByText("Root Cause Category")).toBeInTheDocument();
+		expect(screen.getByText("Root Cause")).toBeInTheDocument();
+	});
+
 	it("shows the compact loader at the frontier while the RCA agent runs", () => {
 		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="live"
 				levels={[]}
 				isLoading
@@ -37,7 +55,7 @@ describe("CauseMapThinkingPanel states", () => {
 
 	it("shows a skeleton instead of the loader at the frontier when the agent is not running", () => {
 		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="live"
 				levels={[level]}
 				isLoading
@@ -50,7 +68,7 @@ describe("CauseMapThinkingPanel states", () => {
 
 	it("shows a dash for empty sections and for levels without a chosen evaluation once the analysis is complete", () => {
 		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="inspect"
 				levels={[{ ...level, selectedKey: "missing" }]}
 				isLoading={false}
@@ -63,7 +81,7 @@ describe("CauseMapThinkingPanel states", () => {
 
 	it("truncates long reasons for the chosen evaluation", () => {
 		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="inspect"
 				levels={[
 					{
@@ -86,9 +104,9 @@ describe("CauseMapThinkingPanel states", () => {
 		expect(screen.getByText(/^x+…$/)).toHaveTextContent(`${"x".repeat(217)}…`);
 	});
 
-	it("lets the user show and hide the rejected evaluations from the section menu", () => {
+	it("lets the user show and hide the rejected evaluations from the section menu", async () => {
 		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="inspect"
 				levels={[level]}
 				isLoading={false}
@@ -97,43 +115,24 @@ describe("CauseMapThinkingPanel states", () => {
 		);
 		expect(screen.queryByText("Corrosion")).not.toBeInTheDocument();
 
-		fireEvent.click(screen.getByRole("button"));
-		fireEvent.click(screen.getByRole("button", { name: "View all" }));
+		await userEvent.click(screen.getByRole("button"));
+		await userEvent.click(screen.getByRole("menuitem", { name: "View all" }));
 
 		expect(screen.getByText("Corrosion")).toBeInTheDocument();
 		expect(screen.getByText("Fatigue")).toBeInTheDocument();
 		expect(screen.getByText(/^x+…$/)).toHaveTextContent(`${"x".repeat(157)}…`);
 
-		fireEvent.click(screen.getAllByRole("button")[0]);
-		fireEvent.click(screen.getByRole("button", { name: "Hide rejected" }));
+		await userEvent.click(screen.getAllByRole("button")[0]);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Hide rejected" })
+		);
 
 		expect(screen.queryByText("Corrosion")).not.toBeInTheDocument();
 	});
 
-	it("closes the section menu when the user clicks elsewhere", () => {
+	it("renders nothing for rejected items when a section has no rejected evaluations", async () => {
 		render(
-			<CauseMapThinkingPanel
-				variant="inspect"
-				levels={[level]}
-				isLoading={false}
-				rcaAgentRunning={false}
-			/>
-		);
-		fireEvent.click(screen.getByRole("button"));
-		expect(
-			screen.getByRole("button", { name: "View all" })
-		).toBeInTheDocument();
-
-		fireEvent.mouseDown(document.body);
-
-		expect(
-			screen.queryByRole("button", { name: "View all" })
-		).not.toBeInTheDocument();
-	});
-
-	it("offers no menu when a section has no rejected items to compare", () => {
-		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="inspect"
 				levels={[
 					{
@@ -152,14 +151,14 @@ describe("CauseMapThinkingPanel states", () => {
 				rcaAgentRunning={false}
 			/>
 		);
-		fireEvent.click(screen.getByRole("button"));
-		fireEvent.click(screen.getByRole("button", { name: "View all" }));
+		await userEvent.click(screen.getByRole("button"));
+		await userEvent.click(screen.getByRole("menuitem", { name: "View all" }));
 
 		expect(screen.queryByText("Corrosion")).not.toBeInTheDocument();
 	});
 });
 
-describe("CauseMapThinkingPanel live animation", () => {
+describe("CauseMapFiveSections live animation", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 	});
@@ -176,7 +175,7 @@ describe("CauseMapThinkingPanel live animation", () => {
 
 	it("evaluates each option in turn, flashes the rejected ones and settles on the chosen one", () => {
 		render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="live"
 				levels={[level]}
 				isLoading
@@ -204,7 +203,7 @@ describe("CauseMapThinkingPanel live animation", () => {
 
 	it("restarts the animation when the level contents change", () => {
 		const { rerender } = render(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="live"
 				levels={[level]}
 				isLoading
@@ -215,7 +214,7 @@ describe("CauseMapThinkingPanel live animation", () => {
 		expect(screen.queryByText("Corrosion")).not.toBeInTheDocument();
 
 		rerender(
-			<CauseMapThinkingPanel
+			<CauseMapFiveSections
 				variant="live"
 				levels={[
 					{
@@ -236,11 +235,18 @@ describe("CauseMapThinkingPanel live animation", () => {
 });
 
 describe(Iso14224Header.name, () => {
-	it("calls onClose from the close button", () => {
+	it("renders the heading without a close button when onClose is omitted", () => {
+		render(<Iso14224Header />);
+
+		expect(screen.getByText("ISO 14224 Cause Map")).toBeInTheDocument();
+		expect(screen.queryByRole("button")).toBeNull();
+	});
+
+	it("renders a close button and calls onClose when clicked", () => {
 		const onClose = vi.fn();
 		render(<Iso14224Header onClose={onClose} className="extra" />);
 
-		fireEvent.click(screen.getByRole("button"));
+		fireEvent.click(screen.getByRole("button", { name: /close/i }));
 
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});

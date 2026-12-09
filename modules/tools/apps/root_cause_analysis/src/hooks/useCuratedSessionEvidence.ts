@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo } from "react";
 
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import {
 	createEmptyParsedEvidence,
@@ -12,7 +11,6 @@ import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
 
 const defaultDependencies = {
 	useNavigation,
-	useInvestigationSessionKey,
 };
 
 export type CuratedSessionEvidenceContextType = typeof defaultDependencies;
@@ -27,11 +25,13 @@ export interface UseCuratedSessionEvidenceOptions {
 export function useCuratedSessionEvidence(
 	options: UseCuratedSessionEvidenceOptions = {}
 ) {
-	const { useNavigation: useNav, useInvestigationSessionKey: useSessionKey } =
-		useContext(CuratedSessionEvidenceContext);
-	const { selectedAsset, investigationEvidenceCache, removedFromEvidence } =
-		useNav();
-	const sessionKey = useSessionKey();
+	const { useNavigation: useNav } = useContext(CuratedSessionEvidenceContext);
+	const {
+		activeSessionKey: sessionKey,
+		selectedAsset,
+		investigationEvidenceCache,
+		removedFromEvidence,
+	} = useNav();
 
 	const rawEvidence = sessionKey
 		? (investigationEvidenceCache[sessionKey] ?? options.fallbackEvidence)

@@ -26,19 +26,19 @@ const SECTION_TITLES = [
 	"Root Cause",
 ] as const;
 
-function CauseMapFiveSections({
+export function CauseMapFiveSections({
 	levels,
 	variant,
-	analysisComplete,
 	isLoading,
 	rcaAgentRunning,
 }: {
 	levels: CauseMapLevel[];
 	variant: "live" | "inspect";
-	analysisComplete: boolean;
+	/** False while RCA page is loading — keeps skeletons on empty slots (incl. Python init). */
 	isLoading: boolean;
 	rcaAgentRunning: boolean;
 }) {
+	const analysisComplete = variant === "inspect" || !isLoading;
 	const frontierIndex = levels.length;
 	const [expandedSections, setExpandedSections] = useState<Set<number>>(
 		new Set()
@@ -142,39 +142,5 @@ export function Iso14224Header({
 				</Button>
 			)}
 		</header>
-	);
-}
-
-export function CauseMapThinkingPanel({
-	variant,
-	levels,
-	isLoading,
-	rcaAgentRunning,
-	className,
-}: {
-	variant: "live" | "inspect";
-	levels: CauseMapLevel[];
-	/** False while RCA page is loading — keeps skeletons on empty slots (incl. Python init). */
-	isLoading: boolean;
-	rcaAgentRunning: boolean;
-	className?: string;
-}) {
-	const analysisComplete = variant === "inspect" || !isLoading;
-
-	return (
-		<section
-			className={cn(
-				"rounded-xl border border-border/60 bg-background/80 px-4 py-5",
-				className
-			)}
-		>
-			<CauseMapFiveSections
-				levels={levels}
-				variant={variant}
-				analysisComplete={analysisComplete}
-				isLoading={isLoading}
-				rcaAgentRunning={rcaAgentRunning}
-			/>
-		</section>
 	);
 }

@@ -1,11 +1,8 @@
-import { MessageResponse } from "@cognite/aura/components/message";
 import { useCallback, useMemo } from "react";
 
+import { RcaMarkdown } from "@/components/rca/RcaMarkdown";
 import { ReportGenerationExportBar } from "@/components/rca/ReportGenerationExportBar";
-import { ReportSection } from "@/components/rca/ReportSection";
 import { ReportSummaryPanel } from "@/components/rca/ReportSummaryPanel";
-import { RCA_REPORT_MARKDOWN_COMPONENTS } from "@/components/rca/rcaReportMarkdownComponents";
-import { ValidSourceRefsProvider } from "@/components/rca/SourceRefLink";
 import { EmptyStateWithAction } from "@/components/ui/EmptyStateWithAction";
 import { branding } from "@/config/branding";
 import { EvidencePreviewProvider } from "@/contexts/EvidencePreviewProvider";
@@ -80,7 +77,6 @@ export function ReportGeneration() {
 		<div className="report-export flex min-h-[calc(100vh-8rem)] flex-col print:block print:h-auto print:min-h-0 print:overflow-visible">
 			<ReportGenerationExportBar
 				canvasExport={canvasExport}
-				hasAsset={Boolean(selectedAsset)}
 				hasEvidence={hasEvidence}
 				onOpenIndustrialCanvas={handleOpenIndustrialCanvas}
 			/>
@@ -99,23 +95,19 @@ export function ReportGeneration() {
 							notification={startingPoint?.notification}
 						/>
 
-						<ReportSection>
+						<section className="px-6 py-6">
 							<div className="prose prose-sm max-w-none text-foreground print:prose-neutral print:text-black">
 								<EvidencePreviewProvider>
-									<ValidSourceRefsProvider
+									<RcaMarkdown
 										instances={sourceRefInstances}
 										relatedAssets={relatedAssets}
 										sessionKey={sessionKey}
 									>
-										<MessageResponse
-											components={RCA_REPORT_MARKDOWN_COMPONENTS}
-										>
-											{rcaText}
-										</MessageResponse>
-									</ValidSourceRefsProvider>
+										{rcaText}
+									</RcaMarkdown>
 								</EvidencePreviewProvider>
 							</div>
-						</ReportSection>
+						</section>
 					</article>
 				</div>
 			</div>

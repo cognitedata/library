@@ -35,8 +35,13 @@ export function resolveEvidenceTabUi(
 	tab: DataRetrievalTabKind
 ): ResolvedEvidenceTabUi {
 	const meta = getEvidenceTabMeta(tab);
+	const emptyLabel =
+		tab === "assets"
+			? "No related equipment or assets were returned."
+			: `No ${meta.label.toLowerCase()} were returned for this asset.`;
 	return {
 		...meta,
+		emptyLabel,
 		icon: TAB_ICONS[meta.icon],
 	};
 }

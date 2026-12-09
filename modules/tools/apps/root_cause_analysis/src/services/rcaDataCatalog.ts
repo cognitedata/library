@@ -10,7 +10,11 @@ import {
 import type { FileCategoryInfo } from "@/services/fileCategory";
 import type { AgentAssetsAndEquipmentRef } from "@/services/relatedAssets";
 import type { AssetSummary } from "@/types/asset";
-import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
+import {
+	dedupeByKey,
+	type InstanceDirectRef,
+	instanceKey,
+} from "@/utils/cdfDirectRef";
 
 export interface CatalogInstanceRef {
 	space: string;
@@ -70,10 +74,7 @@ function linkedEquipmentForTimeSeries(
 	catalog: RcaDataCatalog
 ): TimeSeriesSelectionPromptEntry["linkedEquipment"] {
 	const assetByKey = new Map(
-		catalog.assetsAndEquipment.map((asset) => [
-			catalogInstanceKey(asset.space, asset.externalId),
-			asset,
-		])
+		catalog.assetsAndEquipment.map((asset) => [instanceKey(asset), asset])
 	);
 
 	const linked: NonNullable<TimeSeriesSelectionPromptEntry["linkedEquipment"]> =
@@ -81,7 +82,7 @@ function linkedEquipmentForTimeSeries(
 	const seen = new Set<string>();
 
 	for (const ref of timeSeries.linkedAssetRefs ?? []) {
-		const key = catalogInstanceKey(ref.space, ref.externalId);
+		const key = instanceKey(ref);
 		if (seen.has(key)) continue;
 
 		const asset = assetByKey.get(key);
@@ -137,10 +138,6 @@ export function formatRcaDataCatalogForPrompt(catalog: RcaDataCatalog): string {
 	]
 		.filter(Boolean)
 		.join("\n");
-}
-
-export function catalogInstanceKey(space: string, externalId: string): string {
-	return `${space}:${externalId}`;
 }
 
 function isFunctionalLocation(type: string): boolean {
@@ -214,21 +211,16 @@ function parentChainDistance(
 	if (refsMatch(floc, primary)) return 0;
 
 	const byKey = new Map(
-		catalog.assetsAndEquipment.map((a) => [
-			catalogInstanceKey(a.space, a.externalId),
-			a,
-		])
+		catalog.assetsAndEquipment.map((a) => [instanceKey(a), a])
 	);
 
 	let current: AgentAssetsAndEquipmentRef | CatalogInstanceRef | undefined =
-		"type" in floc
-			? floc
-			: byKey.get(catalogInstanceKey(floc.space, floc.externalId));
+		"type" in floc ? floc : byKey.get(instanceKey(floc));
 	let hops = 0;
 	const seen = new Set<string>();
 
 	while (current) {
-		const key = catalogInstanceKey(current.space, current.externalId);
+		const key = instanceKey(current);
 		if (seen.has(key)) return null;
 		seen.add(key);
 
@@ -238,9 +230,7 @@ function parentChainDistance(
 		if (!parentRef) return null;
 
 		hops++;
-		current = byKey.get(
-			catalogInstanceKey(parentRef.space, parentRef.externalId)
-		);
+		current = byKey.get(instanceKey(parentRef));
 	}
 
 	return null;
@@ -276,7 +266,7 @@ export function getAllFlocsInCatalog(
 	const flocs: AgentAssetsAndEquipmentRef[] = [];
 
 	const add = (ref: CatalogInstanceRef | AgentAssetsAndEquipmentRef) => {
-		const key = catalogInstanceKey(ref.space, ref.externalId);
+		const key = instanceKey(ref);
 		if (seen.has(key)) return;
 		seen.add(key);
 		flocs.push({
@@ -357,7 +347,7 @@ function buildResourceAnchorMap(
 	const anchors = new Map<string, ResourceAnchor>();
 
 	for (const floc of getAllFlocsInCatalog(catalog)) {
-		const flocKey = catalogInstanceKey(floc.space, floc.externalId);
+		const flocKey = instanceKey(floc);
 		const flocRef = flocAsRef(floc);
 
 		anchors.set(flocKey, {
@@ -367,10 +357,7 @@ function buildResourceAnchorMap(
 		});
 
 		for (const equipment of getDirectEquipmentForFloc(catalog, flocRef)) {
-			const equipKey = catalogInstanceKey(
-				equipment.space,
-				equipment.externalId
-			);
+			const equipKey = instanceKey(equipment);
 			anchors.set(equipKey, {
 				flocKey,
 				kind: "equipment",
@@ -390,7 +377,7 @@ function bestAnchorForResource(
 	let best: ResourceAnchor | null = null;
 
 	for (const ref of refs) {
-		const anchor = anchors.get(catalogInstanceKey(ref.space, ref.externalId));
+		const anchor = anchors.get(instanceKey(ref));
 		if (!anchor) continue;
 		if (
 			!best ||
@@ -412,7 +399,7 @@ function directFlocAnchorForKey(
 	flocKey: string
 ): ResourceAnchor | null {
 	for (const ref of resource.linkedAssetRefs ?? []) {
-		const anchor = anchors.get(catalogInstanceKey(ref.space, ref.externalId));
+		const anchor = anchors.get(instanceKey(ref));
 		if (anchor?.kind === "floc" && anchor.flocKey === flocKey) {
 			return anchor;
 		}
@@ -429,7 +416,7 @@ function bestAnchorOnFloc(
 	let best: ResourceAnchor | null = null;
 
 	for (const ref of resource.linkedAssetRefs ?? []) {
-		const anchor = anchors.get(catalogInstanceKey(ref.space, ref.externalId));
+		const anchor = anchors.get(instanceKey(ref));
 		if (!anchor || anchor.flocKey !== flocKey) continue;
 		if (!best || anchor.specificity > best.specificity) {
 			best = anchor;
@@ -450,12 +437,12 @@ export function partitionResourcesForFloc(
 	assignedKeys: Set<string>
 ): FlocResourcePartition {
 	const flocRef = flocAsRef(floc);
-	const flocKey = catalogInstanceKey(flocRef.space, flocRef.externalId);
+	const flocKey = instanceKey(flocRef);
 	const anchors = buildResourceAnchorMap(catalog);
 	const partition: FlocResourcePartition = { flocRow: [] };
 
 	for (const resource of allCatalogResources(catalog)) {
-		const resourceKey = catalogInstanceKey(resource.space, resource.externalId);
+		const resourceKey = instanceKey(resource);
 		if (assignedKeys.has(resourceKey)) continue;
 
 		const directFlocAnchor = directFlocAnchorForKey(resource, anchors, flocKey);
@@ -465,10 +452,7 @@ export function partitionResourcesForFloc(
 
 		if (!anchor) {
 			anchor = {
-				flocKey: catalogInstanceKey(
-					catalog.primaryAsset.space,
-					catalog.primaryAsset.externalId
-				),
+				flocKey: instanceKey(catalog.primaryAsset),
 				kind: "floc",
 				specificity: 1,
 			};
@@ -497,43 +481,11 @@ export function partitionResourcesAcrossFlocs(
 	const result = new Map<string, FlocResourcePartition>();
 
 	for (const floc of sortedFlocs) {
-		const key = catalogInstanceKey(floc.space, floc.externalId);
+		const key = instanceKey(floc);
 		result.set(key, partitionResourcesForFloc(catalog, floc, assignedKeys));
 	}
 
 	return result;
-}
-
-function isCatalogTimeSeries(
-	ref: CatalogInstanceRef,
-	catalog: RcaDataCatalog
-): boolean {
-	const key = catalogInstanceKey(ref.space, ref.externalId);
-	return catalog.timeSeries.some(
-		(ts) => catalogInstanceKey(ts.space, ts.externalId) === key
-	);
-}
-
-function isCatalogFile(
-	ref: CatalogInstanceRef,
-	catalog: RcaDataCatalog
-): boolean {
-	const key = catalogInstanceKey(ref.space, ref.externalId);
-	return catalog.files.some(
-		(f) => catalogInstanceKey(f.space, f.externalId) === key
-	);
-}
-
-function dedupeCatalogRefs(refs: CatalogInstanceRef[]): CatalogInstanceRef[] {
-	const seen = new Set<string>();
-	const out: CatalogInstanceRef[] = [];
-	for (const ref of refs) {
-		const key = catalogInstanceKey(ref.space, ref.externalId);
-		if (seen.has(key)) continue;
-		seen.add(key);
-		out.push(ref);
-	}
-	return out;
 }
 
 /** All time series assigned to a FLOC partition. */
@@ -541,8 +493,9 @@ export function collectFlocTimeSeries(
 	partition: FlocResourcePartition,
 	catalog: RcaDataCatalog
 ): CatalogInstanceRef[] {
-	return dedupeCatalogRefs(partition.flocRow)
-		.filter((ref) => isCatalogTimeSeries(ref, catalog))
+	const allowed = new Set(catalog.timeSeries.map(instanceKey));
+	return dedupeByKey(partition.flocRow, instanceKey)
+		.filter((ref) => allowed.has(instanceKey(ref)))
 		.sort((a, b) => a.externalId.localeCompare(b.externalId));
 }
 
@@ -551,8 +504,9 @@ export function collectFlocFiles(
 	partition: FlocResourcePartition,
 	catalog: RcaDataCatalog
 ): CatalogInstanceRef[] {
-	return dedupeCatalogRefs(partition.flocRow)
-		.filter((ref) => isCatalogFile(ref, catalog))
+	const allowed = new Set(catalog.files.map(instanceKey));
+	return dedupeByKey(partition.flocRow, instanceKey)
+		.filter((ref) => allowed.has(instanceKey(ref)))
 		.sort((a, b) => a.externalId.localeCompare(b.externalId));
 }
 
@@ -562,6 +516,15 @@ function evidenceRefToCatalogRef(ref: InstanceRef): CatalogInstanceRef {
 		externalId: ref.externalId,
 		...(ref.name ? { name: ref.name } : {}),
 		...(ref.description ? { description: ref.description } : {}),
+		...(ref.sourceUnit ? { sourceUnit: ref.sourceUnit } : {}),
+		...(ref.sourceCreatedTime
+			? { sourceCreatedTime: ref.sourceCreatedTime }
+			: {}),
+		...(ref.path ? { path: ref.path } : {}),
+		...(ref.linkedAssetRefs?.length
+			? { linkedAssetRefs: ref.linkedAssetRefs }
+			: {}),
+		...(ref.fileCategory ? { fileCategory: ref.fileCategory } : {}),
 	};
 }
 
@@ -579,6 +542,8 @@ export function buildInvestigationRcaCatalog(
 			type: asset.type === "equipment" ? "equipment" : "functionalLocation",
 			...(asset.name ? { name: asset.name } : {}),
 			...(asset.description ? { description: asset.description } : {}),
+			...(asset.path ? { path: asset.path } : {}),
+			...(asset.parentRef ? { parentRef: asset.parentRef } : {}),
 		})
 	);
 
@@ -597,6 +562,7 @@ export function buildInvestigationRcaCatalog(
 			space: primaryAsset.space,
 			externalId: primaryAsset.externalId,
 			name: primaryName,
+			...(primaryAsset.path ? { path: primaryAsset.path } : {}),
 		},
 		assetsAndEquipment,
 		...registryCatalogRefs,

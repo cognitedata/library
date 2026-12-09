@@ -1,6 +1,7 @@
 import { IconEye, IconShieldCheck } from "@tabler/icons-react";
 import { DETECTION_METHODS, SEVERITY_CLASSES } from "@/data/iso14224Reference";
 import { cn } from "@/lib/utils";
+import { IsoPanel } from "./IsoPanel";
 
 const SEVERITY_COLOR_MAP: Record<string, { badge: string; accent: string }> = {
 	CR: {
@@ -24,15 +25,14 @@ export function ReferenceAnnexPanels() {
 				Standard reference tables (all equipment classes)
 			</p>
 			<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-				<section className="rounded-lg border border-border/50 bg-muted/10 p-5">
-					<h2 className="mb-1 flex items-center gap-2 text-xl font-semibold text-foreground">
+				<IsoPanel
+					muted
+					icon={
 						<IconEye className="h-4 w-4 text-muted-foreground" aria-hidden />
-						Detection methods (ISO 14224 Annex A.2)
-					</h2>
-					<p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-						Bundled ISO 14224:2016 reference. The app does not assign or store a
-						detection method for this investigation.
-					</p>
+					}
+					title="Detection methods (ISO 14224 Annex A.2)"
+					subtitle="Bundled ISO 14224:2016 reference. The app does not assign or store a detection method for this investigation."
+				>
 					<div className="overflow-hidden rounded-lg border border-border/50 bg-background/60">
 						<table className="w-full text-xs">
 							<thead>
@@ -71,20 +71,19 @@ export function ReferenceAnnexPanels() {
 							</tbody>
 						</table>
 					</div>
-				</section>
+				</IsoPanel>
 
-				<section className="rounded-lg border border-border/50 bg-muted/10 p-5">
-					<h2 className="mb-1 flex items-center gap-2 text-xl font-semibold text-foreground">
+				<IsoPanel
+					muted
+					icon={
 						<IconShieldCheck
 							className="h-4 w-4 text-muted-foreground"
 							aria-hidden
 						/>
-						Severity classes (ISO 14224 Annex A.1)
-					</h2>
-					<p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-						Bundled ISO 14224:2016 reference. The app does not assign or store a
-						severity classification for this investigation.
-					</p>
+					}
+					title="Severity classes (ISO 14224 Annex A.1)"
+					subtitle="Bundled ISO 14224:2016 reference. The app does not assign or store a severity classification for this investigation."
+				>
 					<div className="space-y-4">
 						{SEVERITY_CLASSES.map((severity) => {
 							const colors = SEVERITY_COLOR_MAP[severity.code];
@@ -123,7 +122,7 @@ export function ReferenceAnnexPanels() {
 							);
 						})}
 					</div>
-				</section>
+				</IsoPanel>
 			</div>
 		</div>
 	);

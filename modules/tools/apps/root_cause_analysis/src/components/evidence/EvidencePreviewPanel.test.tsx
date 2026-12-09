@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useEvidencePreview } from "@/hooks/useEvidencePreview";
-import { getEvidencePreviewFusionUrl } from "@/utils/evidenceFusionUrl";
+import {
+	type EvidencePreviewTarget,
+	useEvidencePreview,
+} from "@/hooks/useEvidencePreview";
+import { getEvidencePreviewFusionUrl } from "@/utils/fusionUrl";
 import { EvidencePreviewPanel } from "./EvidencePreviewPanel";
 
 // Isolates panel unit test from evidence preview fetching hook
@@ -11,7 +14,7 @@ vi.mock("@/hooks/useEvidencePreview", () => ({
 
 const mockStartResize = vi.fn();
 const mockResizeBy = vi.fn();
-const mockUseResizablePanel = vi.fn(() => ({
+const mockUseResizablePanel = vi.fn((_options?: unknown) => ({
 	width: 420,
 	isResizing: false,
 	resizeRef: { current: null },
@@ -21,58 +24,119 @@ const mockUseResizablePanel = vi.fn(() => ({
 
 // Stubs panel resize hook for deterministic layout in happy-dom
 vi.mock("@/hooks/useResizablePanel", () => ({
-	useResizablePanel: () => mockUseResizablePanel(),
+	useResizablePanel: (options: unknown) => mockUseResizablePanel(options),
 }));
 
 // Stubs child preview content component to isolate panel unit test
 vi.mock("@/components/evidence/EvidencePreviewContent", () => ({
-	EvidencePreviewContent: () => <div>Preview body</div>,
+	EvidencePreviewContent: ({ preview }: { preview: EvidencePreviewTarget }) => (
+		<div data-testid="preview-content">{preview.ref.externalId}</div>
+	),
 }));
 
 // Module-level helper boundary; provides deterministic Fusion URLs in unit test
-vi.mock("@/utils/evidenceFusionUrl", () => ({
+vi.mock("@/utils/fusionUrl", () => ({
 	getEvidencePreviewFusionUrl: vi.fn(() => "https://fusion.test/dms-file"),
 }));
 
 const mockUseEvidencePreview = vi.mocked(useEvidencePreview);
 
+function setPreview(
+	preview: EvidencePreviewTarget | null,
+	closePreview = vi.fn()
+) {
+	mockUseEvidencePreview.mockReturnValue({
+		preview,
+		closePreview,
+		openPreview: vi.fn(),
+		togglePreview: vi.fn(),
+		isPreviewOpen: vi.fn(),
+	});
+	return closePreview;
+}
+
 describe(EvidencePreviewPanel.name, () => {
 	beforeEach(() => {
+		vi.clearAllMocks();
 		vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue(
 			"https://fusion.test/dms-file"
 		);
+		mockUseResizablePanel.mockReturnValue({
+			width: 420,
+			isResizing: false,
+			resizeRef: { current: null },
+			startResize: mockStartResize,
+			resizeBy: mockResizeBy,
+		});
 	});
 
-	it("shows Open in Cognite Fusion link when preview is open", () => {
-		mockUseEvidencePreview.mockReturnValue({
-			preview: {
-				kind: "file",
-				ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
+	it("renders nothing when preview is closed", () => {
+		setPreview(null);
+
+		const { container } = render(<EvidencePreviewPanel />);
+		expect(container).toBeEmptyDOMElement();
+	});
+
+	it("renders title, metadata, description, Fusion link, and preview content", () => {
+		setPreview({
+			kind: "file",
+			ref: {
+				space: "cdf_cdm",
+				externalId: "file-42",
+				name: "Pump Inspection Report",
+				description: "  Annual vibration inspection summary  ",
 			},
-			closePreview: vi.fn(),
-			openPreview: vi.fn(),
-			togglePreview: vi.fn(),
-			isPreviewOpen: vi.fn(),
 		});
 
 		render(<EvidencePreviewPanel />);
 
+		expect(screen.getByText("Pump Inspection Report")).toBeInTheDocument();
+		expect(screen.getByText("file · cdf_cdm:file-42")).toBeInTheDocument();
+		expect(
+			screen.getByText("Annual vibration inspection summary")
+		).toBeInTheDocument();
 		expect(
 			screen.getByRole("link", { name: /open in cognite fusion/i })
 		).toHaveAttribute("href", "https://fusion.test/dms-file");
+		expect(screen.getByTestId("preview-content")).toHaveTextContent("file-42");
+	});
+
+	it("hides description when it matches the title or is blank", () => {
+		setPreview({
+			kind: "notification",
+			ref: {
+				space: "cdf_cdm",
+				externalId: "notif-1",
+				name: "Bearing Overheat",
+				description: "Bearing Overheat",
+			},
+		});
+
+		const { rerender } = render(<EvidencePreviewPanel />);
+		expect(screen.getAllByText("Bearing Overheat")).toHaveLength(1);
+
+		setPreview({
+			kind: "notification",
+			ref: {
+				space: "cdf_cdm",
+				externalId: "notif-2",
+				name: "Seal Leak",
+				description: "   ",
+			},
+		});
+
+		rerender(<EvidencePreviewPanel />);
+		expect(screen.getByText("Seal Leak")).toBeInTheDocument();
+		expect(
+			screen.getByText("notification · cdf_cdm:notif-2")
+		).toBeInTheDocument();
 	});
 
 	it("hides the Open in Cognite Fusion link when no Fusion URL can be built", () => {
 		vi.mocked(getEvidencePreviewFusionUrl).mockReturnValue(null);
-		mockUseEvidencePreview.mockReturnValue({
-			preview: {
-				kind: "file",
-				ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
-			},
-			closePreview: vi.fn(),
-			openPreview: vi.fn(),
-			togglePreview: vi.fn(),
-			isPreviewOpen: vi.fn(),
+		setPreview({
+			kind: "file",
+			ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
 		});
 
 		render(<EvidencePreviewPanel />);
@@ -82,7 +146,23 @@ describe(EvidencePreviewPanel.name, () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("applies resizing styles and wires resize handle", () => {
+	it("invokes onClose or closePreview when the close button is clicked", () => {
+		const closePreview = setPreview({
+			kind: "file",
+			ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
+		});
+		const onClose = vi.fn();
+
+		const { rerender } = render(<EvidencePreviewPanel onClose={onClose} />);
+		fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+		expect(onClose).toHaveBeenCalledTimes(1);
+
+		rerender(<EvidencePreviewPanel />);
+		fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+		expect(closePreview).toHaveBeenCalledTimes(1);
+	});
+
+	it("applies resizing styles, forwards resize options, and wires resize handle", () => {
 		mockUseResizablePanel.mockReturnValue({
 			width: 500,
 			isResizing: true,
@@ -90,18 +170,27 @@ describe(EvidencePreviewPanel.name, () => {
 			startResize: mockStartResize,
 			resizeBy: mockResizeBy,
 		});
-		mockUseEvidencePreview.mockReturnValue({
-			preview: {
-				kind: "file",
-				ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
-			},
-			closePreview: vi.fn(),
-			openPreview: vi.fn(),
-			togglePreview: vi.fn(),
-			isPreviewOpen: vi.fn(),
+		setPreview({
+			kind: "file",
+			ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
 		});
 
-		render(<EvidencePreviewPanel />);
+		render(
+			<EvidencePreviewPanel
+				minWidth={280}
+				maxWidth={560}
+				defaultWidth={360}
+				storageKey="custom-key"
+			/>
+		);
+
+		expect(mockUseResizablePanel).toHaveBeenCalledWith({
+			minWidth: 280,
+			maxWidth: 560,
+			defaultWidth: 360,
+			storageKey: "custom-key",
+			resizeFrom: "left",
+		});
 
 		const panel = screen.getByLabelText("Evidence preview");
 		expect(panel).toHaveStyle({ width: "500px" });
@@ -116,180 +205,25 @@ describe(EvidencePreviewPanel.name, () => {
 		expect(mockResizeBy).toHaveBeenCalledWith(16);
 	});
 
-	it("renders nothing when preview is closed", () => {
-		mockUseEvidencePreview.mockReturnValue({
-			preview: null,
-			closePreview: vi.fn(),
-			openPreview: vi.fn(),
-			togglePreview: vi.fn(),
-			isPreviewOpen: vi.fn(),
+	it("uses flex overflow-hidden layout for file previews and overflow-y-auto for non-file previews", () => {
+		setPreview({
+			kind: "file",
+			ref: { space: "cdf_cdm", externalId: "file-1", name: "Manual" },
 		});
 
-		const { container } = render(<EvidencePreviewPanel />);
-		expect(container).toBeEmptyDOMElement();
-	});
-});
+		const { rerender } = render(<EvidencePreviewPanel />);
+		const panel = screen.getByLabelText("Evidence preview");
+		const body = panel.lastElementChild;
+		expect(body).toHaveClass("flex", "flex-col", "overflow-hidden");
+		expect(body).not.toHaveClass("overflow-y-auto");
 
-describe("InstanceEvidencePreview, RelatedAssetEvidencePreview, and fetchInstancePreviewDetails", () => {
-	it("renders loading, error, fallback unavailable, and loaded states for instance and related-asset previews", async () => {
-		const { InstanceEvidencePreview } = await import(
-			"./InstanceEvidencePreview"
-		);
-		const { RelatedAssetEvidencePreview } = await import(
-			"./RelatedAssetEvidencePreview"
-		);
-		const instanceDetailsHook = await import("@/hooks/useInstanceDetails");
+		setPreview({
+			kind: "notification",
+			ref: { space: "cdf_cdm", externalId: "notif-1", name: "Alert" },
+		});
 
-		const instanceSpy = vi.spyOn(instanceDetailsHook, "useInstanceDetails");
-		instanceSpy.mockReturnValueOnce({
-			data: undefined,
-			isLoading: true,
-			error: null,
-		} as never);
-		const { rerender } = render(
-			<InstanceEvidencePreview
-				instance={{ space: "cdf_idm", externalId: "n-1" }}
-				kind="notification"
-			/>
-		);
-		expect(screen.getByText(/loading.*details/i)).toBeInTheDocument();
-
-		instanceSpy.mockReturnValueOnce({
-			data: undefined,
-			isLoading: false,
-			error: new Error("Notification fetch failed"),
-		} as never);
-		rerender(
-			<InstanceEvidencePreview
-				instance={{ space: "cdf_idm", externalId: "n-1" }}
-				kind="notification"
-			/>
-		);
-		expect(screen.getByText("Notification fetch failed")).toBeInTheDocument();
-
-		instanceSpy.mockReturnValueOnce({
-			data: undefined,
-			isLoading: false,
-			error: null,
-		} as never);
-		rerender(
-			<InstanceEvidencePreview
-				instance={{ space: "cdf_idm", externalId: "n-1" }}
-				kind="notification"
-			/>
-		);
-		expect(screen.getByText(/details unavailable/i)).toBeInTheDocument();
-
-		instanceSpy.mockReturnValueOnce({
-			data: {
-				space: "cdf_idm",
-				externalId: "n-1",
-				name: "Valve alarm",
-				description: "High pressure",
-				properties: { startTime: "2026-07-01T12:00:00Z" },
-			},
-			isLoading: false,
-			error: null,
-		} as never);
-		rerender(
-			<InstanceEvidencePreview
-				instance={{ space: "cdf_idm", externalId: "n-1" }}
-				kind="notification"
-			/>
-		);
-		expect(screen.getByText("2026-07-01T12:00:00Z")).toBeInTheDocument();
-
-		const relatedSpy = instanceSpy;
-		relatedSpy.mockReturnValueOnce({
-			data: undefined,
-			isLoading: true,
-			error: null,
-		} as never);
-		const { rerender: rerenderRelated } = render(
-			<RelatedAssetEvidencePreview
-				asset={{ space: "cdf_cdm", externalId: "eq-1", type: "equipment" }}
-			/>
-		);
-		expect(screen.getByText(/loading equipment details/i)).toBeInTheDocument();
-
-		relatedSpy.mockReturnValueOnce({
-			data: undefined,
-			isLoading: false,
-			error: new Error("Equipment unavailable"),
-		} as never);
-		rerenderRelated(
-			<RelatedAssetEvidencePreview
-				asset={{ space: "cdf_cdm", externalId: "eq-1", type: "equipment" }}
-			/>
-		);
-		expect(screen.getByText("Equipment unavailable")).toBeInTheDocument();
-
-		relatedSpy.mockReturnValueOnce({
-			data: undefined,
-			isLoading: false,
-			error: null,
-		} as never);
-		rerenderRelated(
-			<RelatedAssetEvidencePreview
-				asset={{ space: "cdf_cdm", externalId: "eq-1", type: "equipment" }}
-			/>
-		);
-		expect(
-			screen.getByText("Equipment details unavailable.")
-		).toBeInTheDocument();
-
-		relatedSpy.mockReturnValueOnce({
-			data: {
-				space: "cdf_cdm",
-				externalId: "eq-1",
-				name: "Pump P-101",
-				description: "",
-				properties: { serialNumber: "SN-99" },
-			},
-			isLoading: false,
-			error: null,
-		} as never);
-		rerenderRelated(
-			<RelatedAssetEvidencePreview
-				asset={{ space: "cdf_cdm", externalId: "eq-1", type: "equipment" }}
-			/>
-		);
-		expect(screen.getByText("SN-99")).toBeInTheDocument();
-
-		instanceSpy.mockRestore();
-		relatedSpy.mockRestore();
-	});
-
-	it("throws descriptive not-found errors in fetchInstancePreviewDetails", async () => {
-		const { fetchInstancePreviewDetails } = await import(
-			"@/services/fetchInstancePreviewDetails"
-		);
-		const emptySdk = {
-			instances: { retrieve: vi.fn().mockResolvedValue({ items: [] }) },
-		} as never;
-
-		await expect(
-			fetchInstancePreviewDetails(
-				emptySdk,
-				{ space: "sp", externalId: "n-404" },
-				"notification"
-			)
-		).rejects.toThrow("Notification not found: sp/n-404");
-
-		await expect(
-			fetchInstancePreviewDetails(
-				emptySdk,
-				{ space: "sp", externalId: "wo-404" },
-				"workOrder"
-			)
-		).rejects.toThrow("Work order not found: sp/wo-404");
-
-		await expect(
-			fetchInstancePreviewDetails(
-				emptySdk,
-				{ space: "sp", externalId: "ts-404" },
-				"timeSeries"
-			)
-		).rejects.toThrow("timeSeries not found: sp/ts-404");
+		rerender(<EvidencePreviewPanel />);
+		expect(body).toHaveClass("overflow-y-auto");
+		expect(body).not.toHaveClass("overflow-hidden");
 	});
 });

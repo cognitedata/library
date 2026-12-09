@@ -16,6 +16,5 @@ export {
 	selectUniqueCanvasName,
 	uniqueCanvasName,
 } from "./services/canvas-builder";
-export type { ColumnLayoutEntry } from "./services/canvas-layout";
 
 export type { CanvasSummary } from "./types";

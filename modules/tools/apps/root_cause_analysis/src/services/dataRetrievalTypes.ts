@@ -5,11 +5,7 @@
  * checklist in `SPEC.md` §9.2 (Adding an evidence type).
  */
 
-import type {
-	InstanceKind,
-	RelatedAssetInstanceType,
-} from "@/services/cdfViews";
-import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
+import type { InstanceKind } from "@/services/cdfViews";
 import type { FileCategoryInfo } from "@/services/fileCategory";
 import {
 	hydrateRelatedAssetRefs,
@@ -17,7 +13,11 @@ import {
 	toEvidenceRelatedAssetRef,
 } from "@/services/relatedAssets";
 import type { RelatedAssetRef } from "@/types/evidence";
-import { dedupeByKey, instanceKey } from "@/utils/cdfDirectRef";
+import {
+	dedupeByKey,
+	type InstanceDirectRef,
+	instanceKey,
+} from "@/utils/cdfDirectRef";
 
 export interface InstanceRef {
 	space: string;
@@ -25,6 +25,9 @@ export interface InstanceRef {
 	name?: string;
 	description?: string;
 	sourceUnit?: string;
+	sourceCreatedTime?: string;
+	path?: string[];
+	linkedAssetRefs?: InstanceDirectRef[];
 	fileCategory?: FileCategoryInfo;
 }
 
@@ -60,14 +63,6 @@ export function isRegistryCdfSourceRefType(
 	return !isRelatedAssetSourceRefType(type);
 }
 
-export function sourceRefTypeToRelatedAssetInstanceType(
-	type: RelatedAssetSourceRefType
-): RelatedAssetInstanceType {
-	return type;
-}
-
-type PreviewTier = "instance" | "custom";
-
 /** Icon key for evidence tabs — resolve to a React component in `evidenceTabUi.ts`. */
 export type EvidenceTabIconKey =
 	| "file"
@@ -79,18 +74,9 @@ export type EvidenceTabIconKey =
 export interface EvidenceTabMeta {
 	icon: EvidenceTabIconKey;
 	label: string;
-	emptyLabel: string;
 }
 
-/** Shape used by `satisfies` on the registry const (avoids circular tabKind types). */
-type PreviewDefMetaShape = {
-	tier: PreviewTier;
-	tabKind?: string;
-	customPluginId?: "file" | "chart";
-};
-
 type RcaPromptMeta = {
-	sectionLabel: string;
 	sourceRefLinkLabel: string;
 	sourceRefDisplayHint: string;
 };
@@ -102,7 +88,6 @@ type DataRetrievalRefResourceDefShape = {
 	readonly cdfSourceRefType: RegistryCdfSourceRefType;
 	readonly feedsRca: boolean;
 	readonly tab: EvidenceTabMeta;
-	readonly preview: PreviewDefMetaShape;
 	readonly rcaPrompt?: RcaPromptMeta;
 };
 
@@ -116,11 +101,8 @@ const DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST = [
 		tab: {
 			icon: "file",
 			label: "Files",
-			emptyLabel: "No files were returned for this asset.",
 		},
-		preview: { tier: "custom", tabKind: "files", customPluginId: "file" },
 		rcaPrompt: {
-			sectionLabel: "FILES",
 			sourceRefLinkLabel: "Files",
 			sourceRefDisplayHint: "Display Name - Description",
 		},
@@ -134,15 +116,8 @@ const DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST = [
 		tab: {
 			icon: "chart",
 			label: "Time series",
-			emptyLabel: "No time series were returned for this asset.",
-		},
-		preview: {
-			tier: "custom",
-			tabKind: "timeSeries",
-			customPluginId: "chart",
 		},
 		rcaPrompt: {
-			sectionLabel: "TIME SERIES",
 			sourceRefLinkLabel: "Timeseries",
 			sourceRefDisplayHint: "Display Name - Description",
 		},
@@ -156,11 +131,8 @@ const DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST = [
 		tab: {
 			icon: "clipboard",
 			label: "Work orders",
-			emptyLabel: "No work orders were returned for this asset.",
 		},
-		preview: { tier: "instance", tabKind: "workOrders" },
 		rcaPrompt: {
-			sectionLabel: "WORK ORDERS",
 			sourceRefLinkLabel: "Work Orders",
 			sourceRefDisplayHint: "Display Name",
 		},
@@ -174,11 +146,8 @@ const DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST = [
 		tab: {
 			icon: "bell",
 			label: "Notifications",
-			emptyLabel: "No notifications were returned for this asset.",
 		},
-		preview: { tier: "instance", tabKind: "notifications" },
 		rcaPrompt: {
-			sectionLabel: "NOTIFICATIONS",
 			sourceRefLinkLabel: "Notifications",
 			sourceRefDisplayHint: "Display Name",
 		},
@@ -196,25 +165,19 @@ export const RELATED_ENTITIES_AGENT_DEF = {
 export type DataRetrievalRefResourceDef =
 	(typeof DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST)[number];
 
-/** `instanceKind` values for registry rows with `preview.tier: 'instance'`. */
-export type InstancePreviewKind = Extract<
-	DataRetrievalRefResourceDef,
-	{ preview: { tier: "instance" } }
->["instanceKind"];
+/** `instanceKind` values rendered by the generic instance preview panel. */
+export type InstancePreviewKind = Exclude<
+	DataRetrievalRefResourceDef["instanceKind"],
+	"file" | "timeSeries"
+>;
 
 export const DATA_RETRIEVAL_REF_RESOURCE_DEFS: readonly DataRetrievalRefResourceDef[] =
 	DATA_RETRIEVAL_REF_RESOURCE_DEFS_CONST;
 
-const INSTANCE_PREVIEW_RESOURCE_DEFS = DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
-	(
-		def
-	): def is DataRetrievalRefResourceDef & { preview: { tier: "instance" } } =>
-		def.preview.tier === "instance"
-);
-
 const INSTANCE_PREVIEW_KIND_SET = new Set<InstancePreviewKind>(
-	INSTANCE_PREVIEW_RESOURCE_DEFS.map(
-		(def) => def.instanceKind as InstancePreviewKind
+	DATA_RETRIEVAL_REF_RESOURCE_DEFS.map((def) => def.instanceKind).filter(
+		(kind): kind is InstancePreviewKind =>
+			kind !== "file" && kind !== "timeSeries"
 	)
 );
 
@@ -226,28 +189,17 @@ export function isInstancePreviewKind(
 
 /** Preview panel `kind` for registry ref resources (excludes related assets). */
 export type RegistryPreviewTargetKind =
-	| "file"
-	| "timeSeries"
-	| InstancePreviewKind;
+	DataRetrievalRefResourceDef["instanceKind"];
 
 export type EvidencePreviewTarget =
 	| { kind: RegistryPreviewTargetKind; ref: InstanceRef }
 	| { kind: "relatedAsset"; ref: RelatedAssetRef };
 
-export function previewTargetKindForRefResourceDef(
-	def: DataRetrievalRefResourceDef
-): RegistryPreviewTargetKind {
-	if (def.preview.tier === "custom") {
-		return def.preview.customPluginId === "chart" ? "timeSeries" : "file";
-	}
-	return def.instanceKind;
-}
-
 export function getRefResourceDefForPreviewTargetKind(
 	kind: RegistryPreviewTargetKind
 ): DataRetrievalRefResourceDef {
 	const def = DATA_RETRIEVAL_REF_RESOURCE_DEFS.find(
-		(candidate) => previewTargetKindForRefResourceDef(candidate) === kind
+		(candidate) => candidate.instanceKind === kind
 	);
 	if (!def) {
 		throw new Error(`Unknown preview target kind: ${kind}`);
@@ -263,7 +215,7 @@ export function buildEvidencePreviewTarget(
 		return { kind: "relatedAsset", ref: ref as RelatedAssetRef };
 	}
 	const def = getRefResourceDef(resourceKind);
-	return { kind: previewTargetKindForRefResourceDef(def), ref };
+	return { kind: def.instanceKind, ref };
 }
 
 export function tabKindForPreviewTargetKind(
@@ -272,11 +224,7 @@ export function tabKindForPreviewTargetKind(
 	if (kind === "relatedAsset") {
 		return "assets";
 	}
-	const tabKind = getRefResourceDefForPreviewTargetKind(kind).preview.tabKind;
-	if (!tabKind) {
-		throw new Error(`Preview target kind has no tab: ${kind}`);
-	}
-	return tabKind;
+	return getRefResourceDefForPreviewTargetKind(kind).id;
 }
 
 export const ALL_CDF_SOURCE_REF_TYPES: readonly CdfSourceRefType[] = [
@@ -295,83 +243,31 @@ export type DataRetrievalTabKind = DataRetrievalResourceKind;
 const RELATED_ASSETS_EVIDENCE_TAB = {
 	icon: "tool",
 	label: "Related assets",
-	emptyLabel: "No related equipment or assets were returned.",
 } as const satisfies EvidenceTabMeta;
 
-export interface ParsedEvidenceRefs {
-	files: InstanceRef[];
-	timeSeries: InstanceRef[];
-	workOrders: InstanceRef[];
-	notifications: InstanceRef[];
-}
+export type ParsedEvidenceRefs = Record<
+	DataRetrievalRefResourceId,
+	InstanceRef[]
+>;
 
 export interface ParsedEvidence extends ParsedEvidenceRefs {
 	assets: RelatedAssetRef[];
 }
 
-interface EnrichedEvidenceRefs {
-	files: EnrichedInstance[];
-	timeSeries: EnrichedInstance[];
-	workOrders: EnrichedInstance[];
-	notifications: EnrichedInstance[];
-}
-
-type AssertRegistryMatchesParsedRefs =
-	DataRetrievalRefResourceId extends keyof ParsedEvidenceRefs
-		? keyof ParsedEvidenceRefs extends DataRetrievalRefResourceId
-			? true
-			: never
-		: never;
-
-type AssertRegistryMatchesEnrichedRefs =
-	DataRetrievalRefResourceId extends keyof EnrichedEvidenceRefs
-		? keyof EnrichedEvidenceRefs extends DataRetrievalRefResourceId
-			? true
-			: never
-		: never;
-
-type _RegistrySyncCheck = [
-	AssertRegistryMatchesParsedRefs,
-	AssertRegistryMatchesEnrichedRefs,
-] extends [true, true]
-	? true
-	: never;
-
-type _EnsureRegistrySync = _RegistrySyncCheck;
-const _registrySyncCheck = true satisfies _EnsureRegistrySync;
-void _registrySyncCheck;
-
-type AssertRegistryInstanceKindsInViews =
-	DataRetrievalRefResourceDef["instanceKind"] extends InstanceKind
-		? true
-		: never;
-
-const _instanceKindSyncCheck =
-	true satisfies AssertRegistryInstanceKindsInViews;
-void _instanceKindSyncCheck;
-
-function createEmptyParsedRefs(): ParsedEvidenceRefs {
-	const refs = {} as ParsedEvidenceRefs;
-	for (const def of DATA_RETRIEVAL_REF_RESOURCE_DEFS) {
-		refs[def.id] = [];
-	}
-	return refs;
-}
-
-function createEmptyRefResourceKeyLists(): Record<
+function createEmptyRefResourceMap<T>(): Record<
 	DataRetrievalRefResourceId,
-	string[]
+	T[]
 > {
-	const lists = {} as Record<DataRetrievalRefResourceId, string[]>;
+	const map = {} as Record<DataRetrievalRefResourceId, T[]>;
 	for (const def of DATA_RETRIEVAL_REF_RESOURCE_DEFS) {
-		lists[def.id] = [];
+		map[def.id] = [];
 	}
-	return lists;
+	return map;
 }
 
 export function createEmptyParsedEvidence(): ParsedEvidence {
 	return {
-		...createEmptyParsedRefs(),
+		...createEmptyRefResourceMap<InstanceRef>(),
 		assets: [],
 	};
 }
@@ -380,7 +276,7 @@ export function createEmptyRemovedFromDataRetrieval(): Record<
 	DataRetrievalResourceKind,
 	string[]
 > {
-	return { ...createEmptyRefResourceKeyLists(), assets: [] };
+	return { ...createEmptyRefResourceMap<string>(), assets: [] };
 }
 
 export function getRefResourceDef(
@@ -456,45 +352,18 @@ export const RCA_REF_RESOURCE_DEFS = DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
 	(d) => d.feedsRca
 );
 
-export type PreviewPluginId = DataRetrievalRefResourceId | "relatedAsset";
-
-export function previewPluginIdForTab(
-	tabKind: DataRetrievalTabKind
-): PreviewPluginId {
-	if (tabKind === "assets") {
-		return "relatedAsset";
-	}
-	const def = DATA_RETRIEVAL_REF_RESOURCE_DEFS.find(
-		(d) => "tabKind" in d.preview && d.preview.tabKind === tabKind
-	);
-	if (!def) {
-		throw new Error(`No preview plugin for tab: ${tabKind}`);
-	}
-	return def.id;
-}
-
 export function getRefResourceDefByTabKind(
 	tabKind: DataRetrievalTabKind
 ): DataRetrievalRefResourceDef | null {
 	if (tabKind === "assets") {
 		return null;
 	}
-	return (
-		DATA_RETRIEVAL_REF_RESOURCE_DEFS.find(
-			(d) => "tabKind" in d.preview && d.preview.tabKind === tabKind
-		) ?? null
-	);
+	return DATA_RETRIEVAL_REF_RESOURCE_DEFS.find((d) => d.id === tabKind) ?? null;
 }
 
 /** Tab kinds shown on the Data Retrieval page (registry tabs + related assets). */
 export const DATA_RETRIEVAL_TAB_KINDS: readonly DataRetrievalTabKind[] = [
-	...DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
-		(
-			d
-		): d is DataRetrievalRefResourceDef & {
-			preview: { tabKind: DataRetrievalTabKind };
-		} => "tabKind" in d.preview && d.preview.tabKind !== undefined
-	).map((d) => d.preview.tabKind),
+	...DATA_RETRIEVAL_REF_RESOURCE_DEFS.map((d) => d.id),
 	"assets",
 ];
 

@@ -4,7 +4,7 @@ import {
 	createMockAppConfigWithLimits,
 } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
-import { getAssetView, getEquipmentView } from "@/services/cdfViews";
+import { getRelatedAssetView } from "@/services/cdfViews";
 import { getViewPropertyKey } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import {
@@ -16,15 +16,15 @@ vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 
 const ASSET_VIEW_KEY = getViewPropertyKey({
 	type: "view",
-	space: getAssetView().space,
-	externalId: getAssetView().externalId,
-	version: getAssetView().version,
+	space: getRelatedAssetView("asset").space,
+	externalId: getRelatedAssetView("asset").externalId,
+	version: getRelatedAssetView("asset").version,
 });
 const EQUIPMENT_VIEW_KEY = getViewPropertyKey({
 	type: "view",
-	space: getEquipmentView().space,
-	externalId: getEquipmentView().externalId,
-	version: getEquipmentView().version,
+	space: getRelatedAssetView("equipment").space,
+	externalId: getRelatedAssetView("equipment").externalId,
+	version: getRelatedAssetView("equipment").version,
 });
 
 describe(fetchRelatedInstanceDetails.name, () => {
@@ -35,7 +35,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					space: "cdf_cdm",
 					externalId: "asset-001",
 					properties: {
-						[getAssetView().space]: {
+						[getRelatedAssetView("asset").space]: {
 							[ASSET_VIEW_KEY]: {
 								name: "Feed line",
 								description: "Upstream asset",
@@ -82,7 +82,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					space: "cdf_cdm",
 					externalId: "pump-001",
 					properties: {
-						[getEquipmentView().space]: {
+						[getRelatedAssetView("equipment").space]: {
 							[EQUIPMENT_VIEW_KEY]: {
 								name: "Feed Pump",
 								description: "Centrifugal pump",
@@ -108,9 +108,9 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					expect.objectContaining({
 						source: {
 							type: "view",
-							space: getEquipmentView().space,
+							space: getRelatedAssetView("equipment").space,
 							externalId: "CogniteAsset",
-							version: getEquipmentView().version,
+							version: getRelatedAssetView("equipment").version,
 						},
 					}),
 				],
@@ -134,7 +134,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 					space: "cdf_cdm",
 					externalId: "asset-001",
 					properties: {
-						[getAssetView().space]: {
+						[getRelatedAssetView("asset").space]: {
 							[ASSET_VIEW_KEY]: { name: "Feed line" },
 						},
 					},
@@ -197,7 +197,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 							space: "cdf_cdm",
 							externalId: "a-desc",
 							properties: {
-								[getAssetView().space]: {
+								[getRelatedAssetView("asset").space]: {
 									[ASSET_VIEW_KEY]: { description: "Description as name" },
 								},
 							},
@@ -246,7 +246,7 @@ describe(fetchRelatedInstanceDetails.name, () => {
 						space: "cdf_cdm",
 						externalId: "a-renamed",
 						properties: {
-							[getAssetView().space]: {
+							[getRelatedAssetView("asset").space]: {
 								[ASSET_VIEW_KEY]: {
 									label: "Custom Asset Label",
 									summary: "Custom Asset Summary",

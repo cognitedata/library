@@ -20,7 +20,6 @@ import {
 	getRefResourceBySourceRefType,
 	isRegistryCdfSourceRefType,
 	isRelatedAssetSourceRefType,
-	previewTargetKindForRefResourceDef,
 	type RegistryCdfSourceRefType,
 } from "@/services/dataRetrievalTypes";
 import type { ParsedCdfSourceRef } from "@/services/resolveSourceRefInstance";
@@ -219,7 +218,7 @@ function previewTargetForRegistryRef(
 		name: displayName,
 	};
 
-	return { kind: previewTargetKindForRefResourceDef(def), ref: baseRef };
+	return { kind: def.instanceKind, ref: baseRef };
 }
 
 export interface SourceRefLinkViewModel {

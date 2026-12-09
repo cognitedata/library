@@ -9,12 +9,14 @@ import {
 	searchNodesByExternalIdPrefix,
 	searchNodesByViewPropertyPrefix,
 } from "./cdfInstanceQuery";
-import { getNotificationView } from "./cdfViews";
+import { getInstanceKindView } from "./cdfViews";
 import { getViewPropertyKey } from "./views";
 
 vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 
-const notificationViewKey = getViewPropertyKey(getNotificationView());
+const notificationViewKey = getViewPropertyKey(
+	getInstanceKindView("notification")
+);
 
 function listNode(overrides: {
 	externalId: string;
@@ -23,10 +25,10 @@ function listNode(overrides: {
 }) {
 	return {
 		externalId: overrides.externalId,
-		space: overrides.space ?? getNotificationView().space,
+		space: overrides.space ?? getInstanceKindView("notification").space,
 		instanceType: "node" as const,
 		properties: {
-			[getNotificationView().space]: {
+			[getInstanceKindView("notification").space]: {
 				[notificationViewKey]: overrides.properties ?? {},
 			},
 		},
@@ -43,8 +45,10 @@ describe(dedupeNodesByRef.name, () => {
 
 		expect(dedupeNodesByRef(nodes)).toHaveLength(2);
 		expect(
-			readViewNodeProperties(dedupeNodesByRef(nodes)[0], getNotificationView())
-				.name
+			readViewNodeProperties(
+				dedupeNodesByRef(nodes)[0],
+				getInstanceKindView("notification")
+			).name
 		).toBe("first");
 	});
 });
@@ -58,7 +62,7 @@ describe(searchNodesByExternalIdPrefix.name, () => {
 
 		const results = await searchNodesByExternalIdPrefix(
 			client as never,
-			getNotificationView(),
+			getInstanceKindView("notification"),
 			"NOTIF",
 			5
 		);
@@ -67,9 +71,9 @@ describe(searchNodesByExternalIdPrefix.name, () => {
 		expect(search).toHaveBeenCalledWith({
 			view: {
 				type: "view",
-				space: getNotificationView().space,
-				externalId: getNotificationView().externalId,
-				version: getNotificationView().version,
+				space: getInstanceKindView("notification").space,
+				externalId: getInstanceKindView("notification").externalId,
+				version: getInstanceKindView("notification").version,
 			},
 			instanceType: "node",
 			filter: { prefix: { property: ["node", "externalId"], value: "NOTIF" } },
@@ -88,7 +92,7 @@ describe(searchNodesByViewPropertyPrefix.name, () => {
 
 		await searchNodesByViewPropertyPrefix(
 			client as never,
-			getNotificationView(),
+			getInstanceKindView("notification"),
 			"name",
 			"Pump",
 			10
@@ -98,15 +102,15 @@ describe(searchNodesByViewPropertyPrefix.name, () => {
 			expect.objectContaining({
 				view: {
 					type: "view",
-					space: getNotificationView().space,
-					externalId: getNotificationView().externalId,
-					version: getNotificationView().version,
+					space: getInstanceKindView("notification").space,
+					externalId: getInstanceKindView("notification").externalId,
+					version: getInstanceKindView("notification").version,
 				},
 				instanceType: "node",
 				filter: {
 					prefix: {
 						property: [
-							getNotificationView().space,
+							getInstanceKindView("notification").space,
 							notificationViewKey,
 							"name",
 						],
@@ -143,7 +147,7 @@ describe(retrieveNodes.name, () => {
 				items: [listNode({ externalId: "n-3", space: "s1" })],
 			});
 		const client = { instances: { retrieve } };
-		const sources = [{ source: getNotificationView() }];
+		const sources = [{ source: getInstanceKindView("notification") }];
 		const refs = [
 			{ space: "s1", externalId: "n-1" },
 			{ space: "s1", externalId: "n-2" },

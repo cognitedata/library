@@ -5,7 +5,7 @@ import {
 	searchNodesByExternalIdPrefix,
 	searchNodesByViewPropertyPrefix,
 } from "@/services/cdfInstanceQuery";
-import { getNotificationView } from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import { mapNodeToStartingPointNotification } from "@/services/notificationMapper";
 import type { StartingPointNotification } from "@/types/startingPoint";
 
@@ -26,7 +26,7 @@ export async function searchNotificationsByPrefix(
 	limit = resolveAppConfig().limits.notificationSearchLimit
 ): Promise<StartingPointNotification[]> {
 	const perLegLimit = Math.max(limit, 1);
-	const notificationView = getNotificationView();
+	const notificationView = getInstanceKindView("notification");
 	const nameProperty =
 		resolveAppConfig().viewMappings.notification?.nameProperties?.[0];
 	const [byExternalId, byName] = await Promise.all([

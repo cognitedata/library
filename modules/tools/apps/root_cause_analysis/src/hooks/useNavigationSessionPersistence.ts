@@ -36,15 +36,16 @@ export const NavigationSessionPersistenceContext =
 
 export interface UseNavigationSessionPersistenceOptions {
 	state: NavigationPersistedState;
-	applySnapshot: (snapshot: PersistedNavigationSnapshot) => void;
+	applySnapshot?: (snapshot: PersistedNavigationSnapshot) => void;
 	onSessionRestored?: () => void;
 }
 
 function getInitialRestoreState(
 	storageKey: string | null,
-	loadSnapshot: typeof loadNavigationSnapshot
+	loadSnapshot: typeof loadNavigationSnapshot,
+	shouldLoad: boolean
 ) {
-	const snapshot = storageKey ? loadSnapshot(storageKey) : null;
+	const snapshot = storageKey && shouldLoad ? loadSnapshot(storageKey) : null;
 	return {
 		storageKey,
 		snapshot,
@@ -70,13 +71,16 @@ export function useNavigationSessionPersistence({
 		sdk?.project,
 		(appJson as { externalId?: string }).externalId
 	);
+	const shouldLoad = Boolean(applySnapshot);
 
 	const [restoreState, setRestoreState] = useState(() =>
-		getInitialRestoreState(storageKey, loadSnapshot)
+		getInitialRestoreState(storageKey, loadSnapshot, shouldLoad)
 	);
 
 	if (restoreState.storageKey !== storageKey) {
-		setRestoreState(getInitialRestoreState(storageKey, loadSnapshot));
+		setRestoreState(
+			getInitialRestoreState(storageKey, loadSnapshot, shouldLoad)
+		);
 	}
 
 	const isRestoreComplete =
@@ -84,6 +88,7 @@ export function useNavigationSessionPersistence({
 
 	useEffect(() => {
 		if (
+			!applySnapshot ||
 			!storageKey ||
 			restoreState.storageKey !== storageKey ||
 			!restoreState.snapshot

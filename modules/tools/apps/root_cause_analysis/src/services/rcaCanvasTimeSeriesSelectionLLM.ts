@@ -11,10 +11,10 @@ import { callJsonCompletion } from "@/services/callJsonCompletion";
 import { parseTimeSeriesSelectionPlan } from "@/services/rcaCanvasTimeSeriesSelectionTypes";
 import {
 	type CatalogInstanceRef,
-	catalogInstanceKey,
 	formatTimeSeriesForSelectionPrompt,
 	type RcaDataCatalog,
 } from "@/services/rcaDataCatalog";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 const SELECTION_FAILED_WARNING =
 	"Time series selection failed; including all time series on the canvas.";
@@ -58,19 +58,14 @@ export function resolveSelectedTimeSeries(
 	maxCount: number = resolveAppConfig().limits.canvasMaxSupplementaryTimeSeries
 ): { timeSeries: CatalogInstanceRef[]; warnings: string[] } {
 	const warnings: string[] = [];
-	const byKey = new Map(
-		catalog.timeSeries.map((ts) => [
-			catalogInstanceKey(ts.space, ts.externalId),
-			ts,
-		])
-	);
+	const byKey = new Map(catalog.timeSeries.map((ts) => [instanceKey(ts), ts]));
 	const selected: CatalogInstanceRef[] = [];
 	const seen = new Set<string>();
 
 	for (const ref of plan.selectedTimeSeries) {
 		if (selected.length >= maxCount) break;
 
-		const key = catalogInstanceKey(ref.space, ref.externalId);
+		const key = instanceKey(ref);
 		if (seen.has(key)) continue;
 		seen.add(key);
 

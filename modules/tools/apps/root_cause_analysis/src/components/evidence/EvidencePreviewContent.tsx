@@ -1,6 +1,5 @@
 import { FileEvidencePreview } from "@/components/evidence/FileEvidencePreview";
 import { InstanceEvidencePreview } from "@/components/evidence/InstanceEvidencePreview";
-import { RelatedAssetEvidencePreview } from "@/components/evidence/RelatedAssetEvidencePreview";
 import { TimeSeriesEvidencePreview } from "@/components/evidence/TimeSeriesEvidencePreview";
 import type { EvidencePreviewTarget } from "@/hooks/useEvidencePreview";
 import { isInstancePreviewKind } from "@/services/dataRetrievalTypes";
@@ -11,11 +10,7 @@ export function EvidencePreviewContent({
 	preview: EvidencePreviewTarget;
 }) {
 	if (preview.kind === "file") {
-		return (
-			<div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-				<FileEvidencePreview file={preview.ref} />
-			</div>
-		);
+		return <FileEvidencePreview file={preview.ref} />;
 	}
 
 	if (preview.kind === "timeSeries") {
@@ -29,7 +24,7 @@ export function EvidencePreviewContent({
 	}
 
 	if (preview.kind === "relatedAsset") {
-		return <RelatedAssetEvidencePreview asset={preview.ref} />;
+		return <InstanceEvidencePreview instance={preview.ref} kind="related" />;
 	}
 
 	throw new Error(`Unsupported evidence preview kind: ${String(preview.kind)}`);

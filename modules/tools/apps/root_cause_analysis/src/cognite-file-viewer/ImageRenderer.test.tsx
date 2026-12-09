@@ -11,6 +11,13 @@ vi.mock("./useFileViewerMedia", () => ({
 
 const mockUseImageDisplay = vi.mocked(useImageDisplay);
 
+const defaultFallbacks = {
+	renderLoading: () => <div>Loading file...</div>,
+	renderError: (error: Error) => (
+		<div>Failed to load file: {error.message}</div>
+	),
+};
+
 describe("ImageRenderer", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -23,7 +30,11 @@ describe("ImageRenderer", () => {
 			error: null,
 		});
 		render(
-			<ImageRenderer url="https://files.test/a.png" mimeType="image/png" />
+			<ImageRenderer
+				url="https://files.test/a.png"
+				mimeType="image/png"
+				{...defaultFallbacks}
+			/>
 		);
 		expect(screen.getByText("Loading file...")).toBeInTheDocument();
 	});
@@ -35,39 +46,33 @@ describe("ImageRenderer", () => {
 			error: new Error("Decode failed"),
 		});
 		render(
-			<ImageRenderer url="https://files.test/a.png" mimeType="image/png" />
+			<ImageRenderer
+				url="https://files.test/a.png"
+				mimeType="image/png"
+				{...defaultFallbacks}
+			/>
 		);
 		expect(
 			screen.getByText("Failed to load file: Decode failed")
 		).toBeInTheDocument();
 	});
 
-	it("renders measured image and invokes renderOverlay with rotated dimensions", () => {
+	it("renders measured image scaled by zoom", () => {
 		mockUseImageDisplay.mockReturnValue({
 			displayUrl: "blob:img-1",
 			naturalSize: { width: 200, height: 100 },
 			error: null,
 		});
-		const renderOverlay = vi.fn(() => <div data-testid="overlay" />);
 		render(
 			<ImageRenderer
 				url="https://files.test/a.png"
 				mimeType="image/png"
 				zoom={2}
-				rotation={90}
-				renderOverlay={renderOverlay}
+				{...defaultFallbacks}
 			/>
 		);
 
-		expect(screen.getByTestId("overlay")).toBeInTheDocument();
-		expect(renderOverlay).toHaveBeenCalledWith({
-			width: 200,
-			height: 400,
-			originalWidth: 200,
-			originalHeight: 100,
-			pageNumber: 1,
-			rotation: 90,
-		});
+		expect(document.querySelector("img")).toHaveStyle({ width: "400px" });
 	});
 
 	it("reports decode error when the img element fires onError", () => {
@@ -77,7 +82,11 @@ describe("ImageRenderer", () => {
 			error: null,
 		});
 		render(
-			<ImageRenderer url="https://files.test/b.png" mimeType="image/png" />
+			<ImageRenderer
+				url="https://files.test/b.png"
+				mimeType="image/png"
+				{...defaultFallbacks}
+			/>
 		);
 		const img = document.querySelector("img");
 		expect(img).not.toBeNull();

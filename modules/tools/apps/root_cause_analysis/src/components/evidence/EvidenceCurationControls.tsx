@@ -9,8 +9,8 @@ import { useEffect, useRef } from "react";
 
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { RelatedAssetRef } from "@/types/evidence";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import type { EvidenceKind } from "@/utils/curateEvidence";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 export interface EvidenceIncludeControlProps {
 	label: string;
@@ -39,12 +39,7 @@ export function EvidenceIncludeControl({
 }: EvidenceIncludeControlProps) {
 	const checkboxRef = useRef<HTMLInputElement>(null);
 	const selectedCount = items.filter(
-		(file) =>
-			!isEvidenceRemoved(
-				cacheKey,
-				kind,
-				evidenceItemKey(file.space, file.externalId)
-			)
+		(file) => !isEvidenceRemoved(cacheKey, kind, instanceKey(file))
 	).length;
 	const isPartial = selectedCount > 0 && selectedCount < items.length;
 

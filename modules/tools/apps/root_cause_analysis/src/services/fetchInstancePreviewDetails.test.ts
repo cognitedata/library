@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getWorkOrderView } from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import * as FetchInstanceDetailsModule from "@/services/fetchInstanceDetails";
 import { fetchInstancePreviewDetails } from "@/services/fetchInstancePreviewDetails";
 
@@ -21,7 +21,7 @@ describe(fetchInstancePreviewDetails.name, () => {
 	it("loads work order preview details through the work-order instance kind", async () => {
 		mockFetchInstanceDetails.mockResolvedValue([
 			{
-				space: getWorkOrderView().space,
+				space: getInstanceKindView("workOrder").space,
 				externalId: "wo-1",
 				name: "PM02 inspection",
 				description: "Routine check",
@@ -31,17 +31,17 @@ describe(fetchInstancePreviewDetails.name, () => {
 
 		const result = await fetchInstancePreviewDetails(
 			{} as never,
-			{ space: getWorkOrderView().space, externalId: "wo-1" },
+			{ space: getInstanceKindView("workOrder").space, externalId: "wo-1" },
 			"workOrder"
 		);
 
 		expect(mockFetchInstanceDetails).toHaveBeenCalledWith(
 			expect.anything(),
-			[{ space: getWorkOrderView().space, externalId: "wo-1" }],
+			[{ space: getInstanceKindView("workOrder").space, externalId: "wo-1" }],
 			"workOrder"
 		);
 		expect(result).toEqual({
-			space: getWorkOrderView().space,
+			space: getInstanceKindView("workOrder").space,
 			externalId: "wo-1",
 			name: "PM02 inspection",
 			description: "Routine check",

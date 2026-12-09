@@ -11,8 +11,8 @@ import type { PersistedNavigationSnapshot } from "@/services/navigationSessionSt
 import type { RelatedAssetRef } from "@/types/evidence";
 import type { Page, WorkflowType } from "@/types/navigation";
 import type { StartingPointData } from "@/types/startingPoint";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import type { EvidenceKind, RemovedEvidence } from "@/utils/curateEvidence";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 export const PAGES_AUTO_HYDRATING_FROM_IDB = new Set<Page>([
 	"data-retrieval",
@@ -115,32 +115,12 @@ export function computeEvidenceAfterAppend(
 	item: InstanceRef | RelatedAssetRef
 ): ParsedEvidence | null {
 	if (!current) return null;
-	const itemKey = evidenceItemKey(item.space, item.externalId);
-
-	if (kind === "assets") {
-		const assetItem = item as RelatedAssetRef;
-		const exists = current.assets.some(
-			(existing) =>
-				evidenceItemKey(existing.space, existing.externalId) === itemKey
-		);
-		if (exists) return null;
-		return {
-			...current,
-			assets: [...current.assets, assetItem],
-		};
-	}
-
+	const itemKey = instanceKey(item);
 	const list = current[kind];
-	const exists = list.some(
-		(existing) =>
-			evidenceItemKey(existing.space, existing.externalId) === itemKey
-	);
-	if (exists) return null;
-
-	return {
-		...current,
-		[kind]: [...list, item as InstanceRef],
-	};
+	if (list.some((existing) => instanceKey(existing) === itemKey)) {
+		return null;
+	}
+	return { ...current, [kind]: [...list, item] };
 }
 
 function omitKey<T>(record: Record<string, T>, key: string): Record<string, T> {

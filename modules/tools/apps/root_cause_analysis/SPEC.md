@@ -202,7 +202,7 @@ Both agents are Toolkit resources deployed by this module. External IDs, view re
 ### 5.2 RCA analysis agent (`agent_rca_analysis`)
 
 - Tools: the same query tool, `queryTimeSeriesDatapoints`, `askDocument`.
-- Client tool supplied by the app per request: `navigate_cause_map` (walks `src/assets/merged_cause_maps.json`; failure-mode codes are labeled in `navigateCauseMap.ts`).
+- Client tool supplied by the app per request: `navigate_cause_map` (walks `src/assets/merged_cause_maps.json`, which is stored in a normalized `{ causeBlocks, maps }` format and expanded once at module load by `expandCauseMaps()` in `navigateCauseMap.ts`; failure-mode codes are labeled there as well).
 - Also used as the Ask Atlas agent, reading `<resourceServerUri>://rca-draft`.
 - Model default for both agents: `cognite/balanced` (`rca_*_agent_model`).
 
@@ -322,7 +322,7 @@ Industrial Canvas nodes and edges into `canvas.instanceSpace` and one solution-t
 ### 8.4 Rules every CDF call follows
 
 - Use the SDK; get project/base URL/token from `HostAppAPI`/`CogniteClient`.
-- Run through `cdfTaskRunner` (concurrency-limited; 429-aware).
+- Run through `cdfTaskRunner` (concurrency-limited; 429 retries are handled by the Cognite SDK).
 - Paginate with bounded loops and record caps.
 - Prefix/autocomplete uses `instances.search`; dates in filters are ISO strings.
 - Nested filters on array relations or custom views are avoided; fetch then filter client-side.
@@ -333,9 +333,7 @@ Industrial Canvas nodes and edges into `canvas.instanceSpace` and one solution-t
 
 ### 9.1 Registry
 
-`src/services/dataRetrievalTypes.ts` `DATA_RETRIEVAL_REF_RESOURCE_DEFS` is the source of truth for evidence types (files, time series, work orders, notifications). Each row defines `id` (key on `ParsedEvidence`), `agentJsonKey`, `instanceKind`, `cdfSourceRefType`, `feedsRca`, `preview` (`tabKind`, tier, optional `customPluginId` `file`|`chart`), and, when `feedsRca`, `rcaPrompt` (`sectionLabel`, `sourceRefLinkLabel`, `sourceRefDisplayHint`). Related assets use `RELATED_ENTITIES_AGENT_DEF` and `RELATED_ENTITY_TYPE_DEFS` (`relatedAssets.ts`).
-
-Compile-time guards: `_registrySyncCheck` (registry ids == `ParsedEvidenceRefs` == `EnrichedEvidenceRefs`) and `_instanceKindSyncCheck` (every `instanceKind` is an `InstanceKind`).
+`src/services/dataRetrievalTypes.ts` `DATA_RETRIEVAL_REF_RESOURCE_DEFS` is the source of truth for evidence types (files, time series, work orders, notifications). Each row defines `id` (key on `ParsedEvidence`), `agentJsonKey`, `instanceKind`, `cdfSourceRefType`, `feedsRca`, `tab` (`label`, `icon`), and, when `feedsRca`, `rcaPrompt` (`sourceRefLinkLabel`, `sourceRefDisplayHint`). `ParsedEvidenceRefs` is derived directly as `Record<DataRetrievalRefResourceId, InstanceRef[]>`. Related assets use `RELATED_ENTITIES_AGENT_DEF` and `RELATED_ENTITY_TYPE_DEFS` (`relatedAssets.ts`).
 
 The registry drives automatically: empty evidence/removal maps, agent JSON parsing, the retrieval prompt's bucket list, enrichment, Data Retrieval tabs, RCA source-ref validation, and RCA prompt labels.
 

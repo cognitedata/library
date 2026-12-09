@@ -6,10 +6,9 @@ import {
 	retrieveNodes,
 } from "@/services/cdfInstanceQuery";
 import {
-	getCogniteFileView,
-	getFileView,
+	getInstanceKindView,
 	type InstanceKind,
-	resolveViewForInstanceKind,
+	type RelatedAssetInstanceType,
 } from "@/services/cdfViews";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { FileCategoryInfo } from "@/services/fileCategory";
@@ -84,6 +83,24 @@ export function extractLinkedAssetRefs(
 	return dedupeByKey(parsed, instanceKey);
 }
 
+export function displayFields(
+	props: Record<string, unknown>,
+	kind: InstanceKind | RelatedAssetInstanceType
+): { name: string | undefined; description: string | undefined } {
+	const mapping = resolveAppConfig().viewMappings[kind];
+	const nameProperties = mapping?.nameProperties ?? [];
+	const descriptionProperty = mapping?.descriptionProperty;
+	const descriptionValue = descriptionProperty
+		? props[descriptionProperty]
+		: undefined;
+
+	return {
+		name: pickDisplayName(props, nameProperties),
+		description:
+			typeof descriptionValue === "string" ? descriptionValue : undefined,
+	};
+}
+
 function retrievedItemFromNode(
 	node: {
 		externalId: string;
@@ -94,64 +111,38 @@ function retrievedItemFromNode(
 	kind: InstanceKind
 ): RetrievedItem {
 	const props = readViewNodeProperties(node, view);
-	const mapping = resolveAppConfig().viewMappings[kind];
-	const nameProperties = mapping?.nameProperties ?? [];
-	const descriptionProperty = mapping?.descriptionProperty;
-	const descriptionValue = descriptionProperty
-		? props[descriptionProperty]
-		: undefined;
+	const { name, description } = displayFields(props, kind);
 
 	return {
 		...props,
 		externalId: node.externalId,
 		space: node.space,
-		name: pickDisplayName(props, nameProperties) ?? null,
-		description: typeof descriptionValue === "string" ? descriptionValue : null,
+		name: name ?? null,
+		description: description ?? null,
 	};
 }
+
+type RetrievedEntry = {
+	item: RetrievedItem;
+	categoryRef: InstanceDirectRef | null;
+};
 
 async function retrieveManyWithView(
 	client: CogniteClient,
 	view: ViewRef,
 	refs: InstanceRef[],
 	kind: InstanceKind
-): Promise<Map<string, RetrievedItem>> {
-	const byKey = new Map<string, RetrievedItem>();
+): Promise<Map<string, RetrievedEntry>> {
+	const byKey = new Map<string, RetrievedEntry>();
 	if (refs.length === 0) return byKey;
 
 	const nodes = await retrieveNodes(client, [{ source: view }], refs);
 	for (const node of nodes) {
-		const retrieved = retrievedItemFromNode(node, view, kind);
-		byKey.set(instanceKey(retrieved), retrieved);
-	}
-
-	return byKey;
-}
-
-type RetrievedFileNode = {
-	item: RetrievedItem;
-	categoryRef: InstanceDirectRef | null;
-};
-
-async function retrieveManyFiles(
-	client: CogniteClient,
-	refs: InstanceRef[]
-): Promise<Map<string, RetrievedFileNode>> {
-	const byKey = new Map<string, RetrievedFileNode>();
-	if (refs.length === 0) return byKey;
-
-	const fileView = getFileView();
-	const nodes = await retrieveNodes(
-		client,
-		[{ source: fileView }, { source: getCogniteFileView() }],
-		refs
-	);
-
-	for (const node of nodes) {
-		const retrieved = retrievedItemFromNode(node, fileView, "file");
-		byKey.set(instanceKey(retrieved), {
-			item: retrieved,
-			categoryRef: extractFileCategoryRef(node.properties),
+		const item = retrievedItemFromNode(node, view, kind);
+		byKey.set(instanceKey(item), {
+			item,
+			categoryRef:
+				kind === "file" ? extractFileCategoryRef(node.properties) : null,
 		});
 	}
 
@@ -216,45 +207,33 @@ export async function fetchInstanceDetails(
 		validRefs.push(ref);
 	}
 
-	if (kind === "file") {
-		const retrievedByKey = await retrieveManyFiles(client, validRefs);
-		const results: EnrichedInstance[] = [];
-		const categoryRefByInstanceKey = new Map<string, InstanceDirectRef>();
-
-		for (const ref of refs) {
-			if (!ref.space.trim()) continue;
-			const key = instanceKey(ref);
-			const retrieved = retrievedByKey.get(key);
-			if (!retrieved) continue;
-			const enriched = toEnrichedInstance(retrieved.item, ref, "file");
-			results.push(enriched);
-			if (retrieved.categoryRef) {
-				categoryRefByInstanceKey.set(key, retrieved.categoryRef);
-			}
-		}
-
-		return enrichInstancesWithFileCategories(
-			client,
-			results,
-			categoryRefByInstanceKey
-		);
-	}
-
 	const retrievedByKey = await retrieveManyWithView(
 		client,
-		resolveViewForInstanceKind(kind),
+		getInstanceKindView(kind),
 		validRefs,
 		kind
 	);
 	const results: EnrichedInstance[] = [];
+	const categoryRefByInstanceKey = new Map<string, InstanceDirectRef>();
+
 	for (const ref of refs) {
 		if (!ref.space.trim()) continue;
-		const item = retrievedByKey.get(instanceKey(ref));
-		if (!item) continue;
-		results.push(toEnrichedInstance(item, ref, kind));
+		const key = instanceKey(ref);
+		const retrieved = retrievedByKey.get(key);
+		if (!retrieved) continue;
+		results.push(toEnrichedInstance(retrieved.item, ref, kind));
+		if (retrieved.categoryRef) {
+			categoryRefByInstanceKey.set(key, retrieved.categoryRef);
+		}
 	}
 
-	return results;
+	return kind === "file"
+		? enrichInstancesWithFileCategories(
+				client,
+				results,
+				categoryRefByInstanceKey
+			)
+		: results;
 }
 
 export function enrichedToInstanceRef(instance: EnrichedInstance): InstanceRef {
@@ -263,6 +242,14 @@ export function enrichedToInstanceRef(instance: EnrichedInstance): InstanceRef {
 		externalId: instance.externalId,
 		...(instance.name ? { name: instance.name } : {}),
 		...(instance.description ? { description: instance.description } : {}),
+		...(instance.sourceUnit ? { sourceUnit: instance.sourceUnit } : {}),
+		...(instance.sourceCreatedTime
+			? { sourceCreatedTime: instance.sourceCreatedTime }
+			: {}),
+		...(instance.path ? { path: instance.path } : {}),
+		...(instance.linkedAssetRefs?.length
+			? { linkedAssetRefs: instance.linkedAssetRefs }
+			: {}),
 		...(instance.fileCategory ? { fileCategory: instance.fileCategory } : {}),
 	};
 }

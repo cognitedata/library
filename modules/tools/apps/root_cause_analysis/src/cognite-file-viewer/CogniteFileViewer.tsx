@@ -8,11 +8,6 @@ import { OutlookMessageRenderer } from "./OutlookMessageRenderer";
 import { TextRenderer } from "./TextRenderer";
 import type { CogniteFileViewerProps } from "./types";
 import { useFileResolver } from "./useFileResolver";
-import {
-	DefaultError,
-	DefaultLoading,
-	DefaultUnsupported,
-} from "./ViewerFallbacks";
 
 const LazyPdfRenderer = lazy(() =>
 	loadPdfRendererModule().then((module) => ({ default: module.PdfRenderer }))
@@ -33,13 +28,12 @@ export const CogniteFileViewer: FC<CogniteFileViewerProps> = (props) => {
 		useFileResolver(source, client);
 
 	const viewerType = getViewerType(mimeType);
-	const rotation = props.rotation ?? 0;
 
 	// -- Loading (keep showing resolved content while re-fetching) --
 	if (isLoading && !url && !pdfData) {
 		return (
 			<div className={className} style={style}>
-				{renderLoading ? renderLoading() : <DefaultLoading />}
+				{renderLoading()}
 			</div>
 		);
 	}
@@ -48,50 +42,42 @@ export const CogniteFileViewer: FC<CogniteFileViewerProps> = (props) => {
 	if (error || (!url && !pdfData)) {
 		return (
 			<div className={className} style={style}>
-				{renderError ? (
-					renderError(error ?? new Error("No URL resolved"))
-				) : (
-					<DefaultError error={error ?? new Error("No URL resolved")} />
-				)}
+				{renderError(error ?? new Error("No URL resolved"))}
 			</div>
 		);
 	}
 
 	// -- Render by type --
 	const renderContent = () => {
-		const missingUrl = renderError ? (
-			renderError(new Error("No URL resolved"))
-		) : (
-			<DefaultError error={new Error("No URL resolved")} />
-		);
+		const missingUrl = renderError(new Error("No URL resolved"));
 		switch (viewerType) {
 			case "pdf":
 				return (
-					<Suspense
-						fallback={renderLoading ? renderLoading() : <DefaultLoading />}
-					>
+					<Suspense fallback={renderLoading()}>
 						<LazyPdfRenderer
 							{...props}
 							url={url}
 							pdfData={pdfData}
 							instanceId={instanceId}
-							rotation={rotation}
 						/>
 					</Suspense>
 				);
 			case "image":
 				return url ? (
-					<ImageRenderer
-						{...props}
-						url={url}
-						mimeType={mimeType ?? ""}
-						rotation={rotation}
-					/>
+					<ImageRenderer {...props} url={url} mimeType={mimeType ?? ""} />
 				) : (
 					missingUrl
 				);
 			case "text":
-				return url ? <TextRenderer url={url} /> : missingUrl;
+				return url ? (
+					<TextRenderer
+						url={url}
+						renderLoading={renderLoading}
+						renderError={renderError}
+					/>
+				) : (
+					missingUrl
+				);
 			case "email":
 				return url ? (
 					<OutlookMessageRenderer
@@ -103,11 +89,7 @@ export const CogniteFileViewer: FC<CogniteFileViewerProps> = (props) => {
 					missingUrl
 				);
 			default:
-				return renderUnsupported ? (
-					renderUnsupported(mimeType)
-				) : (
-					<DefaultUnsupported mimeType={mimeType} />
-				);
+				return renderUnsupported(mimeType);
 		}
 	};
 

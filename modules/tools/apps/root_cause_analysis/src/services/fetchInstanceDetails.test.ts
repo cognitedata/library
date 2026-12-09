@@ -5,11 +5,7 @@ import {
 } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
 
-import {
-	getFileView,
-	getNotificationView,
-	getWorkOrderView,
-} from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
 import {
 	enrichedToInstanceRef,
@@ -35,8 +31,10 @@ vi.mock("@/services/fileCategory", async (importOriginal) => {
 	};
 });
 
-const notificationViewKey = getViewPropertyKey(getNotificationView());
-const workOrderViewKey = getViewPropertyKey(getWorkOrderView());
+const notificationViewKey = getViewPropertyKey(
+	getInstanceKindView("notification")
+);
+const workOrderViewKey = getViewPropertyKey(getInstanceKindView("workOrder"));
 
 describe(extractLinkedAssetRefs.name, () => {
 	it("collects unique asset refs from configured relation fields", () => {
@@ -71,10 +69,10 @@ describe(fetchInstanceDetails.name, () => {
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
-					space: getNotificationView().space,
+					space: getInstanceKindView("notification").space,
 					externalId: "n-1",
 					properties: {
-						[getNotificationView().space]: {
+						[getInstanceKindView("notification").space]: {
 							[notificationViewKey]: {
 								name: "Leak alarm",
 								description: "Seal leak",
@@ -89,13 +87,13 @@ describe(fetchInstanceDetails.name, () => {
 
 		const results = await fetchInstanceDetails(
 			sdk as never,
-			[{ space: getNotificationView().space, externalId: "n-1" }],
+			[{ space: getInstanceKindView("notification").space, externalId: "n-1" }],
 			"notification"
 		);
 
 		expect(results).toEqual([
 			expect.objectContaining({
-				space: getNotificationView().space,
+				space: getInstanceKindView("notification").space,
 				externalId: "n-1",
 				name: "Leak alarm",
 				description: "Seal leak",
@@ -111,10 +109,10 @@ describe(fetchInstanceDetails.name, () => {
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
-					space: getWorkOrderView().space,
+					space: getInstanceKindView("workOrder").space,
 					externalId: "wo-1",
 					properties: {
-						[getWorkOrderView().space]: {
+						[getInstanceKindView("workOrder").space]: {
 							[workOrderViewKey]: {
 								name: "PM02 inspection",
 								description: "Routine check",
@@ -129,13 +127,13 @@ describe(fetchInstanceDetails.name, () => {
 
 		const results = await fetchInstanceDetails(
 			sdk as never,
-			[{ space: getWorkOrderView().space, externalId: "wo-1" }],
+			[{ space: getInstanceKindView("workOrder").space, externalId: "wo-1" }],
 			"workOrder"
 		);
 
 		expect(results).toEqual([
 			expect.objectContaining({
-				space: getWorkOrderView().space,
+				space: getInstanceKindView("workOrder").space,
 				externalId: "wo-1",
 				name: "PM02 inspection",
 				description: "Routine check",
@@ -146,9 +144,9 @@ describe(fetchInstanceDetails.name, () => {
 				sources: [
 					expect.objectContaining({
 						source: expect.objectContaining({
-							space: getWorkOrderView().space,
-							externalId: getWorkOrderView().externalId,
-							version: getWorkOrderView().version,
+							space: getInstanceKindView("workOrder").space,
+							externalId: getInstanceKindView("workOrder").externalId,
+							version: getInstanceKindView("workOrder").version,
 						}),
 					}),
 				],
@@ -174,14 +172,14 @@ describe(fetchInstanceDetails.name, () => {
 	});
 
 	it("enriches file instances and delegates category enrichment", async () => {
-		const fileViewKey = getViewPropertyKey(getFileView());
+		const fileViewKey = getViewPropertyKey(getInstanceKindView("file"));
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
 					space: "cdf_cdm",
 					externalId: "file-1",
 					properties: {
-						[getFileView().space]: {
+						[getInstanceKindView("file").space]: {
 							[fileViewKey]: {
 								name: "Inspection report",
 								description: "PDF",
@@ -216,7 +214,7 @@ describe(fetchInstanceDetails.name, () => {
 
 		await fetchInstanceDetails(
 			sdk as never,
-			[{ space: getNotificationView().space, externalId: "n-1" }],
+			[{ space: getInstanceKindView("notification").space, externalId: "n-1" }],
 			"notification"
 		);
 
@@ -242,6 +240,31 @@ describe(enrichedToInstanceRef.name, () => {
 			name: "Report",
 			description: "PDF",
 			fileCategory: { name: "Manuals", space: "models", externalId: "cat-1" },
+		});
+	});
+
+	it("preserves linkedAssetRefs, sourceCreatedTime, sourceUnit, and path", () => {
+		expect(
+			enrichedToInstanceRef({
+				space: "cdf_cdm",
+				externalId: "n-1",
+				name: "Leak alarm",
+				description: "Seal leak",
+				sourceUnit: "bar",
+				sourceCreatedTime: "2026-07-01T12:00:00Z",
+				path: ["plant", "unit-1"],
+				linkedAssetRefs: [{ space: "cdf_cdm", externalId: "eq-1" }],
+				properties: {},
+			})
+		).toEqual({
+			space: "cdf_cdm",
+			externalId: "n-1",
+			name: "Leak alarm",
+			description: "Seal leak",
+			sourceUnit: "bar",
+			sourceCreatedTime: "2026-07-01T12:00:00Z",
+			path: ["plant", "unit-1"],
+			linkedAssetRefs: [{ space: "cdf_cdm", externalId: "eq-1" }],
 		});
 	});
 });
@@ -297,10 +320,10 @@ describe("viewMappings property resolution", () => {
 		const retrieve = vi.fn().mockResolvedValue({
 			items: [
 				{
-					space: getNotificationView().space,
+					space: getInstanceKindView("notification").space,
 					externalId: "n-renamed",
 					properties: {
-						[getNotificationView().space]: {
+						[getInstanceKindView("notification").space]: {
 							[notificationViewKey]: {
 								label: "Renamed alarm",
 								summary: "Renamed summary",
@@ -316,7 +339,12 @@ describe("viewMappings property resolution", () => {
 
 		const results = await fetchInstanceDetails(
 			client,
-			[{ space: getNotificationView().space, externalId: "n-renamed" }],
+			[
+				{
+					space: getInstanceKindView("notification").space,
+					externalId: "n-renamed",
+				},
+			],
 			"notification"
 		);
 

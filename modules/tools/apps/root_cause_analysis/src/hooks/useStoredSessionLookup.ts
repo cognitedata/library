@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 
 import type { InvestigationSessionRecord } from "@/services/investigationSessionStore";
 import type { WorkflowType } from "@/types/navigation";
@@ -32,40 +33,28 @@ export function useStoredSessionLookup<T>({
 	const selectRef = useRef(select);
 	selectRef.current = select;
 
-	const [lookup, setLookup] = useState<{
-		sessionKey: string;
-		data: T;
-		resolved: boolean;
-	} | null>(null);
+	const prevDepsRef = useRef(refreshDeps);
+	const revisionRef = useRef(0);
+	if (
+		prevDepsRef.current.length !== refreshDeps.length ||
+		refreshDeps.some(
+			(dep, index) => !Object.is(dep, prevDepsRef.current[index])
+		)
+	) {
+		prevDepsRef.current = refreshDeps;
+		revisionRef.current += 1;
+	}
 
-	useEffect(() => {
-		if (!isTracking || !sessionKey) {
-			return;
-		}
+	const query = useQuery<T>({
+		queryKey: ["storedSessionLookup", sessionKey, revisionRef.current],
+		queryFn: async () => selectRef.current(await fetchStoredSession()),
+		enabled: isTracking && Boolean(sessionKey),
+		retry: false,
+	});
 
-		let cancelled = false;
-
-		void fetchStoredSession().then((session) => {
-			if (cancelled) return;
-			setLookup({
-				sessionKey,
-				data: selectRef.current(session),
-				resolved: true,
-			});
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [isTracking, sessionKey, fetchStoredSession, ...refreshDeps]);
-
-	const isResolved =
-		isTracking && lookup?.sessionKey === sessionKey && lookup.resolved;
-
-	const data = isResolved ? lookup.data : null;
-
-	const isChecking =
-		isTracking && !hasMemoryCache && lookup?.sessionKey !== sessionKey;
+	const isResolved = isTracking && query.isSuccess;
+	const data = isResolved ? query.data : null;
+	const isChecking = isTracking && !hasMemoryCache && query.isPending;
 
 	return {
 		data,

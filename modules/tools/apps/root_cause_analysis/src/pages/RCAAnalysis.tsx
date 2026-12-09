@@ -2,22 +2,20 @@ import { Button } from "@cognite/aura/components/button";
 import { IconArrowRight } from "@tabler/icons-react";
 import { useState } from "react";
 
+import { EvidencePreviewPanel } from "@/components/evidence/EvidencePreviewPanel";
 import { RcaAnalysisEmptyState } from "@/components/rca/RcaAnalysisEmptyState";
 import { RcaAnalysisErrorState } from "@/components/rca/RcaAnalysisErrorState";
 import { RcaAnalysisLoadingState } from "@/components/rca/RcaAnalysisLoadingState";
 import { RcaCauseMapSidebar } from "@/components/rca/RcaCauseMapSidebar";
-import { RcaEvidencePanel } from "@/components/rca/RcaEvidencePanel";
 import { RcaReportView } from "@/components/rca/RcaReportView";
 import { StreamingActionBar } from "@/components/ui/StreamingText";
 import { EvidencePreviewProvider } from "@/contexts/EvidencePreviewProvider";
-import { useEvidencePreview } from "@/hooks/useEvidencePreview";
 import { useRCAAnalysisViewModel } from "@/hooks/useRCAAnalysisViewModel";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
 
 function RCAAnalysisContent() {
 	const vm = useRCAAnalysisViewModel();
 	const [isCauseMapOpen, setIsCauseMapOpen] = useState(true);
-	const { preview, closePreview } = useEvidencePreview();
 
 	const causeMapPanel = useResizablePanel({
 		minWidth: 260,
@@ -25,14 +23,6 @@ function RCAAnalysisContent() {
 		defaultWidth: 340,
 		storageKey: "rca-causemap-sidebar-width",
 		resizeFrom: "right",
-	});
-
-	const evidencePanel = useResizablePanel({
-		minWidth: 280,
-		maxWidth: 560,
-		defaultWidth: 360,
-		storageKey: "rca-evidence-sidebar-width",
-		resizeFrom: "left",
 	});
 
 	if (!vm.hasActiveInvestigation) {
@@ -122,14 +112,15 @@ function RCAAnalysisContent() {
 					)}
 				</div>
 
-				{vm.showSidePanels && preview && (
-					<RcaEvidencePanel
-						width={evidencePanel.width}
-						resizeRef={evidencePanel.resizeRef}
-						startResize={evidencePanel.startResize}
-						onResizeBy={evidencePanel.resizeBy}
-						isResizing={evidencePanel.isResizing}
-						onClose={closePreview}
+				{vm.showSidePanels && (
+					<EvidencePreviewPanel
+						minWidth={280}
+						maxWidth={560}
+						defaultWidth={360}
+						storageKey="rca-evidence-sidebar-width"
+						className="min-h-0 overflow-hidden"
+						handleClassName="hover:bg-blue-400/30"
+						handleActiveClassName="bg-blue-400/40"
 					/>
 				)}
 			</div>

@@ -3,6 +3,7 @@
  * (`related_entities` / legacy `related_assets`).
  */
 
+import { z } from "zod";
 import { resolveAppConfig } from "@/app-config/load";
 import type { RelatedAssetInstanceType } from "@/services/cdfViews";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
@@ -18,11 +19,6 @@ export type RelatedEntityType = "asset" | "floc" | "equipmentTag" | "equipment";
 /** Agent-parsed related entity before mapping to a CDF view type. */
 export interface ParsedRelatedEntityRef extends InstanceRef {
 	entityType?: RelatedEntityType;
-}
-
-export interface EnrichedRelatedAsset extends ParsedRelatedEntityRef {
-	entityType: RelatedEntityType;
-	properties: Record<string, unknown>;
 }
 
 export interface RelatedEntityTypeDef {
@@ -74,14 +70,6 @@ const AGENT_TYPE_TO_ENTITY_TYPE = new Map<string, RelatedEntityType>(
 	)
 );
 
-/** @deprecated Use {@link RELATED_ENTITY_TYPE_DEFS} */
-const AGENT_ASSET_TYPE: Record<RelatedEntityType, string> = {
-	asset: "asset",
-	floc: "functionalLocation",
-	equipmentTag: "equipmentTag",
-	equipment: "equipment",
-};
-
 export interface AgentAssetsAndEquipmentRef {
 	space: string;
 	externalId: string;
@@ -93,22 +81,6 @@ export interface AgentAssetsAndEquipmentRef {
 	path?: string[];
 }
 
-export function toAgentAssetType(entityType: RelatedEntityType): string {
-	return AGENT_ASSET_TYPE[entityType];
-}
-
-export function toAgentAssetsAndEquipmentRef(
-	asset: EnrichedRelatedAsset
-): AgentAssetsAndEquipmentRef {
-	return {
-		space: asset.space,
-		externalId: asset.externalId,
-		type: toAgentAssetType(asset.entityType),
-		...(asset.name ? { name: asset.name } : {}),
-		...(asset.description ? { description: asset.description } : {}),
-	};
-}
-
 export function normalizeEntityType(
 	raw: unknown
 ): RelatedEntityType | undefined {
@@ -118,10 +90,6 @@ export function normalizeEntityType(
 		.toLowerCase()
 		.replace(/[\s_-]+/g, "");
 	return AGENT_TYPE_TO_ENTITY_TYPE.get(key);
-}
-
-export function isFloc(raw: unknown): boolean {
-	return normalizeEntityType(raw) === "floc";
 }
 
 /** When the agent omits `type`, infer from configured external-id prefixes. */
@@ -193,22 +161,27 @@ export function toEvidenceRelatedAssetRef(
 	};
 }
 
+const optionalString = z.string().optional().catch(undefined);
+
+const rawRelatedRefSchema = z.object({
+	space: z.string().catch(""),
+	externalId: optionalString,
+	external_id: optionalString,
+	name: optionalString,
+	description: optionalString,
+	type: z.unknown().optional(),
+});
+
 function toRelatedRef(item: unknown): ParsedRelatedEntityRef | null {
-	if (!item || typeof item !== "object") return null;
-	const record = item as Record<string, unknown>;
-	const space = typeof record.space === "string" ? record.space : "";
+	const parsed = rawRelatedRefSchema.safeParse(item);
+	if (!parsed.success) return null;
+
+	const { space, name, description, type } = parsed.data;
 	const externalId =
-		(typeof record.externalId === "string" ? record.externalId : null) ??
-		(typeof record.external_id === "string" ? record.external_id : null) ??
-		(typeof record.name === "string" && record.name.trim()
-			? record.name.trim()
-			: null);
+		parsed.data.externalId ?? parsed.data.external_id ?? (name?.trim() || null);
 	if (!externalId) return null;
 
-	const name = typeof record.name === "string" ? record.name : undefined;
-	const description =
-		typeof record.description === "string" ? record.description : undefined;
-	const entityType = resolveRelatedEntityType(record.type, externalId);
+	const entityType = resolveRelatedEntityType(type, externalId);
 
 	return {
 		space,

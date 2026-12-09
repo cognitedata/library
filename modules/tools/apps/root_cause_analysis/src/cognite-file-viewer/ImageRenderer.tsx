@@ -1,31 +1,22 @@
 import type { SyntheticEvent } from "react";
 import { useCallback, useState } from "react";
 
+import { PanZoomViewport } from "./PanZoomViewport";
 import type { CogniteFileViewerProps } from "./types";
 import { useImageDisplay } from "./useFileViewerMedia";
 import { computeBaseWidth, useViewport } from "./useViewport";
-import { DefaultError, DefaultLoading } from "./ViewerFallbacks";
 
 export interface ImageRendererProps
 	extends Omit<
 		CogniteFileViewerProps,
-		"source" | "client" | "className" | "style"
+		"source" | "client" | "className" | "style" | "renderUnsupported"
 	> {
 	url: string;
 	mimeType: string;
 }
 
 export function ImageRenderer(props: ImageRendererProps) {
-	const {
-		url,
-		mimeType,
-		rotation = 0,
-		fitMode,
-		width: explicitWidth,
-		renderLoading,
-		renderError,
-		renderOverlay,
-	} = props;
+	const { url, mimeType, fitMode, renderLoading, renderError } = props;
 	const { currentZoom, effectivePan, containerDims, viewportRef, cursor } =
 		useViewport(props);
 
@@ -61,28 +52,17 @@ export function ImageRenderer(props: ImageRendererProps) {
 	}, []);
 
 	const displayError = error ?? loadError;
-	if (displayError) {
-		return renderError ? (
-			renderError(displayError)
-		) : (
-			<DefaultError error={displayError} />
-		);
-	}
-	if (!displayUrl) return renderLoading ? renderLoading() : <DefaultLoading />;
+	if (displayError) return renderError(displayError);
+	if (!displayUrl) return renderLoading();
 
-	const baseWidth = computeBaseWidth(
-		fitMode,
-		explicitWidth,
-		containerDims,
-		naturalSize
-	);
+	const baseWidth = computeBaseWidth(fitMode, containerDims);
 	const imgWidth = baseWidth ?? naturalSize?.width;
 
 	// Until we know image dimensions, render hidden to measure
 	if (!imgWidth || !naturalSize) {
 		return (
 			<div ref={viewportRef} style={{ overflow: "hidden" }}>
-				{renderLoading ? renderLoading() : <DefaultLoading />}
+				{renderLoading()}
 				<img
 					src={displayUrl}
 					alt=""
@@ -99,50 +79,31 @@ export function ImageRenderer(props: ImageRendererProps) {
 	}
 
 	const imgHeight = imgWidth * (naturalSize.height / naturalSize.width);
-	const isSwapped = rotation === 90 || rotation === 270;
-	const visualW = (isSwapped ? imgHeight : imgWidth) * currentZoom;
-	const visualH = (isSwapped ? imgWidth : imgHeight) * currentZoom;
+	const visualW = imgWidth * currentZoom;
+	const visualH = imgHeight * currentZoom;
 
 	return (
-		<div
-			ref={viewportRef}
-			style={{ overflow: currentZoom > 1 ? "hidden" : "auto", cursor }}
+		<PanZoomViewport
+			viewportRef={viewportRef}
+			currentZoom={currentZoom}
+			cursor={cursor}
+			effectivePan={effectivePan}
 		>
-			<div
-				style={{
-					display: "inline-block",
-					transform:
-						effectivePan.x !== 0 || effectivePan.y !== 0
-							? `translate(${effectivePan.x}px, ${effectivePan.y}px)`
-							: undefined,
-				}}
-			>
-				<div style={{ width: visualW, height: visualH, position: "relative" }}>
-					<img
-						src={displayUrl}
-						alt=""
-						style={{
-							position: "absolute",
-							width: imgWidth * currentZoom,
-							top: "50%",
-							left: "50%",
-							transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
-						}}
-						onLoad={handleLoad}
-						onError={handleImageError}
-					/>
-					{renderOverlay &&
-						naturalSize &&
-						renderOverlay({
-							width: visualW,
-							height: visualH,
-							originalWidth: naturalSize.width,
-							originalHeight: naturalSize.height,
-							pageNumber: 1,
-							rotation,
-						})}
-				</div>
+			<div style={{ width: visualW, height: visualH, position: "relative" }}>
+				<img
+					src={displayUrl}
+					alt=""
+					style={{
+						position: "absolute",
+						width: visualW,
+						top: "50%",
+						left: "50%",
+						transform: "translate(-50%, -50%)",
+					}}
+					onLoad={handleLoad}
+					onError={handleImageError}
+				/>
 			</div>
-		</div>
+		</PanZoomViewport>
 	);
 }

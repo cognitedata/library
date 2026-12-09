@@ -1,5 +1,4 @@
 import { act, renderHook } from "@testing-library/react";
-import type { PageCallback } from "react-pdf/dist/shared/types.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePdfViewport } from "./usePdfViewport";
@@ -87,7 +86,7 @@ describe(usePdfViewport.name, () => {
 		expect(disconnectSpy).toHaveBeenCalled();
 	});
 
-	it("tracks natural page size on page load and clamps page number on document load", () => {
+	it("clamps page number on document load and exposes baseWidth", () => {
 		const onDocumentLoad = vi.fn();
 		const onPageChange = vi.fn();
 
@@ -99,17 +98,6 @@ describe(usePdfViewport.name, () => {
 			})
 		);
 
-		act(() => {
-			result.current.handlePageLoadSuccess({
-				originalWidth: 800,
-				originalHeight: 600,
-			} as PageCallback);
-		});
-
-		expect(result.current.pageNaturalSize).toEqual({
-			width: 800,
-			height: 600,
-		});
 		expect(result.current.baseWidth).toBe(640);
 
 		act(() => {

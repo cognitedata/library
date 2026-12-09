@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CogniteFileViewer } from "./CogniteFileViewer";
 import { decodeTiffFirstPage } from "./decodeTiff";
+import type { CogniteFileViewerProps } from "./types";
 import { useFileResolver } from "./useFileResolver";
 
 // Isolates viewer render test from CDF file resolution network calls
@@ -13,16 +14,49 @@ vi.mock("./decodeTiff", () => ({ decodeTiffFirstPage: vi.fn() }));
 vi.mock("./loadPdfRenderer", () => ({
 	loadPdfRendererModule: () =>
 		Promise.resolve({
-			PdfRenderer: ({ pdfData }: { pdfData?: Uint8Array }) => (
-				<div data-testid="pdf-renderer" data-has-bytes={String(!!pdfData)} />
+			PdfRenderer: ({
+				url,
+				pdfData,
+			}: {
+				url?: string;
+				pdfData?: Uint8Array;
+			}) => (
+				<div
+					data-testid="pdf-renderer"
+					data-url={url}
+					data-has-bytes={String(!!pdfData)}
+				/>
 			),
 		}),
+}));
+// Stubs child renderer to verify renderer selection in isolation
+vi.mock("./OutlookMessageRenderer", () => ({
+	OutlookMessageRenderer: ({ url }: { url: string }) => (
+		<div data-testid="outlook-message-renderer" data-url={url} />
+	),
 }));
 
 const mockResolver = vi.mocked(useFileResolver);
 const mockDecodeTiff = vi.mocked(decodeTiffFirstPage);
 const IMAGE_URL = "https://files.test/pic.png";
-const source = { type: "url", url: IMAGE_URL } as const;
+const source = { space: "cdf_cdm", externalId: "pic-1" };
+
+const defaultFallbacks: Pick<
+	CogniteFileViewerProps,
+	"renderLoading" | "renderError" | "renderUnsupported"
+> = {
+	renderLoading: () => <div>Loading file...</div>,
+	renderError: (error) => <div>Failed to load file: {error.message}</div>,
+	renderUnsupported: (mimeType) => (
+		<div>Unsupported file type{mimeType ? `: ${mimeType}` : ""}</div>
+	),
+};
+
+function renderViewer(props: Partial<CogniteFileViewerProps> = {}) {
+	return render(
+		<CogniteFileViewer source={source} {...defaultFallbacks} {...props} />
+	);
+}
 
 function resolveAs(mimeType: string, url: string | undefined = IMAGE_URL) {
 	mockResolver.mockReturnValue({
@@ -63,6 +97,87 @@ function loadImage(img: HTMLImageElement, width: number, height: number) {
 	fireEvent.load(img);
 }
 
+describe("CogniteFileViewer dispatch", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("renders loading state when loading", () => {
+		mockResolver.mockReturnValue({ isLoading: true, error: null });
+		renderViewer({
+			renderLoading: () => (
+				<div data-testid="custom-loader">Custom Loading...</div>
+			),
+		});
+		expect(screen.getByTestId("custom-loader")).toBeInTheDocument();
+	});
+
+	it("renders error state on resolution failure", () => {
+		mockResolver.mockReturnValue({
+			isLoading: false,
+			error: new Error("Network error"),
+		});
+		renderViewer({
+			renderError: (err) => <div data-testid="custom-error">{err.message}</div>,
+		});
+		expect(screen.getByTestId("custom-error")).toHaveTextContent(
+			"Network error"
+		);
+	});
+
+	it("renders PDF renderer when type is pdf", async () => {
+		resolveAs("application/pdf", "https://cdf.test/file.pdf");
+		renderViewer();
+
+		const pdfRenderer = await screen.findByTestId("pdf-renderer");
+		expect(pdfRenderer).toBeInTheDocument();
+		expect(pdfRenderer).toHaveAttribute(
+			"data-url",
+			"https://cdf.test/file.pdf"
+		);
+	});
+
+	it("renders OutlookMessageRenderer when type is email", () => {
+		resolveAs("application/vnd.ms-outlook", "https://cdf.test/email.msg");
+		renderViewer();
+
+		expect(screen.getByTestId("outlook-message-renderer")).toHaveAttribute(
+			"data-url",
+			"https://cdf.test/email.msg"
+		);
+	});
+
+	it("renders text content directly when type is text", async () => {
+		resolveAs("text/plain", "https://cdf.test/notes.txt");
+		const mockFetch = vi.fn().mockResolvedValue({
+			ok: true,
+			text: () => Promise.resolve("Hello world"),
+		});
+		vi.stubGlobal("fetch", mockFetch);
+
+		renderViewer();
+
+		expect(await screen.findByText("Hello world")).toBeInTheDocument();
+		expect(mockFetch).toHaveBeenCalledWith("https://cdf.test/notes.txt");
+	});
+
+	it("renders unsupported view when type is unsupported", () => {
+		resolveAs("application/zip", "https://cdf.test/data.zip");
+		renderViewer({
+			renderUnsupported: (mime) => (
+				<div data-testid="custom-unsupported">{mime}</div>
+			),
+		});
+		expect(screen.getByTestId("custom-unsupported")).toHaveTextContent(
+			"application/zip"
+		);
+	});
+});
+
 describe("CogniteFileViewer image rendering", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -77,7 +192,7 @@ describe("CogniteFileViewer image rendering", () => {
 	it("shows a loading state while measuring, then the image at its natural width", async () => {
 		resolveAs("image/png");
 		stubImageFetch();
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		const img = await findHiddenImage();
 		expect(screen.getByText("Loading file...")).toBeInTheDocument();
@@ -90,71 +205,31 @@ describe("CogniteFileViewer image rendering", () => {
 		expect(document.querySelector("img")).toHaveStyle({ width: "400px" });
 	});
 
-	it("uses a custom loading renderer while the image downloads", () => {
+	it("applies zoom when rendering an image", async () => {
 		resolveAs("image/png");
 		stubImageFetch();
-		render(
-			<CogniteFileViewer
-				source={source}
-				renderLoading={() => <div>Custom wait</div>}
-			/>
-		);
+		renderViewer({ zoom: 2 });
 
-		expect(screen.getByText("Custom wait")).toBeInTheDocument();
+		loadImage(await findHiddenImage(), 300, 150);
+
+		await waitFor(() =>
+			expect(document.querySelector("img")).toHaveStyle({ width: "600px" })
+		);
 	});
 
-	it("applies zoom, pan, rotation and the overlay renderer", async () => {
-		resolveAs("image/png");
-		stubImageFetch();
-		const renderOverlay = vi.fn(() => <div data-testid="overlay" />);
-		render(
-			<CogniteFileViewer
-				source={source}
-				zoom={2}
-				panOffset={{ x: 5, y: 6 }}
-				rotation={90}
-				width={300}
-				renderOverlay={renderOverlay}
-			/>
-		);
-
-		loadImage(await findHiddenImage(), 600, 300);
-
-		await screen.findByTestId("overlay");
-		expect(renderOverlay).toHaveBeenLastCalledWith({
-			width: 300,
-			height: 600,
-			originalWidth: 600,
-			originalHeight: 300,
-			pageNumber: 1,
-			rotation: 90,
-		});
-		expect(document.querySelector("img")).toHaveStyle({ width: "600px" });
-	});
-
-	it("reports an HTTP failure with the default or a custom error renderer", async () => {
+	it("reports an HTTP failure with renderError", async () => {
 		resolveAs("image/png");
 		stubImageFetch({ ok: false, status: 500 });
-		const { unmount } = render(<CogniteFileViewer source={source} />);
+		renderViewer();
 		expect(
 			await screen.findByText("Failed to load file: HTTP 500")
 		).toBeInTheDocument();
-		unmount();
-
-		stubImageFetch({ ok: false, status: 404 });
-		render(
-			<CogniteFileViewer
-				source={source}
-				renderError={(error) => <div>custom {error.message}</div>}
-			/>
-		);
-		expect(await screen.findByText("custom HTTP 404")).toBeInTheDocument();
 	});
 
 	it("wraps a non-Error rejection", async () => {
 		resolveAs("image/png");
 		vi.stubGlobal("fetch", vi.fn().mockRejectedValue("offline"));
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		expect(
 			await screen.findByText("Failed to load file: offline")
@@ -164,7 +239,7 @@ describe("CogniteFileViewer image rendering", () => {
 	it("reports an image that the browser cannot decode", async () => {
 		resolveAs("image/png");
 		stubImageFetch();
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		fireEvent.error(await findHiddenImage());
 
@@ -183,7 +258,7 @@ describe("CogniteFileViewer image rendering", () => {
 			width: 120,
 			height: 80,
 		});
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		await waitFor(() =>
 			expect(document.querySelector("img")).toHaveStyle({ width: "120px" })
@@ -198,7 +273,7 @@ describe("CogniteFileViewer image rendering", () => {
 		resolveAs("image/tiff");
 		stubImageFetch();
 		mockDecodeTiff.mockRejectedValue(new Error("bad tiff"));
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		expect(
 			await screen.findByText("Failed to load file: bad tiff")
@@ -208,7 +283,7 @@ describe("CogniteFileViewer image rendering", () => {
 	it("revokes the object URL when the viewer unmounts", async () => {
 		resolveAs("image/png");
 		stubImageFetch();
-		const { unmount } = render(<CogniteFileViewer source={source} />);
+		const { unmount } = renderViewer();
 		await findHiddenImage();
 
 		unmount();
@@ -228,7 +303,7 @@ describe("CogniteFileViewer text rendering failures", () => {
 			"fetch",
 			vi.fn().mockResolvedValue({ ok: false, status: 403 })
 		);
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		expect(
 			await screen.findByText("Failed to load file: HTTP 403")
@@ -238,7 +313,7 @@ describe("CogniteFileViewer text rendering failures", () => {
 	it("wraps a non-Error rejection and shows loading first", async () => {
 		resolveAs("text/plain", "https://files.test/a.txt");
 		vi.stubGlobal("fetch", vi.fn().mockRejectedValue("down"));
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 
 		expect(screen.getByText("Loading file...")).toBeInTheDocument();
 		expect(
@@ -257,30 +332,13 @@ describe("CogniteFileViewer without a download URL", () => {
 				pdfData: new Uint8Array([1]),
 				mimeType,
 			});
-			render(<CogniteFileViewer source={source} />);
+			renderViewer();
 
 			expect(
 				screen.getByText("Failed to load file: No URL resolved")
 			).toBeInTheDocument();
 		}
 	);
-
-	it("uses the custom error renderer for a missing URL", () => {
-		mockResolver.mockReturnValue({
-			isLoading: false,
-			error: null,
-			pdfData: new Uint8Array([1]),
-			mimeType: "image/png",
-		});
-		render(
-			<CogniteFileViewer
-				source={source}
-				renderError={(error) => <div>custom {error.message}</div>}
-			/>
-		);
-
-		expect(screen.getByText("custom No URL resolved")).toBeInTheDocument();
-	});
 
 	it("renders a PDF from bytes alone, and the unsupported notice without a mime type", async () => {
 		mockResolver.mockReturnValue({
@@ -289,7 +347,7 @@ describe("CogniteFileViewer without a download URL", () => {
 			pdfData: new Uint8Array([1]),
 			mimeType: "application/pdf",
 		});
-		const { unmount } = render(<CogniteFileViewer source={source} />);
+		const { unmount } = renderViewer();
 		expect(await screen.findByTestId("pdf-renderer")).toHaveAttribute(
 			"data-has-bytes",
 			"true"
@@ -301,7 +359,7 @@ describe("CogniteFileViewer without a download URL", () => {
 			error: null,
 			url: IMAGE_URL,
 		});
-		render(<CogniteFileViewer source={source} />);
+		renderViewer();
 		expect(screen.getByText("Unsupported file type")).toBeInTheDocument();
 	});
 });

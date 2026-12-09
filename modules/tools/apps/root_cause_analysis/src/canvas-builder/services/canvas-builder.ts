@@ -5,7 +5,8 @@
 
 import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
-import { getViewPropertyKey, type ViewRef } from "@/services/views";
+import { readViewNodeProperties } from "@/services/cdfInstanceQuery";
+import { getViewPropertyKey } from "@/services/views";
 import { chunk } from "@/shared/utils/chunk";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { buildCanvasFusionUrl } from "@/utils/fusionUrl";
@@ -30,33 +31,6 @@ import {
 } from "../utils/canvas-solution-tags";
 import { resolveCanvasUserId } from "../utils/canvas-user";
 
-function extractInstanceProperties(
-	node: { properties?: unknown },
-	viewId: ViewRef
-): Record<string, unknown> {
-	const properties = node.properties;
-	if (!properties || typeof properties !== "object") return {};
-
-	const propsObj = properties as Record<string, unknown>;
-	const viewKey = getViewPropertyKey(viewId);
-
-	const spaceProps = propsObj[viewId.space];
-	if (spaceProps && typeof spaceProps === "object") {
-		const spacePropsObj = spaceProps as Record<string, unknown>;
-		const props = spacePropsObj[viewKey];
-		if (props && typeof props === "object") {
-			return props as Record<string, unknown>;
-		}
-	}
-
-	const props = propsObj[viewKey];
-	if (props && typeof props === "object") {
-		return props as Record<string, unknown>;
-	}
-
-	return {};
-}
-
 function canvasViewPropertyPath(property: string): string[] {
 	const viewId = getCanvasViewId();
 	return [viewId.space, getViewPropertyKey(viewId), property];
@@ -68,17 +42,13 @@ function canvasContainerPropertyPath(property: string): string[] {
 	return [viewId.space, viewId.externalId, property];
 }
 
-function canvasNamePropertyPath(): string[] {
-	return canvasViewPropertyPath("name");
-}
-
 /** Prefix variant: all primary roots whose display name starts with `prefix`. */
 function primaryCanvasRootsPrefixFilter(prefix: string) {
 	return {
 		and: [
 			{
 				prefix: {
-					property: canvasNamePropertyPath(),
+					property: canvasViewPropertyPath("name"),
 					value: prefix,
 				},
 			},
@@ -93,8 +63,10 @@ function primaryCanvasRootsPrefixFilter(prefix: string) {
 	};
 }
 
-function extractCanvasName(node: { properties?: unknown }): string | undefined {
-	const props = extractInstanceProperties(node, getCanvasViewId());
+function extractCanvasName(node: {
+	properties?: Record<string, Record<string, Record<string, unknown>>>;
+}): string | undefined {
+	const props = readViewNodeProperties(node, getCanvasViewId());
 	const name = props.name;
 	return typeof name === "string" ? name : undefined;
 }
@@ -208,7 +180,7 @@ export async function loadCanvasRootProperties(
 
 	const item = response?.items?.[0];
 	if (!item) return null;
-	return extractInstanceProperties(item, getCanvasViewId());
+	return readViewNodeProperties(item, getCanvasViewId());
 }
 
 async function upsertCanvasRootContext(
@@ -403,55 +375,6 @@ async function rollbackWrittenInstances(
 }
 
 /**
- * Create a new canvas from a list of items.
- */
-async function createCanvasFromItems(
-	client: CogniteClient,
-	config: CanvasConfig,
-	name: string,
-	items: CanvasItem[]
-): Promise<string> {
-	const canvasId = crypto.randomUUID();
-
-	const {
-		nodes: itemNodes,
-		edges,
-		placements,
-	} = buildCanvasNodesAndEdges(items, canvasId, config);
-
-	const context = mergeCanvasContext(
-		undefined,
-		buildFiltersContextFromPlacements(placements)
-	);
-
-	const canvasNode = await buildRcaCanvasRootNode(
-		client,
-		config,
-		canvasId,
-		name,
-		context
-	);
-
-	const nodes = [canvasNode, ...itemNodes];
-	const written: CanvasDmsInstanceRef[] = [];
-
-	try {
-		await upsertInBatches(client, [...nodes, ...edges], written);
-	} catch (err: unknown) {
-		await rollbackWrittenInstances(
-			client,
-			canvasId,
-			written,
-			err,
-			name,
-			config.canvasSpaceInstance
-		);
-	}
-
-	return canvasId;
-}
-
-/**
  * Find primary industrial canvas root nodes whose display name starts with
  * `namePrefix` (trimmed). Excludes auto-save and other version copies linked
  * via `sourceCanvasId`.
@@ -550,7 +473,20 @@ export async function createEmptyCanvas(
 	config: CanvasConfig,
 	name: string
 ): Promise<string> {
-	return createCanvasFromItems(client, config, name, []);
+	const canvasId = crypto.randomUUID();
+	const canvasNode = await buildRcaCanvasRootNode(
+		client,
+		config,
+		canvasId,
+		name,
+		[]
+	);
+	await cdfTaskRunner.schedule(() =>
+		client.instances.upsert({
+			items: toUpsertItems([canvasNode]),
+		})
+	);
+	return canvasId;
 }
 
 /**

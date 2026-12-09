@@ -1,5 +1,6 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createContext, useContext, useMemo } from "react";
 
 import { resolveAppConfig } from "@/app-config/load";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
@@ -44,6 +45,16 @@ export interface TimeSeriesEvidencePreviewViewModel {
 	previewDays: number;
 }
 
+const DEFAULT_EMPTY_MESSAGE = "No recent datapoints available.";
+const EMPTY_POINTS: ChartDatapoint[] = [];
+
+interface TimeSeriesPreviewData {
+	points: ChartDatapoint[];
+	range: TimeSeriesPreviewRange | null;
+	unit: string | null;
+	emptyMessage: string;
+}
+
 export function useTimeSeriesEvidencePreviewViewModel(
 	timeSeries: InstanceRef
 ): TimeSeriesEvidencePreviewViewModel {
@@ -52,21 +63,21 @@ export function useTimeSeriesEvidencePreviewViewModel(
 	);
 	const sdk = useSdk();
 	const previewDays = resolveAppConfig().limits.timeSeriesPreviewDays;
-	const [points, setPoints] = useState<ChartDatapoint[]>([]);
-	const [range, setRange] = useState<TimeSeriesPreviewRange | null>(null);
-	const [unit, setUnit] = useState<string | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [emptyMessage, setEmptyMessage] = useState(
-		"No recent datapoints available."
-	);
-	const [loading, setLoading] = useState(true);
 
-	useEffect(() => {
-		if (!sdk) return;
+	const query = useQuery<TimeSeriesPreviewData>({
+		queryKey: [
+			"timeSeriesEvidencePreview",
+			timeSeries.space,
+			timeSeries.externalId,
+			previewDays,
+		],
+		enabled: Boolean(sdk),
+		retry: false,
+		queryFn: async () => {
+			if (!sdk) {
+				throw new Error("Cognite SDK is not available.");
+			}
 
-		let cancelled = false;
-
-		void (async () => {
 			const instanceId = {
 				space: timeSeries.space,
 				externalId: timeSeries.externalId,
@@ -85,88 +96,88 @@ export function useTimeSeriesEvidencePreviewViewModel(
 				};
 			};
 
-			try {
-				const items = await cdfTaskRunner.schedule(() =>
-					sdk.timeseries.retrieve([{ instanceId }], {
-						ignoreUnknownIds: true,
-					})
-				);
-				const ts = items[0];
-				if (!ts) {
-					if (!cancelled) setError("Time series not found in CDF.");
-					return;
-				}
-
-				let resolvedUnit = ts.unit ?? null;
-				const recentRange = getLastDaysRange(previewDays);
-				const recent = await fetchAggregated(
-					recentRange.start,
-					recentRange.end
-				);
-				if (recent.unit) resolvedUnit = recent.unit;
-
-				if (recent.points.length >= 2) {
-					if (!cancelled) {
-						setUnit(resolvedUnit);
-						setPoints(recent.points);
-						setRange({ ...recentRange, anchoredToLatest: false });
-					}
-					return;
-				}
-
-				const latestResult = await cdfTaskRunner.schedule(() =>
-					sdk.datapoints.retrieveLatest([{ instanceId }], {
-						ignoreUnknownIds: true,
-					})
-				);
-				const latestSeries = latestResult[0];
-				const latestPoint = parseChartDatapoints(
-					(latestSeries?.datapoints ?? []) as ChartInputDatapoint[]
-				)[0];
-				if (latestSeries?.unit) resolvedUnit = latestSeries.unit;
-
-				if (!latestPoint) {
-					if (!cancelled) {
-						setUnit(resolvedUnit);
-						setEmptyMessage("No recent datapoints available.");
-					}
-					return;
-				}
-
-				const historicalRange = getLastDaysRange(
-					previewDays,
-					new Date(latestPoint.timestamp)
-				);
-				const historical = await fetchAggregated(
-					historicalRange.start,
-					historicalRange.end
-				);
-				if (historical.unit) resolvedUnit = historical.unit;
-
-				if (!cancelled) {
-					setUnit(resolvedUnit);
-					if (historical.points.length >= 2) {
-						setPoints(historical.points);
-						setRange({ ...historicalRange, anchoredToLatest: true });
-					} else {
-						setEmptyMessage(
-							`No datapoints in the last ${previewDays} days. Latest data was ${formatChartDate(new Date(latestPoint.timestamp))}.`
-						);
-					}
-				}
-			} catch (err: unknown) {
-				if (!cancelled) {
-					setError(err instanceof Error ? err.message : String(err));
-				}
-			} finally {
-				if (!cancelled) setLoading(false);
+			const items = await cdfTaskRunner.schedule(() =>
+				sdk.timeseries.retrieve([{ instanceId }], {
+					ignoreUnknownIds: true,
+				})
+			);
+			const ts = items[0];
+			if (!ts) {
+				throw new Error("Time series not found in CDF.");
 			}
-		})();
 
-		return () => {
-			cancelled = true;
-		};
-	}, [previewDays, sdk, timeSeries.externalId, timeSeries.space]);
+			let resolvedUnit = ts.unit ?? null;
+			const recentRange = getLastDaysRange(previewDays);
+			const recent = await fetchAggregated(recentRange.start, recentRange.end);
+			if (recent.unit) resolvedUnit = recent.unit;
+
+			if (recent.points.length >= 2) {
+				return {
+					points: recent.points,
+					range: { ...recentRange, anchoredToLatest: false },
+					unit: resolvedUnit,
+					emptyMessage: DEFAULT_EMPTY_MESSAGE,
+				};
+			}
+
+			const latestResult = await cdfTaskRunner.schedule(() =>
+				sdk.datapoints.retrieveLatest([{ instanceId }], {
+					ignoreUnknownIds: true,
+				})
+			);
+			const latestSeries = latestResult[0];
+			const latestPoint = parseChartDatapoints(
+				(latestSeries?.datapoints ?? []) as ChartInputDatapoint[]
+			)[0];
+			if (latestSeries?.unit) resolvedUnit = latestSeries.unit;
+
+			if (!latestPoint) {
+				return {
+					points: EMPTY_POINTS,
+					range: null,
+					unit: resolvedUnit,
+					emptyMessage: DEFAULT_EMPTY_MESSAGE,
+				};
+			}
+
+			const historicalRange = getLastDaysRange(
+				previewDays,
+				new Date(latestPoint.timestamp)
+			);
+			const historical = await fetchAggregated(
+				historicalRange.start,
+				historicalRange.end
+			);
+			if (historical.unit) resolvedUnit = historical.unit;
+
+			if (historical.points.length >= 2) {
+				return {
+					points: historical.points,
+					range: { ...historicalRange, anchoredToLatest: true },
+					unit: resolvedUnit,
+					emptyMessage: DEFAULT_EMPTY_MESSAGE,
+				};
+			}
+
+			return {
+				points: EMPTY_POINTS,
+				range: null,
+				unit: resolvedUnit,
+				emptyMessage: `No datapoints in the last ${previewDays} days. Latest data was ${formatChartDate(new Date(latestPoint.timestamp))}.`,
+			};
+		},
+	});
+
+	const points = query.data?.points ?? EMPTY_POINTS;
+	const range = query.data?.range ?? null;
+	const unit = query.data?.unit ?? null;
+	const error = query.error
+		? query.error instanceof Error
+			? query.error.message
+			: String(query.error)
+		: null;
+	const emptyMessage = query.data?.emptyMessage ?? DEFAULT_EMPTY_MESSAGE;
+	const loading = query.isPending;
 
 	const path = useMemo(() => {
 		if (points.length < 2) return "";

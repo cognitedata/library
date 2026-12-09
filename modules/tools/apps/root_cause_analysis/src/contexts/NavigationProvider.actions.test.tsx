@@ -11,10 +11,24 @@ import { buildInvestigationSessionKey } from "@/services/investigationSessionKey
 import {
 	getSession,
 	resetInvestigationDbForTests,
+	upsertEvidenceLayer,
+	upsertRcaLayer,
 } from "@/services/investigationSessionStore";
-import { resetCauseMap } from "@/stores/causeMapStore";
+import {
+	buildNavigationSessionStorageKey,
+	type PersistedNavigationSnapshot,
+} from "@/services/navigationSessionStore";
+import {
+	commitCauseMapSnapshot,
+	getCauseMapInspectionSnapshot,
+	pushCauseMapLevel,
+	resetCauseMap,
+	restoreCauseMapSnapshots,
+} from "@/stores/causeMapStore";
 import { defined } from "@/test/defined";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
+import { instanceKey } from "@/utils/cdfDirectRef";
+import { EMPTY_REMOVED_EVIDENCE } from "@/utils/curateEvidence";
+import appJson from "../../app.json";
 
 const asset = { space: "sp", externalId: "pump-001", name: "Pump A" };
 const identity = {
@@ -24,23 +38,28 @@ const identity = {
 };
 const sessionKey = defined(buildInvestigationSessionKey(identity));
 const doc = { space: "f", externalId: "doc-1", name: "Report" };
-const docKey = evidenceItemKey(doc.space, doc.externalId);
+const docKey = instanceKey(doc);
 
 function wrapper({ children }: { children: ReactNode }) {
 	return <NavigationProvider>{children}</NavigationProvider>;
 }
 
-async function startFlow() {
+async function startFlow(problemDescription = "Leak") {
+	const key = defined(
+		buildInvestigationSessionKey({
+			assetSpace: asset.space,
+			assetExternalId: asset.externalId,
+			problemDescription,
+		})
+	);
 	const hook = renderHook(() => useNavigation(), { wrapper });
 	act(() => {
 		hook.result.current.startInvestigationFlow({
-			startingPoint: { asset, problemDescription: "Leak" },
+			startingPoint: { asset, problemDescription },
 		});
 	});
-	await waitFor(() =>
-		expect(hook.result.current.activeSessionKey).toBe(sessionKey)
-	);
-	return hook;
+	await waitFor(() => expect(hook.result.current.activeSessionKey).toBe(key));
+	return { ...hook, key };
 }
 
 describe("NavigationProvider actions", () => {
@@ -317,5 +336,233 @@ describe("NavigationProvider actions", () => {
 			});
 		});
 		expect(result.current.problemDescription).toBe("Different problem");
+	});
+
+	it("loadEvidenceFromStore hydrates in-memory evidence cache", async () => {
+		const input = {
+			identity: {
+				assetSpace: asset.space,
+				assetExternalId: asset.externalId,
+				problemDescription: "Leak detected",
+			},
+			assetName: asset.name,
+		};
+		const evidence = {
+			...createEmptyParsedEvidence(),
+			files: [doc],
+		};
+		await upsertEvidenceLayer(input, {
+			data: evidence,
+			removed: EMPTY_REMOVED_EVIDENCE,
+		});
+
+		const { result, key } = await startFlow("Leak detected");
+
+		let loaded = false;
+		await waitFor(async () => {
+			loaded = await result.current.loadEvidenceFromStore();
+			expect(loaded).toBe(true);
+		});
+
+		expect(result.current.investigationEvidenceCache[key]?.files).toHaveLength(
+			1
+		);
+		const session = await getSession(key);
+		expect(session?.evidence?.data.files[0]?.externalId).toBe("doc-1");
+		expect(loaded).toBe(true);
+	});
+
+	it("cacheRCA and loadRcaFromStore round-trip cause map levels", async () => {
+		const input = {
+			identity: {
+				assetSpace: asset.space,
+				assetExternalId: asset.externalId,
+				problemDescription: "Seal leak",
+			},
+			assetName: asset.name,
+		};
+		await upsertEvidenceLayer(input, {
+			data: createEmptyParsedEvidence(),
+			removed: EMPTY_REMOVED_EVIDENCE,
+		});
+
+		const { result, key } = await startFlow("Seal leak");
+
+		const level = {
+			name: "Equipment Class",
+			selectedKey: "pump",
+			evaluations: [
+				{
+					key: "pump",
+					label: "Centrifugal pump",
+					relevant: true,
+					reason: "Asset type",
+				},
+			],
+		};
+
+		pushCauseMapLevel(level);
+		commitCauseMapSnapshot(key);
+
+		act(() => {
+			result.current.cacheRCA(key, "# Saved RCA");
+		});
+
+		await waitFor(async () => {
+			const session = await getSession(key);
+			expect(session?.rca?.text).toBe("# Saved RCA");
+			expect(session?.rca?.causeMapLevels).toHaveLength(1);
+			expect(session?.rca?.causeMapLevels[0]?.evaluations[0]?.label).toBe(
+				"Centrifugal pump"
+			);
+		});
+
+		resetCauseMap();
+		restoreCauseMapSnapshots({});
+		expect(getCauseMapInspectionSnapshot(key)).toBeNull();
+
+		await act(async () => {
+			const loaded = await result.current.loadRcaFromStore();
+			expect(loaded).toBe(true);
+		});
+
+		expect(getCauseMapInspectionSnapshot(key)).toEqual([level]);
+		expect(result.current.rcaCache[key]).toBe("# Saved RCA");
+	});
+
+	it("clearEvidenceAndRcaLayers removes stored session layers", async () => {
+		const input = {
+			identity: {
+				assetSpace: asset.space,
+				assetExternalId: asset.externalId,
+				problemDescription: "Overheat",
+			},
+			assetName: asset.name,
+		};
+		await upsertEvidenceLayer(input, {
+			data: createEmptyParsedEvidence(),
+			removed: EMPTY_REMOVED_EVIDENCE,
+		});
+
+		const { result, key } = await startFlow("Overheat");
+
+		await waitFor(async () => {
+			await result.current.clearEvidenceAndRcaLayers();
+			const session = await getSession(key);
+			expect(session).toBeNull();
+		});
+	});
+
+	it("persists batch evidence removals for one session update", async () => {
+		const evidence = {
+			...createEmptyParsedEvidence(),
+			files: [doc, { space: "f", externalId: "doc-2", name: "Checklist" }],
+		};
+
+		const { result, key } = await startFlow("Batch curation");
+
+		act(() => {
+			result.current.setInvestigationEvidence(key, evidence);
+		});
+		await waitFor(async () => {
+			expect((await getSession(key))?.evidence?.data.files).toHaveLength(2);
+		});
+
+		act(() => {
+			result.current.removeEvidenceItems(key, [
+				{ kind: "files", itemKey: "f:doc-1" },
+				{ kind: "files", itemKey: "f:doc-2" },
+			]);
+		});
+
+		await waitFor(async () => {
+			expect((await getSession(key))?.evidence?.removed.files).toEqual([
+				"f:doc-1",
+				"f:doc-2",
+			]);
+		});
+	});
+
+	it("hydrates evidence and RCA caches when restored page is report-generation (C06)", async () => {
+		const navStorageKey = defined(
+			buildNavigationSessionStorageKey(
+				"test-project",
+				(appJson as { externalId?: string }).externalId
+			)
+		);
+		const input = {
+			identity,
+			assetName: asset.name,
+		};
+		await upsertEvidenceLayer(input, {
+			data: { ...createEmptyParsedEvidence(), files: [doc] },
+			removed: EMPTY_REMOVED_EVIDENCE,
+		});
+		await upsertRcaLayer(input, {
+			text: "Stored RCA",
+			causeMapLevels: [],
+		});
+
+		const snapshot: PersistedNavigationSnapshot = {
+			schemaVersion: 2,
+			savedAt: new Date().toISOString(),
+			currentPage: "report-generation",
+			activeFlow: "investigation",
+			startingPoint: { asset, problemDescription: "Leak" },
+		};
+		sessionStorage.setItem(navStorageKey, JSON.stringify(snapshot));
+
+		const { result } = renderHook(() => useNavigation(), { wrapper });
+		await waitFor(() =>
+			expect(result.current.activeSessionKey).toBe(sessionKey)
+		);
+
+		await waitFor(() => {
+			expect(result.current.rcaCache[sessionKey]).toBe("Stored RCA");
+		});
+		expect(result.current.currentPage).toBe("report-generation");
+		expect(
+			result.current.investigationEvidenceCache[sessionKey]?.files.length
+		).toBe(1);
+	});
+
+	it("clears sessionStorage without rewriting a landing snapshot on resetFlow (C09)", async () => {
+		const navStorageKey = defined(
+			buildNavigationSessionStorageKey(
+				"test-project",
+				(appJson as { externalId?: string }).externalId
+			)
+		);
+		const { result } = await startFlow();
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(sessionStorage.getItem(navStorageKey)).not.toBeNull();
+
+		act(() => {
+			result.current.resetFlow();
+		});
+		await new Promise((resolve) => setTimeout(resolve, 500));
+
+		expect(sessionStorage.getItem(navStorageKey)).toBeNull();
+	});
+
+	it("clears IndexedDB session layers on resetFlow (C13)", async () => {
+		const { result, key } = await startFlow();
+		act(() => {
+			result.current.setInvestigationEvidence(key, {
+				...createEmptyParsedEvidence(),
+				files: [doc],
+			});
+		});
+		await waitFor(async () => {
+			expect(await getSession(key)).not.toBeNull();
+		});
+
+		act(() => {
+			result.current.resetFlow();
+		});
+
+		await waitFor(async () => {
+			expect(await getSession(key)).toBeNull();
+		});
 	});
 });

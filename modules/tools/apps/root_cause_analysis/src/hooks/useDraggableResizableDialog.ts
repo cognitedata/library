@@ -3,10 +3,10 @@ import {
 	type MouseEvent as ReactMouseEvent,
 	type RefObject,
 	useCallback,
-	useEffect,
 	useRef,
 	useState,
 } from "react";
+import { useDocumentDrag } from "./useDocumentDrag";
 
 const VIEWPORT_MARGIN = 16;
 const MIN_WIDTH = 480;
@@ -183,12 +183,19 @@ export function useDraggableResizableDialog(
 		[dialogRef, layout]
 	);
 
-	useEffect(() => {
-		if (!isResizing && !isDragging) {
-			return;
-		}
+	const dragCursor =
+		isResizing && resizeModeRef.current === "width"
+			? "ew-resize"
+			: isResizing && resizeModeRef.current === "height"
+				? "ns-resize"
+				: isResizing
+					? "nwse-resize"
+					: "move";
 
-		const handleMouseMove = (event: MouseEvent) => {
+	useDocumentDrag(
+		isResizing || isDragging,
+		dragCursor,
+		(event) => {
 			const origin = interactionOriginRef.current;
 			const deltaX = event.clientX - origin.pointerX;
 			const deltaY = event.clientY - origin.pointerY;
@@ -218,32 +225,12 @@ export function useDraggableResizableDialog(
 					y: event.clientY - origin.dragOffsetY,
 				})
 			);
-		};
-
-		const handleMouseUp = () => {
+		},
+		() => {
 			setIsResizing(false);
 			setIsDragging(false);
-		};
-
-		document.addEventListener("mousemove", handleMouseMove);
-		document.addEventListener("mouseup", handleMouseUp);
-		document.body.style.userSelect = "none";
-		document.body.style.cursor =
-			isResizing && resizeModeRef.current === "width"
-				? "ew-resize"
-				: isResizing && resizeModeRef.current === "height"
-					? "ns-resize"
-					: isResizing
-						? "nwse-resize"
-						: "move";
-
-		return () => {
-			document.removeEventListener("mousemove", handleMouseMove);
-			document.removeEventListener("mouseup", handleMouseUp);
-			document.body.style.userSelect = "";
-			document.body.style.cursor = "";
-		};
-	}, [isDragging, isResizing]);
+		}
+	);
 
 	return {
 		layout,

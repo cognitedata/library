@@ -10,51 +10,6 @@ import {
 } from "./mimeTypes";
 
 // ============================================================================
-// Cache
-// ============================================================================
-
-/** CDF URLs expire after 60 min with extendedExpiration — refresh at 59 min. */
-const URL_CACHE_EXPIRE_MS = 59 * 60 * 1000;
-const MAX_CACHE_SIZE = 200;
-
-interface CacheEntry {
-	url?: string;
-	pdfData?: Uint8Array;
-	mimeType: string;
-	expiresAt: number;
-}
-
-const urlCache = new Map<string, CacheEntry>();
-
-function removeCacheEntry(key: string): void {
-	urlCache.delete(key);
-}
-
-/** Evict expired entries; if still over limit, drop oldest inserted. */
-function evictStaleEntries(): void {
-	const now = Date.now();
-	for (const [key, entry] of urlCache) {
-		if (entry.expiresAt <= now) {
-			removeCacheEntry(key);
-		}
-	}
-	if (urlCache.size > MAX_CACHE_SIZE) {
-		for (const key of Array.from(urlCache.keys()).slice(
-			0,
-			urlCache.size - MAX_CACHE_SIZE
-		)) {
-			removeCacheEntry(key);
-		}
-	}
-}
-
-export function clearAllFileCache(): void {
-	for (const key of Array.from(urlCache.keys())) {
-		removeCacheEntry(key);
-	}
-}
-
-// ============================================================================
 // Download URL helpers
 // ============================================================================
 
@@ -111,47 +66,26 @@ export interface ResolvedFileConfig {
  *
  * TIFF images use the same downloadlink path as Fusion; CogniteFileViewer decodes
  * them client-side because browsers cannot render TIFF in an img element.
- *
- * Results are cached for 59 minutes.
  */
 export async function resolveFileDownloadConfig(
 	client: CogniteClient,
 	file: FileInfo
 ): Promise<ResolvedFileConfig> {
-	const cacheKey = `${client.project}:${file.id}`;
-	const now = Date.now();
-	const cached = urlCache.get(cacheKey);
-	if (cached && cached.expiresAt > now) {
-		return {
-			url: cached.url,
-			pdfData: cached.pdfData,
-			mimeType: cached.mimeType,
-		};
-	}
-
 	const computedMimeType = getComputedMimeType(file);
-
-	let resolved: ResolvedFileConfig;
 
 	if (computedMimeType && isNativelySupportedMimeType(computedMimeType)) {
 		const url = await getDownloadUrlExtended(client, file.id);
-		resolved = { url, mimeType: computedMimeType };
-	} else if (isOutlookMsgFile(file)) {
-		const url = await getDownloadUrlExtended(client, file.id);
-		resolved = { url, mimeType: OutlookMessageMimeType.MSG };
-	} else if (doesDocumentPreviewApiSupportFile(file)) {
-		const pdfData = await getPdfPreviewData(client, file.id);
-		resolved = { pdfData, mimeType: DocumentMimeType.PDF };
-	} else {
-		throw new Error(
-			`Unsupported file type (id: ${file.id}, name: ${file.name}, mimeType: ${file.mimeType})`
-		);
+		return { url, mimeType: computedMimeType };
 	}
-
-	urlCache.set(cacheKey, {
-		...resolved,
-		expiresAt: now + URL_CACHE_EXPIRE_MS,
-	});
-	evictStaleEntries();
-	return resolved;
+	if (isOutlookMsgFile(file)) {
+		const url = await getDownloadUrlExtended(client, file.id);
+		return { url, mimeType: OutlookMessageMimeType.MSG };
+	}
+	if (doesDocumentPreviewApiSupportFile(file)) {
+		const pdfData = await getPdfPreviewData(client, file.id);
+		return { pdfData, mimeType: DocumentMimeType.PDF };
+	}
+	throw new Error(
+		`Unsupported file type (id: ${file.id}, name: ${file.name}, mimeType: ${file.mimeType})`
+	);
 }

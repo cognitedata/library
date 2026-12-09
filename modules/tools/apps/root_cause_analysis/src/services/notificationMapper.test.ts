@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { CdfListNode } from "@/services/cdfInstanceQuery";
-import { getNotificationView } from "./cdfViews";
+import { getInstanceKindView } from "./cdfViews";
 import { mapNodeToStartingPointNotification } from "./notificationMapper";
 import { getViewPropertyKey } from "./views";
 
-const viewKey = getViewPropertyKey(getNotificationView());
+const viewKey = getViewPropertyKey(getInstanceKindView("notification"));
 
 function notificationNode(properties: Record<string, unknown>): CdfListNode {
 	return {
-		space: getNotificationView().space,
+		space: getInstanceKindView("notification").space,
 		externalId: "notif-001",
 		instanceType: "node",
 		properties: {
-			[getNotificationView().space]: {
+			[getInstanceKindView("notification").space]: {
 				[viewKey]: properties,
 			},
 		},
@@ -31,7 +31,7 @@ describe(mapNodeToStartingPointNotification.name, () => {
 		);
 
 		expect(mapped).toEqual({
-			space: getNotificationView().space,
+			space: getInstanceKindView("notification").space,
 			externalId: "notif-001",
 			title: "High vibration",
 			description: "Compressor alarm",

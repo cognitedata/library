@@ -13,21 +13,17 @@ import type { EvidenceWorkbenchViewModel } from "@/hooks/useEvidenceWorkbenchVie
 import { cn } from "@/lib/utils";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import { getSourceRefBadgeIconClassName } from "@/services/sourceRefBadgeStyles";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 export interface FilesByCategoryListProps {
 	allFiles: InstanceRef[];
 	cacheKey: string;
-	previewLayout: "external" | "inline";
-	allowCuration: boolean;
 	viewModel: EvidenceWorkbenchViewModel;
 }
 
 export function FilesByCategoryList({
 	allFiles,
 	cacheKey,
-	previewLayout,
-	allowCuration,
 	viewModel,
 }: FilesByCategoryListProps) {
 	const { emptyLabel, icon: FileIcon } = resolveEvidenceTabUi("files");
@@ -49,9 +45,7 @@ export function FilesByCategoryList({
 		>
 			{viewModel.fileCategoryRows.map((row) => {
 				const visibleFiles = row.files.filter((file) =>
-					viewModel.visibleFileKeys.has(
-						evidenceItemKey(file.space, file.externalId)
-					)
+					viewModel.visibleFileKeys.has(instanceKey(file))
 				);
 
 				return (
@@ -71,7 +65,7 @@ export function FilesByCategoryList({
 												!viewModel.isEvidenceRemoved(
 													cacheKey,
 													"files",
-													evidenceItemKey(file.space, file.externalId)
+													instanceKey(file)
 												)
 										).length;
 										return selectedCount < row.files.length
@@ -80,18 +74,16 @@ export function FilesByCategoryList({
 									})()}
 								</Badge>
 							</AccordionTrigger>
-							{allowCuration && (
-								<EvidenceIncludeControl
-									label={row.label}
-									items={row.files}
-									cacheKey={cacheKey}
-									kind="files"
-									isEvidenceRemoved={viewModel.isEvidenceRemoved}
-									onToggle={(include) =>
-										viewModel.toggleItems("files", row.files, include)
-									}
-								/>
-							)}
+							<EvidenceIncludeControl
+								label={row.label}
+								items={row.files}
+								cacheKey={cacheKey}
+								kind="files"
+								isEvidenceRemoved={viewModel.isEvidenceRemoved}
+								onToggle={(include) =>
+									viewModel.toggleItems("files", row.files, include)
+								}
+							/>
 						</div>
 						<AccordionContent>
 							<EvidenceRowList
@@ -101,8 +93,6 @@ export function FilesByCategoryList({
 								renderIcon={() => (
 									<FileIcon className={fileIconClassName} aria-hidden />
 								)}
-								previewLayout={previewLayout}
-								allowCuration={allowCuration}
 								viewModel={viewModel}
 							/>
 						</AccordionContent>

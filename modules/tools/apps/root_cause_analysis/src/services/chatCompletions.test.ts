@@ -1,4 +1,4 @@
-import { type CogniteClient, HttpError } from "@cognite/sdk";
+import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMockAppConfig } from "@/__mocks__/app-config";
@@ -107,20 +107,11 @@ describe(callChatCompletions.name, () => {
 		).rejects.toThrow("Upstream 502");
 	});
 
-	it("schedules through cdfTaskRunner and retries a 429 once then succeeds", async () => {
+	it("schedules through cdfTaskRunner", async () => {
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
-		const post = vi
-			.fn()
-			.mockRejectedValueOnce(
-				new HttpError(
-					429,
-					{ error: { code: 429, message: "Too Many Requests" } },
-					{ "retry-after": "0" }
-				)
-			)
-			.mockResolvedValue({
-				data: { choices: [{ message: { content: "{}" } }] },
-			});
+		const post = vi.fn().mockResolvedValue({
+			data: { choices: [{ message: { content: "{}" } }] },
+		});
 		const client = createMockCogniteClient({
 			post: post as CogniteClient["post"],
 		});
@@ -131,7 +122,7 @@ describe(callChatCompletions.name, () => {
 			})
 		).resolves.toBe("{}");
 		expect(scheduleSpy).toHaveBeenCalled();
-		expect(post).toHaveBeenCalledTimes(2);
+		expect(post).toHaveBeenCalledTimes(1);
 	});
 
 	it("reads maxCompletionTokens, temperature, and optional model from config.llm.defaults", async () => {

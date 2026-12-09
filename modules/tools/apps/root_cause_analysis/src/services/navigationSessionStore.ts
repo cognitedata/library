@@ -3,7 +3,7 @@
  * Heavy evidence and RCA payloads remain in IndexedDB (investigationSessionStore).
  */
 
-import type { AssetSummary } from "@/types/asset";
+import { z } from "zod";
 import type { Page, WorkflowType } from "@/types/navigation";
 import type { StartingPointData } from "@/types/startingPoint";
 import { sanitizeForKey } from "@/utils/sanitizeForKey";
@@ -11,7 +11,7 @@ import { sanitizeForKey } from "@/utils/sanitizeForKey";
 export const NAVIGATION_SESSION_SCHEMA_VERSION = 2 as const;
 const NAVIGATION_SESSION_KEY_PREFIX = "rca-template-nav-session";
 
-const VALID_PAGES = new Set<Page>([
+const pageSchema = z.enum([
 	"landing",
 	"incident",
 	"equipment-overview",
@@ -19,6 +19,37 @@ const VALID_PAGES = new Set<Page>([
 	"analysis-rca",
 	"report-generation",
 ]);
+
+const assetSummarySchema = z
+	.object({
+		space: z.string(),
+		externalId: z.string(),
+		name: z.string(),
+	})
+	.passthrough();
+
+const startingPointNotificationSchema = z
+	.object({
+		space: z.string(),
+		externalId: z.string(),
+		title: z.string(),
+		description: z.string(),
+	})
+	.passthrough();
+
+const startingPointSchema = z.object({
+	asset: assetSummarySchema,
+	problemDescription: z.string(),
+	notification: startingPointNotificationSchema.optional(),
+});
+
+const persistedNavigationSnapshotSchema = z.object({
+	schemaVersion: z.literal(NAVIGATION_SESSION_SCHEMA_VERSION),
+	savedAt: z.string(),
+	currentPage: pageSchema,
+	activeFlow: z.literal("investigation").nullable(),
+	startingPoint: startingPointSchema.nullable(),
+});
 
 export interface PersistedNavigationSnapshot {
 	schemaVersion: typeof NAVIGATION_SESSION_SCHEMA_VERSION;
@@ -51,86 +82,12 @@ export function buildNavigationSessionStorageKey(
 	return parts.join("-");
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isAssetSummary(value: unknown): value is AssetSummary {
-	if (!isRecord(value)) return false;
-	return (
-		typeof value.space === "string" &&
-		typeof value.externalId === "string" &&
-		typeof value.name === "string"
-	);
-}
-
-function isStartingPointNotification(
-	value: unknown
-): value is NonNullable<StartingPointData["notification"]> {
-	if (!isRecord(value)) return false;
-	return (
-		typeof value.space === "string" &&
-		typeof value.externalId === "string" &&
-		typeof value.title === "string" &&
-		typeof value.description === "string"
-	);
-}
-
-function isStartingPoint(value: unknown): value is StartingPointData {
-	if (!isRecord(value)) return false;
-	if (!isAssetSummary(value.asset)) return false;
-	if (typeof value.problemDescription !== "string") return false;
-	if (
-		value.notification !== undefined &&
-		!isStartingPointNotification(value.notification)
-	) {
-		return false;
-	}
-	return true;
-}
-
 export function parseNavigationSnapshot(
 	raw: string
 ): PersistedNavigationSnapshot | null {
 	try {
-		const parsed: unknown = JSON.parse(raw);
-		if (!isRecord(parsed)) return null;
-		if (typeof parsed.savedAt !== "string") return null;
-		if (
-			typeof parsed.currentPage !== "string" ||
-			!VALID_PAGES.has(parsed.currentPage as Page)
-		) {
-			return null;
-		}
-		if (parsed.activeFlow !== null && parsed.activeFlow !== "investigation") {
-			return null;
-		}
-
-		if (parsed.schemaVersion !== NAVIGATION_SESSION_SCHEMA_VERSION) {
-			return null;
-		}
-
-		if (parsed.startingPoint === null) {
-			return {
-				schemaVersion: NAVIGATION_SESSION_SCHEMA_VERSION,
-				savedAt: parsed.savedAt,
-				currentPage: parsed.currentPage as Page,
-				activeFlow: parsed.activeFlow as WorkflowType,
-				startingPoint: null,
-			};
-		}
-
-		if (isStartingPoint(parsed.startingPoint)) {
-			return {
-				schemaVersion: NAVIGATION_SESSION_SCHEMA_VERSION,
-				savedAt: parsed.savedAt,
-				currentPage: parsed.currentPage as Page,
-				activeFlow: parsed.activeFlow as WorkflowType,
-				startingPoint: parsed.startingPoint,
-			};
-		}
-
-		return null;
+		const result = persistedNavigationSnapshotSchema.safeParse(JSON.parse(raw));
+		return result.success ? result.data : null;
 	} catch {
 		return null;
 	}

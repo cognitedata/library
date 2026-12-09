@@ -2,28 +2,15 @@
  * Horizontal notification timeline between RCA rows and the primary-asset section.
  */
 
-import {
-	NOTIFICATION_FDM_Z_INDEX,
-	NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-} from "@/canvas-builder/constants";
-import {
-	CARD_WIDTH,
-	NOTIFICATION_CARD_HEIGHT,
-} from "@/canvas-builder/services/canvas-layout";
+import { NOTIFICATION_FDM_Z_INDEX } from "@/canvas-builder/constants";
+import { NOTIFICATION_CARD_HEIGHT } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { getNotificationView } from "@/services/cdfViews";
+import { getInstanceKindView } from "@/services/cdfViews";
 import {
-	createStepFlowArrow,
-	placeTextLabel,
 	ROW_HEADER_GAP,
-	SECTION_TITLE_FILL,
-	SECTION_TITLE_FONT_SIZE,
-	STEP_DATA_GAP,
+	titledCardRow,
 } from "@/services/rcaCanvasLayoutGeometry";
-import {
-	estimateStickyHeight,
-	textAnnotationItem,
-} from "@/services/rcaCanvasLayoutResolver";
+import { estimateStickyHeight } from "@/services/rcaCanvasLayoutResolver";
 import { fdmInstanceItem } from "@/services/rcaCanvasLayoutTypes";
 import type {
 	CatalogInstanceRef,
@@ -43,7 +30,6 @@ const SECTION_TITLE = "Notification Timeline";
  */
 const LEGACY_TIMELINE_HEADER_BAND_HEIGHT =
 	estimateStickyHeight("Notifications");
-const NOTIFICATION_GAP = STEP_DATA_GAP;
 
 function parseSourceCreatedTimeMs(ref: CatalogInstanceRef): number {
 	const raw = ref.sourceCreatedTime;
@@ -63,29 +49,6 @@ export function sortNotificationsBySourceCreatedTime(
 	});
 }
 
-function placeNotificationCard(
-	ref: CatalogInstanceRef,
-	x: number,
-	y: number,
-	nodeInstanceId: string
-): CanvasItem {
-	return fdmInstanceItem(
-		getNotificationView(),
-		ref,
-		ref.name ?? ref.externalId,
-		{
-			properties: { zIndex: NOTIFICATION_FDM_Z_INDEX },
-			x,
-			y,
-			width: CARD_WIDTH,
-			height: NOTIFICATION_CARD_HEIGHT,
-			maxWidth: 600,
-			maxHeight: NOTIFICATION_CARD_HEIGHT,
-			nodeInstanceId,
-		}
-	);
-}
-
 export function buildNotificationTimelineSection(
 	catalog: RcaDataCatalog,
 	startY: number
@@ -95,39 +58,23 @@ export function buildNotificationTimelineSection(
 		return { items: [], sectionHeight: 0 };
 	}
 
-	const items: CanvasItem[] = [];
-	const headerBandHeight = LEGACY_TIMELINE_HEADER_BAND_HEIGHT;
-	items.push(
-		placeTextLabel(
-			textAnnotationItem(
-				SECTION_TITLE,
-				{},
-				{
-					fontSize: SECTION_TITLE_FONT_SIZE,
-					fill: SECTION_TITLE_FILL,
-					zIndex: NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-				}
+	return titledCardRow({
+		title: SECTION_TITLE,
+		startY,
+		gap: ROW_HEADER_GAP,
+		headerBandHeight: LEGACY_TIMELINE_HEADER_BAND_HEIGHT,
+		connectArrows: true,
+		cards: sorted.map((notification) => ({
+			item: fdmInstanceItem(
+				getInstanceKindView("notification"),
+				notification,
+				notification.name ?? notification.externalId
 			),
-			0,
-			startY
-		)
-	);
-
-	const cardsY = startY + headerBandHeight + ROW_HEADER_GAP;
-	const nodeInstanceIds: string[] = [];
-
-	sorted.forEach((notification, index) => {
-		const x = index * (CARD_WIDTH + NOTIFICATION_GAP);
-		const nodeInstanceId = crypto.randomUUID();
-		nodeInstanceIds.push(nodeInstanceId);
-		items.push(placeNotificationCard(notification, x, cardsY, nodeInstanceId));
+			opts: {
+				height: NOTIFICATION_CARD_HEIGHT,
+				maxHeight: NOTIFICATION_CARD_HEIGHT,
+				zIndex: NOTIFICATION_FDM_Z_INDEX,
+			},
+		})),
 	});
-
-	for (let i = 0; i < nodeInstanceIds.length - 1; i++) {
-		items.push(createStepFlowArrow(nodeInstanceIds[i], nodeInstanceIds[i + 1]));
-	}
-
-	const sectionHeight =
-		headerBandHeight + ROW_HEADER_GAP + NOTIFICATION_CARD_HEIGHT;
-	return { items, sectionHeight };
 }

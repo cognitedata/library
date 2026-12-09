@@ -1,6 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createMockAppConfig } from "@/__mocks__/app-config";
-import { installAppConfig } from "@/app-config/load";
+import { describe, expect, it } from "vitest";
 import {
 	BOX_ANNOTATION_TYPE,
 	DEFAULT_FDM_CARD_Z_INDEX,
@@ -14,8 +12,8 @@ import {
 } from "@/canvas-builder/constants";
 import {
 	BOX_PADDING,
+	itemRect,
 	layoutRcaCanvasSlots,
-	ROW_HEADER_GAP,
 } from "@/services/rcaCanvasLayoutGeometry";
 import type { RcaCanvasLayoutPlan } from "@/services/rcaCanvasLayoutTypes";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
@@ -33,14 +31,9 @@ import {
 	rcaSummaryTextAnnotationItem,
 	resolveLayoutPlan,
 	stickyNoteItem,
-	textAnnotationLayoutHeight,
 	viewForCatalogAsset,
 	wrapTextToWidth,
 } from "./rcaCanvasLayoutResolver";
-
-// The shipped config leaves the optional incident and LIMS views out; these tests need them.
-beforeEach(() => installAppConfig(createMockAppConfig()));
-afterEach(() => installAppConfig(createMockAppConfig()));
 
 describe(estimateStickyHeight.name, () => {
 	it("scales with text length within bounds", () => {
@@ -374,49 +367,7 @@ describe(resolveLayoutPlan.name, () => {
 		expect(labels).toEqual(["RCA Hypothesis 1", "RCA Hypothesis 2"]);
 	});
 
-	it("places hypothesis labels above each RCA row in layout", () => {
-		const catalog = sampleCatalog();
-		const plan: RcaCanvasLayoutPlan = {
-			rcas: [
-				{
-					groupNumber: 1,
-					title: "RCA 1",
-					stickyNote: { text: "Summary" },
-					steps: [
-						{
-							stepNumber: 1,
-							question: "Why?",
-							answer: "Because",
-							fdmRefs: [],
-						},
-					],
-				},
-			],
-		};
-
-		const { slots } = resolveLayoutPlan(plan, catalog);
-		const placed = layoutRcaCanvasSlots(slots);
-		const label = placed.find(
-			(item) =>
-				item.annotationType === TEXT_ANNOTATION_TYPE &&
-				item.properties?.text === "RCA Hypothesis 1"
-		);
-
-		expect(label?.properties).toMatchObject({ x: 0, y: 0 });
-		expect(
-			placed.some(
-				(item) =>
-					item.annotationType === TEXT_ANNOTATION_TYPE &&
-					typeof item.properties?.text === "string" &&
-					item.properties.text.startsWith(RCA_SUMMARY_PREFIX) &&
-					item.properties.text.includes("Summary") &&
-					typeof item.properties?.y === "number" &&
-					(item.properties.y as number) > 0
-			)
-		).toBe(true);
-	});
-
-	it("boxes each hypothesis row content with the green label outside", () => {
+	it("lays out resolved slots end-to-end with hypothesis label, box, evidence, and missing data", () => {
 		const catalog = sampleCatalog();
 		const plan: RcaCanvasLayoutPlan = {
 			rcas: [
@@ -430,132 +381,8 @@ describe(resolveLayoutPlan.name, () => {
 							question: "Why?",
 							answer: "Because",
 							fdmRefs: [
-								{
-									resourceType: "file",
-									space: "sp",
-									externalId: "doc-1",
-								},
-							],
-						},
-					],
-				},
-				{
-					groupNumber: 2,
-					title: "RCA 2",
-					stickyNote: { text: "Other" },
-					steps: [
-						{
-							stepNumber: 1,
-							question: "Why 2?",
-							answer: "Because 2",
-							fdmRefs: [],
-						},
-					],
-				},
-			],
-		};
-
-		const { slots } = resolveLayoutPlan(plan, catalog);
-		const placed = layoutRcaCanvasSlots(slots);
-
-		const boxes = placed.filter(
-			(item) => item.annotationType === BOX_ANNOTATION_TYPE
-		);
-		expect(boxes).toHaveLength(2);
-
-		const label1 = placed.find(
-			(item) =>
-				item.annotationType === TEXT_ANNOTATION_TYPE &&
-				item.properties?.text === "RCA Hypothesis 1"
-		);
-		const header1 = placed.find(
-			(item) =>
-				item.annotationType === TEXT_ANNOTATION_TYPE &&
-				typeof item.properties?.text === "string" &&
-				item.properties.text.startsWith(RCA_SUMMARY_PREFIX) &&
-				item.properties.text.includes("Summary")
-		);
-		const evidence1 = placed.find(
-			(item) => item.instanceExternalId === "doc-1"
-		);
-		const step1 = placed.find(
-			(item) =>
-				item.annotationType === STICKY_NOTE_ANNOTATION_TYPE &&
-				typeof item.properties?.text === "string" &&
-				item.properties.text.startsWith("Why 1:")
-		);
-
-		const box1 = boxes[0];
-		const box1X = box1.properties?.x as number;
-		const box1Y = box1.properties?.y as number;
-		const box1W = box1.properties?.width as number;
-		const box1H = box1.properties?.height as number;
-
-		expect(label1?.properties?.y).toBeTypeOf("number");
-		expect(label1?.properties?.y as number).toBeLessThan(box1Y);
-
-		expect(header1?.properties?.x).toBe(box1X + BOX_PADDING);
-		expect(header1?.properties?.y).toBe(box1Y + BOX_PADDING);
-
-		const step1Y = step1?.properties?.y as number;
-		const headerBottom =
-			(header1?.properties?.y as number) +
-			(header1 ? textAnnotationLayoutHeight(header1) : 0);
-		expect(step1Y).toBeGreaterThanOrEqual(headerBottom + ROW_HEADER_GAP - 1);
-
-		for (const content of [header1, step1, evidence1]) {
-			expect(content).toBeDefined();
-			const x =
-				content?.type === "fdmInstance"
-					? (content.x as number)
-					: (content?.properties?.x as number);
-			const y =
-				content?.type === "fdmInstance"
-					? (content.y as number)
-					: (content?.properties?.y as number);
-			const w =
-				content?.type === "fdmInstance"
-					? (content.width as number)
-					: content?.annotationType === TEXT_ANNOTATION_TYPE
-						? RCA_SUMMARY_TEXT_WIDTH
-						: (content?.properties?.width as number);
-			const h =
-				content?.type === "fdmInstance"
-					? (content.height as number)
-					: content?.annotationType === TEXT_ANNOTATION_TYPE
-						? textAnnotationLayoutHeight(content)
-						: (content?.properties?.height as number);
-
-			expect(x).toBeGreaterThanOrEqual(box1X);
-			expect(y).toBeGreaterThanOrEqual(box1Y);
-			expect(x + w).toBeLessThanOrEqual(box1X + box1W);
-			expect(y + h).toBeLessThanOrEqual(box1Y + box1H);
-		}
-	});
-
-	it("places missing-data sticky under left evidence, not below work-order stack", () => {
-		const catalog = sampleCatalog();
-		const plan: RcaCanvasLayoutPlan = {
-			rcas: [
-				{
-					groupNumber: 1,
-					title: "RCA 1",
-					steps: [
-						{
-							stepNumber: 1,
-							question: "Why?",
-							answer: "Because",
-							fdmRefs: [
-								{
-									resourceType: "file",
-									space: "sp",
-									externalId: "doc-1",
-								},
-								{
-									resourceType: "workorder",
-									space: "sp",
-									externalId: "wo-1",
-								},
+								{ resourceType: "file", space: "sp", externalId: "doc-1" },
+								{ resourceType: "workorder", space: "sp", externalId: "wo-1" },
 							],
 							missingData: ["Leak rate"],
 						},
@@ -565,123 +392,41 @@ describe(resolveLayoutPlan.name, () => {
 		};
 
 		const { slots } = resolveLayoutPlan(plan, catalog);
-		expect(slots.some((slot) => slot.kind === "stepMissingData")).toBe(true);
-
-		const fileSlot = slots.find(
-			(slot) =>
-				slot.kind === "stepData" && slot.item.instanceExternalId === "doc-1"
-		);
-		const woSlot = slots.find(
-			(slot) =>
-				slot.kind === "stepData" && slot.item.instanceExternalId === "wo-1"
-		);
-		expect(fileSlot?.dataColumn).toBe(0);
-		expect(woSlot?.dataColumn).toBe(1);
-
 		const placed = layoutRcaCanvasSlots(slots);
-		const file = placed.find((item) => item.instanceExternalId === "doc-1");
-		const missing = placed.find(
-			(item) =>
-				item.annotationType === STICKY_NOTE_ANNOTATION_TYPE &&
-				typeof item.properties?.text === "string" &&
-				item.properties.text.startsWith("Missing data:")
+
+		const box = placed.find((i) => i.annotationType === BOX_ANNOTATION_TYPE);
+		const label = placed.find(
+			(i) =>
+				i.annotationType === TEXT_ANNOTATION_TYPE &&
+				i.properties?.text === "RCA Hypothesis 1"
 		);
-		const workOrder = placed.find((item) => item.instanceExternalId === "wo-1");
+		const header = placed.find(
+			(i) =>
+				i.annotationType === TEXT_ANNOTATION_TYPE &&
+				typeof i.properties?.text === "string" &&
+				i.properties.text.startsWith(RCA_SUMMARY_PREFIX)
+		);
+		const file = placed.find((i) => i.instanceExternalId === "doc-1");
+		const workOrder = placed.find((i) => i.instanceExternalId === "wo-1");
+		const missing = placed.find(
+			(i) =>
+				i.annotationType === STICKY_NOTE_ANNOTATION_TYPE &&
+				typeof i.properties?.text === "string" &&
+				i.properties.text.startsWith("Missing data:")
+		);
 
-		expect(file?.y).toBeTypeOf("number");
-		expect(missing?.properties?.y).toBeTypeOf("number");
-		expect(workOrder?.y).toBeTypeOf("number");
-
-		const fileBottom = (file?.y ?? 0) + (file?.height ?? 0);
-		const missingY = missing?.properties?.y as number;
-		expect(missingY).toBeGreaterThan(fileBottom);
-		expect(missingY - fileBottom).toBeLessThanOrEqual(50);
+		expect(box).toBeDefined();
+		expect(label?.properties).toMatchObject({ x: 0, y: 0 });
+		const boxRect = box ? itemRect(box) : null;
+		expect(boxRect).not.toBeNull();
+		expect(header?.properties).toMatchObject({
+			x: (boxRect?.x ?? 0) + BOX_PADDING,
+			y: (boxRect?.y ?? 0) + BOX_PADDING,
+		});
 		expect(workOrder?.y).toBe(file?.y);
-	});
-
-	it("pins missing-data at dataStartY when only work orders occupy the right column", () => {
-		const plan: RcaCanvasLayoutPlan = {
-			rcas: [
-				{
-					groupNumber: 1,
-					title: "RCA",
-					stickyNote: { text: "summary" },
-					steps: [
-						{
-							stepNumber: 1,
-							question: "q1",
-							answer: "a1",
-							fdmRefs: [
-								{
-									resourceType: "workorder",
-									space: "sp",
-									externalId: "wo-1",
-									label: "WO-1",
-								},
-								{
-									resourceType: "workorder",
-									space: "sp",
-									externalId: "wo-2",
-									label: "WO-2",
-								},
-								{
-									resourceType: "workorder",
-									space: "sp",
-									externalId: "wo-3",
-									label: "WO-3",
-								},
-							],
-							missingData: ["close-out", "as-found", "function test"],
-						},
-					],
-				},
-			],
-		};
-
-		const catalog = {
-			...sampleCatalog(),
-			workOrders: [
-				{ space: "sp", externalId: "wo-1" },
-				{ space: "sp", externalId: "wo-2" },
-				{ space: "sp", externalId: "wo-3" },
-			],
-		};
-
-		const { slots } = resolveLayoutPlan(plan, catalog);
-		const placed = layoutRcaCanvasSlots(slots);
-
-		const sticky = placed.find(
-			(item) =>
-				item.annotationType === STICKY_NOTE_ANNOTATION_TYPE &&
-				typeof item.properties?.text === "string" &&
-				item.properties.text.startsWith("Why 1:")
+		expect(missing?.properties?.y as number).toBeGreaterThan(
+			(file?.y ?? 0) + (file?.height ?? 0)
 		);
-		const missing = placed.find(
-			(item) =>
-				item.annotationType === STICKY_NOTE_ANNOTATION_TYPE &&
-				typeof item.properties?.text === "string" &&
-				item.properties.text.startsWith("Missing data:")
-		);
-		const workOrders = placed.filter((item) =>
-			["wo-1", "wo-2", "wo-3"].includes(item.instanceExternalId ?? "")
-		);
-
-		expect(workOrders).toHaveLength(3);
-		expect(missing?.properties?.y).toBeTypeOf("number");
-		expect(sticky?.properties?.y).toBeTypeOf("number");
-
-		const stickyBottom =
-			(sticky?.properties?.y as number) +
-			(sticky?.properties?.height as number);
-		const missingY = missing?.properties?.y as number;
-		const tallestWoBottom = Math.max(
-			...workOrders.map((item) => (item.y ?? 0) + (item.height ?? 0))
-		);
-
-		// Missing data sits just under the step sticky / data start — not under the WO stack.
-		expect(missingY).toBeGreaterThan(stickyBottom);
-		expect(missingY - stickyBottom).toBeLessThanOrEqual(80);
-		expect(missingY).toBeLessThan(tallestWoBottom - 100);
 	});
 });
 

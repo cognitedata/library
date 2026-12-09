@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	getAssetView,
-	getFileView,
-	getTimeSeriesView,
-} from "@/services/cdfViews";
+import { getInstanceKindView, getRelatedAssetView } from "@/services/cdfViews";
 import { defined } from "@/test/defined";
 import {
 	BOX_ANNOTATION_TYPE,
@@ -30,10 +26,10 @@ const config: CanvasConfig = {
 	canvasContainerCanvas: "Canvas",
 	canvasInstanceContainerId: "CanvasInstance",
 	canvasAnnotationContainerId: "CanvasAnnotation",
-	assetView: getAssetView(),
+	assetView: getRelatedAssetView("asset"),
 	resourceViews: {
-		file: getFileView(),
-		timeseries: getTimeSeriesView(),
+		file: getInstanceKindView("file"),
+		timeseries: getInstanceKindView("timeSeries"),
 	},
 };
 
@@ -42,9 +38,9 @@ const fdmItem: CanvasItem = {
 	containerId: "FileContainer",
 	instanceExternalId: "file-001",
 	instanceSpace: "sp-files",
-	viewExternalId: getFileView().externalId,
-	viewSpace: getFileView().space,
-	viewVersion: getFileView().version,
+	viewExternalId: getInstanceKindView("file").externalId,
+	viewSpace: getInstanceKindView("file").space,
+	viewVersion: getInstanceKindView("file").version,
 	label: "Pump Manual",
 	x: 100,
 	y: 200,
@@ -83,144 +79,203 @@ describe("createCanvasNode", () => {
 		expect(props.y).toBe(200);
 	});
 
-	it("creates a node for CanvasAnnotation type item", () => {
-		const node = createCanvasNode(
-			"canvas-01",
-			"node-02",
-			annotationItem,
-			config
-		);
-		expect(node).not.toBeNull();
-		const props = defined(node).sources[0].properties as Record<
-			string,
-			unknown
-		>;
-		expect(props.annotationType).toBe(TEXT_ANNOTATION_TYPE);
-		expect(props.isDraggable).toBe(true);
-		const nested = props.properties as Record<string, unknown>;
-		expect(nested).toMatchObject({
-			text: "Note here",
-			x: 10,
-			y: 20,
-			style: { fontSize: "36px", fill: "rgb(0, 0, 0)" },
-			zIndex: DEFAULT_TEXT_Z_INDEX,
-		});
-	});
-
-	it("writes sticky notes matching Fusion instances POST shape", () => {
-		const stickyItem: CanvasItem = {
-			type: "CanvasAnnotation",
-			containerId: "AnnotationContainer",
-			annotationType: STICKY_NOTE_ANNOTATION_TYPE,
-			properties: {
+	it.each([
+		{
+			name: "textAnnotation with defaults",
+			nodeId: "node-02",
+			item: annotationItem,
+			expectedTop: { annotationType: TEXT_ANNOTATION_TYPE, isDraggable: true },
+			expectedNested: {
+				text: "Note here",
+				x: 10,
+				y: 20,
+				style: { fontSize: "36px", fill: "rgb(0, 0, 0)" },
+				zIndex: DEFAULT_TEXT_Z_INDEX,
+			},
+		},
+		{
+			name: "stickyAnnotation with defaults",
+			nodeId: "node-sticky",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: STICKY_NOTE_ANNOTATION_TYPE,
+				properties: {
+					text: "Root cause",
+					x: 100,
+					y: 200,
+					width: 280,
+					height: 160,
+				},
+			},
+			expectedTop: {
+				id: "node-sticky",
+				annotationType: STICKY_NOTE_ANNOTATION_TYPE,
+				containerId: null,
+				isDraggable: true,
+				isResizable: true,
+				isSelectable: true,
+			},
+			expectedNested: {
 				text: "Root cause",
 				x: 100,
 				y: 200,
 				width: 280,
 				height: 160,
+				style: { ...DEFAULT_STICKY_NOTE_STYLE },
+				zIndex: DEFAULT_STICKY_NOTE_Z_INDEX,
 			},
-		};
-		const node = createCanvasNode(
-			"canvas-01",
-			"node-sticky",
-			stickyItem,
-			config
-		);
-		const props = defined(node).sources[0].properties as Record<
-			string,
-			unknown
-		>;
-		expect(props).toMatchObject({
-			id: "node-sticky",
-			annotationType: STICKY_NOTE_ANNOTATION_TYPE,
-			containerId: null,
-			isDraggable: true,
-			isResizable: true,
-			isSelectable: true,
-		});
-		expect(props.properties).toEqual({
-			text: "Root cause",
-			x: 100,
-			y: 200,
-			width: 280,
-			height: 160,
-			style: { ...DEFAULT_STICKY_NOTE_STYLE },
-			zIndex: DEFAULT_STICKY_NOTE_Z_INDEX,
-		});
-	});
-
-	it("writes box annotations matching Fusion instances POST shape", () => {
-		const boxItem: CanvasItem = {
-			type: "CanvasAnnotation",
-			containerId: "AnnotationContainer",
-			annotationType: BOX_ANNOTATION_TYPE,
-			properties: {
+		},
+		{
+			name: "rectangleAnnotation with defaults",
+			nodeId: "node-box",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: BOX_ANNOTATION_TYPE,
+				properties: { x: 50, y: 100, width: 800, height: 400 },
+			},
+			expectedTop: {
+				id: "node-box",
+				annotationType: BOX_ANNOTATION_TYPE,
+				containerId: null,
+				isDraggable: true,
+				isResizable: true,
+				isSelectable: true,
+			},
+			expectedNested: {
 				x: 50,
 				y: 100,
 				width: 800,
 				height: 400,
+				style: { ...DEFAULT_BOX_STYLE },
+				zIndex: DEFAULT_BOX_Z_INDEX,
 			},
-		};
-		const node = createCanvasNode("canvas-01", "node-box", boxItem, config);
-		const props = defined(node).sources[0].properties as Record<
-			string,
-			unknown
-		>;
-		expect(props).toMatchObject({
-			id: "node-box",
-			annotationType: BOX_ANNOTATION_TYPE,
-			containerId: null,
-			isDraggable: true,
-			isResizable: true,
-			isSelectable: true,
-		});
-		expect(props.properties).toEqual({
-			x: 50,
-			y: 100,
-			width: 800,
-			height: 400,
-			style: { ...DEFAULT_BOX_STYLE },
-			zIndex: DEFAULT_BOX_Z_INDEX,
-		});
-	});
-
-	it("writes polyline arrows matching Fusion instances POST shape", () => {
-		const arrowItem: CanvasItem = {
-			type: "CanvasAnnotation",
-			containerId: "AnnotationContainer",
-			annotationType: POLYLINE_ANNOTATION_TYPE,
-			properties: {
+		},
+		{
+			name: "polylineAnnotation with explicit style",
+			nodeId: "node-arrow",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: POLYLINE_ANNOTATION_TYPE,
+				properties: {
+					fromId: "sticky-a",
+					toId: "sticky-b",
+					anchorStartTo: "right",
+					anchorEndTo: "left",
+					vertices: [{ x: 0, y: 0 }],
+					endEndType: "arrow",
+					style: { stroke: "#4A67FB", strokeWidth: 12 },
+				},
+			},
+			expectedTop: {
+				id: "node-arrow",
+				annotationType: POLYLINE_ANNOTATION_TYPE,
+				containerId: null,
+				isDraggable: true,
+				isResizable: true,
+				isSelectable: true,
+			},
+			expectedNested: {
 				fromId: "sticky-a",
 				toId: "sticky-b",
 				anchorStartTo: "right",
 				anchorEndTo: "left",
-				vertices: [{ x: 0, y: 0 }],
 				endEndType: "arrow",
-				style: { stroke: "#4A67FB", strokeWidth: 12 },
+				zIndex: DEFAULT_POLYLINE_Z_INDEX,
 			},
-		};
-		const node = createCanvasNode("canvas-01", "node-arrow", arrowItem, config);
-		const props = defined(node).sources[0].properties as Record<
-			string,
-			unknown
-		>;
-		expect(props).toMatchObject({
-			id: "node-arrow",
-			annotationType: POLYLINE_ANNOTATION_TYPE,
-			containerId: null,
-			isDraggable: true,
-			isResizable: true,
-			isSelectable: true,
-		});
-		expect(props.properties).toMatchObject({
-			fromId: "sticky-a",
-			toId: "sticky-b",
-			anchorStartTo: "right",
-			anchorEndTo: "left",
-			endEndType: "arrow",
-			zIndex: DEFAULT_POLYLINE_Z_INDEX,
-		});
-	});
+		},
+		{
+			name: "stickyAnnotation with custom style and zIndex",
+			nodeId: "n-sticky",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: STICKY_NOTE_ANNOTATION_TYPE,
+				properties: {
+					text: "Custom",
+					style: { backgroundColor: "#fff" },
+					zIndex: 5,
+				},
+			},
+			expectedTop: { annotationType: STICKY_NOTE_ANNOTATION_TYPE },
+			expectedNested: {
+				text: "Custom",
+				style: { ...DEFAULT_STICKY_NOTE_STYLE, backgroundColor: "#fff" },
+				zIndex: 5,
+			},
+		},
+		{
+			name: "rectangleAnnotation with custom style and zIndex",
+			nodeId: "n-box",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: BOX_ANNOTATION_TYPE,
+				properties: { style: { stroke: "#000" }, zIndex: 3 },
+			},
+			expectedTop: { annotationType: BOX_ANNOTATION_TYPE },
+			expectedNested: {
+				style: { ...DEFAULT_BOX_STYLE, stroke: "#000" },
+				zIndex: 3,
+			},
+		},
+		{
+			name: "polylineAnnotation with invalid style array and overlayContainerId",
+			nodeId: "n-poly",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: POLYLINE_ANNOTATION_TYPE,
+				overlayContainerId: "overlay-1",
+				properties: { style: ["invalid-array-style"], zIndex: 9 },
+			},
+			expectedTop: { containerId: "overlay-1" },
+			expectedNested: {
+				style: { stroke: "#4A67FB", strokeWidth: 2 },
+				zIndex: 9,
+			},
+		},
+		{
+			name: "textAnnotation with lineHeight, zIndex, and overlayContainerId",
+			nodeId: "n-text",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: TEXT_ANNOTATION_TYPE,
+				overlayContainerId: "overlay-2",
+				properties: { style: { lineHeight: 1.4 }, zIndex: 7 },
+			},
+			expectedTop: { containerId: "overlay-2" },
+			expectedNested: {
+				style: { fontSize: "36px", fill: "rgb(0, 0, 0)", lineHeight: 1.4 },
+				zIndex: 7,
+			},
+		},
+		{
+			name: "textAnnotation with missing properties",
+			nodeId: "n-empty",
+			item: {
+				type: "CanvasAnnotation" as const,
+				containerId: "AnnotationContainer",
+				annotationType: TEXT_ANNOTATION_TYPE,
+			},
+			expectedTop: { annotationType: TEXT_ANNOTATION_TYPE },
+			expectedNested: { zIndex: DEFAULT_TEXT_Z_INDEX },
+		},
+	])(
+		"writes $name matching Fusion instances POST shape",
+		({ nodeId, item, expectedTop, expectedNested }) => {
+			const node = createCanvasNode("canvas-01", nodeId, item, config);
+			const props = defined(node).sources[0].properties as Record<
+				string,
+				unknown
+			>;
+			expect(props).toMatchObject(expectedTop);
+			expect(props.properties).toMatchObject(expectedNested);
+		}
+	);
 
 	it("does not apply sticky shape unless annotationType is stickyAnnotation", () => {
 		const noteItem: CanvasItem = {
@@ -276,108 +331,6 @@ describe("createCanvasNode", () => {
 			unknown
 		>;
 		expect(props.properties).toEqual({ zIndex: 0 });
-	});
-
-	it("handles custom styles, explicit zIndex, and missing annotation properties", () => {
-		const customSticky = createCanvasNode(
-			"c",
-			"n-sticky",
-			{
-				type: "CanvasAnnotation",
-				containerId: "AnnotationContainer",
-				annotationType: STICKY_NOTE_ANNOTATION_TYPE,
-				properties: {
-					text: "Custom",
-					style: { backgroundColor: "#fff" },
-					zIndex: 5,
-				},
-			},
-			config
-		);
-		expect(defined(customSticky).sources[0].properties.properties).toEqual({
-			text: "Custom",
-			style: { ...DEFAULT_STICKY_NOTE_STYLE, backgroundColor: "#fff" },
-			zIndex: 5,
-		});
-
-		const customBox = createCanvasNode(
-			"c",
-			"n-box",
-			{
-				type: "CanvasAnnotation",
-				containerId: "AnnotationContainer",
-				annotationType: BOX_ANNOTATION_TYPE,
-				properties: {
-					style: { stroke: "#000" },
-					zIndex: 3,
-				},
-			},
-			config
-		);
-		expect(defined(customBox).sources[0].properties.properties).toEqual({
-			style: { ...DEFAULT_BOX_STYLE, stroke: "#000" },
-			zIndex: 3,
-		});
-
-		const fallbackPolyline = createCanvasNode(
-			"c",
-			"n-poly",
-			{
-				type: "CanvasAnnotation",
-				containerId: "AnnotationContainer",
-				annotationType: POLYLINE_ANNOTATION_TYPE,
-				overlayContainerId: "overlay-1",
-				properties: {
-					style: ["invalid-array-style"],
-					zIndex: 9,
-				},
-			},
-			config
-		);
-		expect(defined(fallbackPolyline).sources[0].properties).toMatchObject({
-			containerId: "overlay-1",
-			properties: {
-				style: { stroke: "#4A67FB", strokeWidth: 2 },
-				zIndex: 9,
-			},
-		});
-
-		const legacyText = createCanvasNode(
-			"c",
-			"n-text",
-			{
-				type: "CanvasAnnotation",
-				containerId: "AnnotationContainer",
-				annotationType: "text",
-				overlayContainerId: "overlay-2",
-				properties: {
-					style: { lineHeight: 1.4 },
-					zIndex: 7,
-				},
-			},
-			config
-		);
-		expect(defined(legacyText).sources[0].properties).toMatchObject({
-			containerId: "overlay-2",
-			properties: {
-				style: { fontSize: "36px", fill: "rgb(0, 0, 0)", lineHeight: 1.4 },
-				zIndex: 7,
-			},
-		});
-
-		const emptyPropsText = createCanvasNode(
-			"c",
-			"n-empty",
-			{
-				type: "CanvasAnnotation",
-				containerId: "AnnotationContainer",
-				annotationType: TEXT_ANNOTATION_TYPE,
-			},
-			config
-		);
-		expect(defined(emptyPropsText).sources[0].properties).toMatchObject({
-			annotationType: TEXT_ANNOTATION_TYPE,
-		});
 	});
 });
 

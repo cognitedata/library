@@ -1,31 +1,34 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { CauseMapSectionMenu } from "./CauseMapSectionMenu";
 
 describe(CauseMapSectionMenu.name, () => {
-	it("opens menu on trigger click and displays 'View all' when showRejected is false", () => {
+	it("opens menu on trigger click and displays 'View all' when showRejected is false", async () => {
 		render(
 			<CauseMapSectionMenu showRejected={false} onToggleRejected={vi.fn()} />
 		);
 
 		expect(screen.queryByText("View all")).toBeNull();
-		fireEvent.click(screen.getByRole("button"));
+		await userEvent.click(screen.getByRole("button"));
 
-		expect(screen.getByText("View all")).toBeDefined();
+		expect(screen.getByRole("menuitem", { name: "View all" })).toBeDefined();
 	});
 
-	it("displays 'Hide rejected' when showRejected is true", () => {
+	it("displays 'Hide rejected' when showRejected is true", async () => {
 		render(
 			<CauseMapSectionMenu showRejected={true} onToggleRejected={vi.fn()} />
 		);
 
-		fireEvent.click(screen.getByRole("button"));
+		await userEvent.click(screen.getByRole("button"));
 
-		expect(screen.getByText("Hide rejected")).toBeDefined();
+		expect(
+			screen.getByRole("menuitem", { name: "Hide rejected" })
+		).toBeDefined();
 	});
 
-	it("calls onToggleRejected and closes menu when menu item is clicked", () => {
+	it("calls onToggleRejected and closes menu when menu item is clicked", async () => {
 		const onToggleRejected = vi.fn();
 		render(
 			<CauseMapSectionMenu
@@ -34,25 +37,10 @@ describe(CauseMapSectionMenu.name, () => {
 			/>
 		);
 
-		fireEvent.click(screen.getByRole("button"));
-		fireEvent.click(screen.getByText("View all"));
+		await userEvent.click(screen.getByRole("button"));
+		await userEvent.click(screen.getByRole("menuitem", { name: "View all" }));
 
 		expect(onToggleRejected).toHaveBeenCalledTimes(1);
-		expect(screen.queryByText("View all")).toBeNull();
-	});
-
-	it("closes menu when clicking outside", () => {
-		render(
-			<div>
-				<CauseMapSectionMenu showRejected={false} onToggleRejected={vi.fn()} />
-				<div data-testid="outside">Outside</div>
-			</div>
-		);
-
-		fireEvent.click(screen.getByRole("button"));
-		expect(screen.getByText("View all")).toBeDefined();
-
-		fireEvent.mouseDown(screen.getByTestId("outside"));
-		expect(screen.queryByText("View all")).toBeNull();
+		expect(screen.queryByRole("menuitem", { name: "View all" })).toBeNull();
 	});
 });

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
 	buildNavigationSessionStorageKey,
@@ -10,21 +10,31 @@ import {
 	saveNavigationSnapshot,
 } from "@/services/navigationSessionStore";
 
+const startingPoint = {
+	asset: { space: "sp", externalId: "pump-001", name: "Pump A" },
+	problemDescription: "High vibration",
+};
+
 const baseState = {
 	currentPage: "data-retrieval" as const,
 	activeFlow: "investigation" as const,
-	startingPoint: {
-		asset: {
-			space: "sp",
-			externalId: "pump-001",
-			name: "Pump A",
-		},
-		problemDescription: "High vibration",
-	},
+	startingPoint,
 };
+
+function snapshot(overrides: Record<string, unknown> = {}): string {
+	return JSON.stringify({
+		schemaVersion: NAVIGATION_SESSION_SCHEMA_VERSION,
+		savedAt: "2026-01-01T00:00:00.000Z",
+		currentPage: "data-retrieval",
+		activeFlow: "investigation",
+		startingPoint,
+		...overrides,
+	});
+}
 
 describe("navigationSessionStore", () => {
 	afterEach(() => {
+		vi.unstubAllGlobals();
 		sessionStorage.clear();
 	});
 
@@ -40,11 +50,11 @@ describe("navigationSessionStore", () => {
 
 	it("round-trips snapshot through sessionStorage", () => {
 		const key = "rca-template-nav-session-test";
-		const snapshot = createNavigationSnapshot(baseState);
-		saveNavigationSnapshot(key, snapshot);
+		const created = createNavigationSnapshot(baseState);
+		saveNavigationSnapshot(key, created);
 
 		const loaded = loadNavigationSnapshot(key);
-		expect(loaded).toEqual(snapshot);
+		expect(loaded).toEqual(created);
 	});
 
 	it("clearNavigationSnapshot removes stored data", () => {
@@ -54,32 +64,136 @@ describe("navigationSessionStore", () => {
 		expect(loadNavigationSnapshot(key)).toBeNull();
 	});
 
-	it("parseNavigationSnapshot rejects invalid schema version", () => {
-		const raw = JSON.stringify({
-			...createNavigationSnapshot(baseState),
-			schemaVersion: 99,
-		});
-		expect(parseNavigationSnapshot(raw)).toBeNull();
-	});
-
-	it("parseNavigationSnapshot rejects invalid page", () => {
-		const raw = JSON.stringify({
-			...createNavigationSnapshot(baseState),
-			currentPage: "not-a-page",
-		});
-		expect(parseNavigationSnapshot(raw)).toBeNull();
-	});
-
-	it("loadNavigationSnapshot removes corrupt entries", () => {
-		const key = "rca-template-nav-session-test";
-		sessionStorage.setItem(key, "{not-json");
-		expect(loadNavigationSnapshot(key)).toBeNull();
-		expect(sessionStorage.getItem(key)).toBeNull();
-	});
-
 	it("uses schema version 2", () => {
 		expect(createNavigationSnapshot(baseState).schemaVersion).toBe(
 			NAVIGATION_SESSION_SCHEMA_VERSION
 		);
+	});
+
+	it("accepts a snapshot without a starting point", () => {
+		const parsed = parseNavigationSnapshot(
+			snapshot({ startingPoint: null, activeFlow: null })
+		);
+
+		expect(parsed).toMatchObject({
+			startingPoint: null,
+			activeFlow: null,
+			currentPage: "data-retrieval",
+		});
+	});
+
+	it("accepts a starting point with a complete notification", () => {
+		const notification = {
+			space: "sp",
+			externalId: "n1",
+			title: "Trip",
+			description: "Pump tripped",
+		};
+
+		const parsed = parseNavigationSnapshot(
+			snapshot({ startingPoint: { ...startingPoint, notification } })
+		);
+
+		expect(parsed?.startingPoint?.notification).toEqual(notification);
+	});
+
+	it.each([
+		["not json", "{"],
+		["not an object", JSON.stringify([1])],
+		["no savedAt", snapshot({ savedAt: 5 })],
+		["unknown page", snapshot({ currentPage: "nowhere" })],
+		["page not a string", snapshot({ currentPage: 3 })],
+		["unknown flow", snapshot({ activeFlow: "other" })],
+		[
+			"old schema version",
+			snapshot({ schemaVersion: NAVIGATION_SESSION_SCHEMA_VERSION - 1 }),
+		],
+		["invalid schema version", snapshot({ schemaVersion: 99 })],
+		["starting point not an object", snapshot({ startingPoint: "pump" })],
+		[
+			"asset without a name",
+			snapshot({
+				startingPoint: {
+					...startingPoint,
+					asset: { space: "sp", externalId: "p" },
+				},
+			}),
+		],
+		[
+			"asset not an object",
+			snapshot({ startingPoint: { ...startingPoint, asset: "p" } }),
+		],
+		[
+			"problem description missing",
+			snapshot({ startingPoint: { asset: startingPoint.asset } }),
+		],
+		[
+			"notification missing fields",
+			snapshot({
+				startingPoint: {
+					...startingPoint,
+					notification: { space: "sp", externalId: "n1" },
+				},
+			}),
+		],
+		[
+			"notification not an object",
+			snapshot({ startingPoint: { ...startingPoint, notification: "n1" } }),
+		],
+	])("rejects a snapshot with %s", (_label, raw) => {
+		expect(parseNavigationSnapshot(raw)).toBeNull();
+	});
+
+	it("removes an unreadable stored snapshot when loading", () => {
+		sessionStorage.setItem("key", "{");
+
+		expect(loadNavigationSnapshot("key")).toBeNull();
+		expect(sessionStorage.getItem("key")).toBeNull();
+		expect(loadNavigationSnapshot("missing")).toBeNull();
+	});
+
+	it("does nothing without sessionStorage", () => {
+		vi.stubGlobal("sessionStorage", undefined);
+
+		expect(loadNavigationSnapshot("key")).toBeNull();
+		expect(() =>
+			saveNavigationSnapshot(
+				"key",
+				createNavigationSnapshot({
+					currentPage: "landing",
+					activeFlow: null,
+					startingPoint: null,
+				})
+			)
+		).not.toThrow();
+		expect(() => clearNavigationSnapshot("key")).not.toThrow();
+	});
+
+	it("survives a sessionStorage that throws", () => {
+		const failing = {
+			getItem: () => {
+				throw new Error("blocked");
+			},
+			setItem: () => {
+				throw new Error("full");
+			},
+			removeItem: () => {
+				throw new Error("blocked");
+			},
+		};
+		vi.stubGlobal("sessionStorage", failing);
+
+		expect(loadNavigationSnapshot("key")).toBeNull();
+		expect(() =>
+			saveNavigationSnapshot(
+				"key",
+				createNavigationSnapshot({
+					currentPage: "landing",
+					activeFlow: null,
+					startingPoint: null,
+				})
+			)
+		).not.toThrow();
+		expect(() => clearNavigationSnapshot("key")).not.toThrow();
 	});
 });

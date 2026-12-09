@@ -3,7 +3,7 @@ import { Button } from "@cognite/aura/components/button";
 import { IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { useCallback, useMemo, useState } from "react";
 
-import { CogniteFileViewer, clearAllFileCache } from "@/cognite-file-viewer";
+import { CogniteFileViewer } from "@/cognite-file-viewer";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { LoadingRow } from "@/components/ui/LoadingRow";
 import { useOnValueChange } from "@/hooks/useOnValueChange";
@@ -24,7 +24,6 @@ export function FileEvidencePreview({ file }: { file: InstanceRef }) {
 	const fileKey = `${file.space}:${file.externalId}`;
 	const source = useMemo(
 		() => ({
-			type: "instanceId" as const,
 			space: file.space,
 			externalId: file.externalId,
 		}),
@@ -32,7 +31,6 @@ export function FileEvidencePreview({ file }: { file: InstanceRef }) {
 	);
 
 	useOnValueChange(fileKey, () => {
-		clearAllFileCache();
 		setPage(INITIAL_PAGE);
 		setNumPages(0);
 		setZoom(INITIAL_ZOOM);

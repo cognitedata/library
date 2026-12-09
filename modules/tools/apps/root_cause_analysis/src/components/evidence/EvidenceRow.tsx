@@ -7,11 +7,7 @@ import {
 import { IconArrowBackUp, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
-import { EvidencePreviewContent } from "@/components/evidence/EvidencePreviewContent";
-import {
-	ghostIconButtonClassName,
-	OpenInFusionLink,
-} from "@/components/evidence/OpenInFusionLink";
+import { ghostIconButtonClassName } from "@/components/evidence/OpenInFusionLink";
 import {
 	type EvidencePreviewTarget,
 	previewKey,
@@ -26,11 +22,9 @@ export interface EvidenceRowProps {
 	selected: boolean;
 	removed: boolean;
 	onSelect: () => void;
-	onRemove?: () => void;
-	onRestore?: () => void;
+	onRemove: () => void;
+	onRestore: () => void;
 	previewTarget: EvidencePreviewTarget;
-	previewLayout?: "external" | "inline";
-	fusionUrl?: string | null;
 }
 
 export function EvidenceRow({
@@ -44,8 +38,6 @@ export function EvidenceRow({
 	onRemove,
 	onRestore,
 	previewTarget,
-	previewLayout = "external",
-	fusionUrl,
 }: EvidenceRowProps) {
 	return (
 		<li
@@ -77,49 +69,37 @@ export function EvidenceRow({
 								</p>
 							)}
 						</button>
-						{previewLayout === "inline" && selected && (
-							<div className="mt-2">
-								{fusionUrl ? (
-									<div className="mb-2 flex justify-end">
-										<OpenInFusionLink href={fusionUrl} />
-									</div>
-								) : null}
-								<EvidencePreviewContent preview={previewTarget} />
-							</div>
-						)}
 					</div>
-					{onRemove &&
-						onRestore &&
-						(removed ? (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon"
-											onClick={onRestore}
-											aria-label={`Use in RCA: ${title}`}
-											className={ghostIconButtonClassName}
-										>
-											<IconArrowBackUp className="size-4" aria-hidden />
-										</Button>
-									}
-								/>
-								<TooltipContent>Use in RCA</TooltipContent>
-							</Tooltip>
-						) : (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								onClick={onRemove}
-								aria-label={`Remove ${title} from investigation`}
-								className={ghostIconButtonClassName}
-							>
-								<IconX className="size-4" aria-hidden />
-							</Button>
-						))}
+					{removed ? (
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										onClick={onRestore}
+										aria-label={`Use in RCA: ${title}`}
+										className={ghostIconButtonClassName}
+									>
+										<IconArrowBackUp className="size-4" aria-hidden />
+									</Button>
+								}
+							/>
+							<TooltipContent>Use in RCA</TooltipContent>
+						</Tooltip>
+					) : (
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							onClick={onRemove}
+							aria-label={`Remove ${title} from investigation`}
+							className={ghostIconButtonClassName}
+						>
+							<IconX className="size-4" aria-hidden />
+						</Button>
+					)}
 				</div>
 			</div>
 		</li>

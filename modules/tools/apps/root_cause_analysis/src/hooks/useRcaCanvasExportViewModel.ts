@@ -64,6 +64,32 @@ interface RcaCanvasExportResult {
 	canvasLink?: string;
 }
 
+interface ExportState {
+	status: RcaCanvasExportStatus;
+	progress: RcaCanvasExportProgress | null;
+	conflict: CanvasSummary[] | null;
+	defaultCanvasName: string | null;
+	suggestedNewName: string | null;
+	result: RcaCanvasExportResult | null;
+	error: Error | null;
+	populateWarnings: string[];
+	catalog: RcaDataCatalog | null;
+	showOpenPrompt: boolean;
+}
+
+const INITIAL: ExportState = {
+	status: "idle",
+	progress: null,
+	conflict: null,
+	defaultCanvasName: null,
+	suggestedNewName: null,
+	result: null,
+	error: null,
+	populateWarnings: [],
+	catalog: null,
+	showOpenPrompt: false,
+};
+
 export interface RcaCanvasExportParams {
 	startingPoint?: StartingPointData | null;
 	rcaText: string | null | undefined;
@@ -168,62 +194,69 @@ export function useRcaCanvasExportViewModel({
 	} = useContext(RcaCanvasExportViewModelContext);
 	const sdk = useSdk();
 
-	const [status, setStatus] = useState<RcaCanvasExportStatus>("idle");
-	const [progress, setProgress] = useState<RcaCanvasExportProgress | null>(
-		null
-	);
-	const [conflict, setConflict] = useState<CanvasSummary[] | null>(null);
-	const [defaultCanvasName, setDefaultCanvasName] = useState<string | null>(
-		null
-	);
-	const [suggestedNewName, setSuggestedNewName] = useState<string | null>(null);
-	const [result, setResult] = useState<RcaCanvasExportResult | null>(null);
-	const [error, setError] = useState<Error | null>(null);
-	const [populateWarnings, setPopulateWarnings] = useState<string[]>([]);
-	const [catalog, setCatalog] = useState<RcaDataCatalog | null>(null);
-	const [showOpenPrompt, setShowOpenPrompt] = useState(false);
+	const [state, setState] = useState<ExportState>(INITIAL);
 
 	const assetName = startingPoint?.asset?.name;
 	const canExport = Boolean(
 		startingPoint?.asset && evidence && rcaText?.trim()
 	);
 
-	const reportProgress = useCallback((next: RcaCanvasExportProgress) => {
-		setProgress(next);
-	}, []);
+	const patch = useCallback(
+		(next: Partial<ExportState>) => setState((prev) => ({ ...prev, ...next })),
+		[]
+	);
 
-	const run = useCallback((action: () => Promise<void>) => {
-		void (async () => {
-			try {
-				await action();
-			} catch (err: unknown) {
-				setError(err instanceof Error ? err : new Error(String(err)));
-				setStatus("error");
-				setProgress(null);
-			}
-		})();
-	}, []);
+	const fail = useCallback(
+		(err: Error, extra?: Partial<ExportState>) =>
+			patch({ ...extra, error: err, status: "error", progress: null }),
+		[patch]
+	);
 
-	const reset = useCallback(() => {
-		setStatus("idle");
-		setProgress(null);
-		setConflict(null);
-		setDefaultCanvasName(null);
-		setSuggestedNewName(null);
-		setResult(null);
-		setError(null);
-		setPopulateWarnings([]);
-		setCatalog(null);
-		setShowOpenPrompt(false);
-	}, []);
+	const succeed = useCallback(
+		(
+			result: RcaCanvasExportResult,
+			populateWarnings: string[],
+			extra?: Partial<ExportState>
+		) =>
+			patch({
+				...extra,
+				result,
+				populateWarnings,
+				showOpenPrompt: true,
+				error: null,
+				status: "success",
+				progress: RCA_CANVAS_EXPORT_STEPS.complete,
+			}),
+		[patch]
+	);
+
+	const reportProgress = useCallback(
+		(progress: RcaCanvasExportProgress) => patch({ progress }),
+		[patch]
+	);
+
+	const run = useCallback(
+		(action: () => Promise<void>) => {
+			void (async () => {
+				try {
+					await action();
+				} catch (err: unknown) {
+					fail(err instanceof Error ? err : new Error(String(err)));
+				}
+			})();
+		},
+		[fail]
+	);
+
+	const reset = useCallback(() => setState(INITIAL), []);
 
 	const prepareCatalog = useCallback((): RcaDataCatalog | null => {
 		if (!sdk || !startingPoint?.asset || !evidence) return null;
 		reportProgress(RCA_CANVAS_EXPORT_STEPS.preparingCatalog);
 		const built = buildCatalog(startingPoint.asset, evidence);
-		setCatalog(built);
+		patch({ catalog: built });
 		return built;
-	}, [sdk, startingPoint, evidence, reportProgress, buildCatalog]);
+	}, [sdk, startingPoint, evidence, reportProgress, buildCatalog, patch]);
 
 	const finalizeWithPopulation = useCallback(
 		async (
@@ -233,7 +266,7 @@ export function useRcaCanvasExportViewModel({
 		) => {
 			if (!sdk) return;
 
-			setStatus("populating");
+			patch({ status: "populating" });
 			const outcome = await populateCanvasIfPossible(
 				sdk,
 				canvasId,
@@ -245,22 +278,27 @@ export function useRcaCanvasExportViewModel({
 				reportProgress
 			);
 
-			setResult(outcome.result);
-			setPopulateWarnings(outcome.warnings);
-			setConflict(null);
-			setShowOpenPrompt(true);
-
 			if (outcome.populateError) {
-				setError(outcome.populateError);
-				setStatus("error");
-				setProgress(null);
+				fail(outcome.populateError, {
+					result: outcome.result,
+					populateWarnings: outcome.warnings,
+					conflict: null,
+					showOpenPrompt: true,
+				});
 			} else {
-				setError(null);
-				setStatus("success");
-				setProgress(RCA_CANVAS_EXPORT_STEPS.complete);
+				succeed(outcome.result, outcome.warnings, { conflict: null });
 			}
 		},
-		[sdk, rcaText, reportProgress, startingPoint, populateFromReport]
+		[
+			sdk,
+			rcaText,
+			reportProgress,
+			startingPoint,
+			populateFromReport,
+			patch,
+			fail,
+			succeed,
+		]
 	);
 
 	const runCreateWithName = useCallback(
@@ -268,8 +306,10 @@ export function useRcaCanvasExportViewModel({
 			if (!sdk) {
 				throw new Error("CDF SDK not available");
 			}
-			setStatus("creating");
-			reportProgress(RCA_CANVAS_EXPORT_STEPS.creatingCanvas);
+			patch({
+				status: "creating",
+				progress: RCA_CANVAS_EXPORT_STEPS.creatingCanvas,
+			});
 			const canvasId = await createCanvas(sdk, resolveCanvasConfig(), name);
 			reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
 			const canvasLink = await resolveFusionLink(sdk, sdk.project, canvasId);
@@ -277,6 +317,7 @@ export function useRcaCanvasExportViewModel({
 		},
 		[
 			sdk,
+			patch,
 			finalizeWithPopulation,
 			reportProgress,
 			createCanvas,
@@ -287,33 +328,32 @@ export function useRcaCanvasExportViewModel({
 
 	const startCreate = useCallback(() => {
 		if (!assetName?.trim()) {
-			setError(new Error("No primary asset selected"));
-			setStatus("error");
+			fail(new Error("No primary asset selected"));
 			return;
 		}
 		if (!canExport) {
-			setError(
+			fail(
 				new Error(
 					"RCA analysis and evidence are required before exporting a canvas"
 				)
 			);
-			setStatus("error");
 			return;
 		}
 		if (!sdk) {
-			setError(new Error("CDF SDK not available"));
-			setStatus("error");
+			fail(new Error("CDF SDK not available"));
 			return;
 		}
 
 		const canvasName = buildRcaCanvasName(assetName);
-		setError(null);
-		setResult(null);
-		setPopulateWarnings([]);
-		setShowOpenPrompt(false);
-		setDefaultCanvasName(canvasName);
-		setStatus("checking");
-		reportProgress(RCA_CANVAS_EXPORT_STEPS.checkingName);
+		patch({
+			error: null,
+			result: null,
+			populateWarnings: [],
+			showOpenPrompt: false,
+			defaultCanvasName: canvasName,
+			status: "checking",
+			progress: RCA_CANVAS_EXPORT_STEPS.checkingName,
+		});
 
 		run(async () => {
 			const activeCatalog = prepareCatalog();
@@ -334,15 +374,19 @@ export function useRcaCanvasExportViewModel({
 				candidates.map((candidate) => candidate.name),
 				canvasName
 			);
-			setSuggestedNewName(nextName);
-			setConflict(matches);
-			setStatus("idle");
-			setProgress(null);
+			patch({
+				suggestedNewName: nextName,
+				conflict: matches,
+				status: "idle",
+				progress: null,
+			});
 		});
 	}, [
 		assetName,
 		canExport,
 		sdk,
+		fail,
+		patch,
 		prepareCatalog,
 		run,
 		runCreateWithName,
@@ -352,20 +396,23 @@ export function useRcaCanvasExportViewModel({
 	]);
 
 	const confirmOverwrite = useCallback(() => {
-		if (!sdk || !defaultCanvasName || conflict?.length !== 1) {
+		if (!sdk || !state.defaultCanvasName || state.conflict?.length !== 1) {
 			return;
 		}
 
-		const existing = conflict[0];
-		setError(null);
-		setPopulateWarnings([]);
-		setConflict(null);
-		setSuggestedNewName(null);
-		setStatus("populating");
-		reportProgress(RCA_CANVAS_EXPORT_STEPS.resolvingLink);
+		const existing = state.conflict[0];
+		const canvasName = state.defaultCanvasName;
+		patch({
+			error: null,
+			populateWarnings: [],
+			conflict: null,
+			suggestedNewName: null,
+			status: "populating",
+			progress: RCA_CANVAS_EXPORT_STEPS.resolvingLink,
+		});
 
 		run(async () => {
-			const activeCatalog = catalog ?? prepareCatalog();
+			const activeCatalog = state.catalog ?? prepareCatalog();
 			const canvasLink = await resolveFusionLink(
 				sdk,
 				sdk.project,
@@ -383,9 +430,7 @@ export function useRcaCanvasExportViewModel({
 			);
 
 			if (outcome.populateError) {
-				setError(outcome.populateError);
-				setStatus("error");
-				setProgress(null);
+				fail(outcome.populateError);
 				return;
 			}
 
@@ -394,23 +439,21 @@ export function useRcaCanvasExportViewModel({
 				sdk,
 				resolveCanvasConfig(),
 				existing.externalId,
-				defaultCanvasName
+				canvasName
 			);
 
-			setResult(outcome.result);
-			setPopulateWarnings(outcome.warnings);
-			setShowOpenPrompt(true);
-			setError(null);
-			setStatus("success");
-			setProgress(RCA_CANVAS_EXPORT_STEPS.complete);
+			succeed(outcome.result, outcome.warnings);
 		});
 	}, [
 		sdk,
-		defaultCanvasName,
-		conflict,
-		catalog,
+		state.defaultCanvasName,
+		state.conflict,
+		state.catalog,
 		rcaText,
 		startingPoint,
+		patch,
+		fail,
+		succeed,
 		prepareCatalog,
 		populateFromReport,
 		reportProgress,
@@ -421,77 +464,83 @@ export function useRcaCanvasExportViewModel({
 	]);
 
 	const confirmNewName = useCallback(() => {
-		if (!sdk || !defaultCanvasName) {
+		if (!sdk || !state.defaultCanvasName) {
 			return;
 		}
 
-		const resolvedName = suggestedNewName;
-		setError(null);
-		setPopulateWarnings([]);
-		setConflict(null);
-		setSuggestedNewName(null);
-		setStatus("creating");
-		reportProgress(RCA_CANVAS_EXPORT_STEPS.creatingCanvas);
+		const resolvedName = state.suggestedNewName;
+		const canvasName = state.defaultCanvasName;
+		patch({
+			error: null,
+			populateWarnings: [],
+			conflict: null,
+			suggestedNewName: null,
+			status: "creating",
+			progress: RCA_CANVAS_EXPORT_STEPS.creatingCanvas,
+		});
 
 		run(async () => {
-			const activeCatalog = catalog ?? prepareCatalog();
-			const name =
-				resolvedName ?? (await resolveUniqueName(sdk, defaultCanvasName));
+			const activeCatalog = state.catalog ?? prepareCatalog();
+			const name = resolvedName ?? (await resolveUniqueName(sdk, canvasName));
 			await runCreateWithName(name, activeCatalog);
 		});
 	}, [
 		sdk,
-		defaultCanvasName,
-		suggestedNewName,
-		catalog,
+		state.defaultCanvasName,
+		state.suggestedNewName,
+		state.catalog,
+		patch,
 		prepareCatalog,
 		run,
 		runCreateWithName,
-		reportProgress,
 		resolveUniqueName,
 	]);
 
 	const cancelConflict = useCallback(() => {
-		setConflict(null);
-		setSuggestedNewName(null);
-		setStatus("idle");
-		setProgress(null);
-		setShowOpenPrompt(false);
-	}, []);
+		patch({
+			conflict: null,
+			suggestedNewName: null,
+			status: "idle",
+			progress: null,
+			showOpenPrompt: false,
+		});
+	}, [patch]);
 
 	const dismissOpenPrompt = useCallback(() => {
-		setShowOpenPrompt(false);
-	}, []);
+		patch({ showOpenPrompt: false });
+	}, [patch]);
 
 	const openResultCanvas = useCallback((): boolean => {
-		const canvasLink = result?.canvasLink;
+		const canvasLink = state.result?.canvasLink;
 		if (!canvasLink) {
 			return false;
 		}
 
-		setShowOpenPrompt(false);
+		patch({ showOpenPrompt: false });
 		openCanvasLink(canvasLink);
 		return true;
-	}, [result]);
+	}, [state.result, patch]);
 
 	const isBusy =
-		status === "checking" || status === "creating" || status === "populating";
-	const canOverwrite = conflict?.length === 1;
+		state.status === "checking" ||
+		state.status === "creating" ||
+		state.status === "populating";
+	const canOverwrite = state.conflict?.length === 1;
 
 	return useMemo(
 		() => ({
-			status,
-			progress,
-			conflict,
-			defaultCanvasName,
-			suggestedNewName,
-			result,
-			error,
-			populateWarnings,
+			status: state.status,
+			progress: state.progress,
+			conflict: state.conflict,
+			defaultCanvasName: state.defaultCanvasName,
+			suggestedNewName: state.suggestedNewName,
+			result: state.result,
+			error: state.error,
+			populateWarnings: state.populateWarnings,
 			isBusy,
 			canOverwrite,
-			isConflictDialogOpen: conflict !== null,
-			showOpenPrompt,
+			isConflictDialogOpen: state.conflict !== null,
+			showOpenPrompt: state.showOpenPrompt,
 			startCreate,
 			confirmOverwrite,
 			confirmNewName,
@@ -501,17 +550,9 @@ export function useRcaCanvasExportViewModel({
 			reset,
 		}),
 		[
-			status,
-			progress,
-			conflict,
-			defaultCanvasName,
-			suggestedNewName,
-			result,
-			error,
-			populateWarnings,
+			state,
 			isBusy,
 			canOverwrite,
-			showOpenPrompt,
 			startCreate,
 			confirmOverwrite,
 			confirmNewName,

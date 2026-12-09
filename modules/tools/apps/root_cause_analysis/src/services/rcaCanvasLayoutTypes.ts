@@ -2,11 +2,11 @@
  * Types and parsing for LLM-generated RCA canvas layout plans.
  */
 
+import { z } from "zod";
 import { getCanvasConfig } from "@/canvas-builder/config";
 import { defaultFdmCardProperties } from "@/canvas-builder/constants";
 import type { CanvasItem } from "@/canvas-builder/types";
 import type { ViewRef } from "@/services/views";
-import { isRecord } from "@/utils/agentResponse";
 
 export const CANVAS_ITEM_TYPE = "fdmInstance" as const;
 export const CANVAS_ANNOTATION_CONTAINER = "CanvasAnnotation" as const;
@@ -67,141 +67,118 @@ export interface RcaCanvasLayoutPlan {
 	rcas: RcaCanvasLayoutRca[];
 }
 
-function parseResourceType(value: unknown): CanvasFdmResourceType | null {
-	if (
-		value === "timeseries" ||
-		value === "file" ||
-		value === "workorder" ||
-		value === "asset"
-	) {
-		return value;
-	}
-	return null;
-}
-
-function parseFdmRef(value: unknown): RcaCanvasLayoutFdmRef | null {
-	if (!isRecord(value)) return null;
-	const { resourceType, space, externalId, label } = value;
-	const normalizedType = parseResourceType(resourceType);
-	if (
-		normalizedType === null ||
-		typeof space !== "string" ||
-		typeof externalId !== "string" ||
-		!space.trim() ||
-		!externalId.trim()
-	) {
-		return null;
-	}
-	return {
-		resourceType: normalizedType,
-		space: space.trim(),
-		externalId: externalId.trim(),
-		...(typeof label === "string" && label.trim()
-			? { label: label.trim() }
-			: {}),
-	};
-}
-
-function parseStringList(value: unknown): string[] | undefined {
-	if (!Array.isArray(value)) return undefined;
-	const items: string[] = [];
-	for (const item of value) {
-		if (typeof item === "string" && item.trim()) {
-			items.push(item.trim());
+export function lenientArray<T>(schema: z.ZodType<T>): z.ZodType<T[]> {
+	return z.array(z.unknown()).transform((entries) => {
+		const parsed: T[] = [];
+		for (const entry of entries) {
+			const result = schema.safeParse(entry);
+			if (result.success) parsed.push(result.data);
 		}
-	}
-	return items.length > 0 ? items : undefined;
+		return parsed;
+	});
 }
 
-function parseStep(value: unknown): RcaCanvasLayoutStep | null {
-	if (!isRecord(value)) return null;
-	const stepNumber = value.stepNumber;
-	const question = value.question;
-	const answer = value.answer;
-	if (
-		typeof stepNumber !== "number" ||
-		typeof question !== "string" ||
-		typeof answer !== "string"
-	) {
-		return null;
-	}
+export const nonEmptyTrimmedString = z.string().trim().min(1);
 
-	const fdmRefs: RcaCanvasLayoutFdmRef[] = [];
-	if (Array.isArray(value.fdmRefs)) {
-		for (const ref of value.fdmRefs) {
-			const parsed = parseFdmRef(ref);
-			if (parsed) fdmRefs.push(parsed);
-		}
-	}
+export const optionalTrimmedString = z
+	.unknown()
+	.optional()
+	.transform((val) => {
+		if (typeof val !== "string") return undefined;
+		const trimmed = val.trim();
+		return trimmed.length > 0 ? trimmed : undefined;
+	});
 
-	const textOnlyEvidence = parseStringList(value.textOnlyEvidence);
-	const missingData = parseStringList(value.missingData);
+const optionalStringList = z
+	.unknown()
+	.optional()
+	.transform((val) => {
+		if (!Array.isArray(val)) return undefined;
+		const items = val
+			.filter((item): item is string => typeof item === "string")
+			.map((item) => item.trim())
+			.filter((item) => item.length > 0);
+		return items.length > 0 ? items : undefined;
+	});
 
-	return {
-		stepNumber,
-		question: question.trim(),
-		answer: answer.trim(),
-		fdmRefs,
-		...(textOnlyEvidence ? { textOnlyEvidence } : {}),
-		...(missingData ? { missingData } : {}),
-	};
-}
+const fdmRefSchema = z
+	.object({
+		resourceType: z.enum(["timeseries", "file", "workorder", "asset"]),
+		space: nonEmptyTrimmedString,
+		externalId: nonEmptyTrimmedString,
+		label: optionalTrimmedString,
+	})
+	.transform(({ resourceType, space, externalId, label }) => ({
+		resourceType,
+		space,
+		externalId,
+		...(label ? { label } : {}),
+	}));
 
-function parseRca(value: unknown): RcaCanvasLayoutRca | null {
-	if (!isRecord(value)) return null;
-	const groupNumber = value.groupNumber;
-	const title = value.title;
-	if (typeof groupNumber !== "number" || typeof title !== "string") {
-		return null;
-	}
+const stepSchema = z
+	.object({
+		stepNumber: z.number(),
+		question: z.string().trim(),
+		answer: z.string().trim(),
+		fdmRefs: lenientArray(fdmRefSchema).catch([]),
+		textOnlyEvidence: optionalStringList,
+		missingData: optionalStringList,
+	})
+	.transform(
+		({
+			stepNumber,
+			question,
+			answer,
+			fdmRefs,
+			textOnlyEvidence,
+			missingData,
+		}) => ({
+			stepNumber,
+			question,
+			answer,
+			fdmRefs,
+			...(textOnlyEvidence ? { textOnlyEvidence } : {}),
+			...(missingData ? { missingData } : {}),
+		})
+	);
 
-	if (!Array.isArray(value.steps)) {
-		return null;
-	}
+const optionalStickyNote = z
+	.unknown()
+	.optional()
+	.transform((val) => {
+		const result = z.object({ text: nonEmptyTrimmedString }).safeParse(val);
+		return result.success ? result.data : undefined;
+	});
 
-	const steps: RcaCanvasLayoutStep[] = [];
-	for (const step of value.steps) {
-		const parsed = parseStep(step);
-		if (parsed) steps.push(parsed);
-	}
+const rcaSchema = z
+	.object({
+		groupNumber: z.number(),
+		title: z.string().trim(),
+		steps: lenientArray(stepSchema),
+		rootCauseStatement: optionalTrimmedString,
+		stickyNote: optionalStickyNote,
+	})
+	.transform(
+		({ groupNumber, title, steps, rootCauseStatement, stickyNote }) => ({
+			groupNumber,
+			title,
+			steps,
+			...(rootCauseStatement ? { rootCauseStatement } : {}),
+			...(stickyNote ? { stickyNote } : {}),
+		})
+	);
 
-	let stickyNote: { text: string } | undefined;
-	if (isRecord(value.stickyNote) && typeof value.stickyNote.text === "string") {
-		const text = value.stickyNote.text.trim();
-		if (text) stickyNote = { text };
-	}
-
-	let rootCauseStatement: string | undefined;
-	if (
-		typeof value.rootCauseStatement === "string" &&
-		value.rootCauseStatement.trim()
-	) {
-		rootCauseStatement = value.rootCauseStatement.trim();
-	}
-
-	return {
-		groupNumber,
-		title: title.trim(),
-		steps,
-		...(rootCauseStatement ? { rootCauseStatement } : {}),
-		...(stickyNote ? { stickyNote } : {}),
-	};
-}
+const layoutPlanSchema = z.object({
+	rcas: lenientArray(rcaSchema),
+});
 
 export function parseRcaCanvasLayoutPlan(raw: unknown): RcaCanvasLayoutPlan {
-	if (!isRecord(raw) || !Array.isArray(raw.rcas)) {
+	const result = layoutPlanSchema.safeParse(raw);
+	if (!result.success) {
 		throw new Error("Layout plan must be an object with an rcas array");
 	}
-
-	const rcas: RcaCanvasLayoutRca[] = [];
-	for (const rca of raw.rcas) {
-		const parsed = parseRca(rca);
-		if (parsed) rcas.push(parsed);
-	}
-
-	if (rcas.length === 0) {
+	if (result.data.rcas.length === 0) {
 		throw new Error("Layout plan must contain at least one RCA");
 	}
-
-	return { rcas };
+	return result.data;
 }

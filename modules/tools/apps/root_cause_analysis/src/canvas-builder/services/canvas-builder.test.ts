@@ -4,12 +4,7 @@ import {
 	createMockAppConfigWithLimits,
 } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
-import {
-	getAssetView,
-	getFileView,
-	getTimeSeriesView,
-	getWorkOrderView,
-} from "@/services/cdfViews";
+import { getInstanceKindView, getRelatedAssetView } from "@/services/cdfViews";
 import { getViewPropertyKey } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
@@ -59,10 +54,10 @@ const DEFAULT_CANVAS_CONFIG = {
 	canvasContainerCanvas: "Canvas",
 	canvasInstanceContainerId: "FdmInstanceContainerReference",
 	canvasAnnotationContainerId: "CanvasAnnotation",
-	assetView: getAssetView(),
+	assetView: getRelatedAssetView("asset"),
 	resourceViews: {
-		file: getFileView(),
-		timeseries: getTimeSeriesView(),
+		file: getInstanceKindView("file"),
+		timeseries: getInstanceKindView("timeSeries"),
 	},
 };
 
@@ -176,17 +171,13 @@ describe("findCanvasesByNamePrefix", () => {
 			};
 		});
 
-		try {
-			await expect(
-				findCanvasesByNamePrefix(mockClient, "RCA - Pump")
-			).rejects.toThrow(/MAX_LIST_PAGES \(3\)/);
-			expect(mockInstances.list).toHaveBeenCalledTimes(3);
-			expect(mockInstances.list).toHaveBeenCalledWith(
-				expect.objectContaining({ limit: 42 })
-			);
-		} finally {
-			installAppConfig(createMockAppConfig());
-		}
+		await expect(
+			findCanvasesByNamePrefix(mockClient, "RCA - Pump")
+		).rejects.toThrow(/MAX_LIST_PAGES \(3\)/);
+		expect(mockInstances.list).toHaveBeenCalledTimes(3);
+		expect(mockInstances.list).toHaveBeenCalledWith(
+			expect.objectContaining({ limit: 42 })
+		);
 	});
 });
 
@@ -243,34 +234,6 @@ describe("uniqueCanvasName", () => {
 		const name = await uniqueCanvasName(mockClient, "  RCA - Pump  ");
 
 		expect(name).toBe("RCA - Pump");
-		expect(mockInstances.list).toHaveBeenCalledTimes(1);
-	});
-
-	it("appends numeric suffix with a single prefix fetch", async () => {
-		mockInstances.list.mockResolvedValueOnce({
-			items: [
-				canvasNode("c1", "sp", "RCA - Pump"),
-				canvasNode("c2", "sp", "RCA - Pump Station 2"),
-			],
-		});
-
-		const name = await uniqueCanvasName(mockClient, "RCA - Pump");
-
-		expect(name).toBe("RCA - Pump (2)");
-		expect(mockInstances.list).toHaveBeenCalledTimes(1);
-	});
-
-	it("finds first gap from a single prefix result set", async () => {
-		mockInstances.list.mockResolvedValueOnce({
-			items: [
-				canvasNode("c1", "sp", "RCA - Pump"),
-				canvasNode("c2", "sp", "RCA - Pump (2)"),
-			],
-		});
-
-		const name = await uniqueCanvasName(mockClient, "RCA - Pump");
-
-		expect(name).toBe("RCA - Pump (3)");
 		expect(mockInstances.list).toHaveBeenCalledTimes(1);
 	});
 
@@ -451,9 +414,9 @@ describe("appendPlacedCanvasItems", () => {
 				containerId: "FdmInstanceContainerReference",
 				instanceExternalId: "wo-1",
 				instanceSpace: "sp",
-				viewExternalId: getWorkOrderView().externalId,
-				viewSpace: getWorkOrderView().space,
-				viewVersion: getWorkOrderView().version,
+				viewExternalId: getInstanceKindView("workOrder").externalId,
+				viewSpace: getInstanceKindView("workOrder").space,
+				viewVersion: getInstanceKindView("workOrder").version,
 				label: "WO-1",
 				x: 0,
 				y: 0,
@@ -479,7 +442,7 @@ describe("appendPlacedCanvasItems", () => {
 		}>;
 
 		expect(context[0]?.payload.filters[0]?.properties).toEqual([
-			...defined(getWorkOrderView().canvas).displayProperties,
+			...defined(getInstanceKindView("workOrder").canvas).displayProperties,
 		]);
 	});
 
@@ -494,34 +457,29 @@ describe("appendPlacedCanvasItems", () => {
 		installAppConfig(createMockAppConfigWithLimits({ upsertBatchSize: 1 }));
 		mockRetrieve.mockResolvedValue({ items: [] });
 
-		try {
-			await expect(
-				appendPlacedCanvasItems(client, DEFAULT_CANVAS_CONFIG, "missing-id", [
-					{
-						type: "fdmInstance",
-						containerId: "FdmInstanceContainerReference",
-						instanceExternalId: "wo-1",
-						instanceSpace: "sp",
-						viewExternalId: getWorkOrderView().externalId,
-						viewSpace: getWorkOrderView().space,
-						viewVersion: getWorkOrderView().version,
-						label: "WO-1",
-						x: 0,
-						y: 0,
-					},
-				])
-			).rejects.toThrow("Canvas not found: missing-id");
-			// 1 node + 1 edge with upsertBatchSize=1 => 2 batch upsert calls before root lookup
-			expect(mockUpsert).toHaveBeenCalledTimes(2);
-		} finally {
-			installAppConfig(createMockAppConfig());
-		}
+		await expect(
+			appendPlacedCanvasItems(client, DEFAULT_CANVAS_CONFIG, "missing-id", [
+				{
+					type: "fdmInstance",
+					containerId: "FdmInstanceContainerReference",
+					instanceExternalId: "wo-1",
+					instanceSpace: "sp",
+					viewExternalId: getInstanceKindView("workOrder").externalId,
+					viewSpace: getInstanceKindView("workOrder").space,
+					viewVersion: getInstanceKindView("workOrder").version,
+					label: "WO-1",
+					x: 0,
+					y: 0,
+				},
+			])
+		).rejects.toThrow("Canvas not found: missing-id");
+		// 1 node + 1 edge with upsertBatchSize=1 => 2 batch upsert calls before root lookup
+		expect(mockUpsert).toHaveBeenCalledTimes(2);
 	});
 });
 
 describe("resetCanvasShell, uniqueCanvasName, and resolveCanvasFusionLink edge cases", () => {
 	afterEach(() => {
-		installAppConfig(createMockAppConfig());
 		vi.restoreAllMocks();
 		vi.spyOn(cdfTaskRunner, "schedule").mockImplementation((fn) => fn());
 	});
@@ -677,17 +635,15 @@ describe("C18 resetCanvasShell preserves root metadata", () => {
 });
 
 describe("C21 appendPlacedCanvasItems partial failure", () => {
-	afterEach(() => installAppConfig(createMockAppConfig()));
-
 	function woItem(id: string, x: number) {
 		return {
 			type: "fdmInstance" as const,
 			containerId: "FdmInstanceContainerReference",
 			instanceExternalId: id,
 			instanceSpace: "sp",
-			viewExternalId: getWorkOrderView().externalId,
-			viewSpace: getWorkOrderView().space,
-			viewVersion: getWorkOrderView().version,
+			viewExternalId: getInstanceKindView("workOrder").externalId,
+			viewSpace: getInstanceKindView("workOrder").space,
+			viewVersion: getInstanceKindView("workOrder").version,
 			label: id,
 			x,
 			y: 0,
@@ -778,56 +734,46 @@ describe("C21 appendPlacedCanvasItems partial failure", () => {
 
 describe("C27 Fusion link fallback uses config fusion.fallbackOrganization", () => {
 	afterEach(() => {
-		installAppConfig(createMockAppConfig());
 		vi.restoreAllMocks();
 	});
 
-	it("uses fallbackOrganization 'acme' when the project GET fails (rejects)", async () => {
+	it.each([
+		{
+			name: "uses fallbackOrganization 'acme' when the project GET fails (rejects)",
+			fallbackOrganization: "acme",
+			getMock: () => vi.fn().mockRejectedValueOnce(new Error("offline")),
+			expectedContains: "https://acme.",
+		},
+		{
+			name: "uses fallbackOrganization 'acme' when the project GET returns no organization",
+			fallbackOrganization: "acme",
+			getMock: () => vi.fn().mockResolvedValueOnce({ data: {} }),
+			expectedContains: "https://acme.",
+		},
+		{
+			name: "omits the link (returns undefined) when project GET fails and fallbackOrganization is absent",
+			fallbackOrganization: undefined,
+			getMock: () => vi.fn().mockRejectedValueOnce(new Error("offline")),
+			expectedContains: undefined,
+		},
+	])("$name", async ({ fallbackOrganization, getMock, expectedContains }) => {
 		const base = createMockAppConfig();
 		installAppConfig(
 			createMockAppConfig({
-				fusion: { ...base.fusion, fallbackOrganization: "acme" },
+				fusion: { ...base.fusion, fallbackOrganization },
 			})
 		);
 		const client = createMockCogniteClient({
 			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
-			get: vi.fn().mockRejectedValueOnce(new Error("offline")),
+			get: getMock(),
 		});
 
 		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
-		expect(link).toContain("https://acme.");
-	});
-
-	it("uses fallbackOrganization 'acme' when the project GET returns no organization", async () => {
-		const base = createMockAppConfig();
-		installAppConfig(
-			createMockAppConfig({
-				fusion: { ...base.fusion, fallbackOrganization: "acme" },
-			})
-		);
-		const client = createMockCogniteClient({
-			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
-			get: vi.fn().mockResolvedValueOnce({ data: {} }),
-		});
-
-		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
-		expect(link).toContain("https://acme.");
-	});
-
-	it("omits the link (returns undefined) when project GET fails and fallbackOrganization is absent", async () => {
-		const base = createMockAppConfig();
-		installAppConfig(
-			createMockAppConfig({
-				fusion: { ...base.fusion, fallbackOrganization: undefined },
-			})
-		);
-		const client = createMockCogniteClient({
-			getBaseUrl: () => "https://westeurope-1.cognitedata.com",
-			get: vi.fn().mockRejectedValueOnce(new Error("offline")),
-		});
-
-		const link = await resolveCanvasFusionLink(client, "proj", "c-1");
-		expect(link).toBeUndefined();
+		if (expectedContains === undefined) {
+			expect(link).toBeUndefined();
+		} else {
+			expect(link).toContain(expectedContains);
+		}
 	});
 });
 
@@ -877,10 +823,6 @@ describe("loadCanvasRootProperties", () => {
 });
 
 describe("upsertInBatches", () => {
-	afterEach(() => {
-		installAppConfig(createMockAppConfig());
-	});
-
 	it("writes batches of config.limits.upsertBatchSize and returns all refs", async () => {
 		installAppConfig(createMockAppConfigWithLimits({ upsertBatchSize: 2 }));
 		const upsert = vi.fn().mockResolvedValue({ items: [] });

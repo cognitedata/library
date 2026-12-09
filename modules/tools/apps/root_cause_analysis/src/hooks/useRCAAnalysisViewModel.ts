@@ -2,25 +2,21 @@ import {
 	createContext,
 	useCallback,
 	useContext,
-	useEffect,
 	useLayoutEffect,
-	useRef,
 	useState,
 } from "react";
 
 import { useAskAtlasPaia } from "@/hooks/useAskAtlasPaia";
 import { useCauseMapStore } from "@/hooks/useCauseMapStore";
 import { useCuratedSessionEvidence } from "@/hooks/useCuratedSessionEvidence";
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
+import { useApplyEntryMode, useHydrateOnce } from "@/hooks/useEntryMode";
 import { useNavigation } from "@/hooks/useNavigation";
-import { useOnValueChange } from "@/hooks/useOnValueChange";
 import { useRCAAgent } from "@/hooks/useRCAAgent";
 import { setRcaPaiaResourceContext } from "@/services/rcaPaiaResourceState";
 import { getCauseMapInspectionSnapshot } from "@/stores/causeMapStore";
 
 const defaultDependencies = {
 	useNavigation,
-	useInvestigationSessionKey,
 	useCuratedSessionEvidence,
 	useRCAAgent,
 	useAskAtlasPaia,
@@ -69,96 +65,42 @@ export function useRCAAnalysisViewModel() {
 	const memoryCachedRca = sessionKey ? rcaCache[sessionKey] : undefined;
 
 	const isApplyingEntryMode = Boolean(rcaEntryMode);
-	const silentHydrateAttemptedRef = useRef(false);
-	const evidenceHydrateAttemptedRef = useRef(false);
 	const [isHydratingEvidence, setIsHydratingEvidence] = useState(false);
+	const [entryModeHandledKey, setEntryModeHandledKey] = useState<string | null>(
+		null
+	);
 
-	useOnValueChange(sessionKey, () => {
-		evidenceHydrateAttemptedRef.current = false;
-		silentHydrateAttemptedRef.current = false;
+	const handleClearRcaEntryMode = useCallback(() => {
+		if (sessionKey) setEntryModeHandledKey(sessionKey);
+		clearRcaEntryMode();
+	}, [sessionKey, clearRcaEntryMode]);
+
+	useHydrateOnce({
+		enabled: activeFlow === "investigation" && !rawEvidence && !rcaEntryMode,
+		sessionKey,
+		load: loadEvidenceFromStore,
+		onStart: () => setIsHydratingEvidence(true),
+		onComplete: () => setIsHydratingEvidence(false),
 	});
 
-	useEffect(() => {
-		if (
-			activeFlow !== "investigation" ||
-			!sessionKey ||
-			rawEvidence ||
-			rcaEntryMode
-		) {
-			return;
-		}
-		if (evidenceHydrateAttemptedRef.current) {
-			return;
-		}
+	useApplyEntryMode({
+		enabled: activeFlow === "investigation" && Boolean(sessionKey),
+		mode: rcaEntryMode,
+		onUseCached: loadRcaFromStore,
+		onRunFresh: clearRcaLayerFromStore,
+		clearMode: handleClearRcaEntryMode,
+		clearOnlyIfActive: true,
+	});
 
-		evidenceHydrateAttemptedRef.current = true;
-		let cancelled = false;
-		setIsHydratingEvidence(true);
-
-		void (async () => {
-			try {
-				await loadEvidenceFromStore();
-			} finally {
-				if (!cancelled) {
-					setIsHydratingEvidence(false);
-				}
-			}
-		})();
-
-		return () => {
-			cancelled = true;
-			setIsHydratingEvidence(false);
-		};
-	}, [
-		activeFlow,
+	useHydrateOnce({
+		enabled:
+			activeFlow === "investigation" &&
+			!rcaEntryMode &&
+			!memoryCachedRca &&
+			entryModeHandledKey !== sessionKey,
 		sessionKey,
-		rawEvidence,
-		rcaEntryMode,
-		loadEvidenceFromStore,
-	]);
-
-	useEffect(() => {
-		if (activeFlow !== "investigation" || !sessionKey) return;
-
-		if (rcaEntryMode) {
-			silentHydrateAttemptedRef.current = true;
-			const useCached = rcaEntryMode === "use-cached";
-
-			let cancelled = false;
-			void (async () => {
-				try {
-					if (useCached) {
-						await loadRcaFromStore();
-					} else {
-						await clearRcaLayerFromStore();
-					}
-				} finally {
-					if (!cancelled) {
-						clearRcaEntryMode();
-					}
-				}
-			})();
-
-			return () => {
-				cancelled = true;
-			};
-		}
-
-		if (memoryCachedRca || silentHydrateAttemptedRef.current) {
-			return;
-		}
-
-		silentHydrateAttemptedRef.current = true;
-		void loadRcaFromStore();
-	}, [
-		activeFlow,
-		sessionKey,
-		rcaEntryMode,
-		memoryCachedRca,
-		loadRcaFromStore,
-		clearRcaLayerFromStore,
-		clearRcaEntryMode,
-	]);
+		load: loadRcaFromStore,
+	});
 
 	const deferRcaAgent = isApplyingEntryMode;
 	const showCachedRcaLoading =

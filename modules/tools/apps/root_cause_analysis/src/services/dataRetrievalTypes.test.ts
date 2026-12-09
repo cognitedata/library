@@ -9,9 +9,11 @@ import {
 	createEmptyParsedEvidence,
 	createEmptyRemovedFromDataRetrieval,
 	DATA_RETRIEVAL_REF_RESOURCE_DEFS,
+	DATA_RETRIEVAL_TAB_KINDS,
 	getEvidenceRetrievalAgentJsonKeys,
 	getEvidenceTabMeta,
-	getRefResourceDef,
+	getRefResourceBySourceRefType,
+	getRefResourceDefByTabKind,
 	getRefResourceDefForPreviewTargetKind,
 	hasAnyParsedEvidence,
 	isInstancePreviewKind,
@@ -19,45 +21,16 @@ import {
 	isRelatedAssetSourceRefType,
 	parsedEvidenceCountForTab,
 	parseEvidenceAgentPayload,
-	previewTargetKindForRefResourceDef,
 	RCA_REF_RESOURCE_DEFS,
 	RELATED_ENTITIES_AGENT_DEF,
 	rcaSourceRefAssetsFromEvidence,
 	rcaSourceRefInstancesFromEvidence,
-	sourceRefTypeToRelatedAssetInstanceType,
 	tabKindForPreviewTargetKind,
 } from "./dataRetrievalTypes";
 
+const ref = { space: "sp", externalId: "x-1" };
+
 describe("dataRetrievalTypes", () => {
-	it("defines unique ids and agent JSON keys", () => {
-		const ids = DATA_RETRIEVAL_REF_RESOURCE_DEFS.map((d) => d.id);
-		const keys = DATA_RETRIEVAL_REF_RESOURCE_DEFS.map((d) => d.agentJsonKey);
-		expect(new Set(ids).size).toBe(ids.length);
-		expect(new Set(keys).size).toBe(keys.length);
-	});
-
-	it("includes notifications with RCA feed flag", () => {
-		const notifications = getRefResourceDef("notifications");
-		expect(notifications.agentJsonKey).toBe("notifications");
-		expect(notifications.feedsRca).toBe(true);
-	});
-
-	it("includes work orders with RCA feed flag", () => {
-		const workOrders = getRefResourceDef("workOrders");
-		expect(workOrders.agentJsonKey).toBe("work_orders");
-		expect(workOrders.feedsRca).toBe(true);
-	});
-
-	it("maps notification cdf-source-ref to instance and cache kinds", () => {
-		expect(cdfSourceRefTypeToInstanceKind("notification")).toBe("notification");
-		expect(cdfSourceRefTypeToCacheKind("notification")).toBe("notifications");
-	});
-
-	it("maps work order cdf-source-ref to instance and cache kinds", () => {
-		expect(cdfSourceRefTypeToInstanceKind("workorder")).toBe("workOrder");
-		expect(cdfSourceRefTypeToCacheKind("workorder")).toBe("workOrders");
-	});
-
 	it("createEmptyParsedEvidence includes all ref lists", () => {
 		const empty = createEmptyParsedEvidence();
 		for (const def of DATA_RETRIEVAL_REF_RESOURCE_DEFS) {
@@ -113,50 +86,55 @@ describe("dataRetrievalTypes", () => {
 		expect(parsedEvidenceCountForTab("timeSeries", evidence)).toBe(0);
 	});
 
-	it("InstancePreviewKind covers instance-tier registry rows", () => {
-		const instanceTierKinds = DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
-			(def) => def.preview.tier === "instance"
-		).map((def) => def.instanceKind);
-
-		expect(new Set(instanceTierKinds)).toEqual(
-			new Set(["notification", "workOrder"])
-		);
-		for (const kind of instanceTierKinds) {
-			expect(isInstancePreviewKind(kind)).toBe(true);
-		}
+	it("isInstancePreviewKind matches generic instance preview kinds", () => {
+		expect(isInstancePreviewKind("notification")).toBe(true);
+		expect(isInstancePreviewKind("workOrder")).toBe(true);
 		expect(isInstancePreviewKind("file")).toBe(false);
+		expect(isInstancePreviewKind("timeSeries")).toBe(false);
 	});
 
-	it("preview routing maps registry resources to preview targets and tabs", () => {
-		expect(previewTargetKindForRefResourceDef(getRefResourceDef("files"))).toBe(
-			"file"
+	it("preview routing maps registry resources and related assets to preview targets and tabs", () => {
+		expect(
+			buildEvidencePreviewTarget("assets", { ...ref, type: "asset" })
+		).toEqual({
+			kind: "relatedAsset",
+			ref: { ...ref, type: "asset" },
+		});
+		expect(buildEvidencePreviewTarget("files", ref)).toEqual({
+			kind: "file",
+			ref,
+		});
+		expect(buildEvidencePreviewTarget("timeSeries", ref).kind).toBe(
+			"timeSeries"
 		);
-		expect(
-			previewTargetKindForRefResourceDef(getRefResourceDef("timeSeries"))
-		).toBe("timeSeries");
-		expect(
-			previewTargetKindForRefResourceDef(getRefResourceDef("notifications"))
-		).toBe("notification");
-		expect(
-			previewTargetKindForRefResourceDef(getRefResourceDef("workOrders"))
-		).toBe("workOrder");
-
-		const ref = { space: "sp", externalId: "n1" };
 		expect(buildEvidencePreviewTarget("notifications", ref)).toEqual({
 			kind: "notification",
 			ref,
 		});
+		expect(tabKindForPreviewTargetKind("relatedAsset")).toBe("assets");
+		expect(tabKindForPreviewTargetKind("file")).toBe("files");
 		expect(tabKindForPreviewTargetKind("notification")).toBe("notifications");
+		expect(tabKindForPreviewTargetKind("workOrder")).toBe("workOrders");
 		expect(getRefResourceDefForPreviewTargetKind("workOrder").id).toBe(
 			"workOrders"
 		);
+		expect(getRefResourceDefForPreviewTargetKind("notification").id).toBe(
+			"notifications"
+		);
 	});
 
-	it("every registry row and related assets define tab metadata", () => {
-		for (const def of DATA_RETRIEVAL_REF_RESOURCE_DEFS) {
-			expect(def.tab.label.length).toBeGreaterThan(0);
-			expect(def.tab.emptyLabel.length).toBeGreaterThan(0);
-			expect(def.tab.icon.length).toBeGreaterThan(0);
+	it("resolves resources by source-ref type and tab kind", () => {
+		expect(getRefResourceBySourceRefType("timeseries").id).toBe("timeSeries");
+		expect(cdfSourceRefTypeToInstanceKind("workorder")).toBe("workOrder");
+		expect(cdfSourceRefTypeToCacheKind("notification")).toBe("notifications");
+		expect(getRefResourceDefByTabKind("assets")).toBeNull();
+		expect(getRefResourceDefByTabKind("notifications")?.id).toBe(
+			"notifications"
+		);
+		for (const tab of DATA_RETRIEVAL_TAB_KINDS) {
+			const meta = getEvidenceTabMeta(tab);
+			expect(meta.label.length).toBeGreaterThan(0);
+			expect(meta.icon.length).toBeGreaterThan(0);
 		}
 		expect(getEvidenceTabMeta("assets").icon).toBe("tool");
 	});
@@ -167,9 +145,6 @@ describe("dataRetrievalTypes", () => {
 		expect(isRelatedAssetSourceRefType("file")).toBe(false);
 		expect(isRegistryCdfSourceRefType("notification")).toBe(true);
 		expect(isRegistryCdfSourceRefType("asset")).toBe(false);
-		expect(sourceRefTypeToRelatedAssetInstanceType("equipment")).toBe(
-			"equipment"
-		);
 	});
 
 	it("ALL_CDF_SOURCE_REF_TYPES includes registry and related asset segments", () => {
@@ -178,73 +153,103 @@ describe("dataRetrievalTypes", () => {
 		expect(ALL_CDF_SOURCE_REF_TYPES).toContain("timeseries");
 	});
 
-	it("rcaSourceRefAssetsFromEvidence merges primary asset and evidence assets", () => {
+	it("rcaSourceRefAssetsFromEvidence merges primary asset and evidence assets without duplicates", () => {
 		const evidence = {
 			...createEmptyParsedEvidence(),
 			assets: [
-				{ space: "cdf_cdm", externalId: "eq-1", type: "equipment" as const },
+				{ space: "sp", externalId: "primary", type: "asset" as const },
+				{ space: "sp", externalId: "child", type: "equipment" as const },
+				{ space: "", externalId: "no-space", type: "asset" as const },
 			],
 		};
 
-		const refs = rcaSourceRefAssetsFromEvidence(evidence, {
-			space: "cdf_cdm",
-			externalId: "pump-1",
-			name: "Feed Pump",
+		const assets = rcaSourceRefAssetsFromEvidence(evidence, {
+			space: "sp",
+			externalId: "primary",
+			name: "Pump",
+			description: "Feed pump",
 		});
 
-		expect(refs).toHaveLength(2);
-		expect(refs[0]).toMatchObject({ externalId: "pump-1", type: "asset" });
-		expect(refs[1]).toMatchObject({ externalId: "eq-1", type: "equipment" });
+		expect(assets.map((asset) => asset.externalId)).toEqual([
+			"primary",
+			"child",
+		]);
+		expect(assets[0]).toMatchObject({ name: "Pump", description: "Feed pump" });
+		expect(rcaSourceRefAssetsFromEvidence(evidence, null)).toHaveLength(2);
+		expect(
+			rcaSourceRefAssetsFromEvidence(evidence, { space: "", externalId: "p" })
+		).toHaveLength(2);
+		expect(
+			rcaSourceRefAssetsFromEvidence(createEmptyParsedEvidence(), {
+				space: "sp",
+				externalId: "p",
+			})[0]
+		).toEqual({ space: "sp", externalId: "p", type: "asset" });
 	});
 
-	it("rcaSourceRefAssetsFromEvidence dedupes primary asset when already in evidence", () => {
-		const evidence = {
-			...createEmptyParsedEvidence(),
-			assets: [
-				{ space: "cdf_cdm", externalId: "pump-1", type: "asset" as const },
+	it("parseEvidenceAgentPayload parses every registry list, accepting external_id and dropping invalid or duplicate rows", () => {
+		const payload: Record<string, unknown> = {
+			files: [
+				{ space: "sp", externalId: "f1", name: "Manual", description: "pdf" },
+				{ space: "sp", external_id: "f2" },
+				{ space: "sp", externalId: "f1" },
+				{ space: "", externalId: "no-space" },
+				{ space: "sp" },
+				null,
 			],
-		};
-
-		const refs = rcaSourceRefAssetsFromEvidence(evidence, {
-			space: "cdf_cdm",
-			externalId: "pump-1",
-			name: "Feed Pump",
-		});
-
-		expect(refs).toHaveLength(1);
-	});
-
-	it("parseEvidenceAgentPayload loops registry buckets and related entities", () => {
-		const parsed = parseEvidenceAgentPayload({
-			files: [{ space: "s1", externalId: "f1" }],
+			time_series: [{ space: "sp", externalId: "ts1" }],
+			work_orders: "not a list",
 			related_entities: [{ space: "s1", externalId: "eq1", type: "equipment" }],
-		});
+		};
 
-		expect(parsed.files).toHaveLength(1);
+		const parsed = parseEvidenceAgentPayload(payload);
+
+		expect(parsed.files.map((file) => file.externalId)).toEqual(["f1", "f2"]);
+		expect(parsed.files[0]).toMatchObject({
+			name: "Manual",
+			description: "pdf",
+		});
+		expect(parsed.timeSeries).toHaveLength(1);
+		expect(parsed.workOrders).toEqual([]);
 		expect(parsed.assets[0]?.type).toBe("equipment");
 	});
 
-	it("parseEvidenceAgentPayload accepts legacy related_assets key", () => {
-		const parsed = parseEvidenceAgentPayload({
+	it("parseEvidenceAgentPayload accepts legacy related_assets key and hydrates with seed space", () => {
+		const legacyParsed = parseEvidenceAgentPayload({
 			related_assets: [{ space: "s1", externalId: "a1", type: "asset" }],
 		});
+		expect(legacyParsed.assets[0]?.type).toBe("asset");
 
-		expect(parsed.assets[0]?.type).toBe("asset");
+		const payload = {
+			related_entities: [{ externalId: "EQT-1", name: "Motor" }],
+		};
+		const withSeed = parseEvidenceAgentPayload(payload, {
+			space: "seed-space",
+			externalId: "p",
+		});
+		const withoutSeed = parseEvidenceAgentPayload(payload);
+
+		expect(withSeed.assets).toEqual([
+			{
+				space: "seed-space",
+				externalId: "EQT-1",
+				name: "Motor",
+				type: "equipment",
+			},
+		]);
+		expect(withoutSeed.assets[0]?.space).toBe("");
 	});
 
-	it("getEvidenceRetrievalAgentJsonKeys includes related_entities", () => {
+	it("agent prompt helpers list every JSON key and one prompt line per bucket", () => {
 		const keys = getEvidenceRetrievalAgentJsonKeys();
-		expect(keys).toContain("related_entities");
-		expect(keys).toContain("files");
-	});
+		expect(keys).toEqual([
+			...DATA_RETRIEVAL_REF_RESOURCE_DEFS.map((def) => def.agentJsonKey),
+			"related_entities",
+		]);
 
-	it("buildEvidenceRetrievalBucketPromptLines includes related entities line", () => {
 		const lines = buildEvidenceRetrievalBucketPromptLines();
 		expect(lines.some((line) => line.includes("related_entities"))).toBe(true);
 		expect(lines).toHaveLength(DATA_RETRIEVAL_REF_RESOURCE_DEFS.length + 1);
-	});
-
-	it("RELATED_ENTITIES_AGENT_DEF maps to assets bucket", () => {
 		expect(RELATED_ENTITIES_AGENT_DEF.parsedEvidenceKey).toBe("assets");
 		expect(RELATED_ENTITIES_AGENT_DEF.agentJsonKeys).toContain(
 			"related_assets"
@@ -253,7 +258,6 @@ describe("dataRetrievalTypes", () => {
 
 	it("registry rows with feedsRca define rcaPrompt labels", () => {
 		for (const def of RCA_REF_RESOURCE_DEFS) {
-			expect(def.rcaPrompt?.sectionLabel.length).toBeGreaterThan(0);
 			expect(def.rcaPrompt?.sourceRefLinkLabel.length).toBeGreaterThan(0);
 		}
 	});

@@ -15,8 +15,6 @@ export interface FlatEvidenceListProps {
 	emptyLabel: string;
 	cacheKey: string;
 	renderIcon: (item: InstanceRef | RelatedAssetRef) => ReactNode;
-	previewLayout: "external" | "inline";
-	allowCuration: boolean;
 	curationAction?: ReactNode;
 	viewModel: EvidenceWorkbenchViewModel;
 }
@@ -28,8 +26,6 @@ export function FlatEvidenceList({
 	emptyLabel,
 	cacheKey,
 	renderIcon,
-	previewLayout,
-	allowCuration,
 	curationAction,
 	viewModel,
 }: FlatEvidenceListProps) {
@@ -39,41 +35,31 @@ export function FlatEvidenceList({
 
 	return (
 		<div className="flex flex-col gap-3 px-4">
-			{(allowCuration || curationAction) && (
-				<div
-					className="relative flex min-h-10 items-center gap-3 py-1"
-					data-testid="evidence-curation-controls"
-				>
-					{allowCuration ? (
-						<EvidenceIncludeControl
-							label={resolveEvidenceTabUi(kind).label}
-							items={allItems}
-							cacheKey={cacheKey}
-							kind={kind}
-							isEvidenceRemoved={viewModel.isEvidenceRemoved}
-							includeAll
-							showCount
-							onToggle={(include) =>
-								viewModel.toggleItems(kind, allItems, include)
-							}
-						/>
-					) : (
-						<span />
-					)}
-					{curationAction && (
-						<div className="absolute right-0 top-1/2 z-10 -translate-y-1/2">
-							{curationAction}
-						</div>
-					)}
-				</div>
-			)}
+			<div
+				className="relative flex min-h-10 items-center gap-3 py-1"
+				data-testid="evidence-curation-controls"
+			>
+				<EvidenceIncludeControl
+					label={resolveEvidenceTabUi(kind).label}
+					items={allItems}
+					cacheKey={cacheKey}
+					kind={kind}
+					isEvidenceRemoved={viewModel.isEvidenceRemoved}
+					includeAll
+					showCount
+					onToggle={(include) => viewModel.toggleItems(kind, allItems, include)}
+				/>
+				{curationAction && (
+					<div className="absolute right-0 top-1/2 z-10 -translate-y-1/2">
+						{curationAction}
+					</div>
+				)}
+			</div>
 			<EvidenceRowList
 				items={items}
 				kind={kind}
 				cacheKey={cacheKey}
 				renderIcon={renderIcon}
-				previewLayout={previewLayout}
-				allowCuration={allowCuration}
 				viewModel={viewModel}
 			/>
 		</div>

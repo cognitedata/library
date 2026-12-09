@@ -114,7 +114,7 @@ export function buildRcaAnalysisPrompt(
 
 	const evidenceSections = RCA_REF_RESOURCE_DEFS.flatMap((def) => {
 		const items = context.evidence[def.id];
-		const label = def.rcaPrompt?.sectionLabel ?? def.id.toUpperCase();
+		const label = def.tab.label.toUpperCase();
 		return [
 			`=== ${label} (${items.length}) ===`,
 			JSON.stringify(items, null, 2),

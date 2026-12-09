@@ -138,6 +138,90 @@ describe(useStartingPointSelection.name, () => {
 		expect(result.current.selectedNotification).toBeNull();
 		expect(result.current.resolvedAsset).toBeNull();
 	});
+
+	it("ignores late linked-asset resolution after selecting another notification without linked asset", async () => {
+		const deferred = createDeferredAsset();
+		const resolveAssetFromRef = vi.fn().mockReturnValue(deferred.promise);
+
+		const notificationA: StartingPointNotification = {
+			space: "s",
+			externalId: "n1",
+			title: "Alarm",
+			description: "Alarm details",
+			assetRef: { space: "s", externalId: "late-asset" },
+		};
+		const notificationB: StartingPointNotification = {
+			space: "s",
+			externalId: "n2",
+			title: "Other",
+			description: "Other details",
+		};
+		const lateAsset: AssetSummary = {
+			space: "s",
+			externalId: "late-asset",
+			name: "Late",
+			description: "",
+		};
+
+		const { result } = renderHook(() =>
+			useStartingPointSelection({
+				sdk: createMockCogniteClient(),
+				resolveAssetFromRef,
+			})
+		);
+
+		act(() => {
+			result.current.handleSelectResult({
+				kind: "notification",
+				notification: notificationA,
+			});
+		});
+		act(() => {
+			result.current.handleSelectResult({
+				kind: "notification",
+				notification: notificationB,
+			});
+		});
+		await act(async () => {
+			deferred.resolve(lateAsset);
+			await deferred.promise;
+		});
+
+		expect(result.current.selectedNotification?.externalId).toBe("n2");
+		expect(result.current.resolvedAsset).toBeNull();
+		expect(result.current.needsManualAsset).toBe(true);
+	});
+
+	it("clearAssetOnly removes asset but keeps notification", () => {
+		const { result } = renderHook(() =>
+			useStartingPointSelection({
+				initial: {
+					asset: {
+						space: "cdf_cdm",
+						externalId: "pump-1",
+						name: "Pump",
+						description: "Feed pump",
+					},
+					problemDescription: "High vibration",
+					notification: {
+						space: "cdf_idm",
+						externalId: "notif-1",
+						title: "Alarm",
+						description: "Alarm details",
+					},
+				},
+				sdk: createMockCogniteClient(),
+			})
+		);
+
+		act(() => {
+			result.current.clearAssetOnly();
+		});
+
+		expect(result.current.resolvedAsset).toBeNull();
+		expect(result.current.selectedNotification?.externalId).toBe("notif-1");
+		expect(result.current.canSubmit).toBe(false);
+	});
 });
 
 function createDeferredAsset() {

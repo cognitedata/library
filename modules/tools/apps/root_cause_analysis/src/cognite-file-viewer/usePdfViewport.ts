@@ -1,28 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { PageCallback } from "react-pdf/dist/shared/types.js";
+import { useCallback, useState } from "react";
 import { useOnValueChange } from "@/hooks/useOnValueChange";
 
 import type { CogniteFileViewerProps } from "./types";
+import { useElementSize } from "./useElementSize";
 import { computeBaseWidth, useViewport } from "./useViewport";
 
-export interface UsePdfViewportOptions
-	extends Pick<
-		CogniteFileViewerProps,
-		| "zoom"
-		| "onZoomChange"
-		| "panOffset"
-		| "onPanChange"
-		| "minZoom"
-		| "maxZoom"
-		| "fitMode"
-		| "width"
-		| "page"
-		| "onPageChange"
-		| "onDocumentLoad"
-	> {
-	enableZoom?: boolean;
-	enablePan?: boolean;
-}
+export type UsePdfViewportOptions = Pick<
+	CogniteFileViewerProps,
+	| "zoom"
+	| "onZoomChange"
+	| "minZoom"
+	| "maxZoom"
+	| "fitMode"
+	| "page"
+	| "onPageChange"
+	| "onDocumentLoad"
+>;
 
 export interface PdfViewportState {
 	currentZoom: number;
@@ -31,10 +24,8 @@ export interface PdfViewportState {
 	cursor: string;
 	currentPage: number;
 	pageDims: { width: number; height: number };
-	pageNaturalSize: { width: number; height: number } | null;
 	baseWidth: number | undefined;
 	pageWrapperRef: (node: HTMLDivElement | null) => void;
-	handlePageLoadSuccess: (page: PageCallback) => void;
 	handleLoadSuccess: (info: { numPages: number }) => void;
 }
 
@@ -46,7 +37,6 @@ export function usePdfViewport(
 		page: controlledPage,
 		onPageChange,
 		onDocumentLoad,
-		width,
 		fitMode,
 	} = options;
 
@@ -74,52 +64,8 @@ export function usePdfViewport(
 		handlePanChange({ x: 0, y: 0 });
 	});
 
-	const [pageDims, setPageDims] = useState({ width: 0, height: 0 });
-	const pageObserverRef = useRef<ResizeObserver | null>(null);
-
-	const pageWrapperRef = useCallback((node: HTMLDivElement | null) => {
-		if (pageObserverRef.current) {
-			pageObserverRef.current.disconnect();
-			pageObserverRef.current = null;
-		}
-		if (node) {
-			const measure = () => {
-				const w = node.clientWidth;
-				const h = node.clientHeight;
-				setPageDims((prev) =>
-					prev.width === w && prev.height === h ? prev : { width: w, height: h }
-				);
-			};
-			const observer = new ResizeObserver(measure);
-			observer.observe(node);
-			measure();
-			pageObserverRef.current = observer;
-		}
-	}, []);
-
-	useEffect(() => {
-		return () => {
-			pageObserverRef.current?.disconnect();
-			pageObserverRef.current = null;
-		};
-	}, []);
-
-	const [pageNaturalSize, setPageNaturalSize] = useState<{
-		width: number;
-		height: number;
-	} | null>(null);
-
-	const handlePageLoadSuccess = useCallback((page: PageCallback) => {
-		const { originalWidth: w, originalHeight: h } = page;
-		if (w && h) setPageNaturalSize({ width: w, height: h });
-	}, []);
-
-	const baseWidth = computeBaseWidth(
-		fitMode,
-		width,
-		containerDims,
-		pageNaturalSize
-	);
+	const { size: pageDims, ref: pageWrapperRef } = useElementSize();
+	const baseWidth = computeBaseWidth(fitMode, containerDims);
 
 	const handleLoadSuccess = useCallback(
 		({ numPages }: { numPages: number }) => {
@@ -136,10 +82,8 @@ export function usePdfViewport(
 		cursor,
 		currentPage,
 		pageDims,
-		pageNaturalSize,
 		baseWidth,
 		pageWrapperRef,
-		handlePageLoadSuccess,
 		handleLoadSuccess,
 	};
 }

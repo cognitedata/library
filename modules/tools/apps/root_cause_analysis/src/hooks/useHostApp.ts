@@ -1,5 +1,6 @@
 import { connectToHostApp, type HostAppAPI } from "@cognite/app-sdk";
-import { createContext, useContext, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 
 const HOST_APPLICATION_NAME = "root-cause-analysis";
 
@@ -17,27 +18,23 @@ export function useHostApp(
 ): HostAppAPI | null {
 	const contextDeps = useContext(HostAppContext);
 	const { connectToHostApp: connect } = { ...contextDeps, ...overrides };
-	const [api, setApi] = useState<HostAppAPI | null>(null);
 
-	useEffect(() => {
-		let cancelled = false;
+	const query = useQuery<HostAppAPI | null>({
+		queryKey: ["hostApp", HOST_APPLICATION_NAME],
+		queryFn: async () => {
+			try {
+				const { api } = await connect({
+					applicationName: HOST_APPLICATION_NAME,
+				});
+				return api;
+			} catch {
+				return null;
+			}
+		},
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
+		retry: false,
+	});
 
-		connect({ applicationName: HOST_APPLICATION_NAME })
-			.then(({ api: resolvedApi }) => {
-				if (!cancelled) {
-					setApi(() => resolvedApi);
-				}
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setApi(null);
-				}
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [connect]);
-
-	return api;
+	return query.data ?? null;
 }

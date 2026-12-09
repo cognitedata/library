@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-	clearAllFileCache,
-	resolveFileDownloadConfig,
-} from "@/cognite-file-viewer/fileResolution";
+import { resolveFileDownloadConfig } from "@/cognite-file-viewer/fileResolution";
 import {
 	DocumentMimeType,
 	ImageMimeType,
@@ -12,7 +9,6 @@ import {
 
 describe(resolveFileDownloadConfig.name, () => {
 	beforeEach(() => {
-		clearAllFileCache();
 		vi.restoreAllMocks();
 	});
 

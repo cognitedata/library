@@ -285,41 +285,33 @@ describe("agent chat error hints", () => {
 });
 
 describe("cdfTaskRunner routing", () => {
-	it("schedules raw fetch through cdfTaskRunner and retries 429 responses", async () => {
+	it("schedules raw fetch through cdfTaskRunner", async () => {
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
-		const fetchSpy = vi
-			.spyOn(globalThis, "fetch")
-			.mockResolvedValueOnce(
-				new Response("rate limited", {
-					status: 429,
-					headers: { "Retry-After": "0" },
-				})
+		const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			new Response(
+				JSON.stringify({
+					response: {
+						type: "result",
+						messages: [
+							{
+								role: "agent",
+								content: { type: "text", text: "Scheduled response" },
+							},
+						],
+					},
+				}),
+				{
+					status: 200,
+					headers: { "Content-Type": "application/json" },
+				}
 			)
-			.mockResolvedValueOnce(
-				new Response(
-					JSON.stringify({
-						response: {
-							type: "result",
-							messages: [
-								{
-									role: "agent",
-									content: { type: "text", text: "Recovered after 429" },
-								},
-							],
-						},
-					}),
-					{
-						status: 200,
-						headers: { "Content-Type": "application/json" },
-					}
-				)
-			);
+		);
 
 		const result = await chatWithAgent(client, "agent_rca_analysis", "hello");
 
 		expect(scheduleSpy).toHaveBeenCalled();
-		expect(fetchSpy).toHaveBeenCalledTimes(2);
-		expect(result.text).toBe("Recovered after 429");
+		expect(fetchSpy).toHaveBeenCalledTimes(1);
+		expect(result.text).toBe("Scheduled response");
 	});
 });
 

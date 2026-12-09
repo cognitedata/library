@@ -1,14 +1,19 @@
 import { Button } from "@cognite/aura/components/button";
 import { IconPencil } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ChangeStartingPointDialog } from "@/components/incident/ChangeStartingPointDialog";
+import { SelectionDetailBadge } from "@/components/incident/SelectionDetailBadge";
 import { InvestigationProgressConfirmDialog } from "@/components/investigation/InvestigationProgressConfirmDialog";
-import { InvestigationStartingPointSummary } from "@/components/investigation/InvestigationStartingPointSummary";
 import { ProblemDescriptionPanel } from "@/components/investigation/ProblemDescriptionPanel";
+import { useConfirmIfInvestigationProgress } from "@/hooks/useConfirmIfInvestigationProgress";
 import { useNavigation } from "@/hooks/useNavigation";
-import { hasInvestigationProgress } from "@/services/investigationNavigation";
+import { cn } from "@/lib/utils";
+import {
+	buildIntakeSelectionFromAsset,
+	buildIntakeSelectionFromNotification,
+} from "@/services/intakeSelection";
 import type { AssetSummary } from "@/types/asset";
 import type {
 	StartingPointData,
@@ -28,43 +33,33 @@ export function InvestigationStartingPointBlock({
 	notification,
 	trailing,
 }: InvestigationStartingPointBlockProps) {
-	const {
-		startingPoint,
-		updateStartingPoint,
-		activeSessionKey,
-		investigationEvidenceCache,
-		rcaCache,
-	} = useNavigation();
-
-	const [confirmChangeOpen, setConfirmChangeOpen] = useState(false);
+	const { startingPoint, updateStartingPoint } = useNavigation();
 	const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-	const needsChangeConfirmation = hasInvestigationProgress(
-		activeSessionKey,
-		investigationEvidenceCache,
-		rcaCache
-	);
-
-	const openEditDialog = () => {
+	const openEditDialog = useCallback(() => {
 		setEditDialogOpen(true);
-	};
+	}, []);
 
-	const handleChangeSelection = () => {
-		if (needsChangeConfirmation) {
-			setConfirmChangeOpen(true);
-			return;
-		}
-		openEditDialog();
-	};
-
-	const handleConfirmChange = () => {
-		setConfirmChangeOpen(false);
-		openEditDialog();
-	};
+	const {
+		confirmOpen: confirmChangeOpen,
+		setConfirmOpen: setConfirmChangeOpen,
+		trigger: handleChangeSelection,
+		confirm: handleConfirmChange,
+	} = useConfirmIfInvestigationProgress(openEditDialog);
 
 	const handleSaveStartingPoint = (next: StartingPointData) => {
 		void updateStartingPoint(next);
 	};
+
+	const assetDisplay = buildIntakeSelectionFromAsset(
+		{
+			space: asset.space,
+			externalId: asset.externalId,
+			name: asset.name,
+			description: asset.description ?? "",
+		},
+		{ fullWidth: true }
+	);
 
 	return (
 		<>
@@ -82,14 +77,24 @@ export function InvestigationStartingPointBlock({
 							Edit starting point
 						</Button>
 					</div>
-					<InvestigationStartingPointSummary
-						chipLayout="full-width"
-						includeProblemDescription={false}
-						asset={asset}
-						problemDescription={problemDescription}
-						notification={notification}
-						trailing={trailing}
-					/>
+					<div className="flex flex-col gap-2">
+						<div
+							className={cn(
+								"grid gap-2",
+								notification ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
+							)}
+							data-testid="starting-point-selection-grid"
+						>
+							{notification ? (
+								<SelectionDetailBadge
+									{...buildIntakeSelectionFromNotification(notification)}
+									fullWidth
+								/>
+							) : null}
+							<SelectionDetailBadge {...assetDisplay} fullWidth />
+						</div>
+						{trailing && <div>{trailing}</div>}
+					</div>
 				</div>
 				<ProblemDescriptionPanel description={problemDescription} />
 			</div>

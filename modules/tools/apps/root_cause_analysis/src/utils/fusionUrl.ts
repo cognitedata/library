@@ -3,8 +3,7 @@
  *
  * The Fusion host suffix, search workspace and fallback organization come from the config node.
  * URL format examples (`<fusion host>` is `<org><hostSuffix>`):
- * - File (numeric ID): https://<fusion host>/<project>/search/file/123?cluster=<cluster>
- * - DMS file instance: https://<fusion host>/<project>/search/file/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...
+ * - DMS file instance: https://<fusion host>/<project>/search/file/{viewSpace}/{version}/{viewId}/{space}/{externalId}#searchCategory=...&preview_instance=...
  * - DMS generic view (e.g. notification): https://<fusion host>/<project>/search/{viewSpace}/{version}/{viewId}/{space}/{externalId}#preview_instance=...&searchQuery=...&searchCategory=...
  *
  * Links are built only when the org and project are known (from the Fusion URL, the options,
@@ -13,7 +12,8 @@
 
 import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig } from "@/app-config/types";
-import { getFileView } from "@/services/cdfViews";
+import { getInstanceKindView, getRelatedAssetView } from "@/services/cdfViews";
+import type { EvidencePreviewTarget } from "@/services/dataRetrievalTypes";
 import type { ViewRef } from "@/services/views";
 
 interface FusionUrlOptions {
@@ -27,22 +27,6 @@ interface FusionUrlOptions {
 	workspace?: string;
 	/** Config to read the Fusion host and workspace from; defaults to the installed config. */
 	config?: AppConfig;
-}
-
-/**
- * Fusion uses two DMS deep-link shapes:
- * - `typedResource`: `/search/{segment}/{view}/…` + `searchQuery=""` first in hash (assets, equipment)
- * - `genericView`: `/search/{view}/…` (no segment) + `searchQuery="{externalId}"` after preview_instance (notifications)
- * - `previewOnly`: file DMS hash without searchQuery
- */
-type DmsFusionHashStyle = "typedResource" | "genericView" | "previewOnly";
-
-export interface DmsFusionLinkConfig {
-	/** When set with `typedResource`, path is `/search/{segment}/…`. Omitted for `genericView`. */
-	searchSegment?: string;
-	/** Fusion preview template name, e.g. "DMSFileView" or "DMSGenericView" */
-	template: string;
-	hashStyle: DmsFusionHashStyle;
 }
 
 interface DefaultConfig {
@@ -111,6 +95,7 @@ function getDefaultConfig(hostSuffix: string): DefaultConfig {
 
 	return {};
 }
+
 function resolveFusionWorkspace(
 	path: string,
 	options: FusionUrlOptions,
@@ -135,10 +120,11 @@ function resolveFusionWorkspace(
 function buildFusionUrl(
 	path: string,
 	options: FusionUrlOptions = {},
-	extraParams?: Record<string, string>
+	extraParams?: Record<string, string>,
+	pageConfig?: DefaultConfig
 ): string | null {
 	const { fusion } = resolveAppConfig(options.config);
-	const config = getDefaultConfig(fusion.hostSuffix);
+	const config = pageConfig ?? getDefaultConfig(fusion.hostSuffix);
 	const subdomain =
 		options.subdomain ||
 		config.subdomain ||
@@ -190,7 +176,8 @@ export function buildCanvasFusionUrl(
 				cluster,
 				workspace: options.workspace ?? fusion.canvasWorkspace,
 			},
-			{ canvasId }
+			{ canvasId },
+			pageConfig
 		) ?? undefined
 	);
 }
@@ -199,22 +186,17 @@ function buildDmsSearchPath(
 	externalId: string,
 	instanceSpace: string,
 	view: ViewRef,
-	linkConfig: DmsFusionLinkConfig
+	isFile: boolean
 ): string {
 	const instancePath = `${view.space}/${view.version}/${view.externalId}/${instanceSpace}/${externalId}`;
-
-	if (linkConfig.hashStyle === "genericView" || !linkConfig.searchSegment) {
-		return `/search/${instancePath}`;
-	}
-
-	return `/search/${linkConfig.searchSegment}/${instancePath}`;
+	return isFile ? `/search/file/${instancePath}` : `/search/${instancePath}`;
 }
 
 function buildDmsPreviewHash(
 	externalId: string,
 	instanceSpace: string,
 	view: ViewRef,
-	linkConfig: DmsFusionLinkConfig
+	isFile: boolean
 ): string {
 	const previewInstance = JSON.stringify({
 		view: {
@@ -223,70 +205,75 @@ function buildDmsPreviewHash(
 			space: view.space,
 		},
 		instance: { externalId, space: instanceSpace },
-		template: linkConfig.template,
+		template: isFile ? "DMSFileView" : "DMSGenericView",
 	});
 
 	const searchCategory = `"${view.space}.${view.version}.${view.externalId}"`;
 	const previewInstancePart = `preview_instance=${encodeURIComponent(previewInstance)}`;
 	const searchCategoryPart = `searchCategory=${encodeURIComponent(searchCategory)}`;
 
-	switch (linkConfig.hashStyle) {
-		case "genericView": {
-			const searchQueryPart = `searchQuery=${encodeURIComponent(`"${externalId}"`)}`;
-			return [previewInstancePart, searchQueryPart, searchCategoryPart].join(
-				"&"
-			);
-		}
-		case "typedResource": {
-			const searchQueryPart = `searchQuery=${encodeURIComponent('""')}`;
-			return [searchQueryPart, searchCategoryPart, previewInstancePart].join(
-				"&"
-			);
-		}
-		case "previewOnly":
-			return [searchCategoryPart, previewInstancePart].join("&");
+	if (isFile) {
+		return [searchCategoryPart, previewInstancePart].join("&");
 	}
+
+	const searchQueryPart = `searchQuery=${encodeURIComponent(`"${externalId}"`)}`;
+	return [previewInstancePart, searchQueryPart, searchCategoryPart].join("&");
 }
 
 export function generateDmsInstanceFusionUrl(
 	externalId: string,
 	instanceSpace: string,
 	view: ViewRef,
-	linkConfig: DmsFusionLinkConfig,
+	isFile: boolean = false,
 	options: FusionUrlOptions = {}
 ): string | null {
-	const path = buildDmsSearchPath(externalId, instanceSpace, view, linkConfig);
+	const path = buildDmsSearchPath(externalId, instanceSpace, view, isFile);
 	const baseUrl = buildFusionUrl(path, options);
 	if (!baseUrl) {
 		return null;
 	}
-	const hash = buildDmsPreviewHash(externalId, instanceSpace, view, linkConfig);
+	const hash = buildDmsPreviewHash(externalId, instanceSpace, view, isFile);
 	return `${baseUrl}#${hash}`;
 }
 
-export function generateDmsFileFusionUrl(
-	externalId: string,
-	instanceSpace: string,
-	viewSpace?: string,
-	viewVersion?: string,
-	viewExternalId?: string,
+const EVIDENCE_KIND_VIEW: Record<
+	Exclude<EvidencePreviewTarget["kind"], "relatedAsset">,
+	(config?: AppConfig) => ViewRef
+> = {
+	file: (config) => getInstanceKindView("file", config),
+	notification: (config) => getInstanceKindView("notification", config),
+	workOrder: (config) => getInstanceKindView("workOrder", config),
+	timeSeries: (config) => getInstanceKindView("timeSeries", config),
+};
+
+function resolveEvidenceView(
+	preview: EvidencePreviewTarget,
+	config?: AppConfig
+): ViewRef | null {
+	if (preview.kind === "relatedAsset") {
+		return getRelatedAssetView(preview.ref.type, config);
+	}
+	const getView = EVIDENCE_KIND_VIEW[preview.kind];
+	return getView ? getView(config) : null;
+}
+
+export function getEvidencePreviewFusionUrl(
+	preview: EvidencePreviewTarget,
 	options: FusionUrlOptions = {}
 ): string | null {
-	const defaultFileView = getFileView(options.config);
+	const { externalId, space } = preview.ref;
+	if (!externalId || !space) {
+		return null;
+	}
+	const view = resolveEvidenceView(preview, options.config);
+	if (!view) {
+		return null;
+	}
 	return generateDmsInstanceFusionUrl(
 		externalId,
-		instanceSpace,
-		{
-			type: "view",
-			space: viewSpace ?? defaultFileView.space,
-			version: viewVersion ?? defaultFileView.version,
-			externalId: viewExternalId ?? defaultFileView.externalId,
-		},
-		{
-			searchSegment: "file",
-			template: "DMSFileView",
-			hashStyle: "previewOnly",
-		},
+		space,
+		view,
+		preview.kind === "file",
 		options
 	);
 }

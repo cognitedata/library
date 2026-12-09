@@ -5,10 +5,10 @@ import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 
 import { DocumentAnnotationOverlay } from "./DocumentAnnotationOverlay";
+import { PanZoomViewport } from "./PanZoomViewport";
 import type { CogniteFileViewerProps } from "./types";
 import { useDocumentAnnotations } from "./useDocumentAnnotations";
 import { usePdfViewport } from "./usePdfViewport";
-import { DefaultError, DefaultLoading } from "./ViewerFallbacks";
 
 let pdfWorkerConfigured = false;
 
@@ -44,14 +44,8 @@ export function PdfRenderer(props: PdfRendererProps) {
 		instanceId,
 		client,
 		showAnnotations = true,
-		onAnnotationClick,
-		onAnnotationHover,
-		renderAnnotationTooltip,
-		rotation = 0,
-		onLoadProgress,
 		renderLoading,
 		renderError,
-		renderOverlay,
 	} = props;
 
 	const {
@@ -61,10 +55,8 @@ export function PdfRenderer(props: PdfRendererProps) {
 		cursor,
 		currentPage,
 		pageDims,
-		pageNaturalSize,
 		baseWidth,
 		pageWrapperRef,
-		handlePageLoadSuccess,
 		handleLoadSuccess,
 	} = usePdfViewport(props);
 
@@ -88,81 +80,43 @@ export function PdfRenderer(props: PdfRendererProps) {
 	);
 
 	if (!pdfFile) {
-		return renderError ? (
-			renderError(new Error("No PDF source resolved"))
-		) : (
-			<DefaultError error={new Error("No PDF source resolved")} />
-		);
+		return renderError(new Error("No PDF source resolved"));
 	}
 
 	return (
-		<div
-			ref={viewportRef}
-			style={{
-				overflow: currentZoom > 1 ? "hidden" : "auto",
-				cursor,
-				height: "100%",
-			}}
-		>
-			<Document
-				key={documentKey}
-				file={documentFile}
-				onLoadSuccess={handleLoadSuccess}
-				onLoadProgress={onLoadProgress}
-				loading={renderLoading ? renderLoading() : <DefaultLoading />}
-				error={
-					renderError ? (
-						renderError(PDF_LOAD_ERROR)
-					) : (
-						<DefaultError error={PDF_LOAD_ERROR} />
-					)
-				}
-			>
-				<div
-					ref={pageWrapperRef}
-					style={{
-						position: "relative",
-						display: "inline-block",
-						transform:
-							effectivePan.x !== 0 || effectivePan.y !== 0
-								? `translate(${effectivePan.x}px, ${effectivePan.y}px)`
-								: undefined,
-					}}
+		<PanZoomViewport
+			viewportRef={viewportRef}
+			currentZoom={currentZoom}
+			cursor={cursor}
+			effectivePan={effectivePan}
+			contentRef={pageWrapperRef}
+			contentStyle={{ position: "relative" }}
+			style={{ height: "100%" }}
+			wrapContent={(content) => (
+				<Document
+					key={documentKey}
+					file={documentFile}
+					onLoadSuccess={handleLoadSuccess}
+					loading={renderLoading()}
+					error={renderError(PDF_LOAD_ERROR)}
 				>
-					<Page
-						pageNumber={currentPage}
-						width={baseWidth}
-						scale={currentZoom}
-						rotate={rotation}
-						onLoadSuccess={handlePageLoadSuccess}
-					/>
-					{annotationsEnabled &&
-						pageDims.width > 0 &&
-						annotations.length > 0 && (
-							<DocumentAnnotationOverlay
-								annotations={annotations}
-								containerWidth={pageDims.width}
-								containerHeight={pageDims.height}
-								rotation={rotation}
-								onAnnotationClick={onAnnotationClick}
-								onAnnotationHover={onAnnotationHover}
-								renderAnnotationTooltip={renderAnnotationTooltip}
-							/>
-						)}
-					{renderOverlay &&
-						pageDims.width > 0 &&
-						pageDims.height > 0 &&
-						pageNaturalSize &&
-						renderOverlay({
-							width: pageDims.width,
-							height: pageDims.height,
-							originalWidth: pageNaturalSize.width,
-							originalHeight: pageNaturalSize.height,
-							pageNumber: currentPage,
-							rotation,
-						})}
-				</div>
-			</Document>
-		</div>
+					{content}
+				</Document>
+			)}
+		>
+			<Page
+				pageNumber={currentPage}
+				width={baseWidth}
+				scale={currentZoom}
+				rotate={0}
+			/>
+			{annotationsEnabled && pageDims.width > 0 && annotations.length > 0 && (
+				<DocumentAnnotationOverlay
+					annotations={annotations}
+					containerWidth={pageDims.width}
+					containerHeight={pageDims.height}
+				/>
+			)}
+		</PanZoomViewport>
 	);
 }

@@ -188,7 +188,7 @@
 		"rcaAnalysisExternalId": "agent_rca_analysis",
 		"resourceServerUri": "root-cause-analysis",
 		"agentsApiVersion": "beta",
-		"chatApiVersion": "v1",
+		"chatApiVersion": "alpha",
 		"maxMessagesPerTurn": 100
 	},
 	"canvas": {

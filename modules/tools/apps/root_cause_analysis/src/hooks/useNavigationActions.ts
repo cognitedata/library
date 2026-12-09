@@ -26,10 +26,21 @@ export function useNavigationActions({
 	clearSessionLayers,
 	clearNavigationSession,
 }: UseNavigationActionsParams) {
-	const navigate = useCallback(
-		(page: Page) => {
-			dispatch({ type: "navigate", page });
-		},
+	const dispatchActions = useMemo(
+		() => ({
+			navigate: (page: Page) => dispatch({ type: "navigate", page }),
+			beginDataRetrieval: (mode: EvidenceEntryMode) =>
+				dispatch({ type: "beginDataRetrieval", mode }),
+			clearEvidenceEntryMode: () =>
+				dispatch({ type: "clearEvidenceEntryMode" }),
+			beginRcaAnalysis: (mode: RcaEntryMode) =>
+				dispatch({ type: "beginRcaAnalysis", mode }),
+			clearRcaEntryMode: () => dispatch({ type: "clearRcaEntryMode" }),
+			startInvestigationFlow: ({
+				startingPoint: next,
+			}: StartInvestigationFlowOptions) =>
+				dispatch({ type: "startInvestigationFlow", startingPoint: next }),
+		}),
 		[dispatch]
 	);
 
@@ -39,28 +50,6 @@ export function useNavigationActions({
 		},
 		[removedFromEvidence]
 	);
-
-	const beginDataRetrieval = useCallback(
-		(mode: EvidenceEntryMode) => {
-			dispatch({ type: "beginDataRetrieval", mode });
-		},
-		[dispatch]
-	);
-
-	const clearEvidenceEntryMode = useCallback(() => {
-		dispatch({ type: "clearEvidenceEntryMode" });
-	}, [dispatch]);
-
-	const beginRcaAnalysis = useCallback(
-		(mode: RcaEntryMode) => {
-			dispatch({ type: "beginRcaAnalysis", mode });
-		},
-		[dispatch]
-	);
-
-	const clearRcaEntryMode = useCallback(() => {
-		dispatch({ type: "clearRcaEntryMode" });
-	}, [dispatch]);
 
 	const resetFlow = useCallback(() => {
 		if (activeSessionKey) {
@@ -81,35 +70,13 @@ export function useNavigationActions({
 		[activeSessionKey, clearSessionLayers, dispatch]
 	);
 
-	const startInvestigationFlow = useCallback(
-		({ startingPoint: next }: StartInvestigationFlowOptions) => {
-			dispatch({ type: "startInvestigationFlow", startingPoint: next });
-		},
-		[dispatch]
-	);
-
 	return useMemo(
 		() => ({
-			navigate,
+			...dispatchActions,
 			isEvidenceRemoved,
-			beginDataRetrieval,
-			clearEvidenceEntryMode,
-			beginRcaAnalysis,
-			clearRcaEntryMode,
 			resetFlow,
 			updateStartingPoint,
-			startInvestigationFlow,
 		}),
-		[
-			navigate,
-			isEvidenceRemoved,
-			beginDataRetrieval,
-			clearEvidenceEntryMode,
-			beginRcaAnalysis,
-			clearRcaEntryMode,
-			resetFlow,
-			updateStartingPoint,
-			startInvestigationFlow,
-		]
+		[dispatchActions, isEvidenceRemoved, resetFlow, updateStartingPoint]
 	);
 }

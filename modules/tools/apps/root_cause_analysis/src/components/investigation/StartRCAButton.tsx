@@ -1,5 +1,4 @@
 import { SplitCacheButton } from "@/components/investigation/SplitCacheButton";
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useStoredSessionLookup } from "@/hooks/useStoredSessionLookup";
 import { formatInvestigationCacheAge } from "@/utils/investigationCacheTime";
@@ -9,9 +8,13 @@ interface StartRCAButtonProps {
 }
 
 export function StartRCAButton({ className }: StartRCAButtonProps) {
-	const { activeFlow, beginRcaAnalysis, fetchStoredSession, rcaCache } =
-		useNavigation();
-	const sessionKey = useInvestigationSessionKey();
+	const {
+		activeFlow,
+		activeSessionKey: sessionKey,
+		beginRcaAnalysis,
+		fetchStoredSession,
+		rcaCache,
+	} = useNavigation();
 	const memoryCachedRca = sessionKey ? rcaCache[sessionKey] : undefined;
 
 	const { data: storedRcaCompletedAt, isChecking: isCheckingStore } =

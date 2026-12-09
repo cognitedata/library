@@ -7,17 +7,14 @@ import {
 	type InstanceRef,
 } from "@/services/dataRetrievalTypes";
 import type { RelatedAssetRef } from "@/types/evidence";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import type { EvidenceKind } from "@/utils/curateEvidence";
-import { getEvidencePreviewFusionUrl } from "@/utils/evidenceFusionUrl";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 export interface EvidenceRowListProps {
 	items: Array<InstanceRef | RelatedAssetRef>;
 	kind: EvidenceKind;
 	cacheKey: string;
 	renderIcon: (item: InstanceRef | RelatedAssetRef) => ReactNode;
-	previewLayout: "external" | "inline";
-	allowCuration: boolean;
 	viewModel: EvidenceWorkbenchViewModel;
 }
 
@@ -26,8 +23,6 @@ export function EvidenceRowList({
 	kind,
 	cacheKey,
 	renderIcon,
-	previewLayout,
-	allowCuration,
 	viewModel,
 }: EvidenceRowListProps) {
 	return (
@@ -36,11 +31,9 @@ export function EvidenceRowList({
 			style={{ borderColor: "var(--border)" }}
 		>
 			{items.map((item) => {
-				const key = evidenceItemKey(item.space, item.externalId);
-				const removed =
-					allowCuration && viewModel.isEvidenceRemoved(cacheKey, kind, key);
+				const key = instanceKey(item);
+				const removed = viewModel.isEvidenceRemoved(cacheKey, kind, key);
 				const previewTarget = buildEvidencePreviewTarget(kind, item);
-				const fusionUrl = getEvidencePreviewFusionUrl(previewTarget);
 
 				return (
 					<EvidenceRow
@@ -52,15 +45,9 @@ export function EvidenceRowList({
 						selected={viewModel.isPreviewOpen(previewTarget)}
 						removed={removed}
 						onSelect={() => viewModel.togglePreview(previewTarget)}
-						onRemove={
-							allowCuration ? () => viewModel.removeItem(kind, key) : undefined
-						}
-						onRestore={
-							allowCuration ? () => viewModel.restoreItem(kind, key) : undefined
-						}
+						onRemove={() => viewModel.removeItem(kind, key)}
+						onRestore={() => viewModel.restoreItem(kind, key)}
 						previewTarget={previewTarget}
-						previewLayout={previewLayout}
-						fusionUrl={fusionUrl}
 					/>
 				);
 			})}

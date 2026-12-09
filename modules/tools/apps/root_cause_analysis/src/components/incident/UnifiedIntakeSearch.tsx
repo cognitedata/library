@@ -14,7 +14,6 @@ import {
 	getIntakeSelectionKinds,
 } from "@/services/cdfViews";
 import { buildIntakeSelectionFromSearchResult } from "@/services/intakeSelection";
-import type { AssetSummary } from "@/types/asset";
 
 interface UnifiedIntakeSearchProps {
 	enabled: boolean;
@@ -153,27 +152,38 @@ export function UnifiedIntakeSearch({
 											? `${result.asset.space}:${result.asset.externalId}`
 											: `${result.notification.space}:${result.notification.externalId}`;
 
+									const title =
+										result.kind === "asset"
+											? result.asset.name
+											: selection.label;
+									const description =
+										result.kind === "asset"
+											? result.asset.description
+											: undefined;
+									const detail =
+										result.kind === "asset"
+											? result.asset.externalId
+											: selection.detail;
+
 									return (
 										<li key={resultKey}>
-											{result.kind === "asset" ? (
-												<AssetResultButton
-													asset={result.asset}
-													onSelect={() => onSelectResult(result)}
-												/>
-											) : (
-												<button
-													type="button"
-													className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-muted"
-													onClick={() => onSelectResult(result)}
-												>
-													<span className="text-sm font-medium text-foreground">
-														{selection.label}
+											<button
+												type="button"
+												className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-muted"
+												onClick={() => onSelectResult(result)}
+											>
+												<span className="text-sm font-medium text-foreground">
+													{title}
+												</span>
+												{description && (
+													<span className="text-xs text-muted-foreground line-clamp-2">
+														{description}
 													</span>
-													<span className="text-xs text-muted-foreground font-mono">
-														{selection.detail}
-													</span>
-												</button>
-											)}
+												)}
+												<span className="text-xs text-muted-foreground font-mono">
+													{detail}
+												</span>
+											</button>
 										</li>
 									);
 								})}
@@ -183,31 +193,5 @@ export function UnifiedIntakeSearch({
 				</ul>
 			)}
 		</div>
-	);
-}
-
-function AssetResultButton({
-	asset,
-	onSelect,
-}: {
-	asset: AssetSummary;
-	onSelect: () => void;
-}) {
-	return (
-		<button
-			type="button"
-			className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-muted"
-			onClick={onSelect}
-		>
-			<span className="text-sm font-medium text-foreground">{asset.name}</span>
-			{asset.description && (
-				<span className="text-xs text-muted-foreground line-clamp-2">
-					{asset.description}
-				</span>
-			)}
-			<span className="text-xs text-muted-foreground font-mono">
-				{asset.externalId}
-			</span>
-		</button>
 	);
 }

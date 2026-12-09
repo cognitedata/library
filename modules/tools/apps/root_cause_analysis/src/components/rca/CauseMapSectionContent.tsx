@@ -5,30 +5,54 @@ import { useCauseMapLevelAnimation } from "@/hooks/useCauseMapAnimations";
 import { cn } from "@/lib/utils";
 import type { CauseMapLevel } from "@/stores/causeMapStore";
 
+function RejectedRow({
+	label,
+	reason,
+	truncate = false,
+}: {
+	label: string;
+	reason?: string;
+	truncate?: boolean;
+}) {
+	return (
+		<div
+			className={cn(
+				"rounded-md border border-red-500/15 bg-red-500/[0.03] px-2.5 py-1.5 flex gap-2",
+				truncate ? "items-center" : "items-start"
+			)}
+		>
+			<IconX
+				className={cn(
+					"w-3.5 h-3.5 text-muted-foreground/45 shrink-0",
+					!truncate && "mt-0.5"
+				)}
+			/>
+			<div className="min-w-0 flex-1">
+				<span
+					className={cn(
+						"text-xs text-muted-foreground line-through",
+						truncate && "block truncate"
+					)}
+				>
+					{label}
+				</span>
+				{reason && (
+					<p className="text-xs text-muted-foreground/60 leading-snug mt-0.5">
+						{reason.length > 160 ? `${reason.slice(0, 157).trim()}…` : reason}
+					</p>
+				)}
+			</div>
+		</div>
+	);
+}
+
 export function RejectedItemsList({ level }: { level: CauseMapLevel }) {
 	const rejected = level.evaluations.filter((e) => !e.relevant);
 	if (rejected.length === 0) return null;
 	return (
 		<div className="space-y-1.5 mt-2">
 			{rejected.map((e) => (
-				<div
-					key={e.key}
-					className="rounded-md border border-red-500/15 bg-red-500/[0.03] px-2.5 py-1.5 flex items-start gap-2"
-				>
-					<IconX className="w-3.5 h-3.5 text-muted-foreground/45 shrink-0 mt-0.5" />
-					<div className="min-w-0 flex-1">
-						<span className="text-xs text-muted-foreground line-through">
-							{e.label}
-						</span>
-						{e.reason && (
-							<p className="text-xs text-muted-foreground/60 leading-snug mt-0.5">
-								{e.reason.length > 160
-									? `${e.reason.slice(0, 157).trim()}…`
-									: e.reason}
-							</p>
-						)}
-					</div>
-				</div>
+				<RejectedRow key={e.key} label={e.label} reason={e.reason} />
 			))}
 		</div>
 	);
@@ -73,17 +97,6 @@ export function SectionSkeleton({ index }: { index: number }) {
 
 export function SectionEmpty() {
 	return <p className="text-sm text-muted-foreground/60 py-2 pl-0.5">—</p>;
-}
-
-function XedOutRow({ label }: { label: string; itemKey: string }) {
-	return (
-		<div className="rounded-md border border-red-500/15 bg-red-500/[0.03] px-2.5 py-1.5 flex items-center gap-2">
-			<IconX className="w-3.5 h-3.5 text-muted-foreground/45 shrink-0" />
-			<span className="text-xs text-muted-foreground truncate line-through flex-1 min-w-0">
-				{label}
-			</span>
-		</div>
-	);
 }
 
 function EvaluatingRow({ label }: { label: string; itemKey: string }) {
@@ -143,9 +156,7 @@ export function AnimatingLevelBody({ level }: { level: CauseMapLevel }) {
 					);
 				}
 				if (item.status === "rejected" && isFlashing(item.key)) {
-					return (
-						<XedOutRow key={item.key} label={item.label} itemKey={item.key} />
-					);
+					return <RejectedRow key={item.key} label={item.label} truncate />;
 				}
 				return null;
 			})}

@@ -64,11 +64,6 @@ describe(useDataRetrievalViewModel.name, () => {
 	let mockUseAgentAvailability: ReturnType<
 		typeof vi.fn<DataRetrievalViewModelContextType["useAgentAvailability"]>
 	>;
-	let mockUseInvestigationSessionKey: ReturnType<
-		typeof vi.fn<
-			DataRetrievalViewModelContextType["useInvestigationSessionKey"]
-		>
-	>;
 	let mockUseEvidenceRetrieval: ReturnType<
 		typeof vi.fn<DataRetrievalViewModelContextType["useEvidenceRetrieval"]>
 	>;
@@ -120,7 +115,6 @@ describe(useDataRetrievalViewModel.name, () => {
 					DataRetrievalViewModelContextType["useAgentAvailability"]
 				>
 		);
-		mockUseInvestigationSessionKey = vi.fn(() => null);
 		mockUseEvidenceRetrieval = vi.fn(
 			() =>
 				({
@@ -141,7 +135,6 @@ describe(useDataRetrievalViewModel.name, () => {
 			useEvidencePreview: mockUseEvidencePreview,
 			useCogniteSdk: mockUseCogniteSdk,
 			useAgentAvailability: mockUseAgentAvailability,
-			useInvestigationSessionKey: mockUseInvestigationSessionKey,
 			useCuratedSessionEvidence,
 			useEvidenceRetrieval: mockUseEvidenceRetrieval,
 			enrichEvidence: mockEnrichEvidence,
@@ -150,7 +143,6 @@ describe(useDataRetrievalViewModel.name, () => {
 			<CuratedSessionEvidenceContext.Provider
 				value={{
 					useNavigation: mockUseNavigation,
-					useInvestigationSessionKey: mockUseInvestigationSessionKey,
 				}}
 			>
 				<DataRetrievalViewModelContext.Provider value={mockContext}>
@@ -193,7 +185,6 @@ describe(useDataRetrievalViewModel.name, () => {
 				loadEvidenceFromStore: vi.fn(async () => false),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseEvidenceRetrieval.mockReturnValue({
 			data: undefined,
 			conversation: null,
@@ -227,7 +218,6 @@ describe(useDataRetrievalViewModel.name, () => {
 				loadEvidenceFromStore: vi.fn(async () => false),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseEvidenceRetrieval.mockReturnValue({
 			data: undefined,
 			conversation: null,
@@ -263,7 +253,6 @@ describe(useDataRetrievalViewModel.name, () => {
 				setInvestigationEvidence,
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseEvidenceRetrieval.mockReturnValue({
 			data: { evidence, conversation: [] },
 			conversation: [],
@@ -343,7 +332,6 @@ describe(useDataRetrievalViewModel.name, () => {
 				useEvidencePreview: mockUseEvidencePreview,
 				useCogniteSdk: () => sdk,
 				useAgentAvailability: mockUseAgentAvailability,
-				useInvestigationSessionKey: () => sessionKey,
 				useCuratedSessionEvidence,
 				useEvidenceRetrieval,
 				enrichEvidence: mockEnrichEvidence,
@@ -353,7 +341,6 @@ describe(useDataRetrievalViewModel.name, () => {
 				<CuratedSessionEvidenceContext.Provider
 					value={{
 						useNavigation: () => navValue,
-						useInvestigationSessionKey: () => sessionKey,
 					}}
 				>
 					<DataRetrievalViewModelContext.Provider value={vmDeps}>
@@ -429,7 +416,6 @@ describe(useDataRetrievalViewModel.name, () => {
 			useEvidencePreview: mockUseEvidencePreview,
 			useCogniteSdk: () => sdk,
 			useAgentAvailability: mockUseAgentAvailability,
-			useInvestigationSessionKey: () => sessionKey,
 			useCuratedSessionEvidence,
 			useEvidenceRetrieval,
 			enrichEvidence: mockEnrichEvidence,
@@ -442,7 +428,6 @@ describe(useDataRetrievalViewModel.name, () => {
 						<CuratedSessionEvidenceContext.Provider
 							value={{
 								useNavigation: () => navValue,
-								useInvestigationSessionKey: () => sessionKey,
 							}}
 						>
 							<DataRetrievalViewModelContext.Provider value={vmDeps}>
@@ -484,7 +469,6 @@ describe(useDataRetrievalViewModel.name, () => {
 				loadEvidenceFromStore: vi.fn(async () => false),
 			})
 		);
-		mockUseInvestigationSessionKey.mockReturnValue(sessionKey);
 		mockUseEvidenceRetrieval.mockReturnValue({
 			data: { evidence, conversation: [] },
 			conversation: [],
@@ -533,18 +517,17 @@ describe(useDataRetrievalViewModel.name, () => {
 
 		let currentSessionKey: string | null = sessionKey;
 		const setInvestigationEvidence = vi.fn();
-		mockUseNavigation.mockReturnValue(
+		mockUseNavigation.mockImplementation(() =>
 			createMockNavigation({
 				activeFlow: "investigation",
 				selectedAsset,
 				problemDescription,
-				activeSessionKey: sessionKey,
+				activeSessionKey: currentSessionKey,
 				investigationEvidenceCache: {},
 				setInvestigationEvidence,
 				loadEvidenceFromStore: vi.fn(async () => false),
 			})
 		);
-		mockUseInvestigationSessionKey.mockImplementation(() => currentSessionKey);
 		mockUseEvidenceRetrieval.mockReturnValue({
 			data: { evidence, conversation: [] },
 			conversation: [],

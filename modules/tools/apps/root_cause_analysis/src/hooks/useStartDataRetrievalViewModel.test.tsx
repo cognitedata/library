@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ import {
 	type InvestigationSessionRecord,
 } from "@/services/investigationSessionStore";
 import { createMockNavigation } from "@/test/createMockNavigation";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import { defined } from "@/test/defined";
 
 const selectedAsset = {
@@ -34,30 +36,29 @@ describe(useStartDataRetrievalViewModel.name, () => {
 	let mockUseNavigation: ReturnType<
 		typeof vi.fn<StartDataRetrievalViewModelContextType["useNavigation"]>
 	>;
-	let mockUseInvestigationSessionKey: ReturnType<
-		typeof vi.fn<
-			StartDataRetrievalViewModelContextType["useInvestigationSessionKey"]
-		>
-	>;
 	let wrapper: ComponentType<{ children: ReactNode }>;
 
 	beforeEach(() => {
-		mockUseNavigation = vi.fn(() => createMockNavigation());
-		mockUseInvestigationSessionKey = vi.fn(() => sessionKey);
+		mockUseNavigation = vi.fn(() =>
+			createMockNavigation({ activeSessionKey: sessionKey })
+		);
 		const mockContext: StartDataRetrievalViewModelContextType = {
 			useNavigation: mockUseNavigation,
-			useInvestigationSessionKey: mockUseInvestigationSessionKey,
 		};
+		const queryClient = createTestQueryClient();
 		wrapper = ({ children }) => (
-			<StartDataRetrievalViewModelContext.Provider value={mockContext}>
-				{children}
-			</StartDataRetrievalViewModelContext.Provider>
+			<QueryClientProvider client={queryClient}>
+				<StartDataRetrievalViewModelContext.Provider value={mockContext}>
+					{children}
+				</StartDataRetrievalViewModelContext.Provider>
+			</QueryClientProvider>
 		);
 	});
 
 	it("reports checking store while stored session lookup is pending and no memory cache exists", () => {
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
+				activeSessionKey: sessionKey,
 				activeFlow: "investigation",
 				fetchStoredSession: vi.fn(
 					(): Promise<InvestigationSessionRecord | null> =>
@@ -79,6 +80,7 @@ describe(useStartDataRetrievalViewModel.name, () => {
 	it("hides cached menu when stored session has no evidence", async () => {
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
+				activeSessionKey: sessionKey,
 				activeFlow: "investigation",
 				fetchStoredSession: vi.fn(async () => null),
 			})
@@ -98,6 +100,7 @@ describe(useStartDataRetrievalViewModel.name, () => {
 	it("shows cached menu and exposes cache age when stored evidence exists", async () => {
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
+				activeSessionKey: sessionKey,
 				activeFlow: "investigation",
 				fetchStoredSession: vi.fn(async () =>
 					createStoredSessionWithEvidence()
@@ -120,6 +123,7 @@ describe(useStartDataRetrievalViewModel.name, () => {
 	it("shows cached menu immediately when evidence is cached in memory", () => {
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
+				activeSessionKey: sessionKey,
 				activeFlow: "investigation",
 				investigationEvidenceCache: {
 					[sessionKey]: createEmptyParsedEvidence(),
@@ -144,6 +148,7 @@ describe(useStartDataRetrievalViewModel.name, () => {
 		const beginDataRetrieval = vi.fn();
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
+				activeSessionKey: sessionKey,
 				activeFlow: "investigation",
 				beginDataRetrieval,
 				fetchStoredSession: vi.fn(async () => null),

@@ -3,39 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { useStableByKey } from "@/hooks/useStableByKey";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { resolveFileDownloadConfig } from "./fileResolution";
-import { inferMimeTypeFromUrl } from "./mimeTypes";
 import type { FileSource, UseFileResolverResult } from "./types";
-
-// ============================================================================
-// Helpers
-// ============================================================================
-
-function getSourceKey(source: FileSource): string {
-	switch (source.type) {
-		case "instanceId":
-			return `inst:${source.space}/${source.externalId}`;
-		case "internalId":
-			return `id:${source.id}`;
-		case "url":
-			return `url:${source.url}\0${source.mimeType ?? ""}`;
-	}
-}
 
 const INITIAL: UseFileResolverResult = {
 	isLoading: true,
 	error: null,
 };
 
-// ============================================================================
-// Hook
-// ============================================================================
-
 /**
- * Resolves a {@link FileSource} to a download URL and MIME type.
- *
- * - `url` sources are returned directly (no client needed).
- * - `internalId` and `instanceId` sources use the CogniteClient to fetch
- *   metadata and resolve a download URL (with caching).
+ * Resolves a CDF {@link FileSource} (`{ space, externalId }`) to a download URL and MIME type.
  */
 export function useFileResolver(
 	source: FileSource,
@@ -43,7 +19,10 @@ export function useFileResolver(
 ): UseFileResolverResult {
 	const [result, setResult] = useState<UseFileResolverResult>(INITIAL);
 	// Callers may pass a fresh source object every render; only re-resolve when its contents change.
-	const stableSource = useStableByKey(source, getSourceKey(source));
+	const stableSource = useStableByKey(
+		source,
+		`${source.space}/${source.externalId}`
+	);
 	const cancelRef = useRef(0);
 	const clientRef = useRef(client);
 
@@ -63,41 +42,20 @@ export function useFileResolver(
 			);
 
 			try {
-				// ----- URL source: no client needed -----
-				if (stableSource.type === "url") {
-					const mimeType =
-						stableSource.mimeType ?? inferMimeTypeFromUrl(stableSource.url);
-					if (cancelled()) return;
-					setResult({
-						url: stableSource.url,
-						mimeType: mimeType ?? "",
-						isLoading: false,
-						error: null,
-					});
-					return;
-				}
-
-				// ----- CDF sources: client is required -----
 				const activeClient = clientRef.current;
 				if (!activeClient) {
-					throw new Error(
-						"CogniteClient is required for instanceId and internalId sources"
-					);
+					throw new Error("CogniteClient is required to resolve files");
 				}
 
-				// Build the lookup identifier the SDK expects
-				const idParam =
-					stableSource.type === "internalId"
-						? { id: stableSource.id }
-						: {
-								instanceId: {
-									space: stableSource.space,
-									externalId: stableSource.externalId,
-								},
-							};
-
 				const [fileInfo] = await cdfTaskRunner.schedule(() =>
-					activeClient.files.retrieve([idParam])
+					activeClient.files.retrieve([
+						{
+							instanceId: {
+								space: stableSource.space,
+								externalId: stableSource.externalId,
+							},
+						},
+					])
 				);
 				if (cancelled()) return;
 
@@ -107,16 +65,15 @@ export function useFileResolver(
 				);
 				if (cancelled()) return;
 
-				// Derive instanceId — prefer the one returned by the API,
-				// fall back to what the caller passed for instanceId sources.
 				const instanceId = fileInfo.instanceId
 					? {
 							space: fileInfo.instanceId.space,
 							externalId: fileInfo.instanceId.externalId,
 						}
-					: stableSource.type === "instanceId"
-						? { space: stableSource.space, externalId: stableSource.externalId }
-						: undefined;
+					: {
+							space: stableSource.space,
+							externalId: stableSource.externalId,
+						};
 
 				setResult({
 					url: resolved.url,

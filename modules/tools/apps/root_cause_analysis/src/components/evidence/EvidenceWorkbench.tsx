@@ -25,8 +25,6 @@ export interface EvidenceWorkbenchProps {
 	activeTab: EvidenceTab;
 	showRemoved?: boolean;
 	onShowRemovedChange?: (showRemoved: boolean) => void;
-	previewLayout?: "external" | "inline";
-	allowCuration?: boolean;
 }
 
 export function EvidenceWorkbench({
@@ -35,8 +33,6 @@ export function EvidenceWorkbench({
 	activeTab,
 	showRemoved = false,
 	onShowRemovedChange,
-	previewLayout = "external",
-	allowCuration = true,
 }: EvidenceWorkbenchProps) {
 	const viewModel = useEvidenceWorkbenchViewModel({
 		cacheKey,
@@ -45,7 +41,7 @@ export function EvidenceWorkbench({
 		showRemoved,
 	});
 
-	const listProps = { cacheKey, previewLayout, allowCuration, viewModel };
+	const listProps = { cacheKey, viewModel };
 	const activeTabIconClassName = cn(
 		"size-4",
 		getSourceRefBadgeIconClassName(evidenceTabToSourceRefType(activeTab))
@@ -92,10 +88,7 @@ export function EvidenceWorkbench({
 
 		const tabUi = resolveEvidenceTabUi(activeTab);
 
-		if (
-			"customPluginId" in def.preview &&
-			def.preview.customPluginId === "file"
-		) {
+		if (def.id === "files") {
 			tabContent = (
 				<FilesByCategoryList allFiles={evidence[def.id]} {...listProps} />
 			);

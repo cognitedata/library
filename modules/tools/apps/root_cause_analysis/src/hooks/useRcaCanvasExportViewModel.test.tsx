@@ -8,15 +8,14 @@ import {
 	type RcaCanvasExportViewModelContextType,
 	useRcaCanvasExportViewModel,
 } from "@/hooks/useRcaCanvasExportViewModel";
-
-type CanvasConfig = ReturnType<
-	RcaCanvasExportViewModelContextType["getCanvasConfig"]
->;
-
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { buildInvestigationRcaCatalog } from "@/services/rcaDataCatalog";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import type { StartingPointData } from "@/types/startingPoint";
+
+type CanvasConfig = ReturnType<
+	RcaCanvasExportViewModelContextType["getCanvasConfig"]
+>;
 
 const startingPoint: StartingPointData = {
 	asset: {
@@ -70,6 +69,20 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	>;
 	let wrapper: ComponentType<{ children: ReactNode }>;
 
+	function renderAndStart(
+		overrides?: Partial<Parameters<typeof useRcaCanvasExportViewModel>[0]>,
+		customWrapper?: ComponentType<{ children: ReactNode }>
+	) {
+		const rendered = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams(overrides)),
+			{ wrapper: customWrapper ?? wrapper }
+		);
+		act(() => {
+			rendered.result.current.startCreate();
+		});
+		return rendered;
+	}
+
 	beforeEach(() => {
 		mockFindCanvasesByNamePrefix = vi.fn(async () => []);
 		mockSelectUniqueCanvasName = vi.fn(
@@ -111,14 +124,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("creates and populates a canvas when no name conflict exists", async () => {
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("success");
@@ -128,7 +134,6 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			message: "Canvas ready",
 			percent: 100,
 		});
-
 		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
 			expect.anything(),
 			"RCA - Feed Pump"
@@ -144,12 +149,6 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("passes starting-point problem and notification into canvas population", async () => {
-		const notification = {
-			space: "ops",
-			externalId: "notif-001",
-			title: "Vibration alarm",
-			description: "Exceeded threshold",
-		};
 		const customStartingPoint = {
 			asset: {
 				space: "cdf_cdm",
@@ -157,21 +156,14 @@ describe(useRcaCanvasExportViewModel.name, () => {
 				name: "Feed Pump",
 			},
 			problemDescription: "High vibration on bearing",
-			notification,
+			notification: {
+				space: "ops",
+				externalId: "notif-001",
+				title: "Vibration alarm",
+				description: "Exceeded threshold",
+			},
 		};
-		const { result } = renderHook(
-			() =>
-				useRcaCanvasExportViewModel(
-					defaultParams({
-						startingPoint: customStartingPoint,
-					})
-				),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart({ startingPoint: customStartingPoint });
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("success");
@@ -197,14 +189,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		]);
 		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.isConflictDialogOpen).toBe(true);
@@ -230,14 +215,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			},
 		]);
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.isConflictDialogOpen).toBe(true);
@@ -268,14 +246,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			"https://fusion.test/canvas/canvas-existing"
 		);
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.isConflictDialogOpen).toBe(true);
@@ -323,14 +294,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (3)");
 		mockCreateEmptyCanvas.mockResolvedValue("canvas-unique");
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.isConflictDialogOpen).toBe(true);
@@ -366,14 +330,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		]);
 		mockSelectUniqueCanvasName.mockReturnValue("RCA - Feed Pump (2)");
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.isConflictDialogOpen).toBe(true);
@@ -395,14 +352,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			new Error("Layout failed")
 		);
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("error");
@@ -416,14 +366,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("skips population when RCA text is empty", async () => {
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams({ rcaText: "   " })),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart({ rcaText: "   " });
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("error");
@@ -435,22 +378,12 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		expect(mockFindCanvasesByNamePrefix).not.toHaveBeenCalled();
 	});
 
-	it("sets error when asset name is missing", async () => {
-		const { result } = renderHook(
-			() =>
-				useRcaCanvasExportViewModel(
-					defaultParams({
-						startingPoint: {
-							...startingPoint,
-							asset: { ...startingPoint.asset, name: "" },
-						},
-					})
-				),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
+	it("sets error when asset name is missing", () => {
+		const { result } = renderAndStart({
+			startingPoint: {
+				...startingPoint,
+				asset: { ...startingPoint.asset, name: "" },
+			},
 		});
 
 		expect(result.current.status).toBe("error");
@@ -466,14 +399,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 				})
 		);
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.progress?.message).toBe(
@@ -491,14 +417,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	});
 
 	it("resets state back to idle", async () => {
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("success");
@@ -519,14 +438,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 	it("opens the result canvas link and dismisses the prompt", async () => {
 		const popup = createMockPopup();
 		const openSpy = vi.spyOn(window, "open").mockReturnValue(popup);
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart();
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("success");
@@ -584,12 +496,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			throw new Error("LLM layout failed");
 		});
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper }
-		);
-
-		act(() => result.current.startCreate());
+		const { result } = renderAndStart();
 		await waitFor(() => expect(result.current.isConflictDialogOpen).toBe(true));
 		act(() => result.current.confirmOverwrite());
 		await waitFor(() =>
@@ -633,14 +540,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			</RcaCanvasExportViewModelContext.Provider>
 		);
 
-		const { result } = renderHook(
-			() => useRcaCanvasExportViewModel(defaultParams()),
-			{ wrapper: customWrapper }
-		);
-
-		act(() => {
-			result.current.startCreate();
-		});
+		const { result } = renderAndStart(undefined, customWrapper);
 
 		await waitFor(() => {
 			expect(result.current.status).toBe("success");

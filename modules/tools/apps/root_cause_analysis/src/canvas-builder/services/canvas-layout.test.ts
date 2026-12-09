@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
 	CARD_HEIGHT,
 	CARD_WIDTH,
-	type ColumnLayoutEntry,
 	NOTIFICATION_CARD_HEIGHT,
 	ROW_GAP,
 	WORK_ORDER_CARD_HEIGHT,
@@ -20,23 +19,5 @@ describe("canvas-layout", () => {
 	it("uses taller heights for notification and work order cards than default cards", () => {
 		expect(NOTIFICATION_CARD_HEIGHT).toBeGreaterThan(CARD_HEIGHT);
 		expect(WORK_ORDER_CARD_HEIGHT).toBeGreaterThan(CARD_HEIGHT);
-	});
-
-	it("supports ColumnLayoutEntry with a columnIndex and CanvasItem", () => {
-		const entry: ColumnLayoutEntry = {
-			columnIndex: 1,
-			item: {
-				type: "fdmInstance",
-				containerId: "CanvasInstance",
-				instanceExternalId: "wo-1",
-				instanceSpace: "sp_data",
-				width: CARD_WIDTH,
-				height: WORK_ORDER_CARD_HEIGHT,
-			},
-		};
-
-		expect(entry.columnIndex).toBe(1);
-		expect(entry.item.width).toBe(600);
-		expect(entry.item.height).toBe(600);
 	});
 });

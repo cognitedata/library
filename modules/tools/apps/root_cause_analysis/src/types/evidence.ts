@@ -8,9 +8,11 @@ import {
 	createEmptyParsedEvidence,
 	DATA_RETRIEVAL_REF_RESOURCE_DEFS,
 } from "@/services/dataRetrievalTypes";
+import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
 
 export interface RelatedAssetRef extends InstanceRef {
 	type: RelatedAssetInstanceType;
+	parentRef?: InstanceDirectRef;
 }
 
 /** Normalize persisted or legacy agent payloads into {@link ParsedEvidence}. */

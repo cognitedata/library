@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,34 +47,20 @@ vi.mock("react-pdf", () => {
 			width,
 			scale,
 			rotate,
-			onLoadSuccess,
 		}: {
 			pageNumber: number;
 			width?: number;
 			scale?: number;
 			rotate?: number;
-			onLoadSuccess?: (info: {
-				originalWidth: number;
-				originalHeight: number;
-			}) => void;
-		}) => {
-			useEffect(() => {
-				const timer = setTimeout(() => {
-					onLoadSuccess?.({ originalWidth: 800, originalHeight: 600 });
-				}, 0);
-				return () => clearTimeout(timer);
-			}, [onLoadSuccess]);
-
-			return (
-				<div
-					data-testid="mock-pdf-page"
-					data-page={pageNumber}
-					data-width={width}
-					data-scale={scale}
-					data-rotate={rotate}
-				/>
-			);
-		},
+		}) => (
+			<div
+				data-testid="mock-pdf-page"
+				data-page={pageNumber}
+				data-width={width}
+				data-scale={scale}
+				data-rotate={rotate}
+			/>
+		),
 	};
 });
 
@@ -123,7 +109,6 @@ class MockResizeObserver implements ResizeObserver {
 	}
 
 	observe(element: Element) {
-		// Instantly invoke the callback to simulate resize/layout event
 		setTimeout(() => {
 			this.callback(
 				[
@@ -154,6 +139,13 @@ class MockResizeObserver implements ResizeObserver {
 	disconnect() {}
 }
 
+const defaultFallbacks = {
+	renderLoading: () => <div data-testid="pdf-loader">Loading PDF...</div>,
+	renderError: (error: Error) => (
+		<div data-testid="pdf-error">{error.message}</div>
+	),
+};
+
 describe(PdfRenderer.name, () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -176,20 +168,10 @@ describe(PdfRenderer.name, () => {
 	});
 
 	it("renders loading view initially", () => {
-		render(<PdfRenderer url="https://cdf.test/file.pdf" />);
-		expect(screen.getByText("Loading file...")).toBeInTheDocument();
-	});
-
-	it("renders custom loading view if provided", () => {
 		render(
-			<PdfRenderer
-				url="https://cdf.test/file.pdf"
-				renderLoading={() => (
-					<div data-testid="custom-pdf-loader">Custom Loading PDF</div>
-				)}
-			/>
+			<PdfRenderer url="https://cdf.test/file.pdf" {...defaultFallbacks} />
 		);
-		expect(screen.getByTestId("custom-pdf-loader")).toBeInTheDocument();
+		expect(screen.getByTestId("pdf-loader")).toBeInTheDocument();
 	});
 
 	it("renders Document and Page with correct parameters after success", async () => {
@@ -199,11 +181,10 @@ describe(PdfRenderer.name, () => {
 				url="https://cdf.test/file.pdf"
 				onDocumentLoad={handleDocumentLoad}
 				page={2}
-				rotation={90}
+				{...defaultFallbacks}
 			/>
 		);
 
-		// Wait for pdf-renderer to finish rendering mock document and page
 		await waitFor(() => {
 			expect(screen.getByTestId("mock-pdf-document")).toBeInTheDocument();
 		});
@@ -213,73 +194,29 @@ describe(PdfRenderer.name, () => {
 		expect(page).toHaveAttribute("data-page", "2");
 		expect(page).toHaveAttribute("data-width", "750");
 		expect(page).toHaveAttribute("data-scale", "1.2");
-		expect(page).toHaveAttribute("data-rotate", "90");
+		expect(page).toHaveAttribute("data-rotate", "0");
 
 		expect(handleDocumentLoad).toHaveBeenCalledWith({ numPages: 10 });
 	});
 
-	it("renders custom overlay if provided", async () => {
-		const renderOverlay = vi.fn(({ width, height }) => (
-			<div data-testid="custom-overlay" style={{ width, height }}>
-				My Custom Overlay
-			</div>
-		));
-
-		render(
-			<PdfRenderer
-				url="https://cdf.test/file.pdf"
-				renderOverlay={renderOverlay}
-			/>
-		);
-
-		await waitFor(() => {
-			expect(screen.getByTestId("custom-overlay")).toBeInTheDocument();
-		});
-
-		expect(renderOverlay).toHaveBeenCalledWith(
-			expect.objectContaining({
-				width: 800,
-				height: 600,
-				originalWidth: 800,
-				originalHeight: 600,
-				pageNumber: 1,
-				rotation: 0,
-			})
-		);
-	});
-
 	it("renders annotations overlay if showAnnotations and instanceId are present", async () => {
-		const onAnnotationClick = vi.fn();
-		const onAnnotationHover = vi.fn();
-
 		render(
 			<PdfRenderer
 				url="https://cdf.test/file.pdf"
 				instanceId={{ space: "assets", externalId: "pump-01" }}
 				showAnnotations={true}
-				onAnnotationClick={onAnnotationClick}
-				onAnnotationHover={onAnnotationHover}
+				{...defaultFallbacks}
 			/>
 		);
 
-		// Wait for mock-pdf-page to load and trigger dimension callback
 		await waitFor(() => {
 			expect(screen.getByTestId("mock-pdf-page")).toBeInTheDocument();
 		});
 
-		// The document annotation overlay renders each annotation as a labelled button
 		const annotationButton = await screen.findByRole("button", {
 			name: "PUMP-001",
 		});
 		expect(annotationButton).toBeInTheDocument();
-
-		fireEvent.click(annotationButton);
-		expect(onAnnotationClick).toHaveBeenCalledWith(
-			expect.objectContaining({
-				id: "ann-1",
-				text: "PUMP-001",
-			})
-		);
 	});
 
 	it("does not render annotations overlay if showAnnotations is false", async () => {
@@ -288,6 +225,7 @@ describe(PdfRenderer.name, () => {
 				url="https://cdf.test/file.pdf"
 				instanceId={{ space: "assets", externalId: "pump-01" }}
 				showAnnotations={false}
+				{...defaultFallbacks}
 			/>
 		);
 

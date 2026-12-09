@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAssetView, getWorkOrderView } from "@/services/cdfViews";
+import { getInstanceKindView, getRelatedAssetView } from "@/services/cdfViews";
 import { defined } from "@/test/defined";
 import type { CanvasItem } from "../types";
 import {
@@ -14,9 +14,9 @@ function fdmItem(overrides: Partial<CanvasItem> = {}): CanvasItem {
 		containerId: "FdmInstanceContainerReference",
 		instanceExternalId: "inst-1",
 		instanceSpace: "sp",
-		viewExternalId: getWorkOrderView().externalId,
-		viewSpace: getWorkOrderView().space,
-		viewVersion: getWorkOrderView().version,
+		viewExternalId: getInstanceKindView("workOrder").externalId,
+		viewSpace: getInstanceKindView("workOrder").space,
+		viewVersion: getInstanceKindView("workOrder").version,
 		label: "WO-1",
 		...overrides,
 	};
@@ -27,13 +27,15 @@ describe(buildFilterForFdmPlacement.name, () => {
 		const filter = buildFilterForFdmPlacement("card-id", fdmItem());
 
 		expect(filter).toEqual({
-			properties: [...defined(getWorkOrderView().canvas).displayProperties],
+			properties: [
+				...defined(getInstanceKindView("workOrder").canvas).displayProperties,
+			],
 			containerId: "card-id",
 			appliesToInstanceType: {
 				source: "fdm",
-				viewSpace: getWorkOrderView().space,
-				viewVersion: getWorkOrderView().version,
-				viewExternalId: getWorkOrderView().externalId,
+				viewSpace: getInstanceKindView("workOrder").space,
+				viewVersion: getInstanceKindView("workOrder").version,
+				viewExternalId: getInstanceKindView("workOrder").externalId,
 			},
 		});
 	});
@@ -66,9 +68,9 @@ describe(buildFiltersContextFromPlacements.name, () => {
 			{
 				nodeInstanceId: "asset-card",
 				item: fdmItem({
-					viewExternalId: getAssetView().externalId,
-					viewSpace: getAssetView().space,
-					viewVersion: getAssetView().version,
+					viewExternalId: getRelatedAssetView("asset").externalId,
+					viewSpace: getRelatedAssetView("asset").space,
+					viewVersion: getRelatedAssetView("asset").version,
 				}),
 			},
 		]);
@@ -80,7 +82,10 @@ describe(buildFiltersContextFromPlacements.name, () => {
 					filters: [
 						expect.objectContaining({
 							containerId: "asset-card",
-							properties: [...defined(getAssetView().canvas).displayProperties],
+							properties: [
+								...defined(getRelatedAssetView("asset").canvas)
+									.displayProperties,
+							],
 						}),
 					],
 				},

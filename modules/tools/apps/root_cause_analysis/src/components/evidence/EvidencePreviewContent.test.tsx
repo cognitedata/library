@@ -32,15 +32,6 @@ vi.mock("@/components/evidence/InstanceEvidencePreview", () => ({
 	),
 }));
 
-// EvidencePreviewContent renders child preview components directly without a DI context.
-vi.mock("@/components/evidence/RelatedAssetEvidencePreview", () => ({
-	RelatedAssetEvidencePreview: ({
-		asset,
-	}: {
-		asset: { externalId: string };
-	}) => <div data-testid="related-asset-preview">{asset.externalId}</div>,
-}));
-
 import { EvidencePreviewContent } from "@/components/evidence/EvidencePreviewContent";
 
 describe(EvidencePreviewContent.name, () => {
@@ -85,7 +76,7 @@ describe(EvidencePreviewContent.name, () => {
 		);
 	});
 
-	it("renders RelatedAssetEvidencePreview for relatedAsset targets", () => {
+	it("renders InstanceEvidencePreview with kind=related for relatedAsset targets", () => {
 		render(
 			<EvidencePreviewContent
 				preview={{
@@ -95,8 +86,8 @@ describe(EvidencePreviewContent.name, () => {
 			/>
 		);
 
-		expect(screen.getByTestId("related-asset-preview")).toHaveTextContent(
-			"asset-1"
+		expect(screen.getByTestId("instance-preview")).toHaveTextContent(
+			"related:asset-1"
 		);
 	});
 });

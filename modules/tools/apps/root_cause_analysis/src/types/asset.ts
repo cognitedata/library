@@ -4,6 +4,7 @@ export interface AssetSummary extends InstanceDirectRef {
 	name: string;
 	description?: string;
 	sourceId?: string;
+	path?: string[];
 }
 
 export interface ResolvedAsset extends AssetSummary {

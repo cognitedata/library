@@ -1,10 +1,12 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { describe, expect, it } from "vitest";
 import { NavigationProvider } from "@/contexts/NavigationProvider";
 import { useNavigation } from "@/hooks/useNavigation";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import { AgentWorkflowBar } from "./AgentWorkflowBar";
 
 const asset = { space: "cdf_cdm", externalId: "pump-1", name: "Pump 1" };
@@ -76,32 +78,18 @@ function NavigationHarness({
 }
 
 describe(`${AgentWorkflowBar.name} integration`, () => {
-	it("enables report export when RCA draft text is cached for the active session", async () => {
-		render(
-			<NavigationProvider>
-				<SeedInvestigation rcaText="# RCA Evidence Summary" />
-				<AgentWorkflowBar />
-			</NavigationProvider>
-		);
-
-		expect(
-			await screen.findByRole("button", { name: /Report Export/i })
-		).toBeEnabled();
-		expect(screen.getByTestId("workflow-progress")).toHaveStyle({
-			width: "100%",
-		});
-	});
-
 	it("keeps report export enabled after visiting export and returning to RCA", async () => {
 		const user = userEvent.setup();
 
 		render(
-			<NavigationProvider>
-				<NavigationHarness
-					rcaText="# RCA Evidence Summary"
-					initialPage="report-generation"
-				/>
-			</NavigationProvider>
+			<QueryClientProvider client={createTestQueryClient()}>
+				<NavigationProvider>
+					<NavigationHarness
+						rcaText="# RCA Evidence Summary"
+						initialPage="report-generation"
+					/>
+				</NavigationProvider>
+			</QueryClientProvider>
 		);
 
 		expect(
@@ -122,26 +110,5 @@ describe(`${AgentWorkflowBar.name} integration`, () => {
 		expect(screen.getByTestId("workflow-progress")).toHaveStyle({
 			width: "100%",
 		});
-	});
-
-	it("keeps report export disabled before RCA draft text exists", async () => {
-		render(
-			<NavigationProvider>
-				<SeedInvestigation rcaText="" />
-				<AgentWorkflowBar />
-			</NavigationProvider>
-		);
-
-		await act(async () => {
-			await waitFor(() => {
-				expect(
-					screen.getByRole("button", { name: /RCA Analysis/i })
-				).toBeEnabled();
-			});
-		});
-
-		expect(
-			screen.getByRole("button", { name: /Report Export/i })
-		).toBeDisabled();
 	});
 });

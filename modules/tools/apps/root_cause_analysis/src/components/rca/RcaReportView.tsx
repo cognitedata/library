@@ -1,5 +1,4 @@
 import { Button } from "@cognite/aura/components/button";
-import { MessageResponse } from "@cognite/aura/components/message";
 import {
 	IconLayoutSidebar,
 	IconRefresh,
@@ -7,11 +6,8 @@ import {
 } from "@tabler/icons-react";
 
 import { DevAgentConversationButton } from "@/components/dev/DevAgentConversationButton";
-import { RCA_REPORT_MARKDOWN_COMPONENTS } from "@/components/rca/rcaReportMarkdownComponents";
-import {
-	type SourceRefInstance,
-	ValidSourceRefsProvider,
-} from "@/components/rca/SourceRefLink";
+import { RcaMarkdown } from "@/components/rca/RcaMarkdown";
+import type { SourceRefInstance } from "@/components/rca/SourceRefLink";
 import type { AgentConversationMessage } from "@/services/agent/agentChat";
 import type { DataRetrievalRefResourceId } from "@/services/dataRetrievalTypes";
 import type { RelatedAssetRef } from "@/types/evidence";
@@ -98,15 +94,13 @@ export function RcaReportView({
 				<div className="rounded-lg border border-border bg-background p-6">
 					{rcaText ? (
 						<div className="prose prose-sm max-w-none text-foreground/90">
-							<ValidSourceRefsProvider
+							<RcaMarkdown
 								instances={sourceRefInstances}
 								relatedAssets={relatedAssets}
 								sessionKey={sessionKey}
 							>
-								<MessageResponse components={RCA_REPORT_MARKDOWN_COMPONENTS}>
-									{rcaText}
-								</MessageResponse>
-							</ValidSourceRefsProvider>
+								{rcaText}
+							</RcaMarkdown>
 						</div>
 					) : (
 						<p className="py-8 text-center text-sm text-muted-foreground">

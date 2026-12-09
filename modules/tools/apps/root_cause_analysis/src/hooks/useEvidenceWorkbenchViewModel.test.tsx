@@ -1,7 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
-import type { ComponentType, ReactNode } from "react";
+import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { removedEvidence } from "@/__mocks__/investigation";
 import {
 	EvidenceWorkbenchViewModelContext,
 	type EvidenceWorkbenchViewModelContextType,
@@ -9,6 +9,7 @@ import {
 } from "@/hooks/useEvidenceWorkbenchViewModel";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import { createMockNavigation } from "@/test/createMockNavigation";
+import { renderHookWithDeps } from "@/test/renderWithDeps";
 
 const cacheKey = "session-1";
 
@@ -23,7 +24,7 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 	let mockUseEvidencePreview: ReturnType<
 		typeof vi.fn<EvidenceWorkbenchViewModelContextType["useEvidencePreview"]>
 	>;
-	let wrapper: ComponentType<{ children: ReactNode }>;
+	let mockContext: EvidenceWorkbenchViewModelContextType;
 
 	beforeEach(() => {
 		togglePreview.mockReset();
@@ -48,15 +49,10 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 			})
 		);
 
-		const mockContext: EvidenceWorkbenchViewModelContextType = {
+		mockContext = {
 			useNavigation: mockUseNavigation,
 			useEvidencePreview: mockUseEvidencePreview,
 		};
-		wrapper = ({ children }) => (
-			<EvidenceWorkbenchViewModelContext.Provider value={mockContext}>
-				{children}
-			</EvidenceWorkbenchViewModelContext.Provider>
-		);
 	});
 
 	it("curates removed evidence when showRemoved is false and shows all when true", () => {
@@ -64,13 +60,7 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
 				removedFromEvidence: {
-					[cacheKey]: {
-						files: [],
-						timeSeries: ["cdf_cdm:ts-1"],
-						assets: [],
-						workOrders: [],
-						notifications: [],
-					},
+					[cacheKey]: removedEvidence("timeSeries", "cdf_cdm:ts-1"),
 				},
 				removeEvidenceItems,
 				restoreEvidenceItems,
@@ -81,15 +71,17 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 			})
 		);
 
-		const { result, rerender } = renderHook(
-			({ showRemoved }) =>
+		const { result, rerender } = renderHookWithDeps(
+			EvidenceWorkbenchViewModelContext,
+			mockContext,
+			({ showRemoved }: { showRemoved: boolean }) =>
 				useEvidenceWorkbenchViewModel({
 					cacheKey,
 					evidence,
 					activeTab: "timeSeries",
 					showRemoved,
 				}),
-			{ initialProps: { showRemoved: false }, wrapper }
+			{ initialProps: { showRemoved: false } }
 		);
 
 		expect(mockUseNavigation).toHaveBeenCalled();
@@ -116,15 +108,16 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 			isPreviewOpen: vi.fn(() => false),
 		});
 
-		const { result } = renderHook(
+		const { result } = renderHookWithDeps(
+			EvidenceWorkbenchViewModelContext,
+			mockContext,
 			() =>
 				useEvidenceWorkbenchViewModel({
 					cacheKey,
 					evidence,
 					activeTab: "timeSeries",
 					showRemoved: false,
-				}),
-			{ wrapper }
+				})
 		);
 
 		act(() => {
@@ -143,13 +136,7 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 		mockUseNavigation.mockReturnValue(
 			createMockNavigation({
 				removedFromEvidence: {
-					[cacheKey]: {
-						files: [],
-						timeSeries: ["cdf_cdm:ts-1"],
-						assets: [],
-						workOrders: [],
-						notifications: [],
-					},
+					[cacheKey]: removedEvidence("timeSeries", "cdf_cdm:ts-1"),
 				},
 				removeEvidenceItems,
 				restoreEvidenceItems,
@@ -160,15 +147,16 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 			})
 		);
 
-		const { result } = renderHook(
+		const { result } = renderHookWithDeps(
+			EvidenceWorkbenchViewModelContext,
+			mockContext,
 			() =>
 				useEvidenceWorkbenchViewModel({
 					cacheKey,
 					evidence,
 					activeTab: "timeSeries",
 					showRemoved: false,
-				}),
-			{ wrapper }
+				})
 		);
 
 		act(() => {
@@ -193,15 +181,16 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 			isPreviewOpen: vi.fn(() => false),
 		});
 
-		const { result } = renderHook(
+		const { result } = renderHookWithDeps(
+			EvidenceWorkbenchViewModelContext,
+			mockContext,
 			() =>
 				useEvidenceWorkbenchViewModel({
 					cacheKey,
 					evidence,
 					activeTab: "files",
 					showRemoved: false,
-				}),
-			{ wrapper }
+				})
 		);
 
 		expect(result.current.fileCategoryRows).toHaveLength(1);
@@ -236,15 +225,16 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 			isPreviewOpen: vi.fn(() => false),
 		});
 
-		const { result } = renderHook(
+		const { result } = renderHookWithDeps(
+			EvidenceWorkbenchViewModelContext,
+			mockContext,
 			() =>
 				useEvidenceWorkbenchViewModel({
 					cacheKey,
 					evidence,
 					activeTab: "files",
 					showRemoved: false,
-				}),
-			{ wrapper }
+				})
 		);
 
 		act(() => {

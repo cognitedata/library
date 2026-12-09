@@ -1,13 +1,11 @@
 import { createContext, useCallback, useContext } from "react";
 
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useStoredSessionLookup } from "@/hooks/useStoredSessionLookup";
 import { formatInvestigationCacheAge } from "@/utils/investigationCacheTime";
 
 const defaultDependencies = {
 	useNavigation,
-	useInvestigationSessionKey,
 };
 
 export type StartDataRetrievalViewModelContextType = typeof defaultDependencies;
@@ -25,15 +23,16 @@ export interface StartDataRetrievalViewModel {
 }
 
 export function useStartDataRetrievalViewModel(): StartDataRetrievalViewModel {
-	const { useNavigation: useNav, useInvestigationSessionKey: useSessionKey } =
-		useContext(StartDataRetrievalViewModelContext);
+	const { useNavigation: useNav } = useContext(
+		StartDataRetrievalViewModelContext
+	);
 	const {
 		activeFlow,
+		activeSessionKey: sessionKey,
 		beginDataRetrieval,
 		fetchStoredSession,
 		investigationEvidenceCache,
 	} = useNav();
-	const sessionKey = useSessionKey();
 	const memoryCached = sessionKey
 		? investigationEvidenceCache[sessionKey]
 		: undefined;

@@ -1,6 +1,7 @@
 import { IconGridDots } from "@tabler/icons-react";
 import type { ISOEquipmentProfile } from "@/data/iso14224Reference";
 import { cn } from "@/lib/utils";
+import { IsoPanel, IsoUnrecognisedClassFallback } from "./IsoPanel";
 
 interface FailureModeMatrixPanelProps {
 	profile: ISOEquipmentProfile | null;
@@ -10,25 +11,23 @@ export function FailureModeMatrixPanel({
 	profile,
 }: FailureModeMatrixPanelProps) {
 	return (
-		<section className="rounded-lg border border-border bg-background p-5">
-			<h2 className="mb-1 flex items-center gap-2 text-xl font-semibold text-foreground">
+		<IsoPanel
+			icon={
 				<IconGridDots className="h-4 w-4 text-muted-foreground" aria-hidden />
-				Failure mode–mechanism matrix
-			</h2>
-			<p className="mb-4 text-xs text-muted-foreground">
-				{profile
+			}
+			title="Failure mode–mechanism matrix"
+			subtitle={
+				profile
 					? `Which mechanisms drive each failure mode for ${profile.classLabel}`
-					: "No matrix data available."}
-			</p>
+					: "No matrix data available."
+			}
+		>
 			{profile ? (
 				<FailureModeMatrix profile={profile} />
 			) : (
-				<p className="text-xs italic text-muted-foreground">
-					Equipment class not recognised — unable to display failure
-					mode–mechanism matrix.
-				</p>
+				<IsoUnrecognisedClassFallback subject="failure mode–mechanism matrix" />
 			)}
-		</section>
+		</IsoPanel>
 	);
 }
 

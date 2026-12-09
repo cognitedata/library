@@ -16,130 +16,58 @@ import {
 	DEFAULT_TEXT_Z_INDEX,
 	POLYLINE_ANNOTATION_TYPE,
 	STICKY_NOTE_ANNOTATION_TYPE,
-	TEXT_ANNOTATION_LEGACY_TYPE,
 	TEXT_ANNOTATION_TYPE,
 } from "../constants";
 import type { CanvasConfig, CanvasItem } from "../types";
 
 import type { CanvasItemPlacement } from "./canvas-context";
 
-function buildPolylineNodeProperties(
-	nodeId: string,
-	nested: Record<string, unknown>,
-	overlayContainerId?: string | null
-): Record<string, unknown> {
-	const { zIndex, style, ...rest } = nested;
-	const mergedStyle =
-		style && typeof style === "object" && !Array.isArray(style)
-			? style
-			: { stroke: "#4A67FB", strokeWidth: 2 };
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+	return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
 
-	return {
-		id: nodeId,
-		annotationType: POLYLINE_ANNOTATION_TYPE,
-		containerId: overlayContainerId ?? null,
-		isDraggable: true,
-		isResizable: true,
-		isSelectable: true,
-		properties: {
-			...rest,
-			style: mergedStyle,
-			zIndex: typeof zIndex === "number" ? zIndex : DEFAULT_POLYLINE_Z_INDEX,
+interface AnnotationNodeSpec {
+	defaultZIndex: number;
+	usesOverlayContainer?: boolean;
+	resolveStyle: (style: unknown) => Record<string, unknown>;
+}
+
+const ANNOTATION_NODE_SPECS: Record<string, AnnotationNodeSpec> = {
+	[POLYLINE_ANNOTATION_TYPE]: {
+		defaultZIndex: DEFAULT_POLYLINE_Z_INDEX,
+		usesOverlayContainer: true,
+		resolveStyle: (style) =>
+			isPlainRecord(style) ? style : { stroke: "#4A67FB", strokeWidth: 2 },
+	},
+	[BOX_ANNOTATION_TYPE]: {
+		defaultZIndex: DEFAULT_BOX_Z_INDEX,
+		resolveStyle: (style) =>
+			isPlainRecord(style)
+				? { ...DEFAULT_BOX_STYLE, ...style }
+				: { ...DEFAULT_BOX_STYLE },
+	},
+	[STICKY_NOTE_ANNOTATION_TYPE]: {
+		defaultZIndex: DEFAULT_STICKY_NOTE_Z_INDEX,
+		resolveStyle: (style) =>
+			isPlainRecord(style)
+				? { ...DEFAULT_STICKY_NOTE_STYLE, ...style }
+				: { ...DEFAULT_STICKY_NOTE_STYLE },
+	},
+	[TEXT_ANNOTATION_TYPE]: {
+		defaultZIndex: DEFAULT_TEXT_Z_INDEX,
+		usesOverlayContainer: true,
+		resolveStyle: (style) => {
+			const baseStyle = isPlainRecord(style) ? style : {};
+			return {
+				fontSize: baseStyle.fontSize ?? DEFAULT_TEXT_FONT_SIZE,
+				fill: baseStyle.fill ?? DEFAULT_TEXT_FILL,
+				...(baseStyle.lineHeight !== undefined
+					? { lineHeight: baseStyle.lineHeight }
+					: {}),
+			};
 		},
-	};
-}
-
-function buildBoxAnnotationNodeProperties(
-	nodeId: string,
-	nested: Record<string, unknown>
-): Record<string, unknown> {
-	const { style, zIndex, ...layout } = nested;
-	const mergedStyle =
-		style && typeof style === "object" && !Array.isArray(style)
-			? { ...DEFAULT_BOX_STYLE, ...(style as Record<string, unknown>) }
-			: { ...DEFAULT_BOX_STYLE };
-
-	return {
-		id: nodeId,
-		annotationType: BOX_ANNOTATION_TYPE,
-		containerId: null,
-		isDraggable: true,
-		isResizable: true,
-		isSelectable: true,
-		properties: {
-			...layout,
-			style: mergedStyle,
-			zIndex: typeof zIndex === "number" ? zIndex : DEFAULT_BOX_Z_INDEX,
-		},
-	};
-}
-
-function buildStickyNoteNodeProperties(
-	nodeId: string,
-	nested: Record<string, unknown>
-): Record<string, unknown> {
-	const { style, zIndex, ...layout } = nested;
-	const mergedStyle =
-		style && typeof style === "object" && !Array.isArray(style)
-			? { ...DEFAULT_STICKY_NOTE_STYLE, ...(style as Record<string, unknown>) }
-			: { ...DEFAULT_STICKY_NOTE_STYLE };
-
-	return {
-		id: nodeId,
-		annotationType: STICKY_NOTE_ANNOTATION_TYPE,
-		containerId: null,
-		isDraggable: true,
-		isResizable: true,
-		isSelectable: true,
-		properties: {
-			...layout,
-			style: mergedStyle,
-			zIndex: typeof zIndex === "number" ? zIndex : DEFAULT_STICKY_NOTE_Z_INDEX,
-		},
-	};
-}
-
-function buildTextAnnotationNodeProperties(
-	nodeId: string,
-	nested: Record<string, unknown>,
-	overlayContainerId?: string | null
-): Record<string, unknown> {
-	const { style, zIndex, ...layout } = nested;
-	const baseStyle =
-		style && typeof style === "object" && !Array.isArray(style)
-			? (style as Record<string, unknown>)
-			: {};
-	const mergedStyle = {
-		fontSize: baseStyle.fontSize ?? DEFAULT_TEXT_FONT_SIZE,
-		...(baseStyle.fill !== undefined
-			? { fill: baseStyle.fill }
-			: { fill: DEFAULT_TEXT_FILL }),
-		...(baseStyle.lineHeight !== undefined
-			? { lineHeight: baseStyle.lineHeight }
-			: {}),
-	};
-
-	return {
-		id: nodeId,
-		annotationType: TEXT_ANNOTATION_TYPE,
-		containerId: overlayContainerId ?? null,
-		isDraggable: true,
-		isResizable: true,
-		isSelectable: true,
-		properties: {
-			...layout,
-			style: mergedStyle,
-			zIndex: typeof zIndex === "number" ? zIndex : DEFAULT_TEXT_Z_INDEX,
-		},
-	};
-}
-
-function isTextAnnotationType(annotationType: string | undefined): boolean {
-	return (
-		annotationType === TEXT_ANNOTATION_TYPE ||
-		annotationType === TEXT_ANNOTATION_LEGACY_TYPE
-	);
-}
+	},
+};
 
 function generateCanvasItemProperties(
 	item: CanvasItem,
@@ -169,29 +97,27 @@ function generateCanvasItemProperties(
 
 	if (item.type === "CanvasAnnotation") {
 		const nested = item.properties ?? {};
+		const spec = item.annotationType
+			? ANNOTATION_NODE_SPECS[item.annotationType]
+			: undefined;
 
-		if (item.annotationType === STICKY_NOTE_ANNOTATION_TYPE) {
-			return buildStickyNoteNodeProperties(nodeId, nested);
-		}
-
-		if (item.annotationType === POLYLINE_ANNOTATION_TYPE) {
-			return buildPolylineNodeProperties(
-				nodeId,
-				nested,
-				item.overlayContainerId
-			);
-		}
-
-		if (item.annotationType === BOX_ANNOTATION_TYPE) {
-			return buildBoxAnnotationNodeProperties(nodeId, nested);
-		}
-
-		if (isTextAnnotationType(item.annotationType)) {
-			return buildTextAnnotationNodeProperties(
-				nodeId,
-				nested,
-				item.overlayContainerId
-			);
+		if (spec) {
+			const { style, zIndex, ...layout } = nested;
+			return {
+				id: nodeId,
+				annotationType: item.annotationType,
+				containerId: spec.usesOverlayContainer
+					? (item.overlayContainerId ?? null)
+					: null,
+				isDraggable: true,
+				isResizable: true,
+				isSelectable: true,
+				properties: {
+					...layout,
+					style: spec.resolveStyle(style),
+					zIndex: typeof zIndex === "number" ? zIndex : spec.defaultZIndex,
+				},
+			};
 		}
 
 		return {

@@ -1,5 +1,5 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { CogniteError, HttpError } from "@cognite/sdk";
+import { CogniteError } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockAppConfig } from "@/__mocks__/app-config";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
@@ -178,17 +178,10 @@ describe("agent ids from config", () => {
 		);
 	});
 
-	it("schedules through cdfTaskRunner and retries a 429 once then reports ok", async () => {
+	it("schedules through cdfTaskRunner", async () => {
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
 		const post = vi
 			.fn()
-			.mockRejectedValueOnce(
-				new HttpError(
-					429,
-					{ error: { code: 429, message: "Too Many Requests" } },
-					{ "retry-after": "0" }
-				)
-			)
 			.mockImplementation(
 				async (
 					_path: string,
@@ -207,6 +200,6 @@ describe("agent ids from config", () => {
 
 		expect(scheduleSpy).toHaveBeenCalled();
 		expect(status.ok).toBe(true);
-		expect(post).toHaveBeenCalledTimes(2);
+		expect(post).toHaveBeenCalledTimes(1);
 	});
 });

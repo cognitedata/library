@@ -6,9 +6,13 @@ import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	BOX_ANNOTATION_TYPE,
 	DEFAULT_BOX_Z_INDEX,
+	DEFAULT_FDM_CARD_Z_INDEX,
 	DEFAULT_POLYLINE_Z_INDEX,
 	DEFAULT_RCA_STEP_ARROW_STYLE,
+	NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
 	POLYLINE_ANNOTATION_TYPE,
+	RCA_HYPOTHESIS_LABEL_FILL,
+	RCA_HYPOTHESIS_LABEL_FONT_SIZE,
 	TEXT_ANNOTATION_TYPE,
 } from "@/canvas-builder/constants";
 import {
@@ -22,6 +26,7 @@ import {
 	estimateStickyHeight,
 	RCA_SUMMARY_TEXT_WIDTH,
 	STICKY_WIDTH,
+	textAnnotationItem,
 	textAnnotationLayoutHeight,
 } from "@/services/rcaCanvasLayoutResolver";
 import { CANVAS_ANNOTATION_CONTAINER } from "@/services/rcaCanvasLayoutTypes";
@@ -36,9 +41,13 @@ export const STEP_STICKY_GAP = 40;
 export const HYPOTHESIS_LABEL_GAP = 24;
 /** Padding inside each RCA hypothesis content box (matches floc asset boxes). */
 export const BOX_PADDING = 24;
-/** Fusion text labels use px strings; 72pt ≈ 96px at 96dpi — use 72px for the requested display size. */
-export const SECTION_TITLE_FONT_SIZE = "72px";
-export const SECTION_TITLE_FILL = "rgb(0, 128, 0)";
+
+export interface ItemRect {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
 
 export interface Bounds {
 	minX: number;
@@ -47,57 +56,74 @@ export interface Bounds {
 	maxY: number;
 }
 
-export function emptyBounds(): Bounds {
+export interface PlaceCardOptions {
+	width?: number;
+	height?: number;
+	minHeight?: number;
+	maxWidth?: number;
+	maxHeight?: number;
+	zIndex?: number;
+	nodeInstanceId?: string;
+}
+
+export interface TitledCardRowOptions {
+	title: string;
+	startY: number;
+	gap: number;
+	headerBandHeight?: number;
+	minRowHeight?: number;
+	cards: Array<{ item: CanvasItem; opts?: PlaceCardOptions }>;
+	connectArrows?: boolean;
+}
+
+export function itemRect(item: CanvasItem): ItemRect | null {
+	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
+		if (item.annotationType === POLYLINE_ANNOTATION_TYPE) return null;
+		const props = item.properties ?? {};
+		const x = typeof props.x === "number" ? props.x : 0;
+		const y = typeof props.y === "number" ? props.y : (item.y ?? 0);
+		if (item.annotationType === TEXT_ANNOTATION_TYPE) {
+			return {
+				x,
+				y,
+				width: RCA_SUMMARY_TEXT_WIDTH,
+				height: textAnnotationLayoutHeight(item),
+			};
+		}
+		const width = typeof props.width === "number" ? props.width : CARD_WIDTH;
+		const height = typeof props.height === "number" ? props.height : 0;
+		return { x, y, width, height };
+	}
 	return {
+		x: item.x ?? 0,
+		y: item.y ?? 0,
+		width: item.width ?? CARD_WIDTH,
+		height: item.height ?? CARD_HEIGHT,
+	};
+}
+
+export function boundsOfItems(items: CanvasItem[]): Bounds {
+	const bounds: Bounds = {
 		minX: Number.POSITIVE_INFINITY,
 		minY: Number.POSITIVE_INFINITY,
 		maxX: Number.NEGATIVE_INFINITY,
 		maxY: Number.NEGATIVE_INFINITY,
 	};
-}
-
-export function includeBounds(
-	bounds: Bounds,
-	x: number,
-	y: number,
-	w: number,
-	h: number
-): void {
-	bounds.minX = Math.min(bounds.minX, x);
-	bounds.minY = Math.min(bounds.minY, y);
-	bounds.maxX = Math.max(bounds.maxX, x + w);
-	bounds.maxY = Math.max(bounds.maxY, y + h);
-}
-
-function includeItemBounds(bounds: Bounds, item: CanvasItem): void {
-	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
-		if (item.annotationType === POLYLINE_ANNOTATION_TYPE) return;
-		if (item.annotationType === BOX_ANNOTATION_TYPE) return;
-		const props = item.properties ?? {};
-		const x = typeof props.x === "number" ? props.x : 0;
-		const y = typeof props.y === "number" ? props.y : 0;
-		if (item.annotationType === TEXT_ANNOTATION_TYPE) {
-			includeBounds(
-				bounds,
-				x,
-				y,
-				RCA_SUMMARY_TEXT_WIDTH,
-				textAnnotationLayoutHeight(item)
-			);
-			return;
+	for (const item of items) {
+		if (
+			item.type === CANVAS_ANNOTATION_CONTAINER &&
+			item.annotationType === BOX_ANNOTATION_TYPE
+		) {
+			continue;
 		}
-		const w = typeof props.width === "number" ? props.width : CARD_WIDTH;
-		const h = typeof props.height === "number" ? props.height : CARD_HEIGHT;
-		includeBounds(bounds, x, y, w, h);
-		return;
+		const rect = itemRect(item);
+		if (!rect) continue;
+		bounds.minX = Math.min(bounds.minX, rect.x);
+		bounds.minY = Math.min(bounds.minY, rect.y);
+		bounds.maxX = Math.max(bounds.maxX, rect.x + rect.width);
+		bounds.maxY = Math.max(bounds.maxY, rect.y + rect.height);
 	}
-	includeBounds(
-		bounds,
-		item.x ?? 0,
-		item.y ?? 0,
-		item.width ?? CARD_WIDTH,
-		item.height ?? CARD_HEIGHT
-	);
+	return bounds;
 }
 
 export function createBoxAnnotation(
@@ -120,14 +146,58 @@ export function createBoxAnnotation(
 	};
 }
 
-function stickyDimensions(item: CanvasItem): { width: number; height: number } {
-	const props = item.properties ?? {};
-	const width = typeof props.width === "number" ? props.width : STICKY_WIDTH;
-	const height =
-		typeof props.height === "number"
-			? props.height
-			: estimateStickyHeight(String(props.text ?? ""));
-	return { width, height };
+export function placeCard(
+	item: CanvasItem,
+	x: number,
+	y: number,
+	opts?: PlaceCardOptions
+): CanvasItem {
+	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
+		const props = item.properties ?? {};
+		const width =
+			opts?.width ??
+			(typeof props.width === "number" ? props.width : STICKY_WIDTH);
+		const rawHeight =
+			opts?.height ??
+			(typeof props.height === "number"
+				? props.height
+				: estimateStickyHeight(String(props.text ?? "")));
+		const height =
+			opts?.minHeight !== undefined
+				? Math.max(rawHeight, opts.minHeight)
+				: rawHeight;
+		return {
+			...item,
+			...(opts?.nodeInstanceId ? { nodeInstanceId: opts.nodeInstanceId } : {}),
+			properties: {
+				...props,
+				x,
+				y,
+				width,
+				height,
+				...(opts?.zIndex !== undefined ? { zIndex: opts.zIndex } : {}),
+			},
+		};
+	}
+
+	const existingProps = item.properties ?? {};
+	const zIndex =
+		opts?.zIndex ??
+		(typeof existingProps.zIndex === "number"
+			? existingProps.zIndex
+			: DEFAULT_FDM_CARD_Z_INDEX);
+
+	return {
+		...item,
+		x,
+		y,
+		width: opts?.width ?? item.width ?? CARD_WIDTH,
+		height: opts?.height ?? item.height ?? CARD_HEIGHT,
+		maxWidth: opts?.maxWidth ?? item.maxWidth ?? 600,
+		maxHeight: opts?.maxHeight ?? item.maxHeight ?? 600,
+		...(opts?.nodeInstanceId ? { nodeInstanceId: opts.nodeInstanceId } : {}),
+		properties: { ...existingProps, zIndex },
+	};
 }
 
 export function placeAnnotation(
@@ -137,19 +207,8 @@ export function placeAnnotation(
 	width: number,
 	height: number
 ): CanvasItem {
-	return {
-		...item,
-		properties: {
-			...(item.properties ?? {}),
-			x,
-			y,
-			width,
-			height,
-		},
-	};
+	return placeCard(item, x, y, { width, height });
 }
-
-export const placeStickyItem = placeAnnotation;
 
 export function placeTextLabel(
 	item: CanvasItem,
@@ -166,52 +225,66 @@ export function placeTextLabel(
 	};
 }
 
-function textLabelLayoutHeight(item: CanvasItem): number {
-	return textAnnotationLayoutHeight(item);
-}
+export function titledCardRow(options: TitledCardRowOptions): {
+	items: CanvasItem[];
+	sectionHeight: number;
+} {
+	const items: CanvasItem[] = [];
+	const titleItem = textAnnotationItem(
+		options.title,
+		{},
+		{
+			fontSize: RCA_HYPOTHESIS_LABEL_FONT_SIZE,
+			fill: RCA_HYPOTHESIS_LABEL_FILL,
+			zIndex: NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
+		}
+	);
+	const headerHeight =
+		options.headerBandHeight ?? textAnnotationLayoutHeight(titleItem);
+	const cardsY = options.startY + headerHeight + options.gap;
 
-function fdmCardHeight(item: CanvasItem): number {
-	return item.height ?? CARD_HEIGHT;
-}
+	items.push(placeTextLabel(titleItem, 0, options.startY));
 
-function stepDataItemHeight(item: CanvasItem): number {
-	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
-		return stickyDimensions(item).height;
+	let colX = 0;
+	let rowHeight = options.minRowHeight ?? 0;
+	const nodeInstanceIds: string[] = [];
+
+	for (const card of options.cards) {
+		const nodeInstanceId = options.connectArrows
+			? (card.opts?.nodeInstanceId ?? crypto.randomUUID())
+			: card.opts?.nodeInstanceId;
+		if (nodeInstanceId) {
+			nodeInstanceIds.push(nodeInstanceId);
+		}
+		const placed = placeCard(card.item, colX, cardsY, {
+			...card.opts,
+			...(nodeInstanceId ? { nodeInstanceId } : {}),
+		});
+		items.push(placed);
+		const rect = itemRect(placed);
+		if (rect) {
+			colX += rect.width + STEP_DATA_GAP;
+			rowHeight = Math.max(rowHeight, rect.height);
+		}
 	}
-	return fdmCardHeight(item);
-}
 
-function placeFdmItem(item: CanvasItem, x: number, y: number): CanvasItem {
+	if (options.connectArrows) {
+		for (let i = 0; i < nodeInstanceIds.length - 1; i++) {
+			items.push(
+				createStepFlowArrow(nodeInstanceIds[i], nodeInstanceIds[i + 1])
+			);
+		}
+	}
+
 	return {
-		...item,
-		x,
-		y,
-		width: item.width ?? CARD_WIDTH,
-		height: fdmCardHeight(item),
-		maxWidth: item.maxWidth ?? 600,
-		maxHeight: item.maxHeight ?? 600,
+		items,
+		sectionHeight: headerHeight + options.gap + rowHeight,
 	};
 }
 
-function placeStepDataItem(item: CanvasItem, x: number, y: number): CanvasItem {
-	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
-		const { width, height } = stickyDimensions(item);
-		return placeAnnotation(item, x, y, width, height);
-	}
-	return placeFdmItem(item, x, y);
-}
-
 function itemBottom(item: CanvasItem): number {
-	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
-		const props = item.properties ?? {};
-		const y = typeof props.y === "number" ? props.y : 0;
-		if (item.annotationType === TEXT_ANNOTATION_TYPE) {
-			return y + textAnnotationLayoutHeight(item);
-		}
-		const height = typeof props.height === "number" ? props.height : 0;
-		return y + height;
-	}
-	return (item.y ?? 0) + (item.height ?? CARD_HEIGHT);
+	const rect = itemRect(item);
+	return rect ? rect.y + rect.height : 0;
 }
 
 export function maxBottomOfItems(items: CanvasItem[]): number {
@@ -243,46 +316,6 @@ export function createStepFlowArrow(fromId: string, toId: string): CanvasItem {
 	};
 }
 
-function stepColumnHeight(
-	sticky: RcaCanvasLayoutSlot | undefined,
-	dataSlots: RcaCanvasLayoutSlot[],
-	missingDataSlots: RcaCanvasLayoutSlot[] = []
-): number {
-	const stickyHeight = sticky ? stickyDimensions(sticky.item).height : 0;
-
-	const colHeights = [0, 0];
-	const byColumn: [RcaCanvasLayoutSlot[], RcaCanvasLayoutSlot[]] = [[], []];
-	for (const slot of dataSlots) {
-		byColumn[slot.dataColumn ?? 0].push(slot);
-	}
-	for (let col = 0; col < 2; col++) {
-		const columnSlots = [...byColumn[col]].sort(
-			(a, b) => (a.dataRow ?? 0) - (b.dataRow ?? 0)
-		);
-		columnSlots.forEach((slot, index) => {
-			if (index > 0) colHeights[col] += ROW_GAP;
-			colHeights[col] += stepDataItemHeight(slot.item);
-		});
-	}
-
-	let missingHeight = 0;
-	missingDataSlots.forEach((missingSlot, index) => {
-		if (index > 0 || colHeights[0] > 0) {
-			missingHeight += STEP_STICKY_GAP;
-		}
-		missingHeight += stickyDimensions(missingSlot.item).height;
-	});
-
-	const leftColumnWithMissing = colHeights[0] + missingHeight;
-	const dataHeight = Math.max(leftColumnWithMissing, colHeights[1]);
-
-	if (sticky && dataHeight > 0) {
-		return stickyHeight + STEP_STICKY_GAP + dataHeight;
-	}
-	if (sticky) return stickyHeight + missingHeight;
-	return dataHeight;
-}
-
 export function layoutRcaCanvasSlots(
 	slots: RcaCanvasLayoutSlot[],
 	startY = 0
@@ -312,7 +345,7 @@ export function layoutRcaCanvasSlots(
 		if (hypothesisLabel) {
 			placed.push(placeTextLabel(hypothesisLabel.item, 0, rowY));
 			hypothesisBandHeight =
-				textLabelLayoutHeight(hypothesisLabel.item) + HYPOTHESIS_LABEL_GAP;
+				textAnnotationLayoutHeight(hypothesisLabel.item) + HYPOTHESIS_LABEL_GAP;
 		}
 
 		const boxY = rowY + hypothesisBandHeight;
@@ -337,6 +370,7 @@ export function layoutRcaCanvasSlots(
 		const stepStickyPlacements: StepStickyPlacement[] = [];
 
 		for (const stepIndex of stepIndices) {
+			const stepItemsStart = rowContentItems.length;
 			const stepX = contentOriginX + stepIndex * (STEP_WIDTH + STEP_GAP);
 			const sticky = rowSlots.find(
 				(s) => s.kind === "stepSticky" && s.stepIndex === stepIndex
@@ -350,15 +384,13 @@ export function layoutRcaCanvasSlots(
 
 			let stickyHeight = 0;
 			if (sticky) {
-				const { width, height } = stickyDimensions(sticky.item);
 				const nodeInstanceId = crypto.randomUUID();
-				const placedSticky = {
-					...placeAnnotation(sticky.item, stepX, stepsY, width, height),
+				const placedSticky = placeCard(sticky.item, stepX, stepsY, {
 					nodeInstanceId,
-				};
+				});
 				rowContentItems.push(placedSticky);
 				stepStickyPlacements.push({ stepIndex, nodeInstanceId });
-				stickyHeight = height;
+				stickyHeight = itemRect(placedSticky)?.height ?? 0;
 			}
 
 			const dataStartY = stepsY + stickyHeight + (sticky ? STEP_STICKY_GAP : 0);
@@ -375,7 +407,7 @@ export function layoutRcaCanvasSlots(
 				const col = dataSlot.dataColumn ?? 0;
 				const x = stepX + col * (CARD_WIDTH + STEP_DATA_GAP);
 				const y = colHasItems[col] ? colBottoms[col] + ROW_GAP : dataStartY;
-				const placedItem = placeStepDataItem(dataSlot.item, x, y);
+				const placedItem = placeCard(dataSlot.item, x, y);
 				rowContentItems.push(placedItem);
 				colBottoms[col] = itemBottom(placedItem);
 				colHasItems[col] = true;
@@ -389,22 +421,18 @@ export function layoutRcaCanvasSlots(
 				? missingAnchorY + STEP_STICKY_GAP
 				: dataStartY;
 			for (const missingSlot of missingDataSlots) {
-				const { width, height } = stickyDimensions(missingSlot.item);
-				const placedMissing = placeAnnotation(
-					missingSlot.item,
-					stepX,
-					missingY,
-					width,
-					height
-				);
+				const placedMissing = placeCard(missingSlot.item, stepX, missingY);
 				rowContentItems.push(placedMissing);
 				missingY = itemBottom(placedMissing) + STEP_STICKY_GAP;
 			}
 
-			maxStepColumnHeight = Math.max(
-				maxStepColumnHeight,
-				stepColumnHeight(sticky, dataSlots, missingDataSlots)
-			);
+			const stepItems = rowContentItems.slice(stepItemsStart);
+			if (stepItems.length > 0) {
+				maxStepColumnHeight = Math.max(
+					maxStepColumnHeight,
+					maxBottomOfItems(stepItems) - stepsY
+				);
+			}
 		}
 
 		for (let i = 0; i < stepStickyPlacements.length - 1; i++) {
@@ -421,10 +449,7 @@ export function layoutRcaCanvasSlots(
 			headerHeight + (header ? ROW_HEADER_GAP : 0) + maxStepColumnHeight;
 
 		if (rowContentItems.length > 0) {
-			const bounds = emptyBounds();
-			for (const item of rowContentItems) {
-				includeItemBounds(bounds, item);
-			}
+			const bounds = boundsOfItems(rowContentItems);
 			const boxWidth = bounds.maxX - bounds.minX + 2 * BOX_PADDING;
 			const boxHeight = bounds.maxY - bounds.minY + 2 * BOX_PADDING;
 			// Box first (same order as floc boxes) so it sits behind content.

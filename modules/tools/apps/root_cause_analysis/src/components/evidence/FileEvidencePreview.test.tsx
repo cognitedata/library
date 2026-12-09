@@ -2,12 +2,11 @@ import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearAllFileCache } from "@/cognite-file-viewer";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import { FileEvidencePreview } from "./FileEvidencePreview";
 
 interface MockViewerProps {
-	source: { type: "instanceId"; space: string; externalId: string };
+	source: { space: string; externalId: string };
 	client: ReturnType<typeof useCogniteSdk>;
 	page: number;
 	onPageChange: (page: number) => void;
@@ -29,9 +28,8 @@ vi.mock("@cognite/app-sdk/react", () => ({
 	useCogniteSdk: vi.fn(),
 }));
 
-// Stubs PDF/file viewer canvas and cache side effects in happy-dom
+// Stubs PDF/file viewer canvas side effects in happy-dom
 vi.mock("@/cognite-file-viewer", () => ({
-	clearAllFileCache: vi.fn(),
 	CogniteFileViewer: (props: MockViewerProps) => {
 		latestViewerProps = props;
 		return (
@@ -53,7 +51,6 @@ vi.mock("@/cognite-file-viewer", () => ({
 }));
 
 const mockUseCogniteSdk = vi.mocked(useCogniteSdk);
-const mockClearAllFileCache = vi.mocked(clearAllFileCache);
 const fakeSdk = {} as NonNullable<ReturnType<typeof useCogniteSdk>>;
 
 const fileA: InstanceRef = {
@@ -71,7 +68,6 @@ const fileB: InstanceRef = {
 describe(FileEvidencePreview.name, () => {
 	beforeEach(() => {
 		latestViewerProps = null;
-		mockClearAllFileCache.mockClear();
 		mockUseCogniteSdk.mockReturnValue(fakeSdk);
 	});
 
@@ -150,7 +146,7 @@ describe(FileEvidencePreview.name, () => {
 		expect(zoomInButton).toBeDisabled();
 	});
 
-	it("clears file cache and resets pagination and zoom when the file changes", () => {
+	it("resets pagination and zoom when the file changes", () => {
 		const { rerender } = render(<FileEvidencePreview file={fileA} />);
 		fireEvent.click(screen.getByRole("button", { name: "Simulate load" }));
 		fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -159,10 +155,8 @@ describe(FileEvidencePreview.name, () => {
 		expect(screen.getByText("2 / 3")).toBeInTheDocument();
 		expect(screen.getByTitle("Reset zoom")).toHaveTextContent("125%");
 
-		mockClearAllFileCache.mockClear();
 		rerender(<FileEvidencePreview file={fileB} />);
 
-		expect(mockClearAllFileCache).toHaveBeenCalledTimes(1);
 		expect(
 			screen.queryByRole("button", { name: "Previous" })
 		).not.toBeInTheDocument();

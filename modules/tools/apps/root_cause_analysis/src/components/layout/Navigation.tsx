@@ -1,41 +1,21 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
 
 import { InvestigationProgressConfirmDialog } from "@/components/investigation/InvestigationProgressConfirmDialog";
 import { branding } from "@/config/branding";
+import { useConfirmIfInvestigationProgress } from "@/hooks/useConfirmIfInvestigationProgress";
 import { useNavigation } from "@/hooks/useNavigation";
 import { cn } from "@/lib/utils";
-import { hasInvestigationProgress } from "@/services/investigationNavigation";
 
 export function Navigation() {
-	const {
-		resetFlow,
-		currentPage,
-		activeSessionKey,
-		investigationEvidenceCache,
-		rcaCache,
-	} = useNavigation();
-	const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+	const { resetFlow, currentPage } = useNavigation();
 	const showWorkflowContext = currentPage !== "landing";
 
-	const needsResetConfirmation = hasInvestigationProgress(
-		activeSessionKey,
-		investigationEvidenceCache,
-		rcaCache
-	);
-
-	const handleHeaderClick = () => {
-		if (needsResetConfirmation) {
-			setConfirmResetOpen(true);
-			return;
-		}
-		resetFlow();
-	};
-
-	const handleConfirmReset = () => {
-		setConfirmResetOpen(false);
-		resetFlow();
-	};
+	const {
+		confirmOpen: confirmResetOpen,
+		setConfirmOpen: setConfirmResetOpen,
+		trigger: handleHeaderClick,
+		confirm: handleConfirmReset,
+	} = useConfirmIfInvestigationProgress(resetFlow);
 
 	return (
 		<>

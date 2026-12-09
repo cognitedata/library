@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { createContext, useCallback, useContext } from "react";
 
 import { useHostAppApi } from "@/hooks/useHostAppApi";
 import {
@@ -24,51 +25,43 @@ export interface UseAskAtlasPaiaResult {
 	clearError: () => void;
 }
 
-export function useAskAtlasPaia(
-	overrides?: Partial<AskAtlasPaiaContextType>
-): UseAskAtlasPaiaResult {
-	const contextDeps = useContext(AskAtlasPaiaContext);
-	const { useHostAppApi: useHostApi, openAskAtlas } = {
-		...contextDeps,
-		...overrides,
-	};
+export function useAskAtlasPaia(): UseAskAtlasPaiaResult {
+	const { useHostAppApi: useHostApi, openAskAtlas } =
+		useContext(AskAtlasPaiaContext);
 	const api = useHostApi();
-	const [isOpening, setIsOpening] = useState(false);
-	const [error, setError] = useState<Error | null>(null);
 
-	const handleOpenAskAtlas = useCallback(
-		async (params: OpenAskAtlasPaiaParams) => {
+	const { mutateAsync, reset, isPending, error } = useMutation<
+		void,
+		Error,
+		OpenAskAtlasPaiaParams
+	>({
+		mutationFn: async (params) => {
 			if (!api) {
-				const unavailableError = new Error(
+				throw new Error(
 					"Ask Atlas is only available when this app is running inside Fusion."
 				);
-				setError(unavailableError);
-				throw unavailableError;
 			}
-
-			setIsOpening(true);
-			setError(null);
 
 			try {
 				await openAskAtlas(api, params);
 			} catch (err: unknown) {
-				const nextError = err instanceof Error ? err : new Error(String(err));
-				setError(nextError);
-				throw nextError;
-			} finally {
-				setIsOpening(false);
+				throw err instanceof Error ? err : new Error(String(err));
 			}
 		},
-		[api, openAskAtlas]
+	});
+
+	const handleOpenAskAtlas = useCallback(
+		(params: OpenAskAtlasPaiaParams) => mutateAsync(params),
+		[mutateAsync]
 	);
 
 	const clearError = useCallback(() => {
-		setError(null);
-	}, []);
+		reset();
+	}, [reset]);
 
 	return {
 		canAskAtlas: api !== null,
-		isOpening,
+		isOpening: isPending,
 		error,
 		openAskAtlas: handleOpenAskAtlas,
 		clearError,

@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 
 import type { CogniteClient } from "@cognite/sdk";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +24,7 @@ import {
 	pushCauseMapLevel,
 	resetCauseMap,
 } from "@/stores/causeMapStore";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import { defined } from "@/test/defined";
 
 const asset = { space: "cdf_cdm", externalId: "pump-1", name: "Pump 1" };
@@ -37,12 +39,15 @@ const evidence = {
 function createWrapper(
 	deps: RCAAgentContextType
 ): ComponentType<{ children: ReactNode }> {
+	const queryClient = createTestQueryClient();
 	return ({ children }) => (
-		<NavigationProvider>
-			<RCAAgentContext.Provider value={deps}>
-				{children}
-			</RCAAgentContext.Provider>
-		</NavigationProvider>
+		<QueryClientProvider client={queryClient}>
+			<NavigationProvider>
+				<RCAAgentContext.Provider value={deps}>
+					{children}
+				</RCAAgentContext.Provider>
+			</NavigationProvider>
+		</QueryClientProvider>
 	);
 }
 
@@ -53,9 +58,10 @@ describe("useRCAAgent", () => {
 	beforeEach(() => {
 		resetCauseMap();
 		resetInvestigationDbForTests();
+		const stableSdk = { project: "test-project" } as CogniteClient;
 		mockCallRca = vi.fn().mockResolvedValue({ text: "", conversation: [] });
 		deps = {
-			useCogniteSdk: () => ({ project: "test-project" }) as CogniteClient,
+			useCogniteSdk: () => stableSdk,
 			useNavigation,
 			callRcaAnalysisAgent:
 				mockCallRca as RCAAgentContextType["callRcaAnalysisAgent"],
@@ -317,5 +323,44 @@ describe("useRCAAgent", () => {
 		await new Promise((r) => setTimeout(r, 300));
 
 		expect(mockCallRca).toHaveBeenCalledTimes(afterRetry);
+	});
+
+	it("aborts the in-flight agent request on unmount", async () => {
+		let capturedSignal: AbortSignal | undefined;
+		mockCallRca.mockImplementation(
+			(_sdk, _input, _onProgress, signal?: AbortSignal) => {
+				capturedSignal = signal;
+				return new Promise(() => {});
+			}
+		);
+
+		const { result, rerender, unmount } = renderHook(
+			(props: { evidence: ParsedEvidence | undefined }) => ({
+				navigation: useNavigation(),
+				agent: useRCAAgent(asset, props.evidence, "High vibration"),
+			}),
+			{
+				wrapper: createWrapper(deps),
+				initialProps: { evidence: undefined as ParsedEvidence | undefined },
+			}
+		);
+
+		await act(async () => {
+			result.current.navigation.startInvestigationFlow({
+				startingPoint: {
+					asset,
+					problemDescription: "High vibration",
+				},
+			});
+		});
+
+		rerender({ evidence });
+
+		await waitFor(() => expect(mockCallRca).toHaveBeenCalledTimes(1));
+		expect(capturedSignal?.aborted).toBe(false);
+
+		unmount();
+
+		expect(capturedSignal?.aborted).toBe(true);
 	});
 });

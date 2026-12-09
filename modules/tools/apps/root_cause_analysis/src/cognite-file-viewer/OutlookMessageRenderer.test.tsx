@@ -12,65 +12,43 @@ vi.mock("./parseOutlookMsg", () => ({
 
 const mockParseOutlookMsg = vi.mocked(parseOutlookMsg);
 
+const defaultFallbacks = {
+	renderLoading: () => <div data-testid="email-loader">Loading email...</div>,
+	renderError: (err: Error) => <div data-testid="email-err">{err.message}</div>,
+};
+
 describe(OutlookMessageRenderer.name, () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
 
 	it("renders loading state initially", () => {
-		// Stub fetch to hang indefinitely
-		const mockFetch = vi.fn().mockReturnValue(new Promise(() => {}));
-		vi.stubGlobal("fetch", mockFetch);
-
-		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
-		expect(screen.getByText("Loading email...")).toBeInTheDocument();
-
-		vi.unstubAllGlobals();
-	});
-
-	it("renders custom loading state if provided", () => {
 		const mockFetch = vi.fn().mockReturnValue(new Promise(() => {}));
 		vi.stubGlobal("fetch", mockFetch);
 
 		render(
 			<OutlookMessageRenderer
 				url="https://cdf.test/email.msg"
-				renderLoading={() => (
-					<div data-testid="custom-loader">Custom Loading Email</div>
-				)}
+				{...defaultFallbacks}
 			/>
 		);
-		expect(screen.getByTestId("custom-loader")).toBeInTheDocument();
+		expect(screen.getByTestId("email-loader")).toBeInTheDocument();
 
 		vi.unstubAllGlobals();
 	});
 
-	it("renders error state if fetch fails", async () => {
-		const mockFetch = vi.fn().mockRejectedValue(new Error("Failed to fetch"));
-		vi.stubGlobal("fetch", mockFetch);
-
-		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
-
-		const errNode = await screen.findByText(
-			"Failed to load email: Failed to fetch"
-		);
-		expect(errNode).toBeInTheDocument();
-
-		vi.unstubAllGlobals();
-	});
-
-	it("renders custom error view if fetch fails and renderError is provided", async () => {
+	it("renders error view if fetch fails", async () => {
 		const mockFetch = vi.fn().mockRejectedValue(new Error("Failed to fetch"));
 		vi.stubGlobal("fetch", mockFetch);
 
 		render(
 			<OutlookMessageRenderer
 				url="https://cdf.test/email.msg"
-				renderError={(err) => <div data-testid="custom-err">{err.message}</div>}
+				{...defaultFallbacks}
 			/>
 		);
 
-		const errNode = await screen.findByTestId("custom-err");
+		const errNode = await screen.findByTestId("email-err");
 		expect(errNode).toHaveTextContent("Failed to fetch");
 
 		vi.unstubAllGlobals();
@@ -96,9 +74,13 @@ describe(OutlookMessageRenderer.name, () => {
 			bodyText: "The heater has tripped with error code E-402.",
 		});
 
-		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
+		render(
+			<OutlookMessageRenderer
+				url="https://cdf.test/email.msg"
+				{...defaultFallbacks}
+			/>
+		);
 
-		// Check metadata fields
 		expect(await screen.findByText("Critical Heater Trip")).toBeInTheDocument();
 		expect(
 			screen.getByText("Operator <operator@field.test>")
@@ -106,11 +88,10 @@ describe(OutlookMessageRenderer.name, () => {
 		expect(
 			screen.getByText("Engineer <engineer@office.test>")
 		).toBeInTheDocument();
-		expect(screen.queryByText("Cc")).not.toBeInTheDocument(); // CC is '—' so Cc row is not rendered
+		expect(screen.queryByText("Cc")).not.toBeInTheDocument();
 		expect(screen.getByText("2026-07-21 10:00:00 UTC")).toBeInTheDocument();
 		expect(screen.getByText("screenshot.png, logs.txt")).toBeInTheDocument();
 
-		// Check html body render and sanitization
 		const htmlBodyNode = screen.getByText("E-402");
 		expect(htmlBodyNode.tagName).toBe("STRONG");
 
@@ -136,14 +117,17 @@ describe(OutlookMessageRenderer.name, () => {
 			bodyText: "The heater has tripped.",
 		});
 
-		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
+		render(
+			<OutlookMessageRenderer
+				url="https://cdf.test/email.msg"
+				{...defaultFallbacks}
+			/>
+		);
 
 		expect(await screen.findByText("Cc")).toBeInTheDocument();
 		expect(
 			screen.getByText("Manager <manager@office.test>")
 		).toBeInTheDocument();
-
-		// Check text fallback body
 		expect(screen.getByText("The heater has tripped.")).toBeInTheDocument();
 
 		vi.unstubAllGlobals();
@@ -168,7 +152,12 @@ describe(OutlookMessageRenderer.name, () => {
 			bodyText: "",
 		});
 
-		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
+		render(
+			<OutlookMessageRenderer
+				url="https://cdf.test/email.msg"
+				{...defaultFallbacks}
+			/>
+		);
 
 		expect(await screen.findByText("No message body.")).toBeInTheDocument();
 
@@ -183,8 +172,6 @@ describe(OutlookMessageRenderer.name, () => {
 		});
 		vi.stubGlobal("fetch", mockFetch);
 
-		// Spy on DOMPurify.sanitize because it is imported directly by OutlookMessageRenderer
-		// and we need to simulate the DocumentFragment | null return path (e.g. unparseable input).
 		const sanitizeSpy = vi
 			.spyOn(DOMPurify, "sanitize")
 			.mockReturnValue(null as never);
@@ -200,7 +187,12 @@ describe(OutlookMessageRenderer.name, () => {
 			bodyText: "",
 		});
 
-		render(<OutlookMessageRenderer url="https://cdf.test/email.msg" />);
+		render(
+			<OutlookMessageRenderer
+				url="https://cdf.test/email.msg"
+				{...defaultFallbacks}
+			/>
+		);
 
 		expect(await screen.findByText("Malformed Email")).toBeInTheDocument();
 		expect(screen.queryByText("null")).not.toBeInTheDocument();
@@ -230,7 +222,10 @@ describe(OutlookMessageRenderer.name, () => {
 		);
 
 		const { container } = render(
-			<OutlookMessageRenderer url="https://cdf.test/e.msg" />
+			<OutlookMessageRenderer
+				url="https://cdf.test/e.msg"
+				{...defaultFallbacks}
+			/>
 		);
 		expect(await screen.findByText("x")).toBeInTheDocument();
 

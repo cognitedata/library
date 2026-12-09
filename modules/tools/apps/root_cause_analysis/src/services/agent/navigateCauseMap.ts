@@ -49,9 +49,61 @@ function isCauseMapNode(value: unknown): value is CauseMapNode {
 	);
 }
 
-const causeMapRoot: CauseMapNode = isCauseMapNode(causeMapData)
-	? causeMapData
-	: {};
+type CauseBlock = Record<string, string[]>;
+type NormalizedLeaf = [number | null, string] | [string];
+type NormalizedFailureMode = Record<string, number | NormalizedLeaf>;
+type NormalizedCauseMapData = {
+	causeBlocks: Record<string, CauseBlock>;
+	maps: Record<string, Record<string, NormalizedFailureMode>>;
+};
+
+function isNormalizedCauseMapData(
+	value: unknown
+): value is NormalizedCauseMapData {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		return false;
+	}
+	return "causeBlocks" in value && "maps" in value;
+}
+
+export function expandCauseMaps(): CauseMapNode {
+	if (!isNormalizedCauseMapData(causeMapData)) {
+		return {};
+	}
+	const { causeBlocks, maps } = causeMapData;
+	const root: CauseMapNode = {};
+
+	for (const [eqKey, eqVal] of Object.entries(maps)) {
+		const eqNode: CauseMapNode = {};
+		for (const [fmKey, fmVal] of Object.entries(eqVal)) {
+			const fmNode: CauseMapNode = {};
+			for (const [mechKey, mechVal] of Object.entries(fmVal)) {
+				if (typeof mechVal === "number") {
+					fmNode[mechKey] = mechVal;
+					continue;
+				}
+				if (!Array.isArray(mechVal)) continue;
+				if (mechVal.length === 1) {
+					const block = causeBlocks[String(mechVal[0])];
+					fmNode[mechKey] = block ? { ...block } : {};
+				} else {
+					const [rate, blockId] = mechVal as [number | null, string];
+					const block = causeBlocks[blockId];
+					fmNode[mechKey] = {
+						"Failure Rate": rate,
+						...(block ?? {}),
+					};
+				}
+			}
+			eqNode[fmKey] = fmNode;
+		}
+		root[eqKey] = eqNode;
+	}
+
+	return root;
+}
+
+const causeMapRoot: CauseMapNode = expandCauseMaps();
 
 const causeMapEvaluationSchema = z.object({
 	key: z.string(),

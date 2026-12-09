@@ -12,7 +12,6 @@ import {
 	isRelatedAssetSourceRefType,
 	type RegistryCdfSourceRefType,
 	type RelatedAssetSourceRefType,
-	sourceRefTypeToRelatedAssetInstanceType,
 } from "@/services/dataRetrievalTypes";
 import {
 	type EnrichedInstance,
@@ -200,7 +199,7 @@ async function resolveRelatedAssetSourceRefsBatch(
 	};
 
 	const pending: PendingRef[] = assetRefs.map((ref) => {
-		const primaryType = sourceRefTypeToRelatedAssetInstanceType(ref.type);
+		const primaryType = ref.type;
 		return {
 			ref,
 			primaryType,

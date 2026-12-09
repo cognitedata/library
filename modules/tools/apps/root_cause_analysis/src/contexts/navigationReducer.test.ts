@@ -11,8 +11,8 @@ import {
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
 import type { PersistedNavigationSnapshot } from "@/services/navigationSessionStore";
 import type { StartingPointData } from "@/types/startingPoint";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import { EMPTY_REMOVED_EVIDENCE } from "@/utils/curateEvidence";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 const STARTING_POINT: StartingPointData = {
 	asset: { space: "sp_assets", externalId: "pump-101", name: "Pump 101" },
@@ -117,7 +117,7 @@ describe("navigationReducer", () => {
 			sessionKey: key,
 			removed: {
 				...EMPTY_REMOVED_EVIDENCE,
-				timeSeries: [evidenceItemKey("sp_ts", "ts-temp")],
+				timeSeries: [instanceKey({ space: "sp_ts", externalId: "ts-temp" })],
 			},
 		});
 		state = navigationReducer(state, {
@@ -159,7 +159,7 @@ describe("navigationReducer", () => {
 
 describe("evidence transition helpers", () => {
 	it("computes removed evidence additions and returns null when unchanged", () => {
-		const key = evidenceItemKey("sp_ts", "ts-temp");
+		const key = instanceKey({ space: "sp_ts", externalId: "ts-temp" });
 		const first = computeRemovedEvidenceAfterRemove(EMPTY_REMOVED_EVIDENCE, [
 			{ kind: "timeSeries", itemKey: key },
 		]);
@@ -173,7 +173,7 @@ describe("evidence transition helpers", () => {
 	});
 
 	it("computes removed evidence restorations and returns null when unchanged", () => {
-		const key = evidenceItemKey("sp_ts", "ts-temp");
+		const key = instanceKey({ space: "sp_ts", externalId: "ts-temp" });
 		expect(
 			computeRemovedEvidenceAfterRestore(undefined, [
 				{ kind: "timeSeries", itemKey: key },

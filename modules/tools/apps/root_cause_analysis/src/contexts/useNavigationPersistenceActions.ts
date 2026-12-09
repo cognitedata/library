@@ -1,4 +1,4 @@
-import { type Dispatch, type RefObject, useCallback } from "react";
+import { type Dispatch, type RefObject, useCallback, useMemo } from "react";
 
 import {
 	computeEvidenceAfterAppend,
@@ -32,12 +32,12 @@ import {
 	normalizeParsedEvidence,
 	type RelatedAssetRef,
 } from "@/types/evidence";
+import { instanceKey } from "@/utils/cdfDirectRef";
 import {
 	EMPTY_REMOVED_EVIDENCE,
 	type EvidenceKind,
 	type RemovedEvidence,
 } from "@/utils/curateEvidence";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 function logStorePersistenceError(context: string, err: unknown): void {
 	console.warn(`[investigationSessionStore] ${context}`, err);
@@ -75,7 +75,7 @@ export function useNavigationPersistenceActions({
 		[activeSessionKey, sessionInput]
 	);
 
-	const setInvestigationEvidence = useCallback(
+	const commitEvidence = useCallback(
 		(sessionKey: string, evidence: ParsedEvidence) => {
 			investigationEvidenceCacheRef.current = {
 				...investigationEvidenceCacheRef.current,
@@ -94,13 +94,8 @@ export function useNavigationPersistenceActions({
 		]
 	);
 
-	const removeEvidenceItems = useCallback(
-		(sessionKey: string, changes: EvidenceItemChange[]) => {
-			if (changes.length === 0) return;
-			const current =
-				removedFromEvidenceRef.current[sessionKey] ?? EMPTY_REMOVED_EVIDENCE;
-			const nextRemoved = computeRemovedEvidenceAfterRemove(current, changes);
-			if (!nextRemoved) return;
+	const commitRemoved = useCallback(
+		(sessionKey: string, nextRemoved: RemovedEvidence) => {
 			removedFromEvidenceRef.current = {
 				...removedFromEvidenceRef.current,
 				[sessionKey]: nextRemoved,
@@ -125,34 +120,25 @@ export function useNavigationPersistenceActions({
 		]
 	);
 
+	const removeEvidenceItems = useCallback(
+		(sessionKey: string, changes: EvidenceItemChange[]) => {
+			if (changes.length === 0) return;
+			const current =
+				removedFromEvidenceRef.current[sessionKey] ?? EMPTY_REMOVED_EVIDENCE;
+			const nextRemoved = computeRemovedEvidenceAfterRemove(current, changes);
+			if (nextRemoved) commitRemoved(sessionKey, nextRemoved);
+		},
+		[commitRemoved, removedFromEvidenceRef]
+	);
+
 	const restoreEvidenceItems = useCallback(
 		(sessionKey: string, changes: EvidenceItemChange[]) => {
 			if (changes.length === 0) return;
 			const current = removedFromEvidenceRef.current[sessionKey];
 			const nextRemoved = computeRemovedEvidenceAfterRestore(current, changes);
-			if (!nextRemoved) return;
-			removedFromEvidenceRef.current = {
-				...removedFromEvidenceRef.current,
-				[sessionKey]: nextRemoved,
-			};
-			dispatch({
-				type: "setRemovedEvidence",
-				sessionKey,
-				removed: nextRemoved,
-			});
-			void persistEvidenceLayer(
-				sessionKey,
-				investigationEvidenceCacheRef.current[sessionKey],
-				nextRemoved,
-				"persist removed evidence"
-			);
+			if (nextRemoved) commitRemoved(sessionKey, nextRemoved);
 		},
-		[
-			dispatch,
-			investigationEvidenceCacheRef,
-			persistEvidenceLayer,
-			removedFromEvidenceRef,
-		]
+		[commitRemoved, removedFromEvidenceRef]
 	);
 
 	const appendInvestigationEvidenceItem = useCallback(
@@ -161,32 +147,13 @@ export function useNavigationPersistenceActions({
 			kind: EvidenceKind,
 			item: InstanceRef | RelatedAssetRef
 		) => {
-			const itemKey = evidenceItemKey(item.space, item.externalId);
+			const itemKey = instanceKey(item);
 			const current = investigationEvidenceCacheRef.current[sessionKey];
 			const nextEvidence = computeEvidenceAfterAppend(current, kind, item);
-			if (nextEvidence) {
-				investigationEvidenceCacheRef.current = {
-					...investigationEvidenceCacheRef.current,
-					[sessionKey]: nextEvidence,
-				};
-				dispatch({
-					type: "setInvestigationEvidence",
-					sessionKey,
-					evidence: nextEvidence,
-				});
-				const removed =
-					removedFromEvidenceRef.current[sessionKey] ?? EMPTY_REMOVED_EVIDENCE;
-				void persistEvidenceLayer(sessionKey, nextEvidence, removed);
-			}
+			if (nextEvidence) commitEvidence(sessionKey, nextEvidence);
 			restoreEvidenceItems(sessionKey, [{ kind, itemKey }]);
 		},
-		[
-			dispatch,
-			investigationEvidenceCacheRef,
-			persistEvidenceLayer,
-			removedFromEvidenceRef,
-			restoreEvidenceItems,
-		]
+		[commitEvidence, investigationEvidenceCacheRef, restoreEvidenceItems]
 	);
 
 	const persistRcaLayer = useCallback(
@@ -307,17 +274,32 @@ export function useNavigationPersistenceActions({
 		}
 	}, [activeSessionKey, dispatch]);
 
-	return {
-		setInvestigationEvidence,
-		removeEvidenceItems,
-		restoreEvidenceItems,
-		appendInvestigationEvidenceItem,
-		cacheRCA,
-		fetchStoredSession,
-		loadEvidenceFromStore,
-		loadRcaFromStore,
-		clearSessionLayers,
-		clearEvidenceAndRcaLayersFromStore,
-		clearRcaLayerFromStore,
-	};
+	return useMemo(
+		() => ({
+			setInvestigationEvidence: commitEvidence,
+			removeEvidenceItems,
+			restoreEvidenceItems,
+			appendInvestigationEvidenceItem,
+			cacheRCA,
+			fetchStoredSession,
+			loadEvidenceFromStore,
+			loadRcaFromStore,
+			clearSessionLayers,
+			clearEvidenceAndRcaLayers: clearEvidenceAndRcaLayersFromStore,
+			clearRcaLayerFromStore,
+		}),
+		[
+			commitEvidence,
+			removeEvidenceItems,
+			restoreEvidenceItems,
+			appendInvestigationEvidenceItem,
+			cacheRCA,
+			fetchStoredSession,
+			loadEvidenceFromStore,
+			loadRcaFromStore,
+			clearSessionLayers,
+			clearEvidenceAndRcaLayersFromStore,
+			clearRcaLayerFromStore,
+		]
+	);
 }

@@ -3,6 +3,11 @@ import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	problemDescription,
+	selectedAsset,
+	sessionKey,
+} from "@/__mocks__/investigation";
+import {
 	CuratedSessionEvidenceContext,
 	useCuratedSessionEvidence,
 } from "@/hooks/useCuratedSessionEvidence";
@@ -12,34 +17,15 @@ import {
 	useRCAAnalysisViewModel,
 } from "@/hooks/useRCAAnalysisViewModel";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
-import { buildInvestigationSessionKey } from "@/services/investigationSessionKey";
 import {
 	getCauseMapInspectionSnapshot,
 	resetCauseMap,
 } from "@/stores/causeMapStore";
 import { createMockNavigation } from "@/test/createMockNavigation";
-import { defined } from "@/test/defined";
-
-const selectedAsset = {
-	space: "cdf_cdm",
-	externalId: "pump-1",
-	name: "Pump 1",
-};
-const problemDescription = "High vibration";
-const sessionKey = defined(
-	buildInvestigationSessionKey({
-		assetSpace: selectedAsset.space,
-		assetExternalId: selectedAsset.externalId,
-		problemDescription,
-	})
-);
 
 describe(useRCAAnalysisViewModel.name, () => {
 	let mockUseNavigation: ReturnType<
 		typeof vi.fn<RCAAnalysisViewModelContextType["useNavigation"]>
-	>;
-	let mockUseInvestigationSessionKey: ReturnType<
-		typeof vi.fn<RCAAnalysisViewModelContextType["useInvestigationSessionKey"]>
 	>;
 	let mockUseRCAAgent: ReturnType<
 		typeof vi.fn<RCAAnalysisViewModelContextType["useRCAAgent"]>
@@ -57,8 +43,9 @@ describe(useRCAAnalysisViewModel.name, () => {
 
 	beforeEach(() => {
 		resetCauseMap();
-		mockUseNavigation = vi.fn(() => createMockNavigation());
-		mockUseInvestigationSessionKey = vi.fn(() => sessionKey);
+		mockUseNavigation = vi.fn(() =>
+			createMockNavigation({ activeSessionKey: sessionKey })
+		);
 		mockUseRCAAgent = vi.fn(() => ({
 			rcaText: null,
 			conversation: null,
@@ -86,7 +73,6 @@ describe(useRCAAnalysisViewModel.name, () => {
 
 		const mockContext: RCAAnalysisViewModelContextType = {
 			useNavigation: mockUseNavigation,
-			useInvestigationSessionKey: mockUseInvestigationSessionKey,
 			useCuratedSessionEvidence,
 			useRCAAgent: mockUseRCAAgent,
 			useAskAtlasPaia: mockUseAskAtlasPaia,
@@ -98,7 +84,6 @@ describe(useRCAAnalysisViewModel.name, () => {
 			<CuratedSessionEvidenceContext.Provider
 				value={{
 					useNavigation: mockUseNavigation,
-					useInvestigationSessionKey: mockUseInvestigationSessionKey,
 				}}
 			>
 				<RCAAnalysisViewModelContext.Provider value={mockContext}>

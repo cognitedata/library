@@ -19,12 +19,7 @@ import {
 	WORK_ORDER_CARD_HEIGHT,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import {
-	getEquipmentView,
-	getFileView,
-	getTimeSeriesView,
-	getWorkOrderView,
-} from "@/services/cdfViews";
+import { getInstanceKindView, getRelatedAssetView } from "@/services/cdfViews";
 import {
 	CANVAS_ANNOTATION_CONTAINER,
 	CANVAS_ITEM_TYPE,
@@ -32,12 +27,10 @@ import {
 	fdmInstanceItem,
 	type RcaCanvasLayoutPlan,
 } from "@/services/rcaCanvasLayoutTypes";
-import {
-	catalogInstanceKey,
-	type RcaDataCatalog,
-} from "@/services/rcaDataCatalog";
+import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
 import { normalizeEntityType } from "@/services/relatedAssets";
 import type { ViewRef } from "@/services/views";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 type RcaLayoutSlotKind =
 	| "rcaHypothesisLabel"
@@ -184,29 +177,26 @@ export function textAnnotationLayoutHeight(item: CanvasItem): number {
 
 export function createCanvasCatalogIndex(catalog: RcaDataCatalog) {
 	const assets = new Map<string, { type?: string }>();
-	const primaryKey = catalogInstanceKey(
-		catalog.primaryAsset.space,
-		catalog.primaryAsset.externalId
-	);
+	const primaryKey = instanceKey(catalog.primaryAsset);
 	assets.set(primaryKey, { type: "functionalLocation" });
 
 	for (const a of catalog.assetsAndEquipment) {
-		assets.set(catalogInstanceKey(a.space, a.externalId), { type: a.type });
+		assets.set(instanceKey(a), { type: a.type });
 	}
 
 	const timeSeries = new Set<string>();
 	for (const ts of catalog.timeSeries) {
-		timeSeries.add(catalogInstanceKey(ts.space, ts.externalId));
+		timeSeries.add(instanceKey(ts));
 	}
 
 	const files = new Set<string>();
 	for (const f of catalog.files) {
-		files.add(catalogInstanceKey(f.space, f.externalId));
+		files.add(instanceKey(f));
 	}
 
 	const workOrders = new Map<string, { space: string; externalId: string }>();
 	for (const wo of catalog.workOrders) {
-		const key = catalogInstanceKey(wo.space, wo.externalId);
+		const key = instanceKey(wo);
 		workOrders.set(key, { space: wo.space, externalId: wo.externalId });
 		workOrders.set(wo.externalId, {
 			space: wo.space,
@@ -228,21 +218,15 @@ export function viewForCatalogAsset(
 	catalog: RcaDataCatalog,
 	index: ReturnType<typeof createCanvasCatalogIndex>
 ): ViewRef {
-	const key = catalogInstanceKey(space, externalId);
-	if (
-		key ===
-		catalogInstanceKey(
-			catalog.primaryAsset.space,
-			catalog.primaryAsset.externalId
-		)
-	) {
+	const key = instanceKey({ space, externalId });
+	if (key === instanceKey(catalog.primaryAsset)) {
 		return getCanvasConfig().assetView;
 	}
 
 	const meta = index.assets.get(key);
 	const entityType = normalizeEntityType(meta?.type);
 	if (entityType === "equipment" || entityType === "equipmentTag") {
-		return getEquipmentView();
+		return getRelatedAssetView("equipment");
 	}
 	return getCanvasConfig().assetView;
 }
@@ -279,12 +263,12 @@ const SIMPLE_FDM_RESOURCE_HANDLERS: Record<
 	}
 > = {
 	timeseries: {
-		getView: getTimeSeriesView,
+		getView: () => getInstanceKindView("timeSeries"),
 		hasInCatalog: (index, key) => index.timeSeries.has(key),
 		droppedLabel: "time series",
 	},
 	file: {
-		getView: getFileView,
+		getView: () => getInstanceKindView("file"),
 		hasInCatalog: (index, key) => index.files.has(key),
 		droppedLabel: "file",
 	},
@@ -307,7 +291,7 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped work order ref not in catalog: ${ref.externalId}`);
 			return null;
 		}
-		const key = catalogInstanceKey(resolved.space, resolved.externalId);
+		const key = instanceKey(resolved);
 		if (
 			!index.workOrders.has(key) &&
 			!index.workOrders.has(resolved.externalId)
@@ -316,7 +300,7 @@ export function buildFdmCanvasItem(
 			return null;
 		}
 		return fdmInstanceItem(
-			getWorkOrderView(),
+			getInstanceKindView("workOrder"),
 			resolved,
 			ref.label ?? resolved.externalId,
 			{
@@ -326,7 +310,7 @@ export function buildFdmCanvasItem(
 		);
 	}
 
-	const key = catalogInstanceKey(ref.space, ref.externalId);
+	const key = instanceKey(ref);
 
 	if (ref.resourceType === "asset") {
 		if (!index.assets.has(key)) {
@@ -434,7 +418,7 @@ export function textAnnotationItem(
 function isWorkOrderCanvasItem(item: CanvasItem): boolean {
 	return (
 		item.type === CANVAS_ITEM_TYPE &&
-		item.viewExternalId === getWorkOrderView().externalId
+		item.viewExternalId === getInstanceKindView("workOrder").externalId
 	);
 }
 

@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
 	DETECTION_METHODS,
 	getEquipmentProfile,
+	type ISOEquipmentProfile,
 	SEVERITY_CLASSES,
 } from "@/data/iso14224Reference";
+import { FailureModeMatrixPanel } from "./FailureModeMatrixPanel";
 import { ISO14224Panels } from "./ISO14224Panels";
 
 describe(ISO14224Panels.name, () => {
-	it("renders equipment profile, failure modes, matrix, and reference annexes for a recognized class", () => {
+	it("renders equipment profile, failure modes, matrix with hit counts, and reference annexes for a recognized class", () => {
 		const pumpProfile = getEquipmentProfile("Pump");
 		expect(pumpProfile).not.toBeNull();
 		if (!pumpProfile) return;
@@ -20,6 +22,10 @@ describe(ISO14224Panels.name, () => {
 		expect(screen.getByText(pumpProfile.isoTableRef)).toBeInTheDocument();
 
 		const firstMode = pumpProfile.failureModes[0];
+		expect(screen.getByText("Common failure modes")).toBeInTheDocument();
+		expect(screen.getAllByText(firstMode.abbreviation).length).toBeGreaterThan(
+			0
+		);
 		expect(screen.getByText(firstMode.name)).toBeInTheDocument();
 		expect(
 			screen.getByText(
@@ -28,20 +34,34 @@ describe(ISO14224Panels.name, () => {
 		).toBeInTheDocument();
 
 		const firstMechanism = pumpProfile.failureMechanisms[0];
+		expect(
+			screen.getByText("Failure mode–mechanism matrix")
+		).toBeInTheDocument();
 		expect(screen.getByText(firstMechanism.name)).toBeInTheDocument();
+		expect(screen.getByText("Hits")).toBeInTheDocument();
+
+		const modeSet = new Set(firstMechanism.applicableModes);
+		const expectedHits = pumpProfile.failureModes.filter((fm) =>
+			modeSet.has(fm.code)
+		).length;
+		expect(
+			screen.getAllByText(`${expectedHits}/${pumpProfile.failureModes.length}`)
+				.length
+		).toBeGreaterThan(0);
 
 		expect(
 			screen.getByText("Detection methods (ISO 14224 Annex A.2)")
 		).toBeInTheDocument();
+		expect(screen.getByText(DETECTION_METHODS[0].code)).toBeInTheDocument();
 		expect(screen.getByText(DETECTION_METHODS[0].method)).toBeInTheDocument();
 		expect(
 			screen.getByText("Severity classes (ISO 14224 Annex A.1)")
 		).toBeInTheDocument();
-		expect(
-			screen.getByText(
-				`${SEVERITY_CLASSES[0].code} — ${SEVERITY_CLASSES[0].label}`
-			)
-		).toBeInTheDocument();
+		for (const severity of SEVERITY_CLASSES) {
+			expect(
+				screen.getByText(`${severity.code} — ${severity.label}`)
+			).toBeInTheDocument();
+		}
 	});
 
 	it("expands and collapses failure mode descriptions when rows are clicked", () => {
@@ -63,6 +83,24 @@ describe(ISO14224Panels.name, () => {
 
 		fireEvent.click(screen.getByText(secondMode.name));
 		expect(screen.queryByText(secondMode.description)).not.toBeInTheDocument();
+	});
+
+	it("renders empty mapping message when profile has no mechanisms", () => {
+		const pumpProfile = getEquipmentProfile("Pump");
+		expect(pumpProfile).not.toBeNull();
+		if (!pumpProfile) return;
+
+		const emptyProfile: ISOEquipmentProfile = {
+			...pumpProfile,
+			failureModes: [],
+			failureMechanisms: [],
+		};
+
+		render(<FailureModeMatrixPanel profile={emptyProfile} />);
+
+		expect(
+			screen.getByText("No mechanism mapping available.")
+		).toBeInTheDocument();
 	});
 
 	it("renders fallback states when isoClassHint is undefined", () => {

@@ -1,5 +1,4 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { resolveAppConfig } from "@/app-config/load";
 
 import {
 	readViewNodeProperties,
@@ -9,15 +8,12 @@ import {
 	getRelatedAssetView,
 	type RelatedAssetInstanceType,
 } from "@/services/cdfViews";
+import { displayFields } from "@/services/fetchInstanceDetails";
 import type { ViewRef } from "@/services/views";
 import type { ResolvedAsset } from "@/types/asset";
 import type { RelatedAssetRef } from "@/types/evidence";
 import { extractScalarProperties } from "@/utils/assetProperties";
-import {
-	type InstanceDirectRef,
-	instanceKey,
-	pickDisplayName,
-} from "@/utils/cdfDirectRef";
+import { type InstanceDirectRef, instanceKey } from "@/utils/cdfDirectRef";
 
 function resolvedAssetFromNode(
 	item: {
@@ -30,22 +26,13 @@ function resolvedAssetFromNode(
 	fallbackExternalId: string
 ): ResolvedAsset {
 	const rawProps = readViewNodeProperties(item, view);
-	const mapping = resolveAppConfig().viewMappings[type];
-	const nameProperties = mapping?.nameProperties ?? [];
-	const descriptionProperty = mapping?.descriptionProperty;
-	const descriptionValue = descriptionProperty
-		? rawProps[descriptionProperty]
-		: undefined;
-
-	const name = pickDisplayName(rawProps, nameProperties) ?? fallbackExternalId;
-	const description =
-		typeof descriptionValue === "string" ? descriptionValue : "";
+	const { name, description } = displayFields(rawProps, type);
 
 	return {
 		space: item.space,
 		externalId: item.externalId,
-		name,
-		description,
+		name: name ?? fallbackExternalId,
+		description: description ?? "",
 		properties: extractScalarProperties(rawProps),
 	};
 }

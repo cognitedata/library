@@ -52,7 +52,7 @@ rca_solution_tag_instance_space: SolutionTagsInstanceSpace
 # Hosting-app resource server uri the agents read the RCA draft from (<uri>://rca-draft).
 rca_agent_resource_server_uri: root-cause-analysis
 rca_agents_api_version: beta
-rca_agents_chat_api_version: v1
+rca_agents_chat_api_version: alpha
 rca_agents_max_messages_per_turn: 100
 
 # Leave empty when every user opens the app from Fusion. Set an org slug for local or non-Fusion hosts.

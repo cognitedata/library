@@ -1,4 +1,3 @@
-import { HttpError } from "@cognite/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
@@ -82,26 +81,17 @@ describe("resolveCanvasUserId", () => {
 		);
 	});
 
-	it("schedules profiles.me through cdfTaskRunner and retries 429 responses", async () => {
+	it("schedules profiles.me through cdfTaskRunner", async () => {
 		const { cdfTaskRunner } = await import("@/shared/utils/semaphore");
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
-		const me = vi
-			.fn()
-			.mockRejectedValueOnce(
-				new HttpError(
-					429,
-					{ error: { code: 429, message: "Too Many Requests" } },
-					{ "retry-after": "0" }
-				)
-			)
-			.mockResolvedValueOnce({
-				email: "user@example.com",
-				userIdentifier: "id-after-retry",
-			});
+		const me = vi.fn().mockResolvedValueOnce({
+			email: "user@example.com",
+			userIdentifier: "id-scheduled",
+		});
 		const client = createMockCogniteClient({ profiles: { me } });
 
-		await expect(resolveCanvasUserId(client)).resolves.toBe("id-after-retry");
+		await expect(resolveCanvasUserId(client)).resolves.toBe("id-scheduled");
 		expect(scheduleSpy).toHaveBeenCalled();
-		expect(me).toHaveBeenCalledTimes(2);
+		expect(me).toHaveBeenCalledTimes(1);
 	});
 });

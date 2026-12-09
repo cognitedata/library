@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 
 import type { CogniteClient } from "@cognite/sdk";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +37,7 @@ import {
 import { resetCauseMap } from "@/stores/causeMapStore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { createMockNavigation } from "@/test/createMockNavigation";
+import { createTestQueryClient } from "@/test/createTestQueryClient";
 import { defined } from "@/test/defined";
 import { EMPTY_REMOVED_EVIDENCE } from "@/utils/curateEvidence";
 
@@ -64,10 +66,13 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 		const mockContext: AgentWorkflowBarViewModelContextType = {
 			useNavigation: mockUseNavigation,
 		};
+		const queryClient = createTestQueryClient();
 		wrapper = ({ children }) => (
-			<AgentWorkflowBarViewModelContext.Provider value={mockContext}>
-				{children}
-			</AgentWorkflowBarViewModelContext.Provider>
+			<QueryClientProvider client={queryClient}>
+				<AgentWorkflowBarViewModelContext.Provider value={mockContext}>
+					{children}
+				</AgentWorkflowBarViewModelContext.Provider>
+			</QueryClientProvider>
 		);
 	});
 
@@ -240,13 +245,17 @@ describe("useAgentWorkflowBarViewModel stored session refresh (C10)", () => {
 		saveNavigationSnapshot,
 	};
 
-	const navWrapper: ComponentType<{ children: ReactNode }> = ({ children }) => (
-		<NavigationSessionPersistenceContext.Provider value={persistenceDeps}>
-			<NavigationProvider>{children}</NavigationProvider>
-		</NavigationSessionPersistenceContext.Provider>
-	);
+	let navWrapper: ComponentType<{ children: ReactNode }>;
 
 	beforeEach(() => {
+		const queryClient = createTestQueryClient();
+		navWrapper = ({ children }) => (
+			<QueryClientProvider client={queryClient}>
+				<NavigationSessionPersistenceContext.Provider value={persistenceDeps}>
+					<NavigationProvider>{children}</NavigationProvider>
+				</NavigationSessionPersistenceContext.Provider>
+			</QueryClientProvider>
+		);
 		resetInvestigationDbForTests();
 		resetCauseMap();
 		sessionStorage.clear();
