@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ProcessCell
-name: ProcessCell
+name: Process cell
 description: A logical grouping of equipment that includes the equipment required for production of
   one or more batches. It defines the span of logical control of one set of process equipment within
   an area. This term applies to both the physical equipment and the equipment entity.
@@ -16,6 +16,7 @@ properties:
     nullable: false
     autoIncrement: false
     name: processCellId
+    description: "Unique identifier for the process cell entity, conforming to ISA-95 Level 4 hierarchy standards."
   processCellType:
     description: Classification of the process cell.
     type:
@@ -26,6 +27,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: processCellType
+    description: "Classification or categorization of the process cell according to its primary function or processing characteristics."
   area:
     description: Direct relation to the parent area.
     type:
@@ -35,6 +37,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: area
+    description: "Reference to the parent Area entity that contains this process cell, establishing the ISA-95 Level 4 hierarchical relationship."
 indexes:
   processCellIdIndex:
     properties:

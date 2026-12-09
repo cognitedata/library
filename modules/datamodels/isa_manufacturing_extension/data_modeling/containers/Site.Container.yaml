@@ -16,6 +16,7 @@ properties:
     nullable: false
     autoIncrement: false
     name: siteId
+    description: "Unique identifier for the site entity, conforming to ISA-95 Level 4 hierarchy standards."
   location:
     description: Geographic or plant location of the site.
     type:
@@ -26,6 +27,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: location
+    description: "Geographic location or address of the site, enabling location-based queries and geographic analysis."
   country:
     description: Country where the site is located.
     type:
@@ -36,6 +38,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: country
+    description: "Country where the site is located, enabling country-based queries and international operations analysis."
   enterprise:
     description: Direct relation to the parent enterprise.
     type:
@@ -45,6 +48,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: enterprise
+    description: "Reference to the parent Enterprise entity that contains this site, establishing the ISA-95 Level 0 to Level 4 hierarchical relationship."
 indexes:
   siteIdIndex:
     properties:

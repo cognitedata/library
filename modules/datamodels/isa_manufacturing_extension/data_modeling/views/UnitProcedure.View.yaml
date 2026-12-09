@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: UnitProcedure
-name: UnitProcedure
+name: Unit procedure
 description: A strategy for carrying out a contiguous process within a unit. It consists of
   contiguous operations and the algorithm necessary for the initiation, organization, and control
   of those operations.

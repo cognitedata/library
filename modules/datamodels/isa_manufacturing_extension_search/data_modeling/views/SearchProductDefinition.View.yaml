@@ -58,11 +58,8 @@ properties:
     containerPropertyIdentifier: definitionVersion
     name: Version
     description: >
-      Version of the product definition, typically describing the version's purpose
-      or time period (e.g., "1.0", "1.1", "1.2"). The version follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the version's purpose and the version's changes.
-      This version is often used in product planning systems, production planning displays, and operational
-      documentation. [ISA-95 Level 3]
+      Version of the product definition, for example 1.0 or 1.1, used to tell revisions of the same
+      definition apart. [ISA-95 Level 3]
   status:
     container:
       space: "{{ enterprise_space }}"

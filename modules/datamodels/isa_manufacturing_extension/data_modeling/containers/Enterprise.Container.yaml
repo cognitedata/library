@@ -14,6 +14,7 @@ properties:
     nullable: false
     autoIncrement: false
     name: enterpriseId
+    description: "Unique identifier for the enterprise entity, representing the top-level organizational entity in the ISA-95 hierarchy."
   enterpriseType:
     description: Classification of the enterprise organization.
     type:
@@ -24,6 +25,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: enterpriseType
+    description: "Classification or categorization of the enterprise according to its business type, industry sector, or organizational structure."
 indexes:
   enterpriseIdIndex:
     properties:

@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ControlModule
-name: ControlModule
+name: Control module
 description: The lowest level grouping of equipment in the physical model that can carry out basic
   control.
 implements:

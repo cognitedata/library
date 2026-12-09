@@ -16,6 +16,7 @@ properties:
     nullable: false
     autoIncrement: false
     name: areaId
+    description: "Unique identifier for the area entity, conforming to ISA-95 Level 4 hierarchy standards."
   areaType:
     description: Functional classification of the area (for example production or storage).
     type:
@@ -26,6 +27,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: areaType
+    description: "Classification or categorization of the area according to its primary function or operational characteristics."
   site:
     description: Direct relation to the parent site that contains this area.
     type:
@@ -35,6 +37,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: site
+    description: "Reference to the parent Site entity that contains this area, establishing the ISA-95 Level 4 hierarchical relationship."
 indexes:
   areaIdIndex:
     properties:

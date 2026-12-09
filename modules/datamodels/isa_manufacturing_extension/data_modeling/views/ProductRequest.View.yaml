@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ProductRequest
-name: ProductRequest
+name: Product request
 description: Request to produce specific quantities of products (ISA-95 Level 3)
 implements:
 - space: cdf_cdm

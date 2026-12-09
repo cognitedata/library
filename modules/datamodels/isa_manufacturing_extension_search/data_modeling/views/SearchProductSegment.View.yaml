@@ -58,11 +58,7 @@ properties:
     containerPropertyIdentifier: setPoints
     name: Set points
     description: >
-      Set points for the product segment, typically describing the set points's purpose
-      or time period (e.g., "100%", "50%", "25%"). The set points follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the set points's purpose.
-      This set points is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Process set points that apply while this product segment is executed. [ISA-95 Level 3]
   timeRequirements:
     container:
       space: "{{ enterprise_space }}"
@@ -71,11 +67,7 @@ properties:
     containerPropertyIdentifier: timeRequirements
     name: Time requirements
     description: >
-      Time requirements for the product segment, typically describing the time requirements's purpose
-      or time period (e.g., "10 minutes", "30 minutes", "1 hour"). The time requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the time requirements's purpose.
-      This time requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Expected duration required to execute this product segment. [ISA-95 Level 3]
   temperatureRequirements:
     container:
       space: "{{ enterprise_space }}"
@@ -84,11 +76,7 @@ properties:
     containerPropertyIdentifier: temperatureRequirements
     name: Temperature requirements
     description: >
-      Temperature requirements for the product segment, typically describing the temperature requirements's purpose
-      or time period (e.g., "100°C", "200°C", "300°C"). The temperature requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the temperature requirements's purpose.
-      This temperature requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Required process temperature for this product segment. [ISA-95 Level 3]
   flowRateRequirements:
     container:
       space: "{{ enterprise_space }}"
@@ -97,11 +85,7 @@ properties:
     containerPropertyIdentifier: flowRateRequirements
     name: Flow rate requirements
     description: >
-      Flow rate requirements for the product segment, typically describing the flow rate requirements's purpose
-      or time period (e.g., "100 L/h", "200 L/h", "300 L/h"). The flow rate requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the flow rate requirements's purpose.
-      This flow rate requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Required flow rate for this product segment. [ISA-95 Level 3]
   pressureRequirements:
     container:
       space: "{{ enterprise_space }}"
@@ -110,11 +94,7 @@ properties:
     containerPropertyIdentifier: pressureRequirements
     name: Pressure requirements
     description: >
-      Pressure requirements for the product segment, typically describing the pressure requirements's purpose
-      or time period (e.g., "100 kPa", "200 kPa", "300 kPa"). The pressure requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the pressure requirements's purpose.
-      This pressure requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Required process pressure for this product segment. [ISA-95 Level 3]
   phRequirements:
     container:
       space: "{{ enterprise_space }}"
@@ -123,11 +103,7 @@ properties:
     containerPropertyIdentifier: phRequirements
     name: pH requirements
     description: >
-      Ph requirements for the product segment, typically describing the ph requirements's purpose
-      or time period (e.g., "100 pH", "200 pH", "300 pH"). The ph requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the ph requirements's purpose.
-      This ph requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Required pH value for this product segment. [ISA-95 Level 3]
   status:
     container:
       space: "{{ enterprise_space }}"
@@ -136,12 +112,8 @@ properties:
     containerPropertyIdentifier: status
     name: Status
     description: >
-      Status of the product segment, typically describing the status's purpose
-      or time period (e.g., "Draft", "Approved", "Active", "On Hold", "Completed",
-      "Cancelled", "Archived"). The status follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the status's purpose.
-      This status is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Lifecycle status of the product segment, for example Draft, Approved, Active, On Hold,
+      Completed, Cancelled or Archived. [ISA-95 Level 3]
   validFrom:
     container:
       space: "{{ enterprise_space }}"
@@ -176,11 +148,8 @@ properties:
     containerPropertyIdentifier: compositionRequirements
     name: Composition requirements
     description: >
-      Composition requirements for the product segment, typically describing the composition requirements's purpose
-      or time period (e.g., "100%", "50%", "25%"). The composition requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the composition requirements's purpose.
-      This composition requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Required material composition for this product segment, for example the share of the main
+      component. [ISA-95 Level 3]
   timeSeries:
     container:
       space: "{{ enterprise_space }}"
@@ -189,11 +158,7 @@ properties:
     containerPropertyIdentifier: timeSeries
     name: Time series
     description: >
-      Time series for the product segment, typically describing the time series's purpose
-      or time period (e.g., "100%", "50%", "25%"). The time series follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the time series's purpose.
-      This time series is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Time series that record process data for this product segment. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
       externalId: ISATimeSeries
@@ -207,11 +172,7 @@ properties:
     containerPropertyIdentifier: materialRequirements
     name: Material requirements
     description: >
-      Material requirements for the product segment, typically describing the material requirements's purpose
-      or time period (e.g., "100%", "50%", "25%"). The material requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the material requirements's purpose.
-      This material requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Material lots required to execute this product segment. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
       externalId: MaterialLot
@@ -225,11 +186,7 @@ properties:
     containerPropertyIdentifier: equipmentRequirements
     name: Equipment requirements
     description: >
-      Equipment requirements for the product segment, typically describing the equipment requirements's purpose
-      or time period (e.g., "100%", "50%", "25%"). The equipment requirements follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the equipment requirements's purpose.
-      This equipment requirements is often used in product planning systems, scheduling displays, and operational
-      documentation. [ISA-95 Level 3]
+      Equipment required to execute this product segment. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
       externalId: Equipment

@@ -16,6 +16,7 @@ properties:
     nullable: false
     autoIncrement: false
     name: procedureId
+    description: "Unique identifier for the procedure entity, conforming to ISA-88 procedural element standards."
   sequenceNumber:
     description: Sequence order within the parent procedure.
     type:
@@ -25,6 +26,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: sequenceNumber
+    description: "Numeric value indicating the order or sequence in which this procedure should be executed within the recipe, following ISA-88 procedure sequencing standards."
   recipe:
     description: Direct relation to the recipe used for this batch.
     type:
@@ -34,6 +36,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: recipe
+    description: "Reference to the Recipe entity that contains this procedure, establishing the ISA-88 hierarchical relationship where recipes contain procedures."
   batch:
     description: Direct relation to a related batch.
     type:
@@ -44,6 +47,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: batch
+    description: "Reference to the Batch entity that this procedure is part of, establishing the relationship between procedures and batch execution."
 indexes:
   procedureIdIndex:
     properties:

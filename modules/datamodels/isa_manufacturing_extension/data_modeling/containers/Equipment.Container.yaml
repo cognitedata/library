@@ -14,6 +14,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: equipmentId
+    description: "Unique identifier for the equipment entity, conforming to ISA-88 Equipment Model standards."
   unit:
     description: Direct relation to the parent unit.
     type:
@@ -23,6 +24,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: unit
+    description: "Reference to the Unit entity that contains or utilizes this equipment, establishing the ISA-88 Equipment Model hierarchical relationship."
   model:
     description: Equipment model designation.
     type:
@@ -33,6 +35,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: model
+    description: "Equipment model designation or part number assigned by the manufacturer, following ISA-88 equipment attribute standards."
 indexes:
   equipmentIdIndex:
     properties:

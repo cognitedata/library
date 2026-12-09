@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ISAAsset
-name: ISAAsset
+name: ISA asset
 description: Canonical ISA‑95 asset metadata (single asset tree)
 usedFor: node
 properties:
@@ -13,6 +13,7 @@ properties:
     immutable: false
     autoIncrement: false
     name: assetSpecific
+    description: "Flexible reference field that can point to any ISA-95 node type (Area, ProcessCell, Unit, Site, Enterprise, EquipmentModule) to establish specific asset-to-entity relationships."
   erpId:
     description: External ERP identifier for the asset.
     type:
@@ -23,6 +24,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: erpId
+    description: "Identifier of the asset in the ERP system (for example SAP functional location), used to join ISA assets with maintenance and finance records."
 indexes:
   assetSpecificIndex:
     properties:

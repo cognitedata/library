@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: QualityResult
-name: QualityResult
+name: Quality result
 description: Quality test results and analytical data for materials and batches
 implements:
 - space: cdf_cdm

@@ -29,6 +29,10 @@ single-writer views use `false`, so a value removed in RAW is cleared on the nex
   and `data/` with 100 placeholder PDFs. The PDFs upload as `isa_manufacturing_file_<fileName>`, the
   same externalId `tr_isa_all_to_isa_file` writes, so the file nodes carry the PDF content.
 - `transformations/` — 29 `tr_isa_*` transformations (RAW → `ISA_Manufacturing_DOM` views).
+  External IDs follow `tr_isa_<raw_table>_all_to_<target_view>`. The RAW table token goes beyond the
+  two-token `tr_<source>_<location>_to_<target>` pattern on purpose: several tables write the same view
+  (`tr_isa_asset_all_to_isa_asset` and `tr_isa_control_module_all_to_isa_asset`), so the table keeps
+  the IDs unique.
 - `workflows/` — `wf_isa_all_to_manufacturing` (Workflow, WorkflowVersion).
   No schedule trigger; run the workflow manually after deploy.
 

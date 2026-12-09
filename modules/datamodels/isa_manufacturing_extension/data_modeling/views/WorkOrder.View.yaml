@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: WorkOrder
-name: WorkOrder
+name: Work order
 description: Specific work instruction for manufacturing execution (ISA-95 Level 3)
 implements:
 - space: cdf_cdm

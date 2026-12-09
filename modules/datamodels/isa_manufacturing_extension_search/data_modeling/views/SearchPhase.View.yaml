@@ -135,10 +135,7 @@ properties:
     containerPropertyIdentifier: timeSeries
     name: Time series
     description: >
-      Time series for the phase, typically describing the phase's purpose or time period (e.g., "100%", "50%", "25%"). The time series follows ISA-88 naming conventions and should be
-      descriptive enough for process engineers and operators to identify the time series's purpose.
-      This time series is often used in control system displays, batch records, and operational
-      documentation. [ISA-88]
+      Time series that record process data while this phase runs. [ISA-88]
     source:
       space: "{{ search_space }}"
       externalId: ISATimeSeries
