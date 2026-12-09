@@ -182,6 +182,15 @@ modules = [
     "tools/apps/work_package_generator",
 ]
 
+[packages.operations_summarizer]
+id = "dp:operations_summarizer"
+title = "Operations Summarizer"
+description = "Fusion app, config data model, summarizer function, and helper agent for operations summaries."
+canCherryPick = false
+modules = [
+    "tools/apps/operations_summarizer",
+]
+
 [packages.root_cause_analysis]
 id = "dp:root_cause_analysis"
 title = "Root Cause Analysis"

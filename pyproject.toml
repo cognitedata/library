@@ -12,6 +12,7 @@ dev = [
     "pytest>=7",
     "python-dotenv>=1",
     "pyyaml>=6",
+    "ruff>=0.8",
     "streamlit>=1.40",
     "tenacity>=8",
     "xlsxwriter>=3.1,<4",
@@ -29,6 +30,7 @@ members = [
     "modules/contextualization/cdf_file_annotation/streamlit/file_annotation_dashboard_annotation_quality",
     "modules/contextualization/cdf_file_annotation/streamlit/file_annotation_dashboard_pipeline_health",
     "modules/dashboards/context_quality/functions/fn_context_quality_metrics",
+    "modules/tools/apps/operations_summarizer/functions/Operations_Summarizer_Function_v2",
     "modules/solutions/cdf_ai_extractor/functions/fn_ai_property_extractor",
     "modules/datamodels/cfihos_oil_and_gas_extension/cfihos_model_config",
     "modules/sourcesystem/cdf_pi_industry_data_dump/functions/fn_pi_all_ingest_alarm_event",
@@ -37,7 +39,6 @@ members = [
 [tool.ruff]
 line-length = 120
 target-version = "py313"
-
 [tool.ruff.format]
 # Python only; keep code samples in docs as written
 exclude = ["*.md"]
