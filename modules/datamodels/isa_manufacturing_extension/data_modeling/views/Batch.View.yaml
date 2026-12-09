@@ -194,13 +194,12 @@ properties:
         version: {{ dm_enterprise_version }}
         type: view
       identifier: batch
-    name: procedures
+    name: Procedures
     description: >
-      Reverse relationship collection of all Procedure entities associated with this batch through
-      the recipe relationship. Procedures represent top-level procedural elements in ISA-88 that
-      coordinate unit procedures for batch execution. This relationship enables querying all
-      procedures executed as part of this batch, supporting procedural traceability and batch
-      execution analysis. [ISA-88]
+      Reverse relationship collection of all Procedure entities executed as part of this batch.
+      Procedures represent top-level procedural elements in ISA-88 that coordinate unit procedures
+      for batch execution. This relationship enables querying all procedures executed as part of
+      this batch, supporting procedural traceability and batch execution analysis. [ISA-88]
     connectionType: multi_reverse_direct_relation
   qualityResults:
     source:
@@ -285,26 +284,4 @@ properties:
       relationship enables batch-to-material navigation, supporting material traceability, quality
       control, and production reporting. Materials linked through this relationship represent the
       products that are manufactured according to the batch recipe. [ISA-88, ISA-95 Level 3]
-    connectionType: multi_reverse_direct_relation
-  procedure:
-    source:
-      space: {{ enterprise_space }}
-      externalId: Procedure
-      version: {{ dm_enterprise_version }}
-      type: view
-    through:
-      source:
-        space: {{ enterprise_space }}
-        externalId: Procedure
-        version: {{ dm_enterprise_version }}
-        type: view
-      identifier: batch
-    name: Procedures
-    description: >
-      Reverse relationship collection of all Procedure entities executed as part of this batch.
-      Procedures represent top-level procedural elements in ISA-88 that coordinate unit procedures
-      for batch execution. This relationship enables procedure-level batch execution analysis,
-      including procedure sequencing, resource allocation, and batch-level recipe design.
-      Procedures link batch execution to the overall manufacturing process, enabling recipe-level
-      batch data analysis and process optimization. [ISA-88]
     connectionType: multi_reverse_direct_relation

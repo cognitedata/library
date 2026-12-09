@@ -17,8 +17,8 @@ properties:
     containerPropertyIdentifier: assets
     name: Assets
     description: >
-      Reverse relationship collection of all ISA Asset entities that are associated with this
-      time series. The assets relationship enables navigation from time series to asset hierarchy,
+      Collection of ISA Asset entities that this time series is associated with. The assets
+      relationship enables navigation from time series to asset hierarchy,
       supporting asset-centric time series queries and asset performance analysis. This relationship
       follows ISA-95 data acquisition standards for process data and enables asset performance
       analysis, condition monitoring, and predictive maintenance. Time series data is essential for

@@ -17,8 +17,7 @@ properties:
     containerPropertyIdentifier: assets
     name: Assets
     description: >
-      Reverse relationship collection of all ISA Asset entities that are associated with this
-      file. The assets relationship enables navigation from file to asset hierarchy, supporting
+      Collection of ISA Asset entities that this file is associated with. The assets relationship enables navigation from file to asset hierarchy, supporting
       asset-centric file queries and asset documentation management. This relationship follows
       ISA-95 asset documentation standards and enables comprehensive asset documentation management,
       supporting engineering, operations, and maintenance activities. Document organization should

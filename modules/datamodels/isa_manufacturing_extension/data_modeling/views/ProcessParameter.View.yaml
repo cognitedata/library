@@ -98,7 +98,7 @@ properties:
     containerPropertyIdentifier: phases
     name: Phases
     description: >
-      Reverse relationship collection of all Phase entities that are associated with this process parameter. Phases
+      Collection of Phase entities that this process parameter is associated with. Phases
       represent the lowest level procedural elements in ISA-88 that perform specific processing activities. This relationship enables
       navigation from process parameter to phase level, supporting phase-level production planning analysis and
       production tracking. This relationship is essential for ISA-88 production tracking, where process parameters are used to track phases. [ISA-88]

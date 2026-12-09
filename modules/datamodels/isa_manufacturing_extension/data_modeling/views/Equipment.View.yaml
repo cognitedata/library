@@ -17,8 +17,7 @@ properties:
     containerPropertyIdentifier: asset
     name: Asset
     description: >
-      Reverse relationship collection of all ISA Asset entities that are associated with this
-      equipment. The asset relationship enables navigation from equipment to asset hierarchy,
+      Reference to the ISA Asset entity that this equipment is associated with. The asset relationship enables navigation from equipment to asset hierarchy,
       supporting asset-centric queries and equipment-to-asset traceability. This relationship
       follows ISA-95 equipment-to-asset mapping principles and enables integration between asset
       management systems and equipment control systems. [ISA-88, ISA-95]

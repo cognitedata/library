@@ -21,6 +21,12 @@ dropped once real extractors are connected.
 
 - Extends the Core Data Model (CDM): `ISAAsset` is the single `CogniteAsset` implementer; `WorkOrder`
   implements `CogniteActivity`, `ISATimeSeries` implements `CogniteTimeSeries`, `ISAFile` implements `CogniteFile`.
+- `WorkOrder` and `Operation` use CDM `CogniteActivity`, not IDM `CogniteMaintenanceOrder` / `CogniteOperation`:
+  an ISA-95 Level 3 work order is a manufacturing execution instruction (production or maintenance), and
+  IDM is shaped for maintenance work management. If maintenance orders come from an EAM/CMMS (SAP PM,
+  Maximo), model them on IDM in a separate module and link them to `Equipment` / `ISAAsset`.
+- The data model lists only the CDM views the ISA views implement or relate to; 3D and annotation
+  views are left out. Add them to `enterprise.DataModel.yaml` if a consumer navigates them through this model.
 - Purpose-specific containers (not generic), so each entity can be indexed for its own queries.
 - Separates properties by ISA-95 hierarchy level and reuses the asset externalId across the
   hierarchy overlay views (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule) for easy
@@ -222,7 +228,8 @@ and `productDefinition` → `productDefinitions`, and renames `ProductDefinition
 `actualStartTime` and `actualEndTime` in favour of `scheduledStartTime`, `scheduledEndTime`, `startTime`
 and `endTime` from `cdf_cdm:CogniteSchedulable`. The hierarchy containers (`Enterprise`, `Site`, `Area`,
 `ProcessCell`, `Unit`, `EquipmentModule`) now require `cdf_cdm:CogniteAsset`: write the `ISAAsset` node
-before the overlay. CDF cannot remove or rename container properties in place: if you deployed an
+before the overlay. `Batch` drops the duplicate `procedure` reverse (use `procedures`), and the data model no
+longer lists the CDM 3D and annotation views. CDF cannot remove or rename container properties in place: if you deployed an
 earlier version, export the instances, delete the ISA views and containers, redeploy and re-ingest.
 
 

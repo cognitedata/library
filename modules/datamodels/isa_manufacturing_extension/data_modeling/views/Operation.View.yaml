@@ -18,11 +18,10 @@ properties:
     containerPropertyIdentifier: assets
     name: Assets
     description: >
-      Collection of ISA Asset entities associated with this work order, enabling asset-centric
-      work order queries and asset activity tracking. Assets linked through this relationship
-      represent the assets that are the subject of the work order activities. This relationship
-      follows ISA-95 asset-to-activity mapping principles and enables integration between asset
-      management systems and work management systems. [ISA-95 Level 3]
+      Collection of ISA Asset entities associated with this operation, enabling asset-centric
+      operation queries and asset activity tracking. Assets linked through this relationship
+      represent the assets the operation acts on during batch execution. This relationship follows
+      ISA-95 asset-to-activity mapping principles. [ISA-88, ISA-95 Level 3]
     source:
       space: {{ enterprise_space }}
       externalId: ISAAsset
@@ -36,11 +35,10 @@ properties:
     containerPropertyIdentifier: equipment
     name: Equipment
     description: >
-      Reference to the Equipment entity that is the subject of this work order, establishing the
-      relationship between work orders and equipment. The equipment relationship enables navigation
-      from work order to equipment level, supporting equipment-centric work order queries and
-      equipment maintenance tracking. This relationship is essential for equipment maintenance,
-      repair, and operational activities. [ISA-88, ISA-95 Level 3]
+      Equipment entities used to execute this operation, establishing the relationship between
+      operations and equipment. The equipment relationship enables navigation from operation to
+      equipment level, supporting equipment-centric operation queries and equipment utilization
+      analysis during batch execution. [ISA-88, ISA-95 Level 3]
     source:
       space: {{ enterprise_space }}
       externalId: Equipment
@@ -54,11 +52,11 @@ properties:
     containerPropertyIdentifier: timeSeries
     name: TimeSeries
     description: >
-      Collection of time series data associated with this work order, enabling real-time and
-      historical process data acquisition related to work order execution. Time series may include
-      sensor readings, process measurements, equipment status, and performance metrics during work
-      execution. This relationship follows ISA-95 data acquisition standards for process data and
-      enables work order performance analysis and condition monitoring. [ISA-95 Level 3]
+      Collection of time series data associated with this operation, enabling real-time and
+      historical process data acquisition related to operation execution. Time series may include
+      sensor readings, process measurements, equipment status, and performance metrics during the
+      operation. This relationship follows ISA-95 data acquisition standards for process data and
+      enables operation performance analysis and condition monitoring. [ISA-88, ISA-95 Level 3]
     source:
       space: {{ enterprise_space }}
       externalId: ISATimeSeries

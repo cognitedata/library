@@ -5,7 +5,8 @@ description: ISA-95/88 based manufacturing domain model, aggregating all ISA. Th
 version: {{ dm_enterprise_version }}
 views:
 
-# List of Cognite views used as Interfaces in DM
+# Cognite views the ISA views implement, plus the type, class and unit views their relations target.
+# 3D and annotation views are left out; add them back if a consumer navigates them through this model.
 
 - space: cdf_cdm
   externalId: CogniteDescribable
@@ -21,10 +22,6 @@ views:
   type: view
 - space: cdf_cdm
   externalId: CogniteSchedulable
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CogniteVisualizable
   version: v1
   type: view
 - space: cdf_cdm
@@ -64,83 +61,15 @@ views:
   version: v1
   type: view
 - space: cdf_cdm
-  externalId: CogniteAnnotation
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CogniteDiagramAnnotation
+  externalId: CogniteStateSet
   version: v1
   type: view
 - space: cdf_cdm
   externalId: CogniteUnit
   version: v1
   type: view
-- space: cdf_cdm
-  externalId: Cognite3DTransformation
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CogniteCubeMap
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite3DObject
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite3DModel
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CogniteCADModel
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite3DRevision
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CognitePointCloudModel
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite360ImageModel
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CogniteCADRevision
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CognitePointCloudRevision
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite360ImageCollection
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CogniteCADNode
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: CognitePointCloudVolume
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite360Image
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite360ImageStation
-  version: v1
-  type: view
-- space: cdf_cdm
-  externalId: Cognite360ImageAnnotation
-  version: v1
-  type: view
 
-# List of Cognite views in extended DM
+# ISA enterprise views
 
 - space: {{ enterprise_space }}
   externalId: ISAAsset
