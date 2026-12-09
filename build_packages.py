@@ -17,11 +17,33 @@ from pathlib import Path
 from validate_packages import ModuleManifest, parse_packages_registry, path_inside
 
 PACKAGES_FILE = "packages.toml"
-SKIPPED_DIRS = {"__pycache__", ".pytest_cache", ".git"}
+SKIPPED_DIRS = {
+    "__pycache__",
+    ".pytest_cache",
+    ".git",
+    "node_modules",
+    "dist",
+    "coverage",
+    "playwright-report",
+    "test-results",
+    ".cognite-toolkit",
+}
+
+
+def _is_local_env_file(name: str) -> bool:
+    """Return whether a file name is a local env file that must stay out of the release archive.
+
+    Args:
+        name: The file name, not a path.
+
+    Returns:
+        True for `.env` and `.env.*` other than `.env.template`.
+    """
+    return name == ".env" or (name.startswith(".env.") and name != ".env.template")
 
 
 def _walk_files(directory: Path) -> list[Path]:
-    """List every file below a directory in sorted order, skipping Python/git cache folders.
+    """List files in sorted order, skipping caches, app install/test output, and local env files.
 
     Symlinked files are listed.
 
@@ -34,7 +56,7 @@ def _walk_files(directory: Path) -> list[Path]:
         linked = [Path(root) / d for d in dirs if (Path(root) / d).is_symlink()]
         if linked:
             raise ValueError(f"'{linked[0]}' is a symlinked folder; replace it with a real folder")
-        found.extend(Path(root) / file for file in sorted(files))
+        found.extend(Path(root) / file for file in sorted(files) if not _is_local_env_file(file))
     return found
 
 
