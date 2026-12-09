@@ -22,14 +22,10 @@ function catalogWithTimeSeries(): RcaDataCatalog {
 	return {
 		primaryAsset: { space: "sp", externalId: "pump-1", name: "Feed Pump" },
 		assetsAndEquipment: [],
-		equipmentTagLinks: [],
 		timeSeries: [{ space: "sp", externalId: "ts-vib", name: "Vibration" }],
 		files: [],
 		workOrders: [],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 	};
 }
 
@@ -345,13 +341,13 @@ describe("buildLayoutPrompt (golden)", () => {
 			          "answer": "Answer from the report",
 			          "fdmRefs": [
 			            {
-			              "resourceType": "asset|timeseries|file|workorder|incident|limssamplepoint|limsresult",
+			              "resourceType": "asset|timeseries|file|workorder",
 			              "space": "from catalog only",
 			              "externalId": "from catalog only",
 			              "label": "optional display label"
 			            }
 			          ],
-			          "textOnlyEvidence": ["optional bullets with no CDF ref for this step"]
+			          "textOnlyEvidence": ["optional bullets with no CDF ref for this step"],
 			          "missingData": ["optional list of data that is missing and how it would be relevant"]
 			        }
 			      ]
@@ -397,12 +393,6 @@ describe("buildLayoutPrompt (golden)", () => {
 			[]
 			=== NOTIFICATIONS (0) ===
 			[]
-			=== INCIDENTS (0) ===
-			[]
-			=== LIMS SAMPLE POINTS (0) ===
-			[]
-			=== LIMS RESULTS (0) ===
-			[]
 			Use only space/externalId pairs from these lists. Work order IDs in prose may match externalId exactly or as a suffix."
 		`);
 	});
@@ -427,13 +417,13 @@ describe("buildLayoutPrompt (golden)", () => {
 			          "answer": "Answer from the report",
 			          "fdmRefs": [
 			            {
-			              "resourceType": "asset|timeseries|file|workorder|incident|limssamplepoint|limsresult",
+			              "resourceType": "asset|timeseries|file|workorder",
 			              "space": "from catalog only",
 			              "externalId": "from catalog only",
 			              "label": "optional display label"
 			            }
 			          ],
-			          "textOnlyEvidence": ["optional bullets with no CDF ref for this step"]
+			          "textOnlyEvidence": ["optional bullets with no CDF ref for this step"],
 			          "missingData": ["optional list of data that is missing and how it would be relevant"]
 			        }
 			      ]
@@ -477,12 +467,6 @@ describe("buildLayoutPrompt (golden)", () => {
 			=== WORK ORDERS (0) ===
 			[]
 			=== NOTIFICATIONS (0) ===
-			[]
-			=== INCIDENTS (0) ===
-			[]
-			=== LIMS SAMPLE POINTS (0) ===
-			[]
-			=== LIMS RESULTS (0) ===
 			[]
 			Use only space/externalId pairs from these lists. Work order IDs in prose may match externalId exactly or as a suffix."
 		`);

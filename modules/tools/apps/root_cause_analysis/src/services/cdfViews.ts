@@ -8,6 +8,7 @@
 import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig, ViewKey, ViewMapping } from "@/app-config/types";
 import type { EntityBadgeVariant } from "@/services/sourceRefBadgeStyles";
+import { readTrimmedString } from "@/utils/cdfDirectRef";
 
 /** Property keys to surface on industrial canvas FDM cards for a view. */
 interface CdfViewCanvasDisplay {
@@ -106,12 +107,6 @@ export interface CdfViewIntakeSelectionDisplay {
 	formatSubDetail?: FormatIntakeSelectionField;
 }
 
-function readTrimmedString(value: unknown): string | undefined {
-	if (typeof value !== "string") return undefined;
-	const trimmed = value.trim();
-	return trimmed.length > 0 ? trimmed : undefined;
-}
-
 function formatAssetChipDetail(
 	fields: IntakeSelectionFields,
 	context: IntakeSelectionFormatContext
@@ -134,17 +129,6 @@ function formatAssetChipSubDetail(
 		return fields.externalId;
 	}
 	return undefined;
-}
-
-function formatIncidentSubDetail(
-	fields: IntakeSelectionFields,
-	_context: IntakeSelectionFormatContext
-): string | undefined {
-	const parts = [
-		readTrimmedString(fields.num) ?? readTrimmedString(fields.incidentNumber),
-		readTrimmedString(fields.severity),
-	].filter((part): part is string => part !== undefined);
-	return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
 export interface CdfViewDefinition {
@@ -264,17 +248,6 @@ const VIEW_UI: Partial<Record<ViewKey, ViewUi>> = {
 			description: "Work order",
 			icon: "workOrder",
 			storageKey: "workOrderPreviewPanelWidth",
-		},
-	},
-	incident: {
-		intakeSelection: {
-			kind: "incident",
-			badgeVariant: "incident",
-			clearLabel: "Clear selected incident",
-			searchSectionLabel: "Incidents",
-			displayLabelProperties: ["name", "title", "description"],
-			detailProperty: "externalId",
-			formatSubDetail: formatIncidentSubDetail,
 		},
 	},
 };
@@ -429,25 +402,6 @@ export function getEquipmentView(
 	return requireRelatedView("equipment", config);
 }
 
-/**
- * Equipment-like tags are CogniteAsset children in the shipped Cognite Core mapping.
- * The equipment role keeps its UI label while resolving through the asset view.
- */
-export function getEquipmentTagView(
-	config?: AppConfig
-): RelatedInstanceViewDefinition {
-	return getEquipmentView(config);
-}
-
-export function getRelatedAssetViews(
-	config?: AppConfig
-): Record<RelatedAssetInstanceType, RelatedInstanceViewDefinition> {
-	return {
-		asset: getAssetView(config),
-		equipment: getEquipmentView(config),
-	};
-}
-
 export function getRelatedAssetView(
 	type: RelatedAssetInstanceType,
 	config?: AppConfig
@@ -455,43 +409,11 @@ export function getRelatedAssetView(
 	return requireRelatedView(type, config);
 }
 
-/** Incident view, or `undefined` when the node does not configure it. */
-export function getIncidentView(
-	config?: AppConfig
-): CdfViewDefinition | undefined {
-	return getViewDefinition("incident", config);
-}
-
-/** LIMS sample point view, or `undefined` when the node does not configure it. */
-export function getLimsSamplePointView(
-	config?: AppConfig
-): CdfViewDefinition | undefined {
-	return getViewDefinition("limsSamplePoint", config);
-}
-
-/** LIMS result view, or `undefined` when the node does not configure it. */
-export function getLimsResultView(
-	config?: AppConfig
-): CdfViewDefinition | undefined {
-	return getViewDefinition("limsResult", config);
-}
-
-const INSTANCE_RETRIEVAL_KEYS = [
-	"file",
-	"timeSeries",
-	"workOrder",
-	"notification",
-] as const satisfies readonly ViewKey[];
-
 export function resolveViewForInstanceKind(
 	kind: InstanceKind,
 	config?: AppConfig
 ): InstanceKindView {
-	const key = INSTANCE_RETRIEVAL_KEYS.find((candidate) => candidate === kind);
-	if (!key) {
-		throw new Error(`No CDF view configured for instance kind: ${kind}`);
-	}
-	return requireInstanceKindView(key, kind, config);
+	return requireInstanceKindView(kind, kind, config);
 }
 
 const CANVAS_VIEW_KEYS = [
@@ -501,19 +423,11 @@ const CANVAS_VIEW_KEYS = [
 	"file",
 	"timeSeries",
 	"workOrder",
-	"incident",
-	"limsSamplePoint",
-	"limsResult",
 ] as const satisfies readonly ViewKey[];
 
 const PREVIEW_VIEW_KEYS = [
 	"asset",
 	"equipment",
-] as const satisfies readonly ViewKey[];
-
-const INSTANCE_PREVIEW_VIEW_KEYS = [
-	"notification",
-	"workOrder",
 ] as const satisfies readonly ViewKey[];
 
 function findViewByReference(
@@ -551,31 +465,17 @@ export function getCanvasDisplayProperties(
 	)?.canvas?.displayProperties;
 }
 
-export function getPreviewDisplayProperties(
-	viewSpace: string,
-	viewExternalId: string,
-	viewVersion: string,
-	config?: AppConfig
-): readonly string[] | null | undefined {
-	return findViewByReference(
-		PREVIEW_VIEW_KEYS,
-		viewSpace,
-		viewExternalId,
-		viewVersion,
-		config
-	)?.preview?.displayProperties;
-}
-
 export function getPreviewDisplayPropertiesForView(
 	view: Pick<CdfViewDefinition, "space" | "externalId" | "version">,
 	config?: AppConfig
 ): readonly string[] | null | undefined {
-	return getPreviewDisplayProperties(
+	return findViewByReference(
+		PREVIEW_VIEW_KEYS,
 		view.space,
 		view.externalId,
 		view.version,
 		config
-	);
+	)?.preview?.displayProperties;
 }
 
 export function getPreviewConfig(
@@ -591,22 +491,6 @@ export function getPreviewConfig(
 		throw new Error("View is missing instance preview configuration");
 	}
 	return preview;
-}
-
-export function getInstancePreviewConfigForView(
-	viewSpace: string,
-	viewExternalId: string,
-	viewVersion: string,
-	config?: AppConfig
-): InstancePreviewConfig | undefined {
-	const match = findViewByReference(
-		INSTANCE_PREVIEW_VIEW_KEYS,
-		viewSpace,
-		viewExternalId,
-		viewVersion,
-		config
-	);
-	return match?.instancePreview ? getPreviewConfig(match) : undefined;
 }
 
 /** CDF view used to retrieve notification / work-order preview details. */
@@ -638,7 +522,6 @@ export function getNotificationIntakeDisplay(
 const INTAKE_SELECTION_KEYS = [
 	"notification",
 	"asset",
-	"incident",
 ] as const satisfies readonly ViewKey[];
 
 /** Intake selection kinds in unified search section order, for configured views only. */

@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	createMockAppConfig,
-	createMockAppConfigWithOptionalViews,
-} from "@/__mocks__/app-config";
+import { createMockAppConfig } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
 import {
 	BOX_ANNOTATION_TYPE,
@@ -28,7 +25,6 @@ import {
 	createCanvasCatalogIndex,
 	createRcaHypothesisLabelItem,
 	estimateStickyHeight,
-	estimateWrappedTextHeight,
 	formatRcaHypothesisLabel,
 	formatRcaSummaryText,
 	formatStepStickyText,
@@ -37,12 +33,13 @@ import {
 	rcaSummaryTextAnnotationItem,
 	resolveLayoutPlan,
 	stickyNoteItem,
+	textAnnotationLayoutHeight,
 	viewForCatalogAsset,
 	wrapTextToWidth,
 } from "./rcaCanvasLayoutResolver";
 
 // The shipped config leaves the optional incident and LIMS views out; these tests need them.
-beforeEach(() => installAppConfig(createMockAppConfigWithOptionalViews()));
+beforeEach(() => installAppConfig(createMockAppConfig()));
 afterEach(() => installAppConfig(createMockAppConfig()));
 
 describe(estimateStickyHeight.name, () => {
@@ -111,9 +108,6 @@ describe(wrapTextToWidth.name, () => {
 		const lines = wrapped.split("\n");
 
 		expect(lines.length).toBeGreaterThan(1);
-		expect(
-			estimateWrappedTextHeight(wrapped, RCA_SUMMARY_TEXT_WIDTH)
-		).toBeGreaterThan(40);
 	});
 });
 
@@ -319,11 +313,8 @@ describe(resolveLayoutPlan.name, () => {
 		expect(warnings).toEqual([]);
 	});
 
-	it("builds file and incident items from catalog", () => {
-		const catalog = {
-			...sampleCatalog(),
-			incidents: [{ space: "sp", externalId: "inc-1", name: "Leak" }],
-		};
+	it("builds file items from catalog", () => {
+		const catalog = sampleCatalog();
 		const index = createCanvasCatalogIndex(catalog);
 		const warnings: string[] = [];
 
@@ -338,78 +329,8 @@ describe(resolveLayoutPlan.name, () => {
 			index,
 			warnings
 		);
-		const incident = buildFdmCanvasItem(
-			{ resourceType: "incident", space: "sp", externalId: "inc-1" },
-			catalog,
-			index,
-			warnings
-		);
 
 		expect(file?.label).toBe("Manual");
-		expect(incident?.instanceExternalId).toBe("inc-1");
-		expect(warnings).toEqual([]);
-	});
-
-	it("drops incident and LIMS items when their views are not configured", () => {
-		installAppConfig(createMockAppConfig());
-		const catalog = {
-			...sampleCatalog(),
-			incidents: [{ space: "sp", externalId: "inc-1", name: "Leak" }],
-			limsSamplePoints: [{ space: "sp", externalId: "sp-1", name: "Inlet" }],
-			limsResults: [{ space: "sp", externalId: "r-1", name: "pH" }],
-		};
-		const index = createCanvasCatalogIndex(catalog);
-		const warnings: string[] = [];
-
-		const items = [
-			buildFdmCanvasItem(
-				{ resourceType: "incident", space: "sp", externalId: "inc-1" },
-				catalog,
-				index,
-				warnings
-			),
-			buildFdmCanvasItem(
-				{ resourceType: "limssamplepoint", space: "sp", externalId: "sp-1" },
-				catalog,
-				index,
-				warnings
-			),
-			buildFdmCanvasItem(
-				{ resourceType: "limsresult", space: "sp", externalId: "r-1" },
-				catalog,
-				index,
-				warnings
-			),
-		];
-
-		expect(items).toEqual([null, null, null]);
-		expect(warnings).toHaveLength(3);
-	});
-
-	it("builds LIMS sample point and result items", () => {
-		const catalog = {
-			...sampleCatalog(),
-			limsSamplePoints: [{ space: "sp", externalId: "sp-1", name: "Inlet" }],
-			limsResults: [{ space: "sp", externalId: "r-1", name: "pH" }],
-		};
-		const index = createCanvasCatalogIndex(catalog);
-		const warnings: string[] = [];
-
-		const samplePoint = buildFdmCanvasItem(
-			{ resourceType: "limssamplepoint", space: "sp", externalId: "sp-1" },
-			catalog,
-			index,
-			warnings
-		);
-		const result = buildFdmCanvasItem(
-			{ resourceType: "limsresult", space: "sp", externalId: "r-1" },
-			catalog,
-			index,
-			warnings
-		);
-
-		expect(samplePoint?.instanceExternalId).toBe("sp-1");
-		expect(result?.instanceExternalId).toBe("r-1");
 		expect(warnings).toEqual([]);
 	});
 
@@ -579,10 +500,7 @@ describe(resolveLayoutPlan.name, () => {
 		const step1Y = step1?.properties?.y as number;
 		const headerBottom =
 			(header1?.properties?.y as number) +
-			estimateWrappedTextHeight(
-				String(header1?.properties?.text ?? ""),
-				RCA_SUMMARY_TEXT_WIDTH
-			);
+			(header1 ? textAnnotationLayoutHeight(header1) : 0);
 		expect(step1Y).toBeGreaterThanOrEqual(headerBottom + ROW_HEADER_GAP - 1);
 
 		for (const content of [header1, step1, evidence1]) {
@@ -605,10 +523,7 @@ describe(resolveLayoutPlan.name, () => {
 				content?.type === "fdmInstance"
 					? (content.height as number)
 					: content?.annotationType === TEXT_ANNOTATION_TYPE
-						? estimateWrappedTextHeight(
-								String(content?.properties?.text ?? ""),
-								RCA_SUMMARY_TEXT_WIDTH
-							)
+						? textAnnotationLayoutHeight(content)
 						: (content?.properties?.height as number);
 
 			expect(x).toBeGreaterThanOrEqual(box1X);
@@ -781,13 +696,9 @@ function sampleCatalog(): RcaDataCatalog {
 				name: "Pump",
 			},
 		],
-		equipmentTagLinks: [],
 		timeSeries: [{ space: "sp", externalId: "ts-1", name: "Flow" }],
 		files: [{ space: "sp", externalId: "doc-1", name: "Manual" }],
 		workOrders: [{ space: "sp", externalId: "wo-1" }],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 	};
 }

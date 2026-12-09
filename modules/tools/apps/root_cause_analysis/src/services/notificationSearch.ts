@@ -2,7 +2,6 @@ import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 import {
 	dedupeNodesByRef,
-	fetchNodeByExternalId,
 	searchNodesByExternalIdPrefix,
 	searchNodesByViewPropertyPrefix,
 } from "@/services/cdfInstanceQuery";
@@ -21,39 +20,26 @@ function sortNotifications(
 	return rightDate.localeCompare(leftDate);
 }
 
-export async function fetchNotificationByExternalId(
-	client: CogniteClient,
-	externalId: string
-): Promise<StartingPointNotification | null> {
-	const node = await fetchNodeByExternalId(
-		client,
-		getNotificationView(),
-		externalId
-	);
-	if (!node) return null;
-	return mapNodeToStartingPointNotification(node);
-}
-
 export async function searchNotificationsByPrefix(
 	client: CogniteClient,
 	query: string,
 	limit = resolveAppConfig().limits.notificationSearchLimit
 ): Promise<StartingPointNotification[]> {
 	const perLegLimit = Math.max(limit, 1);
+	const notificationView = getNotificationView();
+	const nameProperty =
+		resolveAppConfig().viewMappings.notification?.nameProperties?.[0];
 	const [byExternalId, byName] = await Promise.all([
-		searchNodesByExternalIdPrefix(
-			client,
-			getNotificationView(),
-			query,
-			perLegLimit
-		),
-		searchNodesByViewPropertyPrefix(
-			client,
-			getNotificationView(),
-			"name",
-			query,
-			perLegLimit
-		),
+		searchNodesByExternalIdPrefix(client, notificationView, query, perLegLimit),
+		nameProperty
+			? searchNodesByViewPropertyPrefix(
+					client,
+					notificationView,
+					nameProperty,
+					query,
+					perLegLimit
+				)
+			: Promise.resolve([]),
 	]);
 
 	return dedupeNodesByRef([...byExternalId, ...byName])

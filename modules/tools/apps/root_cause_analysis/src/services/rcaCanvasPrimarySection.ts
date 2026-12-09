@@ -2,31 +2,32 @@
  * Build and position the primary-asset section below RCA rows.
  */
 
-import { getCanvasConfig } from "@/canvas-builder/config";
-import {
-	BOX_ANNOTATION_TYPE,
-	DEFAULT_BOX_Z_INDEX,
-	DEFAULT_FDM_CARD_Z_INDEX,
-	defaultFdmCardProperties,
-} from "@/canvas-builder/constants";
+import { DEFAULT_FDM_CARD_Z_INDEX } from "@/canvas-builder/constants";
 import {
 	CARD_HEIGHT,
 	CARD_WIDTH,
 	ROW_GAP,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import {
-	getFileView,
-	getIncidentView,
-	getTimeSeriesView,
-} from "@/services/cdfViews";
+import { getFileView, getTimeSeriesView } from "@/services/cdfViews";
 import { groupFilesByCategoryForFloc } from "@/services/rcaCanvasFileCategoryLayout";
-import { BOX_PADDING, STEP_DATA_GAP } from "@/services/rcaCanvasLayoutGeometry";
+import {
+	BOX_PADDING,
+	createBoxAnnotation,
+	emptyBounds,
+	includeBounds,
+	placeStickyItem,
+	STEP_DATA_GAP,
+} from "@/services/rcaCanvasLayoutGeometry";
 import {
 	buildCatalogAssetCanvasItem,
 	createCanvasCatalogIndex,
 	stickyNoteItem,
 } from "@/services/rcaCanvasLayoutResolver";
+import {
+	CANVAS_ANNOTATION_CONTAINER,
+	fdmInstanceItem,
+} from "@/services/rcaCanvasLayoutTypes";
 import {
 	type CatalogInstanceRef,
 	catalogInstanceKey,
@@ -35,7 +36,6 @@ import {
 	type FlocResourcePartition,
 	getAllFlocsInCatalog,
 	getDirectEquipmentForFloc,
-	partitionIncidentsAcrossFlocs,
 	partitionResourcesAcrossFlocs,
 	type RcaDataCatalog,
 	sortFlocsByPathDistance,
@@ -51,39 +51,10 @@ const FLOC_BOX_GAP = 80;
 const RESOURCE_COLUMN_GAP = 80;
 const CATEGORY_STICKY_WIDTH = 240;
 
-interface Bounds {
-	minX: number;
-	minY: number;
-	maxX: number;
-	maxY: number;
-}
-
 interface LayoutRowResult {
 	items: CanvasItem[];
 	rowHeight: number;
 	rowWidth: number;
-}
-
-function emptyBounds(): Bounds {
-	return {
-		minX: Number.POSITIVE_INFINITY,
-		minY: Number.POSITIVE_INFINITY,
-		maxX: Number.NEGATIVE_INFINITY,
-		maxY: Number.NEGATIVE_INFINITY,
-	};
-}
-
-function includeBounds(
-	bounds: Bounds,
-	x: number,
-	y: number,
-	w: number,
-	h: number
-): void {
-	bounds.minX = Math.min(bounds.minX, x);
-	bounds.minY = Math.min(bounds.minY, y);
-	bounds.maxX = Math.max(bounds.maxX, x + w);
-	bounds.maxY = Math.max(bounds.maxY, y + h);
 }
 
 function placeFdmItem(item: CanvasItem, x: number, y: number): CanvasItem {
@@ -105,25 +76,6 @@ function placeFdmItem(item: CanvasItem, x: number, y: number): CanvasItem {
 	};
 }
 
-function placeStickyItem(
-	item: CanvasItem,
-	x: number,
-	y: number,
-	width: number,
-	height: number
-): CanvasItem {
-	return {
-		...item,
-		properties: {
-			...(item.properties ?? {}),
-			x,
-			y,
-			width,
-			height,
-		},
-	};
-}
-
 function stickyDimensions(item: CanvasItem): { width: number; height: number } {
 	const props = item.properties ?? {};
 	const width =
@@ -133,75 +85,19 @@ function stickyDimensions(item: CanvasItem): { width: number; height: number } {
 }
 
 function buildFileCanvasItem(resource: CatalogInstanceRef): CanvasItem {
-	const config = getCanvasConfig();
-	const view = getFileView();
-	return {
-		type: "fdmInstance",
-		containerId: config.canvasInstanceContainerId,
-		instanceExternalId: resource.externalId,
-		instanceSpace: resource.space,
-		viewExternalId: view.externalId,
-		viewSpace: view.space,
-		viewVersion: view.version,
-		label: resource.name ?? resource.externalId,
-		properties: defaultFdmCardProperties(),
-	};
+	return fdmInstanceItem(
+		getFileView(),
+		resource,
+		resource.name ?? resource.externalId
+	);
 }
 
 function buildTimeSeriesCanvasItem(resource: CatalogInstanceRef): CanvasItem {
-	const config = getCanvasConfig();
-	const view = getTimeSeriesView();
-	return {
-		type: "fdmInstance",
-		containerId: config.canvasInstanceContainerId,
-		instanceExternalId: resource.externalId,
-		instanceSpace: resource.space,
-		viewExternalId: view.externalId,
-		viewSpace: view.space,
-		viewVersion: view.version,
-		label: resource.name ?? resource.externalId,
-		properties: defaultFdmCardProperties(),
-	};
-}
-
-/** Returns `null` when the config node does not configure an incident view. */
-function buildIncidentCanvasItem(
-	resource: CatalogInstanceRef
-): CanvasItem | null {
-	const config = getCanvasConfig();
-	const view = getIncidentView();
-	if (!view) return null;
-	return {
-		type: "fdmInstance",
-		containerId: config.canvasInstanceContainerId,
-		instanceExternalId: resource.externalId,
-		instanceSpace: resource.space,
-		viewExternalId: view.externalId,
-		viewSpace: view.space,
-		viewVersion: view.version,
-		label: resource.name ?? resource.externalId,
-		properties: defaultFdmCardProperties(),
-	};
-}
-
-function createFlocBoxAnnotation(
-	x: number,
-	y: number,
-	width: number,
-	height: number
-): CanvasItem {
-	return {
-		type: "CanvasAnnotation",
-		containerId: getCanvasConfig().canvasAnnotationContainerId,
-		annotationType: BOX_ANNOTATION_TYPE,
-		properties: {
-			x,
-			y,
-			width,
-			height,
-			zIndex: DEFAULT_BOX_Z_INDEX,
-		},
-	};
+	return fdmInstanceItem(
+		getTimeSeriesView(),
+		resource,
+		resource.name ?? resource.externalId
+	);
 }
 
 function flocAsCatalogRef(
@@ -281,14 +177,13 @@ function layoutAssetHierarchy(
 	catalog: RcaDataCatalog,
 	index: ReturnType<typeof createCanvasCatalogIndex>,
 	floc: AgentAssetsAndEquipmentRef,
-	partition: FlocResourcePartition,
 	boxX: number,
 	boxY: number
 ): { items: CanvasItem[]; hierarchyMaxRight: number } {
 	const items: CanvasItem[] = [];
 	const flocRef = flocAsCatalogRef(floc);
 	const contentX = boxX + BOX_PADDING;
-	let rowY = boxY + BOX_PADDING;
+	const rowY = boxY + BOX_PADDING;
 	let hierarchyMaxRight = contentX;
 
 	const flocItem = placeFdmItem(
@@ -323,48 +218,12 @@ function layoutAssetHierarchy(
 		colX += CARD_WIDTH + STEP_DATA_GAP;
 	}
 
-	rowY += CARD_HEIGHT + ROW_GAP;
-
-	for (const row of partition.equipmentRows) {
-		const tagItem = placeFdmItem(
-			buildCatalogAssetCanvasItem(
-				row.pair.tag.space,
-				row.pair.tag.externalId,
-				catalog,
-				index,
-				row.pair.tag.name
-			),
-			contentX,
-			rowY
-		);
-		items.push(tagItem);
-		hierarchyMaxRight = Math.max(hierarchyMaxRight, contentX + CARD_WIDTH);
-
-		const equipX = contentX + CARD_WIDTH + STEP_DATA_GAP;
-		const equipItem = placeFdmItem(
-			buildCatalogAssetCanvasItem(
-				row.pair.equipment.space,
-				row.pair.equipment.externalId,
-				catalog,
-				index,
-				row.pair.equipment.name
-			),
-			equipX,
-			rowY
-		);
-		items.push(equipItem);
-		hierarchyMaxRight = Math.max(hierarchyMaxRight, equipX + CARD_WIDTH);
-
-		rowY += CARD_HEIGHT + ROW_GAP;
-	}
-
 	return { items, hierarchyMaxRight };
 }
 
 function layoutResourceColumn(
 	catalog: RcaDataCatalog,
 	partition: FlocResourcePartition,
-	incidents: CatalogInstanceRef[],
 	startX: number,
 	startY: number
 ): { items: CanvasItem[]; columnBottomY: number; columnMaxRight: number } {
@@ -386,37 +245,7 @@ function layoutResourceColumn(
 	}
 
 	const flocFiles = collectFlocFiles(partition, catalog);
-	const {
-		incidentCategoryFiles,
-		incidentAttachmentCategoryFiles,
-		categoryRows,
-	} = groupFilesByCategoryForFloc(flocFiles);
-
-	const incidentRowItems: CatalogInstanceRef[] = [
-		...incidents,
-		...incidentCategoryFiles,
-		...incidentAttachmentCategoryFiles,
-	];
-	incidentRowItems.sort((a, b) => a.externalId.localeCompare(b.externalId));
-
-	let incidentColX = startX;
-	const incidentCards: CanvasItem[] = [];
-	for (const ref of incidentRowItems) {
-		const item = incidents.some(
-			(i) => i.space === ref.space && i.externalId === ref.externalId
-		)
-			? buildIncidentCanvasItem(ref)
-			: buildFileCanvasItem(ref);
-		if (!item) continue;
-		incidentCards.push(placeFdmItem(item, incidentColX, rowY));
-		incidentColX += CARD_WIDTH + STEP_DATA_GAP;
-	}
-
-	if (incidentCards.length > 0) {
-		items.push(...incidentCards);
-		columnMaxRight = Math.max(columnMaxRight, incidentColX - STEP_DATA_GAP);
-		rowY += CARD_HEIGHT + ROW_GAP;
-	}
+	const { categoryRows } = groupFilesByCategoryForFloc(flocFiles);
 
 	for (const categoryRow of categoryRows) {
 		const placed = placeCategoryRow(
@@ -441,7 +270,6 @@ function layoutFlocBox(
 	index: ReturnType<typeof createCanvasCatalogIndex>,
 	floc: AgentAssetsAndEquipmentRef,
 	partition: FlocResourcePartition,
-	incidents: CatalogInstanceRef[],
 	boxX: number,
 	boxY: number
 ): { items: CanvasItem[]; boxHeight: number } {
@@ -450,7 +278,6 @@ function layoutFlocBox(
 		catalog,
 		index,
 		floc,
-		partition,
 		boxX,
 		boxY
 	);
@@ -461,7 +288,6 @@ function layoutFlocBox(
 	const { items: resourceItems } = layoutResourceColumn(
 		catalog,
 		partition,
-		incidents,
 		resourceStartX,
 		resourceStartY
 	);
@@ -469,7 +295,7 @@ function layoutFlocBox(
 	const items = [...hierarchyItems, ...resourceItems];
 
 	for (const item of items) {
-		if (item.type === "CanvasAnnotation") {
+		if (item.type === CANVAS_ANNOTATION_CONTAINER) {
 			const props = item.properties ?? {};
 			const x = typeof props.x === "number" ? props.x : 0;
 			const y = typeof props.y === "number" ? props.y : (item.y ?? 0);
@@ -488,7 +314,7 @@ function layoutFlocBox(
 	}
 
 	if (!Number.isFinite(bounds.minX)) {
-		const box = createFlocBoxAnnotation(
+		const box = createBoxAnnotation(
 			boxX,
 			boxY,
 			CARD_WIDTH + 2 * BOX_PADDING,
@@ -499,7 +325,7 @@ function layoutFlocBox(
 
 	const boxWidth = bounds.maxX - bounds.minX + 2 * BOX_PADDING;
 	const boxHeight = bounds.maxY - bounds.minY + 2 * BOX_PADDING;
-	const box = createFlocBoxAnnotation(boxX, boxY, boxWidth, boxHeight);
+	const box = createBoxAnnotation(boxX, boxY, boxWidth, boxHeight);
 
 	return { items: [box, ...items], boxHeight };
 }
@@ -510,7 +336,6 @@ export function buildPrimaryAssetSection(
 ): PrimaryAssetSectionResult {
 	const index = createCanvasCatalogIndex(catalog);
 	const partitions = partitionResourcesAcrossFlocs(catalog);
-	const incidentPartitions = partitionIncidentsAcrossFlocs(catalog);
 	const sortedFlocs = sortFlocsByPathDistance(
 		catalog,
 		getAllFlocsInCatalog(catalog)
@@ -523,16 +348,13 @@ export function buildPrimaryAssetSection(
 		const flocKey = catalogInstanceKey(floc.space, floc.externalId);
 		const partition = partitions.get(flocKey) ?? {
 			flocRow: [],
-			equipmentRows: [],
 		};
-		const incidents = incidentPartitions.get(flocKey) ?? [];
 
 		const { items: boxItems, boxHeight } = layoutFlocBox(
 			catalog,
 			index,
 			floc,
 			partition,
-			incidents,
 			0,
 			boxY
 		);

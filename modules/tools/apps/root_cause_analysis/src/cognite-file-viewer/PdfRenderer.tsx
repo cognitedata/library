@@ -8,6 +8,7 @@ import { DocumentAnnotationOverlay } from "./DocumentAnnotationOverlay";
 import type { CogniteFileViewerProps } from "./types";
 import { useDocumentAnnotations } from "./useDocumentAnnotations";
 import { usePdfViewport } from "./usePdfViewport";
+import { DefaultError, DefaultLoading } from "./ViewerFallbacks";
 
 let pdfWorkerConfigured = false;
 
@@ -24,19 +25,7 @@ function ensurePdfWorkerConfigured(): void {
 
 const PDF_LOAD_ERROR = new Error("Failed to load PDF");
 
-function DefaultLoading() {
-	return <div style={{ padding: 16, color: "#666" }}>Loading file...</div>;
-}
-
-function DefaultError({ error }: { error: Error }) {
-	return (
-		<div style={{ padding: 16, color: "#c00" }}>
-			Failed to load file: {error.message}
-		</div>
-	);
-}
-
-export interface PdfRendererProps
+interface PdfRendererProps
 	extends Omit<
 		CogniteFileViewerProps,
 		"source" | "className" | "style" | "renderUnsupported"

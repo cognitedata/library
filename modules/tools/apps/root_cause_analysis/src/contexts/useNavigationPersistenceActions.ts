@@ -61,30 +61,18 @@ export function useNavigationPersistenceActions({
 	const persistEvidenceLayer = useCallback(
 		async (
 			sessionKey: string,
-			evidence: ParsedEvidence,
-			removed: RemovedEvidence
+			evidence: ParsedEvidence | undefined,
+			removed: RemovedEvidence,
+			context = "persist evidence"
 		) => {
-			if (!sessionInput || sessionKey !== activeSessionKey) return;
-			try {
-				await upsertEvidenceLayer(sessionInput, { data: evidence, removed });
-			} catch (err) {
-				logStorePersistenceError("persist evidence", err);
-			}
-		},
-		[activeSessionKey, sessionInput]
-	);
-
-	const persistRemovedState = useCallback(
-		async (sessionKey: string, removed: RemovedEvidence) => {
-			const evidence = investigationEvidenceCacheRef.current[sessionKey];
 			if (!evidence || !sessionInput || sessionKey !== activeSessionKey) return;
 			try {
 				await upsertEvidenceLayer(sessionInput, { data: evidence, removed });
 			} catch (err) {
-				logStorePersistenceError("persist removed evidence", err);
+				logStorePersistenceError(context, err);
 			}
 		},
-		[activeSessionKey, investigationEvidenceCacheRef, sessionInput]
+		[activeSessionKey, sessionInput]
 	);
 
 	const setInvestigationEvidence = useCallback(
@@ -122,9 +110,19 @@ export function useNavigationPersistenceActions({
 				sessionKey,
 				removed: nextRemoved,
 			});
-			void persistRemovedState(sessionKey, nextRemoved);
+			void persistEvidenceLayer(
+				sessionKey,
+				investigationEvidenceCacheRef.current[sessionKey],
+				nextRemoved,
+				"persist removed evidence"
+			);
 		},
-		[dispatch, persistRemovedState, removedFromEvidenceRef]
+		[
+			dispatch,
+			investigationEvidenceCacheRef,
+			persistEvidenceLayer,
+			removedFromEvidenceRef,
+		]
 	);
 
 	const restoreEvidenceItems = useCallback(
@@ -142,9 +140,19 @@ export function useNavigationPersistenceActions({
 				sessionKey,
 				removed: nextRemoved,
 			});
-			void persistRemovedState(sessionKey, nextRemoved);
+			void persistEvidenceLayer(
+				sessionKey,
+				investigationEvidenceCacheRef.current[sessionKey],
+				nextRemoved,
+				"persist removed evidence"
+			);
 		},
-		[dispatch, persistRemovedState, removedFromEvidenceRef]
+		[
+			dispatch,
+			investigationEvidenceCacheRef,
+			persistEvidenceLayer,
+			removedFromEvidenceRef,
+		]
 	);
 
 	const appendInvestigationEvidenceItem = useCallback(
@@ -192,12 +200,7 @@ export function useNavigationPersistenceActions({
 					committedLevels && committedLevels.length > 0
 						? committedLevels
 						: liveLevels.length > 0
-							? liveLevels.map((level) => ({
-									...level,
-									evaluations: level.evaluations.map((evaluation) => ({
-										...evaluation,
-									})),
-								}))
+							? liveLevels
 							: [];
 				await upsertRcaLayer(sessionInput, { text, causeMapLevels });
 			} catch (err) {
@@ -305,9 +308,6 @@ export function useNavigationPersistenceActions({
 	}, [activeSessionKey, dispatch]);
 
 	return {
-		persistEvidenceLayer,
-		persistRemovedState,
-		persistRcaLayer,
 		setInvestigationEvidence,
 		removeEvidenceItems,
 		restoreEvidenceItems,

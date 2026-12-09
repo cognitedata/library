@@ -7,27 +7,14 @@ import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 import { renderPromptTemplate } from "@/app-config/prompt-template";
 import type { AppConfig } from "@/app-config/types";
-import { callChatCompletions } from "@/services/chatCompletions";
-import {
-	extractJsonFromLlmContent,
-	parseTimeSeriesSelectionPlan,
-} from "@/services/rcaCanvasTimeSeriesSelectionTypes";
+import { callJsonCompletion } from "@/services/callJsonCompletion";
+import { parseTimeSeriesSelectionPlan } from "@/services/rcaCanvasTimeSeriesSelectionTypes";
 import {
 	type CatalogInstanceRef,
 	catalogInstanceKey,
 	formatTimeSeriesForSelectionPrompt,
 	type RcaDataCatalog,
 } from "@/services/rcaDataCatalog";
-
-const SELECTION_JSON_SCHEMA = `{
-  "selectedTimeSeries": [
-    {
-      "space": "from list only",
-      "externalId": "from list only",
-      "reason": "optional short rationale"
-    }
-  ]
-}`;
 
 const SELECTION_FAILED_WARNING =
 	"Time series selection failed; including all time series on the canvas.";
@@ -50,7 +37,7 @@ export function buildTimeSeriesSelectionPrompt(
 	const rcaText = input.rcaText.trim().slice(0, limits.maxPromptReportChars);
 
 	return renderPromptTemplate(prompts.timeSeriesSelection, {
-		jsonSchema: SELECTION_JSON_SCHEMA,
+		jsonSchema: prompts.timeSeriesSelectionJsonSchema,
 		maxSelections: String(limits.canvasMaxSupplementaryTimeSeries),
 		rcaText: rcaText || "(empty report)",
 		candidateCount: String(input.catalog.timeSeries.length),
@@ -64,6 +51,7 @@ export function buildTimeSeriesSelectionPrompt(
 		),
 	});
 }
+
 export function resolveSelectedTimeSeries(
 	plan: { selectedTimeSeries: Array<{ space: string; externalId: string }> },
 	catalog: RcaDataCatalog,
@@ -106,51 +94,35 @@ export function resolveSelectedTimeSeries(
 export async function selectSupplementaryTimeSeries(
 	client: CogniteClient,
 	project: string,
-	input: SelectSupplementaryTimeSeriesInput
+	input: SelectSupplementaryTimeSeriesInput,
+	config?: AppConfig
 ): Promise<SelectSupplementaryTimeSeriesResult> {
+	const resolved = resolveAppConfig(config);
 	const all = input.catalog.timeSeries;
-	if (
-		all.length <= resolveAppConfig().limits.canvasMaxSupplementaryTimeSeries
-	) {
+	if (all.length <= resolved.limits.canvasMaxSupplementaryTimeSeries) {
 		return { timeSeries: all, warnings: [] };
 	}
 
-	const prompt = buildTimeSeriesSelectionPrompt(input);
-
-	const requestOnce = async (extraInstruction?: string) => {
-		const messages = [
-			{
-				role: "system" as const,
-				content:
-					"You output valid JSON only. No commentary outside the JSON object.",
-			},
-			{
-				role: "user" as const,
-				content: extraInstruction ? `${prompt}\n\n${extraInstruction}` : prompt,
-			},
-		];
-		const content = await callChatCompletions(client, project, {
-			messages,
-			maxCompletionTokens: 4000,
-			temperature: 0,
-		});
-		const raw = extractJsonFromLlmContent(content);
-		const plan = parseTimeSeriesSelectionPlan(raw);
-		return resolveSelectedTimeSeries(plan, input.catalog);
-	};
+	const prompt = buildTimeSeriesSelectionPrompt(input, config);
 
 	try {
-		return await requestOnce();
+		return await callJsonCompletion(client, project, prompt, {
+			maxTokens: resolved.llm.timeSeriesSelection.maxCompletionTokens,
+			temperature: resolved.llm.timeSeriesSelection.temperature,
+			parse: (raw) => {
+				const plan = parseTimeSeriesSelectionPlan(raw);
+				return resolveSelectedTimeSeries(
+					plan,
+					input.catalog,
+					resolved.limits.canvasMaxSupplementaryTimeSeries
+				);
+			},
+			config,
+		});
 	} catch {
-		try {
-			return await requestOnce(
-				"Your previous response was invalid. Return ONLY corrected JSON matching the schema."
-			);
-		} catch {
-			return {
-				timeSeries: all,
-				warnings: [SELECTION_FAILED_WARNING],
-			};
-		}
+		return {
+			timeSeries: all,
+			warnings: [SELECTION_FAILED_WARNING],
+		};
 	}
 }

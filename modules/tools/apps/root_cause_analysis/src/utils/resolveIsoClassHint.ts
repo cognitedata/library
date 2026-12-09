@@ -1,12 +1,13 @@
+import { resolveAppConfig } from "@/app-config/load";
 import type { AssetSummary, ResolvedAsset } from "@/types/asset";
-
-const ISO_CLASS_PROPERTY_KEYS = ["classDescription", "equipClass"] as const;
 
 export function resolveIsoClassHint(
 	asset: ResolvedAsset,
 	selectedAsset: AssetSummary | null
 ): string | undefined {
-	for (const key of ISO_CLASS_PROPERTY_KEYS) {
+	const isoClassProperties =
+		resolveAppConfig().viewMappings.asset?.isoClassProperties ?? [];
+	for (const key of isoClassProperties) {
 		const value = asset.properties[key];
 		if (typeof value === "string" && value.trim().length > 0) {
 			return value;

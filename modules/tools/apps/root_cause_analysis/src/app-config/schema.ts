@@ -29,14 +29,8 @@ const requiredViewsSchema = {
 	diagramAnnotation: viewReferenceSchema,
 };
 
-const optionalViewsSchema = {
-	incident: viewReferenceSchema.optional(),
-	limsSamplePoint: viewReferenceSchema.optional(),
-	limsResult: viewReferenceSchema.optional(),
-};
-
 const dataModelSchema = z.strictObject({
-	views: z.strictObject({ ...requiredViewsSchema, ...optionalViewsSchema }),
+	views: z.strictObject({ ...requiredViewsSchema }),
 });
 
 const assetRelationSchema = z.strictObject({
@@ -46,6 +40,14 @@ const assetRelationSchema = z.strictObject({
 });
 
 const viewMappingSchema = z.strictObject({
+	nameProperties: stringList.optional(),
+	descriptionProperty: nonEmptyString.optional(),
+	sourceIdProperty: nonEmptyString.optional(),
+	isoClassProperties: stringList.optional(),
+	timelineDateProperties: stringList.optional(),
+	categoryProperty: nonEmptyString.optional(),
+	categoryCodeProperty: nonEmptyString.optional(),
+	categoryNameProperties: stringList.optional(),
 	canvasDisplayProperties: stringList.optional(),
 	/** `null` shows all scalar properties. */
 	previewDisplayProperties: stringList.nullable().optional(),
@@ -82,15 +84,20 @@ const viewMappingsSchema = z.strictObject({
 	notification: viewMappingSchema.optional(),
 	workOrder: viewMappingSchema.optional(),
 	diagramAnnotation: viewMappingSchema.optional(),
-	incident: viewMappingSchema.optional(),
-	limsSamplePoint: viewMappingSchema.optional(),
-	limsResult: viewMappingSchema.optional(),
 });
+
+const positiveInt = z.number().int().min(1);
+const nonNegativeInt = z.number().int().min(0);
+/** DMS request sizes and list limits. */
+const dmsLimit = z.number().int().min(1).max(1000);
 
 const agentsSchema = z.strictObject({
 	dataRetrievalExternalId: nonEmptyString,
 	rcaAnalysisExternalId: nonEmptyString,
 	resourceServerUri: nonEmptyString,
+	agentsApiVersion: nonEmptyString,
+	chatApiVersion: nonEmptyString,
+	maxMessagesPerTurn: positiveInt,
 });
 
 const canvasSchema = z.strictObject({
@@ -118,25 +125,40 @@ const fusionSchema = z.strictObject({
 
 const clusterSchema = z.strictObject({
 	apiHostSuffix: nonEmptyString,
-	hostAliases: z.record(z.string(), z.string()),
 });
 
-const positiveInt = z.number().int().min(1);
-/** DMS request sizes and list limits. */
-const dmsLimit = z.number().int().min(1).max(1000);
+const llmCallParamsSchema = z.strictObject({
+	maxCompletionTokens: positiveInt,
+	temperature: z.number().min(0).max(2),
+});
+
+const llmSchema = z.strictObject({
+	model: nonEmptyString.optional(),
+	canvasLayout: llmCallParamsSchema,
+	timeSeriesSelection: llmCallParamsSchema,
+	defaults: llmCallParamsSchema,
+});
+
+const validRegexString = nonEmptyString.superRefine((pattern, context) => {
+	try {
+		new RegExp(pattern, "i");
+	} catch (error) {
+		context.addIssue({
+			code: "custom",
+			message: `invalid regular expression: ${error instanceof Error ? error.message : String(error)}`,
+		});
+	}
+});
+
+const conventionsSchema = z.strictObject({
+	relatedEntityIdPrefixes: stringList,
+	incidentFileCategoryCodes: stringList,
+	incidentFileCategoryNamePattern: validRegexString,
+});
 
 const limitsSchema = z.strictObject({
-	catalogMaxTimeSeries: positiveInt,
 	canvasMaxSupplementaryTimeSeries: positiveInt,
-	canvasMaxFiles: positiveInt,
-	catalogMaxWorkOrders: positiveInt,
-	catalogMaxNotifications: positiveInt,
-	catalogMaxIncidents: positiveInt,
-	catalogMaxRelatedAssets: positiveInt,
-	catalogMaxLimsSamplePoints: positiveInt,
-	catalogMaxLimsResults: positiveInt,
 	notificationSearchLimit: dmsLimit,
-	assetPrefixSearchLimit: dmsLimit,
 	intakeAssetResultLimit: dmsLimit,
 	assetNotificationsMax: dmsLimit,
 	instanceRetrieveBatchSize: dmsLimit,
@@ -145,9 +167,18 @@ const limitsSchema = z.strictObject({
 	datapointsLimit: positiveInt,
 	annotationQueryLimit: z.number().int().min(1).max(10_000),
 	maxPromptReportChars: positiveInt,
+	canvasListPageSize: dmsLimit,
+	canvasListMaxPages: positiveInt,
+	annotationMaxRecords: positiveInt,
+	timeSeriesPreviewDays: positiveInt,
+	searchDebounceMs: nonNegativeInt,
+	searchMinQueryLength: positiveInt,
+	searchStaleTimeMs: nonNegativeInt,
+	agentResultStaleTimeMs: nonNegativeInt,
+	detailsStaleTimeMs: nonNegativeInt,
 });
 
-/** Required and optional `{{token}}` placeholders per prompt template. */
+/** Required and optional `<<token>>` placeholders per prompt template. */
 const PROMPT_PLACEHOLDERS = {
 	rcaAnalysis: {
 		required: [
@@ -192,6 +223,11 @@ const PROMPT_PLACEHOLDERS = {
 		],
 		optional: [],
 	},
+	canvasLayoutJsonSchema: { required: [], optional: [] },
+	timeSeriesSelectionJsonSchema: { required: [], optional: [] },
+	jsonOnlySystem: { required: [], optional: [] },
+	jsonRetry: { required: [], optional: [] },
+	navigateCauseMapToolDescription: { required: [], optional: [] },
 	askAtlasContextPrefix: { required: [], optional: [] },
 	askAtlasContextSuffix: { required: [], optional: [] },
 	askAtlasSeedMessage: { required: [], optional: [] },
@@ -204,13 +240,13 @@ function promptTemplate(key: PromptKey) {
 	const allowed: readonly string[] = [...required, ...optional];
 	return z.string().superRefine((template, context) => {
 		const used = new Set(
-			[...template.matchAll(/\{\{([^{}]*)\}\}/g)].map((match) => match[1] ?? "")
+			[...template.matchAll(/<<([^<>]*)>>/g)].map((match) => match[1] ?? "")
 		);
 		for (const token of required) {
 			if (!used.has(token)) {
 				context.addIssue({
 					code: "custom",
-					message: `missing required placeholder {{${token}}}`,
+					message: `missing required placeholder <<${token}>>`,
 				});
 			}
 		}
@@ -218,7 +254,7 @@ function promptTemplate(key: PromptKey) {
 			if (!allowed.includes(token)) {
 				context.addIssue({
 					code: "custom",
-					message: `unknown placeholder {{${token}}}`,
+					message: `unknown placeholder <<${token}>>`,
 				});
 			}
 		}
@@ -237,6 +273,15 @@ const promptsSchema = z.strictObject({
 	evidenceRetrieval: promptTemplate("evidenceRetrieval"),
 	canvasLayout: promptTemplate("canvasLayout"),
 	timeSeriesSelection: promptTemplate("timeSeriesSelection"),
+	canvasLayoutJsonSchema: promptTemplate("canvasLayoutJsonSchema"),
+	timeSeriesSelectionJsonSchema: promptTemplate(
+		"timeSeriesSelectionJsonSchema"
+	),
+	jsonOnlySystem: promptTemplate("jsonOnlySystem"),
+	jsonRetry: promptTemplate("jsonRetry"),
+	navigateCauseMapToolDescription: promptTemplate(
+		"navigateCauseMapToolDescription"
+	),
 	askAtlasContextPrefix: promptTemplate("askAtlasContextPrefix"),
 	askAtlasContextSuffix: promptTemplate("askAtlasContextSuffix"),
 	askAtlasSeedMessage: promptTemplate("askAtlasSeedMessage"),
@@ -258,6 +303,8 @@ const configNodeSchema = z.object({
 	solutionTag: solutionTagSchema,
 	fusion: fusionSchema,
 	cluster: clusterSchema,
+	llm: llmSchema,
+	conventions: conventionsSchema,
 	limits: limitsSchema,
 	prompts: promptsSchema,
 });

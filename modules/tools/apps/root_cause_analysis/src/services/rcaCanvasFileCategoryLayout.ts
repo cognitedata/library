@@ -2,10 +2,8 @@
  * File category grouping for FLOC resource rows on the RCA canvas.
  */
 
-import {
-	type FileCategoryInfo,
-	INCIDENT_ATTACHMENT_FILE_CATEGORY,
-} from "@/services/fileCategory";
+import { resolveAppConfig } from "@/app-config/load";
+import type { FileCategoryInfo } from "@/services/fileCategory";
 import { catalogInstanceKey } from "@/services/rcaDataCatalog";
 
 /** Minimal shape for file category grouping (canvas catalog refs and enriched files). */
@@ -14,11 +12,6 @@ export interface FileWithCategory {
 	externalId: string;
 	fileCategory?: FileCategoryInfo;
 }
-
-const INCIDENT_CATEGORY_NAME_PATTERN = /\bincident\b/i;
-
-/** Extend when customer incident file category codes are known. */
-const INCIDENT_CATEGORY_CODES: readonly string[] = [];
 
 export const UNCATEGORIZED_LABEL = "Uncategorized";
 
@@ -32,7 +25,6 @@ export interface GroupedFlocFiles<
 	T extends FileWithCategory = FileWithCategory,
 > {
 	incidentCategoryFiles: T[];
-	incidentAttachmentCategoryFiles: T[];
 	categoryRows: FileCategoryRow<T>[];
 }
 
@@ -60,39 +52,31 @@ export function isIncidentCategoryFile(file: FileWithCategory): boolean {
 	const category = file.fileCategory;
 	if (!category) return false;
 
+	const { incidentFileCategoryCodes, incidentFileCategoryNamePattern } =
+		resolveAppConfig().conventions;
+
 	const name = category.name?.trim();
-	if (name && INCIDENT_CATEGORY_NAME_PATTERN.test(name)) {
-		return true;
+	if (name && incidentFileCategoryNamePattern) {
+		const pattern = new RegExp(incidentFileCategoryNamePattern, "i");
+		if (pattern.test(name)) {
+			return true;
+		}
 	}
 
 	const code = category.code?.trim();
-	if (code && INCIDENT_CATEGORY_CODES.includes(code)) {
+	if (code && incidentFileCategoryCodes.includes(code)) {
 		return true;
 	}
 
 	return false;
 }
 
-export function isIncidentAttachmentCategoryFile(
-	file: FileWithCategory
-): boolean {
-	const category = file.fileCategory;
-	if (!category) return false;
-	return (
-		category.space === INCIDENT_ATTACHMENT_FILE_CATEGORY.space &&
-		category.externalId === INCIDENT_ATTACHMENT_FILE_CATEGORY.externalId
-	);
-}
-
 /** Ordered category sections for list UIs (incident bucket first). */
 export function buildFileCategoryDisplayRows<T extends FileWithCategory>(
 	files: T[]
 ): FileCategoryDisplayRow<T>[] {
-	const {
-		incidentCategoryFiles,
-		incidentAttachmentCategoryFiles,
-		categoryRows,
-	} = groupFilesByCategoryForFloc(files);
+	const { incidentCategoryFiles, categoryRows } =
+		groupFilesByCategoryForFloc(files);
 
 	const rows: FileCategoryDisplayRow<T>[] = [];
 
@@ -101,14 +85,6 @@ export function buildFileCategoryDisplayRows<T extends FileWithCategory>(
 			key: "__incident__",
 			label: categoryDisplayLabel(incidentCategoryFiles[0]?.fileCategory),
 			files: incidentCategoryFiles,
-		});
-	}
-
-	if (incidentAttachmentCategoryFiles.length > 0) {
-		rows.push({
-			key: "__incident_attachment__",
-			label: INCIDENT_ATTACHMENT_FILE_CATEGORY.name ?? "Incident Attachment",
-			files: incidentAttachmentCategoryFiles,
 		});
 	}
 
@@ -121,16 +97,11 @@ export function groupFilesByCategoryForFloc<T extends FileWithCategory>(
 	files: T[]
 ): GroupedFlocFiles<T> {
 	const incidentCategoryFiles: T[] = [];
-	const incidentAttachmentCategoryFiles: T[] = [];
 	const byCategory = new Map<string, FileCategoryRow<T>>();
 
 	for (const file of files) {
 		if (isIncidentCategoryFile(file)) {
 			incidentCategoryFiles.push(file);
-			continue;
-		}
-		if (isIncidentAttachmentCategoryFile(file)) {
-			incidentAttachmentCategoryFiles.push(file);
 			continue;
 		}
 
@@ -145,9 +116,6 @@ export function groupFilesByCategoryForFloc<T extends FileWithCategory>(
 	}
 
 	incidentCategoryFiles.sort((a, b) =>
-		a.externalId.localeCompare(b.externalId)
-	);
-	incidentAttachmentCategoryFiles.sort((a, b) =>
 		a.externalId.localeCompare(b.externalId)
 	);
 
@@ -165,7 +133,6 @@ export function groupFilesByCategoryForFloc<T extends FileWithCategory>(
 
 	return {
 		incidentCategoryFiles,
-		incidentAttachmentCategoryFiles,
 		categoryRows,
 	};
 }

@@ -1,14 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getClientConfig } from "@/services/cdfHttp";
+import { aiPath, getClientConfig } from "@/services/cdfHttp";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
-import {
-	AGENTS_CACHE_TTL_MS,
-	buildChatCompletionsPath,
-	buildChatCompletionsUrl,
-	CDF_API_VERSION,
-	MAX_MESSAGES_PER_TURN,
-} from "@/utils/api";
+import { buildChatCompletionsPath } from "@/utils/api";
 
 describe(getClientConfig.name, () => {
 	it("reads base URL and headers from the SDK client after authentication", async () => {
@@ -45,19 +39,9 @@ describe("API path builders", () => {
 		);
 	});
 
-	it("builds the full chat completions URL from base URL and project", () => {
-		expect(
-			buildChatCompletionsUrl("test-project", "https://api.cognitedata.com")
-		).toBe(
-			"https://api.cognitedata.com/api/v1/projects/test-project/ai/openai/chat/completions"
+	it("builds arbitrary AI paths via aiPath", () => {
+		expect(aiPath("test-project", "agents/byids")).toBe(
+			"/api/v1/projects/test-project/ai/agents/byids"
 		);
-	});
-});
-
-describe("API constants", () => {
-	it("exports the alpha API version and agent limits", () => {
-		expect(CDF_API_VERSION).toBe("alpha");
-		expect(MAX_MESSAGES_PER_TURN).toBe(100);
-		expect(AGENTS_CACHE_TTL_MS).toBe(5 * 60 * 1000);
 	});
 });

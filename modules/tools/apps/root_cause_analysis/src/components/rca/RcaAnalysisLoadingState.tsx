@@ -1,7 +1,5 @@
-import { Loader } from "@cognite/aura/components/loader";
-
 import { AgentResolvingLoader } from "@/components/rca/AgentResolvingLoader";
-import { branding } from "@/config/branding";
+import { LoadingRow } from "@/components/ui/LoadingRow";
 
 interface RcaAnalysisLoadingStateProps {
 	showCachedRcaLoading: boolean;
@@ -17,10 +15,10 @@ export function RcaAnalysisLoadingState({
 			<div className="mx-auto flex w-full max-w-4xl flex-col">
 				<div className="rounded-lg border border-border bg-background p-6">
 					{showCachedRcaLoading ? (
-						<div className="flex items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
-							<Loader size={16} />
-							Loading saved RCA…
-						</div>
+						<LoadingRow
+							message="Loading saved RCA…"
+							className="justify-center py-16"
+						/>
 					) : (
 						<>
 							<div className="animate-pulse space-y-5">
@@ -31,16 +29,7 @@ export function RcaAnalysisLoadingState({
 								</div>
 							</div>
 
-							<AgentResolvingLoader
-								message={progressMessage}
-								statusMessages={[
-									"Analyzing failure modes…",
-									"Classifying root causes…",
-									"Cross-referencing ISO 14224…",
-									`Running ${branding.agent.displayName}…`,
-									"Compiling RCA report…",
-								]}
-							/>
+							<AgentResolvingLoader message={progressMessage} />
 
 							<div className="animate-pulse space-y-5">
 								<div className="h-4 w-1/3 rounded bg-muted/35" />

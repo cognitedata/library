@@ -6,8 +6,6 @@ import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	DEFAULT_TEXT_FILL,
 	DEFAULT_TEXT_FONT_SIZE,
-	defaultFdmCardProperties,
-	ENABLE_RCA_CANVAS_STICKY_NOTES,
 	RCA_HYPOTHESIS_LABEL_FILL,
 	RCA_HYPOTHESIS_LABEL_FONT_SIZE,
 	RCA_HYPOTHESIS_LABEL_Z_INDEX,
@@ -22,28 +20,23 @@ import {
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
 import {
-	getEquipmentTagView,
 	getEquipmentView,
 	getFileView,
-	getIncidentView,
-	getLimsResultView,
-	getLimsSamplePointView,
 	getTimeSeriesView,
 	getWorkOrderView,
 } from "@/services/cdfViews";
 import {
-	equipmentTagLinkMap,
-	orderFdmCanvasItemsForEquipmentTags,
-} from "@/services/rcaCanvasLayoutOrdering";
-import type {
-	CanvasFdmResourceType,
-	RcaCanvasLayoutPlan,
+	CANVAS_ANNOTATION_CONTAINER,
+	CANVAS_ITEM_TYPE,
+	type CanvasFdmResourceType,
+	fdmInstanceItem,
+	type RcaCanvasLayoutPlan,
 } from "@/services/rcaCanvasLayoutTypes";
 import {
 	catalogInstanceKey,
 	type RcaDataCatalog,
 } from "@/services/rcaDataCatalog";
-import type { RelatedEntityType } from "@/services/relatedAssets";
+import { normalizeEntityType } from "@/services/relatedAssets";
 import type { ViewRef } from "@/services/views";
 
 type RcaLayoutSlotKind =
@@ -70,8 +63,6 @@ export interface ResolveLayoutPlanResult {
 export const STICKY_WIDTH = 560;
 
 export const RCA_SUMMARY_TEXT_WIDTH = 900;
-/** Line height multiplier used for layout estimates (not written to Fusion style). */
-const RCA_SUMMARY_LINE_HEIGHT = 1.2;
 export const RCA_SUMMARY_PREFIX = "RCA Summary: ";
 
 /** Average character width as a fraction of font size (proportional sans-serif). */
@@ -156,22 +147,10 @@ export function wrapTextToWidth(
 	return lines.join("\n");
 }
 
-export function estimateWrappedTextHeight(
-	text: string,
-	maxWidthPx: number,
-	fontSize: string | number = RCA_SUMMARY_FONT_SIZE,
-	lineHeight: number = RCA_SUMMARY_LINE_HEIGHT
-): number {
-	const wrapped = wrapTextToWidth(text, maxWidthPx, fontSize);
-	const fontSizePx = parseFontSizeToPx(fontSize);
-	const lineCount = Math.max(1, wrapped.split("\n").length);
-	return Math.ceil(lineCount * fontSizePx * lineHeight);
-}
-
 /** Layout height for a placed text annotation (single- or multi-line). */
 export function textAnnotationLayoutHeight(item: CanvasItem): number {
 	if (
-		item.type !== "CanvasAnnotation" ||
+		item.type !== CANVAS_ANNOTATION_CONTAINER ||
 		item.annotationType !== TEXT_ANNOTATION_TYPE
 	) {
 		return 0;
@@ -235,39 +214,12 @@ export function createCanvasCatalogIndex(catalog: RcaDataCatalog) {
 		});
 	}
 
-	const incidents = new Set<string>();
-	for (const incident of catalog.incidents) {
-		incidents.add(catalogInstanceKey(incident.space, incident.externalId));
-	}
-
-	const limsSamplePoints = new Set<string>();
-	for (const point of catalog.limsSamplePoints) {
-		limsSamplePoints.add(catalogInstanceKey(point.space, point.externalId));
-	}
-
-	const limsResults = new Set<string>();
-	for (const result of catalog.limsResults) {
-		limsResults.add(catalogInstanceKey(result.space, result.externalId));
-	}
-
 	return {
 		assets,
 		timeSeries,
 		files,
 		workOrders,
-		incidents,
-		limsSamplePoints,
-		limsResults,
 	};
-}
-
-function agentTypeToEntityType(type?: string): RelatedEntityType | undefined {
-	if (!type) return undefined;
-	const key = type.toLowerCase().replace(/[\s_-]+/g, "");
-	if (key === "functionallocation" || key === "floc") return "floc";
-	if (key === "equipmenttag") return "equipmentTag";
-	if (key === "equipment") return "equipment";
-	return undefined;
 }
 
 export function viewForCatalogAsset(
@@ -288,9 +240,10 @@ export function viewForCatalogAsset(
 	}
 
 	const meta = index.assets.get(key);
-	const entityType = agentTypeToEntityType(meta?.type);
-	if (entityType === "equipment") return getEquipmentView();
-	if (entityType === "equipmentTag") return getEquipmentTagView();
+	const entityType = normalizeEntityType(meta?.type);
+	if (entityType === "equipment" || entityType === "equipmentTag") {
+		return getEquipmentView();
+	}
 	return getCanvasConfig().assetView;
 }
 
@@ -314,6 +267,29 @@ function resolveWorkOrderRef(
 	return null;
 }
 
+const SIMPLE_FDM_RESOURCE_HANDLERS: Record<
+	"timeseries" | "file",
+	{
+		getView: () => ViewRef;
+		hasInCatalog: (
+			index: ReturnType<typeof createCanvasCatalogIndex>,
+			key: string
+		) => boolean;
+		droppedLabel: string;
+	}
+> = {
+	timeseries: {
+		getView: getTimeSeriesView,
+		hasInCatalog: (index, key) => index.timeSeries.has(key),
+		droppedLabel: "time series",
+	},
+	file: {
+		getView: getFileView,
+		hasInCatalog: (index, key) => index.files.has(key),
+		droppedLabel: "file",
+	},
+};
+
 export function buildFdmCanvasItem(
 	ref: {
 		resourceType: CanvasFdmResourceType;
@@ -325,8 +301,6 @@ export function buildFdmCanvasItem(
 	index: ReturnType<typeof createCanvasCatalogIndex>,
 	warnings: string[]
 ): CanvasItem | null {
-	const config = getCanvasConfig();
-
 	if (ref.resourceType === "workorder") {
 		const resolved = resolveWorkOrderRef(ref.externalId, index);
 		if (!resolved) {
@@ -341,61 +315,18 @@ export function buildFdmCanvasItem(
 			warnings.push(`Dropped work order: ${ref.externalId}`);
 			return null;
 		}
-		const view = getWorkOrderView();
-		return {
-			type: "fdmInstance",
-			containerId: config.canvasInstanceContainerId,
-			instanceExternalId: resolved.externalId,
-			instanceSpace: resolved.space,
-			viewExternalId: view.externalId,
-			viewSpace: view.space,
-			viewVersion: view.version,
-			label: ref.label ?? resolved.externalId,
-			properties: defaultFdmCardProperties(),
-			height: WORK_ORDER_CARD_HEIGHT,
-			maxHeight: WORK_ORDER_CARD_HEIGHT,
-		};
+		return fdmInstanceItem(
+			getWorkOrderView(),
+			resolved,
+			ref.label ?? resolved.externalId,
+			{
+				height: WORK_ORDER_CARD_HEIGHT,
+				maxHeight: WORK_ORDER_CARD_HEIGHT,
+			}
+		);
 	}
 
 	const key = catalogInstanceKey(ref.space, ref.externalId);
-
-	if (ref.resourceType === "timeseries") {
-		if (!index.timeSeries.has(key)) {
-			warnings.push(`Dropped time series not in catalog: ${key}`);
-			return null;
-		}
-		const view = getTimeSeriesView();
-		return {
-			type: "fdmInstance",
-			containerId: config.canvasInstanceContainerId,
-			instanceExternalId: ref.externalId,
-			instanceSpace: ref.space,
-			viewExternalId: view.externalId,
-			viewSpace: view.space,
-			viewVersion: view.version,
-			label: ref.label,
-			properties: defaultFdmCardProperties(),
-		};
-	}
-
-	if (ref.resourceType === "file") {
-		if (!index.files.has(key)) {
-			warnings.push(`Dropped file not in catalog: ${key}`);
-			return null;
-		}
-		const view = getFileView();
-		return {
-			type: "fdmInstance",
-			containerId: config.canvasInstanceContainerId,
-			instanceExternalId: ref.externalId,
-			instanceSpace: ref.space,
-			viewExternalId: view.externalId,
-			viewSpace: view.space,
-			viewVersion: view.version,
-			label: ref.label,
-			properties: defaultFdmCardProperties(),
-		};
-	}
 
 	if (ref.resourceType === "asset") {
 		if (!index.assets.has(key)) {
@@ -411,76 +342,12 @@ export function buildFdmCanvasItem(
 		);
 	}
 
-	if (ref.resourceType === "incident") {
-		if (!index.incidents.has(key)) {
-			warnings.push(`Dropped incident not in catalog: ${key}`);
-			return null;
-		}
-		const view = getIncidentView();
-		if (!view) {
-			warnings.push(`Dropped incident, no incident view configured: ${key}`);
-			return null;
-		}
-		return {
-			type: "fdmInstance",
-			containerId: config.canvasInstanceContainerId,
-			instanceExternalId: ref.externalId,
-			instanceSpace: ref.space,
-			viewExternalId: view.externalId,
-			viewSpace: view.space,
-			viewVersion: view.version,
-			label: ref.label,
-			properties: defaultFdmCardProperties(),
-		};
+	const handler = SIMPLE_FDM_RESOURCE_HANDLERS[ref.resourceType];
+	if (!handler.hasInCatalog(index, key)) {
+		warnings.push(`Dropped ${handler.droppedLabel} not in catalog: ${key}`);
+		return null;
 	}
-
-	if (ref.resourceType === "limssamplepoint") {
-		if (!index.limsSamplePoints.has(key)) {
-			warnings.push(`Dropped LIMS sample point not in catalog: ${key}`);
-			return null;
-		}
-		const view = getLimsSamplePointView();
-		if (!view) {
-			warnings.push(`Dropped LIMS sample point, no view configured: ${key}`);
-			return null;
-		}
-		return {
-			type: "fdmInstance",
-			containerId: config.canvasInstanceContainerId,
-			instanceExternalId: ref.externalId,
-			instanceSpace: ref.space,
-			viewExternalId: view.externalId,
-			viewSpace: view.space,
-			viewVersion: view.version,
-			label: ref.label,
-			properties: defaultFdmCardProperties(),
-		};
-	}
-
-	if (ref.resourceType === "limsresult") {
-		if (!index.limsResults.has(key)) {
-			warnings.push(`Dropped LIMS result not in catalog: ${key}`);
-			return null;
-		}
-		const view = getLimsResultView();
-		if (!view) {
-			warnings.push(`Dropped LIMS result, no view configured: ${key}`);
-			return null;
-		}
-		return {
-			type: "fdmInstance",
-			containerId: config.canvasInstanceContainerId,
-			instanceExternalId: ref.externalId,
-			instanceSpace: ref.space,
-			viewExternalId: view.externalId,
-			viewSpace: view.space,
-			viewVersion: view.version,
-			label: ref.label,
-			properties: defaultFdmCardProperties(),
-		};
-	}
-
-	return null;
+	return fdmInstanceItem(handler.getView(), ref, ref.label);
 }
 
 export function buildCatalogAssetCanvasItem(
@@ -490,29 +357,22 @@ export function buildCatalogAssetCanvasItem(
 	index: ReturnType<typeof createCanvasCatalogIndex>,
 	label?: string
 ): CanvasItem {
-	const config = getCanvasConfig();
 	const view = viewForCatalogAsset(space, externalId, catalog, index);
 	const assetMeta = catalog.assetsAndEquipment.find(
 		(a) => a.space === space && a.externalId === externalId
 	);
 
-	return {
-		type: "fdmInstance",
-		containerId: config.canvasInstanceContainerId,
-		instanceExternalId: externalId,
-		instanceSpace: space,
-		viewExternalId: view.externalId,
-		viewSpace: view.space,
-		viewVersion: view.version,
-		label: label ?? assetMeta?.name ?? externalId,
-		properties: defaultFdmCardProperties(),
-	};
+	return fdmInstanceItem(
+		view,
+		{ space, externalId },
+		label ?? assetMeta?.name ?? externalId
+	);
 }
 
 export function stickyNoteItem(text: string, width = STICKY_WIDTH): CanvasItem {
 	const height = estimateStickyHeight(text);
 	return {
-		type: "CanvasAnnotation",
+		type: CANVAS_ANNOTATION_CONTAINER,
 		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: STICKY_NOTE_ANNOTATION_TYPE,
 		properties: {
@@ -552,7 +412,7 @@ export function textAnnotationItem(
 	}
 ): CanvasItem {
 	return {
-		type: "CanvasAnnotation",
+		type: CANVAS_ANNOTATION_CONTAINER,
 		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: TEXT_ANNOTATION_TYPE,
 		properties: {
@@ -573,7 +433,7 @@ export function textAnnotationItem(
 
 function isWorkOrderCanvasItem(item: CanvasItem): boolean {
 	return (
-		item.type === "fdmInstance" &&
+		item.type === CANVAS_ITEM_TYPE &&
 		item.viewExternalId === getWorkOrderView().externalId
 	);
 }
@@ -684,7 +544,6 @@ export function resolveLayoutPlan(
 	const warnings: string[] = [];
 	const index = createCanvasCatalogIndex(catalog);
 	const slots: RcaCanvasLayoutSlot[] = [];
-	const equipmentToTag = equipmentTagLinkMap(catalog.equipmentTagLinks);
 
 	const sortedRcas = [...plan.rcas].sort(
 		(a, b) => a.groupNumber - b.groupNumber
@@ -716,20 +575,14 @@ export function resolveLayoutPlan(
 			const hasTextOnlyEvidence = (step.textOnlyEvidence?.length ?? 0) > 0;
 			const hasMissingData = (step.missingData?.length ?? 0) > 0;
 
-			if (ENABLE_RCA_CANVAS_STICKY_NOTES) {
-				slots.push({
-					rowIndex,
-					stepIndex,
-					kind: "stepSticky",
-					item: stickyNoteItem(
-						formatStepStickyText(step.stepNumber, step.question, step.answer)
-					),
-				});
-			} else if (hasTextOnlyEvidence || hasMissingData) {
-				warnings.push(
-					`RCA ${rca.groupNumber} step ${step.stepNumber}: sticky notes skipped (ENABLE_RCA_CANVAS_STICKY_NOTES is false)`
-				);
-			}
+			slots.push({
+				rowIndex,
+				stepIndex,
+				kind: "stepSticky",
+				item: stickyNoteItem(
+					formatStepStickyText(step.stepNumber, step.question, step.answer)
+				),
+			});
 
 			const stepItems: CanvasItem[] = [];
 			for (const ref of step.fdmRefs) {
@@ -737,28 +590,18 @@ export function resolveLayoutPlan(
 				if (item) stepItems.push(item);
 			}
 
-			const orderedItems = orderFdmCanvasItemsForEquipmentTags(
-				stepItems,
-				equipmentToTag
-			);
-
-			const workOrderItems = orderedItems.filter(isWorkOrderCanvasItem);
-			const primaryItems = orderedItems.filter(
+			const workOrderItems = stepItems.filter(isWorkOrderCanvasItem);
+			const primaryItems = stepItems.filter(
 				(item) => !isWorkOrderCanvasItem(item)
 			);
 
-			if (ENABLE_RCA_CANVAS_STICKY_NOTES) {
-				if (hasTextOnlyEvidence && step.textOnlyEvidence) {
-					primaryItems.push(
-						stickyNoteItem(
-							formatBulletedStickyText(
-								"Other evidence:",
-								step.textOnlyEvidence
-							),
-							CARD_WIDTH
-						)
-					);
-				}
+			if (hasTextOnlyEvidence && step.textOnlyEvidence) {
+				primaryItems.push(
+					stickyNoteItem(
+						formatBulletedStickyText("Other evidence:", step.textOnlyEvidence),
+						CARD_WIDTH
+					)
+				);
 			}
 
 			if (workOrderItems.length > 0) {
@@ -773,11 +616,7 @@ export function resolveLayoutPlan(
 				pushStepDataGridSlots(slots, rowIndex, stepIndex, primaryItems);
 			}
 
-			if (
-				ENABLE_RCA_CANVAS_STICKY_NOTES &&
-				hasMissingData &&
-				step.missingData
-			) {
+			if (hasMissingData && step.missingData) {
 				slots.push({
 					rowIndex,
 					stepIndex,

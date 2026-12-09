@@ -42,6 +42,7 @@ describe(useAutoselectSingleSearchResult.name, () => {
 				useAutoselectSingleSearchResult({
 					enabled: true,
 					activeQuery: props.query,
+					minQueryLength: 2,
 					isSearching: false,
 					results: [result],
 					onSelect,
@@ -66,6 +67,7 @@ describe(useAutoselectSingleSearchResult.name, () => {
 			useAutoselectSingleSearchResult({
 				enabled: true,
 				activeQuery: "pump",
+				minQueryLength: 2,
 				isSearching: false,
 				results: [{ id: "1" }, { id: "2" }],
 				onSelect,
@@ -90,6 +92,7 @@ describe(useAutoselectSingleSearchResult.name, () => {
 				useAutoselectSingleSearchResult({
 					enabled: true,
 					activeQuery: "pump",
+					minQueryLength: 2,
 					isSearching: false,
 					results: [{ id: "1" }],
 					resetKey: "reset-1",

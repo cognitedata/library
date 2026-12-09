@@ -37,14 +37,10 @@ function notification(
 const baseCatalog: RcaDataCatalog = {
 	primaryAsset: { space: "asset-sp", externalId: "PRIMARY" },
 	assetsAndEquipment: [],
-	equipmentTagLinks: [],
 	timeSeries: [],
 	files: [],
 	workOrders: [],
 	notifications: [],
-	incidents: [],
-	limsSamplePoints: [],
-	limsResults: [],
 };
 
 describe(sortNotificationsBySourceCreatedTime.name, () => {

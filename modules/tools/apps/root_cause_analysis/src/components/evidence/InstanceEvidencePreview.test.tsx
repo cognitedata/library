@@ -5,14 +5,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import { InstanceEvidencePreview } from "@/components/evidence/InstanceEvidencePreview";
 import {
-	InstancePreviewDetailsContext,
-	type InstancePreviewDetailsContextType,
-} from "@/hooks/useInstancePreviewDetails";
+	InstanceDetailsContext,
+	type InstanceDetailsContextType,
+} from "@/hooks/useInstanceDetails";
 import { getInstancePreviewConfigForKind } from "@/services/cdfViews";
 import type { ResolvedAsset } from "@/types/asset";
 
 function renderWithContext(
-	fetchInstancePreviewDetails: InstancePreviewDetailsContextType["fetchInstancePreviewDetails"]
+	fetchInstancePreviewDetails: InstanceDetailsContextType["fetchInstancePreviewDetails"]
 ) {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
@@ -20,17 +20,19 @@ function renderWithContext(
 	const fakeSdk = {} as CogniteClient;
 	return render(
 		<QueryClientProvider client={queryClient}>
-			<InstancePreviewDetailsContext.Provider
+			<InstanceDetailsContext.Provider
 				value={{
 					useCogniteSdk: () => fakeSdk,
+					fetchAssetDetails: vi.fn(),
 					fetchInstancePreviewDetails,
+					fetchRelatedInstanceDetails: vi.fn(),
 				}}
 			>
 				<InstanceEvidencePreview
 					instance={{ space: "sp", externalId: "wo-1" }}
 					kind="workOrder"
 				/>
-			</InstancePreviewDetailsContext.Provider>
+			</InstanceDetailsContext.Provider>
 		</QueryClientProvider>
 	);
 }

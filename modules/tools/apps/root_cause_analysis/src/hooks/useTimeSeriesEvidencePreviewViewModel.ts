@@ -1,6 +1,7 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
+import { resolveAppConfig } from "@/app-config/load";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import {
@@ -12,8 +13,6 @@ import {
 	getLastDaysRange,
 	parseChartDatapoints,
 } from "@/utils/timeSeriesDatapoints";
-
-const PREVIEW_DAYS = 7;
 
 const defaultDependencies = {
 	useCogniteSdk,
@@ -52,6 +51,7 @@ export function useTimeSeriesEvidencePreviewViewModel(
 		TimeSeriesEvidencePreviewViewModelContext
 	);
 	const sdk = useSdk();
+	const previewDays = resolveAppConfig().limits.timeSeriesPreviewDays;
 	const [points, setPoints] = useState<ChartDatapoint[]>([]);
 	const [range, setRange] = useState<TimeSeriesPreviewRange | null>(null);
 	const [unit, setUnit] = useState<string | null>(null);
@@ -98,7 +98,7 @@ export function useTimeSeriesEvidencePreviewViewModel(
 				}
 
 				let resolvedUnit = ts.unit ?? null;
-				const recentRange = getLastDaysRange(PREVIEW_DAYS);
+				const recentRange = getLastDaysRange(previewDays);
 				const recent = await fetchAggregated(
 					recentRange.start,
 					recentRange.end
@@ -134,7 +134,7 @@ export function useTimeSeriesEvidencePreviewViewModel(
 				}
 
 				const historicalRange = getLastDaysRange(
-					PREVIEW_DAYS,
+					previewDays,
 					new Date(latestPoint.timestamp)
 				);
 				const historical = await fetchAggregated(
@@ -150,7 +150,7 @@ export function useTimeSeriesEvidencePreviewViewModel(
 						setRange({ ...historicalRange, anchoredToLatest: true });
 					} else {
 						setEmptyMessage(
-							`No datapoints in the last ${PREVIEW_DAYS} days. Latest data was ${formatChartDate(new Date(latestPoint.timestamp))}.`
+							`No datapoints in the last ${previewDays} days. Latest data was ${formatChartDate(new Date(latestPoint.timestamp))}.`
 						);
 					}
 				}
@@ -166,7 +166,7 @@ export function useTimeSeriesEvidencePreviewViewModel(
 		return () => {
 			cancelled = true;
 		};
-	}, [sdk, timeSeries.externalId, timeSeries.space]);
+	}, [previewDays, sdk, timeSeries.externalId, timeSeries.space]);
 
 	const path = useMemo(() => {
 		if (points.length < 2) return "";
@@ -196,6 +196,6 @@ export function useTimeSeriesEvidencePreviewViewModel(
 		loading,
 		path,
 		latest,
-		previewDays: PREVIEW_DAYS,
+		previewDays,
 	};
 }

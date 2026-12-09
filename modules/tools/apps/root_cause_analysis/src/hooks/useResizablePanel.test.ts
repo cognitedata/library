@@ -39,56 +39,33 @@ describe(useResizablePanel.name, () => {
 		expect(result.current.width).toBe(800);
 	});
 
-	it("clamps setWidth and persists on change", () => {
+	it("resizeBy changes the width by a signed delta, clamps to bounds, and persists", () => {
 		const { result } = renderHook(() =>
 			useResizablePanel({
 				storageKey: "panel-width",
-				minWidth: 320,
-				maxWidth: 800,
-				defaultWidth: 480,
+				defaultWidth: 400,
+				minWidth: 300,
+				maxWidth: 450,
 			})
-		);
-
-		act(() => {
-			result.current.setWidth(1000);
-		});
-
-		expect(result.current.width).toBe(800);
-		expect(localStorage.getItem("panel-width")).toBe("800");
-	});
-
-	it("resets to default width", () => {
-		const { result } = renderHook(() =>
-			useResizablePanel({ defaultWidth: 360, minWidth: 300, maxWidth: 700 })
-		);
-
-		act(() => {
-			result.current.setWidth(500);
-			result.current.resetWidth();
-		});
-
-		expect(result.current.width).toBe(360);
-	});
-
-	it("resizeBy changes the width by a signed delta and clamps to the bounds", () => {
-		const { result } = renderHook(() =>
-			useResizablePanel({ defaultWidth: 400, minWidth: 300, maxWidth: 450 })
 		);
 
 		act(() => {
 			result.current.resizeBy(30);
 		});
 		expect(result.current.width).toBe(430);
+		expect(localStorage.getItem("panel-width")).toBe("430");
 
 		act(() => {
 			result.current.resizeBy(100);
 		});
 		expect(result.current.width).toBe(450);
+		expect(localStorage.getItem("panel-width")).toBe("450");
 
 		act(() => {
 			result.current.resizeBy(-500);
 		});
 		expect(result.current.width).toBe(300);
+		expect(localStorage.getItem("panel-width")).toBe("300");
 	});
 
 	it("updates width while dragging from the left edge", () => {

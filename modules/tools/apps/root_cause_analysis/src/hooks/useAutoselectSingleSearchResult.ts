@@ -2,8 +2,6 @@ import { createContext, useContext, useEffect, useRef } from "react";
 
 import { useOnValueChange } from "@/hooks/useOnValueChange";
 
-const DEFAULT_MIN_QUERY_LENGTH = 2;
-
 const defaultDependencies = {
 	useOnValueChange,
 };
@@ -37,7 +35,7 @@ export function shouldAutoselectSingleSearchResult(options: {
 export function useAutoselectSingleSearchResult<T>(options: {
 	enabled: boolean;
 	activeQuery: string;
-	minQueryLength?: number;
+	minQueryLength: number;
 	isSearching: boolean;
 	results: T[];
 	resetKey?: string;
@@ -46,7 +44,7 @@ export function useAutoselectSingleSearchResult<T>(options: {
 	const {
 		enabled,
 		activeQuery,
-		minQueryLength = DEFAULT_MIN_QUERY_LENGTH,
+		minQueryLength,
 		isSearching,
 		results,
 		resetKey = "",

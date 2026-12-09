@@ -1,15 +1,13 @@
-import { describe, expect, it } from "vitest";
-import {
-	type FileCategoryInfo,
-	INCIDENT_ATTACHMENT_FILE_CATEGORY,
-} from "@/services/fileCategory";
+import { afterEach, describe, expect, it } from "vitest";
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
+import type { FileCategoryInfo } from "@/services/fileCategory";
 import {
 	buildFileCategoryDisplayRows,
 	categoryDisplayLabel,
 	categoryGroupKey,
 	type FileWithCategory,
 	groupFilesByCategoryForFloc,
-	isIncidentAttachmentCategoryFile,
 	isIncidentCategoryFile,
 	UNCATEGORIZED_LABEL,
 } from "@/services/rcaCanvasFileCategoryLayout";
@@ -87,42 +85,56 @@ describe("rcaCanvasFileCategoryLayout", () => {
 				)
 			).toBe(false);
 		});
-	});
 
-	describe("isIncidentAttachmentCategoryFile", () => {
-		it("returns false when file has no category", () => {
-			expect(isIncidentAttachmentCategoryFile(createFile("f1"))).toBe(false);
-		});
+		describe("conventions from config", () => {
+			afterEach(() => installAppConfig(createMockAppConfig()));
 
-		it("matches only when both space and externalId match INCIDENT_ATTACHMENT_FILE_CATEGORY", () => {
-			expect(
-				isIncidentAttachmentCategoryFile(
-					createFile("f1", { ...INCIDENT_ATTACHMENT_FILE_CATEGORY })
-				)
-			).toBe(true);
-
-			expect(
-				isIncidentAttachmentCategoryFile(
-					createFile("f2", {
-						space: "other_space",
-						externalId: INCIDENT_ATTACHMENT_FILE_CATEGORY.externalId,
+			it("matches incident files using incidentFileCategoryCodes and incidentFileCategoryNamePattern from config", () => {
+				const base = createMockAppConfig();
+				installAppConfig(
+					createMockAppConfig({
+						conventions: {
+							...base.conventions,
+							incidentFileCategoryCodes: ["HAZ-99"],
+							incidentFileCategoryNamePattern: "\\baccident\\b",
+						},
 					})
-				)
-			).toBe(false);
+				);
 
-			expect(
-				isIncidentAttachmentCategoryFile(
-					createFile("f3", {
-						space: INCIDENT_ATTACHMENT_FILE_CATEGORY.space,
-						externalId: "other-id",
-					})
-				)
-			).toBe(false);
+				expect(
+					isIncidentCategoryFile(
+						createFile("f-code", {
+							space: "sp",
+							externalId: "c-code",
+							code: "HAZ-99",
+							name: "Safety Log",
+						})
+					)
+				).toBe(true);
+				expect(
+					isIncidentCategoryFile(
+						createFile("f-name", {
+							space: "sp",
+							externalId: "c-name",
+							name: "Accident Report",
+						})
+					)
+				).toBe(true);
+				expect(
+					isIncidentCategoryFile(
+						createFile("f-old", {
+							space: "sp",
+							externalId: "c-old",
+							name: "Incident Reports",
+						})
+					)
+				).toBe(false);
+			});
 		});
 	});
 
 	describe("groupFilesByCategoryForFloc", () => {
-		it("splits incident, attachment, categorized, and uncategorized files with deterministic sorting", () => {
+		it("splits incident, categorized, and uncategorized files with deterministic sorting", () => {
 			const pidCat: FileCategoryInfo = {
 				space: "sp_cat",
 				externalId: "pid",
@@ -138,11 +150,6 @@ describe("rcaCanvasFileCategoryLayout", () => {
 				externalId: "inc",
 				name: "Incident Report",
 			};
-			const attachmentCat: FileCategoryInfo = {
-				space: INCIDENT_ATTACHMENT_FILE_CATEGORY.space,
-				externalId: INCIDENT_ATTACHMENT_FILE_CATEGORY.externalId,
-				name: "Attachment",
-			};
 
 			const files: FileWithCategory[] = [
 				createFile("u-b"),
@@ -152,8 +159,6 @@ describe("rcaCanvasFileCategoryLayout", () => {
 				createFile("m-1", manualCat),
 				createFile("inc-b", incidentCat),
 				createFile("inc-a", incidentCat),
-				createFile("att-2", attachmentCat),
-				createFile("att-1", attachmentCat),
 			];
 
 			const grouped = groupFilesByCategoryForFloc(files);
@@ -162,9 +167,6 @@ describe("rcaCanvasFileCategoryLayout", () => {
 				"inc-a",
 				"inc-b",
 			]);
-			expect(
-				grouped.incidentAttachmentCategoryFiles.map((f) => f.externalId)
-			).toEqual(["att-1", "att-2"]);
 
 			// Category rows sorted alphabetically by label, with Uncategorized last
 			expect(grouped.categoryRows.map((r) => r.label)).toEqual([
@@ -188,18 +190,13 @@ describe("rcaCanvasFileCategoryLayout", () => {
 			expect(buildFileCategoryDisplayRows([])).toEqual([]);
 		});
 
-		it("orders incident row first, then attachment row, then sorted category rows", () => {
+		it("orders incident row first, then sorted category rows", () => {
 			const files: FileWithCategory[] = [
 				createFile("u-1"),
 				createFile("m-1", {
 					space: "sp_cat",
 					externalId: "manual",
 					name: "Manuals",
-				}),
-				createFile("att-1", {
-					space: INCIDENT_ATTACHMENT_FILE_CATEGORY.space,
-					externalId: INCIDENT_ATTACHMENT_FILE_CATEGORY.externalId,
-					name: "Attachment",
 				}),
 				createFile("inc-1", {
 					space: "sp_cat",
@@ -212,13 +209,12 @@ describe("rcaCanvasFileCategoryLayout", () => {
 
 			expect(rows.map((r) => ({ key: r.key, label: r.label }))).toEqual([
 				{ key: "__incident__", label: "Incident Log" },
-				{ key: "__incident_attachment__", label: "Incident Attachment" },
 				{ key: "sp_cat:manual", label: "Manuals" },
 				{ key: "__uncategorized__", label: UNCATEGORIZED_LABEL },
 			]);
 		});
 
-		it("omits incident and attachment rows when no matching files exist", () => {
+		it("omits incident row when no matching files exist", () => {
 			const rows = buildFileCategoryDisplayRows([createFile("u-1")]);
 
 			expect(rows).toHaveLength(1);

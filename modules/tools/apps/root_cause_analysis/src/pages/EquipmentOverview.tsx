@@ -1,14 +1,14 @@
-import { Button } from "@cognite/aura/components/button";
-import { Loader } from "@cognite/aura/components/loader";
-import { IconAlertCircle, IconRefresh } from "@tabler/icons-react";
 import { type ReactNode, useMemo } from "react";
 
 import { AssetPropertyList } from "@/components/equipment/AssetPropertyList";
 import { ISO14224Panels } from "@/components/equipment/ISO14224Panels";
 import { InvestigationStartingPointBlock } from "@/components/investigation/InvestigationStartingPointBlock";
 import { StartDataRetrievalButton } from "@/components/investigation/StartDataRetrievalButton";
+import { EmptyStateWithAction } from "@/components/ui/EmptyStateWithAction";
+import { ErrorAlert } from "@/components/ui/ErrorAlert";
+import { LoadingRow } from "@/components/ui/LoadingRow";
 import { StreamingActionBar } from "@/components/ui/StreamingText";
-import { useAssetDetails } from "@/hooks/useAssetDetails";
+import { useInstanceDetails } from "@/hooks/useInstanceDetails";
 import { useNavigation } from "@/hooks/useNavigation";
 import { cn } from "@/lib/utils";
 import { resolveIsoClassHint } from "@/utils/resolveIsoClassHint";
@@ -35,7 +35,7 @@ export function EquipmentOverview() {
 		error,
 		refetch,
 		isFetching,
-	} = useAssetDetails(assetRef);
+	} = useInstanceDetails(assetRef, "asset");
 
 	const isoClassHint = useMemo(() => {
 		if (!resolvedAsset)
@@ -45,28 +45,24 @@ export function EquipmentOverview() {
 
 	if (activeFlow !== "investigation") {
 		return (
-			<EquipmentOverviewScrollShell className="max-w-3xl items-center gap-4 p-8 text-center">
-				<p className="text-sm text-muted-foreground">
-					No active investigation. Start from the landing page to select an
-					asset.
-				</p>
-				<Button variant="secondary" onClick={() => navigate("landing")}>
-					Back to home
-				</Button>
+			<EquipmentOverviewScrollShell className="max-w-3xl">
+				<EmptyStateWithAction
+					message="No active investigation. Start from the landing page to select an asset."
+					actionLabel="Back to home"
+					onAction={() => navigate("landing")}
+				/>
 			</EquipmentOverviewScrollShell>
 		);
 	}
 
 	if (!selectedAsset) {
 		return (
-			<EquipmentOverviewScrollShell className="max-w-3xl items-center gap-4 p-8 text-center">
-				<p className="text-sm text-muted-foreground">
-					No asset selected. Return to intake to choose an asset and describe
-					the problem.
-				</p>
-				<Button variant="secondary" onClick={() => navigate("incident")}>
-					Back to intake
-				</Button>
+			<EquipmentOverviewScrollShell className="max-w-3xl">
+				<EmptyStateWithAction
+					message="No asset selected. Return to intake to choose an asset and describe the problem."
+					actionLabel="Back to intake"
+					onAction={() => navigate("incident")}
+				/>
 			</EquipmentOverviewScrollShell>
 		);
 	}
@@ -91,44 +87,16 @@ export function EquipmentOverview() {
 			/>
 
 			{isLoading && (
-				<div
-					role="status"
-					className="flex items-center gap-3 py-12 text-sm text-muted-foreground"
-				>
-					<Loader size={16} aria-hidden />
-					Loading asset details…
-				</div>
+				<LoadingRow message="Loading asset details…" className="py-12" />
 			)}
 
 			{!isLoading && error && (
-				<div
-					role="alert"
-					className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-5"
-				>
-					<div className="flex items-start gap-3">
-						<IconAlertCircle
-							className="mt-0.5 h-5 w-5 shrink-0 text-destructive"
-							aria-hidden
-						/>
-						<div>
-							<p className="text-sm font-medium text-destructive">
-								Could not load asset details
-							</p>
-							<p className="mt-1 text-xs text-muted-foreground">
-								{error.message}
-							</p>
-						</div>
-					</div>
-					<Button
-						variant="secondary"
-						className="self-start"
-						onClick={() => void refetch()}
-						disabled={isFetching}
-					>
-						<IconRefresh className="mr-2 h-4 w-4" aria-hidden />
-						Retry
-					</Button>
-				</div>
+				<ErrorAlert
+					title="Could not load asset details"
+					message={error.message}
+					onRetry={() => void refetch()}
+					isRetrying={isFetching}
+				/>
 			)}
 
 			{!isLoading && !error && resolvedAsset && (

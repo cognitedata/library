@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockAppConfig } from "@/__mocks__/app-config";
 
 import {
+	buildCanvasFusionUrl,
 	generateDmsFileFusionUrl,
 	generateDmsInstanceFusionUrl,
-	generateFilePreviewUrl,
 } from "./fusionUrl";
 
 const FUSION = { subdomain: "test-org", project: "test-project" };
@@ -24,7 +24,6 @@ afterEach(() => {
 
 describe("without a Fusion org", () => {
 	it("builds no link when the page is not served from Fusion and no org is given", () => {
-		expect(generateFilePreviewUrl(12345)).toBeNull();
 		expect(generateDmsFileFusionUrl("ext", "sp")).toBeNull();
 		expect(
 			generateDmsInstanceFusionUrl(
@@ -43,12 +42,21 @@ describe("without a Fusion org", () => {
 
 	it("builds no link when only the org is given", () => {
 		expect(
-			generateFilePreviewUrl(1, undefined, { subdomain: "test-org" })
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
+				subdomain: "test-org",
+			})
 		).toBeNull();
 	});
 
 	it("does not add a cluster parameter when none is known", () => {
-		const url = generateFilePreviewUrl(1, undefined, FUSION);
+		const url = generateDmsFileFusionUrl(
+			"ext",
+			"sp",
+			undefined,
+			undefined,
+			undefined,
+			FUSION
+		);
 		expect(url).not.toContain("cluster=");
 	});
 });
@@ -61,10 +69,10 @@ describe("inside Fusion", () => {
 			search: "?cluster=test-cluster.cognitedata.com",
 		});
 
-		const url = generateFilePreviewUrl(7);
+		const url = generateDmsFileFusionUrl("ext", "sp");
 
 		expect(url).toContain(
-			"https://test-org.fusion.cognite.com/test-project/search/file/7"
+			"https://test-org.fusion.cognite.com/test-project/search/file/"
 		);
 		expect(url).toContain("cluster=test-cluster.cognitedata.com");
 	});
@@ -79,9 +87,9 @@ describe("inside Fusion", () => {
 			"https://ref-org.fusion.cognite.com/ref-proj/apps?cluster=ref-cluster.cognitedata.com"
 		);
 
-		const fromReferrer = generateFilePreviewUrl(7);
+		const fromReferrer = generateDmsFileFusionUrl("ext", "sp");
 		expect(fromReferrer).toContain(
-			"https://ref-org.fusion.cognite.com/ref-proj/search/file/7"
+			"https://ref-org.fusion.cognite.com/ref-proj/search/file/"
 		);
 		expect(fromReferrer).toContain("cluster=ref-cluster.cognitedata.com");
 
@@ -94,9 +102,11 @@ describe("inside Fusion", () => {
 		});
 
 		expect(
-			generateFilePreviewUrl(7, undefined, { project: "anc-proj" })
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
+				project: "anc-proj",
+			})
 		).toContain(
-			"https://ancestor-org.fusion.cognite.com/anc-proj/search/file/7"
+			"https://ancestor-org.fusion.cognite.com/anc-proj/search/file/"
 		);
 	});
 });
@@ -119,15 +129,26 @@ describe("fusion settings from the config", () => {
 			search: "",
 		});
 
-		expect(generateFilePreviewUrl(7, undefined, { config })).toContain(
-			"https://test-org.my-fusion.example.com/test-project/search/file/7"
+		expect(
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
+				config,
+			})
+		).toContain(
+			"https://test-org.my-fusion.example.com/test-project/search/file/"
 		);
-		expect(generateFilePreviewUrl(7, undefined, { config: base })).toBeNull();
+		expect(
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
+				config: base,
+			})
+		).toBeNull();
 	});
 
 	it("uses the configured search workspace", () => {
 		expect(
-			generateFilePreviewUrl(1, undefined, { ...FUSION, config })
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
+				...FUSION,
+				config,
+			})
 		).toContain("workspace=my-search-ws");
 	});
 
@@ -137,62 +158,17 @@ describe("fusion settings from the config", () => {
 		});
 
 		expect(
-			generateFilePreviewUrl(1, undefined, {
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
 				project: "p",
 				config: withFallback,
 			})
-		).toContain("https://acme.fusion.cognite.com/p/search/file/1");
+		).toContain("https://acme.fusion.cognite.com/p/search/file/");
 		expect(
-			generateFilePreviewUrl(1, undefined, { project: "p", config: base })
+			generateDmsFileFusionUrl("ext", "sp", undefined, undefined, undefined, {
+				project: "p",
+				config: base,
+			})
 		).toBeNull();
-	});
-});
-
-describe("generateFilePreviewUrl", () => {
-	it("returns a URL containing the fileId", () => {
-		const url = generateFilePreviewUrl(12345, undefined, FUSION);
-		expect(url).toContain("12345");
-	});
-
-	it("includes preview_instance hash fragment", () => {
-		const url = generateFilePreviewUrl(12345, undefined, FUSION);
-		expect(url).toContain("preview_instance");
-		expect(url).toContain("%22id%22%3A12345");
-	});
-
-	it("includes searchQuery fragment when fileName provided", () => {
-		const url = generateFilePreviewUrl(12345, "report.pdf", FUSION);
-		expect(url).toContain("searchQuery");
-		expect(url).toContain("report.pdf");
-	});
-
-	it("does not include searchQuery fragment when no fileName", () => {
-		const url = generateFilePreviewUrl(12345, undefined, FUSION);
-		expect(url).not.toContain("searchQuery");
-	});
-
-	it("handles string fileId by converting to number in URL", () => {
-		const url = generateFilePreviewUrl("99999", undefined, FUSION);
-		expect(url).toContain("99999");
-	});
-
-	it("uses custom cluster and subdomain from options", () => {
-		const url = generateFilePreviewUrl(1, undefined, {
-			subdomain: "myorg",
-			project: "myproject",
-			cluster: "eu-west-1.cognitedata.com",
-		});
-		expect(url).toContain("myorg.fusion.cognite.com");
-		expect(url).toContain("myproject");
-		expect(url).toContain("eu-west-1.cognitedata.com");
-	});
-
-	it("includes workspace when provided", () => {
-		const url = generateFilePreviewUrl(1, undefined, {
-			...FUSION,
-			workspace: "industrial-tools",
-		});
-		expect(url).toContain("workspace=industrial-tools");
 	});
 });
 
@@ -362,5 +338,50 @@ describe("generateDmsInstanceFusionUrl", () => {
 		expect(url).toContain("DMSGenericView");
 		expect(url).toMatch(/#preview_instance=.*&searchQuery=.*&searchCategory=/);
 		expect(url).toContain(encodeURIComponent(`"${externalId}"`));
+	});
+});
+
+describe("buildCanvasFusionUrl", () => {
+	it("returns the expected URL from fallback organization and the page cluster", () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			fusion: {
+				...base.fusion,
+				fallbackOrganization: "acme",
+				canvasWorkspace: "my-canvas-ws",
+			},
+		});
+		setLocation({
+			hostname: "apps-cdn.cognite.com",
+			pathname: "/bundle/index.html",
+			search: "",
+		});
+
+		const url = buildCanvasFusionUrl("canvas-abc", {
+			project: "my-project",
+			cluster: "eu-west-1.cognitedata.com",
+			config,
+		});
+
+		expect(url).toBe(
+			"https://acme.fusion.cognite.com/my-project/industrial-canvas/canvas?canvasId=canvas-abc&cluster=eu-west-1.cognitedata.com&workspace=my-canvas-ws"
+		);
+	});
+
+	it("returns undefined when no cluster can be derived (no westeurope-1 guess)", () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			fusion: {
+				...base.fusion,
+				fallbackOrganization: "acme",
+			},
+		});
+
+		const url = buildCanvasFusionUrl("canvas-abc", {
+			project: "my-project",
+			config,
+		});
+
+		expect(url).toBeUndefined();
 	});
 });

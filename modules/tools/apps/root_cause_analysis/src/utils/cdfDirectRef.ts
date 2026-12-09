@@ -3,6 +3,49 @@ export interface InstanceDirectRef {
 	externalId: string;
 }
 
+export function instanceKey(ref: InstanceDirectRef): string {
+	return `${ref.space}:${ref.externalId}`;
+}
+
+export function dedupeByKey<T>(
+	items: readonly T[],
+	keyFn: (item: T) => string
+): T[] {
+	const seen = new Set<string>();
+	const results: T[] = [];
+	for (const item of items) {
+		const key = keyFn(item);
+		if (seen.has(key)) continue;
+		seen.add(key);
+		results.push(item);
+	}
+	return results;
+}
+
+export function readTrimmedString(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	const trimmed = value.trim();
+	return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function pickDisplayName(
+	props: Record<string, unknown>,
+	keys: readonly string[]
+): string | undefined {
+	for (const key of keys) {
+		const value = props[key];
+		const stringValue = readTrimmedString(value);
+		if (stringValue) return stringValue;
+		if (Array.isArray(value)) {
+			for (const entry of value) {
+				const entryString = readTrimmedString(entry);
+				if (entryString) return entryString;
+			}
+		}
+	}
+	return undefined;
+}
+
 /**
  * Normalize a CDF direct-relation property value to space + externalId.
  */

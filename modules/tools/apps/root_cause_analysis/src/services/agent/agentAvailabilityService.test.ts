@@ -150,6 +150,34 @@ describe("agent ids from config", () => {
 		]);
 	});
 
+	it("sends the cdf-version header from config.agents.agentsApiVersion", async () => {
+		const base = createMockAppConfig();
+		const config = createMockAppConfig({
+			agents: {
+				...base.agents,
+				agentsApiVersion: "v2-custom",
+			},
+		});
+		const post = vi.fn().mockResolvedValue({
+			data: {
+				items: [
+					{ externalId: base.agents.dataRetrievalExternalId },
+					{ externalId: base.agents.rcaAnalysisExternalId },
+				],
+			},
+		});
+		const client = createAvailabilityTestClient(post);
+
+		await new ApiAgentAvailabilityService().checkAvailability(client, config);
+
+		expect(post).toHaveBeenCalledWith(
+			"/api/v1/projects/test-project/ai/agents/byids",
+			expect.objectContaining({
+				headers: { "cdf-version": "v2-custom" },
+			})
+		);
+	});
+
 	it("schedules through cdfTaskRunner and retries a 429 once then reports ok", async () => {
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
 		const post = vi

@@ -69,20 +69,12 @@ describe("useNavigationPersistenceActions", () => {
 		);
 
 		await act(async () => {
-			await result.current.persistEvidenceLayer(
-				"other-key",
-				SAMPLE_EVIDENCE,
-				EMPTY_REMOVED_EVIDENCE
-			);
+			result.current.setInvestigationEvidence("other-key", SAMPLE_EVIDENCE);
 		});
 		expect(upsertEvidenceLayer).not.toHaveBeenCalled();
 
 		await act(async () => {
-			await result.current.persistEvidenceLayer(
-				SESSION_KEY,
-				SAMPLE_EVIDENCE,
-				EMPTY_REMOVED_EVIDENCE
-			);
+			result.current.setInvestigationEvidence(SESSION_KEY, SAMPLE_EVIDENCE);
 		});
 		expect(upsertEvidenceLayer).toHaveBeenCalledWith(SESSION_INPUT, {
 			data: SAMPLE_EVIDENCE,
@@ -159,7 +151,7 @@ describe("useNavigationPersistenceActions", () => {
 		);
 
 		await act(async () => {
-			await result.current.persistRcaLayer(SESSION_KEY, "RCA findings");
+			result.current.cacheRCA(SESSION_KEY, "RCA findings");
 		});
 		expect(upsertRcaLayer).toHaveBeenCalledWith(SESSION_INPUT, {
 			text: "RCA findings",

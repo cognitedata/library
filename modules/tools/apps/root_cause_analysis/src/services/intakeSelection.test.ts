@@ -77,22 +77,6 @@ describe(buildIntakeSelectionFromSearchResult.name, () => {
 });
 
 describe(buildIntakeSelectionDisplay.name, () => {
-	it("formats incident number and severity into subDetail via view config", () => {
-		expect(
-			buildIntakeSelectionDisplay("incident", {
-				externalId: "inc-001",
-				name: "Loss of containment",
-				num: "INC-42",
-				severity: "High",
-			})
-		).toEqual({
-			kind: "incident",
-			label: "Loss of containment",
-			detail: "inc-001",
-			subDetail: "INC-42 · High",
-		});
-	});
-
 	it("resolves label from string-array aliases and falls back to externalId when blank", () => {
 		expect(
 			buildIntakeSelectionDisplay("asset", {

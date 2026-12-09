@@ -63,14 +63,10 @@ function minimalCatalog(): RcaDataCatalog {
 	return {
 		primaryAsset: { space: "cdf_cdm", externalId: "pump-1" },
 		assetsAndEquipment: [],
-		equipmentTagLinks: [],
 		timeSeries: [{ space: "sp", externalId: "ts-1" }],
 		files: [],
 		workOrders: [],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 	};
 }
 

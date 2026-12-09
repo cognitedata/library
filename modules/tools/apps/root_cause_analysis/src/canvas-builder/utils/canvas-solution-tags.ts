@@ -5,20 +5,9 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig } from "@/app-config/types";
-import type { ViewRef } from "@/services/views";
+import { toViewRef } from "@/services/views";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
-import { viewIdToSource } from "../config";
-
-export function getSolutionTagView(config?: AppConfig): ViewRef {
-	const { view } = resolveAppConfig(config).solutionTag;
-	return {
-		type: "view",
-		space: view.space,
-		externalId: view.externalId,
-		version: view.version,
-	};
-}
 
 /** The RCA solution tag node. Canvases already created with its id are filtered by it. */
 export function getRcaSolutionTag(config?: AppConfig): {
@@ -44,18 +33,18 @@ export async function ensureRcaSolutionTag(
 	client: CogniteClient,
 	config?: AppConfig
 ): Promise<void> {
-	const tag = getRcaSolutionTag(config);
+	const { solutionTag } = resolveAppConfig(config);
 	await cdfTaskRunner.schedule(() =>
 		client.instances.upsert({
 			items: [
 				{
 					instanceType: "node",
-					space: tag.instanceSpace,
-					externalId: tag.externalId,
+					space: solutionTag.instanceSpace,
+					externalId: solutionTag.externalId,
 					sources: [
 						{
-							...viewIdToSource(getSolutionTagView(config)),
-							properties: { name: tag.name },
+							source: toViewRef(solutionTag.view),
+							properties: { name: solutionTag.name },
 						},
 					],
 				},

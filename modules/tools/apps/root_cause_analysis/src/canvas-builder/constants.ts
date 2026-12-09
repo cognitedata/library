@@ -89,8 +89,3 @@ export const DEFAULT_RCA_STEP_ARROW_STYLE = {
 	shouldEnableStrokeScale: true,
 	lineType: "straight",
 } as const;
-
-/**
- * When false, RCA canvas population skips CanvasAnnotation sticky notes (FDM cards only).
- */
-export const ENABLE_RCA_CANVAS_STICKY_NOTES = true;

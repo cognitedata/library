@@ -1,6 +1,5 @@
 import type { CogniteClient } from "@cognite/sdk";
 
-import { getInstancePreviewViewForKind } from "@/services/cdfViews";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { InstanceKind } from "@/services/fetchInstanceDetails";
 import { fetchInstanceDetails } from "@/services/fetchInstanceDetails";
@@ -30,8 +29,4 @@ export async function fetchInstancePreviewDetails(
 		description: enriched.description ?? "",
 		properties: extractScalarProperties(enriched.properties),
 	};
-}
-
-export function previewViewForKind(kind: "notification" | "workOrder") {
-	return getInstancePreviewViewForKind(kind);
 }

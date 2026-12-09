@@ -1,5 +1,3 @@
-import { Button } from "@cognite/aura/components/button";
-
 import { DevAgentConversationButton } from "@/components/dev/DevAgentConversationButton";
 import {
 	DataRetrievalEvidenceSection,
@@ -9,6 +7,7 @@ import { DataRetrievalStatusSection } from "@/components/evidence/DataRetrievalS
 import { EvidencePreviewPanel } from "@/components/evidence/EvidencePreviewPanel";
 import { InvestigationStartingPointBlock } from "@/components/investigation/InvestigationStartingPointBlock";
 import { StartRCAButton } from "@/components/investigation/StartRCAButton";
+import { EmptyStateWithAction } from "@/components/ui/EmptyStateWithAction";
 import { StreamingActionBar } from "@/components/ui/StreamingText";
 import { EvidencePreviewProvider } from "@/contexts/EvidencePreviewProvider";
 import { useDataRetrievalViewModel } from "@/hooks/useDataRetrievalViewModel";
@@ -48,14 +47,11 @@ function DataRetrievalContent() {
 
 	if (!hasActiveInvestigation || !selectedAsset || !sessionKey) {
 		return (
-			<div className="mx-auto flex max-w-3xl flex-col items-center gap-4 p-8 text-center">
-				<p className="text-sm text-muted-foreground">
-					Start an investigation and select an asset before gathering evidence.
-				</p>
-				<Button variant="secondary" onClick={navigateToIncident}>
-					Back to intake
-				</Button>
-			</div>
+			<EmptyStateWithAction
+				message="Start an investigation and select an asset before gathering evidence."
+				actionLabel="Back to intake"
+				onAction={navigateToIncident}
+			/>
 		);
 	}
 

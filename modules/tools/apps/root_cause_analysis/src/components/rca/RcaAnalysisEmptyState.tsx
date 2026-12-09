@@ -1,5 +1,5 @@
-import { Button } from "@cognite/aura/components/button";
-import { Loader } from "@cognite/aura/components/loader";
+import { EmptyStateWithAction } from "@/components/ui/EmptyStateWithAction";
+import { LoadingRow } from "@/components/ui/LoadingRow";
 
 interface RcaAnalysisEmptyStateProps {
 	variant: "no-investigation" | "hydrating" | "no-evidence";
@@ -12,10 +12,10 @@ export function RcaAnalysisEmptyState({
 }: RcaAnalysisEmptyStateProps) {
 	if (variant === "hydrating") {
 		return (
-			<div className="flex flex-1 items-center justify-center gap-3 p-8 text-sm text-muted-foreground">
-				<Loader size={16} />
-				Loading saved evidence…
-			</div>
+			<LoadingRow
+				message="Loading saved evidence…"
+				className="flex-1 justify-center p-8"
+			/>
 		);
 	}
 
@@ -27,11 +27,10 @@ export function RcaAnalysisEmptyState({
 		variant === "no-investigation" ? "Back to intake" : "Go to data retrieval";
 
 	return (
-		<div className="mx-auto flex max-w-3xl flex-col items-center gap-4 p-8 text-center">
-			<p className="text-sm text-muted-foreground">{message}</p>
-			<Button variant="secondary" onClick={onAction}>
-				{actionLabel}
-			</Button>
-		</div>
+		<EmptyStateWithAction
+			message={message}
+			actionLabel={actionLabel}
+			onAction={onAction}
+		/>
 	);
 }

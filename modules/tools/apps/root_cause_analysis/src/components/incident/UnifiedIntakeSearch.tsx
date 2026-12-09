@@ -38,6 +38,7 @@ export function UnifiedIntakeSearch({
 		results,
 		inputQuery,
 		activeQuery,
+		minQueryLength,
 		isSearching,
 		partialSearchWarning,
 		error,
@@ -53,11 +54,12 @@ export function UnifiedIntakeSearch({
 			)
 		: results;
 
-	const isOpen = enabled && inputQuery.trim().length >= 2;
+	const isOpen = enabled && inputQuery.trim().length >= minQueryLength;
 
 	useAutoselectSingleSearchResult({
 		enabled: enabled && isOpen,
 		activeQuery,
+		minQueryLength,
 		isSearching,
 		results: visibleResults,
 		onSelect: onSelectResult,
@@ -117,7 +119,7 @@ export function UnifiedIntakeSearch({
 			{isOpen &&
 				!isSearching &&
 				visibleResults.length === 0 &&
-				activeQuery.length >= 2 && (
+				activeQuery.length >= minQueryLength && (
 					<p className="text-sm text-muted-foreground">
 						No results found for &ldquo;{activeQuery}&rdquo;.
 					</p>

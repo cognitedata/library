@@ -62,6 +62,10 @@ export function parseJsonFromAgentResponse<T = unknown>(
 	return null;
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null;
+}
+
 export function toError(err: unknown): Error {
 	return err instanceof Error ? err : new Error(String(err));
 }

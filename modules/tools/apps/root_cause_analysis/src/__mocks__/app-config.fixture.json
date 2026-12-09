@@ -48,6 +48,10 @@
 	},
 	"viewMappings": {
 		"asset": {
+			"nameProperties": ["name"],
+			"descriptionProperty": "description",
+			"sourceIdProperty": "sourceId",
+			"isoClassProperties": ["classDescription", "equipClass"],
 			"canvasDisplayProperties": [
 				"name",
 				"description",
@@ -68,10 +72,16 @@
 			}
 		},
 		"equipment": {
+			"nameProperties": ["name"],
+			"descriptionProperty": "description",
+			"sourceIdProperty": "sourceId",
 			"canvasDisplayProperties": ["name", "description", "path"],
 			"previewDisplayProperties": null
 		},
 		"file": {
+			"nameProperties": ["name"],
+			"descriptionProperty": "description",
+			"categoryProperty": "category",
 			"canvasDisplayProperties": [
 				"name",
 				"description",
@@ -80,7 +90,13 @@
 				"uploadedTime"
 			]
 		},
+		"fileCategory": {
+			"categoryCodeProperty": "code",
+			"categoryNameProperties": ["name"]
+		},
 		"timeSeries": {
+			"nameProperties": ["name"],
+			"descriptionProperty": "description",
 			"canvasDisplayProperties": [
 				"name",
 				"description",
@@ -90,6 +106,13 @@
 			]
 		},
 		"notification": {
+			"nameProperties": ["name", "title"],
+			"descriptionProperty": "description",
+			"timelineDateProperties": [
+				"sourceCreatedTime",
+				"startTime",
+				"scheduledStartTime"
+			],
 			"canvasDisplayProperties": [
 				"name",
 				"description",
@@ -125,6 +148,13 @@
 			}
 		},
 		"workOrder": {
+			"nameProperties": ["name", "title"],
+			"descriptionProperty": "description",
+			"timelineDateProperties": [
+				"sourceCreatedTime",
+				"startTime",
+				"scheduledStartTime"
+			],
 			"canvasDisplayProperties": [
 				"name",
 				"description",
@@ -156,7 +186,10 @@
 	"agents": {
 		"dataRetrievalExternalId": "agent_rca_data_retrieval",
 		"rcaAnalysisExternalId": "agent_rca_analysis",
-		"resourceServerUri": "root-cause-analysis"
+		"resourceServerUri": "root-cause-analysis",
+		"agentsApiVersion": "beta",
+		"chatApiVersion": "v1",
+		"maxMessagesPerTurn": 100
 	},
 	"canvas": {
 		"schemaSpace": "cdf_industrial_canvas",
@@ -194,23 +227,30 @@
 		"fallbackOrganization": ""
 	},
 	"cluster": {
-		"apiHostSuffix": "cognitedata.com",
-		"hostAliases": {
-			"api.cognitedata.com": "api"
+		"apiHostSuffix": "cognitedata.com"
+	},
+	"llm": {
+		"canvasLayout": {
+			"maxCompletionTokens": 20000,
+			"temperature": 0
+		},
+		"timeSeriesSelection": {
+			"maxCompletionTokens": 4000,
+			"temperature": 0
+		},
+		"defaults": {
+			"maxCompletionTokens": 20000,
+			"temperature": 1
 		}
 	},
+	"conventions": {
+		"relatedEntityIdPrefixes": ["FLOC-", "EQ-", "EQTAG-", "CXR-"],
+		"incidentFileCategoryCodes": ["INC", "INCIDENT"],
+		"incidentFileCategoryNamePattern": "incident"
+	},
 	"limits": {
-		"catalogMaxTimeSeries": 120,
 		"canvasMaxSupplementaryTimeSeries": 50,
-		"canvasMaxFiles": 80,
-		"catalogMaxWorkOrders": 200,
-		"catalogMaxNotifications": 200,
-		"catalogMaxIncidents": 200,
-		"catalogMaxRelatedAssets": 80,
-		"catalogMaxLimsSamplePoints": 40,
-		"catalogMaxLimsResults": 120,
 		"notificationSearchLimit": 15,
-		"assetPrefixSearchLimit": 10,
 		"intakeAssetResultLimit": 10,
 		"assetNotificationsMax": 80,
 		"instanceRetrieveBatchSize": 100,
@@ -218,16 +258,30 @@
 		"deleteBatchSize": 1000,
 		"datapointsLimit": 1000,
 		"annotationQueryLimit": 10000,
-		"maxPromptReportChars": 80000
+		"maxPromptReportChars": 80000,
+		"canvasListPageSize": 1000,
+		"canvasListMaxPages": 20,
+		"annotationMaxRecords": 10000,
+		"timeSeriesPreviewDays": 7,
+		"searchDebounceMs": 300,
+		"searchMinQueryLength": 2,
+		"searchStaleTimeMs": 30000,
+		"agentResultStaleTimeMs": 300000,
+		"detailsStaleTimeMs": 60000
 	},
 	"prompts": {
-		"rcaAnalysis": "Perform a Root Cause Analysis for CogniteAsset {{assetSpace}}/{{assetExternalId}}.\n{{assetNameLine}}\n{{startingNotificationBlock}}\n{{problemBlock}}\nYou have server tools to query time series datapoints and read document content.\nUse them for the most relevant evidence before writing the report.\nConsider maintenance notifications and work orders when explaining symptoms and planned work.\n=== ISO 14224 CAUSE MAP NAVIGATION (REQUIRED) ===\nYou MUST call the `navigate_cause_map` client tool to walk the ISO 14224 hierarchy.\nThe UI updates live as you evaluate each level.\nCall navigate_cause_map at each level IN ORDER:\nLEVEL 1 — Equipment Class (parent_path: [])\n{{equipmentClassInstruction}}\nLEVEL 2 — Failure Mode (parent_path: [equipment_class_key])\nLEVEL 3 — Failure Mechanism (parent_path: [equipment_class, failure_mode])\nLEVEL 4 — Root Cause Category (parent_path: [equipment_class, failure_mode, mechanism])\nFor EACH navigate_cause_map call: evaluate ALL siblings with relevant true/false and a brief reason;\nset selected_key to the best match.\n=== 5-WHY ROOT CAUSE ANALYSIS (REQUIRED) ===\nAfter cause map navigation, perform a structured 5-Why analysis for each plausible root cause.\nWalk from the reported symptom to systemic root cause. Each \"why\" MUST cite supporting evidence.\nIf evidence is insufficient for a step, state that explicitly in Missing Data.\nFor EACH root cause analysis, include a markdown table with exactly these columns:\n| Why? | Response | Data | Missing Data |\n| ----- | ----- | ----- | ----- |\n| 1. Why … | Answer to why 1 | cdf-source-ref links to cited evidence (or problem statement text when no corpus item applies) | Data gaps that would clarify this step |\n| 2. Why … | Answer to why 2 | … | … |\n| 3. Why … | … | … | … |\n| 4. Why … | … | … | … |\n| 5. Why … | Root cause statement | … | … |\nInclude at least 5 rows (more if the causal chain requires it). After each table, briefly explain\nwhy this root cause is preferred or alternate, and note any data gaps.\n{{sourceReferencing}}\n=== OUTPUT FORMAT (markdown only) ===\nProduce the full RCA report with these sections (use ## headers):\n## RCA Evidence Summary\n### 1. Incident Summary\n- Asset, reported symptom (from problem statement), investigation date\n### 2. Root Cause Analyses\n[5-whys table(s) as specified above, one per plausible root cause]\n### 3. Evidence Summary\n#### 3.1 Time Series Findings\n#### 3.2 Document / File Findings\n#### 3.3 Maintenance Notifications\n#### 3.4 Work Orders\n### 4. ISO 14224 Classification\n- Failure mode, mechanism, and root cause category from the cause map walk\n### 5. Recommendations\n- Immediate/corrective, short-term/preventive, and long-term/systemic actions in a markdown table\n{{profileBlock}}\n{{relatedAssetsSection}}\n{{evidenceSections}}\nReturn ONLY the markdown report — no JSON wrapper.",
-		"rcaAnalysisEquipmentClassSuggested": "Suggested class: {{classLabel}} ({{classKey}}).\nSelect {{classKey}} unless evidence strongly contradicts.",
+		"rcaAnalysis": "Perform a Root Cause Analysis for CogniteAsset <<assetSpace>>/<<assetExternalId>>.\n<<assetNameLine>>\n<<startingNotificationBlock>>\n<<problemBlock>>\nYou have server tools to query time series datapoints and read document content.\nUse them for the most relevant evidence before writing the report.\nConsider maintenance notifications and work orders when explaining symptoms and planned work.\n=== ISO 14224 CAUSE MAP NAVIGATION (REQUIRED) ===\nYou MUST call the `navigate_cause_map` client tool to walk the ISO 14224 hierarchy.\nThe UI updates live as you evaluate each level.\nCall navigate_cause_map at each level IN ORDER:\nLEVEL 1 — Equipment Class (parent_path: [])\n<<equipmentClassInstruction>>\nLEVEL 2 — Failure Mode (parent_path: [equipment_class_key])\nLEVEL 3 — Failure Mechanism (parent_path: [equipment_class, failure_mode])\nLEVEL 4 — Root Cause Category (parent_path: [equipment_class, failure_mode, mechanism])\nFor EACH navigate_cause_map call: evaluate ALL siblings with relevant true/false and a brief reason;\nset selected_key to the best match.\n=== 5-WHY ROOT CAUSE ANALYSIS (REQUIRED) ===\nAfter cause map navigation, perform a structured 5-Why analysis for each plausible root cause.\nWalk from the reported symptom to systemic root cause. Each \"why\" MUST cite supporting evidence.\nIf evidence is insufficient for a step, state that explicitly in Missing Data.\nFor EACH root cause analysis, include a markdown table with exactly these columns:\n| Why? | Response | Data | Missing Data |\n| ----- | ----- | ----- | ----- |\n| 1. Why … | Answer to why 1 | cdf-source-ref links to cited evidence (or problem statement text when no corpus item applies) | Data gaps that would clarify this step |\n| 2. Why … | Answer to why 2 | … | … |\n| 3. Why … | … | … | … |\n| 4. Why … | … | … | … |\n| 5. Why … | Root cause statement | … | … |\nInclude at least 5 rows (more if the causal chain requires it). After each table, briefly explain\nwhy this root cause is preferred or alternate, and note any data gaps.\n<<sourceReferencing>>\n=== OUTPUT FORMAT (markdown only) ===\nProduce the full RCA report with these sections (use ## headers):\n## RCA Evidence Summary\n### 1. Incident Summary\n- Asset, reported symptom (from problem statement), investigation date\n### 2. Root Cause Analyses\n[5-whys table(s) as specified above, one per plausible root cause]\n### 3. Evidence Summary\n#### 3.1 Time Series Findings\n#### 3.2 Document / File Findings\n#### 3.3 Maintenance Notifications\n#### 3.4 Work Orders\n### 4. ISO 14224 Classification\n- Failure mode, mechanism, and root cause category from the cause map walk\n### 5. Recommendations\n- Immediate/corrective, short-term/preventive, and long-term/systemic actions in a markdown table\n<<profileBlock>>\n<<relatedAssetsSection>>\n<<evidenceSections>>\nReturn ONLY the markdown report — no JSON wrapper.",
+		"rcaAnalysisEquipmentClassSuggested": "Suggested class: <<classLabel>> (<<classKey>>).\nSelect <<classKey>> unless evidence strongly contradicts.",
 		"rcaAnalysisEquipmentClassUnknown": "Determine equipment class from asset name, description, and problem statement.\nSelect exactly one: cause_map_HE, cause_map_VE, cause_map_CO, or cause_map_PU.",
-		"rcaAnalysisSourceReferencing": "=== SOURCE REFERENCING (IMPORTANT) ===\nWhen your report text references any timeseries, file, work order, notification, asset, or equipment\nfrom the evidence lists below, you MUST use this markdown link format so the UI can render\nauditable source badges:\n{{sourceRefLinkExamples}}\n  - Assets: [Display Name](https://cdf-source-ref/asset/<space>/<externalId>)\n  - Equipment: [Display Name](https://cdf-source-ref/equipment/<space>/<externalId>)\n\nUse the exact space and externalId from the evidence sections below. Prefer asset for functional\nlocations and CogniteAsset instances. In the shipped Cognite Core mapping, equipment-like children\nare also CogniteAsset instances and use the equipment URL segment. If unsure, either segment\nis acceptable — the UI resolves the configured view.\n\nThe primary investigation asset and related assets in the RELATED ASSETS section are linkable.\nEvery mention of a cited data source must use cdf-source-ref links.\n\nIn 5-why tables, use cdf-source-ref links in the Data column when citing evidence.\n",
-		"evidenceRetrieval": "Primary asset space: {{assetSpace}}\nPrimary asset external ID: {{assetExternalId}}\n{{problemDescriptionLine}}\nRetrieve evidence for this asset using the Query tool only.\nBucket every instance by its Cognite view:\n{{bucketLines}}\nNever place time series, assets, or equipment in files. Omit instances whose view does not match.\nReturn JSON only with {{jsonKeys}} arrays.",
-		"canvasLayout": "You are structuring an industrial canvas layout for a root-cause analysis investigation.\nRead the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):\n{{jsonSchema}}\n\nExtraction rules (from the report text):\n- Find each independent RCA pathway (e.g. \"Possible Root Cause 1\", \"4.1 Possible Root Cause …\").\n- For each pathway, extract rootCauseStatement, stickyNote summary, and the full 5-why chain as steps.\n- Each step must include question, answer, and fdmRefs for evidence cited in that step.\n- Evidence may appear as cdf-source-ref links (https://cdf-source-ref/<type>/<space>/<externalId>) or prose IDs that match the catalog.\n- Put evidence on the step where it is cited in the report — do not merge refs across steps.\n\nLayout rules (for the JSON output):\n- One entry in rcas per pathway only — do NOT create an RCA for primary asset / FLOC context.\n- groupNumber: sequential starting at 1 in report order; title from the pathway heading.\n- steps: one object per 5-why step, stepNumber 1–5 in order, with that step's question and answer verbatim from the report.\n- fdmRefs on each step: only catalog-backed resources cited as evidence for that step.\n- Never invent space or externalId values — use only the data catalog below.\n- textOnlyEvidence on a step: short bullets for evidence mentioned in that step with no matching catalog entry.\n\n=== RCA REPORT ===\n{{rcaText}}\n\n=== DATA CATALOG (only valid refs) ===\n{{catalogText}}",
-		"timeSeriesSelection": "You are selecting time series for the primary-asset context section of an industrial root-cause analysis canvas.\nRead the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):\n{{jsonSchema}}\n\nSelection rules:\n- Select at most {{maxSelections}} entries.\n- Use only space/externalId pairs from the candidate list — never invent IDs.\n- Prefer sensors cited or implied in the RCA report.\n- Prefer units and names aligned with the failure mode and symptoms described in the report.\n- Be lenient in your selection of time series.  If in doubt about selecting a time series, select it, \n  but do not exceed {{maxSelections}} time series.\n\n=== RCA REPORT ===\n{{rcaText}}\n\n=== CANDIDATE TIME SERIES (select from these only, {{candidateCount}} total) ===\n{{candidatesJson}}",
+		"rcaAnalysisSourceReferencing": "=== SOURCE REFERENCING (IMPORTANT) ===\nWhen your report text references any timeseries, file, work order, notification, asset, or equipment\nfrom the evidence lists below, you MUST use this markdown link format so the UI can render\nauditable source badges:\n<<sourceRefLinkExamples>>\n  - Assets: [Display Name](https://cdf-source-ref/asset/<space>/<externalId>)\n  - Equipment: [Display Name](https://cdf-source-ref/equipment/<space>/<externalId>)\n\nUse the exact space and externalId from the evidence sections below. Prefer asset for functional\nlocations and CogniteAsset instances. In the shipped Cognite Core mapping, equipment-like children\nare also CogniteAsset instances and use the equipment URL segment. If unsure, either segment\nis acceptable — the UI resolves the configured view.\n\nThe primary investigation asset and related assets in the RELATED ASSETS section are linkable.\nEvery mention of a cited data source must use cdf-source-ref links.\n\nIn 5-why tables, use cdf-source-ref links in the Data column when citing evidence.\n",
+		"evidenceRetrieval": "Primary asset space: <<assetSpace>>\nPrimary asset external ID: <<assetExternalId>>\n<<problemDescriptionLine>>\nRetrieve evidence for this asset using the Query tool only.\nBucket every instance by its Cognite view:\n<<bucketLines>>\nNever place time series, assets, or equipment in files. Omit instances whose view does not match.\nReturn JSON only with <<jsonKeys>> arrays.",
+		"canvasLayout": "You are structuring an industrial canvas layout for a root-cause analysis investigation.\nRead the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):\n<<jsonSchema>>\n\nExtraction rules (from the report text):\n- Find each independent RCA pathway (e.g. \"Possible Root Cause 1\", \"4.1 Possible Root Cause …\").\n- For each pathway, extract rootCauseStatement, stickyNote summary, and the full 5-why chain as steps.\n- Each step must include question, answer, and fdmRefs for evidence cited in that step.\n- Evidence may appear as cdf-source-ref links (https://cdf-source-ref/<type>/<space>/<externalId>) or prose IDs that match the catalog.\n- Put evidence on the step where it is cited in the report — do not merge refs across steps.\n\nLayout rules (for the JSON output):\n- One entry in rcas per pathway only — do NOT create an RCA for primary asset / FLOC context.\n- groupNumber: sequential starting at 1 in report order; title from the pathway heading.\n- steps: one object per 5-why step, stepNumber 1–5 in order, with that step's question and answer verbatim from the report.\n- fdmRefs on each step: only catalog-backed resources cited as evidence for that step.\n- Never invent space or externalId values — use only the data catalog below.\n- textOnlyEvidence on a step: short bullets for evidence mentioned in that step with no matching catalog entry.\n\n=== RCA REPORT ===\n<<rcaText>>\n\n=== DATA CATALOG (only valid refs) ===\n<<catalogText>>",
+		"timeSeriesSelection": "You are selecting time series for the primary-asset context section of an industrial root-cause analysis canvas.\nRead the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):\n<<jsonSchema>>\n\nSelection rules:\n- Select at most <<maxSelections>> entries.\n- Use only space/externalId pairs from the candidate list — never invent IDs.\n- Prefer sensors cited or implied in the RCA report.\n- Prefer units and names aligned with the failure mode and symptoms described in the report.\n- Be lenient in your selection of time series.  If in doubt about selecting a time series, select it, \n  but do not exceed <<maxSelections>> time series.\n\n=== RCA REPORT ===\n<<rcaText>>\n\n=== CANDIDATE TIME SERIES (select from these only, <<candidateCount>> total) ===\n<<candidatesJson>>",
+		"canvasLayoutJsonSchema": "{\n  \"rcas\": [\n    {\n      \"groupNumber\": 1,\n      \"title\": \"Possible Root Cause title from report\",\n      \"rootCauseStatement\": \"One to two sentence problem description plus a one or two sentence root cause statement\",\n      \"stickyNote\": { \"text\": \"Root cause statement + concise 5-whys summary\" },\n      \"steps\": [\n        {\n          \"stepNumber\": 1,\n          \"question\": \"Why did [symptom or prior answer] occur?\",\n          \"answer\": \"Answer from the report\",\n          \"fdmRefs\": [\n            {\n              \"resourceType\": \"asset|timeseries|file|workorder\",\n              \"space\": \"from catalog only\",\n              \"externalId\": \"from catalog only\",\n              \"label\": \"optional display label\"\n            }\n          ],\n          \"textOnlyEvidence\": [\"optional bullets with no CDF ref for this step\"],\n          \"missingData\": [\"optional list of data that is missing and how it would be relevant\"]\n        }\n      ]\n    }\n  ]\n}",
+		"timeSeriesSelectionJsonSchema": "{\n  \"selectedTimeSeries\": [\n    {\n      \"space\": \"from list only\",\n      \"externalId\": \"from list only\",\n      \"reason\": \"optional short rationale\"\n    }\n  ]\n}",
+		"jsonOnlySystem": "You output valid JSON only. No commentary outside the JSON object.",
+		"jsonRetry": "Your previous response was invalid. Return ONLY corrected JSON matching the schema.",
+		"navigateCauseMapToolDescription": "Navigate the ISO 14224 cause map hierarchy. Call once per level (Equipment Class → Failure Mode → Failure Mechanism → Root Cause Category). For each level, evaluate EVERY item, marking relevance with a short reason. The UI animates evaluations live. Returns items at the next level.",
 		"askAtlasContextPrefix": "You are an AI assistant helping the user understand and discuss the following Root Cause Analysis (RCA) report. Answer questions about the report concisely and accurately. Reference specific sections when relevant.\n\n--- RCA REPORT ---",
 		"askAtlasContextSuffix": "--- END RCA REPORT ---",
 		"askAtlasSeedMessage": "I've opened the RCA report for this investigation. Read the current RCA draft resource for the full report, and then wait for my questions."

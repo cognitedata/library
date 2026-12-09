@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { NavigationProvider } from "@/contexts/NavigationProvider";
-import { useAssetDetails } from "@/hooks/useAssetDetails";
+import { useInstanceDetails } from "@/hooks/useInstanceDetails";
 import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import { EquipmentOverview } from "@/pages/EquipmentOverview";
@@ -12,13 +12,13 @@ import { EquipmentOverview } from "@/pages/EquipmentOverview";
 import "@/test/mockStreamingText";
 
 // Isolates page unit test from real CDF asset details network calls
-vi.mock("@/hooks/useAssetDetails");
+vi.mock("@/hooks/useInstanceDetails");
 // Provides controllable navigation state for page unit test
 vi.mock("@/hooks/useNavigation");
 // Provides controllable investigation session key for page unit test
 vi.mock("@/hooks/useInvestigationSessionKey");
 
-const mockUseAssetDetails = vi.mocked(useAssetDetails);
+const mockUseAssetDetails = vi.mocked(useInstanceDetails);
 const mockUseNavigation = vi.mocked(useNavigation);
 const mockUseInvestigationSessionKey = vi.mocked(useInvestigationSessionKey);
 

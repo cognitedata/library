@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import { chatWithAgent, chatWithRcaAgent } from "@/services/agent/agentChat";
-import { RCA_CLIENT_TOOLS } from "@/services/agent/clientTools";
+import { getRcaClientTools } from "@/services/agent/clientTools";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { resetCauseMap } from "@/stores/causeMapStore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
@@ -13,6 +15,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	installAppConfig(createMockAppConfig());
 	vi.restoreAllMocks();
 });
 
@@ -52,7 +55,7 @@ describe(chatWithAgent.name, () => {
 				method: "POST",
 				headers: expect.objectContaining({
 					Authorization: "Bearer test-token",
-					"cdf-version": "alpha",
+					"cdf-version": createMockAppConfig().agents.chatApiVersion,
 				}),
 			})
 		);
@@ -249,7 +252,7 @@ describe(chatWithRcaAgent.name, () => {
 		const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
 		const body = JSON.parse(String(requestInit.body)) as { actions: unknown[] };
 
-		expect(body.actions).toEqual(RCA_CLIENT_TOOLS);
+		expect(body.actions).toEqual(getRcaClientTools());
 	});
 });
 
@@ -317,5 +320,73 @@ describe("cdfTaskRunner routing", () => {
 		expect(scheduleSpy).toHaveBeenCalled();
 		expect(fetchSpy).toHaveBeenCalledTimes(2);
 		expect(result.text).toBe("Recovered after 429");
+	});
+});
+
+describe("config-driven agent chat settings", () => {
+	it("sends cdf-version from config.agents.chatApiVersion", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				agents: { ...base.agents, chatApiVersion: "custom-chat-ver" },
+			})
+		);
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					response: {
+						type: "result",
+						messages: [
+							{ role: "agent", content: { type: "text", text: "ok" } },
+						],
+					},
+				}),
+				{ status: 200, headers: { "Content-Type": "application/json" } }
+			)
+		);
+
+		await chatWithAgent(client, "agent_rca_analysis", "hello");
+
+		expect(globalThis.fetch).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({
+				headers: expect.objectContaining({
+					"cdf-version": "custom-chat-ver",
+				}),
+			})
+		);
+	});
+
+	it("enforces maxMessagesPerTurn from config.agents.maxMessagesPerTurn", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				agents: { ...base.agents, maxMessagesPerTurn: 2 },
+			})
+		);
+		vi.spyOn(globalThis, "fetch").mockImplementation(
+			async () =>
+				new Response(
+					JSON.stringify({
+						response: {
+							type: "result",
+							messages: [
+								{
+									role: "agent",
+									content: { type: "text", text: "" },
+									actions: [
+										{ type: "toolConfirmation", actionId: "confirm-loop" },
+									],
+								},
+							],
+						},
+					}),
+					{ status: 200, headers: { "Content-Type": "application/json" } }
+				)
+		);
+
+		await expect(
+			chatWithAgent(client, "agent_rca_analysis", "loop")
+		).rejects.toThrow("Max agent messages per turn reached (2)");
 	});
 });

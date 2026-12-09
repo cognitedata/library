@@ -6,6 +6,10 @@ export type AuthenticatedRequestOptions = {
 	params?: Record<string, unknown>;
 };
 
+export function aiPath(project: string, suffix: string): string {
+	return `/api/v1/projects/${project}/ai/${suffix}`;
+}
+
 export async function getClientConfig(client: CogniteClient): Promise<{
 	baseUrl: string;
 	headers: Record<string, string>;

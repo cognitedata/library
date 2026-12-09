@@ -23,11 +23,61 @@ describe(parseConfigNode.name, () => {
 		expect(config.limits.upsertBatchSize).toBe(1000);
 	});
 
-	it("allows the optional views to be absent", () => {
-		const config = parseConfigNode(structuredClone(rawConfig));
+	it("rejects removed limit keys and removed optional views", () => {
+		const issues = issuesFor({
+			...rawConfig,
+			dataModel: {
+				views: {
+					...rawConfig.dataModel.views,
+					incident: { space: "sp", externalId: "Incident", version: "v1" },
+				},
+			},
+			limits: {
+				...rawConfig.limits,
+				catalogMaxTimeSeries: 120,
+				canvasMaxFiles: 80,
+				assetPrefixSearchLimit: 10,
+			},
+		});
 
-		expect(config.dataModel.views.incident).toBeUndefined();
-		expect(config.dataModel.views.limsResult).toBeUndefined();
+		expect(issues).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^RCAConfig\.dataModel\.views: .*incident/),
+				expect.stringMatching(/^RCAConfig\.limits: .*catalogMaxTimeSeries/),
+			])
+		);
+	});
+
+	it("enforces new llm, conventions, and limits constraints", () => {
+		const issues = issuesFor({
+			...rawConfig,
+			llm: {
+				canvasLayout: { temperature: 0 },
+				timeSeriesSelection: { maxCompletionTokens: 4000, temperature: 0 },
+				defaults: { maxCompletionTokens: 20000, temperature: 1 },
+			},
+			conventions: {
+				relatedEntityIdPrefixes: [],
+				incidentFileCategoryCodes: [],
+				incidentFileCategoryNamePattern: "[invalid-regex",
+			},
+			limits: {
+				...rawConfig.limits,
+				canvasListPageSize: 1001,
+			},
+		});
+
+		expect(issues).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(
+					/^RCAConfig\.llm\.canvasLayout\.maxCompletionTokens: /
+				),
+				expect.stringMatching(
+					/^RCAConfig\.conventions\.incidentFileCategoryNamePattern: /
+				),
+				expect.stringMatching(/^RCAConfig\.limits\.canvasListPageSize: /),
+			])
+		);
 	});
 
 	it("ignores unknown top-level properties", () => {
@@ -88,15 +138,20 @@ describe(parseConfigNode.name, () => {
 	describe("prompt placeholders", () => {
 		const valid = {
 			rcaAnalysis:
-				"{{assetSpace}} {{assetExternalId}} {{equipmentClassInstruction}} {{sourceReferencing}} {{evidenceSections}} {{problemBlock}}",
-			rcaAnalysisEquipmentClassSuggested: "{{classLabel}} {{classKey}}",
+				"<<assetSpace>> <<assetExternalId>> <<equipmentClassInstruction>> <<sourceReferencing>> <<evidenceSections>> <<problemBlock>>",
+			rcaAnalysisEquipmentClassSuggested: "<<classLabel>> <<classKey>>",
 			rcaAnalysisEquipmentClassUnknown: "Unknown class.",
-			rcaAnalysisSourceReferencing: "{{sourceRefLinkExamples}}",
+			rcaAnalysisSourceReferencing: "<<sourceRefLinkExamples>>",
 			evidenceRetrieval:
-				"{{assetSpace}} {{assetExternalId}} {{bucketLines}} {{jsonKeys}}",
-			canvasLayout: "{{jsonSchema}} {{rcaText}} {{catalogText}}",
+				"<<assetSpace>> <<assetExternalId>> <<bucketLines>> <<jsonKeys>>",
+			canvasLayout: "<<jsonSchema>> <<rcaText>> <<catalogText>>",
 			timeSeriesSelection:
-				"{{jsonSchema}} {{maxSelections}} {{rcaText}} {{candidateCount}} {{candidatesJson}}",
+				"<<jsonSchema>> <<maxSelections>> <<rcaText>> <<candidateCount>> <<candidatesJson>>",
+			canvasLayoutJsonSchema: '{"rcas": []}',
+			timeSeriesSelectionJsonSchema: '{"selectedTimeSeries": []}',
+			jsonOnlySystem: "JSON only.",
+			jsonRetry: "Retry JSON.",
+			navigateCauseMapToolDescription: "Navigate cause map.",
 			askAtlasContextPrefix: "prefix",
 			askAtlasContextSuffix: "suffix",
 			askAtlasSeedMessage: "seed",
@@ -117,12 +172,12 @@ describe(parseConfigNode.name, () => {
 		it("reports a missing required placeholder", () => {
 			const issues = issuesFor({
 				...rawConfig,
-				prompts: { ...valid, canvasLayout: "{{jsonSchema}} {{rcaText}}" },
+				prompts: { ...valid, canvasLayout: "<<jsonSchema>> <<rcaText>>" },
 			});
 
 			expect(issues).toEqual([
 				expect.stringMatching(
-					/^RCAConfig\.prompts\.canvasLayout: .*\{\{catalogText\}\}/
+					/^RCAConfig\.prompts\.canvasLayout: .*<<catalogText>>/
 				),
 			]);
 		});
@@ -130,12 +185,12 @@ describe(parseConfigNode.name, () => {
 		it("reports an unknown placeholder", () => {
 			const issues = issuesFor({
 				...rawConfig,
-				prompts: { ...valid, askAtlasSeedMessage: "seed {{nope}}" },
+				prompts: { ...valid, askAtlasSeedMessage: "seed <<nope>>" },
 			});
 
 			expect(issues).toEqual([
 				expect.stringMatching(
-					/^RCAConfig\.prompts\.askAtlasSeedMessage: .*\{\{nope\}\}/
+					/^RCAConfig\.prompts\.askAtlasSeedMessage: .*<<nope>>/
 				),
 			]);
 		});
@@ -143,12 +198,12 @@ describe(parseConfigNode.name, () => {
 		it("reports malformed placeholders containing spaces or punctuation", () => {
 			const issues = issuesFor({
 				...rawConfig,
-				prompts: { ...valid, askAtlasSeedMessage: "seed {{ bad-token }}" },
+				prompts: { ...valid, askAtlasSeedMessage: "seed << bad-token >>" },
 			});
 
 			expect(issues).toEqual([
 				expect.stringMatching(
-					/^RCAConfig\.prompts\.askAtlasSeedMessage: .*\{\{ bad-token \}\}/
+					/^RCAConfig\.prompts\.askAtlasSeedMessage: .*<< bad-token >>/
 				),
 			]);
 		});

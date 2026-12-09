@@ -4,9 +4,9 @@
 
 import type { CogniteClient } from "@cognite/sdk";
 
-import { authenticatedPost } from "@/services/cdfHttp";
+import { resolveAppConfig } from "@/app-config/load";
+import { aiPath, authenticatedPost } from "@/services/cdfHttp";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { buildChatCompletionsPath } from "@/utils/api";
 
 interface ChatCompletionMessage {
 	role: "user" | "assistant" | "system";
@@ -32,17 +32,20 @@ export async function callChatCompletions(
 	project: string,
 	options: CallChatCompletionsOptions
 ): Promise<string> {
-	const path = buildChatCompletionsPath(project);
+	const { llm } = resolveAppConfig();
+	const path = aiPath(project, "openai/chat/completions");
+	const model = options.model ?? llm.model;
 
 	const body: Record<string, unknown> = {
 		messages: options.messages,
-		temperature: options.temperature ?? 1,
+		temperature: options.temperature ?? llm.defaults.temperature,
 		stream: options.stream ?? false,
-		max_completion_tokens: options.maxCompletionTokens ?? 20000,
+		max_completion_tokens:
+			options.maxCompletionTokens ?? llm.defaults.maxCompletionTokens,
 	};
 
-	if (options.model) {
-		body.model = options.model;
+	if (model) {
+		body.model = model;
 	}
 
 	const response = await cdfTaskRunner.schedule(() =>

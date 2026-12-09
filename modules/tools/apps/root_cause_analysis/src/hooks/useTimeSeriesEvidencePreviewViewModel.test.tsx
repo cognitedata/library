@@ -4,6 +4,11 @@ import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
+import {
 	TimeSeriesEvidencePreviewViewModelContext,
 	type TimeSeriesEvidencePreviewViewModelContextType,
 	useTimeSeriesEvidencePreviewViewModel,
@@ -209,8 +214,34 @@ describe(useTimeSeriesEvidencePreviewViewModel.name, () => {
 		expect(mockDatapointsRetrieveLatest).toHaveBeenCalledTimes(2);
 		expect(result.current.latest).toBe(99);
 	});
+
+	it("uses config.limits.timeSeriesPreviewDays for previewDays and range window", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ timeSeriesPreviewDays: 14 })
+		);
+
+		const { result } = renderHook(
+			() => useTimeSeriesEvidencePreviewViewModel(timeSeries),
+			{ wrapper }
+		);
+
+		await waitFor(() => {
+			expect(result.current.loading).toBe(false);
+		});
+
+		expect(result.current.previewDays).toBe(14);
+		expect(result.current.range).not.toBeNull();
+		if (result.current.range) {
+			const spanDays =
+				(result.current.range.end.getTime() -
+					result.current.range.start.getTime()) /
+				86_400_000;
+			expect(spanDays).toBeCloseTo(14, 1);
+		}
+	});
 });
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	installAppConfig(createMockAppConfig());
 });

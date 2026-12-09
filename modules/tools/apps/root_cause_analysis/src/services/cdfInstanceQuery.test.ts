@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createMockAppConfigWithLimits } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import {
 	dedupeNodesByRef,
-	fetchNodeByExternalId,
 	readViewNodeProperties,
+	retrieveNodes,
 	searchNodesByExternalIdPrefix,
 	searchNodesByViewPropertyPrefix,
 } from "./cdfInstanceQuery";
@@ -117,27 +119,41 @@ describe(searchNodesByViewPropertyPrefix.name, () => {
 	});
 });
 
-describe(fetchNodeByExternalId.name, () => {
-	it("returns null when search is empty", async () => {
-		const search = vi.fn().mockResolvedValue({ items: [] });
-		const client = {
-			instances: { search },
-		};
-		await expect(
-			fetchNodeByExternalId(client as never, getNotificationView(), "missing")
-		).resolves.toBeNull();
-		expect(search).toHaveBeenCalledWith({
-			view: {
-				type: "view",
-				space: getNotificationView().space,
-				externalId: getNotificationView().externalId,
-				version: getNotificationView().version,
-			},
-			instanceType: "node",
-			filter: {
-				equals: { property: ["node", "externalId"], value: "missing" },
-			},
-			limit: 1,
-		});
+describe(retrieveNodes.name, () => {
+	afterEach(() => {
+		installAppConfig(createMockAppConfigWithLimits({}));
+	});
+
+	it("chunks by instanceRetrieveBatchSize, schedules through cdfTaskRunner, and returns nodes in input order", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 2 })
+		);
+		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
+		scheduleSpy.mockClear();
+
+		const retrieve = vi
+			.fn()
+			.mockResolvedValueOnce({
+				items: [
+					listNode({ externalId: "n-2", space: "s1" }),
+					listNode({ externalId: "n-1", space: "s1" }),
+				],
+			})
+			.mockResolvedValueOnce({
+				items: [listNode({ externalId: "n-3", space: "s1" })],
+			});
+		const client = { instances: { retrieve } };
+		const sources = [{ source: getNotificationView() }];
+		const refs = [
+			{ space: "s1", externalId: "n-1" },
+			{ space: "s1", externalId: "n-2" },
+			{ space: "s1", externalId: "n-3" },
+		];
+
+		const result = await retrieveNodes(client as never, sources, refs);
+
+		expect(retrieve).toHaveBeenCalledTimes(2);
+		expect(scheduleSpy).toHaveBeenCalledTimes(2);
+		expect(result.map((n) => n.externalId)).toEqual(["n-1", "n-2", "n-3"]);
 	});
 });

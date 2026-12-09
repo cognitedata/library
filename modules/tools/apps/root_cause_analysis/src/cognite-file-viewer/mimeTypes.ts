@@ -208,18 +208,6 @@ export function getComputedMimeType(file: {
 	return undefined;
 }
 
-/** TIFF decodes in few browsers; decode client-side after downloadlink fetch. */
-export function isTiffFile(file: {
-	mimeType?: string | null;
-	name?: string | null;
-}): boolean {
-	const computed = getComputedMimeType(file);
-	if (computed === ImageMimeType.TIFF) return true;
-	if (!file.name) return false;
-	const ext = getFileExtension(file.name);
-	return ext === "tif" || ext === "tiff";
-}
-
 export function isTiffMimeType(mimeType: string | undefined): boolean {
 	if (!mimeType) return false;
 	return canonicaliseMimeType(mimeType) === ImageMimeType.TIFF;

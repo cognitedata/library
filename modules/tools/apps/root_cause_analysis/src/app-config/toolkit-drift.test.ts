@@ -77,8 +77,11 @@ describe("toolkit config drift", () => {
 		expect(nodeYaml).toContain(`externalId: ${LOCATION.nodeExternalId}`);
 	});
 
-	it("ignores unresolved variables on the config node", () => {
-		expect(nodeYaml).toContain("# rules: ignore[UNRESOLVED-VARIABLE]");
+	it("only uses rca_* Toolkit variables inside {{ ... }} on the config node", () => {
+		const nonToolkit = [...nodeYaml.matchAll(/\{\{\s*([^}\s]+)\s*\}\}/g)]
+			.map((match) => match[1] ?? "")
+			.filter((name) => !name.startsWith("rca_"));
+		expect(nonToolkit).toEqual([]);
 	});
 
 	it("defines every rca_* variable used by the node and agent YAMLs", () => {
@@ -166,14 +169,16 @@ describe("toolkit config drift", () => {
 		expect(() => loadAppConfig(structuredClone(fixture))).not.toThrow();
 	});
 
-	it.each(["viewMappings", "cluster"] as const)(
+	it.each(["viewMappings", "cluster", "llm", "conventions"] as const)(
 		"keeps the %s node literal equal to the fixture",
 		(section) => {
 			const match = new RegExp(`^\\s+${section}: (\\{.*\\})\\s*$`, "m").exec(
 				nodeYaml
 			);
 			expect(match, section).not.toBeNull();
-			expect(JSON.parse(match?.[1] ?? "")).toEqual(fixture[section]);
+			expect(JSON.parse(match?.[1] ?? "")).toEqual(
+				fixture[section as keyof typeof fixture]
+			);
 		}
 	);
 
@@ -210,13 +215,16 @@ describe("toolkit config drift", () => {
 		}
 	});
 
-	it("keeps the agent ids and resource uri equal to the defaults", () => {
+	it("keeps the agent ids, api versions, and resource uri equal to the defaults", () => {
 		expect(fixture.agents).toEqual({
 			dataRetrievalExternalId: defaultOf(
 				"rca_data_retrieval_agent_external_id"
 			),
 			rcaAnalysisExternalId: defaultOf("rca_analysis_agent_external_id"),
 			resourceServerUri: defaultOf("rca_agent_resource_server_uri"),
+			agentsApiVersion: defaultOf("rca_agents_api_version"),
+			chatApiVersion: defaultOf("rca_agents_chat_api_version"),
+			maxMessagesPerTurn: defaultOf("rca_agents_max_messages_per_turn"),
 		});
 	});
 

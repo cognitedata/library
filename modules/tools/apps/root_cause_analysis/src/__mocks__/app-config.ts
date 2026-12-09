@@ -20,30 +20,6 @@ export function createMockAppConfigWithPrompts(
 	return createMockAppConfig({ prompts: { ...base.prompts, ...prompts } });
 }
 
-/** Fixture plus the optional incident
- and LIMS views, which the shipped node leaves out. */
-export function createMockAppConfigWithOptionalViews(): AppConfig {
-	const base = createMockAppConfig();
-	return createMockAppConfig({
-		dataModel: {
-			views: {
-				...base.dataModel.views,
-				incident: { space: "inc_space", externalId: "Incident", version: "v1" },
-				limsSamplePoint: {
-					space: "lims_space",
-					externalId: "LimsSamplePoint",
-					version: "v1",
-				},
-				limsResult: {
-					space: "lims_space",
-					externalId: "LimsResult",
-					version: "v1",
-				},
-			},
-		},
-	});
-}
-
 export function createMockAppConfig(
 	overrides: Partial<AppConfig> = {}
 ): AppConfig {

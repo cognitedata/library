@@ -1,21 +1,12 @@
-import { Loader } from "@cognite/aura/components/loader";
 import type { ReactNode } from "react";
 
 import { AgentAvailabilityAlert } from "@/components/layout/AgentAvailabilityAlert";
+import { LoadingRow } from "@/components/ui/LoadingRow";
 import { useAgentAvailability } from "@/hooks/useAgentAvailability";
 
 export function AgentAvailabilityGate({ children }: { children: ReactNode }) {
 	const { data, isLoading, isFetching, isError, error, refetch } =
 		useAgentAvailability();
-
-	if (isLoading && !data) {
-		return (
-			<div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-sm text-muted-foreground">
-				<Loader size={20} />
-				Checking CDF agents…
-			</div>
-		);
-	}
 
 	if (isError || data?.ok === false) {
 		return (
@@ -32,12 +23,13 @@ export function AgentAvailabilityGate({ children }: { children: ReactNode }) {
 		);
 	}
 
-	if (!data) {
+	if (isLoading || !data) {
 		return (
-			<div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-sm text-muted-foreground">
-				<Loader size={20} />
-				Checking CDF agents…
-			</div>
+			<LoadingRow
+				message="Checking CDF agents…"
+				size={20}
+				className="flex-1 flex-col justify-center p-8"
+			/>
 		);
 	}
 

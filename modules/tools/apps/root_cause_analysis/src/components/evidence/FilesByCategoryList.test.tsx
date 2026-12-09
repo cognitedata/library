@@ -56,12 +56,12 @@ describe(FilesByCategoryList.name, () => {
 		await user.click(
 			screen.getByRole("checkbox", { name: "Include Manuals in RCA" })
 		);
-		expect(viewModel.toggleFileCategory).toHaveBeenCalledWith(files, false);
+		expect(viewModel.toggleItems).toHaveBeenCalledWith("files", files, false);
 
 		await user.click(
 			screen.getByRole("button", { name: /Remove .* from investigation/ })
 		);
-		expect(viewModel.removeFileItem).toHaveBeenCalledWith("models:file-1");
+		expect(viewModel.removeItem).toHaveBeenCalledWith("files", "models:file-1");
 	});
 });
 
@@ -88,11 +88,8 @@ function createMockViewModel(): EvidenceWorkbenchViewModel {
 		isEvidenceRemoved: vi.fn(() => false),
 		isPreviewOpen: vi.fn(() => false),
 		togglePreview: vi.fn(),
-		toggleAllFlatItems: vi.fn(),
-		removeFlatItem: vi.fn(),
-		restoreFlatItem: vi.fn(),
-		toggleFileCategory: vi.fn(),
-		removeFileItem: vi.fn(),
-		restoreFileItem: vi.fn(),
+		toggleItems: vi.fn(),
+		removeItem: vi.fn(),
+		restoreItem: vi.fn(),
 	};
 }

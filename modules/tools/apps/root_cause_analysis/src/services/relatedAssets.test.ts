@@ -6,7 +6,6 @@ import {
 	normalizeEntityType,
 	parseRelatedAssetsFromAgentPayload,
 	RELATED_ENTITY_TYPE_DEFS,
-	toFallbackEnrichedRelatedAsset,
 } from "./relatedAssets";
 
 describe("RELATED_ENTITY_TYPE_DEFS", () => {
@@ -98,16 +97,5 @@ describe(hydrateRelatedAssetRefs.name, () => {
 			{ space: "cdf_cdm", externalId: "CXR-PF3-ANZ" }
 		);
 		expect(hydrated[0].space).toBe("cdf_cdm");
-	});
-});
-
-describe(toFallbackEnrichedRelatedAsset.name, () => {
-	it("uses inferred type when agent omits type", () => {
-		const enriched = toFallbackEnrichedRelatedAsset({
-			space: "cdf_cdm",
-			externalId: "EQTAG-53FT706",
-		});
-		expect(enriched.entityType).toBe("equipmentTag");
-		expect(enriched.name).toBe("EQTAG-53FT706");
 	});
 });

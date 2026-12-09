@@ -1,27 +1,31 @@
 import { describe, expect, it } from "vitest";
 
+import { createMockAppConfigWithPrompts } from "@/__mocks__/app-config";
 import {
-	NAVIGATE_CAUSE_MAP_CLIENT_TOOL,
-	RCA_CLIENT_TOOLS,
+	getNavigateCauseMapClientTool,
+	getRcaClientTools,
 } from "@/services/agent/clientTools";
 
 describe("clientTools", () => {
-	it("exposes NAVIGATE_CAUSE_MAP_CLIENT_TOOL in RCA_CLIENT_TOOLS", () => {
-		expect(RCA_CLIENT_TOOLS).toEqual([NAVIGATE_CAUSE_MAP_CLIENT_TOOL]);
+	it("exposes getNavigateCauseMapClientTool() in getRcaClientTools()", () => {
+		expect(getRcaClientTools()).toEqual([getNavigateCauseMapClientTool()]);
 	});
 
-	it("defines the navigate_cause_map client tool metadata", () => {
-		expect(NAVIGATE_CAUSE_MAP_CLIENT_TOOL.type).toBe("clientTool");
-		expect(NAVIGATE_CAUSE_MAP_CLIENT_TOOL.clientTool.name).toBe(
-			"navigate_cause_map"
+	it("reads the navigate_cause_map description from config", () => {
+		const config = createMockAppConfigWithPrompts({
+			navigateCauseMapToolDescription: "Custom cause map tool description.",
+		});
+		const tool = getNavigateCauseMapClientTool(config);
+
+		expect(tool.type).toBe("clientTool");
+		expect(tool.clientTool.name).toBe("navigate_cause_map");
+		expect(tool.clientTool.description).toBe(
+			"Custom cause map tool description."
 		);
-		expect(
-			NAVIGATE_CAUSE_MAP_CLIENT_TOOL.clientTool.description.length
-		).toBeGreaterThan(0);
 	});
 
 	it("declares required top-level parameters for navigate_cause_map", () => {
-		const { parameters } = NAVIGATE_CAUSE_MAP_CLIENT_TOOL.clientTool;
+		const { parameters } = getNavigateCauseMapClientTool().clientTool;
 
 		expect(parameters.type).toBe("object");
 		expect(parameters.required).toEqual([
@@ -38,7 +42,7 @@ describe("clientTools", () => {
 
 	it("declares the evaluations item schema with required fields", () => {
 		const { evaluations } =
-			NAVIGATE_CAUSE_MAP_CLIENT_TOOL.clientTool.parameters.properties;
+			getNavigateCauseMapClientTool().clientTool.parameters.properties;
 
 		expect(evaluations.type).toBe("array");
 		expect(evaluations.items.type).toBe("object");

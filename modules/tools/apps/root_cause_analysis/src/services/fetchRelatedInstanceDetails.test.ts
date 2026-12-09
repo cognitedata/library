@@ -174,8 +174,20 @@ describe(fetchRelatedInstanceDetails.name, () => {
 		afterEach(() => installAppConfig(createMockAppConfig()));
 
 		it("returns empty map for empty input and batches by instanceRetrieveBatchSize with fallback names", async () => {
+			const base = createMockAppConfigWithLimits({
+				instanceRetrieveBatchSize: 1,
+			});
 			installAppConfig(
-				createMockAppConfigWithLimits({ instanceRetrieveBatchSize: 1 })
+				createMockAppConfig({
+					...base,
+					viewMappings: {
+						...base.viewMappings,
+						asset: {
+							...base.viewMappings.asset,
+							nameProperties: ["name", "description"],
+						},
+					},
+				})
 			);
 			const retrieve = vi
 				.fn()
@@ -212,6 +224,51 @@ describe(fetchRelatedInstanceDetails.name, () => {
 			expect(retrieve).toHaveBeenCalledTimes(2);
 			expect(map.get("cdf_cdm:a-desc")?.name).toBe("Description as name");
 			expect(map.get("cdf_cdm:a-bare")?.name).toBe("a-bare");
+		});
+
+		it("resolves renamed name and description properties from viewMappings", async () => {
+			const base = createMockAppConfig();
+			installAppConfig(
+				createMockAppConfig({
+					viewMappings: {
+						...base.viewMappings,
+						asset: {
+							...base.viewMappings.asset,
+							nameProperties: ["label"],
+							descriptionProperty: "summary",
+						},
+					},
+				})
+			);
+			const retrieve = vi.fn().mockResolvedValue({
+				items: [
+					{
+						space: "cdf_cdm",
+						externalId: "a-renamed",
+						properties: {
+							[getAssetView().space]: {
+								[ASSET_VIEW_KEY]: {
+									label: "Custom Asset Label",
+									summary: "Custom Asset Summary",
+								},
+							},
+						},
+					},
+				],
+			});
+			const sdk = { instances: { retrieve } } as never;
+
+			const result = await fetchRelatedInstanceDetails(sdk, {
+				space: "cdf_cdm",
+				externalId: "a-renamed",
+				type: "asset",
+			});
+
+			expect(result).toMatchObject({
+				externalId: "a-renamed",
+				name: "Custom Asset Label",
+				description: "Custom Asset Summary",
+			});
 		});
 	});
 });

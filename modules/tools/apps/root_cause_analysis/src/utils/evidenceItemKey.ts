@@ -1,3 +1,5 @@
+import { instanceKey } from "@/utils/cdfDirectRef";
+
 export function evidenceItemKey(space: string, externalId: string): string {
-	return `${space}:${externalId}`;
+	return instanceKey({ space, externalId });
 }

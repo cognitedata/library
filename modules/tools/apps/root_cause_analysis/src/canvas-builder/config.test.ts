@@ -2,14 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createMockAppConfig } from "@/__mocks__/app-config";
 
-import {
-	getCanvasAnnotationViewId,
-	getCanvasConfig,
-	getCanvasInstanceViewId,
-	getCanvasViewId,
-	getViewKey,
-	viewIdToSource,
-} from "./config";
+import { getCanvasConfig, getCanvasViewId } from "./config";
 
 function createRelocatedCanvasConfig() {
 	const base = createMockAppConfig();
@@ -58,25 +51,6 @@ describe(getCanvasViewId.name, () => {
 	});
 });
 
-describe(getCanvasInstanceViewId.name, () => {
-	it("has the correct externalId", () => {
-		expect(getCanvasInstanceViewId().externalId).toBe(
-			"FdmInstanceContainerReference"
-		);
-	});
-});
-
-describe(getCanvasAnnotationViewId.name, () => {
-	it("follows the annotation view of the given config", () => {
-		expect(
-			getCanvasAnnotationViewId(createRelocatedCanvasConfig())
-		).toMatchObject({
-			externalId: "MyAnnotation",
-			version: "v3",
-		});
-	});
-});
-
 describe(getCanvasConfig.name, () => {
 	it("has the expected canvas spaces and containers", () => {
 		const config = getCanvasConfig();
@@ -117,27 +91,5 @@ describe(getCanvasConfig.name, () => {
 			space: "my_core",
 			externalId: "MyFile",
 		});
-	});
-});
-describe("viewIdToSource", () => {
-	it("wraps viewId in the source structure", () => {
-		const viewId = { space: "sp", externalId: "MyView", version: "v1" };
-		const result = viewIdToSource(viewId);
-		expect(result.source.type).toBe("view");
-		expect(result.source.space).toBe("sp");
-		expect(result.source.externalId).toBe("MyView");
-		expect(result.source.version).toBe("v1");
-	});
-});
-
-describe("getViewKey", () => {
-	it("returns externalId/version format", () => {
-		const key = getViewKey({
-			space: "sp",
-			externalId: "MyView",
-			version: "v2",
-			type: "view",
-		});
-		expect(key).toBe("MyView/v2");
 	});
 });

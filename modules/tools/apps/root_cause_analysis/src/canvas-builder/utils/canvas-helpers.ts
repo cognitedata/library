@@ -22,7 +22,6 @@ import {
 import type { CanvasConfig, CanvasItem } from "../types";
 
 import type { CanvasItemPlacement } from "./canvas-context";
-import { generateUuid } from "./uuid";
 
 function buildPolylineNodeProperties(
 	nodeId: string,
@@ -290,7 +289,7 @@ export function buildCanvasNodesAndEdges(
 	for (const item of items) {
 		if (!item) continue;
 
-		const nodeInstanceId = item.nodeInstanceId ?? generateUuid();
+		const nodeInstanceId = item.nodeInstanceId ?? crypto.randomUUID();
 		const node = createCanvasNode(canvasId, nodeInstanceId, item, config);
 		if (!node) continue;
 

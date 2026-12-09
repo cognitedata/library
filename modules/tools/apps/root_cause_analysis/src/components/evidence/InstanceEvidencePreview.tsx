@@ -1,36 +1,54 @@
-import { Loader } from "@cognite/aura/components/loader";
-
 import { AssetPropertyList } from "@/components/equipment/AssetPropertyList";
-import { useInstancePreviewDetails } from "@/hooks/useInstancePreviewDetails";
+import { LoadingRow } from "@/components/ui/LoadingRow";
+import { useInstanceDetails } from "@/hooks/useInstanceDetails";
 import {
 	getInstancePreviewConfigForKind,
+	getRelatedAssetView,
 	type InstancePreviewViewKind,
 } from "@/services/cdfViews";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
+import type { RelatedAssetRef } from "@/types/evidence";
 
-export function InstanceEvidencePreview({
-	instance,
-	kind,
-}: {
-	instance: InstanceRef;
-	kind: InstancePreviewViewKind;
-}) {
-	const previewConfig = getInstancePreviewConfigForKind(kind);
-	const { data, isLoading, error } = useInstancePreviewDetails(instance, kind);
+export type InstanceEvidencePreviewProps =
+	| {
+			instance: InstanceRef;
+			kind: InstancePreviewViewKind;
+	  }
+	| {
+			instance: RelatedAssetRef;
+			kind: "related";
+	  };
+
+export function InstanceEvidencePreview(props: InstanceEvidencePreviewProps) {
+	const isRelated = props.kind === "related";
+	const previewConfig = isRelated
+		? undefined
+		: getInstancePreviewConfigForKind(props.kind);
+	const relatedView = isRelated
+		? getRelatedAssetView(props.instance.type)
+		: undefined;
+	const entityLabel = isRelated
+		? (relatedView?.entityLabel ?? "Asset")
+		: (previewConfig?.description ?? "Instance");
+
+	const { data, isLoading, error } = useInstanceDetails(
+		props.instance,
+		props.kind
+	);
 
 	if (isLoading) {
 		return (
-			<div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-				<Loader size={16} />
-				Loading {previewConfig.description.toLowerCase()} details…
-			</div>
+			<LoadingRow
+				message={`Loading ${entityLabel.toLowerCase()} details…`}
+				className="gap-2 py-8"
+			/>
 		);
 	}
 
 	if (error || !data) {
 		return (
 			<p className="py-4 text-sm text-muted-foreground">
-				{error?.message ?? `${previewConfig.description} details unavailable.`}
+				{error?.message ?? `${entityLabel} details unavailable.`}
 			</p>
 		);
 	}
@@ -38,7 +56,8 @@ export function InstanceEvidencePreview({
 	return (
 		<AssetPropertyList
 			asset={data}
-			displayProperties={previewConfig.priorityProperties}
+			instanceType={isRelated ? props.instance.type : undefined}
+			displayProperties={previewConfig?.priorityProperties}
 			showHeading={false}
 			bordered={false}
 		/>

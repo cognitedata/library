@@ -3,7 +3,6 @@ import type { ViewReference } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 import type {
 	AppConfig,
-	OptionalViewKey,
 	RequiredViewKey,
 	ViewReferenceConfig,
 } from "@/app-config/types";
@@ -17,11 +16,9 @@ import type {
 
 export type ViewRef = ViewReference;
 
-/** Required views are always present; optional views only when the node configures them. */
-export type Views = Record<RequiredViewKey, ViewRef> &
-	Partial<Record<OptionalViewKey, ViewRef>>;
+export type Views = Record<RequiredViewKey, ViewRef>;
 
-function toViewRef(ref: ViewReferenceConfig): ViewRef {
+export function toViewRef(ref: ViewReferenceConfig): ViewRef {
 	return {
 		type: "view",
 		space: ref.space,
@@ -46,11 +43,6 @@ export function getViews(config?: AppConfig): Views {
 		notification: toViewRef(views.notification),
 		workOrder: toViewRef(views.workOrder),
 		diagramAnnotation: toViewRef(views.diagramAnnotation),
-		...(views.incident && { incident: toViewRef(views.incident) }),
-		...(views.limsSamplePoint && {
-			limsSamplePoint: toViewRef(views.limsSamplePoint),
-		}),
-		...(views.limsResult && { limsResult: toViewRef(views.limsResult) }),
 	};
 }
 

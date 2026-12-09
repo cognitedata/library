@@ -10,7 +10,6 @@ import {
 	calculateGranularity,
 	formatChartDateRange,
 	getLastDaysRange,
-	getLastMonthsRange,
 	parseChartDatapoints,
 } from "./timeSeriesDatapoints";
 
@@ -23,7 +22,7 @@ describe(calculateGranularity.name, () => {
 
 	it("returns hour granularity for a two-month preview window", () => {
 		const end = Date.parse("2026-07-08T12:00:00Z");
-		const start = getLastMonthsRange(2, new Date(end)).start.getTime();
+		const start = Date.parse("2026-05-08T12:00:00Z");
 		expect(calculateGranularity(start, end)).toBe("2h");
 	});
 });

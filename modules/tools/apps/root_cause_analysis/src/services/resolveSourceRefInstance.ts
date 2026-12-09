@@ -22,6 +22,7 @@ import {
 import { fetchRelatedInstancesWithView } from "@/services/fetchRelatedInstanceDetails";
 import type { ResolvedAsset } from "@/types/asset";
 import type { RelatedAssetRef } from "@/types/evidence";
+import { instanceKey } from "@/utils/cdfDirectRef";
 
 export type { CdfSourceRefType } from "@/services/dataRetrievalTypes";
 
@@ -68,8 +69,18 @@ export function sourceRefLookupKey(
 	return `${type}:${space}:${externalId}`;
 }
 
-function instanceRefKey(space: string, externalId: string): string {
-	return `${space}:${externalId}`;
+function groupBy<T, K>(
+	items: readonly T[],
+	keyFn: (item: T) => K
+): Map<K, T[]> {
+	const groups = new Map<K, T[]>();
+	for (const item of items) {
+		const key = keyFn(item);
+		const group = groups.get(key);
+		if (group) group.push(item);
+		else groups.set(key, [item]);
+	}
+	return groups;
 }
 
 function alternateRelatedAssetType(
@@ -102,13 +113,10 @@ async function resolveRegistrySourceRefsBatch(
 	const registryRefs = refs.filter(isRegistryParsedSourceRef);
 	if (registryRefs.length === 0) return results;
 
-	const refsByKind = new Map<InstanceKind, ParsedCdfSourceRef[]>();
-	for (const ref of registryRefs) {
-		const kind = cdfSourceRefTypeToInstanceKind(ref.type);
-		const group = refsByKind.get(kind);
-		if (group) group.push(ref);
-		else refsByKind.set(kind, [ref]);
-	}
+	const refsByKind = groupBy<RegistryParsedCdfSourceRef, InstanceKind>(
+		registryRefs,
+		(ref) => cdfSourceRefTypeToInstanceKind(ref.type)
+	);
 
 	await Promise.all(
 		[...refsByKind.entries()].map(async ([kind, groupRefs]) => {
@@ -121,16 +129,11 @@ async function resolveRegistrySourceRefsBatch(
 				kind
 			);
 			const enrichedByKey = new Map(
-				enriched.map((item) => [
-					instanceRefKey(item.space, item.externalId),
-					item,
-				])
+				enriched.map((item) => [instanceKey(item), item])
 			);
 
 			for (const ref of groupRefs) {
-				const item = enrichedByKey.get(
-					instanceRefKey(ref.space, ref.externalId)
-				);
+				const item = enrichedByKey.get(instanceKey(ref));
 				if (!item) continue;
 				results.set(
 					sourceRefLookupKey(ref.type, ref.space, ref.externalId),
@@ -157,6 +160,45 @@ async function resolveRelatedAssetSourceRefsBatch(
 		fallbackType: RelatedAssetInstanceType;
 	};
 
+	const fetchByType = async (
+		entries: readonly PendingRef[],
+		getType: (entry: PendingRef) => RelatedAssetInstanceType
+	): Promise<PendingRef[]> => {
+		const unresolved: PendingRef[] = [];
+		const grouped = groupBy(entries, getType);
+
+		await Promise.all(
+			[...grouped.entries()].map(async ([instanceType, groupEntries]) => {
+				const fetched = await fetchRelatedInstancesWithView(
+					client,
+					groupEntries.map((entry) => ({
+						space: entry.ref.space,
+						externalId: entry.ref.externalId,
+					})),
+					instanceType
+				);
+
+				for (const entry of groupEntries) {
+					const asset = fetched.get(instanceKey(entry.ref));
+					if (asset) {
+						results.set(
+							sourceRefLookupKey(
+								entry.ref.type,
+								entry.ref.space,
+								entry.ref.externalId
+							),
+							toResolvedRelatedAssetSourceRef(instanceType, asset)
+						);
+					} else {
+						unresolved.push(entry);
+					}
+				}
+			})
+		);
+
+		return unresolved;
+	};
+
 	const pending: PendingRef[] = assetRefs.map((ref) => {
 		const primaryType = sourceRefTypeToRelatedAssetInstanceType(ref.type);
 		return {
@@ -166,82 +208,10 @@ async function resolveRelatedAssetSourceRefsBatch(
 		};
 	});
 
-	const unresolved: PendingRef[] = [];
-
-	const refsByPrimaryType = new Map<RelatedAssetInstanceType, PendingRef[]>();
-	for (const entry of pending) {
-		const group = refsByPrimaryType.get(entry.primaryType);
-		if (group) group.push(entry);
-		else refsByPrimaryType.set(entry.primaryType, [entry]);
+	const unresolved = await fetchByType(pending, (entry) => entry.primaryType);
+	if (unresolved.length > 0) {
+		await fetchByType(unresolved, (entry) => entry.fallbackType);
 	}
-
-	await Promise.all(
-		[...refsByPrimaryType.entries()].map(async ([primaryType, entries]) => {
-			const fetched = await fetchRelatedInstancesWithView(
-				client,
-				entries.map((entry) => ({
-					space: entry.ref.space,
-					externalId: entry.ref.externalId,
-				})),
-				primaryType
-			);
-
-			for (const entry of entries) {
-				const asset = fetched.get(
-					instanceRefKey(entry.ref.space, entry.ref.externalId)
-				);
-				if (asset) {
-					results.set(
-						sourceRefLookupKey(
-							entry.ref.type,
-							entry.ref.space,
-							entry.ref.externalId
-						),
-						toResolvedRelatedAssetSourceRef(primaryType, asset)
-					);
-				} else {
-					unresolved.push(entry);
-				}
-			}
-		})
-	);
-
-	if (unresolved.length === 0) return results;
-
-	const refsByFallbackType = new Map<RelatedAssetInstanceType, PendingRef[]>();
-	for (const entry of unresolved) {
-		const group = refsByFallbackType.get(entry.fallbackType);
-		if (group) group.push(entry);
-		else refsByFallbackType.set(entry.fallbackType, [entry]);
-	}
-
-	await Promise.all(
-		[...refsByFallbackType.entries()].map(async ([fallbackType, entries]) => {
-			const fetched = await fetchRelatedInstancesWithView(
-				client,
-				entries.map((entry) => ({
-					space: entry.ref.space,
-					externalId: entry.ref.externalId,
-				})),
-				fallbackType
-			);
-
-			for (const entry of entries) {
-				const asset = fetched.get(
-					instanceRefKey(entry.ref.space, entry.ref.externalId)
-				);
-				if (!asset) continue;
-				results.set(
-					sourceRefLookupKey(
-						entry.ref.type,
-						entry.ref.space,
-						entry.ref.externalId
-					),
-					toResolvedRelatedAssetSourceRef(fallbackType, asset)
-				);
-			}
-		})
-	);
 
 	return results;
 }
@@ -261,37 +231,4 @@ export async function resolveSourceRefsBatch(
 	]);
 
 	return { registry, relatedAssets };
-}
-
-/** Resolve asset/equipment refs, trying the URL segment view then the alternate view. */
-export async function resolveRelatedAssetSourceRef(
-	client: CogniteClient,
-	ref: ParsedCdfSourceRef
-): Promise<ResolvedRelatedAssetSourceRef | null> {
-	if (!isRelatedAssetSourceRefType(ref.type)) {
-		return null;
-	}
-
-	const { relatedAssets } = await resolveSourceRefsBatch(client, [ref]);
-	return (
-		relatedAssets.get(
-			sourceRefLookupKey(ref.type, ref.space, ref.externalId)
-		) ?? null
-	);
-}
-
-/** Verify a registry cdf-source-ref target exists in CDF and return enriched instance details. */
-export async function resolveSourceRefByIds(
-	client: CogniteClient,
-	ref: ParsedCdfSourceRef
-): Promise<EnrichedInstance | null> {
-	if (!isRegistryCdfSourceRefType(ref.type)) {
-		return null;
-	}
-
-	const { registry } = await resolveSourceRefsBatch(client, [ref]);
-	return (
-		registry.get(sourceRefLookupKey(ref.type, ref.space, ref.externalId)) ??
-		null
-	);
 }

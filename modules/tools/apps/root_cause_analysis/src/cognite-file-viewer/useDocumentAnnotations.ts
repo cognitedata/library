@@ -18,8 +18,6 @@ type DocumentAnnotationClient = Pick<CogniteClient, "project"> & {
 
 const STALE_TIME = 5 * 60 * 1000; // 5 minutes
 const MAX_CACHE_SIZE = 50;
-const MAX_ANNOTATION_PAGES = 20;
-const MAX_ANNOTATION_RECORDS = 5000;
 
 interface CacheEntry {
 	data: DocumentAnnotation[];
@@ -50,10 +48,6 @@ function evictStaleAnnotations(): void {
 			annotationCache.delete(key);
 		}
 	}
-}
-
-export function clearAnnotationCache(): void {
-	annotationCache.clear();
 }
 
 // ============================================================================
@@ -95,6 +89,8 @@ async function fetchAllAnnotations(
 	const config = resolveAppConfig();
 	const annotationView = config.dataModel.views.diagramAnnotation;
 	const queryLimit = config.limits.annotationQueryLimit;
+	const maxRecords = config.limits.annotationMaxRecords;
+	const maxPages = Math.ceil(maxRecords / queryLimit);
 	const propPath = `${annotationView.externalId}/${annotationView.version}`;
 
 	const allEdges: EdgeDefinition[] = [];
@@ -102,9 +98,9 @@ async function fetchAllAnnotations(
 	let pagesFetched = 0;
 
 	do {
-		if (pagesFetched >= MAX_ANNOTATION_PAGES) {
+		if (pagesFetched >= maxPages) {
 			console.warn(
-				`[useDocumentAnnotations] Reached max annotation pages (${MAX_ANNOTATION_PAGES}) for ${containerId}; stopping pagination.`
+				`[useDocumentAnnotations] Reached max annotation pages (${maxPages}) for ${containerId}; stopping pagination.`
 			);
 			break;
 		}
@@ -178,11 +174,11 @@ async function fetchAllAnnotations(
 		);
 		allEdges.push(...edges);
 
-		if (allEdges.length >= MAX_ANNOTATION_RECORDS) {
+		if (allEdges.length >= maxRecords) {
 			console.warn(
-				`[useDocumentAnnotations] Reached max annotation records (${MAX_ANNOTATION_RECORDS}) for ${containerId}; truncating.`
+				`[useDocumentAnnotations] Reached max annotation records (${maxRecords}) for ${containerId}; truncating.`
 			);
-			allEdges.length = MAX_ANNOTATION_RECORDS;
+			allEdges.length = maxRecords;
 			break;
 		}
 

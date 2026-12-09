@@ -2,8 +2,13 @@ import type { CogniteClient } from "@cognite/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import {
 	EvidenceRetrievalContext,
 	type EvidenceRetrievalContextType,
@@ -36,13 +41,16 @@ const conversation = [
 ];
 
 function createWrapper(
-	deps: EvidenceRetrievalContextType
+	deps: EvidenceRetrievalContextType,
+	queryClient?: QueryClient
 ): ComponentType<{ children: ReactNode }> {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
-	});
+	const client =
+		queryClient ??
+		new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
 	return ({ children }) => (
-		<QueryClientProvider client={queryClient}>
+		<QueryClientProvider client={client}>
 			<EvidenceRetrievalContext.Provider value={deps}>
 				{children}
 			</EvidenceRetrievalContext.Provider>
@@ -153,4 +161,31 @@ describe(useEvidenceRetrieval.name, () => {
 			expect(result.current.conversation).toHaveLength(2);
 		});
 	});
+
+	it("uses config.limits.agentResultStaleTimeMs for staleTime", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({ agentResultStaleTimeMs: 123_456 })
+		);
+		mockCallAgent.mockResolvedValue({ evidence, conversation });
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+
+		renderHook(() => useEvidenceRetrieval(context), {
+			wrapper: createWrapper(deps, queryClient),
+		});
+
+		await waitFor(() => {
+			expect(mockCallAgent).toHaveBeenCalledTimes(1);
+		});
+
+		const query = queryClient
+			.getQueryCache()
+			.findAll({ queryKey: ["evidence-retrieval"] })[0];
+		expect(query?.observers[0]?.options.staleTime).toBe(123_456);
+	});
+});
+
+afterEach(() => {
+	installAppConfig(createMockAppConfig());
 });

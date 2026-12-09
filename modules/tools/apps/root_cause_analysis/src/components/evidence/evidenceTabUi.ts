@@ -30,12 +30,6 @@ export interface ResolvedEvidenceTabUi {
 	icon: ComponentType<{ className?: string }>;
 }
 
-export function resolveEvidenceTabIcon(
-	iconKey: EvidenceTabIconKey
-): ComponentType<{ className?: string }> {
-	return TAB_ICONS[iconKey];
-}
-
 /** Registry tab strings + React icon for a tab kind. */
 export function resolveEvidenceTabUi(
 	tab: DataRetrievalTabKind
@@ -43,6 +37,6 @@ export function resolveEvidenceTabUi(
 	const meta = getEvidenceTabMeta(tab);
 	return {
 		...meta,
-		icon: resolveEvidenceTabIcon(meta.icon),
+		icon: TAB_ICONS[meta.icon],
 	};
 }

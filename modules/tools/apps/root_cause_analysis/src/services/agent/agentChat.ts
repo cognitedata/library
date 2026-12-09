@@ -1,6 +1,7 @@
 import { type CogniteClient, HttpError } from "@cognite/sdk";
 
-import { RCA_CLIENT_TOOLS } from "@/services/agent/clientTools";
+import { resolveAppConfig } from "@/app-config/load";
+import { getRcaClientTools } from "@/services/agent/clientTools";
 import { executeRcaClientTool } from "@/services/agent/navigateCauseMap";
 import {
 	createActionReplyMessage,
@@ -8,9 +9,8 @@ import {
 	handleStreamingResponse,
 	type InternalAgentResponse,
 } from "@/services/agent/sseStreaming";
-import { getClientConfig } from "@/services/cdfHttp";
+import { aiPath, getClientConfig } from "@/services/cdfHttp";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { CDF_API_VERSION, MAX_MESSAGES_PER_TURN } from "@/utils/api";
 
 export type AgentConversationMessage =
 	InternalAgentResponse["response"]["messages"][number];
@@ -36,7 +36,8 @@ async function postInternalChat(
 	signal?: AbortSignal
 ): Promise<InternalAgentResponse> {
 	const { baseUrl, headers } = await getClientConfig(client);
-	const url = `${baseUrl}/api/v1/projects/${project}/ai/internal/agents/chat`;
+	const { agents } = resolveAppConfig();
+	const url = `${baseUrl}${aiPath(project, "internal/agents/chat")}`;
 
 	const response = await cdfTaskRunner.schedule(async () => {
 		const res = await fetch(url, {
@@ -44,7 +45,7 @@ async function postInternalChat(
 			headers: {
 				...headers,
 				"Content-Type": "application/json",
-				"cdf-version": CDF_API_VERSION,
+				"cdf-version": agents.chatApiVersion,
 			},
 			body: JSON.stringify(payload),
 			signal,
@@ -116,7 +117,9 @@ export async function chatWithAgent(
 		stream: true,
 	};
 
-	for (let turn = 0; turn < MAX_MESSAGES_PER_TURN; turn++) {
+	const maxMessagesPerTurn = resolveAppConfig().agents.maxMessagesPerTurn;
+
+	for (let turn = 0; turn < maxMessagesPerTurn; turn++) {
 		if (cursor) payload.cursor = cursor;
 
 		const raw = await postInternalChat(
@@ -176,7 +179,7 @@ export async function chatWithAgent(
 	}
 
 	throw new Error(
-		`Max agent messages per turn reached (${MAX_MESSAGES_PER_TURN})`
+		`Max agent messages per turn reached (${maxMessagesPerTurn})`
 	);
 }
 
@@ -189,7 +192,7 @@ export async function chatWithRcaAgent(
 	signal?: AbortSignal
 ): Promise<AgentChatResult> {
 	return chatWithAgent(client, agentId, userMessage, {
-		clientTools: RCA_CLIENT_TOOLS,
+		clientTools: getRcaClientTools(),
 		onProgress,
 		signal,
 	});

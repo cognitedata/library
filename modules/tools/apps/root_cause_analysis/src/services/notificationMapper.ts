@@ -1,3 +1,4 @@
+import { resolveAppConfig } from "@/app-config/load";
 import type { CdfListNode } from "@/services/cdfInstanceQuery";
 import { readViewNodeProperties } from "@/services/cdfInstanceQuery";
 import { getNotificationView } from "@/services/cdfViews";
@@ -6,23 +7,19 @@ import {
 	readNotificationIntakeDate,
 } from "@/services/intakeProblemDescription";
 import type { StartingPointNotification } from "@/types/startingPoint";
+import {
+	parseInstanceDirectRef,
+	pickDisplayName,
+	readTrimmedString,
+} from "@/utils/cdfDirectRef";
 
 function readAssetRef(
-	rawProps: Record<string, unknown>
+	rawProps: Record<string, unknown>,
+	assetRelations: readonly { property: string }[]
 ): { space: string; externalId: string } | undefined {
-	const assetRaw = rawProps.asset;
-	if (
-		assetRaw != null &&
-		typeof assetRaw === "object" &&
-		!Array.isArray(assetRaw) &&
-		typeof (assetRaw as Record<string, unknown>).space === "string" &&
-		typeof (assetRaw as Record<string, unknown>).externalId === "string"
-	) {
-		return {
-			space: (assetRaw as { space: string; externalId: string }).space,
-			externalId: (assetRaw as { space: string; externalId: string })
-				.externalId,
-		};
+	for (const relation of assetRelations) {
+		const ref = parseInstanceDirectRef(rawProps[relation.property]);
+		if (ref) return ref;
 	}
 	return undefined;
 }
@@ -31,13 +28,18 @@ export function mapNodeToStartingPointNotification(
 	node: CdfListNode
 ): StartingPointNotification {
 	const rawProps = readViewNodeProperties(node, getNotificationView());
-	const name = typeof rawProps.name === "string" ? rawProps.name.trim() : "";
-	const description =
-		typeof rawProps.description === "string" ? rawProps.description.trim() : "";
-	const title = name || description || node.externalId;
+	const mapping = resolveAppConfig().viewMappings.notification;
+	const descriptionProp = mapping?.descriptionProperty;
+	const description = descriptionProp
+		? (readTrimmedString(rawProps[descriptionProp]) ?? "")
+		: "";
+	const nameProps = mapping?.nameProperties ?? [];
+	const title =
+		pickDisplayName(rawProps, nameProps) ?? (description || node.externalId);
 	const dueDate = readNotificationIntakeDate(rawProps);
 	const problemDescriptionLines =
 		buildNotificationProblemDescriptionLines(rawProps);
+	const assetRef = readAssetRef(rawProps, mapping?.assetRelations ?? []);
 
 	return {
 		space: node.space,
@@ -46,6 +48,6 @@ export function mapNodeToStartingPointNotification(
 		description: description || title,
 		...(dueDate ? { dueDate } : {}),
 		...(problemDescriptionLines.length > 0 ? { problemDescriptionLines } : {}),
-		...(readAssetRef(rawProps) ? { assetRef: readAssetRef(rawProps) } : {}),
+		...(assetRef ? { assetRef } : {}),
 	};
 }

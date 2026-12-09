@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ColorRampThemeProvider } from "@/contexts/ColorRampThemeProvider";
 import { NavigationContext } from "@/hooks/useNavigation";
 import { createMockNavigation } from "@/test/createMockNavigation";
 import type { Page } from "@/types/navigation";
@@ -54,11 +53,7 @@ vi.mock("@/contexts/NavigationProvider", () => ({
 }));
 
 function renderApp() {
-	return render(
-		<ColorRampThemeProvider deps={{ bootstrapColorRampTheme: () => "fjord" }}>
-			<App />
-		</ColorRampThemeProvider>
-	);
+	return render(<App />);
 }
 
 describe("App", () => {

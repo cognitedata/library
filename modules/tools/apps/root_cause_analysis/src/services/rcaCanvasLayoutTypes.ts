@@ -2,14 +2,40 @@
  * Types and parsing for LLM-generated RCA canvas layout plans.
  */
 
+import { getCanvasConfig } from "@/canvas-builder/config";
+import { defaultFdmCardProperties } from "@/canvas-builder/constants";
+import type { CanvasItem } from "@/canvas-builder/types";
+import type { ViewRef } from "@/services/views";
+import { isRecord } from "@/utils/agentResponse";
+
+export const CANVAS_ITEM_TYPE = "fdmInstance" as const;
+export const CANVAS_ANNOTATION_CONTAINER = "CanvasAnnotation" as const;
+
+export function fdmInstanceItem(
+	view: ViewRef,
+	ref: { space: string; externalId: string },
+	label?: string,
+	extra?: Partial<CanvasItem>
+): CanvasItem {
+	return {
+		type: CANVAS_ITEM_TYPE,
+		containerId: getCanvasConfig().canvasInstanceContainerId,
+		instanceExternalId: ref.externalId,
+		instanceSpace: ref.space,
+		viewExternalId: view.externalId,
+		viewSpace: view.space,
+		viewVersion: view.version,
+		label,
+		properties: defaultFdmCardProperties(),
+		...extra,
+	};
+}
+
 export type CanvasFdmResourceType =
 	| "timeseries"
 	| "file"
 	| "workorder"
-	| "asset"
-	| "incident"
-	| "limssamplepoint"
-	| "limsresult";
+	| "asset";
 
 interface RcaCanvasLayoutFdmRef {
 	resourceType: CanvasFdmResourceType;
@@ -41,20 +67,12 @@ export interface RcaCanvasLayoutPlan {
 	rcas: RcaCanvasLayoutRca[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
 function parseResourceType(value: unknown): CanvasFdmResourceType | null {
-	if (value === "impactincident") return "incident";
 	if (
 		value === "timeseries" ||
 		value === "file" ||
 		value === "workorder" ||
-		value === "asset" ||
-		value === "incident" ||
-		value === "limssamplepoint" ||
-		value === "limsresult"
+		value === "asset"
 	) {
 		return value;
 	}
@@ -186,19 +204,4 @@ export function parseRcaCanvasLayoutPlan(raw: unknown): RcaCanvasLayoutPlan {
 	}
 
 	return { rcas };
-}
-
-/** Extract JSON object from LLM response (markdown fence or raw). */
-export function extractJsonFromLlmContent(content: string): unknown {
-	const trimmed = content.trim();
-	const fenceMatch = /^```(?:json)?\s*([\s\S]*?)```$/i.exec(trimmed);
-	const jsonText = fenceMatch ? fenceMatch[1].trim() : trimmed;
-
-	const firstBrace = jsonText.indexOf("{");
-	const lastBrace = jsonText.lastIndexOf("}");
-	if (firstBrace < 0 || lastBrace <= firstBrace) {
-		throw new Error("No JSON object found in LLM response");
-	}
-
-	return JSON.parse(jsonText.slice(firstBrace, lastBrace + 1)) as unknown;
 }

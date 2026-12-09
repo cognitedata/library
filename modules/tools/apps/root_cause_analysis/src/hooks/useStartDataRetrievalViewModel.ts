@@ -1,13 +1,8 @@
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useEffect,
-	useState,
-} from "react";
+import { createContext, useCallback, useContext } from "react";
 
 import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
+import { useStoredSessionLookup } from "@/hooks/useStoredSessionLookup";
 import { formatInvestigationCacheAge } from "@/utils/investigationCacheTime";
 
 const defaultDependencies = {
@@ -43,47 +38,14 @@ export function useStartDataRetrievalViewModel(): StartDataRetrievalViewModel {
 		? investigationEvidenceCache[sessionKey]
 		: undefined;
 
-	const shouldTrackStoredSession =
-		activeFlow === "investigation" && sessionKey != null;
-
-	const [sessionLookup, setSessionLookup] = useState<{
-		sessionKey: string;
-		completedAt: string | null;
-		resolved: boolean;
-	} | null>(null);
-
-	useEffect(() => {
-		if (!shouldTrackStoredSession || !sessionKey) {
-			return;
-		}
-
-		let cancelled = false;
-
-		void fetchStoredSession().then((session) => {
-			if (cancelled) return;
-			setSessionLookup({
-				sessionKey,
-				completedAt: session?.evidence?.completedAt ?? null,
-				resolved: true,
-			});
+	const { data: storedEvidenceCompletedAt, isChecking: isCheckingStore } =
+		useStoredSessionLookup({
+			activeFlow,
+			sessionKey,
+			fetchStoredSession,
+			select: (session) => session?.evidence?.completedAt ?? null,
+			hasMemoryCache: memoryCached != null,
 		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [shouldTrackStoredSession, sessionKey, fetchStoredSession]);
-
-	const storedEvidenceCompletedAt =
-		shouldTrackStoredSession &&
-		sessionLookup?.sessionKey === sessionKey &&
-		sessionLookup.resolved
-			? sessionLookup.completedAt
-			: null;
-
-	const isCheckingStore =
-		shouldTrackStoredSession &&
-		!memoryCached &&
-		sessionLookup?.sessionKey !== sessionKey;
 
 	const handleRunFresh = useCallback(() => {
 		beginDataRetrieval("run-fresh");

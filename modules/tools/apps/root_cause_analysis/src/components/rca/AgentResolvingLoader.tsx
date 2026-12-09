@@ -2,6 +2,8 @@ import { IconBrain } from "@tabler/icons-react";
 
 import { cn } from "@/lib/utils";
 
+const DEFAULT_LOADING_MESSAGE = "Analyzing failure modes…";
+
 /** Compact loader for inline cause-map section affordances. */
 export function AgentResolvingLoaderCompact({
 	className = "",
@@ -35,19 +37,12 @@ export function AgentResolvingLoaderCompact({
 
 export function AgentResolvingLoader({
 	message,
-	statusMessages = [
-		"Analyzing failure modes…",
-		"Classifying root causes…",
-		"Cross-referencing ISO 14224…",
-		"Compiling RCA report…",
-	],
 	className = "",
 }: {
 	message?: string | null;
-	statusMessages?: string[];
 	className?: string;
 }) {
-	const displayMessage = message ?? statusMessages[0];
+	const displayMessage = message ?? DEFAULT_LOADING_MESSAGE;
 
 	return (
 		<div

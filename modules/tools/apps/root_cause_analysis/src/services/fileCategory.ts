@@ -5,11 +5,19 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 
+import {
+	readViewNodeProperties,
+	retrieveNodes,
+} from "@/services/cdfInstanceQuery";
 import { getFileCategoryView } from "@/services/cdfViews";
 import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
-import { toDmsViewSource } from "@/services/views";
-import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import { parseInstanceDirectRef } from "@/utils/cdfDirectRef";
+import {
+	dedupeByKey,
+	instanceKey,
+	parseInstanceDirectRef,
+	pickDisplayName,
+	readTrimmedString,
+} from "@/utils/cdfDirectRef";
 
 /** File category metadata for canvas grouping. */
 export interface FileCategoryInfo {
@@ -19,26 +27,7 @@ export interface FileCategoryInfo {
 	name?: string;
 }
 
-/** Synthetic category for incident investigation attachments (unused in v1). */
-export const INCIDENT_ATTACHMENT_FILE_CATEGORY: FileCategoryInfo = {
-	space: "__app__",
-	externalId: "incident-attachment",
-	name: "Incident Attachment",
-};
-
-function instanceRefKey(space: string, externalId: string): string {
-	return `${space}:${externalId}`;
-}
-
 type NodeProperties = Record<string, Record<string, Record<string, unknown>>>;
-
-function chunk<T>(items: T[], size: number): T[][] {
-	const batches: T[][] = [];
-	for (let i = 0; i < items.length; i += size) {
-		batches.push(items.slice(i, i + size));
-	}
-	return batches;
-}
 
 /** Merge scalar props from every view block on a DMS node (matches Python retrieval). */
 export function mergeNodeViewProperties(
@@ -61,8 +50,11 @@ export function mergeNodeViewProperties(
 export function extractFileCategoryRef(
 	properties: NodeProperties | undefined
 ): { space: string; externalId: string } | null {
+	const categoryProperty =
+		resolveAppConfig().viewMappings.file?.categoryProperty;
+	if (!categoryProperty) return null;
 	const merged = mergeNodeViewProperties(properties);
-	return parseInstanceDirectRef(merged.category);
+	return parseInstanceDirectRef(merged[categoryProperty]);
 }
 
 export function normalizeCategoryCode(value: unknown): string | undefined {
@@ -70,11 +62,7 @@ export function normalizeCategoryCode(value: unknown): string | undefined {
 	if (typeof value === "number") {
 		return Number.isInteger(value) ? String(value) : String(value);
 	}
-	if (typeof value === "string") {
-		const text = value.trim();
-		return text || undefined;
-	}
-	return undefined;
+	return readTrimmedString(value);
 }
 
 async function retrieveFileCategoriesByIds(
@@ -84,37 +72,25 @@ async function retrieveFileCategoriesByIds(
 	const byKey = new Map<string, FileCategoryInfo>();
 	if (refs.length === 0) return byKey;
 
-	const viewKey = `${getFileCategoryView().externalId}/${getFileCategoryView().version}`;
+	const categoryView = getFileCategoryView();
+	const mapping = resolveAppConfig().viewMappings.fileCategory;
+	const codeProperty = mapping?.categoryCodeProperty;
+	const nameProperties = mapping?.categoryNameProperties ?? [];
+	const nodes = await retrieveNodes(client, [{ source: categoryView }], refs);
 
-	for (const batch of chunk(
-		refs,
-		resolveAppConfig().limits.instanceRetrieveBatchSize
-	)) {
-		const response = await cdfTaskRunner.schedule(() =>
-			client.instances.retrieve({
-				items: batch.map((ref) => ({
-					instanceType: "node",
-					space: ref.space,
-					externalId: ref.externalId,
-				})),
-				sources: [{ source: toDmsViewSource(getFileCategoryView()) }],
-			})
-		);
-
-		for (const node of response.items) {
-			const props =
-				node.properties?.[getFileCategoryView().space]?.[viewKey] ?? {};
-			const code = normalizeCategoryCode(props.code);
-			const name =
-				typeof props.name === "string" ? props.name.trim() : undefined;
-			const info: FileCategoryInfo = {
-				space: node.space,
-				externalId: node.externalId,
-				...(code ? { code } : {}),
-				...(name ? { name } : {}),
-			};
-			byKey.set(instanceRefKey(node.space, node.externalId), info);
-		}
+	for (const node of nodes) {
+		const props = readViewNodeProperties(node, categoryView);
+		const code = codeProperty
+			? normalizeCategoryCode(props[codeProperty])
+			: undefined;
+		const name = pickDisplayName(props, nameProperties);
+		const info: FileCategoryInfo = {
+			space: node.space,
+			externalId: node.externalId,
+			...(code ? { code } : {}),
+			...(name ? { name } : {}),
+		};
+		byKey.set(instanceKey(node), info);
 	}
 
 	return byKey;
@@ -132,14 +108,10 @@ export async function enrichInstancesWithFileCategories(
 		return instances;
 	}
 
-	const uniqueCategoryRefs = [
-		...new Map(
-			[...categoryRefByInstanceKey.values()].map((ref) => [
-				instanceRefKey(ref.space, ref.externalId),
-				ref,
-			])
-		).values(),
-	];
+	const uniqueCategoryRefs = dedupeByKey(
+		[...categoryRefByInstanceKey.values()],
+		instanceKey
+	);
 
 	const categoriesByKey = await retrieveFileCategoriesByIds(
 		client,
@@ -147,14 +119,10 @@ export async function enrichInstancesWithFileCategories(
 	);
 
 	return instances.map((instance) => {
-		const categoryRef = categoryRefByInstanceKey.get(
-			instanceRefKey(instance.space, instance.externalId)
-		);
+		const categoryRef = categoryRefByInstanceKey.get(instanceKey(instance));
 		if (!categoryRef) return instance;
 
-		const resolved = categoriesByKey.get(
-			instanceRefKey(categoryRef.space, categoryRef.externalId)
-		) ?? {
+		const resolved = categoriesByKey.get(instanceKey(categoryRef)) ?? {
 			space: categoryRef.space,
 			externalId: categoryRef.externalId,
 		};

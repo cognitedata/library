@@ -2,29 +2,29 @@
  * Horizontal notification timeline between RCA rows and the primary-asset section.
  */
 
-import { getCanvasConfig } from "@/canvas-builder/config";
 import {
-	DEFAULT_POLYLINE_Z_INDEX,
-	DEFAULT_RCA_STEP_ARROW_STYLE,
 	NOTIFICATION_FDM_Z_INDEX,
 	NOTIFICATION_TIMELINE_TITLE_Z_INDEX,
-	POLYLINE_ANNOTATION_TYPE,
 } from "@/canvas-builder/constants";
 import {
 	CARD_WIDTH,
 	NOTIFICATION_CARD_HEIGHT,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { generateUuid } from "@/canvas-builder/utils/uuid";
 import { getNotificationView } from "@/services/cdfViews";
 import {
+	createStepFlowArrow,
+	placeTextLabel,
 	ROW_HEADER_GAP,
+	SECTION_TITLE_FILL,
+	SECTION_TITLE_FONT_SIZE,
 	STEP_DATA_GAP,
 } from "@/services/rcaCanvasLayoutGeometry";
 import {
 	estimateStickyHeight,
 	textAnnotationItem,
 } from "@/services/rcaCanvasLayoutResolver";
+import { fdmInstanceItem } from "@/services/rcaCanvasLayoutTypes";
 import type {
 	CatalogInstanceRef,
 	RcaDataCatalog,
@@ -36,9 +36,6 @@ export interface NotificationTimelineSectionResult {
 }
 
 const SECTION_TITLE = "Notification Timeline";
-/** Fusion text labels use px strings; 72pt ≈ 96px at 96dpi — use 72px for the requested display size. */
-const SECTION_TITLE_FONT_SIZE = "72px";
-const SECTION_TITLE_FILL = "rgb(0, 128, 0)";
 /**
  * Minimum header band matching the legacy sticky-note section (estimateStickyHeight floor).
  * Keeps notification cards at the same Y as before the text-label change so they are not
@@ -66,62 +63,27 @@ export function sortNotificationsBySourceCreatedTime(
 	});
 }
 
-function placeTextLabel(item: CanvasItem, x: number, y: number): CanvasItem {
-	return {
-		...item,
-		properties: {
-			...(item.properties ?? {}),
-			x,
-			y,
-		},
-	};
-}
-
 function placeNotificationCard(
 	ref: CatalogInstanceRef,
 	x: number,
 	y: number,
 	nodeInstanceId: string
 ): CanvasItem {
-	const config = getCanvasConfig();
-	const view = getNotificationView();
-	return {
-		type: "fdmInstance",
-		containerId: config.canvasInstanceContainerId,
-		instanceExternalId: ref.externalId,
-		instanceSpace: ref.space,
-		viewExternalId: view.externalId,
-		viewSpace: view.space,
-		viewVersion: view.version,
-		label: ref.name ?? ref.externalId,
-		properties: { zIndex: NOTIFICATION_FDM_Z_INDEX },
-		x,
-		y,
-		width: CARD_WIDTH,
-		height: NOTIFICATION_CARD_HEIGHT,
-		maxWidth: 600,
-		maxHeight: NOTIFICATION_CARD_HEIGHT,
-		nodeInstanceId,
-	};
-}
-
-function createTimelineArrow(fromId: string, toId: string): CanvasItem {
-	return {
-		type: "CanvasAnnotation",
-		containerId: getCanvasConfig().canvasAnnotationContainerId,
-		annotationType: POLYLINE_ANNOTATION_TYPE,
-		properties: {
-			fromId,
-			toId,
-			anchorStartTo: "right",
-			anchorEndTo: "left",
-			vertices: [{ x: 0, y: 0 }],
-			startEndType: "none",
-			endEndType: "arrow",
-			style: { ...DEFAULT_RCA_STEP_ARROW_STYLE },
-			zIndex: DEFAULT_POLYLINE_Z_INDEX,
-		},
-	};
+	return fdmInstanceItem(
+		getNotificationView(),
+		ref,
+		ref.name ?? ref.externalId,
+		{
+			properties: { zIndex: NOTIFICATION_FDM_Z_INDEX },
+			x,
+			y,
+			width: CARD_WIDTH,
+			height: NOTIFICATION_CARD_HEIGHT,
+			maxWidth: 600,
+			maxHeight: NOTIFICATION_CARD_HEIGHT,
+			nodeInstanceId,
+		}
+	);
 }
 
 export function buildNotificationTimelineSection(
@@ -156,13 +118,13 @@ export function buildNotificationTimelineSection(
 
 	sorted.forEach((notification, index) => {
 		const x = index * (CARD_WIDTH + NOTIFICATION_GAP);
-		const nodeInstanceId = generateUuid();
+		const nodeInstanceId = crypto.randomUUID();
 		nodeInstanceIds.push(nodeInstanceId);
 		items.push(placeNotificationCard(notification, x, cardsY, nodeInstanceId));
 	});
 
 	for (let i = 0; i < nodeInstanceIds.length - 1; i++) {
-		items.push(createTimelineArrow(nodeInstanceIds[i], nodeInstanceIds[i + 1]));
+		items.push(createStepFlowArrow(nodeInstanceIds[i], nodeInstanceIds[i + 1]));
 	}
 
 	const sectionHeight =

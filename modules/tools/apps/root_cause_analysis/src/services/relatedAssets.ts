@@ -3,10 +3,15 @@
  * (`related_entities` / legacy `related_assets`).
  */
 
+import { resolveAppConfig } from "@/app-config/load";
 import type { RelatedAssetInstanceType } from "@/services/cdfViews";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { RelatedAssetRef } from "@/types/evidence";
-import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
+import {
+	dedupeByKey,
+	type InstanceDirectRef,
+	instanceKey,
+} from "@/utils/cdfDirectRef";
 
 export type RelatedEntityType = "asset" | "floc" | "equipmentTag" | "equipment";
 
@@ -115,21 +120,41 @@ export function normalizeEntityType(
 	return AGENT_TYPE_TO_ENTITY_TYPE.get(key);
 }
 
-/** When the agent omits `type`, infer from common external-id prefixes. */
+export function isFloc(raw: unknown): boolean {
+	return normalizeEntityType(raw) === "floc";
+}
+
+/** When the agent omits `type`, infer from configured external-id prefixes. */
 export function inferEntityTypeFromExternalId(
 	externalId: string
 ): RelatedEntityType | undefined {
+	const prefixes = resolveAppConfig().conventions.relatedEntityIdPrefixes;
+	if (prefixes.length === 0) return undefined;
+
 	const id = externalId.trim().toUpperCase();
+	const normalized = prefixes
+		.map((prefix) => prefix.trim().toUpperCase())
+		.filter((prefix) => prefix.length > 0);
+	const matchesConfigured = normalized.some((prefix) => {
+		const stem = prefix.replace(/-+$/, "");
+		return (
+			id.startsWith(prefix) ||
+			(stem.length > 0 && id.startsWith(stem)) ||
+			(stem === "FLOC" && id.includes("FLOC"))
+		);
+	});
+	if (!matchesConfigured) return undefined;
+
 	if (id.startsWith("EQTAG-") || id.startsWith("EQTAG")) {
 		return "equipmentTag";
 	}
-	if (id.startsWith("EQT-") || id.startsWith("EQT")) {
+	if (id.startsWith("EQT-") || id.startsWith("EQT") || id.startsWith("EQ-")) {
 		return "equipment";
 	}
 	if (id.startsWith("CXR-") || id.startsWith("FLOC-") || id.includes("FLOC")) {
 		return "floc";
 	}
-	return undefined;
+	return "asset";
 }
 
 export function resolveRelatedEntityType(
@@ -140,14 +165,6 @@ export function resolveRelatedEntityType(
 		normalizeEntityType(explicitType) ??
 		inferEntityTypeFromExternalId(externalId)
 	);
-}
-
-export function entityTypeFromViewExternalId(
-	viewExternalId: string | undefined
-): RelatedEntityType | undefined {
-	if (!viewExternalId) return undefined;
-	const key = viewExternalId.replace(/[\s_-]+/g, "").toLowerCase();
-	return AGENT_TYPE_TO_ENTITY_TYPE.get(key);
 }
 
 export function getRelatedAssetInstanceType(
@@ -202,38 +219,14 @@ function toRelatedRef(item: unknown): ParsedRelatedEntityRef | null {
 	};
 }
 
-export function toFallbackEnrichedRelatedAsset(
-	ref: ParsedRelatedEntityRef
-): EnrichedRelatedAsset {
-	const entityType =
-		ref.entityType ?? inferEntityTypeFromExternalId(ref.externalId) ?? "asset";
-	return {
-		space: ref.space,
-		externalId: ref.externalId,
-		name: ref.name ?? ref.externalId,
-		description: ref.description,
-		entityType,
-		properties: {},
-	};
-}
-
 function mergeRelatedAssetRefs(
 	...lists: Array<ParsedRelatedEntityRef[] | undefined>
 ): ParsedRelatedEntityRef[] {
-	const seen = new Set<string>();
-	const refs: ParsedRelatedEntityRef[] = [];
-
+	const flattened: ParsedRelatedEntityRef[] = [];
 	for (const list of lists) {
-		if (!list) continue;
-		for (const ref of list) {
-			const key = `${ref.space}:${ref.externalId}`;
-			if (seen.has(key)) continue;
-			seen.add(key);
-			refs.push(ref);
-		}
+		if (list) flattened.push(...list);
 	}
-
-	return refs;
+	return dedupeByKey(flattened, instanceKey);
 }
 
 function parseRelatedAssetList(
@@ -242,22 +235,17 @@ function parseRelatedAssetList(
 ): ParsedRelatedEntityRef[] {
 	if (!Array.isArray(items)) return [];
 
-	const seen = new Set<string>();
-	const refs: ParsedRelatedEntityRef[] = [];
-
+	const parsed: ParsedRelatedEntityRef[] = [];
 	for (const item of items) {
 		const ref = toRelatedRef(item);
 		if (!ref) continue;
 		if (!ref.entityType && defaultEntityType) {
 			ref.entityType = defaultEntityType;
 		}
-		const key = `${ref.space}:${ref.externalId}`;
-		if (seen.has(key)) continue;
-		seen.add(key);
-		refs.push(ref);
+		parsed.push(ref);
 	}
 
-	return refs;
+	return dedupeByKey(parsed, instanceKey);
 }
 
 function parseRelatedEntitiesField(value: unknown): ParsedRelatedEntityRef[] {

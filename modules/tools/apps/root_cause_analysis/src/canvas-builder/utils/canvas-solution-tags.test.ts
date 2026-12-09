@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createMockAppConfig } from "@/__mocks__/app-config";
+import { resolveAppConfig } from "@/app-config/load";
+import { toViewRef } from "@/services/views";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import {
 	ensureRcaSolutionTag,
 	getRcaSolutionTag,
-	getSolutionTagView,
 	rcaSolutionTagInstanceRef,
 	readSolutionTagsFromRootProperties,
 } from "./canvas-solution-tags";
@@ -35,12 +36,6 @@ describe(getRcaSolutionTag.name, () => {
 			instanceSpace: "my_tags",
 			externalId: "my-tag",
 			name: "My RCA",
-		});
-		expect(getSolutionTagView(config)).toEqual({
-			type: "view",
-			space: "my_shared",
-			externalId: "MyTag",
-			version: "v3",
 		});
 		expect(rcaSolutionTagInstanceRef(config)).toEqual({
 			externalId: "my-tag",
@@ -71,12 +66,9 @@ describe(ensureRcaSolutionTag.name, () => {
 		};
 		expect(items[0]?.space).toBe(getRcaSolutionTag().instanceSpace);
 		expect(items[0]?.externalId).toBe(getRcaSolutionTag().externalId);
-		expect(items[0]?.sources[0]?.source).toEqual({
-			type: "view",
-			space: getSolutionTagView().space,
-			externalId: getSolutionTagView().externalId,
-			version: getSolutionTagView().version,
-		});
+		expect(items[0]?.sources[0]?.source).toEqual(
+			toViewRef(resolveAppConfig().solutionTag.view)
+		);
 		expect(items[0]?.sources[0]?.properties).toEqual({ name: "RCA" });
 	});
 });

@@ -58,7 +58,7 @@ These steps span multiple CDF views, AI agents, and export formats. Root Cause A
 - Real-time monitoring or live sensor dashboards (time series *values* are queried by the analysis agent and preview charts on demand)
 - Embedded in-app chat panel (the Fusion Ask Atlas sidebar is used for follow-up instead)
 - Server-side PDF generation (uses browser print)
-- LIMS sample results in the shipped configuration (`limsSamplePoint` and `limsResult` are optional views on `RCAConfig`, omitted by default)
+- LIMS sample results (deferred; not part of the shipped data model or config)
 - Bulk or scheduled RCA runs across many assets
 - Creating or editing ISO 14224 reference data in CDF (bundled static reference in the app)
 

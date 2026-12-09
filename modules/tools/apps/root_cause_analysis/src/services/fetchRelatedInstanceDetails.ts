@@ -2,39 +2,22 @@ import type { CogniteClient } from "@cognite/sdk";
 import { resolveAppConfig } from "@/app-config/load";
 
 import {
+	readViewNodeProperties,
+	retrieveNodes,
+} from "@/services/cdfInstanceQuery";
+import {
 	getRelatedAssetView,
 	type RelatedAssetInstanceType,
 } from "@/services/cdfViews";
-import { toDmsViewSource, type ViewRef } from "@/services/views";
-import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import type { ViewRef } from "@/services/views";
 import type { ResolvedAsset } from "@/types/asset";
 import type { RelatedAssetRef } from "@/types/evidence";
 import { extractScalarProperties } from "@/utils/assetProperties";
-import type { InstanceDirectRef } from "@/utils/cdfDirectRef";
-
-type InstanceIdRef = InstanceDirectRef;
-
-function instanceRefKey(space: string, externalId: string): string {
-	return `${space}:${externalId}`;
-}
-
-function chunk<T>(items: readonly T[], size: number): T[][] {
-	const batches: T[][] = [];
-	for (let i = 0; i < items.length; i += size) {
-		batches.push(items.slice(i, i + size));
-	}
-	return batches;
-}
-
-function readViewProperties(
-	properties:
-		| Record<string, Record<string, Record<string, unknown>>>
-		| undefined,
-	view: ViewRef
-): Record<string, unknown> {
-	const viewKey = `${view.externalId}/${view.version}`;
-	return properties?.[view.space]?.[viewKey] ?? {};
-}
+import {
+	type InstanceDirectRef,
+	instanceKey,
+	pickDisplayName,
+} from "@/utils/cdfDirectRef";
 
 function resolvedAssetFromNode(
 	item: {
@@ -43,27 +26,20 @@ function resolvedAssetFromNode(
 		properties?: Record<string, Record<string, Record<string, unknown>>>;
 	},
 	view: ViewRef & { entityLabel: string },
+	type: RelatedAssetInstanceType,
 	fallbackExternalId: string
 ): ResolvedAsset {
-	const rawProps = readViewProperties(
-		item.properties as
-			| Record<string, Record<string, Record<string, unknown>>>
-			| undefined,
-		view
-	);
-	const nameValue = rawProps.name;
-	const descriptionValue = rawProps.description;
+	const rawProps = readViewNodeProperties(item, view);
+	const mapping = resolveAppConfig().viewMappings[type];
+	const nameProperties = mapping?.nameProperties ?? [];
+	const descriptionProperty = mapping?.descriptionProperty;
+	const descriptionValue = descriptionProperty
+		? rawProps[descriptionProperty]
+		: undefined;
 
-	const name = String(
-		typeof nameValue === "string"
-			? nameValue
-			: typeof descriptionValue === "string"
-				? descriptionValue
-				: fallbackExternalId
-	);
-	const description = String(
-		typeof descriptionValue === "string" ? descriptionValue : ""
-	);
+	const name = pickDisplayName(rawProps, nameProperties) ?? fallbackExternalId;
+	const description =
+		typeof descriptionValue === "string" ? descriptionValue : "";
 
 	return {
 		space: item.space,
@@ -77,40 +53,21 @@ function resolvedAssetFromNode(
 /** Batch-resolve related asset/equipment nodes for a single view type. */
 export async function fetchRelatedInstancesWithView(
 	sdk: CogniteClient,
-	refs: readonly InstanceIdRef[],
+	refs: readonly InstanceDirectRef[],
 	type: RelatedAssetInstanceType
 ): Promise<Map<string, ResolvedAsset>> {
 	const byKey = new Map<string, ResolvedAsset>();
 	if (refs.length === 0) return byKey;
 
 	const view = getRelatedAssetView(type);
-	const source = toDmsViewSource(view);
-	const batches = chunk(
-		refs,
-		resolveAppConfig().limits.instanceRetrieveBatchSize
-	);
+	const nodes = await retrieveNodes(sdk, [{ source: view }], refs);
 
-	await Promise.all(
-		batches.map(async (batch) => {
-			const response = await cdfTaskRunner.schedule(() =>
-				sdk.instances.retrieve({
-					items: batch.map((ref) => ({
-						instanceType: "node" as const,
-						space: ref.space,
-						externalId: ref.externalId,
-					})),
-					sources: [{ source }],
-				})
-			);
-
-			for (const item of response.items) {
-				byKey.set(
-					instanceRefKey(item.space, item.externalId),
-					resolvedAssetFromNode(item, view, item.externalId)
-				);
-			}
-		})
-	);
+	for (const item of nodes) {
+		byKey.set(
+			instanceKey(item),
+			resolvedAssetFromNode(item, view, type, item.externalId)
+		);
+	}
 
 	return byKey;
 }
@@ -121,7 +78,7 @@ export async function fetchRelatedInstanceDetails(
 ): Promise<ResolvedAsset> {
 	const view = getRelatedAssetView(ref.type);
 	const byKey = await fetchRelatedInstancesWithView(sdk, [ref], ref.type);
-	const resolved = byKey.get(instanceRefKey(ref.space, ref.externalId));
+	const resolved = byKey.get(instanceKey(ref));
 	if (!resolved) {
 		throw new Error(
 			`${view.entityLabel} not found: ${ref.space}/${ref.externalId}`

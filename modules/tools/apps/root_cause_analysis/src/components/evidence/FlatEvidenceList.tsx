@@ -1,17 +1,12 @@
 import type { ReactNode } from "react";
 
 import { EvidenceIncludeControl } from "@/components/evidence/EvidenceCurationControls";
-import { EvidenceRow } from "@/components/evidence/EvidenceRow";
+import { EvidenceRowList } from "@/components/evidence/EvidenceRowList";
 import { resolveEvidenceTabUi } from "@/components/evidence/evidenceTabUi";
 import type { EvidenceWorkbenchViewModel } from "@/hooks/useEvidenceWorkbenchViewModel";
-import {
-	buildEvidencePreviewTarget,
-	type InstanceRef,
-} from "@/services/dataRetrievalTypes";
+import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import type { RelatedAssetRef } from "@/types/evidence";
 import type { EvidenceKind } from "@/utils/curateEvidence";
-import { getEvidencePreviewFusionUrl } from "@/utils/evidenceFusionUrl";
-import { evidenceItemKey } from "@/utils/evidenceItemKey";
 
 export interface FlatEvidenceListProps {
 	items: InstanceRef[] | RelatedAssetRef[];
@@ -51,11 +46,7 @@ export function FlatEvidenceList({
 				>
 					{allowCuration ? (
 						<EvidenceIncludeControl
-							label={
-								kind === "assets"
-									? "Related assets"
-									: resolveEvidenceTabUi(kind).label
-							}
+							label={resolveEvidenceTabUi(kind).label}
 							items={allItems}
 							cacheKey={cacheKey}
 							kind={kind}
@@ -63,7 +54,7 @@ export function FlatEvidenceList({
 							includeAll
 							showCount
 							onToggle={(include) =>
-								viewModel.toggleAllFlatItems(kind, allItems, include)
+								viewModel.toggleItems(kind, allItems, include)
 							}
 						/>
 					) : (
@@ -76,44 +67,15 @@ export function FlatEvidenceList({
 					)}
 				</div>
 			)}
-			<ul
-				className="divide-y divide-border rounded-lg border"
-				style={{ borderColor: "var(--border)" }}
-			>
-				{items.map((item) => {
-					const key = evidenceItemKey(item.space, item.externalId);
-					const removed =
-						allowCuration && viewModel.isEvidenceRemoved(cacheKey, kind, key);
-					const previewTarget = buildEvidencePreviewTarget(kind, item);
-					const fusionUrl = getEvidencePreviewFusionUrl(previewTarget);
-
-					return (
-						<EvidenceRow
-							key={key}
-							title={item.name ?? item.externalId}
-							subtitle={item.externalId}
-							description={item.description}
-							icon={renderIcon(item)}
-							selected={viewModel.isPreviewOpen(previewTarget)}
-							removed={removed}
-							onSelect={() => viewModel.togglePreview(previewTarget)}
-							onRemove={
-								allowCuration
-									? () => viewModel.removeFlatItem(kind, key)
-									: undefined
-							}
-							onRestore={
-								allowCuration
-									? () => viewModel.restoreFlatItem(kind, key)
-									: undefined
-							}
-							previewTarget={previewTarget}
-							previewLayout={previewLayout}
-							fusionUrl={fusionUrl}
-						/>
-					);
-				})}
-			</ul>
+			<EvidenceRowList
+				items={items}
+				kind={kind}
+				cacheKey={cacheKey}
+				renderIcon={renderIcon}
+				previewLayout={previewLayout}
+				allowCuration={allowCuration}
+				viewModel={viewModel}
+			/>
 		</div>
 	);
 }

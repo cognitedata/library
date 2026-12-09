@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { InvestigationProgressConfirmDialog } from "@/components/investigation/InvestigationProgressConfirmDialog";
-import { ColorRampThemePicker } from "@/components/layout/ColorRampThemePicker";
 import { branding } from "@/config/branding";
 import { useNavigation } from "@/hooks/useNavigation";
 import { cn } from "@/lib/utils";
@@ -79,7 +78,6 @@ export function Navigation() {
 							)}
 						</div>
 					</button>
-					<ColorRampThemePicker triggerClassName="text-[var(--app-header-foreground)] hover:bg-[var(--app-header-hover-background)] hover:text-[var(--app-header-foreground)]" />
 				</div>
 			</header>
 

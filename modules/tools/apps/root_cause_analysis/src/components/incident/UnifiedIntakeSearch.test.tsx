@@ -24,6 +24,7 @@ describe(UnifiedIntakeSearch.name, () => {
 			results: [],
 			inputQuery: "EM",
 			activeQuery: "",
+			minQueryLength: 2,
 			isSearching: false,
 			partialSearchWarning: null,
 			error: null,
@@ -65,6 +66,7 @@ describe(UnifiedIntakeSearch.name, () => {
 			],
 			inputQuery: "pump",
 			activeQuery: "pump",
+			minQueryLength: 2,
 			isSearching: false,
 			partialSearchWarning: null,
 			error: null,
@@ -112,6 +114,7 @@ describe(UnifiedIntakeSearch.name, () => {
 			],
 			inputQuery: "pump",
 			activeQuery: "pump",
+			minQueryLength: 2,
 			isSearching: false,
 			partialSearchWarning: null,
 			error: null,
@@ -129,6 +132,7 @@ describe(UnifiedIntakeSearch.name, () => {
 			results: [],
 			inputQuery: "pump",
 			activeQuery: "pump",
+			minQueryLength: 2,
 			isSearching: false,
 			partialSearchWarning:
 				"Unable to check notifications. Other results are shown below.",
@@ -155,6 +159,7 @@ describe(UnifiedIntakeSearch.name, () => {
 			results: [],
 			inputQuery: "zz",
 			activeQuery: "zz",
+			minQueryLength: 2,
 			isSearching: false,
 			partialSearchWarning: null,
 			error: null,
@@ -164,5 +169,22 @@ describe(UnifiedIntakeSearch.name, () => {
 		render(<UnifiedIntakeSearch enabled onSelectResult={vi.fn()} />);
 
 		expect(screen.getByText(/no results found for/i)).toBeInTheDocument();
+	});
+
+	it("uses minQueryLength from useIntakeEntrySearch instead of literal 2", () => {
+		mockUseIntakeEntrySearch.mockReturnValue({
+			results: [],
+			inputQuery: "abc",
+			activeQuery: "abc",
+			minQueryLength: 4,
+			isSearching: false,
+			partialSearchWarning: null,
+			error: null,
+			search: mockSearch,
+		});
+
+		render(<UnifiedIntakeSearch enabled onSelectResult={vi.fn()} />);
+
+		expect(screen.queryByText(/no results found for/i)).not.toBeInTheDocument();
 	});
 });

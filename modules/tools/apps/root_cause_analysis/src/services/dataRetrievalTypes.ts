@@ -17,6 +17,7 @@ import {
 	toEvidenceRelatedAssetRef,
 } from "@/services/relatedAssets";
 import type { RelatedAssetRef } from "@/types/evidence";
+import { dedupeByKey, instanceKey } from "@/utils/cdfDirectRef";
 
 export interface InstanceRef {
 	space: string;
@@ -25,8 +26,6 @@ export interface InstanceRef {
 	description?: string;
 	sourceUnit?: string;
 	fileCategory?: FileCategoryInfo;
-	/** App-assigned category when CDF has no CogniteFileCategory. */
-	syntheticFileCategory?: FileCategoryInfo;
 }
 
 /** cdf-source-ref URL segment for registry evidence types. */
@@ -430,19 +429,10 @@ export function rcaSourceRefAssetsFromEvidence(
 	evidence: ParsedEvidence,
 	primaryAsset?: PrimaryAssetSourceRef | null
 ): readonly RelatedAssetRef[] {
-	const seen = new Set<string>();
-	const result: RelatedAssetRef[] = [];
-
-	const add = (ref: RelatedAssetRef) => {
-		if (!ref.space || !ref.externalId) return;
-		const key = `${ref.space}:${ref.externalId}`;
-		if (seen.has(key)) return;
-		seen.add(key);
-		result.push(ref);
-	};
+	const candidates: RelatedAssetRef[] = [];
 
 	if (primaryAsset?.space && primaryAsset.externalId) {
-		add({
+		candidates.push({
 			space: primaryAsset.space,
 			externalId: primaryAsset.externalId,
 			type: "asset",
@@ -454,10 +444,12 @@ export function rcaSourceRefAssetsFromEvidence(
 	}
 
 	for (const asset of evidence.assets) {
-		add(asset);
+		if (asset.space && asset.externalId) {
+			candidates.push(asset);
+		}
 	}
 
-	return result;
+	return dedupeByKey(candidates, instanceKey);
 }
 
 export const RCA_REF_RESOURCE_DEFS = DATA_RETRIEVAL_REF_RESOURCE_DEFS.filter(
@@ -567,24 +559,13 @@ function toInstanceRef(item: unknown): InstanceRef | null {
 	};
 }
 
-function dedupeRefs<T extends InstanceRef>(items: T[]): T[] {
-	const seen = new Set<string>();
-	const result: T[] = [];
-	for (const item of items) {
-		const key = `${item.space}:${item.externalId}`;
-		if (seen.has(key)) continue;
-		seen.add(key);
-		result.push(item);
-	}
-	return result;
-}
-
 function toRefs(value: unknown): InstanceRef[] {
 	if (!Array.isArray(value)) return [];
-	return dedupeRefs(
+	return dedupeByKey(
 		value
 			.map(toInstanceRef)
-			.filter((item): item is InstanceRef => item !== null)
+			.filter((item): item is InstanceRef => item !== null),
+		instanceKey
 	);
 }
 
@@ -602,7 +583,10 @@ export function parseEvidenceAgentPayload(
 	const hydrated = seed
 		? hydrateRelatedAssetRefs(relatedParsed, seed)
 		: relatedParsed;
-	result.assets = dedupeRefs(hydrated.map(toEvidenceRelatedAssetRef));
+	result.assets = dedupeByKey(
+		hydrated.map(toEvidenceRelatedAssetRef),
+		instanceKey
+	);
 
 	return result;
 }

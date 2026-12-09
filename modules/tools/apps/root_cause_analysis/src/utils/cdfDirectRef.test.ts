@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseInstanceDirectRef } from "@/utils/cdfDirectRef";
+import {
+	dedupeByKey,
+	instanceKey,
+	parseInstanceDirectRef,
+} from "@/utils/cdfDirectRef";
 
 describe(parseInstanceDirectRef.name, () => {
 	it.each([
@@ -82,5 +86,27 @@ describe(parseInstanceDirectRef.name, () => {
 				instanceId: { space: "cdf_cdm", externalId: "" },
 			})
 		).toBeNull();
+	});
+});
+
+describe(instanceKey.name, () => {
+	it("formats space and externalId as space:externalId", () => {
+		expect(instanceKey({ space: "cdf_cdm", externalId: "pump-1" })).toBe(
+			"cdf_cdm:pump-1"
+		);
+	});
+});
+
+describe(dedupeByKey.name, () => {
+	it("keeps first occurrence for each computed key preserving order", () => {
+		const items = [
+			{ id: "a", label: "first" },
+			{ id: "b", label: "second" },
+			{ id: "a", label: "duplicate" },
+		];
+		expect(dedupeByKey(items, (item) => item.id)).toEqual([
+			{ id: "a", label: "first" },
+			{ id: "b", label: "second" },
+		]);
 	});
 });

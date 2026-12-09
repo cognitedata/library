@@ -8,18 +8,14 @@ import {
 	getAssetView,
 	getCanvasDisplayProperties,
 	getEquipmentView,
-	getIncidentView,
 	getInstancePreviewConfigForKind,
-	getInstancePreviewConfigForView,
 	getInstancePreviewViewForKind,
 	getIntakeSelectionConfig,
 	getIntakeSelectionKinds,
 	getNotificationView,
 	getPreviewConfig,
-	getPreviewDisplayProperties,
 	getPreviewDisplayPropertiesForView,
 	getRelatedAssetView,
-	getRelatedAssetViews,
 	getWorkOrderView,
 	type InstanceKind,
 	resolveViewForInstanceKind,
@@ -33,28 +29,24 @@ function withViews(views: Partial<AppConfig["dataModel"]["views"]>): AppConfig {
 	});
 }
 
-describe(getPreviewDisplayProperties.name, () => {
+describe(getPreviewDisplayPropertiesForView.name, () => {
 	it("returns preview config for CogniteAsset (primary)", () => {
 		const asset = getAssetView();
-		expect(
-			getPreviewDisplayProperties(asset.space, asset.externalId, asset.version)
-		).toBeNull();
+		expect(getPreviewDisplayPropertiesForView(asset)).toBeNull();
 	});
 
 	it("returns preview config for CogniteAsset (related equipment)", () => {
 		const equipment = getEquipmentView();
-		expect(
-			getPreviewDisplayProperties(
-				equipment.space,
-				equipment.externalId,
-				equipment.version
-			)
-		).toBeNull();
+		expect(getPreviewDisplayPropertiesForView(equipment)).toBeNull();
 	});
 
 	it("returns undefined for unknown views", () => {
 		expect(
-			getPreviewDisplayProperties("cdf_cdm", "UnknownView", "v1")
+			getPreviewDisplayPropertiesForView({
+				space: "cdf_cdm",
+				externalId: "UnknownView",
+				version: "v1",
+			})
 		).toBeUndefined();
 	});
 
@@ -62,11 +54,12 @@ describe(getPreviewDisplayProperties.name, () => {
 		const moved = { space: "my_space", externalId: "MyAsset", version: "v2" };
 		const config = withViews({ asset: moved, equipment: moved });
 
+		expect(getPreviewDisplayPropertiesForView(moved, config)).toBeNull();
 		expect(
-			getPreviewDisplayProperties("my_space", "MyAsset", "v2", config)
-		).toBeNull();
-		expect(
-			getPreviewDisplayProperties("cdf_cdm", "CogniteAsset", "v1", config)
+			getPreviewDisplayPropertiesForView(
+				{ space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" },
+				config
+			)
 		).toBeUndefined();
 	});
 
@@ -90,14 +83,7 @@ describe(getPreviewDisplayProperties.name, () => {
 		expect(asset.preview).toEqual({ displayProperties: null });
 		expect(equipment.preview).toEqual({ displayProperties: null });
 		expect(getAssetSearchViews(config)).toHaveLength(1);
-		expect(
-			getPreviewDisplayProperties(
-				asset.space,
-				asset.externalId,
-				asset.version,
-				config
-			)
-		).toBeNull();
+		expect(getPreviewDisplayPropertiesForView(asset, config)).toBeNull();
 	});
 });
 
@@ -136,9 +122,8 @@ describe(getRelatedAssetView.name, () => {
 	});
 
 	it("exposes entity labels on related asset views", () => {
-		const views = getRelatedAssetViews();
-		expect(views.asset.entityLabel).toBe("Asset");
-		expect(views.equipment.entityLabel).toBe("Equipment");
+		expect(getAssetView().entityLabel).toBe("Asset");
+		expect(getEquipmentView().entityLabel).toBe("Equipment");
 	});
 
 	it("uses the asset view for equipment-like children", () => {
@@ -147,12 +132,6 @@ describe(getRelatedAssetView.name, () => {
 		expect(equipment.space).toBe(asset.space);
 		expect(equipment.externalId).toBe(asset.externalId);
 		expect(equipment.version).toBe(asset.version);
-	});
-});
-
-describe(getPreviewDisplayPropertiesForView.name, () => {
-	it("returns preview config from a view definition", () => {
-		expect(getPreviewDisplayPropertiesForView(getEquipmentView())).toBeNull();
 	});
 });
 
@@ -212,21 +191,7 @@ describe("notification and work order views", () => {
 		const notification = getNotificationView();
 		const workOrder = getWorkOrderView();
 		expect(getPreviewConfig(notification).icon).toBe("notification");
-		expect(
-			getInstancePreviewConfigForView(
-				notification.space,
-				notification.externalId,
-				notification.version
-			)?.icon
-		).toBe("notification");
 		expect(getPreviewConfig(workOrder).icon).toBe("workOrder");
-		expect(
-			getInstancePreviewConfigForView(
-				workOrder.space,
-				workOrder.externalId,
-				workOrder.version
-			)?.icon
-		).toBe("workOrder");
 	});
 
 	it("links work orders via assets list relation in cdf_idm", () => {
@@ -251,27 +216,12 @@ describe("notification and work order views", () => {
 			version: "v9",
 			instanceKind: "notification",
 		});
-		expect(
-			getInstancePreviewConfigForView("my_idm", "MyNotif", "v9", config)?.icon
-		).toBe("notification");
 	});
 });
 
 describe("intake selection registry", () => {
 	it("lists only the kinds whose views are configured", () => {
 		expect(getIntakeSelectionKinds()).toEqual(["notification", "asset"]);
-	});
-
-	it("adds incident when its view is configured", () => {
-		const config = withViews({
-			incident: { space: "s", externalId: "Incident", version: "v1" },
-		});
-
-		expect(getIntakeSelectionKinds(config)).toEqual([
-			"notification",
-			"asset",
-			"incident",
-		]);
 	});
 
 	it("exposes intake selection config derived from view definitions", () => {
@@ -283,35 +233,6 @@ describe("intake selection registry", () => {
 		expect(assetConfig.formatDetail).toBe(
 			getAssetView().intakeSelection?.formatDetail
 		);
-		expect(getIntakeSelectionConfig("incident").badgeVariant).toBe("incident");
-	});
-});
-
-describe(getIncidentView.name, () => {
-	it("is undefined when the shipped config does not configure it", () => {
-		expect(getIncidentView()).toBeUndefined();
-	});
-
-	it("uses the configured view and its canvas properties", () => {
-		const base = createMockAppConfig();
-		const config = createMockAppConfig({
-			dataModel: {
-				views: {
-					...base.dataModel.views,
-					incident: { space: "s", externalId: "Incident", version: "v1" },
-				},
-			},
-			viewMappings: {
-				...base.viewMappings,
-				incident: { canvasDisplayProperties: ["name"] },
-			},
-		});
-
-		expect(getIncidentView(config)).toMatchObject({
-			space: "s",
-			externalId: "Incident",
-			canvas: { displayProperties: ["name"] },
-		});
 	});
 });
 
@@ -358,5 +279,15 @@ describe(resolveViewForInstanceKind.name, () => {
 			space: "my_space",
 			externalId: "MyFile",
 		});
+	});
+});
+
+describe("removed view getters", () => {
+	it("does not export incident, LIMS, or equipment-tag view getters", async () => {
+		const mod = await import("./cdfViews");
+		expect("getIncidentView" in mod).toBe(false);
+		expect("getLimsSamplePointView" in mod).toBe(false);
+		expect("getLimsResultView" in mod).toBe(false);
+		expect("getEquipmentTagView" in mod).toBe(false);
 	});
 });

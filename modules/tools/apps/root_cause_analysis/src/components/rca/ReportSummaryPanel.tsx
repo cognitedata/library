@@ -51,34 +51,34 @@ export function ReportSummaryPanel({
 
 			<div className="space-y-3">
 				<div>
-					<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-gray-600">
+					<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
 						<IconAlertTriangle className="size-3.5 shrink-0" aria-hidden />
 						Problem statement
 					</h2>
-					<p className="text-sm leading-relaxed text-foreground print:text-black">
+					<p className="text-sm leading-relaxed text-foreground print:text-[#000]">
 						{problemDescription.trim() || "—"}
 					</p>
 				</div>
 
 				<div>
-					<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-gray-600">
+					<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
 						<IconTool className="size-3.5 shrink-0" aria-hidden />
 						Asset
 					</h2>
 					<div className="space-y-0.5 text-sm">
-						<p className="font-medium text-foreground print:text-black">
+						<p className="font-medium text-foreground print:text-[#000]">
 							{asset.name}
 						</p>
 						{asset.sourceId && (
-							<p className="text-muted-foreground print:text-gray-600">
+							<p className="text-muted-foreground print:text-[#000]">
 								Source ID: {asset.sourceId}
 							</p>
 						)}
-						<p className="font-mono text-xs text-muted-foreground print:text-gray-500">
+						<p className="font-mono text-xs text-muted-foreground print:text-[#000]">
 							{asset.space}:{asset.externalId}
 						</p>
 						{asset.description && (
-							<p className="text-sm text-muted-foreground print:text-gray-700">
+							<p className="text-sm text-muted-foreground print:text-[#000]">
 								{asset.description}
 							</p>
 						)}
@@ -87,25 +87,25 @@ export function ReportSummaryPanel({
 
 				{notification ? (
 					<div>
-						<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-gray-600">
+						<h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground print:text-[#000]">
 							<IconBell className="size-3.5 shrink-0" aria-hidden />
 							Notification
 						</h2>
 						<div className="space-y-0.5 text-sm">
-							<p className="font-medium text-foreground print:text-black">
+							<p className="font-medium text-foreground print:text-[#000]">
 								{notification.title || notification.externalId}
 							</p>
 							{notification.description?.trim() ? (
-								<p className="text-sm text-muted-foreground print:text-gray-700">
+								<p className="text-sm text-muted-foreground print:text-[#000]">
 									{notification.description.trim()}
 								</p>
 							) : null}
 							{notification.dueDate?.trim() ? (
-								<p className="text-muted-foreground print:text-gray-600">
+								<p className="text-muted-foreground print:text-[#000]">
 									Date: {notification.dueDate.trim()}
 								</p>
 							) : null}
-							<p className="font-mono text-xs text-muted-foreground print:text-gray-500">
+							<p className="font-mono text-xs text-muted-foreground print:text-[#000]">
 								{notification.space}:{notification.externalId}
 							</p>
 						</div>

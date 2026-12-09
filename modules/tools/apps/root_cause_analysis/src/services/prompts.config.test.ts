@@ -22,14 +22,10 @@ import {
 const catalog: RcaDataCatalog = {
 	primaryAsset: { space: "sp", externalId: "pump-1", name: "Feed Pump" },
 	assetsAndEquipment: [],
-	equipmentTagLinks: [],
 	timeSeries: [{ space: "sp", externalId: "ts-vib", name: "Vibration" }],
 	files: [],
 	workOrders: [],
 	notifications: [],
-	incidents: [],
-	limsSamplePoints: [],
-	limsResults: [],
 };
 
 const context = {
@@ -43,8 +39,8 @@ describe("prompt templates from the config node", () => {
 	it("renders the RCA analysis template and its equipment class blocks", () => {
 		const config = createMockAppConfigWithPrompts({
 			rcaAnalysis:
-				"A {{assetSpace}}/{{assetExternalId}}\n{{assetNameLine}}\n\n{{equipmentClassInstruction}}",
-			rcaAnalysisEquipmentClassSuggested: "S {{classLabel}} {{classKey}}",
+				"A <<assetSpace>>/<<assetExternalId>>\n<<assetNameLine>>\n\n<<equipmentClassInstruction>>",
+			rcaAnalysisEquipmentClassSuggested: "S <<classLabel>> <<classKey>>",
 		});
 
 		expect(buildRcaAnalysisPrompt(context, config)).toBe(
@@ -54,7 +50,7 @@ describe("prompt templates from the config node", () => {
 
 	it("renders the unknown equipment class template when no class matches", () => {
 		const config = createMockAppConfigWithPrompts({
-			rcaAnalysis: "{{equipmentClassInstruction}}",
+			rcaAnalysis: "<<equipmentClassInstruction>>",
 			rcaAnalysisEquipmentClassUnknown: "UNKNOWN CLASS",
 		});
 
@@ -68,7 +64,7 @@ describe("prompt templates from the config node", () => {
 
 	it("renders the source referencing template", () => {
 		const config = createMockAppConfigWithPrompts({
-			rcaAnalysisSourceReferencing: "REF\n{{sourceRefLinkExamples}}",
+			rcaAnalysisSourceReferencing: "REF\n<<sourceRefLinkExamples>>",
 		});
 
 		const lines = buildSourceReferencingBlock(config);
@@ -79,7 +75,7 @@ describe("prompt templates from the config node", () => {
 	it("renders the evidence retrieval template", () => {
 		const config = createMockAppConfigWithPrompts({
 			evidenceRetrieval:
-				"E {{assetSpace}} {{assetExternalId}} {{jsonKeys}}\n{{problemDescriptionLine}}\n{{bucketLines}}",
+				"E <<assetSpace>> <<assetExternalId>> <<jsonKeys>>\n<<problemDescriptionLine>>\n<<bucketLines>>",
 		});
 
 		const prompt = buildEvidenceRetrievalPrompt(
@@ -93,7 +89,7 @@ describe("prompt templates from the config node", () => {
 
 	it("renders the canvas layout template", () => {
 		const config = createMockAppConfigWithPrompts({
-			canvasLayout: "L {{rcaText}} | {{catalogText}} | {{jsonSchema}}",
+			canvasLayout: "L <<rcaText>> | <<catalogText>> | <<jsonSchema>>",
 		});
 
 		const prompt = buildLayoutPrompt(
@@ -112,7 +108,7 @@ describe("prompt templates from the config node", () => {
 			prompts: {
 				...base.prompts,
 				timeSeriesSelection:
-					"T {{maxSelections}}/{{candidateCount}} {{rcaText}} {{candidatesJson}} {{jsonSchema}}",
+					"T <<maxSelections>>/<<candidateCount>> <<rcaText>> <<candidatesJson>> <<jsonSchema>>",
 			},
 		};
 

@@ -15,7 +15,6 @@ import {
 	enrichedToInstanceRef,
 	extractLinkedAssetRefs,
 	fetchInstanceDetails,
-	retrieveInstanceByIds,
 } from "@/services/fetchInstanceDetails";
 import type * as FileCategoryModule from "@/services/fileCategory";
 import { enrichInstancesWithFileCategories } from "@/services/fileCategory";
@@ -40,12 +39,15 @@ const notificationViewKey = getViewPropertyKey(getNotificationView());
 const workOrderViewKey = getViewPropertyKey(getWorkOrderView());
 
 describe(extractLinkedAssetRefs.name, () => {
-	it("collects unique asset refs from assets, asset, and mainAsset fields", () => {
-		const refs = extractLinkedAssetRefs({
-			assets: [{ space: "cdf_cdm", externalId: "a-1" }],
-			asset: [{ space: "cdf_cdm", externalId: "a-1" }],
-			mainAsset: [{ space: "cdf_cdm", externalId: "a-2" }],
-		});
+	it("collects unique asset refs from configured relation fields", () => {
+		const refs = extractLinkedAssetRefs(
+			{
+				assets: [{ space: "cdf_cdm", externalId: "a-1" }],
+				asset: [{ space: "cdf_cdm", externalId: "a-1" }],
+				mainAsset: [{ space: "cdf_cdm", externalId: "a-2" }],
+			},
+			["assets", "asset", "mainAsset"]
+		);
 
 		expect(refs).toEqual([
 			{ space: "cdf_cdm", externalId: "a-1" },
@@ -223,54 +225,6 @@ describe(fetchInstanceDetails.name, () => {
 	});
 });
 
-describe(retrieveInstanceByIds.name, () => {
-	it("returns the first enriched instance for a single ref", async () => {
-		const retrieve = vi.fn().mockResolvedValue({
-			items: [
-				{
-					space: getNotificationView().space,
-					externalId: "n-9",
-					properties: {
-						[getNotificationView().space]: {
-							[notificationViewKey]: { name: "Alarm" },
-						},
-					},
-				},
-			],
-		});
-		const sdk = { instances: { retrieve } };
-
-		const result = await retrieveInstanceByIds(
-			sdk as never,
-			"notification",
-			getNotificationView().space,
-			"n-9"
-		);
-
-		expect(result).toMatchObject({
-			externalId: "n-9",
-			name: "Alarm",
-		});
-	});
-
-	it("returns null when retrieve yields no items", async () => {
-		const sdk = {
-			instances: {
-				retrieve: vi.fn().mockResolvedValue({ items: [] }),
-			},
-		};
-
-		const result = await retrieveInstanceByIds(
-			sdk as never,
-			"notification",
-			getNotificationView().space,
-			"missing"
-		);
-
-		expect(result).toBeNull();
-	});
-});
-
 describe(enrichedToInstanceRef.name, () => {
 	it("maps enriched fields back to an instance ref", () => {
 		expect(
@@ -312,5 +266,68 @@ describe("instanceRetrieveBatchSize from the config", () => {
 		expect(
 			retrieve.mock.calls.map(([request]) => request.items.length)
 		).toEqual([2, 1]);
+	});
+});
+
+describe("viewMappings property resolution", () => {
+	afterEach(() => installAppConfig(createMockAppConfig()));
+
+	it("resolves name, description, asset links, and timeline dates from viewMappings", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				viewMappings: {
+					...base.viewMappings,
+					notification: {
+						...base.viewMappings.notification,
+						nameProperties: ["label"],
+						descriptionProperty: "summary",
+						timelineDateProperties: ["occurredAt"],
+						assetRelations: [
+							{
+								property: "primaryAsset",
+								cardinality: "single",
+								refSource: "primaryAsset",
+							},
+						],
+					},
+				},
+			})
+		);
+		const retrieve = vi.fn().mockResolvedValue({
+			items: [
+				{
+					space: getNotificationView().space,
+					externalId: "n-renamed",
+					properties: {
+						[getNotificationView().space]: {
+							[notificationViewKey]: {
+								label: "Renamed alarm",
+								summary: "Renamed summary",
+								occurredAt: "2026-08-01T10:00:00Z",
+								primaryAsset: { space: "sp", externalId: "asset-99" },
+							},
+						},
+					},
+				},
+			],
+		});
+		const client = createMockCogniteClient({ instances: { retrieve } });
+
+		const results = await fetchInstanceDetails(
+			client,
+			[{ space: getNotificationView().space, externalId: "n-renamed" }],
+			"notification"
+		);
+
+		expect(results).toEqual([
+			expect.objectContaining({
+				externalId: "n-renamed",
+				name: "Renamed alarm",
+				description: "Renamed summary",
+				sourceCreatedTime: "2026-08-01T10:00:00Z",
+				linkedAssetRefs: [{ space: "sp", externalId: "asset-99" }],
+			}),
+		]);
 	});
 });

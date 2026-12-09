@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -115,5 +117,14 @@ describe(AgentAvailabilityGate.name, () => {
 
 		await user.click(screen.getByRole("button", { name: /retry/i }));
 		expect(refetch).toHaveBeenCalled();
+	});
+
+	it("does not duplicate the Checking CDF agents branch", () => {
+		const source = readFileSync(
+			resolve(__dirname, "AgentAvailabilityGate.tsx"),
+			"utf-8"
+		);
+		const matches = source.match(/Checking CDF agents/g) ?? [];
+		expect(matches).toHaveLength(1);
 	});
 });

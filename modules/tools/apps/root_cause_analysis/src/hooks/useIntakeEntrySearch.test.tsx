@@ -5,6 +5,11 @@ import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	createMockAppConfig,
+	createMockAppConfigWithLimits,
+} from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
+import {
 	executeIntakeEntrySearch,
 	IntakeEntrySearchContext,
 	type IntakeEntrySearchContextType,
@@ -12,13 +17,16 @@ import {
 } from "@/hooks/useIntakeEntrySearch";
 
 function createWrapper(
-	deps: IntakeEntrySearchContextType
+	deps: IntakeEntrySearchContextType,
+	queryClient?: QueryClient
 ): ComponentType<{ children: ReactNode }> {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
-	});
+	const client =
+		queryClient ??
+		new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
 	return ({ children }) => (
-		<QueryClientProvider client={queryClient}>
+		<QueryClientProvider client={client}>
 			<IntakeEntrySearchContext.Provider value={deps}>
 				{children}
 			</IntakeEntrySearchContext.Provider>
@@ -42,6 +50,7 @@ describe(useIntakeEntrySearch.name, () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+		installAppConfig(createMockAppConfig());
 	});
 
 	it("debounces full asset search after input changes", async () => {
@@ -84,6 +93,54 @@ describe(useIntakeEntrySearch.name, () => {
 
 		expect(result.current.inputQuery).toBe("");
 		expect(result.current.activeQuery).toBe("");
+	});
+
+	it("reads debounce, minQueryLength, and staleTime from config.limits", async () => {
+		installAppConfig(
+			createMockAppConfigWithLimits({
+				searchDebounceMs: 500,
+				searchMinQueryLength: 4,
+				searchStaleTimeMs: 45_000,
+			})
+		);
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+
+		const { result } = renderHook(() => useIntakeEntrySearch(), {
+			wrapper: createWrapper(deps, queryClient),
+		});
+
+		expect(result.current.minQueryLength).toBe(4);
+
+		// Below minQueryLength (3 < 4): should not schedule search
+		act(() => {
+			result.current.search("abc");
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(600);
+		});
+		expect(result.current.activeQuery).toBe("");
+		expect(mockExecuteSearch).not.toHaveBeenCalled();
+
+		// Meets minQueryLength (4 >= 4): respects 500ms debounce
+		act(() => {
+			result.current.search("abcd");
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(400);
+		});
+		expect(result.current.activeQuery).toBe("");
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(100);
+		});
+		expect(result.current.activeQuery).toBe("abcd");
+
+		const query = queryClient
+			.getQueryCache()
+			.find({ queryKey: ["intake-entry-search", "abcd"] });
+		expect(query?.observers[0]?.options.staleTime).toBe(45_000);
 	});
 });
 

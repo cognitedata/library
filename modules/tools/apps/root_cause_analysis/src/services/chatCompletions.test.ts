@@ -1,12 +1,15 @@
 import { type CogniteClient, HttpError } from "@cognite/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 import { callChatCompletions } from "@/services/chatCompletions";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 import { buildChatCompletionsPath } from "@/utils/api";
 
 afterEach(() => {
+	installAppConfig(createMockAppConfig());
 	vi.restoreAllMocks();
 });
 
@@ -129,5 +132,35 @@ describe(callChatCompletions.name, () => {
 		).resolves.toBe("{}");
 		expect(scheduleSpy).toHaveBeenCalled();
 		expect(post).toHaveBeenCalledTimes(2);
+	});
+
+	it("reads maxCompletionTokens, temperature, and optional model from config.llm.defaults", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				llm: {
+					...base.llm,
+					model: "custom-llm-model",
+					defaults: { maxCompletionTokens: 4321, temperature: 0.42 },
+				},
+			})
+		);
+		const post = vi.fn().mockResolvedValue({
+			data: { choices: [{ message: { content: "ok" } }] },
+		});
+		const client = createMockCogniteClient({ post });
+		const messages = [{ role: "user" as const, content: "Hello" }];
+
+		await callChatCompletions(client, "my-project", { messages });
+
+		expect(post).toHaveBeenCalledWith(buildChatCompletionsPath("my-project"), {
+			data: {
+				messages,
+				temperature: 0.42,
+				stream: false,
+				max_completion_tokens: 4321,
+				model: "custom-llm-model",
+			},
+		});
 	});
 });

@@ -7,7 +7,6 @@ import {
 	inferMimeTypeFromUrl,
 	isNativelySupportedMimeType,
 	isOutlookMsgFile,
-	isTiffFile,
 	isTiffMimeType,
 	OutlookMessageMimeType,
 } from "@/cognite-file-viewer/mimeTypes";
@@ -92,19 +91,6 @@ describe(getComputedMimeType.name, () => {
 		).toBe("application/pdf");
 		expect(getComputedMimeType({ name: "photo.png" })).toBe("image/png");
 		expect(getComputedMimeType({})).toBeUndefined();
-	});
-});
-
-describe(isTiffFile.name, () => {
-	it("detects TIFF by mime type or extension", () => {
-		expect(isTiffFile({ mimeType: "image/tif" })).toBe(true);
-		expect(
-			isTiffFile({ mimeType: "application/octet-stream", name: "scan.TIFF" })
-		).toBe(true);
-		expect(isTiffFile({ mimeType: "application/pdf", name: "doc.pdf" })).toBe(
-			false
-		);
-		expect(isTiffFile({ mimeType: "application/pdf" })).toBe(false);
 	});
 });
 

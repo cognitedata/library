@@ -1,5 +1,5 @@
-import { Loader } from "@cognite/aura/components/loader";
-
+import { ErrorAlert } from "@/components/ui/ErrorAlert";
+import { LoadingRow } from "@/components/ui/LoadingRow";
 import { useTimeSeriesEvidencePreviewViewModel } from "@/hooks/useTimeSeriesEvidencePreviewViewModel";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 import {
@@ -42,16 +42,11 @@ function TimeSeriesEvidencePreviewContent({
 	} = useTimeSeriesEvidencePreviewViewModel(timeSeries);
 
 	if (loading) {
-		return (
-			<div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-				<Loader size={16} />
-				Loading time series…
-			</div>
-		);
+		return <LoadingRow message="Loading time series…" className="gap-2 py-8" />;
 	}
 
 	if (error) {
-		return <p className="py-4 text-sm text-muted-foreground">{error}</p>;
+		return <ErrorAlert message={error} className="my-2" />;
 	}
 
 	if (points.length < 2 || !range) {

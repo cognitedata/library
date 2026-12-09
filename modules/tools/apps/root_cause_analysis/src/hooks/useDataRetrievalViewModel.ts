@@ -10,12 +10,12 @@ import {
 
 import type { EvidenceTab } from "@/components/evidence/EvidenceWorkbench";
 import { useAgentAvailability } from "@/hooks/useAgentAvailability";
+import { useCuratedSessionEvidence } from "@/hooks/useCuratedSessionEvidence";
 import { useEvidencePreview } from "@/hooks/useEvidencePreview";
 import { useEvidenceRetrieval } from "@/hooks/useEvidenceRetrieval";
 import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import { enrichEvidence } from "@/services/enrichEvidence";
-import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
 
 const defaultDependencies = {
 	useNavigation,
@@ -23,6 +23,7 @@ const defaultDependencies = {
 	useCogniteSdk,
 	useAgentAvailability,
 	useInvestigationSessionKey,
+	useCuratedSessionEvidence,
 	useEvidenceRetrieval,
 	enrichEvidence,
 };
@@ -49,6 +50,7 @@ export function useDataRetrievalViewModel() {
 		useCogniteSdk: useSdk,
 		useAgentAvailability: useAvailability,
 		useInvestigationSessionKey: useSessionKey,
+		useCuratedSessionEvidence: useCuratedEvidence,
 		useEvidenceRetrieval: useRetrieval,
 		enrichEvidence: enrichEvidenceFn,
 	} = useContext(DataRetrievalViewModelContext);
@@ -59,7 +61,6 @@ export function useDataRetrievalViewModel() {
 		problemDescription,
 		navigate,
 		setInvestigationEvidence,
-		removedFromEvidence,
 		investigationEvidenceCache,
 		evidenceEntryMode,
 		clearEvidenceEntryMode,
@@ -224,17 +225,10 @@ export function useDataRetrievalViewModel() {
 		Boolean(selectedAsset) &&
 		Boolean(sessionKey);
 
-	const displayEvidence = sessionKey
-		? (investigationEvidenceCache[sessionKey] ?? data)
-		: undefined;
-	const curated =
-		sessionKey && displayEvidence
-			? getCuratedEvidenceForCache(
-					sessionKey,
-					displayEvidence,
-					removedFromEvidence
-				)
-			: null;
+	const { rawEvidence: displayEvidence, curatedEvidence } = useCuratedEvidence({
+		fallbackEvidence: data,
+	});
+	const curated = curatedEvidence ?? null;
 	const curationScope = `${sessionKey ?? ""}:${evidenceRefreshKey}`;
 	const showRemovedByTab = showRemovedByScope[curationScope] ?? {};
 	const showRemoved = showRemovedByTab[activeTab] ?? false;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-	extractJsonFromLlmContent,
+	CANVAS_ANNOTATION_CONTAINER,
+	CANVAS_ITEM_TYPE,
+	fdmInstanceItem,
 	parseRcaCanvasLayoutPlan,
 } from "./rcaCanvasLayoutTypes";
 
@@ -21,10 +23,10 @@ describe(parseRcaCanvasLayoutPlan.name, () => {
 							answer: "Imbalance",
 							fdmRefs: [
 								{
-									resourceType: "impactincident",
+									resourceType: "workorder",
 									space: "sp",
-									externalId: "inc-1",
-									label: "Incident",
+									externalId: "wo-1",
+									label: "Work Order",
 								},
 							],
 							textOnlyEvidence: ["Operator log"],
@@ -36,10 +38,10 @@ describe(parseRcaCanvasLayoutPlan.name, () => {
 
 		expect(plan.rcas).toHaveLength(1);
 		expect(plan.rcas[0].steps[0].fdmRefs[0]).toEqual({
-			resourceType: "incident",
+			resourceType: "workorder",
 			space: "sp",
-			externalId: "inc-1",
-			label: "Incident",
+			externalId: "wo-1",
+			label: "Work Order",
 		});
 		expect(plan.rcas[0].steps[0].textOnlyEvidence).toEqual(["Operator log"]);
 	});
@@ -52,20 +54,35 @@ describe(parseRcaCanvasLayoutPlan.name, () => {
 	});
 });
 
-describe(extractJsonFromLlmContent.name, () => {
-	it("parses fenced JSON and embedded objects", () => {
-		const fenced = extractJsonFromLlmContent('```json\n{"rcas":[]}\n```');
-		expect(fenced).toEqual({ rcas: [] });
-
-		const embedded = extractJsonFromLlmContent(
-			'Here is the plan: {"rcas":[]} trailing text'
+describe("fdmInstanceItem", () => {
+	it("builds the 10-field fdmInstance canvas item with optional extra fields", () => {
+		const view = {
+			type: "view" as const,
+			space: "view-sp",
+			externalId: "CogniteAsset",
+			version: "v1",
+		};
+		const item = fdmInstanceItem(
+			view,
+			{ space: "inst-sp", externalId: "ASSET-1" },
+			"Pump 1",
+			{ height: 600, maxHeight: 600 }
 		);
-		expect(embedded).toEqual({ rcas: [] });
-	});
 
-	it("throws when no JSON object is present", () => {
-		expect(() => extractJsonFromLlmContent("no json here")).toThrow(
-			/No JSON object/
-		);
+		expect(CANVAS_ITEM_TYPE).toBe("fdmInstance");
+		expect(CANVAS_ANNOTATION_CONTAINER).toBe("CanvasAnnotation");
+		expect(item).toEqual({
+			type: "fdmInstance",
+			containerId: expect.any(String),
+			instanceExternalId: "ASSET-1",
+			instanceSpace: "inst-sp",
+			viewExternalId: "CogniteAsset",
+			viewSpace: "view-sp",
+			viewVersion: "v1",
+			label: "Pump 1",
+			properties: { zIndex: 2 },
+			height: 600,
+			maxHeight: 600,
+		});
 	});
 });

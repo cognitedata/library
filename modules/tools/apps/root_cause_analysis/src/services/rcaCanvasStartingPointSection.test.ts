@@ -31,14 +31,10 @@ const catalog: RcaDataCatalog = {
 			name: "Feed Pump",
 		},
 	],
-	equipmentTagLinks: [],
 	timeSeries: [],
 	files: [],
 	workOrders: [],
 	notifications: [],
-	incidents: [],
-	limsSamplePoints: [],
-	limsResults: [],
 };
 
 describe(buildStartingPointSection.name, () => {

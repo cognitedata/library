@@ -30,7 +30,7 @@ properties:
     containerPropertyIdentifier: description
   dataModel:
     name: Data model
-    description: View references the app reads. Required views are asset, equipment, file, fileCategory, timeSeries, notification, workOrder, and diagramAnnotation. Incident and LIMS views are optional.
+    description: View references the app reads (asset, equipment, file, fileCategory, timeSeries, notification, workOrder, and diagramAnnotation).
     container:
       space: dm_sol_rca_app
       externalId: RCAConfig
@@ -38,7 +38,7 @@ properties:
     containerPropertyIdentifier: dataModel
   viewMappings:
     name: View mappings
-    description: Per view, the property names for canvas cards, previews, asset relations, intake search, and intake selection.
+    description: Per view, property names for display labels, descriptions, canvas cards, previews, asset relations, intake search, and intake selection.
     container:
       space: dm_sol_rca_app
       externalId: RCAConfig
@@ -46,7 +46,7 @@ properties:
     containerPropertyIdentifier: viewMappings
   agents:
     name: Agents
-    description: External ids of the data retrieval and RCA analysis agents, and the Ask Atlas resource server uri.
+    description: External ids of the data retrieval and RCA analysis agents, API versions, message cap, and the Ask Atlas resource server uri.
     container:
       space: dm_sol_rca_app
       externalId: RCAConfig
@@ -78,15 +78,31 @@ properties:
     containerPropertyIdentifier: fusion
   cluster:
     name: Cluster
-    description: API host suffix and host aliases used to derive the cluster id from the session base URL.
+    description: API host suffix used to derive the cluster id from the session base URL.
     container:
       space: dm_sol_rca_app
       externalId: RCAConfig
       type: container
     containerPropertyIdentifier: cluster
+  llm:
+    name: LLM
+    description: Optional model override and per-task token/temperature parameters for chat completions.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: llm
+  conventions:
+    name: Conventions
+    description: Customer naming heuristics such as related-entity id prefixes and incident file-category codes and name pattern.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: conventions
   limits:
     name: Limits
-    description: Record caps, search limits, and batch sizes. DMS request sizes are integers from 1 to 1000; the annotation query limit is from 1 to 10000.
+    description: Record caps, search limits, batch sizes, page limits, stale times, and preview windows.
     container:
       space: dm_sol_rca_app
       externalId: RCAConfig
@@ -94,7 +110,7 @@ properties:
     containerPropertyIdentifier: limits
   prompts:
     name: Prompts
-    description: Instruction text for the LLM prompts. Placeholders such as asset tokens are filled at runtime.
+    description: Instruction text, JSON schemas, and tool descriptions for the LLM prompts. Placeholders are filled at runtime.
     container:
       space: dm_sol_rca_app
       externalId: RCAConfig

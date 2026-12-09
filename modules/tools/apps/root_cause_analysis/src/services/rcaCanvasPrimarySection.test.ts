@@ -1,16 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-	createMockAppConfig,
-	createMockAppConfigWithOptionalViews,
-} from "@/__mocks__/app-config";
-import { installAppConfig } from "@/app-config/load";
+import { describe, expect, it } from "vitest";
 import { BOX_ANNOTATION_TYPE } from "@/canvas-builder/constants";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
 import { buildPrimaryAssetSection } from "./rcaCanvasPrimarySection";
-
-// The shipped config leaves the optional incident and LIMS views out; these tests need them.
-beforeEach(() => installAppConfig(createMockAppConfigWithOptionalViews()));
-afterEach(() => installAppConfig(createMockAppConfig()));
 
 describe(buildPrimaryAssetSection.name, () => {
 	it("lays out floc boxes with hierarchy and resource cards", () => {
@@ -27,29 +18,21 @@ describe(buildPrimaryAssetSection.name, () => {
 			items
 				.filter((item) => item.type === "fdmInstance")
 				.map((item) => item.instanceExternalId)
-		).toEqual(expect.arrayContaining(["plant", "tag-1", "eq-1", "ts-1"]));
+		).toEqual(expect.arrayContaining(["plant", "unit-1", "eq-1", "ts-1"]));
 		const box = items.find(
 			(item) => item.annotationType === BOX_ANNOTATION_TYPE
 		);
 		expect(box?.properties?.y).toBe(startY);
 	});
 
-	it("includes file and incident cards in the resource column", () => {
-		const catalog = {
+	it("includes file cards in the resource column", () => {
+		const catalog: RcaDataCatalog = {
 			...primarySectionCatalog(),
 			files: [
 				{
 					space: "sp",
 					externalId: "doc-1",
 					name: "Manual",
-					linkedAssetRefs: [{ space: "sp", externalId: "plant" }],
-				},
-			],
-			incidents: [
-				{
-					space: "sp",
-					externalId: "inc-1",
-					name: "Trip",
 					linkedAssetRefs: [{ space: "sp", externalId: "plant" }],
 				},
 			],
@@ -61,7 +44,7 @@ describe(buildPrimaryAssetSection.name, () => {
 			items
 				.filter((item) => item.type === "fdmInstance")
 				.map((item) => item.instanceExternalId)
-		).toEqual(expect.arrayContaining(["doc-1", "inc-1"]));
+		).toEqual(expect.arrayContaining(["doc-1"]));
 	});
 });
 
@@ -84,25 +67,10 @@ function primarySectionCatalog(): RcaDataCatalog {
 			},
 			{
 				space: "sp",
-				externalId: "tag-1",
-				type: "equipmentTag",
-				name: "FT-101",
-				parentRef: { space: "sp", externalId: "unit-1" },
-			},
-			{
-				space: "sp",
 				externalId: "eq-1",
 				type: "equipment",
 				name: "Pump",
 				parentRef: { space: "sp", externalId: "unit-1" },
-			},
-		],
-		equipmentTagLinks: [
-			{
-				equipmentSpace: "sp",
-				equipmentExternalId: "eq-1",
-				tagSpace: "sp",
-				tagExternalId: "tag-1",
 			},
 		],
 		timeSeries: [
@@ -110,14 +78,11 @@ function primarySectionCatalog(): RcaDataCatalog {
 				space: "sp",
 				externalId: "ts-1",
 				name: "Flow",
-				linkedAssetRefs: [{ space: "sp", externalId: "tag-1" }],
+				linkedAssetRefs: [{ space: "sp", externalId: "eq-1" }],
 			},
 		],
 		files: [],
 		workOrders: [],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 	};
 }

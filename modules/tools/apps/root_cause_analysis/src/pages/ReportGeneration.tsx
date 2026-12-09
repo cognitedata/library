@@ -1,4 +1,3 @@
-import { Button } from "@cognite/aura/components/button";
 import { MessageResponse } from "@cognite/aura/components/message";
 import { useCallback, useMemo } from "react";
 
@@ -7,18 +6,16 @@ import { ReportSection } from "@/components/rca/ReportSection";
 import { ReportSummaryPanel } from "@/components/rca/ReportSummaryPanel";
 import { RCA_REPORT_MARKDOWN_COMPONENTS } from "@/components/rca/rcaReportMarkdownComponents";
 import { ValidSourceRefsProvider } from "@/components/rca/SourceRefLink";
+import { EmptyStateWithAction } from "@/components/ui/EmptyStateWithAction";
 import { branding } from "@/config/branding";
 import { EvidencePreviewProvider } from "@/contexts/EvidencePreviewProvider";
-import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
+import { useCuratedSessionEvidence } from "@/hooks/useCuratedSessionEvidence";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useRcaCanvasExportViewModel } from "@/hooks/useRcaCanvasExportViewModel";
 import {
 	createEmptyParsedEvidence,
 	hasAnyParsedEvidence,
-	rcaSourceRefAssetsFromEvidence,
-	rcaSourceRefInstancesFromEvidence,
 } from "@/services/dataRetrievalTypes";
-import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
 
 export function ReportGeneration() {
 	const {
@@ -26,20 +23,14 @@ export function ReportGeneration() {
 		selectedAsset,
 		problemDescription,
 		startingPoint,
-		investigationEvidenceCache,
-		removedFromEvidence,
 		rcaCache,
 		navigate,
 	} = useNavigation();
 
-	const sessionKey = useInvestigationSessionKey();
+	const { sessionKey, curatedEvidence, sourceRefInstances, relatedAssets } =
+		useCuratedSessionEvidence();
 	const rcaText = sessionKey ? rcaCache[sessionKey] : undefined;
-	const rawEvidence = sessionKey
-		? (investigationEvidenceCache[sessionKey] ?? createEmptyParsedEvidence())
-		: createEmptyParsedEvidence();
-	const evidence = sessionKey
-		? getCuratedEvidenceForCache(sessionKey, rawEvidence, removedFromEvidence)
-		: createEmptyParsedEvidence();
+	const evidence = curatedEvidence ?? createEmptyParsedEvidence();
 
 	const canvasExport = useRcaCanvasExportViewModel({
 		startingPoint,
@@ -55,42 +46,25 @@ export function ReportGeneration() {
 		canvasExport.startCreate();
 	}, [canvasExport]);
 
-	const sourceRefInstances = useMemo(
-		() => rcaSourceRefInstancesFromEvidence(evidence),
-		[evidence]
-	);
-
-	const relatedAssets = useMemo(
-		() => rcaSourceRefAssetsFromEvidence(evidence, selectedAsset),
-		[evidence, selectedAsset]
-	);
-
 	const hasEvidence = useMemo(() => hasAnyParsedEvidence(evidence), [evidence]);
 
 	if (activeFlow !== "investigation" || !selectedAsset) {
 		return (
-			<div className="mx-auto flex max-w-3xl flex-col items-center gap-4 p-8 text-center">
-				<p className="text-sm text-muted-foreground">
-					Start an investigation and complete RCA analysis before exporting a
-					report.
-				</p>
-				<Button variant="secondary" onClick={() => navigate("landing")}>
-					Back to home
-				</Button>
-			</div>
+			<EmptyStateWithAction
+				message="Start an investigation and complete RCA analysis before exporting a report."
+				actionLabel="Back to home"
+				onAction={() => navigate("landing")}
+			/>
 		);
 	}
 
 	if (!rcaText?.trim()) {
 		return (
-			<div className="mx-auto flex max-w-3xl flex-col items-center gap-4 p-8 text-center">
-				<p className="text-sm text-muted-foreground">
-					No RCA draft is cached for this asset. Run RCA analysis first.
-				</p>
-				<Button variant="secondary" onClick={() => navigate("analysis-rca")}>
-					Go to RCA analysis
-				</Button>
-			</div>
+			<EmptyStateWithAction
+				message="No RCA draft is cached for this asset. Run RCA analysis first."
+				actionLabel="Go to RCA analysis"
+				onAction={() => navigate("analysis-rca")}
+			/>
 		);
 	}
 

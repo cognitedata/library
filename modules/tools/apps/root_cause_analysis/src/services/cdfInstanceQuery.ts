@@ -1,8 +1,20 @@
 import type { CogniteClient, FilterDefinition } from "@cognite/sdk";
+import { resolveAppConfig } from "@/app-config/load";
 
 import type { CdfViewDefinition } from "@/services/cdfViews";
-import { getViewPropertyKey, toDmsViewSource } from "@/services/views";
+import { searchInstances } from "@/services/instancesSearch";
+import {
+	getViewPropertyKey,
+	toDmsViewSource,
+	type ViewRef,
+} from "@/services/views";
+import { chunk } from "@/shared/utils/chunk";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
+import {
+	dedupeByKey,
+	type InstanceDirectRef,
+	instanceKey,
+} from "@/utils/cdfDirectRef";
 
 export interface CdfListNode {
 	externalId: string;
@@ -24,25 +36,64 @@ function viewPropertyPrefixFilter(
 	return { prefix: { property: [viewSpace, viewKey, property], value: query } };
 }
 
-function nodeExternalIdEqualsFilter(externalId: string): FilterDefinition {
-	return { equals: { property: ["node", "externalId"], value: externalId } };
-}
-
 async function searchViewNodes(
 	client: CogniteClient,
 	view: Pick<CdfViewDefinition, "type" | "space" | "externalId" | "version">,
-	options: { filter?: FilterDefinition; limit?: number }
+	options: { filter?: FilterDefinition; limit: number }
 ): Promise<CdfListNode[]> {
-	const response = await cdfTaskRunner.schedule(() =>
-		client.instances.search({
-			view: toDmsViewSource(view),
-			instanceType: "node",
-			filter: options.filter,
-			limit: options.limit ?? 100,
-		})
-	);
+	const response = await searchInstances(client, {
+		view: toDmsViewSource(view),
+		instanceType: "node",
+		filter: options.filter,
+		limit: options.limit,
+	});
 
 	return (response.items ?? []) as CdfListNode[];
+}
+
+export async function retrieveNodes(
+	client: CogniteClient,
+	sources: ReadonlyArray<{ source: ViewRef }>,
+	refs: readonly InstanceDirectRef[]
+): Promise<CdfListNode[]> {
+	if (refs.length === 0) return [];
+
+	const dmsSources = sources.map(({ source }) => ({
+		source: toDmsViewSource(source),
+	}));
+	const batches = chunk(
+		[...refs],
+		resolveAppConfig().limits.instanceRetrieveBatchSize
+	);
+
+	const batchResults = await Promise.all(
+		batches.map((batch) =>
+			cdfTaskRunner.schedule(() =>
+				client.instances.retrieve({
+					items: batch.map((ref) => ({
+						instanceType: "node" as const,
+						space: ref.space,
+						externalId: ref.externalId,
+					})),
+					sources: dmsSources,
+				})
+			)
+		)
+	);
+
+	const byKey = new Map<string, CdfListNode>();
+	for (const response of batchResults) {
+		for (const item of response.items) {
+			byKey.set(instanceKey(item), item as CdfListNode);
+		}
+	}
+
+	const ordered: CdfListNode[] = [];
+	for (const ref of refs) {
+		const node = byKey.get(instanceKey(ref));
+		if (node) ordered.push(node);
+	}
+	return ordered;
 }
 
 export async function searchNodesByExternalIdPrefix(
@@ -71,37 +122,16 @@ export async function searchNodesByViewPropertyPrefix(
 	});
 }
 
-export async function fetchNodeByExternalId(
-	client: CogniteClient,
-	view: Pick<CdfViewDefinition, "type" | "space" | "externalId" | "version">,
-	externalId: string
-): Promise<CdfListNode | null> {
-	const items = await searchViewNodes(client, view, {
-		filter: nodeExternalIdEqualsFilter(externalId),
-		limit: 1,
-	});
-	const item = items[0];
-	return item?.instanceType === "node" ? item : null;
-}
-
 export function readViewNodeProperties(
-	node: CdfListNode,
-	view: Pick<CdfViewDefinition, "type" | "space" | "externalId" | "version">
+	node: {
+		properties?: Record<string, Record<string, Record<string, unknown>>>;
+	},
+	view: Pick<CdfViewDefinition, "space" | "externalId" | "version">
 ): Record<string, unknown> {
-	const viewKey = getViewPropertyKey(view);
+	const viewKey = getViewPropertyKey({ type: "view", ...view });
 	return node.properties?.[view.space]?.[viewKey] ?? {};
 }
 
 export function dedupeNodesByRef(nodes: CdfListNode[]): CdfListNode[] {
-	const seen = new Set<string>();
-	const results: CdfListNode[] = [];
-
-	for (const node of nodes) {
-		const key = `${node.space}:${node.externalId}`;
-		if (seen.has(key)) continue;
-		seen.add(key);
-		results.push(node);
-	}
-
-	return results;
+	return dedupeByKey(nodes, instanceKey);
 }

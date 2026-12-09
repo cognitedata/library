@@ -6,7 +6,6 @@
  * is visible before 5-whys pathways.
  */
 
-import { getCanvasConfig } from "@/canvas-builder/config";
 import {
 	DEFAULT_FDM_CARD_Z_INDEX,
 	NOTIFICATION_FDM_Z_INDEX,
@@ -21,6 +20,10 @@ import type { CanvasItem } from "@/canvas-builder/types";
 import { getNotificationView } from "@/services/cdfViews";
 import {
 	HYPOTHESIS_LABEL_GAP,
+	placeStickyItem,
+	placeTextLabel,
+	SECTION_TITLE_FILL,
+	SECTION_TITLE_FONT_SIZE,
 	STEP_DATA_GAP,
 } from "@/services/rcaCanvasLayoutGeometry";
 import {
@@ -32,6 +35,7 @@ import {
 	textAnnotationItem,
 	textAnnotationLayoutHeight,
 } from "@/services/rcaCanvasLayoutResolver";
+import { fdmInstanceItem } from "@/services/rcaCanvasLayoutTypes";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
 import type {
 	StartingPointData,
@@ -47,8 +51,6 @@ export interface StartingPointSectionResult {
 
 const SECTION_TITLE = "Incident Summary";
 const PROBLEM_STATEMENT_PREFIX = "Problem Statement:\n";
-const SECTION_TITLE_FONT_SIZE = "72px";
-const SECTION_TITLE_FILL = "rgb(0, 128, 0)";
 
 export function buildStartingPointSection(
 	catalog: RcaDataCatalog,
@@ -111,17 +113,6 @@ export function buildStartingPointSection(
 	};
 }
 
-function placeTextLabel(item: CanvasItem, x: number, y: number): CanvasItem {
-	return {
-		...item,
-		properties: {
-			...(item.properties ?? {}),
-			x,
-			y,
-		},
-	};
-}
-
 function placeFdmItem(
 	item: CanvasItem,
 	x: number,
@@ -151,41 +142,18 @@ function placeNotificationCard(
 	x: number,
 	y: number
 ): CanvasItem {
-	const view = getNotificationView();
-	return {
-		type: "fdmInstance",
-		containerId: getCanvasConfig().canvasInstanceContainerId,
-		instanceExternalId: notification.externalId,
-		instanceSpace: notification.space,
-		viewExternalId: view.externalId,
-		viewSpace: view.space,
-		viewVersion: view.version,
-		label: notification.title || notification.externalId,
-		properties: { zIndex: NOTIFICATION_FDM_Z_INDEX },
-		x,
-		y,
-		width: CARD_WIDTH,
-		height: NOTIFICATION_CARD_HEIGHT,
-		maxWidth: 600,
-		maxHeight: NOTIFICATION_CARD_HEIGHT,
-	};
-}
-
-function placeStickyItem(
-	item: CanvasItem,
-	x: number,
-	y: number,
-	width: number,
-	height: number
-): CanvasItem {
-	return {
-		...item,
-		properties: {
-			...(item.properties ?? {}),
+	return fdmInstanceItem(
+		getNotificationView(),
+		notification,
+		notification.title || notification.externalId,
+		{
+			properties: { zIndex: NOTIFICATION_FDM_Z_INDEX },
 			x,
 			y,
-			width,
-			height,
-		},
-	};
+			width: CARD_WIDTH,
+			height: NOTIFICATION_CARD_HEIGHT,
+			maxWidth: 600,
+			maxHeight: NOTIFICATION_CARD_HEIGHT,
+		}
+	);
 }

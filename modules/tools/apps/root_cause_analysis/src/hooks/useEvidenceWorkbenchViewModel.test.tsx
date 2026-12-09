@@ -128,11 +128,7 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 		);
 
 		act(() => {
-			result.current.toggleAllFlatItems(
-				"timeSeries",
-				evidence.timeSeries,
-				false
-			);
+			result.current.toggleItems("timeSeries", evidence.timeSeries, false);
 		});
 
 		expect(removeEvidenceItems).toHaveBeenCalledWith(cacheKey, [
@@ -176,11 +172,7 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 		);
 
 		act(() => {
-			result.current.toggleAllFlatItems(
-				"timeSeries",
-				evidence.timeSeries,
-				true
-			);
+			result.current.toggleItems("timeSeries", evidence.timeSeries, true);
 		});
 
 		expect(restoreEvidenceItems).toHaveBeenCalledWith(cacheKey, [
@@ -218,7 +210,8 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 		]);
 
 		act(() => {
-			result.current.toggleFileCategory(
+			result.current.toggleItems(
+				"files",
 				result.current.fileCategoryRows[0].files,
 				false
 			);
@@ -255,7 +248,7 @@ describe(useEvidenceWorkbenchViewModel.name, () => {
 		);
 
 		act(() => {
-			result.current.removeFileItem("models:file-1");
+			result.current.removeItem("files", "models:file-1");
 		});
 
 		expect(removeEvidenceItems).toHaveBeenCalledWith(cacheKey, [

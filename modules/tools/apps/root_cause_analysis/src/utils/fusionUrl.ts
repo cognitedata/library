@@ -29,13 +29,6 @@ interface FusionUrlOptions {
 	config?: AppConfig;
 }
 
-interface FileUrlOptions extends FusionUrlOptions {
-	/** Search query to highlight (e.g., file name) */
-	searchQuery?: string;
-	/** Whether to auto-open the preview panel */
-	openPreview?: boolean;
-}
-
 /**
  * Fusion uses two DMS deep-link shapes:
  * - `typedResource`: `/search/{segment}/{view}/…` + `searchQuery=""` first in hash (assets, equipment)
@@ -141,7 +134,8 @@ function resolveFusionWorkspace(
 
 function buildFusionUrl(
 	path: string,
-	options: FusionUrlOptions = {}
+	options: FusionUrlOptions = {},
+	extraParams?: Record<string, string>
 ): string | null {
 	const { fusion } = resolveAppConfig(options.config);
 	const config = getDefaultConfig(fusion.hostSuffix);
@@ -165,6 +159,11 @@ function buildFusionUrl(
 	const baseUrl = `https://${subdomain}${fusion.hostSuffix}/${project}${path}`;
 
 	const params = new URLSearchParams();
+	if (extraParams) {
+		for (const [key, value] of Object.entries(extraParams)) {
+			params.set(key, value);
+		}
+	}
 	if (cluster) params.set("cluster", cluster);
 	if (workspace) params.set("workspace", workspace);
 
@@ -172,39 +171,28 @@ function buildFusionUrl(
 	return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
 
-function generateFileFusionUrl(
-	fileId: number | string,
-	options: FileUrlOptions = {}
-): string | null {
-	const numericFileId =
-		typeof fileId === "string" ? Number.parseInt(fileId, 10) : fileId;
-	const baseUrl = buildFusionUrl(`/search/file/${numericFileId}`, options);
-	if (!baseUrl) {
-		return null;
+/** Build a Fusion deep link to an Industrial Canvas; returns undefined when org, project, or cluster is unknown. */
+export function buildCanvasFusionUrl(
+	canvasId: string,
+	options: FusionUrlOptions = {}
+): string | undefined {
+	const { fusion } = resolveAppConfig(options.config);
+	const pageConfig = getDefaultConfig(fusion.hostSuffix);
+	const cluster = options.cluster || pageConfig.cluster;
+	if (!cluster) {
+		return undefined;
 	}
-
-	const hashParts: string[] = [];
-
-	if (options.searchQuery) {
-		hashParts.push(`searchCategory=${encodeURIComponent('"file"')}`);
-		hashParts.push(
-			`searchQuery=${encodeURIComponent(`"${options.searchQuery}"`)}`
-		);
-	}
-
-	if (options.openPreview !== false) {
-		const previewInstance = JSON.stringify({
-			id: numericFileId,
-			type: "file",
-		});
-		hashParts.push(`preview_instance=${encodeURIComponent(previewInstance)}`);
-	}
-
-	if (hashParts.length > 0) {
-		return `${baseUrl}#${hashParts.join("&")}`;
-	}
-
-	return baseUrl;
+	return (
+		buildFusionUrl(
+			"/industrial-canvas/canvas",
+			{
+				...options,
+				cluster,
+				workspace: options.workspace ?? fusion.canvasWorkspace,
+			},
+			{ canvasId }
+		) ?? undefined
+	);
 }
 
 function buildDmsSearchPath(
@@ -301,16 +289,4 @@ export function generateDmsFileFusionUrl(
 		},
 		options
 	);
-}
-
-export function generateFilePreviewUrl(
-	fileId: number | string,
-	fileName?: string,
-	options: FusionUrlOptions = {}
-): string | null {
-	return generateFileFusionUrl(fileId, {
-		...options,
-		searchQuery: fileName,
-		openPreview: true,
-	});
 }

@@ -1,4 +1,3 @@
-import type { RelatedAssetInstanceType } from "@/services/cdfViews";
 import {
 	getFileView,
 	getNotificationView,
@@ -14,40 +13,13 @@ import {
 	generateDmsInstanceFusionUrl,
 } from "@/utils/fusionUrl";
 
-const RELATED_ASSET_FUSION_LINK: Record<
-	RelatedAssetInstanceType,
-	DmsFusionLinkConfig
-> = {
-	asset: {
-		template: "DMSGenericView",
-		hashStyle: "genericView",
-	},
-	equipment: {
-		template: "DMSGenericView",
-		hashStyle: "genericView",
-	},
-};
-
-/** CogniteNotification uses generic-view Fusion URLs (no `/notification/` path segment). */
-const NOTIFICATION_FUSION_LINK: DmsFusionLinkConfig = {
-	template: "DMSGenericView",
-	hashStyle: "genericView",
-};
-
-/** Work orders — same generic-view Fusion URL shape as notifications until verified otherwise. */
-const WORK_ORDER_FUSION_LINK: DmsFusionLinkConfig = {
-	template: "DMSGenericView",
-	hashStyle: "genericView",
-};
-
-const TIMESERIES_FUSION_LINK: DmsFusionLinkConfig = {
+const GENERIC_VIEW_FUSION_LINK: DmsFusionLinkConfig = {
 	template: "DMSGenericView",
 	hashStyle: "genericView",
 };
 
 function fusionUrlForView(
 	view: ViewRef,
-	linkConfig: DmsFusionLinkConfig,
 	externalId: string,
 	instanceSpace: string
 ): string | null {
@@ -55,7 +27,7 @@ function fusionUrlForView(
 		externalId,
 		instanceSpace,
 		view,
-		linkConfig
+		GENERIC_VIEW_FUSION_LINK
 	);
 }
 
@@ -68,49 +40,34 @@ export function getEvidencePreviewFusionUrl(
 	}
 
 	if (preview.kind === "file") {
+		const fileView = getFileView();
 		return generateDmsFileFusionUrl(
 			externalId,
 			space,
-			getFileView().space,
-			getFileView().version,
-			getFileView().externalId
+			fileView.space,
+			fileView.version,
+			fileView.externalId
 		);
 	}
 
 	if (preview.kind === "relatedAsset") {
 		return fusionUrlForView(
 			getRelatedAssetView(preview.ref.type),
-			RELATED_ASSET_FUSION_LINK[preview.ref.type],
 			externalId,
 			space
 		);
 	}
 
 	if (preview.kind === "notification") {
-		return fusionUrlForView(
-			getNotificationView(),
-			NOTIFICATION_FUSION_LINK,
-			externalId,
-			space
-		);
+		return fusionUrlForView(getNotificationView(), externalId, space);
 	}
 
 	if (preview.kind === "workOrder") {
-		return fusionUrlForView(
-			getWorkOrderView(),
-			WORK_ORDER_FUSION_LINK,
-			externalId,
-			space
-		);
+		return fusionUrlForView(getWorkOrderView(), externalId, space);
 	}
 
 	if (preview.kind === "timeSeries") {
-		return fusionUrlForView(
-			getTimeSeriesView(),
-			TIMESERIES_FUSION_LINK,
-			externalId,
-			space
-		);
+		return fusionUrlForView(getTimeSeriesView(), externalId, space);
 	}
 
 	return null;

@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RcaDataCatalog } from "@/services/rcaDataCatalog";
-import { generateRcaCanvasLayoutPlan } from "./rcaCanvasLayoutLLM";
+import {
+	buildLayoutPrompt,
+	generateRcaCanvasLayoutPlan,
+} from "./rcaCanvasLayoutLLM";
 
 const mockCallChatCompletions = vi.fn();
 
@@ -18,14 +21,10 @@ function minimalCatalog(): RcaDataCatalog {
 	return {
 		primaryAsset: { space: "cdf_cdm", externalId: "pump-1" },
 		assetsAndEquipment: [],
-		equipmentTagLinks: [],
 		timeSeries: [],
 		files: [],
 		workOrders: [],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 	};
 }
 
@@ -87,5 +86,20 @@ describe(generateRcaCanvasLayoutPlan.name, () => {
 
 		expect(plan.rcas[0].title).toBe("Retry path");
 		expect(mockCallChatCompletions).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe(buildLayoutPrompt.name, () => {
+	it("renders a valid JSON schema example that parses with JSON.parse", () => {
+		const prompt = buildLayoutPrompt({
+			rcaText: "report",
+			catalog: minimalCatalog(),
+		});
+		const schemaSection = prompt.split("Extraction rules")[0] ?? "";
+		const start = schemaSection.indexOf("{");
+		const end = schemaSection.lastIndexOf("}");
+		const jsonText = schemaSection.slice(start, end + 1);
+
+		expect(() => JSON.parse(jsonText)).not.toThrow();
 	});
 });

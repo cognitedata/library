@@ -27,21 +27,21 @@ properties:
       type: text
   dataModel:
     name: Data model
-    description: View references the app reads. Required views are asset, equipment, file, fileCategory, timeSeries, notification, workOrder, and diagramAnnotation. Incident and LIMS views are optional.
+    description: View references the app reads (asset, equipment, file, fileCategory, timeSeries, notification, workOrder, and diagramAnnotation).
     nullable: false
     type:
       list: false
       type: json
   viewMappings:
     name: View mappings
-    description: Per view, the property names for canvas cards, previews, asset relations, intake search, and intake selection.
+    description: Per view, property names for display labels, descriptions, canvas cards, previews, asset relations, intake search, and intake selection.
     nullable: false
     type:
       list: false
       type: json
   agents:
     name: Agents
-    description: External ids of the data retrieval and RCA analysis agents, and the Ask Atlas resource server uri.
+    description: External ids of the data retrieval and RCA analysis agents, API versions, message cap, and the Ask Atlas resource server uri.
     nullable: false
     type:
       list: false
@@ -69,22 +69,36 @@ properties:
       type: json
   cluster:
     name: Cluster
-    description: API host suffix and host aliases used to derive the cluster id from the session base URL.
-    nullable: false
+    description: API host suffix used to derive the cluster id from the session base URL.
+    nullable: true
+    type:
+      list: false
+      type: json
+  llm:
+    name: LLM
+    description: Optional model override and per-task token/temperature parameters for chat completions.
+    nullable: true
+    type:
+      list: false
+      type: json
+  conventions:
+    name: Conventions
+    description: Customer naming heuristics such as related-entity id prefixes and incident file-category codes and name pattern.
+    nullable: true
     type:
       list: false
       type: json
   limits:
     name: Limits
-    description: Record caps, search limits, and batch sizes. DMS request sizes are integers from 1 to 1000; the annotation query limit is from 1 to 10000.
+    description: Record caps, search limits, batch sizes, page limits, stale times, and preview windows.
     nullable: false
     type:
       list: false
       type: json
   prompts:
     name: Prompts
-    description: Instruction text for the LLM prompts. Placeholders such as asset tokens are filled at runtime.
-    nullable: false
+    description: Instruction text, JSON schemas, and tool descriptions for the LLM prompts. Placeholders are filled at runtime.
+    nullable: true
     type:
       list: false
       type: json

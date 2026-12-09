@@ -23,8 +23,6 @@ export interface EvidenceRetrievalContext {
 
 type AgentPayload = Record<string, unknown>;
 
-export { parseEvidenceAgentPayload } from "@/services/dataRetrievalTypes";
-
 export function buildEvidenceRetrievalPrompt(
 	context: EvidenceRetrievalContext,
 	config?: AppConfig

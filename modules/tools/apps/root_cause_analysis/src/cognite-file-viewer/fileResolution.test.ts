@@ -7,19 +7,8 @@ import {
 import {
 	DocumentMimeType,
 	ImageMimeType,
-	isTiffFile,
 	OutlookMessageMimeType,
 } from "@/cognite-file-viewer/mimeTypes";
-
-describe(isTiffFile.name, () => {
-	it("detects TIFF by extension and mime type", () => {
-		expect(isTiffFile({ name: "scan.tiff" })).toBe(true);
-		expect(isTiffFile({ mimeType: "image/tif" })).toBe(true);
-		expect(isTiffFile({ name: "photo.png", mimeType: "image/png" })).toBe(
-			false
-		);
-	});
-});
 
 describe(resolveFileDownloadConfig.name, () => {
 	beforeEach(() => {

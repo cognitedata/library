@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CanvasSummary } from "@/canvas-builder";
 import {
-	buildRcaCanvasName,
-	openCanvasLink,
 	RcaCanvasExportViewModelContext,
 	type RcaCanvasExportViewModelContextType,
 	useRcaCanvasExportViewModel,
@@ -43,28 +41,6 @@ function defaultParams(
 		...overrides,
 	};
 }
-
-describe(buildRcaCanvasName.name, () => {
-	it("prefixes asset name with RCA label", () => {
-		expect(buildRcaCanvasName("Feed Pump")).toBe("RCA - Feed Pump");
-	});
-});
-
-describe(openCanvasLink.name, () => {
-	it("opens the canvas link in a new tab and clears opener", () => {
-		const popup = createMockPopup();
-		const openSpy = vi.spyOn(window, "open").mockReturnValue(popup);
-
-		expect(openCanvasLink("https://fusion.test/canvas/1")).toBe(popup);
-		expect(openSpy).toHaveBeenCalledWith(
-			"https://fusion.test/canvas/1",
-			"_blank"
-		);
-		expect(popup.opener).toBeNull();
-
-		openSpy.mockRestore();
-	});
-});
 
 describe(useRcaCanvasExportViewModel.name, () => {
 	let mockCreateEmptyCanvas: ReturnType<
@@ -155,7 +131,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 
 		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
 			expect.anything(),
-			buildRcaCanvasName("Feed Pump")
+			"RCA - Feed Pump"
 		);
 		expect(mockCreateEmptyCanvas).toHaveBeenCalled();
 		expect(mockPopulateRcaCanvasFromReport).toHaveBeenCalled();
@@ -270,11 +246,11 @@ describe(useRcaCanvasExportViewModel.name, () => {
 		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledTimes(1);
 		expect(mockFindCanvasesByNamePrefix).toHaveBeenCalledWith(
 			expect.anything(),
-			buildRcaCanvasName("Feed Pump")
+			"RCA - Feed Pump"
 		);
 		expect(mockSelectUniqueCanvasName).toHaveBeenCalledWith(
 			["RCA - Feed Pump", "RCA - Feed Pump (2)"],
-			buildRcaCanvasName("Feed Pump")
+			"RCA - Feed Pump"
 		);
 		expect(mockUniqueCanvasName).not.toHaveBeenCalled();
 	});
@@ -320,7 +296,7 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			expect.anything(),
 			expect.anything(),
 			"canvas-existing",
-			buildRcaCanvasName("Feed Pump")
+			"RCA - Feed Pump"
 		);
 		expect(mockCreateEmptyCanvas).not.toHaveBeenCalled();
 		expect(result.current.result?.canvasId).toBe("canvas-existing");
@@ -626,6 +602,53 @@ describe(useRcaCanvasExportViewModel.name, () => {
 			"existing canvas children were deleted (resetCanvasShell) before populate ran; populate then failed => content lost"
 		).toBe(false);
 		expect(resetCalls).toEqual([]);
+	});
+
+	it("calls buildInvestigationRcaCatalog directly and surfaces only populate warnings", async () => {
+		const buildCatalogSpy = vi.fn(buildInvestigationRcaCatalog);
+		mockPopulateRcaCanvasFromReport.mockResolvedValue({
+			warnings: ["from-populate"],
+			itemsPlaced: 1,
+			nodesWritten: 1,
+		});
+		const customWrapper: ComponentType<{ children: ReactNode }> = ({
+			children,
+		}) => (
+			<RcaCanvasExportViewModelContext.Provider
+				value={{
+					useCogniteSdk: vi.fn(() => createMockCogniteClient()),
+					getCanvasConfig: () =>
+						({ canvasInstanceContainerId: "instances" }) as CanvasConfig,
+					createEmptyCanvas: mockCreateEmptyCanvas,
+					findCanvasesByNamePrefix: mockFindCanvasesByNamePrefix,
+					selectUniqueCanvasName: mockSelectUniqueCanvasName,
+					uniqueCanvasName: mockUniqueCanvasName,
+					resolveCanvasFusionLink: mockResolveCanvasFusionLink,
+					resetCanvasShell: mockResetCanvasShell,
+					populateRcaCanvasFromReport: mockPopulateRcaCanvasFromReport,
+					buildInvestigationRcaCatalog: buildCatalogSpy,
+				}}
+			>
+				{children}
+			</RcaCanvasExportViewModelContext.Provider>
+		);
+
+		const { result } = renderHook(
+			() => useRcaCanvasExportViewModel(defaultParams()),
+			{ wrapper: customWrapper }
+		);
+
+		act(() => {
+			result.current.startCreate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.status).toBe("success");
+		});
+
+		expect(buildCatalogSpy).toHaveBeenCalledTimes(1);
+		expect(buildCatalogSpy).toHaveBeenCalledWith(startingPoint.asset, evidence);
+		expect(result.current.populateWarnings).toEqual(["from-populate"]);
 	});
 });
 

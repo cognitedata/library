@@ -1,12 +1,7 @@
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useEffect,
-	useState,
-} from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 import { useNavigation } from "@/hooks/useNavigation";
+import { useStoredSessionLookup } from "@/hooks/useStoredSessionLookup";
 import {
 	getMaxReachableWorkflowBarIndex,
 	getWorkflowBarStepIndex,
@@ -65,72 +60,34 @@ export function useAgentWorkflowBarViewModel(
 	const memoryRca = sessionKey ? rcaCache[sessionKey] : undefined;
 	const memoryRcaText = memoryRca?.trim() ?? "";
 
-	const shouldTrackStoredSession =
-		activeFlow === "investigation" && sessionKey != null;
-
-	const [sessionLookup, setSessionLookup] = useState<{
-		sessionKey: string;
-		hasStoredEvidence: boolean;
-		hasStoredRca: boolean;
-		resolved: boolean;
-	} | null>(null);
 	const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
-	useEffect(() => {
-		if (!shouldTrackStoredSession || !sessionKey) {
-			return;
-		}
-		void investigationEvidenceCache;
-		void rcaCache;
-
-		let cancelled = false;
-
-		void fetchStoredSession().then((session) => {
-			if (cancelled) return;
-			setSessionLookup({
-				sessionKey,
-				hasStoredEvidence: session?.evidence != null,
-				hasStoredRca: Boolean(session?.rca?.text?.trim()),
-				resolved: true,
-			});
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [
-		shouldTrackStoredSession,
+	const {
+		data: storedLayers,
+		isTracking: shouldTrackStoredSession,
+		isResolved: storedLookupResolved,
+	} = useStoredSessionLookup({
+		activeFlow,
 		sessionKey,
 		fetchStoredSession,
-		investigationEvidenceCache,
-		rcaCache,
-	]);
-
-	const storedSessionLookup =
-		sessionLookup?.sessionKey === sessionKey ? sessionLookup : null;
+		select: (session) => ({
+			hasStoredEvidence: session?.evidence != null,
+			hasStoredRca: Boolean(session?.rca?.text?.trim()),
+		}),
+		refreshDeps: [investigationEvidenceCache, rcaCache],
+	});
 
 	const storedLayersResolved =
 		!shouldTrackStoredSession ||
-		storedSessionLookup?.resolved === true ||
+		storedLookupResolved ||
 		memoryEvidence != null ||
 		memoryRcaText.length > 0;
 
-	const hasStoredEvidence =
-		shouldTrackStoredSession &&
-		storedSessionLookup?.resolved === true &&
-		storedSessionLookup.hasStoredEvidence;
+	const hasStoredEvidence = Boolean(storedLayers?.hasStoredEvidence);
+	const hasStoredRca = Boolean(storedLayers?.hasStoredRca);
 
-	const hasStoredRca =
-		shouldTrackStoredSession &&
-		storedSessionLookup?.resolved === true &&
-		storedSessionLookup.hasStoredRca;
-
-	const hasEvidence = memoryEvidence != null || Boolean(hasStoredEvidence);
-	const hasRca = hasInvestigationRcaDraft(
-		sessionKey,
-		rcaCache,
-		Boolean(hasStoredRca)
-	);
+	const hasEvidence = memoryEvidence != null || hasStoredEvidence;
+	const hasRca = hasInvestigationRcaDraft(sessionKey, rcaCache, hasStoredRca);
 
 	const currentStepIndex = getWorkflowBarStepIndex(currentPage);
 	const maxReachableIndex = getMaxReachableWorkflowBarIndex(

@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ColorRampThemeProvider } from "@/contexts/ColorRampThemeProvider";
 import { useNavigation } from "@/hooks/useNavigation";
 import { createEmptyParsedEvidence } from "@/services/dataRetrievalTypes";
 import { createMockNavigation } from "@/test/createMockNavigation";
@@ -10,11 +9,7 @@ import { Navigation } from "./Navigation";
 const mockResetFlow = vi.fn();
 
 function renderNavigation() {
-	return render(
-		<ColorRampThemeProvider deps={{ bootstrapColorRampTheme: () => "fjord" }}>
-			<Navigation />
-		</ColorRampThemeProvider>
-	);
+	return render(<Navigation />);
 }
 
 // Provides controllable navigation state for Navigation component unit test

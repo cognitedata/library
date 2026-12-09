@@ -60,16 +60,13 @@ export interface EvidenceWorkbenchViewModel {
 	) => boolean;
 	isPreviewOpen: (target: EvidencePreviewTarget) => boolean;
 	togglePreview: (target: EvidencePreviewTarget) => void;
-	toggleAllFlatItems: (
+	toggleItems: (
 		kind: EvidenceKind,
-		allItems: InstanceRef[] | RelatedAssetRef[],
+		items: Array<InstanceRef | RelatedAssetRef>,
 		include: boolean
 	) => void;
-	removeFlatItem: (kind: EvidenceKind, itemKey: string) => void;
-	restoreFlatItem: (kind: EvidenceKind, itemKey: string) => void;
-	toggleFileCategory: (categoryFiles: InstanceRef[], include: boolean) => void;
-	removeFileItem: (itemKey: string) => void;
-	restoreFileItem: (itemKey: string) => void;
+	removeItem: (kind: EvidenceKind, itemKey: string) => void;
+	restoreItem: (kind: EvidenceKind, itemKey: string) => void;
 }
 
 export function useEvidenceWorkbenchViewModel({
@@ -121,11 +118,15 @@ export function useEvidenceWorkbenchViewModel({
 		[openFileSections, fileCategoryRows]
 	);
 
-	const closeFilePreviewIfRemoved = useCallback(
-		(fileKeys: string[]) => {
+	const closePreviewIfRemoved = useCallback(
+		(kind: EvidenceKind, itemKeys: string[]) => {
+			if (!preview) return;
+			const matchesKind =
+				(kind === "files" && preview.kind === "file") ||
+				evidenceTabForPreviewTarget(preview) === kind;
 			if (
-				preview?.kind === "file" &&
-				fileKeys.includes(
+				matchesKind &&
+				itemKeys.includes(
 					evidenceItemKey(preview.ref.space, preview.ref.externalId)
 				)
 			) {
@@ -135,13 +136,13 @@ export function useEvidenceWorkbenchViewModel({
 		[preview, closePreview]
 	);
 
-	const toggleAllFlatItems = useCallback(
+	const toggleItems = useCallback(
 		(
 			kind: EvidenceKind,
-			allItems: InstanceRef[] | RelatedAssetRef[],
+			items: Array<InstanceRef | RelatedAssetRef>,
 			include: boolean
 		) => {
-			const changes = allItems
+			const changes = items
 				.filter((item) =>
 					include
 						? isEvidenceRemoved(
@@ -166,91 +167,33 @@ export function useEvidenceWorkbenchViewModel({
 			}
 
 			removeEvidenceItems(cacheKey, changes);
-			if (
-				preview &&
-				evidenceTabForPreviewTarget(preview) === kind &&
-				changes.some(
-					(change) =>
-						change.itemKey ===
-						evidenceItemKey(preview.ref.space, preview.ref.externalId)
-				)
-			) {
-				closePreview();
-			}
+			closePreviewIfRemoved(
+				kind,
+				changes.map((change) => change.itemKey)
+			);
 		},
 		[
 			cacheKey,
 			isEvidenceRemoved,
 			restoreEvidenceItems,
 			removeEvidenceItems,
-			preview,
-			closePreview,
+			closePreviewIfRemoved,
 		]
 	);
 
-	const removeFlatItem = useCallback(
+	const removeItem = useCallback(
 		(kind: EvidenceKind, itemKey: string) => {
 			removeEvidenceItems(cacheKey, [{ kind, itemKey }]);
+			if (kind === "files") {
+				closePreviewIfRemoved(kind, [itemKey]);
+			}
 		},
-		[cacheKey, removeEvidenceItems]
+		[cacheKey, removeEvidenceItems, closePreviewIfRemoved]
 	);
 
-	const restoreFlatItem = useCallback(
+	const restoreItem = useCallback(
 		(kind: EvidenceKind, itemKey: string) => {
 			restoreEvidenceItems(cacheKey, [{ kind, itemKey }]);
-		},
-		[cacheKey, restoreEvidenceItems]
-	);
-
-	const toggleFileCategory = useCallback(
-		(categoryFiles: InstanceRef[], include: boolean) => {
-			const changes = categoryFiles
-				.filter((file) =>
-					include
-						? isEvidenceRemoved(
-								cacheKey,
-								"files",
-								evidenceItemKey(file.space, file.externalId)
-							)
-						: !isEvidenceRemoved(
-								cacheKey,
-								"files",
-								evidenceItemKey(file.space, file.externalId)
-							)
-				)
-				.map((file) => ({
-					kind: "files" as const,
-					itemKey: evidenceItemKey(file.space, file.externalId),
-				}));
-
-			if (include) {
-				restoreEvidenceItems(cacheKey, changes);
-				return;
-			}
-
-			removeEvidenceItems(cacheKey, changes);
-			closeFilePreviewIfRemoved(changes.map((change) => change.itemKey));
-		},
-		[
-			cacheKey,
-			isEvidenceRemoved,
-			restoreEvidenceItems,
-			removeEvidenceItems,
-			closeFilePreviewIfRemoved,
-		]
-	);
-
-	const removeFileItem = useCallback(
-		(itemKey: string) => {
-			removeEvidenceItems(cacheKey, [{ kind: "files", itemKey }]);
-			closeFilePreviewIfRemoved([itemKey]);
-		},
-		[cacheKey, removeEvidenceItems, closeFilePreviewIfRemoved]
-	);
-
-	const restoreFileItem = useCallback(
-		(itemKey: string) => {
-			restoreEvidenceItems(cacheKey, [{ kind: "files", itemKey }]);
 		},
 		[cacheKey, restoreEvidenceItems]
 	);
@@ -265,11 +208,8 @@ export function useEvidenceWorkbenchViewModel({
 		isEvidenceRemoved,
 		isPreviewOpen,
 		togglePreview,
-		toggleAllFlatItems,
-		removeFlatItem,
-		restoreFlatItem,
-		toggleFileCategory,
-		removeFileItem,
-		restoreFileItem,
+		toggleItems,
+		removeItem,
+		restoreItem,
 	};
 }

@@ -8,7 +8,7 @@ import { AgentWorkflowBar } from "@/components/incident/AgentWorkflowBar";
 import { AgentAvailabilityGate } from "@/components/layout/AgentAvailabilityGate";
 import { AppErrorFallback } from "@/components/layout/AppErrorFallback";
 import { Navigation } from "@/components/layout/Navigation";
-import { ColorRampThemeProvider } from "@/contexts/ColorRampThemeProvider";
+import { branding } from "@/config/branding";
 import { HostAppProvider } from "@/contexts/HostAppProvider";
 import { NavigationProvider } from "@/contexts/NavigationProvider";
 import { useNavigation } from "@/hooks/useNavigation";
@@ -96,36 +96,34 @@ function App() {
 					role="status"
 					aria-live="polite"
 				>
-					<h1 className="sr-only">Root Cause Analysis</h1>
+					<h1 className="sr-only">{branding.productName}</h1>
 					Connecting to CDF…
 				</main>
 			}
 			errorFallback={
 				<main className="p-8 text-destructive" role="alert">
-					<h1 className="sr-only">Root Cause Analysis</h1>
+					<h1 className="sr-only">{branding.productName}</h1>
 					Failed to connect to CDF
 				</main>
 			}
 		>
 			<AppConfigGate>
 				<ErrorBoundary FallbackComponent={AppErrorFallback}>
-					<ColorRampThemeProvider>
-						<NavigationProvider>
-							<HostAppProvider>
-								<div className="flex h-screen flex-col overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
-									<Navigation />
-									<AgentAvailabilityGate>
-										<div className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
-											<AgentWorkflowBar />
-											<main className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
-												<AppContent />
-											</main>
-										</div>
-									</AgentAvailabilityGate>
-								</div>
-							</HostAppProvider>
-						</NavigationProvider>
-					</ColorRampThemeProvider>
+					<NavigationProvider>
+						<HostAppProvider>
+							<div className="flex h-screen flex-col overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
+								<Navigation />
+								<AgentAvailabilityGate>
+									<div className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
+										<AgentWorkflowBar />
+										<main className="flex min-h-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:min-h-0 print:flex-none print:overflow-visible">
+											<AppContent />
+										</main>
+									</div>
+								</AgentAvailabilityGate>
+							</div>
+						</HostAppProvider>
+					</NavigationProvider>
 				</ErrorBoundary>
 			</AppConfigGate>
 		</CogniteSdkProvider>

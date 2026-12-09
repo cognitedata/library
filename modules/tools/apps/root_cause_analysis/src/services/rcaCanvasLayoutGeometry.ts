@@ -17,7 +17,6 @@ import {
 	ROW_GAP,
 } from "@/canvas-builder/services/canvas-layout";
 import type { CanvasItem } from "@/canvas-builder/types";
-import { generateUuid } from "@/canvas-builder/utils/uuid";
 import type { RcaCanvasLayoutSlot } from "@/services/rcaCanvasLayoutResolver";
 import {
 	estimateStickyHeight,
@@ -25,6 +24,7 @@ import {
 	STICKY_WIDTH,
 	textAnnotationLayoutHeight,
 } from "@/services/rcaCanvasLayoutResolver";
+import { CANVAS_ANNOTATION_CONTAINER } from "@/services/rcaCanvasLayoutTypes";
 
 export const STEP_GAP = 40;
 export const STEP_DATA_GAP = 40;
@@ -36,15 +36,18 @@ export const STEP_STICKY_GAP = 40;
 export const HYPOTHESIS_LABEL_GAP = 24;
 /** Padding inside each RCA hypothesis content box (matches floc asset boxes). */
 export const BOX_PADDING = 24;
+/** Fusion text labels use px strings; 72pt ≈ 96px at 96dpi — use 72px for the requested display size. */
+export const SECTION_TITLE_FONT_SIZE = "72px";
+export const SECTION_TITLE_FILL = "rgb(0, 128, 0)";
 
-interface Bounds {
+export interface Bounds {
 	minX: number;
 	minY: number;
 	maxX: number;
 	maxY: number;
 }
 
-function emptyBounds(): Bounds {
+export function emptyBounds(): Bounds {
 	return {
 		minX: Number.POSITIVE_INFINITY,
 		minY: Number.POSITIVE_INFINITY,
@@ -53,7 +56,7 @@ function emptyBounds(): Bounds {
 	};
 }
 
-function includeBounds(
+export function includeBounds(
 	bounds: Bounds,
 	x: number,
 	y: number,
@@ -67,7 +70,7 @@ function includeBounds(
 }
 
 function includeItemBounds(bounds: Bounds, item: CanvasItem): void {
-	if (item.type === "CanvasAnnotation") {
+	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
 		if (item.annotationType === POLYLINE_ANNOTATION_TYPE) return;
 		if (item.annotationType === BOX_ANNOTATION_TYPE) return;
 		const props = item.properties ?? {};
@@ -97,14 +100,14 @@ function includeItemBounds(bounds: Bounds, item: CanvasItem): void {
 	);
 }
 
-function createHypothesisBoxAnnotation(
+export function createBoxAnnotation(
 	x: number,
 	y: number,
 	width: number,
 	height: number
 ): CanvasItem {
 	return {
-		type: "CanvasAnnotation",
+		type: CANVAS_ANNOTATION_CONTAINER,
 		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: BOX_ANNOTATION_TYPE,
 		properties: {
@@ -127,7 +130,7 @@ function stickyDimensions(item: CanvasItem): { width: number; height: number } {
 	return { width, height };
 }
 
-function placeAnnotation(
+export function placeAnnotation(
 	item: CanvasItem,
 	x: number,
 	y: number,
@@ -146,7 +149,13 @@ function placeAnnotation(
 	};
 }
 
-function placeTextLabel(item: CanvasItem, x: number, y: number): CanvasItem {
+export const placeStickyItem = placeAnnotation;
+
+export function placeTextLabel(
+	item: CanvasItem,
+	x: number,
+	y: number
+): CanvasItem {
 	return {
 		...item,
 		properties: {
@@ -166,7 +175,7 @@ function fdmCardHeight(item: CanvasItem): number {
 }
 
 function stepDataItemHeight(item: CanvasItem): number {
-	if (item.type === "CanvasAnnotation") {
+	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
 		return stickyDimensions(item).height;
 	}
 	return fdmCardHeight(item);
@@ -185,7 +194,7 @@ function placeFdmItem(item: CanvasItem, x: number, y: number): CanvasItem {
 }
 
 function placeStepDataItem(item: CanvasItem, x: number, y: number): CanvasItem {
-	if (item.type === "CanvasAnnotation") {
+	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
 		const { width, height } = stickyDimensions(item);
 		return placeAnnotation(item, x, y, width, height);
 	}
@@ -193,7 +202,7 @@ function placeStepDataItem(item: CanvasItem, x: number, y: number): CanvasItem {
 }
 
 function itemBottom(item: CanvasItem): number {
-	if (item.type === "CanvasAnnotation") {
+	if (item.type === CANVAS_ANNOTATION_CONTAINER) {
 		const props = item.properties ?? {};
 		const y = typeof props.y === "number" ? props.y : 0;
 		if (item.annotationType === TEXT_ANNOTATION_TYPE) {
@@ -215,17 +224,14 @@ interface StepStickyPlacement {
 	nodeInstanceId: string;
 }
 
-function createRcaStepFlowArrow(
-	fromStickyId: string,
-	toStickyId: string
-): CanvasItem {
+export function createStepFlowArrow(fromId: string, toId: string): CanvasItem {
 	return {
-		type: "CanvasAnnotation",
+		type: CANVAS_ANNOTATION_CONTAINER,
 		containerId: getCanvasConfig().canvasAnnotationContainerId,
 		annotationType: POLYLINE_ANNOTATION_TYPE,
 		properties: {
-			fromId: fromStickyId,
-			toId: toStickyId,
+			fromId,
+			toId,
 			anchorStartTo: "right",
 			anchorEndTo: "left",
 			vertices: [{ x: 0, y: 0 }],
@@ -345,7 +351,7 @@ export function layoutRcaCanvasSlots(
 			let stickyHeight = 0;
 			if (sticky) {
 				const { width, height } = stickyDimensions(sticky.item);
-				const nodeInstanceId = generateUuid();
+				const nodeInstanceId = crypto.randomUUID();
 				const placedSticky = {
 					...placeAnnotation(sticky.item, stepX, stepsY, width, height),
 					nodeInstanceId,
@@ -406,7 +412,7 @@ export function layoutRcaCanvasSlots(
 			const to = stepStickyPlacements[i + 1];
 			if (to.stepIndex === from.stepIndex + 1) {
 				rowArrows.push(
-					createRcaStepFlowArrow(from.nodeInstanceId, to.nodeInstanceId)
+					createStepFlowArrow(from.nodeInstanceId, to.nodeInstanceId)
 				);
 			}
 		}
@@ -423,7 +429,7 @@ export function layoutRcaCanvasSlots(
 			const boxHeight = bounds.maxY - bounds.minY + 2 * BOX_PADDING;
 			// Box first (same order as floc boxes) so it sits behind content.
 			placed.push(
-				createHypothesisBoxAnnotation(0, boxY, boxWidth, boxHeight),
+				createBoxAnnotation(0, boxY, boxWidth, boxHeight),
 				...rowContentItems,
 				...rowArrows
 			);

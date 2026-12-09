@@ -3,6 +3,7 @@ import { type ReactNode, useCallback } from "react";
 
 import type { ParsedOutlookMessage } from "./parseOutlookMsg";
 import { useOutlookMessage } from "./useOutlookMessage";
+import { DefaultError, DefaultLoading } from "./ViewerFallbacks";
 
 const EMAIL_BODY_SANITIZE_OPTIONS = {
 	ALLOWED_TAGS: [
@@ -35,18 +36,6 @@ const EMAIL_BODY_SANITIZE_OPTIONS = {
 	FORBID_ATTR: ["style", "target"],
 	FORBID_TAGS: ["img"],
 };
-
-function DefaultLoading() {
-	return <div style={{ padding: 16, color: "#666" }}>Loading email...</div>;
-}
-
-function DefaultError({ error }: { error: Error }) {
-	return (
-		<div style={{ padding: 16, color: "#c00" }}>
-			Failed to load email: {error.message}
-		</div>
-	);
-}
 
 function MetadataRow({ label, value }: { label: string; value: string }) {
 	return (
@@ -143,10 +132,18 @@ export function OutlookMessageRenderer({
 	const { message, error } = useOutlookMessage(url);
 
 	if (error) {
-		return renderError ? renderError(error) : <DefaultError error={error} />;
+		return renderError ? (
+			renderError(error)
+		) : (
+			<DefaultError error={error} label="Failed to load email" />
+		);
 	}
 	if (!message) {
-		return renderLoading ? renderLoading() : <DefaultLoading />;
+		return renderLoading ? (
+			renderLoading()
+		) : (
+			<DefaultLoading label="Loading email..." />
+		);
 	}
 
 	return (

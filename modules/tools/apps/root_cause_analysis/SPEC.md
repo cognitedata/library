@@ -17,7 +17,7 @@ Requirement keywords: **MUST** = enforced by code or tests; **SHOULD** = intende
 A single-page React app (Vite) hosted in Fusion via `@cognite/app-sdk`. It has no backend. All data comes from CDF through the signed-in `CogniteClient`, from two CDF AI agents, and from one config node.
 
 ```text
-Fusion host ── CogniteSdkProvider ── AppConfigGate ── ErrorBoundary ── ColorRampThemeProvider
+Fusion host ── CogniteSdkProvider ── AppConfigGate ── ErrorBoundary
    ── NavigationProvider ── HostAppProvider ── Navigation (header)
         └─ AgentAvailabilityGate ── AgentWorkflowBar + page (lazy)
 ```
@@ -87,7 +87,7 @@ Startup is a chain of gates. Each blocks the workflow until it passes.
 ### 3.3 Header (`Navigation`)
 
 - **NAV-5** Clicking the app title returns to landing and resets the flow. If the investigation has evidence or an RCA, a confirmation dialog MUST be shown first.
-- **NAV-6** The header shows the logo and `branding.appName`, and a color-ramp theme picker (persisted choice).
+- **NAV-6** The header shows the logo and `branding.appName`, on a fixed Fjord (blue) accent theme.
 
 ### 3.4 Investigation identity and persistence
 
@@ -129,7 +129,7 @@ While the store is checked the button reads "Checking for saved data…" and is 
 **Purpose:** choose a starting point and describe the problem.
 
 - **INT-1** One unified search input queries assets and notifications. No search runs for fewer than **2** characters; input is debounced **300 ms**.
-- **INT-2** Asset search uses `instances.search` (full text; AND first, then OR fallback) over the configured intake views. Notification search uses prefix match on `externalId` and `name`. Result caps come from `limits.intakeAssetResultLimit`, `assetPrefixSearchLimit`, `notificationSearchLimit`.
+- **INT-2** Asset search uses `instances.search` (full text; AND first, then OR fallback) over the configured intake views. Notification search uses prefix match on `externalId` and `name`. Result caps come from `limits.intakeAssetResultLimit` and `limits.notificationSearchLimit`.
 - **INT-3** Results MUST visibly distinguish assets from notifications. Exactly one result auto-selects.
 - **INT-4** Selecting an asset shows an asset chip. Selecting a notification shows a notification chip plus a resolved asset chip when the notification links one, and prefills the problem description from title, description, and due date (status excluded; editable).
 - **INT-5** A notification with no linked asset leaves the asset unresolved and shows a manual asset search.
@@ -212,7 +212,7 @@ The app makes direct chat-completion calls for Industrial Canvas export only: la
 
 ### 5.4 Prompt templates
 
-Ten templates live on `config.prompts`: `rcaAnalysis`, `rcaAnalysisEquipmentClassSuggested`, `rcaAnalysisEquipmentClassUnknown`, `rcaAnalysisSourceReferencing`, `evidenceRetrieval`, `canvasLayout`, `timeSeriesSelection`, `askAtlasContextPrefix`, `askAtlasContextSuffix`, `askAtlasSeedMessage`. Placeholders use `{{token}}`.
+Ten templates live on `config.prompts`: `rcaAnalysis`, `rcaAnalysisEquipmentClassSuggested`, `rcaAnalysisEquipmentClassUnknown`, `rcaAnalysisSourceReferencing`, `evidenceRetrieval`, `canvasLayout`, `timeSeriesSelection`, `askAtlasContextPrefix`, `askAtlasContextSuffix`, `askAtlasSeedMessage`. Placeholders use `<<token>>`.
 
 - **PR-1** Each template MUST contain all of its required placeholders and MUST NOT contain any unknown placeholder. This is enforced at config load (`PROMPT_PLACEHOLDERS` in `schema.ts`); a violation fails the `invalid` setup screen.
 
@@ -232,13 +232,11 @@ Triggered from Report Export. Orchestrated by `useRcaCanvasExportViewModel` → 
   2. **5-whys pathways:** an LLM extracts rows from the RCA markdown; the resolver places evidence cards and stickies for present vs missing data, one rectangle per hypothesis row.
   3. **Notification timeline:** horizontal cards, oldest → newest.
   4. **Primary asset section:** asset/equipment boxes with linked files and time series.
-- **CAN-3** The catalog is built from the session evidence cache (`buildInvestigationRcaCatalog`); there is no separate fetch for notifications or work orders. Sizes are capped by `limits.catalogMax*`, `canvasMaxFiles`, `canvasMaxSupplementaryTimeSeries`.
+- **CAN-3** The catalog is built from the session evidence cache (`buildInvestigationRcaCatalog`); there is no separate fetch for notifications or work orders. Supplementary time series are capped by `limits.canvasMaxSupplementaryTimeSeries`.
 - **CAN-4** Created canvases are tagged with the solution tag `rca-troubleshooting-rca` in `solutionTag.instanceSpace`. This id MUST NOT change on existing projects (it is how exported canvases are found).
 - **CAN-5** Author attribution uses `profiles.me()` and falls back to `root-cause-analysis`.
 - **CAN-6** Overwrite generates new canvas content before modifying the existing canvas and preserves existing `visibility`, `createdBy`, and non-RCA `solutionTags` (adding the RCA tag if missing). On success the app opens the canvas in a new tab (`rel=noopener`) using a Fusion link built from `fusion.*` and the hostname; if no organization can be resolved and `fusion.fallbackOrganization` is absent, the Fusion link is omitted.
 - **CAN-7** Writes are batched by `limits.upsertBatchSize` / `deleteBatchSize`, and list/pagination loops are bounded.
-
-LIMS sample points/results and impact incidents are not supported in the shipped configuration (optional views, empty catalog sections). See §10.3.
 
 ---
 
@@ -261,15 +259,17 @@ These identifiers are literals in `src/app-config/config-location.ts` and in `da
 
 | Section | Holds |
 |---|---|
-| `dataModel.views` | View coordinates. Required: `asset`, `equipment`, `file`, `fileCategory`, `timeSeries`, `notification`, `workOrder`, `diagramAnnotation`. Optional: `incident`, `limsSamplePoint`, `limsResult` (skipped when absent) |
-| `viewMappings` | Per-view `canvasDisplayProperties`, `previewDisplayProperties` (`null` = all scalars), `instancePreview`, `assetRelations` (`{ property, cardinality, refSource }`), `search`, `intake`, `intakeSelection` |
-| `agents` | `dataRetrievalExternalId`, `rcaAnalysisExternalId`, `resourceServerUri` |
+| `dataModel.views` | View coordinates: `asset`, `equipment`, `file`, `fileCategory`, `timeSeries`, `notification`, `workOrder`, `diagramAnnotation` |
+| `viewMappings` | Per-view `nameProperties`, `descriptionProperty`, `sourceIdProperty`, `isoClassProperties`, `timelineDateProperties`, `categoryProperty`, `categoryCodeProperty`, `categoryNameProperties`, `canvasDisplayProperties`, `previewDisplayProperties` (`null` = all scalars), `instancePreview`, `assetRelations` (`{ property, cardinality, refSource }`), `search`, `intake`, `intakeSelection` |
+| `agents` | `dataRetrievalExternalId`, `rcaAnalysisExternalId`, `resourceServerUri`, `agentsApiVersion`, `chatApiVersion`, `maxMessagesPerTurn` |
 | `canvas` | `schemaSpace`, `instanceSpace`, view versions |
 | `solutionTag` | View, `instanceSpace`, `externalId` |
 | `fusion` | `hostSuffix`, workspace slugs, `fallbackOrganization` |
-| `cluster` | `apiHostSuffix`, `hostAliases` |
-| `limits` | Catalog caps, search limits, DMS batch sizes (1–1000), `annotationQueryLimit` (1–10000), `datapointsLimit`, `maxPromptReportChars` |
-| `prompts` | The ten templates in §5.4 |
+| `cluster` | `apiHostSuffix` |
+| `llm` | Optional `model`, plus `{ maxCompletionTokens, temperature }` for `canvasLayout`, `timeSeriesSelection`, and `defaults` |
+| `conventions` | `relatedEntityIdPrefixes`, `incidentFileCategoryCodes`, `incidentFileCategoryNamePattern` |
+| `limits` | Search limits, DMS batch sizes (1–1000), `canvasListPageSize`/`canvasListMaxPages`, `annotationQueryLimit`/`annotationMaxRecords`, `datapointsLimit`, `maxPromptReportChars`, `timeSeriesPreviewDays`, search debounce/min-length/stale times, agent/details stale times |
+| `prompts` | Fifteen templates/schemas/descriptions (`rcaAnalysis`, `rcaAnalysisEquipmentClassSuggested`, `rcaAnalysisEquipmentClassUnknown`, `rcaAnalysisSourceReferencing`, `evidenceRetrieval`, `canvasLayout`, `timeSeriesSelection`, `canvasLayoutJsonSchema`, `timeSeriesSelectionJsonSchema`, `jsonOnlySystem`, `jsonRetry`, `navigateCauseMapToolDescription`, `askAtlasContextPrefix`, `askAtlasContextSuffix`, `askAtlasSeedMessage`) |
 
 - **CFG-1** Sections are `z.strictObject`: unknown keys inside a section fail validation. Unknown top-level view properties are ignored.
 - **CFG-2** What needs a **rebuild** (code-owned, not config): branding and logos, UI labels/icons/chip formatters (`VIEW_UI` in `src/services/cdfViews.ts`), bundled ISO 14224 data, new evidence or intake types, and renaming/removing a key inside a config section (also bump `schemaVersion`).
@@ -365,10 +365,6 @@ Add a row to `RELATED_ENTITY_TYPE_DEFS` (`entityType`, `agentTypes`, `nestedJson
 
 Add a row to `STARTING_POINT_IDENTITY_DEFS` (`scalar` or `instanceRef` with `sessionSegmentId`), the matching `IntakeIdentity` keys (`_identityRegistrySyncCheck` must pass), wire `startingPointToIdentity` in `investigationNavigation.ts`, bump `INVESTIGATION_SESSION_SCHEMA_VERSION` if the key format changes, and extend `investigationSessionKey.test.ts`.
 
-### 9.6 LIMS (deferred)
-
-LIMS is not in the registry. Catalog/canvas code already tolerates `limsSamplePoints`/`limsResults` (`useCachedSourceRefs.ts`, `rcaDataCatalog.ts`). When wired in: sample points come from user selection or the agent and are enriched with a new `InstanceKind`; results are fetched when a sample point is added; after enrichment each result MUST be tagged with `sourceSamplePoint` (`fetchInstanceDetails` does not set it) so catalog grouping works. Update this spec when that happens.
-
 ---
 
 ## 10. Non-functional requirements
@@ -397,7 +393,6 @@ Done means all of these pass (see [AGENTS.md](AGENTS.md)): `npm run type-check`,
 | Fusion hosts | Org detection matches `fusion.hostSuffix`; custom/private-link hosts need `fusion.hostSuffix` or `fusion.fallbackOrganization` |
 | Fonts | Loaded from Google Fonts |
 | `.msg` parsing | Uses `@kenjiuno/msgreader-web-ng` `0.3.0-alpha1` (pre-release) |
-| Optional views | `incident`, `limsSamplePoint`, `limsResult` are not populated by shipped agents |
 | Retrieval caps | 50 per bucket, 15 related entities |
 
 ### 10.4 Security and privacy

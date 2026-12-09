@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RelatedAssetEvidencePreview } from "@/components/evidence/RelatedAssetEvidencePreview";
 import {
-	RelatedInstanceDetailsContext,
-	type RelatedInstanceDetailsContextType,
-} from "@/hooks/useRelatedInstanceDetails";
+	InstanceDetailsContext,
+	type InstanceDetailsContextType,
+} from "@/hooks/useInstanceDetails";
 import {
 	getPreviewDisplayPropertiesForView,
 	getRelatedAssetView,
@@ -15,7 +15,7 @@ import {
 import type { ResolvedAsset } from "@/types/asset";
 
 function renderWithContext(
-	fetchRelatedInstanceDetails: RelatedInstanceDetailsContextType["fetchRelatedInstanceDetails"]
+	fetchRelatedInstanceDetails: InstanceDetailsContextType["fetchRelatedInstanceDetails"]
 ) {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
@@ -23,16 +23,18 @@ function renderWithContext(
 	const fakeSdk = {} as CogniteClient;
 	return render(
 		<QueryClientProvider client={queryClient}>
-			<RelatedInstanceDetailsContext.Provider
+			<InstanceDetailsContext.Provider
 				value={{
 					useCogniteSdk: () => fakeSdk,
+					fetchAssetDetails: vi.fn(),
+					fetchInstancePreviewDetails: vi.fn(),
 					fetchRelatedInstanceDetails,
 				}}
 			>
 				<RelatedAssetEvidencePreview
 					asset={{ space: "sp", externalId: "asset-1", type: "asset" }}
 				/>
-			</RelatedInstanceDetailsContext.Provider>
+			</InstanceDetailsContext.Provider>
 		</QueryClientProvider>
 	);
 }

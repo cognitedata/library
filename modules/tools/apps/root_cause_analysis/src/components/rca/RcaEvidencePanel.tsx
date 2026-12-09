@@ -1,8 +1,6 @@
 import type { MouseEvent, RefObject } from "react";
 
-import { EvidencePreviewChrome } from "@/components/evidence/EvidencePreviewChrome";
-import { ResizeHandle } from "@/components/layout/ResizeHandle";
-import { useEvidencePreview } from "@/hooks/useEvidencePreview";
+import { EvidencePreviewPanel } from "@/components/evidence/EvidencePreviewPanel";
 
 export interface RcaEvidencePanelProps {
 	width: number;
@@ -21,33 +19,19 @@ export function RcaEvidencePanel({
 	isResizing,
 	onClose,
 }: RcaEvidencePanelProps) {
-	const { preview } = useEvidencePreview();
-
-	if (!preview) {
-		return null;
-	}
-
 	return (
-		<aside
-			className="relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l border-border bg-background"
-			style={{ width }}
-			aria-label="Evidence preview"
-		>
-			<ResizeHandle
-				ref={resizeRef}
-				label="Resize evidence preview"
-				edge="left"
-				isResizing={isResizing}
-				onMouseDown={startResize}
-				onResizeBy={onResizeBy}
-				className="hover:bg-blue-400/30"
-				activeClassName="bg-blue-400/40"
-			/>
-			<EvidencePreviewChrome
-				preview={preview}
-				onClose={onClose}
-				className="px-4 py-3"
-			/>
-		</aside>
+		<EvidencePreviewPanel
+			resizeController={{
+				width,
+				resizeRef,
+				startResize,
+				onResizeBy,
+				isResizing,
+			}}
+			onClose={onClose}
+			className="min-h-0 overflow-hidden"
+			handleClassName="hover:bg-blue-400/30"
+			handleActiveClassName="bg-blue-400/40"
+		/>
 	);
 }

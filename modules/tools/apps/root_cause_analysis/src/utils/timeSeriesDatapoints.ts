@@ -41,17 +41,6 @@ export function calculateGranularity(
 	return `${Math.ceil(granularityMs / dayMs)}d`;
 }
 
-/** Returns start/end for the last N calendar months (inclusive of partial current month). */
-export function getLastMonthsRange(
-	months: number,
-	now = new Date()
-): { start: Date; end: Date } {
-	const end = new Date(now);
-	const start = new Date(now);
-	start.setMonth(start.getMonth() - months);
-	return { start, end };
-}
-
 /** Returns start/end for the last N days ending at the given instant. */
 export function getLastDaysRange(
 	days: number,

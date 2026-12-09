@@ -51,22 +51,16 @@ rca_solution_tag_instance_space: SolutionTagsInstanceSpace
 
 # Hosting-app resource server uri the agents read the RCA draft from (<uri>://rca-draft).
 rca_agent_resource_server_uri: root-cause-analysis
+rca_agents_api_version: beta
+rca_agents_chat_api_version: v1
+rca_agents_max_messages_per_turn: 100
 
 # Leave empty when every user opens the app from Fusion. Set an org slug for local or non-Fusion hosts.
 rca_fusion_fallback_organization: ""
 
-# Record caps, search limits, and batch sizes. DMS request sizes are 1 to 1000; the annotation limit is 1 to 10000.
-rca_limits_catalog_max_time_series: 120
+# Record caps, search limits, batch sizes, page limits, stale times, and preview windows.
 rca_limits_canvas_max_supplementary_time_series: 50
-rca_limits_canvas_max_files: 80
-rca_limits_catalog_max_work_orders: 200
-rca_limits_catalog_max_notifications: 200
-rca_limits_catalog_max_incidents: 200
-rca_limits_catalog_max_related_assets: 80
-rca_limits_catalog_max_lims_sample_points: 40
-rca_limits_catalog_max_lims_results: 120
 rca_limits_notification_search_limit: 15
-rca_limits_asset_prefix_search_limit: 10
 rca_limits_intake_asset_result_limit: 10
 rca_limits_asset_notifications_max: 80
 rca_limits_instance_retrieve_batch_size: 100
@@ -75,6 +69,15 @@ rca_limits_delete_batch_size: 1000
 rca_limits_datapoints_limit: 1000
 rca_limits_annotation_query_limit: 10000
 rca_limits_max_prompt_report_chars: 80000
+rca_limits_canvas_list_page_size: 1000
+rca_limits_canvas_list_max_pages: 20
+rca_limits_annotation_max_records: 10000
+rca_limits_time_series_preview_days: 7
+rca_limits_search_debounce_ms: 300
+rca_limits_search_min_query_length: 2
+rca_limits_search_stale_time_ms: 30000
+rca_limits_agent_result_stale_time_ms: 300000
+rca_limits_details_stale_time_ms: 60000
 
 # Data retrieval agent: gathers files, time series, notifications, work orders and related assets for an asset.
 rca_data_retrieval_agent_external_id: agent_rca_data_retrieval

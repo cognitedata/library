@@ -9,6 +9,10 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	CuratedSessionEvidenceContext,
+	useCuratedSessionEvidence,
+} from "@/hooks/useCuratedSessionEvidence";
+import {
 	DataRetrievalViewModelContext,
 	type DataRetrievalViewModelContextType,
 	useDataRetrievalViewModel,
@@ -138,13 +142,21 @@ describe(useDataRetrievalViewModel.name, () => {
 			useCogniteSdk: mockUseCogniteSdk,
 			useAgentAvailability: mockUseAgentAvailability,
 			useInvestigationSessionKey: mockUseInvestigationSessionKey,
+			useCuratedSessionEvidence,
 			useEvidenceRetrieval: mockUseEvidenceRetrieval,
 			enrichEvidence: mockEnrichEvidence,
 		};
 		wrapper = ({ children }) => (
-			<DataRetrievalViewModelContext.Provider value={mockContext}>
-				{children}
-			</DataRetrievalViewModelContext.Provider>
+			<CuratedSessionEvidenceContext.Provider
+				value={{
+					useNavigation: mockUseNavigation,
+					useInvestigationSessionKey: mockUseInvestigationSessionKey,
+				}}
+			>
+				<DataRetrievalViewModelContext.Provider value={mockContext}>
+					{children}
+				</DataRetrievalViewModelContext.Provider>
+			</CuratedSessionEvidenceContext.Provider>
 		);
 	});
 
@@ -332,14 +344,22 @@ describe(useDataRetrievalViewModel.name, () => {
 				useCogniteSdk: () => sdk,
 				useAgentAvailability: mockUseAgentAvailability,
 				useInvestigationSessionKey: () => sessionKey,
+				useCuratedSessionEvidence,
 				useEvidenceRetrieval,
 				enrichEvidence: mockEnrichEvidence,
 			};
 
 			return (
-				<DataRetrievalViewModelContext.Provider value={vmDeps}>
-					<StrictModeConsumer />
-				</DataRetrievalViewModelContext.Provider>
+				<CuratedSessionEvidenceContext.Provider
+					value={{
+						useNavigation: () => navValue,
+						useInvestigationSessionKey: () => sessionKey,
+					}}
+				>
+					<DataRetrievalViewModelContext.Provider value={vmDeps}>
+						<StrictModeConsumer />
+					</DataRetrievalViewModelContext.Provider>
+				</CuratedSessionEvidenceContext.Provider>
 			);
 		}
 
@@ -410,6 +430,7 @@ describe(useDataRetrievalViewModel.name, () => {
 			useCogniteSdk: () => sdk,
 			useAgentAvailability: mockUseAgentAvailability,
 			useInvestigationSessionKey: () => sessionKey,
+			useCuratedSessionEvidence,
 			useEvidenceRetrieval,
 			enrichEvidence: mockEnrichEvidence,
 		};
@@ -418,9 +439,16 @@ describe(useDataRetrievalViewModel.name, () => {
 			<StrictMode>
 				<QueryClientProvider client={queryClient}>
 					<EvidenceRetrievalContext.Provider value={retrievalDeps}>
-						<DataRetrievalViewModelContext.Provider value={vmDeps}>
-							{children}
-						</DataRetrievalViewModelContext.Provider>
+						<CuratedSessionEvidenceContext.Provider
+							value={{
+								useNavigation: () => navValue,
+								useInvestigationSessionKey: () => sessionKey,
+							}}
+						>
+							<DataRetrievalViewModelContext.Provider value={vmDeps}>
+								{children}
+							</DataRetrievalViewModelContext.Provider>
+						</CuratedSessionEvidenceContext.Provider>
 					</EvidenceRetrievalContext.Provider>
 				</QueryClientProvider>
 			</StrictMode>

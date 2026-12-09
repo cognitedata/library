@@ -8,6 +8,7 @@ import {
 } from "@/services/cdfViews";
 import type { AssetSummary } from "@/types/asset";
 import type { StartingPointNotification } from "@/types/startingPoint";
+import { pickDisplayName, readTrimmedString } from "@/utils/cdfDirectRef";
 
 /** Format context for full-width intake / edit chips (description + external id lines). */
 export const FULL_WIDTH_INTAKE_CHIP_CONTEXT: IntakeSelectionFormatContext = {
@@ -20,30 +21,6 @@ export interface IntakeSelectionDisplay {
 	label: string;
 	detail: string;
 	subDetail?: string;
-}
-
-function readTrimmedString(value: unknown): string | undefined {
-	if (typeof value !== "string") return undefined;
-	const trimmed = value.trim();
-	return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function resolveLabel(
-	fields: IntakeSelectionFields,
-	displayLabelProperties: readonly string[]
-): string {
-	for (const key of displayLabelProperties) {
-		const value = fields[key];
-		const stringValue = readTrimmedString(value);
-		if (stringValue) return stringValue;
-		if (Array.isArray(value)) {
-			const firstAlias = value.find(
-				(entry) => typeof entry === "string" && entry.trim()
-			);
-			if (typeof firstAlias === "string") return firstAlias.trim();
-		}
-	}
-	return fields.externalId;
 }
 
 function resolveDetail(
@@ -79,7 +56,9 @@ export function buildIntakeSelectionDisplay(
 
 	return {
 		kind,
-		label: resolveLabel(fields, config.displayLabelProperties),
+		label:
+			pickDisplayName(fields, config.displayLabelProperties) ??
+			fields.externalId,
 		detail: resolveDetail(config, fields, context),
 		subDetail: resolveSubDetail(config, fields, context),
 	};

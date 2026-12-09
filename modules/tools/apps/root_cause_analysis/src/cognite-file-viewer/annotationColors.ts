@@ -44,10 +44,3 @@ export function getAnnotationColor(resourceType: AnnotationResourceType): {
 } {
 	return ANNOTATION_COLORS[resourceType] ?? ANNOTATION_COLORS.unknown;
 }
-
-export function getAllAnnotationColors(): Record<
-	AnnotationResourceType,
-	{ stroke: string; hoverFill: string }
-> {
-	return ANNOTATION_COLORS;
-}

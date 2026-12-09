@@ -4,29 +4,24 @@ import {
 	useContext,
 	useEffect,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
 
 import { useAskAtlasPaia } from "@/hooks/useAskAtlasPaia";
 import { useCauseMapStore } from "@/hooks/useCauseMapStore";
+import { useCuratedSessionEvidence } from "@/hooks/useCuratedSessionEvidence";
 import { useInvestigationSessionKey } from "@/hooks/useInvestigationSessionKey";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useOnValueChange } from "@/hooks/useOnValueChange";
 import { useRCAAgent } from "@/hooks/useRCAAgent";
-import {
-	createEmptyParsedEvidence,
-	rcaSourceRefAssetsFromEvidence,
-	rcaSourceRefInstancesFromEvidence,
-} from "@/services/dataRetrievalTypes";
 import { setRcaPaiaResourceContext } from "@/services/rcaPaiaResourceState";
 import { getCauseMapInspectionSnapshot } from "@/stores/causeMapStore";
-import { getCuratedEvidenceForCache } from "@/utils/curateEvidence";
 
 const defaultDependencies = {
 	useNavigation,
 	useInvestigationSessionKey,
+	useCuratedSessionEvidence,
 	useRCAAgent,
 	useAskAtlasPaia,
 	useCauseMapStore,
@@ -42,7 +37,7 @@ export const RCAAnalysisViewModelContext =
 export function useRCAAnalysisViewModel() {
 	const {
 		useNavigation: useNav,
-		useInvestigationSessionKey: useSessionKey,
+		useCuratedSessionEvidence: useCuratedEvidence,
 		useRCAAgent: useRca,
 		useAskAtlasPaia: useAskAtlas,
 		useCauseMapStore: useCauseMap,
@@ -54,8 +49,6 @@ export function useRCAAnalysisViewModel() {
 		activeFlow,
 		selectedAsset,
 		problemDescription,
-		investigationEvidenceCache,
-		removedFromEvidence,
 		rcaCache,
 		cacheRCA,
 		rcaEntryMode,
@@ -65,18 +58,13 @@ export function useRCAAnalysisViewModel() {
 		clearRcaLayerFromStore,
 	} = useNav();
 
-	const sessionKey = useSessionKey();
-	const rawEvidence = sessionKey
-		? investigationEvidenceCache[sessionKey]
-		: undefined;
-	const evidence = useMemo(() => {
-		if (!sessionKey || !rawEvidence) return undefined;
-		return getCuratedEvidenceForCache(
-			sessionKey,
-			rawEvidence,
-			removedFromEvidence
-		);
-	}, [sessionKey, rawEvidence, removedFromEvidence]);
+	const {
+		sessionKey,
+		rawEvidence,
+		curatedEvidence: evidence,
+		sourceRefInstances,
+		relatedAssets,
+	} = useCuratedEvidence();
 
 	const memoryCachedRca = sessionKey ? rcaCache[sessionKey] : undefined;
 
@@ -245,20 +233,6 @@ export function useRCAAnalysisViewModel() {
 	const navigateToDataRetrieval = useCallback(() => {
 		navigate("data-retrieval");
 	}, [navigate]);
-
-	const sourceRefInstances = useMemo(
-		() => (evidence ? rcaSourceRefInstancesFromEvidence(evidence) : {}),
-		[evidence]
-	);
-
-	const relatedAssets = useMemo(
-		() =>
-			rcaSourceRefAssetsFromEvidence(
-				evidence ?? createEmptyParsedEvidence(),
-				selectedAsset
-			),
-		[evidence, selectedAsset]
-	);
 
 	const { levels: causeMapLevels } = useCauseMap();
 	const inspectionLevels = getInspectionSnapshot(sessionKey ?? undefined);

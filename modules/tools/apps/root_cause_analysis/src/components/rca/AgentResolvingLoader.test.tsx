@@ -17,40 +17,22 @@ describe(AgentResolvingLoaderCompact.name, () => {
 });
 
 describe(AgentResolvingLoader.name, () => {
-	it("renders the default first status message when message is omitted", () => {
-		render(<AgentResolvingLoader />);
+	it("renders the default status message when message is omitted or null", () => {
+		const { rerender } = render(<AgentResolvingLoader />);
+		expect(screen.getByText("Analyzing failure modes…")).toBeInTheDocument();
 
+		rerender(<AgentResolvingLoader message={null} />);
 		expect(screen.getByText("Analyzing failure modes…")).toBeInTheDocument();
 	});
 
-	it("renders an explicit message instead of statusMessages", () => {
-		render(
-			<AgentResolvingLoader
-				message="Investigating seal failure…"
-				statusMessages={["Fallback status"]}
-			/>
-		);
+	it("renders an explicit message when provided", () => {
+		render(<AgentResolvingLoader message="Investigating seal failure…" />);
 
 		expect(screen.getByText("Investigating seal failure…")).toBeInTheDocument();
-		expect(screen.queryByText("Fallback status")).not.toBeInTheDocument();
-	});
-
-	it("falls back to custom statusMessages[0] when message is null", () => {
-		render(
-			<AgentResolvingLoader
-				message={null}
-				statusMessages={["Querying time series…", "Building cause map…"]}
-			/>
-		);
-
-		expect(screen.getByText("Querying time series…")).toBeInTheDocument();
 	});
 
 	it("omits the status paragraph when display message is empty", () => {
-		const { container, rerender } = render(<AgentResolvingLoader message="" />);
-		expect(container.querySelector("p")).not.toBeInTheDocument();
-
-		rerender(<AgentResolvingLoader statusMessages={[]} />);
+		const { container } = render(<AgentResolvingLoader message="" />);
 		expect(container.querySelector("p")).not.toBeInTheDocument();
 	});
 

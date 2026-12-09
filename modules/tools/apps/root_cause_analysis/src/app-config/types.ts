@@ -8,10 +8,7 @@ export type AppConfig = Omit<
 
 export type ViewKey = keyof AppConfig["dataModel"]["views"];
 
-/** Views the shipped node omits; the app skips them when absent. */
-export type OptionalViewKey = "incident" | "limsSamplePoint" | "limsResult";
-
-export type RequiredViewKey = Exclude<ViewKey, OptionalViewKey>;
+export type RequiredViewKey = ViewKey;
 
 export type ViewReferenceConfig = AppConfig["dataModel"]["views"]["asset"];
 

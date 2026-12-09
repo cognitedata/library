@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	buildRcaAgentResources,
-	getRcaDraftResourceUri,
-} from "./rcaAgentResources";
+import { getRcaDraftResourceUri } from "@/services/rcaAgentConstants";
+import { buildRcaAgentResources } from "./rcaAgentResources";
 
 describe(buildRcaAgentResources.name, () => {
 	it("exposes the RCA draft resource with the expected URI", () => {

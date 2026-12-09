@@ -19,9 +19,6 @@ import { searchNotificationsByPrefix } from "@/services/notificationSearch";
 import type { AssetSummary } from "@/types/asset";
 import type { StartingPointNotification } from "@/types/startingPoint";
 
-const DEBOUNCE_MS = 300;
-const MIN_QUERY_LENGTH = 2;
-
 export type IntakeEntrySearchResult =
 	| { kind: "asset"; asset: AssetSummary }
 	| { kind: "notification"; notification: StartingPointNotification };
@@ -142,20 +139,25 @@ export function useIntakeEntrySearch() {
 	const { useCogniteSdk: useSdk, executeIntakeEntrySearch: executeSearch } =
 		useContext(IntakeEntrySearchContext);
 	const sdk = useSdk();
+	const { searchDebounceMs, searchMinQueryLength, searchStaleTimeMs } =
+		resolveAppConfig().limits;
 	const [inputQuery, setInputQuery] = useState("");
 	const [activeQuery, setActiveQuery] = useState("");
 	const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-	const scheduleSearch = useCallback((query: string) => {
-		clearTimeout(timerRef.current);
-		if (query.length < MIN_QUERY_LENGTH) {
-			setActiveQuery("");
-			return;
-		}
-		timerRef.current = setTimeout(() => {
-			setActiveQuery(query);
-		}, DEBOUNCE_MS);
-	}, []);
+	const scheduleSearch = useCallback(
+		(query: string) => {
+			clearTimeout(timerRef.current);
+			if (query.length < searchMinQueryLength) {
+				setActiveQuery("");
+				return;
+			}
+			timerRef.current = setTimeout(() => {
+				setActiveQuery(query);
+			}, searchDebounceMs);
+		},
+		[searchDebounceMs, searchMinQueryLength]
+	);
 
 	const search = useCallback(
 		(query: string) => {
@@ -185,8 +187,8 @@ export function useIntakeEntrySearch() {
 			if (!sdk) throw new Error("CogniteClient not available");
 			return executeSearch(sdk, activeQuery);
 		},
-		enabled: Boolean(sdk) && activeQuery.length >= MIN_QUERY_LENGTH,
-		staleTime: 30_000,
+		enabled: Boolean(sdk) && activeQuery.length >= searchMinQueryLength,
+		staleTime: searchStaleTimeMs,
 		retry: false,
 	});
 
@@ -198,6 +200,7 @@ export function useIntakeEntrySearch() {
 		results: data?.results ?? [],
 		inputQuery,
 		activeQuery,
+		minQueryLength: searchMinQueryLength,
 		partialSearchWarning,
 		isSearching,
 		error: error ?? null,

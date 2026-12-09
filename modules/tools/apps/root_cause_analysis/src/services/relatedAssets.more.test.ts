@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { createMockAppConfig } from "@/__mocks__/app-config";
+import { installAppConfig } from "@/app-config/load";
 
 import {
-	entityTypeFromViewExternalId,
 	getRelatedAssetInstanceType,
 	hydrateRelatedAssetRefs,
 	inferEntityTypeFromExternalId,
@@ -11,7 +12,6 @@ import {
 	toAgentAssetsAndEquipmentRef,
 	toAgentAssetType,
 	toEvidenceRelatedAssetRef,
-	toFallbackEnrichedRelatedAsset,
 } from "./relatedAssets";
 
 describe("agent asset types", () => {
@@ -75,14 +75,25 @@ describe(inferEntityTypeFromExternalId.name, () => {
 		expect(resolveRelatedEntityType(undefined, "FLOC-1")).toBe("floc");
 		expect(resolveRelatedEntityType(undefined, "pump")).toBeUndefined();
 	});
-});
 
-describe(entityTypeFromViewExternalId.name, () => {
-	it("maps view ids and returns undefined for unknown or missing ones", () => {
-		expect(entityTypeFromViewExternalId(undefined)).toBeUndefined();
-		expect(entityTypeFromViewExternalId("Functional_Location")).toBe("floc");
-		expect(entityTypeFromViewExternalId("Equipment")).toBe("equipment");
-		expect(entityTypeFromViewExternalId("CogniteAsset")).toBeUndefined();
+	describe("conventions.relatedEntityIdPrefixes from config", () => {
+		afterEach(() => installAppConfig(createMockAppConfig()));
+
+		it("disables prefix inference when relatedEntityIdPrefixes is empty", () => {
+			const base = createMockAppConfig();
+			installAppConfig(
+				createMockAppConfig({
+					conventions: {
+						...base.conventions,
+						relatedEntityIdPrefixes: [],
+					},
+				})
+			);
+
+			expect(inferEntityTypeFromExternalId("FLOC-3")).toBeUndefined();
+			expect(inferEntityTypeFromExternalId("EQTAG-1")).toBeUndefined();
+			expect(inferEntityTypeFromExternalId("CXR-9")).toBeUndefined();
+		});
 	});
 });
 
@@ -124,27 +135,6 @@ describe("evidence references", () => {
 			externalId: "plain",
 			type: "asset",
 		});
-	});
-
-	it("builds a fallback enriched asset named after its external id", () => {
-		expect(
-			toFallbackEnrichedRelatedAsset({ space: "sp", externalId: "FLOC-1" })
-		).toEqual({
-			space: "sp",
-			externalId: "FLOC-1",
-			name: "FLOC-1",
-			description: undefined,
-			entityType: "floc",
-			properties: {},
-		});
-		expect(
-			toFallbackEnrichedRelatedAsset({
-				space: "sp",
-				externalId: "p",
-				name: "Pump",
-				entityType: "equipment",
-			}).name
-		).toBe("Pump");
 	});
 });
 

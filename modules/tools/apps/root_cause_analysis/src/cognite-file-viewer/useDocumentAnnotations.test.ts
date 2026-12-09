@@ -4,10 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockAppConfig } from "@/__mocks__/app-config";
 import { installAppConfig } from "@/app-config/load";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-import {
-	clearAnnotationCache,
-	useDocumentAnnotations,
-} from "./useDocumentAnnotations";
+import { useDocumentAnnotations } from "./useDocumentAnnotations";
 
 const query = vi.fn();
 const client = {
@@ -16,7 +13,6 @@ const client = {
 };
 
 beforeEach(() => {
-	clearAnnotationCache();
 	query.mockReset();
 });
 
@@ -134,11 +130,15 @@ describe(useDocumentAnnotations.name, () => {
 		expect(request.select.annotations.limit).toBe(5);
 	});
 
-	it("stops pagination at the page cap and logs a warning", async () => {
+	it("stops pagination at config.limits.annotationMaxRecords and logs a warning", async () => {
 		const base = createMockAppConfig();
 		installAppConfig(
 			createMockAppConfig({
-				limits: { ...base.limits, annotationQueryLimit: 1 },
+				limits: {
+					...base.limits,
+					annotationQueryLimit: 2,
+					annotationMaxRecords: 3,
+				},
 			})
 		);
 		const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -149,16 +149,16 @@ describe(useDocumentAnnotations.name, () => {
 			if (pageIndex > 50) {
 				throw new Error("Infinite pagination loop was not capped");
 			}
-			const edge: EdgeDefinition = {
+			const makeEdge = (idx: number): EdgeDefinition => ({
 				instanceType: "edge",
 				space: "cdf_cdm",
-				externalId: `annotation-${pageIndex}`,
+				externalId: `annotation-${pageIndex}-${idx}`,
 				version: 1,
 				createdTime: 0,
 				lastUpdatedTime: 0,
 				type: { space: "cdf_cdm", externalId: "diagrams.AssetLink" },
 				startNode: { space: "cdf_cdm", externalId: "file-capped" },
-				endNode: { space: "cdf_cdm", externalId: `asset-${pageIndex}` },
+				endNode: { space: "cdf_cdm", externalId: `asset-${pageIndex}-${idx}` },
 				properties: {
 					cdf_cdm: {
 						"CogniteDiagramAnnotation/v1": {
@@ -167,9 +167,9 @@ describe(useDocumentAnnotations.name, () => {
 						},
 					},
 				},
-			};
+			});
 			return {
-				items: { annotations: [edge] },
+				items: { annotations: [makeEdge(1), makeEdge(2)] },
 				nextCursor: { annotations: `cursor-${pageIndex}` },
 			};
 		});
@@ -185,7 +185,8 @@ describe(useDocumentAnnotations.name, () => {
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(result.current.error).toBeNull();
-		expect(query.mock.calls.length).toBeLessThanOrEqual(20);
+		expect(result.current.annotations).toHaveLength(3);
+		expect(query).toHaveBeenCalledTimes(2);
 		expect(warnSpy).toHaveBeenCalled();
 
 		warnSpy.mockRestore();

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-	clearRcaPaiaResourceContext,
 	getRcaPaiaResourceContext,
 	resetRcaPaiaResourceContextForTests,
 	setRcaPaiaResourceContext,
@@ -34,12 +33,6 @@ describe("rcaPaiaResourceState", () => {
 			sessionKey: "session-1",
 			rcaText: "# Summary",
 		});
-	});
-
-	it("clears stored context", () => {
-		setRcaPaiaResourceContext({ sessionKey: "session-1", rcaText: "report" });
-		clearRcaPaiaResourceContext();
-		expect(getRcaPaiaResourceContext()).toBeNull();
 	});
 
 	it("throws when session key or report text is missing", () => {

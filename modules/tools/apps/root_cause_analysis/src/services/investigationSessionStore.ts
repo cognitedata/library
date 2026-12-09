@@ -384,29 +384,27 @@ async function upsertSessionBase(
 	};
 }
 
-export async function upsertEvidenceLayer(
+async function upsertLayer(
 	input: SessionInput,
-	layer: Omit<InvestigationEvidenceLayer, "completedAt"> & {
-		completedAt?: string;
-	}
+	apply: (record: InvestigationSessionRecord) => void
 ): Promise<InvestigationSessionRecord> {
 	const key = buildInvestigationSessionKey(input.identity);
 	if (!key) {
 		throw new InvestigationStoreError("unknown", "Invalid session identity");
 	}
 
+	const writeOnce = async (): Promise<InvestigationSessionRecord> => {
+		const record = await upsertSessionBase(key, input);
+		apply(record);
+		record.meta.lastAccessedAt = nowIso();
+		await putSession(record);
+		await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
+		return record;
+	};
+
 	return withSessionKeyLock(key, async () => {
 		try {
-			const record = await upsertSessionBase(key, input);
-			record.evidence = {
-				...layer,
-				removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
-				completedAt: layer.completedAt ?? nowIso(),
-			};
-			record.meta.lastAccessedAt = nowIso();
-			await putSession(record);
-			await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-			return record;
+			return await writeOnce();
 		} catch (err) {
 			const wrapped = wrapStoreError(err);
 			if (wrapped.code === "quota_exceeded") {
@@ -415,16 +413,7 @@ export async function upsertEvidenceLayer(
 					key
 				);
 				try {
-					const record = await upsertSessionBase(key, input);
-					record.evidence = {
-						...layer,
-						removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
-						completedAt: layer.completedAt ?? nowIso(),
-					};
-					record.meta.lastAccessedAt = nowIso();
-					await putSession(record);
-					await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-					return record;
+					return await writeOnce();
 				} catch (retryErr) {
 					throw wrapStoreError(retryErr);
 				}
@@ -434,49 +423,30 @@ export async function upsertEvidenceLayer(
 	});
 }
 
+export async function upsertEvidenceLayer(
+	input: SessionInput,
+	layer: Omit<InvestigationEvidenceLayer, "completedAt"> & {
+		completedAt?: string;
+	}
+): Promise<InvestigationSessionRecord> {
+	return upsertLayer(input, (record) => {
+		record.evidence = {
+			...layer,
+			removed: layer.removed ?? EMPTY_REMOVED_EVIDENCE,
+			completedAt: layer.completedAt ?? nowIso(),
+		};
+	});
+}
+
 export async function upsertRcaLayer(
 	input: SessionInput,
 	layer: Omit<InvestigationRcaLayer, "completedAt"> & { completedAt?: string }
 ): Promise<InvestigationSessionRecord> {
-	const key = buildInvestigationSessionKey(input.identity);
-	if (!key) {
-		throw new InvestigationStoreError("unknown", "Invalid session identity");
-	}
-
-	return withSessionKeyLock(key, async () => {
-		try {
-			const record = await upsertSessionBase(key, input);
-			record.rca = {
-				...layer,
-				completedAt: layer.completedAt ?? nowIso(),
-			};
-			record.meta.lastAccessedAt = nowIso();
-			await putSession(record);
-			await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-			return record;
-		} catch (err) {
-			const wrapped = wrapStoreError(err);
-			if (wrapped.code === "quota_exceeded") {
-				await evictOldestBeyond(
-					Math.max(1, MAX_INVESTIGATION_SESSIONS - 1),
-					key
-				);
-				try {
-					const record = await upsertSessionBase(key, input);
-					record.rca = {
-						...layer,
-						completedAt: layer.completedAt ?? nowIso(),
-					};
-					record.meta.lastAccessedAt = nowIso();
-					await putSession(record);
-					await evictOldestBeyond(MAX_INVESTIGATION_SESSIONS);
-					return record;
-				} catch (retryErr) {
-					throw wrapStoreError(retryErr);
-				}
-			}
-			throw wrapped;
-		}
+	return upsertLayer(input, (record) => {
+		record.rca = {
+			...layer,
+			completedAt: layer.completedAt ?? nowIso(),
+		};
 	});
 }
 

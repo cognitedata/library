@@ -3,7 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { decodeTiffFirstPage } from "./decodeTiff";
 import { isTiffMimeType } from "./mimeTypes";
 
-export interface ImageDisplayState {
+export async function fetchCheckedResponse(url: string): Promise<Response> {
+	const response = await fetch(url);
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status}`);
+	}
+	return response;
+}
+
+interface ImageDisplayState {
 	displayUrl: string | null;
 	naturalSize: { width: number; height: number } | null;
 	error: Error | null;
@@ -31,11 +39,8 @@ export function useImageDisplay(
 	useEffect(() => {
 		let cancelled = false;
 
-		fetch(url)
-			.then((res) => {
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res.blob();
-			})
+		fetchCheckedResponse(url)
+			.then((res) => res.blob())
 			.then(async (blob) => {
 				if (cancelled) return;
 
@@ -76,7 +81,7 @@ export function useImageDisplay(
 	return state;
 }
 
-export interface TextFileContentState {
+interface TextFileContentState {
 	content: string | null;
 	error: Error | null;
 }
@@ -96,11 +101,8 @@ export function useTextFileContent(url: string): TextFileContentState {
 
 	useEffect(() => {
 		let cancelled = false;
-		fetch(url)
-			.then((res) => {
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res.text();
-			})
+		fetchCheckedResponse(url)
+			.then((res) => res.text())
 			.then((text) => {
 				if (!cancelled) setState({ content: text, error: null });
 			})

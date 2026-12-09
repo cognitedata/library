@@ -39,7 +39,7 @@ Before certifying or handing over the app, fill in [App-Brief.md](App-Brief.md) 
 | Schema space | `dm_sol_rca_app` | Holds the config container, view, and data model |
 | Config instance space | `inst_rca_app_config` | Holds the config node. Keep it out of scoped write grants. |
 | Data model | `RCAConfig_SOL` | Exposes the config view; version comes from `rca_config_version` |
-| Container and view | `RCAConfig` | Shape of the config node (`schemaVersion`, `dataModel`, `viewMappings`, `agents`, `canvas`, `solutionTag`, `fusion`, `cluster`, `limits`, `prompts`) |
+| Container and view | `RCAConfig` | Shape of the config node (`schemaVersion`, `dataModel`, `viewMappings`, `agents`, `canvas`, `solutionTag`, `fusion`, `cluster`, `llm`, `conventions`, `limits`, `prompts`) |
 | Config node | space `inst_rca_app_config`, external id `rca_config` | The app's per-project runtime configuration |
 | Data retrieval agent | `{{ rca_data_retrieval_agent_external_id }}` (default `agent_rca_data_retrieval`) | Query-only graph crawl for files, time series, notifications, work orders, and related assets |
 | RCA analysis agent | `{{ rca_analysis_agent_external_id }}` (default `agent_rca_analysis`) | Drafts the ISO 14224 RCA report using query, time series datapoints, document ask, and the `navigate_cause_map` client tool |
@@ -181,7 +181,7 @@ Deploy the Toolkit module first so `inst_rca_app_config` / `rca_config` and both
 
 ##### 3.1 Views and expected instance relations
 
-The shipped configuration reads Cognite Core (`cdf_cdm`) and Process Industries (`cdf_idm`) views (`CogniteAsset`, `CogniteFile`, `CogniteFileCategory`, `CogniteTimeSeries`, `CogniteNotification`, `CogniteMaintenanceOrder`, `CogniteDiagramAnnotation`); optional views (`incident`, `limsSamplePoint`, `limsResult`) are omitted by default. See [`SPEC.md` §8.1](SPEC.md#81-reads-shipped-defaults) for the full view list and expected relations.
+The shipped configuration reads Cognite Core (`cdf_cdm`) and Process Industries (`cdf_idm`) views (`CogniteAsset`, `CogniteFile`, `CogniteFileCategory`, `CogniteTimeSeries`, `CogniteNotification`, `CogniteMaintenanceOrder`, `CogniteDiagramAnnotation`). See [`SPEC.md` §8.1](SPEC.md#81-reads-shipped-defaults) for the full view list and expected relations.
 
 ##### 3.2 Industrial Canvas (export)
 
@@ -418,8 +418,7 @@ npx @cognite/cli@latest apps status .
 
 Edit [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml) (or the `rca_*` variables in `config.<env>.yaml`) and run `cdf build` + `cdf deploy`. **No JavaScript rebuild is needed** when changing:
 
-- View coordinates (`dataModel.views.*`) and per-view property names or relation cardinalities (`viewMappings.*`)
-- Optional views (`incident`, `limsSamplePoint`, `limsResult` — omitted by default; skipped when absent)
+- View coordinates (`dataModel.views.*`), per-view property names or relation cardinalities (`viewMappings.*`), LLM tuning (`llm.*`), and customer naming conventions (`conventions.*`)
 - Agent external IDs (`agents.dataRetrievalExternalId`, `agents.rcaAnalysisExternalId`) and `agents.resourceServerUri`
 - Industrial Canvas and solution-tag spaces or view versions (`canvas.*`, `solutionTag.*`)
 - Fusion host suffix, workspace slugs, `fusion.fallbackOrganization`, and `cluster` host aliases

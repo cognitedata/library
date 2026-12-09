@@ -160,27 +160,43 @@ describe(enrichEvidence.name, () => {
 		expect(retrieve).toHaveBeenCalled();
 	});
 
-	it("uses title when name is missing", async () => {
-		const retrieve = vi.fn(() =>
-			Promise.resolve({
-				items: [
-					makeNode("f1", "sp", getViews().file.space, FILE_VIEW_KEY, {
-						title: "Titled manual",
-					}),
-				],
+	it("uses title when name is missing and configured in nameProperties", async () => {
+		const base = createMockAppConfig();
+		installAppConfig(
+			createMockAppConfig({
+				viewMappings: {
+					...base.viewMappings,
+					file: {
+						...base.viewMappings.file,
+						nameProperties: ["name", "title"],
+					},
+				},
 			})
 		);
-		const client = createMockCogniteClient({ instances: { retrieve } });
+		try {
+			const retrieve = vi.fn(() =>
+				Promise.resolve({
+					items: [
+						makeNode("f1", "sp", getViews().file.space, FILE_VIEW_KEY, {
+							title: "Titled manual",
+						}),
+					],
+				})
+			);
+			const client = createMockCogniteClient({ instances: { retrieve } });
 
-		const enriched = await enrichEvidence(client, {
-			files: [{ space: "sp", externalId: "f1" }],
-			timeSeries: [],
-			workOrders: [],
-			notifications: [],
-			assets: [],
-		});
+			const enriched = await enrichEvidence(client, {
+				files: [{ space: "sp", externalId: "f1" }],
+				timeSeries: [],
+				workOrders: [],
+				notifications: [],
+				assets: [],
+			});
 
-		expect(enriched.files[0]?.name).toBe("Titled manual");
+			expect(enriched.files[0]?.name).toBe("Titled manual");
+		} finally {
+			installAppConfig(createMockAppConfig());
+		}
 	});
 
 	it("falls back to externalId when CDF has no name", async () => {
@@ -254,7 +270,7 @@ describe(enrichEvidence.name, () => {
 						return Promise.resolve({
 							items: [
 								makeNode("a-1", "sp", getViews().asset.space, ASSET_VIEW_KEY, {
-									title: "Asset via title",
+									name: "Asset via name",
 								}),
 							],
 						});
@@ -291,7 +307,7 @@ describe(enrichEvidence.name, () => {
 				space: "sp",
 				externalId: "missing-ts",
 			});
-			expect(enriched.assets[0]?.name).toBe("Asset via title");
+			expect(enriched.assets[0]?.name).toBe("Asset via name");
 			expect(enriched.assets[1]?.name).toBe("a-2");
 		});
 
@@ -353,6 +369,88 @@ describe(enrichEvidence.name, () => {
 			} finally {
 				consoleErrorSpy.mockRestore();
 			}
+		});
+
+		it("resolves renamed name and description properties from viewMappings", async () => {
+			const base = createMockAppConfig();
+			installAppConfig(
+				createMockAppConfig({
+					viewMappings: {
+						...base.viewMappings,
+						file: {
+							...base.viewMappings.file,
+							nameProperties: ["label"],
+							descriptionProperty: "summary",
+						},
+						asset: {
+							...base.viewMappings.asset,
+							nameProperties: ["label"],
+							descriptionProperty: "summary",
+						},
+					},
+				})
+			);
+			const retrieve = vi.fn(
+				(request: {
+					items?: Array<{ externalId: string }>;
+					sources: Array<{ source: { externalId: string } }>;
+				}) => {
+					const viewId = request.sources[0]?.source.externalId;
+					if (viewId === getViews().file.externalId) {
+						return Promise.resolve({
+							items: [
+								makeNode(
+									"f-custom",
+									"sp",
+									getViews().file.space,
+									FILE_VIEW_KEY,
+									{
+										label: "Custom File Label",
+										summary: "Custom File Summary",
+									}
+								),
+							],
+						});
+					}
+					if (viewId === getViews().asset.externalId) {
+						return Promise.resolve({
+							items: [
+								makeNode(
+									"a-custom",
+									"sp",
+									getViews().asset.space,
+									ASSET_VIEW_KEY,
+									{
+										label: "Custom Asset Label",
+										summary: "Custom Asset Summary",
+									}
+								),
+							],
+						});
+					}
+					return Promise.resolve({ items: [] });
+				}
+			);
+			const client = createMockCogniteClient({ instances: { retrieve } });
+
+			const enriched = await enrichEvidence(client, {
+				files: [{ space: "sp", externalId: "f-custom" }],
+				timeSeries: [],
+				workOrders: [],
+				notifications: [],
+				assets: [{ space: "sp", externalId: "a-custom", type: "asset" }],
+			});
+
+			expect(enriched.files[0]).toMatchObject({
+				externalId: "f-custom",
+				name: "Custom File Label",
+				description: "Custom File Summary",
+			});
+			expect(enriched.assets[0]).toMatchObject({
+				externalId: "a-custom",
+				name: "Custom Asset Label",
+				description: "Custom Asset Summary",
+			});
 		});
 	});
 });

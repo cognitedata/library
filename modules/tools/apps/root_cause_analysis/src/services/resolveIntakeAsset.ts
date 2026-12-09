@@ -1,5 +1,5 @@
 import type { CogniteClient } from "@cognite/sdk";
-
+import { resolveAppConfig } from "@/app-config/load";
 import { fetchAssetDetails } from "@/services/fetchAssetDetails";
 import type { AssetSummary, ResolvedAsset } from "@/types/asset";
 
@@ -13,7 +13,10 @@ export async function resolveAssetFromRef(
 }
 
 export function resolvedAssetToSummary(resolved: ResolvedAsset): AssetSummary {
-	const sourceIdValue = resolved.properties.sourceId;
+	const sourceIdProp = resolveAppConfig().viewMappings.asset?.sourceIdProperty;
+	const sourceIdValue = sourceIdProp
+		? resolved.properties[sourceIdProp]
+		: undefined;
 	return {
 		space: resolved.space,
 		externalId: resolved.externalId,

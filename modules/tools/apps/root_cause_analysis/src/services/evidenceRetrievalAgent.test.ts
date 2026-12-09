@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createMockAppConfig } from "@/__mocks__/app-config";
 import { chatWithAgent } from "@/services/agent/agentChat";
+import { parseEvidenceAgentPayload } from "@/services/dataRetrievalTypes";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
 import {
 	buildEvidenceRetrievalPrompt,
 	callEvidenceRetrievalAgent,
-	parseEvidenceAgentPayload,
 } from "./evidenceRetrievalAgent";
 
 // vi.mock: the agent call goes straight to the chat API, which needs a network.

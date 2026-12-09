@@ -23,14 +23,10 @@ function minimalCatalog(
 	return {
 		primaryAsset: { space: "cdf_cdm", externalId: "pump-1" },
 		assetsAndEquipment: [],
-		equipmentTagLinks: [],
 		timeSeries,
 		files: [],
 		workOrders: [],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 	};
 }
 

@@ -58,32 +58,6 @@ describe(getViews.name, () => {
 			version: "v7",
 		});
 	});
-
-	it("leaves out optional views that are not configured", () => {
-		const views = getViews();
-		expect(views.incident).toBeUndefined();
-		expect(views.limsSamplePoint).toBeUndefined();
-		expect(views.limsResult).toBeUndefined();
-	});
-
-	it("includes an optional view when it is configured", () => {
-		const base = createMockAppConfig();
-		const config = createMockAppConfig({
-			dataModel: {
-				views: {
-					...base.dataModel.views,
-					incident: { space: "s", externalId: "Incident", version: "v1" },
-				},
-			},
-		});
-
-		expect(getViews(config).incident).toEqual({
-			type: "view",
-			space: "s",
-			externalId: "Incident",
-			version: "v1",
-		});
-	});
 });
 
 describe("view helpers", () => {

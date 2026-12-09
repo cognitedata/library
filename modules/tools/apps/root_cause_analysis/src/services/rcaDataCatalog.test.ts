@@ -1,116 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { createMockAppConfigWithLimits } from "@/__mocks__/app-config";
-import { resolveAppConfig } from "@/app-config/load";
-import type { CachedSourceRefs } from "@/hooks/useCachedSourceRefs";
 import type { ParsedEvidence } from "@/services/dataRetrievalTypes";
-import type { EnrichedInstance } from "@/services/fetchInstanceDetails";
-import type { ResolvedAssetResult } from "@/services/notificationAssetAgent";
-import type { EnrichedRelatedAsset } from "@/services/relatedAssets";
 import { defined } from "@/test/defined";
 import type { AssetSummary } from "@/types/asset";
 import {
 	buildInvestigationRcaCatalog,
-	buildRcaCanvasFileLimitWarning,
-	buildRcaDataCatalog,
-	buildTimeSeriesFlocDisplayRows,
 	catalogInstanceKey,
-	catalogPrimaryKey,
 	collectFlocFiles,
 	collectFlocTimeSeries,
 	computePathDistanceFromPrimary,
-	flocDisplayLabel,
 	formatRcaDataCatalogForPrompt,
 	formatTimeSeriesForSelectionPrompt,
 	getAllFlocsInCatalog,
-	getDirectChildFlocs,
-	getEquipmentPairsForFloc,
-	groupLimsResultsBySamplePoint,
-	parseAssetPath,
-	partitionIncidentsAcrossFlocs,
 	partitionResourcesAcrossFlocs,
 	partitionResourcesForFloc,
 	type RcaDataCatalog,
 	sortFlocsByPathDistance,
 } from "./rcaDataCatalog";
 
-const MAX_RCA_CANVAS_FILES = resolveAppConfig().limits.canvasMaxFiles;
-
-describe(parseAssetPath.name, () => {
-	it("returns undefined for empty or non-array values", () => {
-		expect(parseAssetPath(undefined)).toBeUndefined();
-		expect(parseAssetPath([])).toBeUndefined();
-		expect(parseAssetPath("not-array")).toBeUndefined();
-	});
-
-	it("normalizes string segments and direct refs", () => {
-		expect(parseAssetPath([" plant ", "unit"])).toEqual(["plant", "unit"]);
-		expect(
-			parseAssetPath([{ space: "sp", externalId: "seg-a" }, "seg-b"])
-		).toEqual(["seg-a", "seg-b"]);
-	});
-});
-
 describe(catalogInstanceKey.name, () => {
 	it("joins space and externalId", () => {
 		expect(catalogInstanceKey("sp", "asset-1")).toBe("sp:asset-1");
-	});
-});
-
-describe(buildRcaCanvasFileLimitWarning.name, () => {
-	it("returns null when within limit", () => {
-		expect(buildRcaCanvasFileLimitWarning(10)).toBeNull();
-		expect(buildRcaCanvasFileLimitWarning(MAX_RCA_CANVAS_FILES)).toBeNull();
-	});
-
-	it("describes excess files when over limit", () => {
-		const warning = buildRcaCanvasFileLimitWarning(85);
-		expect(warning).toContain(`${MAX_RCA_CANVAS_FILES} files`);
-		expect(warning).toContain("remove at least 5");
-	});
-});
-
-describe(buildRcaDataCatalog.name, () => {
-	it("maps resolved asset and caps related resources", () => {
-		const resolved: ResolvedAssetResult = {
-			space: "sp",
-			external_id: "plant",
-			properties: {
-				name: "Main Plant",
-				path: ["plant", "unit-a"] as never,
-			},
-		};
-
-		const sourceRefs = emptyCachedSourceRefs({
-			assets: [
-				relatedAsset({
-					externalId: "unit-a",
-					entityType: "floc",
-					properties: {
-						parent: { space: "sp", externalId: "plant" },
-						path: ["plant", "unit-a"],
-					},
-				}),
-			],
-			timeSeries: [enrichedInstance("ts-1")],
-			files: Array.from({ length: MAX_RCA_CANVAS_FILES + 3 }, (_, i) =>
-				enrichedInstance(`file-${i}`)
-			),
-		});
-
-		const catalog = buildRcaDataCatalog(resolved, sourceRefs);
-
-		expect(catalog.primaryAsset).toEqual({
-			space: "sp",
-			externalId: "plant",
-			name: "Main Plant",
-			path: ["plant", "unit-a"],
-		});
-		expect(catalog.timeSeries).toHaveLength(1);
-		expect(catalog.files).toHaveLength(MAX_RCA_CANVAS_FILES);
-		expect(catalog.assetsAndEquipment[0]?.parentRef).toEqual({
-			space: "sp",
-			externalId: "plant",
-		});
 	});
 });
 
@@ -135,59 +44,8 @@ describe(formatTimeSeriesForSelectionPrompt.name, () => {
 		);
 
 		expect(entries[0]?.linkedEquipment).toEqual([
-			{ space: "sp", externalId: "tag-1", name: "FT-101" },
+			{ space: "sp", externalId: "eq-1", name: "Pump" },
 		]);
-	});
-});
-
-describe(groupLimsResultsBySamplePoint.name, () => {
-	it("groups results under matching sample points", () => {
-		const catalog = minimalCatalog({
-			limsSamplePoints: [{ space: "sp", externalId: "sp-1", name: "Inlet" }],
-			limsResults: [
-				{
-					space: "sp",
-					externalId: "r-2",
-					sourceSamplePoint: { space: "sp", externalId: "sp-1" },
-				},
-				{
-					space: "sp",
-					externalId: "r-1",
-					sourceSamplePoint: { space: "sp", externalId: "sp-1" },
-				},
-			],
-		});
-
-		const grouped = groupLimsResultsBySamplePoint(catalog);
-
-		expect(grouped).toHaveLength(1);
-		expect(grouped[0]?.results.map((r) => r.externalId)).toEqual([
-			"r-1",
-			"r-2",
-		]);
-	});
-});
-
-describe(getDirectChildFlocs.name, () => {
-	it("returns functional locations whose parent is the primary asset", () => {
-		const catalog = catalogWithEquipmentHierarchy();
-
-		expect(getDirectChildFlocs(catalog).map((f) => f.externalId)).toEqual([
-			"unit-1",
-		]);
-	});
-});
-
-describe(getEquipmentPairsForFloc.name, () => {
-	it("pairs tags and equipment via equipmentTagLinks", () => {
-		const catalog = catalogWithEquipmentHierarchy();
-		const flocRef = { space: "sp", externalId: "unit-1" };
-
-		const pairs = getEquipmentPairsForFloc(catalog, flocRef);
-
-		expect(pairs).toHaveLength(1);
-		expect(pairs[0]?.tag.externalId).toBe("tag-1");
-		expect(pairs[0]?.equipment.externalId).toBe("eq-1");
 	});
 });
 
@@ -221,7 +79,7 @@ describe(sortFlocsByPathDistance.name, () => {
 });
 
 describe(partitionResourcesForFloc.name, () => {
-	it("assigns time series to equipment rows when linked to tags", () => {
+	it("assigns time series linked to direct equipment to the floc row", () => {
 		const catalog = catalogWithEquipmentHierarchy();
 		const floc = defined(
 			catalog.assetsAndEquipment.find((a) => a.externalId === "unit-1")
@@ -230,7 +88,7 @@ describe(partitionResourcesForFloc.name, () => {
 
 		const partition = partitionResourcesForFloc(catalog, floc, assignedKeys);
 
-		expect(partition.equipmentRows[0]?.resources[0]?.externalId).toBe("ts-1");
+		expect(partition.flocRow[0]?.externalId).toBe("ts-1");
 		expect(assignedKeys.has(catalogInstanceKey("sp", "ts-1"))).toBe(true);
 	});
 });
@@ -241,11 +99,9 @@ describe(partitionResourcesAcrossFlocs.name, () => {
 		const partitions = partitionResourcesAcrossFlocs(catalog);
 
 		const unitKey = catalogInstanceKey("sp", "unit-1");
-		const plantKey = catalogPrimaryKey(catalog);
+		const plantKey = catalogInstanceKey("sp", "plant");
 
-		expect(partitions.get(unitKey)?.equipmentRows[0]?.resources).toHaveLength(
-			1
-		);
+		expect(partitions.get(unitKey)?.flocRow).toHaveLength(1);
 		expect(partitions.get(plantKey)?.flocRow).toHaveLength(0);
 	});
 });
@@ -290,68 +146,6 @@ describe(collectFlocFiles.name, () => {
 	});
 });
 
-describe(partitionIncidentsAcrossFlocs.name, () => {
-	it("partitions incidents by linked asset refs", () => {
-		const catalog = minimalCatalog({
-			incidents: [
-				{
-					space: "sp",
-					externalId: "inc-1",
-					linkedAssetRefs: [{ space: "sp", externalId: "plant" }],
-				},
-			],
-		});
-
-		const partitions = partitionIncidentsAcrossFlocs(catalog);
-		const plantKey = catalogPrimaryKey(catalog);
-
-		expect(partitions.get(plantKey)?.map((i) => i.externalId)).toEqual([
-			"inc-1",
-		]);
-	});
-});
-
-describe(flocDisplayLabel.name, () => {
-	it("prefers trimmed name over externalId", () => {
-		expect(
-			flocDisplayLabel({ space: "sp", externalId: "x", name: "  Unit A  " })
-		).toBe("Unit A");
-		expect(flocDisplayLabel({ space: "sp", externalId: "x" })).toBe("x");
-	});
-});
-
-describe(buildTimeSeriesFlocDisplayRows.name, () => {
-	it("places orphan time series on the primary floc row", () => {
-		const resolved: ResolvedAssetResult = {
-			space: "sp",
-			external_id: "plant",
-			properties: { name: "Plant" },
-		};
-		const assets: EnrichedRelatedAsset[] = [
-			relatedAsset({
-				externalId: "unit-1",
-				entityType: "floc",
-				properties: {
-					parent: { space: "sp", externalId: "plant" },
-				},
-			}),
-		];
-		const timeSeries: EnrichedInstance[] = [
-			{
-				...enrichedInstance("ts-linked"),
-				linkedAssetRefs: [{ space: "sp", externalId: "unit-1" }],
-			},
-			enrichedInstance("ts-orphan"),
-		];
-
-		const rows = buildTimeSeriesFlocDisplayRows(resolved, timeSeries, assets);
-
-		expect(rows.map((r) => r.label)).toEqual(["Plant", "unit-1"]);
-		expect(rows[0]?.items.map((ts) => ts.externalId)).toEqual(["ts-orphan"]);
-		expect(rows[1]?.items.map((ts) => ts.externalId)).toEqual(["ts-linked"]);
-	});
-});
-
 describe(buildInvestigationRcaCatalog.name, () => {
 	it("builds catalog refs from parsed evidence", () => {
 		const selected: AssetSummary = {
@@ -382,47 +176,39 @@ describe(buildInvestigationRcaCatalog.name, () => {
 		expect(catalog.timeSeries).toEqual([
 			{ space: "sp", externalId: "ts-1", name: "Flow" },
 		]);
-		expect(catalog.incidents).toEqual([]);
+	});
+
+	it("omits incidents, limsSamplePoints, limsResults, and equipmentTagLinks", () => {
+		const catalog = buildInvestigationRcaCatalog(
+			{
+				space: "sp",
+				externalId: "asset-1",
+				name: "Pump 1",
+			},
+			{
+				assets: [],
+				files: [],
+				timeSeries: [],
+				workOrders: [],
+				notifications: [],
+			}
+		);
+		const keys = Object.keys(catalog);
+		expect(keys).not.toContain("incidents");
+		expect(keys).not.toContain("limsSamplePoints");
+		expect(keys).not.toContain("limsResults");
+		expect(keys).not.toContain("equipmentTagLinks");
+		// Type-level check: none of the removed keys exist on RcaDataCatalog
+		type RemovedKeys =
+			| "incidents"
+			| "limsSamplePoints"
+			| "limsResults"
+			| "equipmentTagLinks";
+		type HasRemovedKey = Extract<keyof RcaDataCatalog, RemovedKeys>;
+		const check: HasRemovedKey extends never ? true : false = true;
+		expect(check).toBe(true);
 	});
 });
-
-function emptyCachedSourceRefs(
-	overrides: Partial<CachedSourceRefs> = {}
-): CachedSourceRefs {
-	return {
-		assets: [],
-		timeSeries: [],
-		files: [],
-		workOrders: [],
-		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
-		limitsMap: {},
-		...overrides,
-	};
-}
-
-function enrichedInstance(externalId: string): EnrichedInstance {
-	return {
-		space: "sp",
-		externalId,
-		properties: {},
-	};
-}
-
-function relatedAsset(
-	overrides: Partial<EnrichedRelatedAsset> &
-		Pick<EnrichedRelatedAsset, "externalId">
-): EnrichedRelatedAsset {
-	return {
-		space: "sp",
-		entityType: "floc",
-		name: overrides.externalId,
-		properties: {},
-		...overrides,
-	};
-}
 
 function minimalCatalog(
 	overrides: Partial<RcaDataCatalog> = {}
@@ -430,14 +216,10 @@ function minimalCatalog(
 	return {
 		primaryAsset: { space: "sp", externalId: "plant", name: "Plant" },
 		assetsAndEquipment: [],
-		equipmentTagLinks: [],
 		timeSeries: [],
 		files: [],
 		workOrders: [],
 		notifications: [],
-		incidents: [],
-		limsSamplePoints: [],
-		limsResults: [],
 		...overrides,
 	};
 }
@@ -461,25 +243,10 @@ function catalogWithEquipmentHierarchy(): RcaDataCatalog {
 			},
 			{
 				space: "sp",
-				externalId: "tag-1",
-				type: "equipmentTag",
-				name: "FT-101",
-				parentRef: { space: "sp", externalId: "unit-1" },
-			},
-			{
-				space: "sp",
 				externalId: "eq-1",
 				type: "equipment",
 				name: "Pump",
 				parentRef: { space: "sp", externalId: "unit-1" },
-			},
-		],
-		equipmentTagLinks: [
-			{
-				equipmentSpace: "sp",
-				equipmentExternalId: "eq-1",
-				tagSpace: "sp",
-				tagExternalId: "tag-1",
 			},
 		],
 		timeSeries: [
@@ -487,52 +254,8 @@ function catalogWithEquipmentHierarchy(): RcaDataCatalog {
 				space: "sp",
 				externalId: "ts-1",
 				name: "Flow",
-				linkedAssetRefs: [{ space: "sp", externalId: "tag-1" }],
+				linkedAssetRefs: [{ space: "sp", externalId: "eq-1" }],
 			},
 		],
 	});
 }
-
-describe("catalog limits from the config", () => {
-	it("caps each resource list at the configured limit", () => {
-		const resolved: ResolvedAssetResult = {
-			space: "sp",
-			external_id: "plant",
-			properties: { name: "Main Plant" },
-		};
-		const sourceRefs = emptyCachedSourceRefs({
-			timeSeries: Array.from({ length: 4 }, (_, i) =>
-				enrichedInstance(`ts-${i}`)
-			),
-			files: Array.from({ length: 4 }, (_, i) => enrichedInstance(`file-${i}`)),
-			workOrders: Array.from({ length: 4 }, (_, i) =>
-				enrichedInstance(`wo-${i}`)
-			),
-			notifications: Array.from({ length: 4 }, (_, i) =>
-				enrichedInstance(`n-${i}`)
-			),
-		});
-		const config = createMockAppConfigWithLimits({
-			catalogMaxTimeSeries: 1,
-			canvasMaxFiles: 2,
-			catalogMaxWorkOrders: 3,
-			catalogMaxNotifications: 1,
-		});
-
-		const catalog = buildRcaDataCatalog(resolved, sourceRefs, config);
-
-		expect(catalog.timeSeries).toHaveLength(1);
-		expect(catalog.files).toHaveLength(2);
-		expect(catalog.workOrders).toHaveLength(3);
-		expect(catalog.notifications).toHaveLength(1);
-	});
-
-	it("uses the configured file limit in the warning", () => {
-		const config = createMockAppConfigWithLimits({ canvasMaxFiles: 3 });
-
-		expect(buildRcaCanvasFileLimitWarning(3, undefined, config)).toBeNull();
-		expect(buildRcaCanvasFileLimitWarning(5, undefined, config)).toContain(
-			"at most 3 files"
-		);
-	});
-});

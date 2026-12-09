@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as fetchInstanceDetails from "@/services/fetchInstanceDetails";
 import * as fetchRelatedInstanceDetails from "@/services/fetchRelatedInstanceDetails";
 import type { ResolvedAsset } from "@/types/asset";
-import {
-	resolveRelatedAssetSourceRef,
-	resolveSourceRefByIds,
-	resolveSourceRefsBatch,
-} from "./resolveSourceRefInstance";
+import { resolveSourceRefsBatch } from "./resolveSourceRefInstance";
 
 // Module-level service boundary; isolates source ref resolution from CDF fetches
 vi.mock("@/services/fetchInstanceDetails", () => ({
@@ -37,114 +33,6 @@ function resolvedAsset(
 describe("resolveSourceRefInstance", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-	});
-
-	it("maps registry cdf-source-ref types via batched fetchInstanceDetails", async () => {
-		vi.mocked(fetchInstanceDetails.fetchInstanceDetails).mockResolvedValue([
-			{
-				space: "cdf_cdm",
-				externalId: "ts-1",
-				name: "Pressure",
-				properties: {},
-			},
-		]);
-
-		const result = await resolveSourceRefByIds(mockClient, {
-			type: "timeseries",
-			space: "cdf_cdm",
-			externalId: "ts-1",
-		});
-
-		expect(result?.name).toBe("Pressure");
-		expect(fetchInstanceDetails.fetchInstanceDetails).toHaveBeenCalledWith(
-			mockClient,
-			[{ space: "cdf_cdm", externalId: "ts-1" }],
-			"timeSeries"
-		);
-	});
-
-	it("returns null for asset refs from resolveSourceRefByIds", async () => {
-		const result = await resolveSourceRefByIds(mockClient, {
-			type: "asset",
-			space: "cdf_cdm",
-			externalId: "pump-1",
-		});
-
-		expect(result).toBeNull();
-		expect(fetchInstanceDetails.fetchInstanceDetails).not.toHaveBeenCalled();
-	});
-
-	it("returns null for registry refs from resolveRelatedAssetSourceRef", async () => {
-		const result = await resolveRelatedAssetSourceRef(mockClient, {
-			type: "file",
-			space: "cdf_cdm",
-			externalId: "f-1",
-		});
-
-		expect(result).toBeNull();
-		expect(
-			fetchRelatedInstanceDetails.fetchRelatedInstancesWithView
-		).not.toHaveBeenCalled();
-	});
-
-	it("resolveRelatedAssetSourceRef uses typed view first", async () => {
-		vi.mocked(
-			fetchRelatedInstanceDetails.fetchRelatedInstancesWithView
-		).mockResolvedValue(
-			new Map([
-				["cdf_cdm:eq-1", resolvedAsset("cdf_cdm", "eq-1", "Compressor")],
-			])
-		);
-
-		const result = await resolveRelatedAssetSourceRef(mockClient, {
-			type: "equipment",
-			space: "cdf_cdm",
-			externalId: "eq-1",
-		});
-
-		expect(result?.resolvedType).toBe("equipment");
-		expect(result?.ref.type).toBe("equipment");
-		expect(
-			fetchRelatedInstanceDetails.fetchRelatedInstancesWithView
-		).toHaveBeenCalledTimes(1);
-	});
-
-	it("resolveRelatedAssetSourceRef falls back to alternate view", async () => {
-		vi.mocked(fetchRelatedInstanceDetails.fetchRelatedInstancesWithView)
-			.mockResolvedValueOnce(new Map())
-			.mockResolvedValueOnce(
-				new Map([
-					["cdf_cdm:eq-1", resolvedAsset("cdf_cdm", "eq-1", "Compressor")],
-				])
-			);
-
-		const result = await resolveRelatedAssetSourceRef(mockClient, {
-			type: "asset",
-			space: "cdf_cdm",
-			externalId: "eq-1",
-		});
-
-		expect(result?.resolvedType).toBe("equipment");
-		expect(
-			fetchRelatedInstanceDetails.fetchRelatedInstancesWithView
-		).toHaveBeenCalledTimes(2);
-	});
-
-	it("resolveRelatedAssetSourceRef returns null when both views miss", async () => {
-		vi.mocked(
-			fetchRelatedInstanceDetails.fetchRelatedInstancesWithView
-		).mockResolvedValue(new Map());
-
-		const result = await resolveRelatedAssetSourceRef(mockClient, {
-			type: "equipment",
-			space: "cdf_cdm",
-			externalId: "missing",
-		});
-
-		expect(result).toBeNull();
-		expect(
-			fetchRelatedInstanceDetails.fetchRelatedInstancesWithView
-		).toHaveBeenCalledTimes(2);
 	});
 
 	it("resolveSourceRefsBatch groups registry refs by instance kind", async () => {

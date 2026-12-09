@@ -2,12 +2,19 @@
  * useResizablePanel Hook - Reusable panel resize logic
  *
  * Provides drag-to-resize functionality for side panels.
- * Used by ChartPreviewPanel and FilePreviewPanel.
+ * Used by EvidencePreviewPanel, RCAAnalysis, and DevAgentConversationButton.
  *
  * @module useResizablePanel
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	type MouseEvent as ReactMouseEvent,
+	type RefObject,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 // ============================================================================
 // Types
@@ -32,15 +39,11 @@ interface ResizablePanelResult {
 	/** Whether the panel is currently being resized */
 	isResizing: boolean;
 	/** Ref to attach to the resize handle element */
-	resizeRef: React.RefObject<HTMLButtonElement | null>;
+	resizeRef: RefObject<HTMLButtonElement | null>;
 	/** Mouse down handler for the resize handle */
-	startResize: (e: React.MouseEvent) => void;
-	/** Manually set the panel width */
-	setWidth: (width: number) => void;
+	startResize: (e: ReactMouseEvent) => void;
 	/** Change the panel width by a signed number of pixels (clamped), e.g. for keyboard resizing */
 	resizeBy: (deltaPx: number) => void;
-	/** Reset to default width */
-	resetWidth: () => void;
 }
 
 // ============================================================================
@@ -60,18 +63,18 @@ const DEFAULT_WIDTH = 480;
  *
  * @example
  * ```tsx
- * const { width, isResizing, resizeRef, startResize } = useResizablePanel({
- *   minWidth: 350,
- *   maxWidth: 800,
- *   defaultWidth: 480,
- *   storageKey: 'myPanelWidth',
+ * const { width, isResizing, resizeRef, startResize, resizeBy } = useResizablePanel({
+ *   minWidth: 320,
+ *   maxWidth: 720,
+ *   defaultWidth: 420,
+ *   storageKey: "evidence-preview-panel-width",
  * });
  *
  * return (
- *   <div style={{ width }}>
- *     <ResizeHandle ref={resizeRef} onMouseDown={startResize} ... />
+ *   <aside style={{ width }}>
+ *     <ResizeHandle ref={resizeRef} onMouseDown={startResize} onResizeBy={resizeBy} ... />
  *     {children}
- *   </div>
+ *   </aside>
  * );
  * ```
  */
@@ -115,7 +118,7 @@ export function useResizablePanel(
 	);
 
 	// Set width with clamping
-	const setWidth = useCallback(
+	const updateWidth = useCallback(
 		(newWidth: number) => {
 			const clamped = clampWidth(newWidth);
 			setWidthState(clamped);
@@ -132,18 +135,13 @@ export function useResizablePanel(
 
 	const resizeBy = useCallback(
 		(deltaPx: number) => {
-			setWidth(width + deltaPx);
+			updateWidth(width + deltaPx);
 		},
-		[width, setWidth]
+		[width, updateWidth]
 	);
 
-	// Reset to default
-	const resetWidth = useCallback(() => {
-		setWidth(defaultWidth);
-	}, [defaultWidth, setWidth]);
-
 	// Start resize handler
-	const startResize = useCallback((e: React.MouseEvent) => {
+	const startResize = useCallback((e: ReactMouseEvent) => {
 		e.preventDefault();
 		setIsResizing(true);
 	}, []);
@@ -199,9 +197,7 @@ export function useResizablePanel(
 		isResizing,
 		resizeRef,
 		startResize,
-		setWidth,
 		resizeBy,
-		resetWidth,
 	};
 }
 

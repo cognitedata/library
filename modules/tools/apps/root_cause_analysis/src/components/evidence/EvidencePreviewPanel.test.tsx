@@ -138,10 +138,9 @@ describe("InstanceEvidencePreview, RelatedAssetEvidencePreview, and fetchInstanc
 		const { RelatedAssetEvidencePreview } = await import(
 			"./RelatedAssetEvidencePreview"
 		);
-		const previewHook = await import("@/hooks/useInstancePreviewDetails");
-		const relatedHook = await import("@/hooks/useRelatedInstanceDetails");
+		const instanceDetailsHook = await import("@/hooks/useInstanceDetails");
 
-		const instanceSpy = vi.spyOn(previewHook, "useInstancePreviewDetails");
+		const instanceSpy = vi.spyOn(instanceDetailsHook, "useInstanceDetails");
 		instanceSpy.mockReturnValueOnce({
 			data: undefined,
 			isLoading: true,
@@ -200,7 +199,7 @@ describe("InstanceEvidencePreview, RelatedAssetEvidencePreview, and fetchInstanc
 		);
 		expect(screen.getByText("2026-07-01T12:00:00Z")).toBeInTheDocument();
 
-		const relatedSpy = vi.spyOn(relatedHook, "useRelatedInstanceDetails");
+		const relatedSpy = instanceSpy;
 		relatedSpy.mockReturnValueOnce({
 			data: undefined,
 			isLoading: true,

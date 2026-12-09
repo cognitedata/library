@@ -2,7 +2,7 @@
  * Types and parsing for LLM-selected supplementary time series on the RCA canvas.
  */
 
-import { extractJsonFromLlmContent } from "@/services/rcaCanvasLayoutTypes";
+import { isRecord } from "@/utils/agentResponse";
 
 interface TimeSeriesSelectionRef {
 	space: string;
@@ -12,10 +12,6 @@ interface TimeSeriesSelectionRef {
 
 export interface TimeSeriesSelectionPlan {
 	selectedTimeSeries: TimeSeriesSelectionRef[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
 }
 
 function parseSelectionRef(value: unknown): TimeSeriesSelectionRef | null {
@@ -52,5 +48,3 @@ export function parseTimeSeriesSelectionPlan(
 
 	return { selectedTimeSeries };
 }
-
-export { extractJsonFromLlmContent };

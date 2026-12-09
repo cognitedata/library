@@ -5,6 +5,7 @@ export type MockCogniteClientShape = {
 	authenticate?: () => Promise<string | undefined>;
 	getBaseUrl?: () => string;
 	getDefaultRequestHeaders?: () => Record<string, string>;
+	get?: CogniteClient["get"];
 	post?: CogniteClient["post"];
 	files?: { retrieve: (ids: object[]) => Promise<object[]> };
 	instances?: Partial<

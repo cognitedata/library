@@ -2,6 +2,7 @@ import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, useState } from "react";
 
+import { resolveAppConfig } from "@/app-config/load";
 import type { AgentConversationMessage } from "@/services/agent/agentChat";
 import {
 	callEvidenceRetrievalAgent,
@@ -71,7 +72,7 @@ export function useEvidenceRetrieval(
 			return callAgent(sdk, context, undefined, signal);
 		},
 		enabled: enabled && Boolean(sdk && context),
-		staleTime: 5 * 60_000,
+		staleTime: resolveAppConfig().limits.agentResultStaleTimeMs,
 		retry: false,
 	});
 

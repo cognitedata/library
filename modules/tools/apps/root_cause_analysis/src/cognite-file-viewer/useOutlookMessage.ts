@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { type ParsedOutlookMessage, parseOutlookMsg } from "./parseOutlookMsg";
+import { fetchCheckedResponse } from "./useFileViewerMedia";
 
-export interface OutlookMessageState {
+interface OutlookMessageState {
 	message: ParsedOutlookMessage | null;
 	error: Error | null;
 }
@@ -15,11 +16,8 @@ export function useOutlookMessage(url: string): OutlookMessageState {
 	useEffect(() => {
 		let cancelled = false;
 
-		fetch(url)
-			.then((response) => {
-				if (!response.ok) throw new Error(`HTTP ${response.status}`);
-				return response.arrayBuffer();
-			})
+		fetchCheckedResponse(url)
+			.then((response) => response.arrayBuffer())
 			.then((buffer) => {
 				if (cancelled) return;
 				setMessage(parseOutlookMsg(buffer));

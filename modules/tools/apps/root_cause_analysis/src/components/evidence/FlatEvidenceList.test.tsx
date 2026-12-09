@@ -56,7 +56,7 @@ describe(FlatEvidenceList.name, () => {
 		await user.click(
 			screen.getByRole("checkbox", { name: "Include all Time series in RCA" })
 		);
-		expect(viewModel.toggleAllFlatItems).toHaveBeenCalledWith(
+		expect(viewModel.toggleItems).toHaveBeenCalledWith(
 			"timeSeries",
 			items,
 			false
@@ -65,7 +65,7 @@ describe(FlatEvidenceList.name, () => {
 		await user.click(
 			screen.getByRole("button", { name: /Remove .* from investigation/ })
 		);
-		expect(viewModel.removeFlatItem).toHaveBeenCalledWith(
+		expect(viewModel.removeItem).toHaveBeenCalledWith(
 			"timeSeries",
 			"cdf_cdm:ts-1"
 		);
@@ -89,11 +89,8 @@ function createMockViewModel(): EvidenceWorkbenchViewModel {
 		isEvidenceRemoved: vi.fn(() => false),
 		isPreviewOpen: vi.fn(() => false),
 		togglePreview: vi.fn(),
-		toggleAllFlatItems: vi.fn(),
-		removeFlatItem: vi.fn(),
-		restoreFlatItem: vi.fn(),
-		toggleFileCategory: vi.fn(),
-		removeFileItem: vi.fn(),
-		restoreFileItem: vi.fn(),
+		toggleItems: vi.fn(),
+		removeItem: vi.fn(),
+		restoreItem: vi.fn(),
 	};
 }

@@ -1,10 +1,11 @@
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { Button } from "@cognite/aura/components/button";
-import { Loader } from "@cognite/aura/components/loader";
 import { IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { CogniteFileViewer, clearAllFileCache } from "@/cognite-file-viewer";
+import { ErrorAlert } from "@/components/ui/ErrorAlert";
+import { LoadingRow } from "@/components/ui/LoadingRow";
 import { useOnValueChange } from "@/hooks/useOnValueChange";
 import type { InstanceRef } from "@/services/dataRetrievalTypes";
 
@@ -51,10 +52,7 @@ export function FileEvidencePreview({ file }: { file: InstanceRef }) {
 
 	if (!sdk) {
 		return (
-			<div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-				<Loader size={16} />
-				Loading file preview…
-			</div>
+			<LoadingRow message="Loading file preview…" className="gap-2 py-8" />
 		);
 	}
 
@@ -77,15 +75,14 @@ export function FileEvidencePreview({ file }: { file: InstanceRef }) {
 					fitMode="width"
 					className="h-full w-full"
 					renderLoading={() => (
-						<div className="flex h-full flex-col items-center justify-center gap-4">
-							<Loader size={32} />
-							<span className="text-sm text-muted-foreground">
-								Loading preview…
-							</span>
-						</div>
+						<LoadingRow
+							message="Loading preview…"
+							size={32}
+							className="h-full flex-col justify-center gap-4"
+						/>
 					)}
 					renderError={(error) => (
-						<p className="p-4 text-sm text-muted-foreground">{error.message}</p>
+						<ErrorAlert message={error.message} className="m-4" />
 					)}
 					renderUnsupported={(mimeType) => (
 						<p className="p-4 text-sm text-muted-foreground">

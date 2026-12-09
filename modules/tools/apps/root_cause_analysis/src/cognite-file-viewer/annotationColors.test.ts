@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	getAllAnnotationColors,
-	getAnnotationColor,
-} from "@/cognite-file-viewer/annotationColors";
-import type { AnnotationResourceType } from "@/cognite-file-viewer/types";
+import { getAnnotationColor } from "@/cognite-file-viewer/annotationColors";
 
 describe(getAnnotationColor.name, () => {
 	it("returns the colour for each known resource type", () => {
@@ -20,23 +16,5 @@ describe(getAnnotationColor.name, () => {
 			stroke: "rgb(89, 89, 89)",
 			hoverFill: "rgba(89, 89, 89, 0.15)",
 		});
-	});
-});
-
-describe(getAllAnnotationColors.name, () => {
-	it("returns every annotation resource type", () => {
-		const colors = getAllAnnotationColors();
-		const expectedTypes: AnnotationResourceType[] = [
-			"asset",
-			"file",
-			"timeSeries",
-			"sequence",
-			"event",
-			"diagram",
-			"unknown",
-		];
-
-		expect(Object.keys(colors).sort()).toEqual(expectedTypes.sort());
-		expect(colors.asset.stroke).toBe("rgb(212, 106, 226)");
 	});
 });

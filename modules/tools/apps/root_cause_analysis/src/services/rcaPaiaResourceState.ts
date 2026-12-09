@@ -20,10 +20,6 @@ export function setRcaPaiaResourceContext(
 	currentContext = { sessionKey, rcaText };
 }
 
-export function clearRcaPaiaResourceContext(): void {
-	currentContext = null;
-}
-
 export function getRcaPaiaResourceContext(): RcaPaiaResourceContext | null {
 	return currentContext;
 }

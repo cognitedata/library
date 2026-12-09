@@ -3,6 +3,10 @@ import type { ComponentType, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	CuratedSessionEvidenceContext,
+	useCuratedSessionEvidence,
+} from "@/hooks/useCuratedSessionEvidence";
+import {
 	RCAAnalysisViewModelContext,
 	type RCAAnalysisViewModelContextType,
 	useRCAAnalysisViewModel,
@@ -83,6 +87,7 @@ describe(useRCAAnalysisViewModel.name, () => {
 		const mockContext: RCAAnalysisViewModelContextType = {
 			useNavigation: mockUseNavigation,
 			useInvestigationSessionKey: mockUseInvestigationSessionKey,
+			useCuratedSessionEvidence,
 			useRCAAgent: mockUseRCAAgent,
 			useAskAtlasPaia: mockUseAskAtlasPaia,
 			useCauseMapStore: mockUseCauseMapStore,
@@ -90,9 +95,16 @@ describe(useRCAAnalysisViewModel.name, () => {
 			setRcaPaiaResourceContext: mockSetRcaPaiaResourceContext,
 		};
 		wrapper = ({ children }) => (
-			<RCAAnalysisViewModelContext.Provider value={mockContext}>
-				{children}
-			</RCAAnalysisViewModelContext.Provider>
+			<CuratedSessionEvidenceContext.Provider
+				value={{
+					useNavigation: mockUseNavigation,
+					useInvestigationSessionKey: mockUseInvestigationSessionKey,
+				}}
+			>
+				<RCAAnalysisViewModelContext.Provider value={mockContext}>
+					{children}
+				</RCAAnalysisViewModelContext.Provider>
+			</CuratedSessionEvidenceContext.Provider>
 		);
 	});
 

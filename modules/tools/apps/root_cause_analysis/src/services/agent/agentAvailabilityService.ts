@@ -3,10 +3,8 @@ import { CogniteError } from "@cognite/sdk";
 
 import { resolveAppConfig } from "@/app-config/load";
 import type { AppConfig } from "@/app-config/types";
-import { authenticatedPost } from "@/services/cdfHttp";
+import { aiPath, authenticatedPost } from "@/services/cdfHttp";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
-
-const AGENTS_API_VERSION = "beta";
 
 export type AgentAvailabilityIssue =
 	| { kind: "config"; message: string }
@@ -38,12 +36,12 @@ export class ApiAgentAvailabilityService implements AgentAvailabilityService {
 			const response = await cdfTaskRunner.schedule(() =>
 				authenticatedPost<{
 					items?: Array<{ externalId?: string }>;
-				}>(client, `/api/v1/projects/${client.project}/ai/agents/byids`, {
+				}>(client, aiPath(client.project, "agents/byids"), {
 					data: {
 						items: ids.map((externalId) => ({ externalId })),
 					},
 					headers: {
-						"cdf-version": AGENTS_API_VERSION,
+						"cdf-version": agents.agentsApiVersion,
 					},
 				})
 			);
