@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@cognite/app-sdk": "^0.11.52235",
-    "@cognite/aura": "1.52652.0",
+    "@cognite/aura": "1.52748.0",
     "@cognite/sdk": "^10.20.0",
     "@kenjiuno/msgreader-web-ng": "^0.3.0-alpha1",
     "@tabler/icons-react": "^3.56.0",
@@ -41,7 +41,7 @@
     "react-dom": "^19.3.0",
     "react-error-boundary": "^6.1.7",
     "react-pdf": "^11.1.0",
-    "streamdown": "^2.7.0",
+    "streamdown": "^2.8.2",
     "tailwind-merge": "^3.7.3",
     "utif": "^3.1.0",
     "zod": "^4.6.7"
