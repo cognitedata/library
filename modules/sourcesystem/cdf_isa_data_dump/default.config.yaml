@@ -3,13 +3,13 @@ enterprise_space: dm_dom_isa_manufacturing
 instance_space: inst_isa_manufacturing
 enterprise_data_model_external_id: ISA_Manufacturing_DOM
 dm_enterprise_version: v1
-dataset_external_id: ds_isa_manufacturing
+dataset_external_id: ds_manufacturing_all
 raw_database_isa: raw_manufacturing_all_isa
 ingestion_client_id: ${IDP_CLIENT_ID}
 ingestion_client_secret: ${IDP_CLIENT_SECRET}
 
 # Workflow — default schedule fires only on 29 February (leap years); run manually after deploy.
-workflow_external_id: wf_all_isa_raw_to_isa_manufacturing
+workflow_external_id: wf_isa_all_to_manufacturing
 workflow_version: v1
-workflow_trigger_external_id: trigger_wf_all_isa_raw_to_isa_manufacturing
+workflow_trigger_external_id: trigger_wf_isa_all_to_manufacturing
 run_workflow_schedule: "0 0 29 2 *"

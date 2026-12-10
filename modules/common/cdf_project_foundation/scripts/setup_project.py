@@ -113,7 +113,7 @@ def additional_schema_spaces_for_variant(variant: str) -> list[str]:
 
 VARIANT_DATA_MODEL_DATASET: dict[str, str | None] = {
     "cdm": None,
-    "isa_manufacturing_extension": "ds_isa_manufacturing",
+    "isa_manufacturing_extension": "ds_manufacturing_all",
     "cfihos_oil_and_gas_extension": "ds_oil_and_gas_domain_model",
 }
 

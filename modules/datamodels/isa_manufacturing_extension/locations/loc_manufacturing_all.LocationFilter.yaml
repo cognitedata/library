@@ -1,5 +1,5 @@
-externalId: loc_isa_manufacturing_edm
-name: 'ISA Manufacturing Location EDM'
+externalId: loc_manufacturing_all
+name: ISA manufacturing all locations
 description: 'This is a description of the location ISA Manufacturing Location Enterprise Data Model (EDM), including all views and interfaces.'
 dataModels:
   - externalId: {{ dataModelExternalId }}

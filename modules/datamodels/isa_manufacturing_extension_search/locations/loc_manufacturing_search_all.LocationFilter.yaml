@@ -1,5 +1,5 @@
-externalId: loc_isa_manufacturing_search
-name: 'ISA Manufacturing Search Solution Model (SOL)'
+externalId: loc_manufacturing_search_all
+name: ISA manufacturing search solution model (SOL)
 description: 'Location filter for the ISA Manufacturing Search solution data model.'
 dataModels:
   - externalId: '{{ search_data_model_external_id }}'

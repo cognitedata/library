@@ -374,16 +374,16 @@ class TestBuildFoundationVars:
 
     def test_dataset_always_present(self) -> None:
         """dataset always includes the variant's own DM-extension dataset (e.g.
-        ds_isa_manufacturing), folded in alongside any source-system datasets. An
+        ds_manufacturing_all), folded in alongside any source-system datasets. An
         empty dataset list renders as an empty idScope/datasetScope, which CDF's API
         rejects as an invalid capability — this must never happen for a variant that
         ships its own dataset."""
         from setup_project import build_foundation_vars
 
-        assert build_foundation_vars("isa_manufacturing_extension", "dev", "")["dataset"] == ["ds_isa_manufacturing"]
+        assert build_foundation_vars("isa_manufacturing_extension", "dev", "")["dataset"] == ["ds_manufacturing_all"]
         assert build_foundation_vars("isa_manufacturing_extension", "dev", "", ["ds_pi"])["dataset"] == [
             "ds_pi",
-            "ds_isa_manufacturing",
+            "ds_manufacturing_all",
         ]
 
     def test_cfihos_variant(self) -> None:

@@ -1,4 +1,4 @@
-- externalId: ds_isa_manufacturing
+- externalId: ds_manufacturing_all
   name: ISA Manufacturing
   description: Dataset for ISA Manufacturing demo (assets, overlays, transformations)
   writeProtected: false

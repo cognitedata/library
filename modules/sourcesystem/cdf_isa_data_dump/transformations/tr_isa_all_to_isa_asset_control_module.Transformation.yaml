@@ -1,4 +1,4 @@
-externalId: tr_isa_controlmodule_to_isa_asset
+externalId: tr_isa_all_to_isa_asset_control_module
 name: ISA control module to ISA asset
 destination:
   dataModel:

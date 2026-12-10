@@ -11,7 +11,7 @@ instance_space: inst_isa_manufacturing
 
 # Dataset external ID for ISA manufacturing transformations and workflows
 # This dataset is used for lineage tracking and access control
-datasetExternalId: ds_isa_manufacturing
+datasetExternalId: ds_manufacturing_all
 
 # Enterprise data model external ID (DOM tier)
 dataModelExternalId: ISA_Manufacturing_DOM
