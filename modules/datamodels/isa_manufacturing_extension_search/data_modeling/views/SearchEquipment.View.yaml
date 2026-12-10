@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Equipment
+externalId: SearchEquipment
 name: Equipment
 description: Search-optimized equipment view. Maps to enterprise Equipment and CogniteEquipment containers without implementing CogniteEquipment to keep the search model decoupled from CDM hierarchy semantics.
 version: "{{ dm_search_version }}"
@@ -18,19 +18,19 @@ properties:
       management systems and equipment control systems. [ISA-88, ISA-95]
     source:
       space: "{{ search_space }}"
-      externalId: ISAAsset
+      externalId: SearchISAAsset
       version: "{{ dm_search_version }}"
       type: view
   activities:
     source:
       space: "{{ search_space }}"
-      externalId: WorkOrder
+      externalId: SearchWorkOrder
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: WorkOrder
+        externalId: SearchWorkOrder
         version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
@@ -83,7 +83,7 @@ properties:
       utilization within unit operations and batch execution. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Unit
+      externalId: SearchUnit
       version: "{{ dm_search_version }}"
       type: view
   model:
@@ -117,13 +117,13 @@ properties:
   timeSeries:
     source:
       space: "{{ search_space }}"
-      externalId: ISATimeSeries
+      externalId: SearchISATimeSeries
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ISATimeSeries
+        externalId: SearchISATimeSeries
         version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
@@ -146,19 +146,19 @@ properties:
     containerPropertyIdentifier: files
     source:
       space: "{{ search_space }}"
-      externalId: ISAFile
+      externalId: SearchISAFile
       version: "{{ dm_search_version }}"
       type: view
   equipmentModules:
     source:
       space: "{{ search_space }}"
-      externalId: EquipmentModule
+      externalId: SearchEquipmentModule
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: EquipmentModule
+        externalId: SearchEquipmentModule
         version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
@@ -174,13 +174,13 @@ properties:
   productSegments:
     source:
       space: "{{ search_space }}"
-      externalId: ProductSegment
+      externalId: SearchProductSegment
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ProductSegment
+        externalId: SearchProductSegment
         version: "{{ dm_search_version }}"
         type: view
       identifier: equipmentRequirements

@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: WorkOrder
+externalId: SearchWorkOrder
 name: Work order
 description: Search-optimized work order view. Maps to enterprise WorkOrder and CogniteActivity containers.
 version: "{{ dm_search_version }}"
@@ -19,7 +19,7 @@ properties:
       management systems and work management systems. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: ISAAsset
+      externalId: SearchISAAsset
       version: "{{ dm_search_version }}"
       type: view
   equipment:
@@ -37,7 +37,7 @@ properties:
       repair, and operational activities. [ISA-88, ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: Equipment
+      externalId: SearchEquipment
       version: "{{ dm_search_version }}"
       type: view
   timeSeries:
@@ -55,7 +55,7 @@ properties:
       enables work order performance analysis and condition monitoring. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: ISATimeSeries
+      externalId: SearchISATimeSeries
       version: "{{ dm_search_version }}"
       type: view
   workOrderId:
@@ -138,7 +138,7 @@ properties:
       and personnel performance analysis. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: Personnel
+      externalId: SearchPersonnel
       version: "{{ dm_search_version }}"
       type: view
   scheduledStartTime:
@@ -192,13 +192,13 @@ properties:
   productRequests:
     source:
       space: "{{ search_space }}"
-      externalId: ProductRequest
+      externalId: SearchProductRequest
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ProductRequest
+        externalId: SearchProductRequest
         version: "{{ dm_search_version }}"
         type: view
       identifier: workOrders
@@ -212,13 +212,13 @@ properties:
   batches:
     source:
       space: "{{ search_space }}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Batch
+        externalId: SearchBatch
         version: "{{ dm_search_version }}"
         type: view
       identifier: workOrders

@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Batch
+externalId: SearchBatch
 name: Batch
 description: >
   Search-optimized batch view. Maps to the enterprise Batch and CogniteSchedulable containers. A batch is
@@ -51,7 +51,7 @@ properties:
       control, process optimization, and compliance verification. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Recipe
+      externalId: SearchRecipe
       version: "{{ dm_search_version }}"
       type: view
   batchSize:
@@ -134,7 +134,7 @@ properties:
       work management. [ISA-88, ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: WorkOrder
+      externalId: SearchWorkOrder
       version: "{{ dm_search_version }}"
       type: view
   site:
@@ -152,20 +152,20 @@ properties:
       organization and site-level production tracking. [ISA-88, ISA-95 Level 4]
     source:
       space: "{{ search_space }}"
-      externalId: Site
+      externalId: SearchSite
       version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   procedures:
     source:
       space: "{{ search_space }}"
-      externalId: Procedure
+      externalId: SearchProcedure
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Procedure
+        externalId: SearchProcedure
         version: "{{ dm_search_version }}"
         type: view
       identifier: batch
@@ -179,13 +179,13 @@ properties:
   qualityResults:
     source:
       space: "{{ search_space }}"
-      externalId: QualityResult
+      externalId: SearchQualityResult
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: QualityResult
+        externalId: SearchQualityResult
         version: "{{ dm_search_version }}"
         type: view
       identifier: batch
@@ -200,13 +200,13 @@ properties:
   phases:
     source:
       space: "{{ search_space }}"
-      externalId: Phase
+      externalId: SearchPhase
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Phase
+        externalId: SearchPhase
         version: "{{ dm_search_version }}"
         type: view
       identifier: batch
@@ -221,13 +221,13 @@ properties:
   operations:
     source:
       space: "{{ search_space }}"
-      externalId: Operation
+      externalId: SearchOperation
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Operation
+        externalId: SearchOperation
         version: "{{ dm_search_version }}"
         type: view
       identifier: batch
@@ -242,13 +242,13 @@ properties:
   materials:
     source:
       space: "{{ search_space }}"
-      externalId: Material
+      externalId: SearchMaterial
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Material
+        externalId: SearchMaterial
         version: "{{ dm_search_version }}"
         type: view
       identifier: batch

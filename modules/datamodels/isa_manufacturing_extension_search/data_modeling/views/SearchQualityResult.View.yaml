@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: QualityResult
+externalId: SearchQualityResult
 name: Quality result
 description: Quality test results and analytical data for materials and batches
 version: "{{ dm_search_version }}"
@@ -91,7 +91,7 @@ properties:
       regulatory compliance in batch manufacturing. [ISA-88, ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{ dm_search_version }}"
       type: view
   materialLot:
@@ -109,7 +109,7 @@ properties:
       tracking and regulatory compliance. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: MaterialLot
+      externalId: SearchMaterialLot
       version: "{{ dm_search_version }}"
       type: view
   resultValue:
@@ -204,7 +204,7 @@ properties:
       compliance. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: Personnel
+      externalId: SearchPersonnel
       version: "{{ dm_search_version }}"
       type: view
   status:

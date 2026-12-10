@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Site
+externalId: SearchSite
 name: Site
 description: A component of a batch manufacturing enterprise that is identified by physical,
   geographical, or logical segmentation within the enterprise. A site may contain areas, process
@@ -94,19 +94,19 @@ properties:
       [ISA-95 Level 0-4]
     source:
       space: "{{ search_space }}"
-      externalId: Enterprise
+      externalId: SearchEnterprise
       version: "{{ dm_search_version }}"
       type: view
   areas:
     source:
       space: "{{ search_space }}"
-      externalId: Area
+      externalId: SearchArea
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Area
+        externalId: SearchArea
         version: "{{ dm_search_version }}"
         type: view
       identifier: site
@@ -121,13 +121,13 @@ properties:
   batches:
     source:
       space: "{{ search_space }}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Batch
+        externalId: SearchBatch
         version: "{{ dm_search_version }}"
         type: view
       identifier: site
@@ -141,13 +141,13 @@ properties:
   personnel:
     source:
       space: "{{ search_space }}"
-      externalId: Personnel
+      externalId: SearchPersonnel
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Personnel
+        externalId: SearchPersonnel
         version: "{{ dm_search_version }}"
         type: view
       identifier: site

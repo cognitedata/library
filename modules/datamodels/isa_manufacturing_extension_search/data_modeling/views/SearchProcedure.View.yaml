@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Procedure
+externalId: SearchProcedure
 name: Procedure
 description: The strategy for carrying out a process. In general, it refers to the strategy for
   making a batch within a process cell. It may also refer to a process that does not result in the
@@ -84,7 +84,7 @@ properties:
       recipe execution and enables procedural-level recipe data analysis. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Recipe
+      externalId: SearchRecipe
       version: "{{ dm_search_version }}"
       type: view
   batch:
@@ -102,20 +102,20 @@ properties:
       and enables procedure-level batch data analysis. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   unitProcedures:
     source:
       space: "{{ search_space }}"
-      externalId: UnitProcedure
+      externalId: SearchUnitProcedure
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: UnitProcedure
+        externalId: SearchUnitProcedure
         version: "{{ dm_search_version }}"
         type: view
       identifier: procedure

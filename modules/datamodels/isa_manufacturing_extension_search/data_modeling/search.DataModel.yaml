@@ -9,106 +9,106 @@ description: >
 version: "{{ dm_search_version }}"
 views:
 - space: "{{ search_space }}"
-  externalId: ISAAsset
+  externalId: SearchISAAsset
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Area
+  externalId: SearchArea
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Batch
+  externalId: SearchBatch
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ControlModule
+  externalId: SearchControlModule
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Enterprise
+  externalId: SearchEnterprise
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Equipment
+  externalId: SearchEquipment
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: EquipmentModule
+  externalId: SearchEquipmentModule
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ProcessParameter
+  externalId: SearchProcessParameter
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Operation
+  externalId: SearchOperation
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Phase
+  externalId: SearchPhase
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Procedure
+  externalId: SearchProcedure
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ProcessCell
+  externalId: SearchProcessCell
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: QualityResult
+  externalId: SearchQualityResult
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Recipe
+  externalId: SearchRecipe
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Site
+  externalId: SearchSite
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Unit
+  externalId: SearchUnit
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: UnitProcedure
+  externalId: SearchUnitProcedure
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: WorkOrder
+  externalId: SearchWorkOrder
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ProductRequest
+  externalId: SearchProductRequest
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ProductDefinition
+  externalId: SearchProductDefinition
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ProductSegment
+  externalId: SearchProductSegment
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Material
+  externalId: SearchMaterial
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: MaterialLot
+  externalId: SearchMaterialLot
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: Personnel
+  externalId: SearchPersonnel
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ISAFile
+  externalId: SearchISAFile
   version: "{{ dm_search_version }}"
   type: view
 - space: "{{ search_space }}"
-  externalId: ISATimeSeries
+  externalId: SearchISATimeSeries
   version: "{{ dm_search_version }}"
   type: view

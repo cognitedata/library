@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: UnitProcedure
+externalId: SearchUnitProcedure
 name: Unit procedure
 description: A strategy for carrying out a contiguous process within a unit. It consists of
   contiguous operations and the algorithm necessary for the initiation, organization, and control
@@ -49,7 +49,7 @@ properties:
       data analysis. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Procedure
+      externalId: SearchProcedure
       version: "{{ dm_search_version }}"
       type: view
   unit:
@@ -67,7 +67,7 @@ properties:
       utilize specific units and enables unit utilization analysis. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Unit
+      externalId: SearchUnit
       version: "{{ dm_search_version }}"
       type: view
   sequenceNumber:
@@ -87,13 +87,13 @@ properties:
   operations:
     source:
       space: "{{ search_space }}"
-      externalId: Operation
+      externalId: SearchOperation
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Operation
+        externalId: SearchOperation
         version: "{{ dm_search_version }}"
         type: view
       identifier: unitProcedure

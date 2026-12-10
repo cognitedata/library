@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: ProductRequest
+externalId: SearchProductRequest
 name: Product request
 description: Request to produce specific quantities of products (ISA-95 Level 3)
 version: "{{ dm_search_version }}"
@@ -68,13 +68,13 @@ properties:
   productDefinitions:
     source:
       space: "{{ search_space }}"
-      externalId: ProductDefinition
+      externalId: SearchProductDefinition
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ProductDefinition
+        externalId: SearchProductDefinition
         version: "{{ dm_search_version }}"
         type: view
       identifier: productRequest
@@ -167,7 +167,7 @@ properties:
       production tracking. This relationship is essential for ISA-95 Level 3 production tracking, where product requests produce specific products. [ISA-95 Level 3, ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Unit
+      externalId: SearchUnit
       version: "{{ dm_search_version }}"
       type: view
   files:
@@ -186,7 +186,7 @@ properties:
       classification and naming conventions. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: ISAFile
+      externalId: SearchISAFile
       version: "{{ dm_search_version }}"
       type: view
   workOrders:
@@ -198,7 +198,7 @@ properties:
     name: Work orders
     source:
       space: "{{ search_space }}"
-      externalId: WorkOrder
+      externalId: SearchWorkOrder
       version: "{{ dm_search_version }}"
       type: view
     description: >

@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Area
+externalId: SearchArea
 name: Area
 description: A component of a batch manufacturing site that is identified by physical, geographical,
   or logical segmentation within the site. An area may contain process cells, units, equipment modules,
@@ -80,20 +80,20 @@ properties:
       functional locations within the physical site boundary. [ISA-95 Level 4]
     source:
       space: "{{ search_space }}"
-      externalId: Site
+      externalId: SearchSite
       version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   processCells:
     source:
       space: "{{ search_space }}"
-      externalId: ProcessCell
+      externalId: SearchProcessCell
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ProcessCell
+        externalId: SearchProcessCell
         version: "{{ dm_search_version }}"
         type: view
       identifier: area

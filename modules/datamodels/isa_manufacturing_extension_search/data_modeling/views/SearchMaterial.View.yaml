@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Material
+externalId: SearchMaterial
 name: Material
 description: Master material definition used in manufacturing
 version: "{{ dm_search_version }}"
@@ -67,13 +67,13 @@ properties:
   materialLots:
     source:
       space: "{{ search_space }}"
-      externalId: MaterialLot
+      externalId: SearchMaterialLot
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: MaterialLot
+        externalId: SearchMaterialLot
         version: "{{ dm_search_version }}"
         type: view
       identifier: material
@@ -101,7 +101,7 @@ properties:
       and enables material-level batch data analysis. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{ dm_search_version }}"
       type: view
   recipe:
@@ -120,7 +120,7 @@ properties:
       specific recipes in batch or continuous processes. [ISA-88, ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: Recipe
+      externalId: SearchRecipe
       version: "{{ dm_search_version }}"
       type: view
   description:

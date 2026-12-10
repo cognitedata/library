@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: ProcessCell
+externalId: SearchProcessCell
 name: Process cell
 description: A logical grouping of equipment that includes the equipment required for production of
   one or more batches. It defines the span of logical control of one set of process equipment within
@@ -82,19 +82,19 @@ properties:
       [ISA-95 Level 4]
     source:
       space: "{{ search_space }}"
-      externalId: Area
+      externalId: SearchArea
       version: "{{ dm_search_version }}"
       type: view
   units:
     source:
       space: "{{ search_space }}"
-      externalId: Unit
+      externalId: SearchUnit
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Unit
+        externalId: SearchUnit
         version: "{{ dm_search_version }}"
         type: view
       identifier: processCell

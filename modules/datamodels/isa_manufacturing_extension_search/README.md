@@ -35,19 +35,18 @@ once real extractors are connected).
   `inst_{site}_isa_manufacturing` once the foundation setup wizard has a site; the wizard keeps both
   modules' `instance_space` in sync).
 
-### View externalIds — deliberate exception to the industry template
+### View externalIds
 
-The industry template prefixes search view externalIds (`SearchTag`, `SearchEquipment`, …). This module
-keeps the **same externalIds as the enterprise views** (`ISAAsset`, `Equipment`, `WorkOrder`, …) in its
-own space for compatibility with existing consumers. Files are still named `Search<Entity>.View.yaml`.
-Because the spaces differ there is no collision; always qualify the view with its space.
+Like the industry template (`SearchTag`, `SearchEquipment`, …), search view externalIds use the
+`Search` prefix and match the file names: `SearchISAAsset`, `SearchEquipment`, `SearchWorkOrder`, …
+This keeps them apart from the enterprise views (`ISAAsset`, `Equipment`, …) in apps and the SDK.
 
 ## Module Components
 
 | Resource | Files | Identifier (default) |
 |----------|-------|----------------------|
 | Schema space | `data_modeling/search.Space.yaml` | `{{ search_space }}` (`dm_sol_isa_manufacturing_search`) |
-| Views | `data_modeling/views/Search<Entity>.View.yaml` (26) | `<Entity>` |
+| Views | `data_modeling/views/Search<Entity>.View.yaml` (26) | `Search<Entity>` |
 | Data model | `data_modeling/search.DataModel.yaml` | `{{ search_data_model_external_id }}` (`ISA_Manufacturing_Search_SOL`) `{{ dm_search_version }}` (`v1`) |
 | Location filter | `locations/search.LocationFilter.yaml` | `{{ search_location_filter_external_id }}` (`loc_isa_manufacturing_search`) |
 | Access groups | `auth/admin.Group.yaml`, `auth/sol_consumer.Group.yaml` | `{{ search_admin_group_name }}` (`admin_isa_sol_dev`), `{{ sol_consumer_group_name }}` (`consumer_isa_sol_dev`) |
@@ -150,7 +149,7 @@ isa_manufacturing_extension_search/
   To surface a new property, add it to the enterprise container first, then map it here.
 - Current `v1` is map-only: no `implements:` of CDM/enterprise views; Describable (and other CDM)
   fields are mapped from containers explicitly (see above). Relative to the previous search draft,
-  `Batch` no longer maps Describable or the duplicate `procedure` reverse, and the reverses
+  view externalIds are `Search<Entity>` instead of `<Entity>`, `Batch` no longer maps Describable or the duplicate `procedure` reverse, and the reverses
   `productSegment` → `productSegments` and `WorkOrder.productRequest` → `productRequests` were
   renamed. Bump `dm_search_version` only when a later change is breaking for deployed consumers.
 

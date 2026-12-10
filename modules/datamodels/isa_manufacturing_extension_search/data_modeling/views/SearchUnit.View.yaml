@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Unit
+externalId: SearchUnit
 name: Unit
 description: A collection of associated control modules and/or equipment modules and other process
   equipment in which one or more major processing activities can be conducted. Units are presumed to
@@ -109,19 +109,19 @@ properties:
       boundary. [ISA-88, ISA-95 Level 4]
     source:
       space: "{{ search_space }}"
-      externalId: ProcessCell
+      externalId: SearchProcessCell
       version: "{{ dm_search_version }}"
       type: view
   equipmentModules:
     source:
       space: "{{ search_space }}"
-      externalId: EquipmentModule
+      externalId: SearchEquipmentModule
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: EquipmentModule
+        externalId: SearchEquipmentModule
         version: "{{ dm_search_version }}"
         type: view
       identifier: unit
@@ -136,13 +136,13 @@ properties:
   unitProcedures:
     source:
       space: "{{ search_space }}"
-      externalId: UnitProcedure
+      externalId: SearchUnitProcedure
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: UnitProcedure
+        externalId: SearchUnitProcedure
         version: "{{ dm_search_version }}"
         type: view
       identifier: unit
@@ -158,13 +158,13 @@ properties:
   productDefinitions:
     source:
       space: "{{ search_space }}"
-      externalId: ProductDefinition
+      externalId: SearchProductDefinition
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ProductDefinition
+        externalId: SearchProductDefinition
         version: "{{ dm_search_version }}"
         type: view
       identifier: unit
@@ -179,13 +179,13 @@ properties:
   productRequests:
     source:
       space: "{{ search_space }}"
-      externalId: ProductRequest
+      externalId: SearchProductRequest
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: ProductRequest
+        externalId: SearchProductRequest
         version: "{{ dm_search_version }}"
         type: view
       identifier: unit

@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: Enterprise
+externalId: SearchEnterprise
 name: Enterprise
 description: An organization that coordinates the operation of one or more sites.
 version: "{{ dm_search_version }}"
@@ -68,13 +68,13 @@ properties:
   sites:
     source:
       space: "{{ search_space }}"
-      externalId: Site
+      externalId: SearchSite
       version: "{{ dm_search_version }}"
       type: view
     through:
       source:
         space: "{{ search_space }}"
-        externalId: Site
+        externalId: SearchSite
         version: "{{ dm_search_version }}"
         type: view
       identifier: enterprise

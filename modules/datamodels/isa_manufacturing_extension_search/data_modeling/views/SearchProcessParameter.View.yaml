@@ -1,5 +1,5 @@
 space: "{{ search_space }}"
-externalId: ProcessParameter
+externalId: SearchProcessParameter
 name: Process parameter
 description: Information that is needed to manufacture a material but does not fall into the
   classification of process input or process output. Examples of process parameter information
@@ -123,7 +123,7 @@ properties:
       production tracking. This relationship is essential for ISA-88 production tracking, where process parameters are used to track phases. [ISA-88]
     source:
       space: "{{ search_space }}"
-      externalId: Phase
+      externalId: SearchPhase
       version: "{{ dm_search_version }}"
       type: view
   productSegment:
@@ -141,6 +141,6 @@ properties:
       production tracking, where process parameters are used to track product segments. [ISA-95 Level 3]
     source:
       space: "{{ search_space }}"
-      externalId: ProductSegment
+      externalId: SearchProductSegment
       version: "{{ dm_search_version }}"
       type: view
