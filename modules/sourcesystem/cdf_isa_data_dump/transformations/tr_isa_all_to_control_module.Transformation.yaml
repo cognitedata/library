@@ -9,7 +9,7 @@ destination:
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true  # other transformations write to the same nodes
+ignoreNullFields: false
 isPublic: true
 conflictMode: upsert
 authentication:

@@ -32,10 +32,6 @@ SELECT
   FIRST(procedureName, true) AS name,
   FIRST(sequenceNumber, true) AS sequenceNumber,
   FIRST(procedureDescription, true) AS description,
-  CAST(NULL AS timestamp) AS startTime,
-  CAST(NULL AS timestamp) AS endTime,
-  CAST(NULL AS timestamp) AS scheduledStartTime,
-  CAST(NULL AS timestamp) AS scheduledEndTime,
   FIRST(recipe, true) AS recipe,
   array_distinct(flatten(collect_list(batch))) AS batch
 FROM withRefs

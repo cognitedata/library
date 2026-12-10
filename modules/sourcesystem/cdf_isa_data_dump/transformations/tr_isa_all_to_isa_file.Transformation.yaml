@@ -9,7 +9,7 @@ destination:
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true  # other transformations write to the same nodes
+ignoreNullFields: true  # the file upload writes name and mimeType to the same nodes
 isPublic: true
 conflictMode: upsert
 authentication:

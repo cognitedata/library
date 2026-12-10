@@ -1,6 +1,7 @@
 WITH base AS (
   SELECT
     CAST(workOrderId AS string) AS workOrderExternalId,
+    CAST(`key` AS string) AS rowKey,
     CAST(workOrderId AS string) AS workOrderId,
     CAST(workOrderNumber AS string) AS workOrderNumber,
     CAST(workOrderName AS string) AS workOrderName,
@@ -44,7 +45,7 @@ SELECT
   FIRST(workOrderId, true) AS workOrderId,
   FIRST(workOrderNumber, true) AS workOrderNumber,
   FIRST(workOrderName, true) AS name,
-  FIRST(description, true) AS description,
+  MIN_BY(description, rowKey) AS description,
   FIRST(workType, true) AS workType,
   FIRST(workStatus, true) AS workStatus,
   FIRST(actualStartTimeTs, true) AS startTime,

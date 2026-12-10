@@ -52,8 +52,6 @@ SELECT
   FIRST(batchSizeUnit, true) AS batchSizeUnit,
   FIRST(startTime, true) AS startTime,
   FIRST(endTime, true) AS endTime,
-  FIRST(startTime, true) AS scheduledStartTime,
-  FIRST(endTime, true) AS scheduledEndTime,
   FIRST(recipe, true) AS recipe,
   FIRST(site, true) AS site,
   array_distinct(flatten(collect_list(workOrders))) AS workOrders

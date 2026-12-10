@@ -1,16 +1,12 @@
 WITH base AS (
   SELECT
     cast(key as string) AS external_id,
-    cast(controlModuleName as string) AS name,
-    cast(description as string) AS description,
     cast(equipmentModuleExternalId as string) AS equipmentModuleExternalId
   FROM `{{ raw_database_isa }}`.`isa_control_module`
 ),
 withRefs AS (
   SELECT
     external_id,
-    name,
-    description,
     CASE
       WHEN equipmentModuleExternalId IS NULL OR equipmentModuleExternalId = '' THEN NULL
       ELSE node_reference('{{ instance_space }}', equipmentModuleExternalId)
@@ -19,8 +15,6 @@ withRefs AS (
 )
 SELECT
   external_id AS externalId,
-  FIRST(name, true) AS name,
-  FIRST(description, true) AS description,
   FIRST(parent, true) AS parent
 FROM withRefs
 GROUP BY external_id

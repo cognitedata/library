@@ -1,4 +1,9 @@
-WITH woTs AS (
+WITH workOrders AS (
+  SELECT DISTINCT CAST(workOrderId AS STRING) AS external_id
+  FROM `{{ raw_database_isa }}`.`isa_work_order`
+  WHERE workOrderId IS NOT NULL AND workOrderId <> ''
+),
+woTs AS (
   SELECT
     CAST(workOrderId AS STRING) AS external_id,
     COLLECT_SET(node_reference('{{ instance_space }}', CAST(`key` AS STRING))) AS timeSeries
@@ -7,9 +12,7 @@ WITH woTs AS (
   GROUP BY workOrderId
 )
 SELECT
-  CAST(w.workOrderId AS STRING) AS externalId,
-  CAST(w.workOrderId AS STRING) AS workOrderId,
-  CAST(w.workOrderNumber AS STRING) AS workOrderNumber,
+  woTs.external_id AS externalId,
   woTs.timeSeries AS timeSeries
-FROM `{{ raw_database_isa }}`.`isa_work_order` w
-LEFT JOIN woTs ON CAST(w.workOrderId AS STRING) = woTs.external_id
+FROM woTs
+JOIN workOrders ON woTs.external_id = workOrders.external_id
