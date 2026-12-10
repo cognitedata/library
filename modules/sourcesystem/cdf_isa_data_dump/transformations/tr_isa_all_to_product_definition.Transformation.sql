@@ -65,7 +65,7 @@ SELECT
   FIRST(productDefinitionId, true) AS productDefinitionId,
   FIRST(productDefinitionName, true) AS name,
   FIRST(definitionDescription, true) AS description,
-  FIRST(definitionVersion, true) AS version,
+  FIRST(definitionVersion, true) AS definitionVersion,
   FIRST(definitionStatus, true) AS status,
   FIRST(validFromTs, true) AS validFrom,
   FIRST(validToTs, true) AS validTo,

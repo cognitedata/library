@@ -29,14 +29,20 @@ single-writer views use `false`, so a value removed in RAW is cleared on the nex
   and `data/` with 100 placeholder PDFs. The PDFs upload as `isa_manufacturing_file_<fileName>`, the
   same externalId `tr_isa_all_to_isa_file` writes, so the file nodes carry the PDF content.
 - `transformations/` — 29 `tr_isa_*` transformations (RAW → `ISA_Manufacturing_DOM` views).
-- `workflows/` — `wf_isa_all_to_manufacturing` (Workflow, WorkflowVersion, WorkflowTrigger).
-  The default trigger schedule fires only on 29 February (leap years); run the workflow manually.
+  External IDs follow `tr_{source}_{location}_to_{target}` as `tr_isa_all_to_<target_view>`. Where two
+  transformations write the same view, the second adds a qualifier: `tr_isa_all_to_isa_asset_control_module`
+  and `tr_isa_all_to_equipment_module_equipment`.
+- `workflows/` — `wf_isa_all_to_manufacturing` (Workflow, WorkflowVersion).
+  No schedule trigger; run the workflow manually after deploy.
 
 The workflow builds the `ISAAsset` tree first, then runs the ISA-95 overlays
 (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule) in parallel, followed by personnel,
 control modules, files, equipment, work orders, time series, the ISA-88 procedural chain and the
 ISA-95 Level 3 production entities. Each task depends on the loads whose nodes it references, and
 any failed task aborts the workflow.
+
+The hierarchy overlays don't write `name`: `tr_isa_all_to_isa_asset` writes it to
+`cdf_cdm:CogniteDescribable` for the same externalId, so run the overlays after that transformation.
 
 ## Deployment
 
@@ -47,7 +53,7 @@ any failed task aborts the workflow.
   space `dm_dom_isa_manufacturing`, instance space `inst_isa_manufacturing`, data model
   `ISA_Manufacturing_DOM` `v1`, and data set `ds_manufacturing_all`.
 - An ingestion service principal (`IDP_CLIENT_ID` / `IDP_CLIENT_SECRET`) that runs the
-  transformations and the workflow trigger. It needs RAW READ on `raw_manufacturing_all_isa`, instance
+  transformations and the workflow. It needs RAW READ on `raw_manufacturing_all_isa`, instance
   WRITE on the instance space and transformation/workflow access on the data set — the
   `producer_isa_pp_*` group from `isa_manufacturing_extension` grants exactly this.
 - Deploying this module and uploading the sample rows needs RAW WRITE, transformation/workflow WRITE
@@ -120,7 +126,7 @@ cdf_isa_data_dump/
 ├── transformations/
 │   └── tr_isa_*.Transformation.{yaml,sql}  # 29 pairs
 └── workflows/
-    └── wf_isa_all_to_manufacturing.Workflow{,Version,Trigger}.yaml
+    └── wf_isa_all_to_manufacturing.Workflow{,Version}.yaml
 ```
 
 ## Support

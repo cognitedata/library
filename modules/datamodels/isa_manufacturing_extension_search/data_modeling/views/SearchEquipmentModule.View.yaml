@@ -1,20 +1,52 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchEquipmentModule
-name: Search Equipment Module
+name: Equipment module
 description: A functional group of equipment that can carry out a finite number of specific minor
   processing activities. An equipment module is typically centered around a piece of process
   equipment (a weigh tank, a process heater, a scrubber, etc.). This term applies to both the
   physical equipment and the equipment entity. Examples of minor process activities are dosing
   and weighing.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   equipmentModuleId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: equipmentModuleId
-    name: Equipment module id
+    name: Equipment module ID
     description: >
       Unique identifier for the equipment module entity, conforming to ISA-88 Equipment Model
       standards. An equipment module represents a functional group of equipment that can perform
@@ -23,23 +55,9 @@ properties:
       should align with ISA-88 equipment classification standards and support integration with
       control systems and engineering databases. Equipment modules bridge physical equipment
       and procedural control in ISA-88 batch control systems. [ISA-88]
-  equipmentModuleName:
-    container:
-      space: "{{enterprise_space}}"
-      externalId: EquipmentModule
-      type: container
-    containerPropertyIdentifier: equipmentModuleName
-    name: Equipment module name
-    description: >
-      Human-readable name for the equipment module, typically describing its functional purpose
-      or processing capability (e.g., "Reactor Module", "Distillation Module", "Filtration Module").
-      The equipmentModuleName follows ISA-88 naming conventions for equipment modules and should
-      be descriptive enough for process engineers and operators to understand the module's function.
-      This name is often used in control system displays, batch recipes, and operational documentation.
-      [ISA-88]
   moduleClass:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: moduleClass
@@ -53,7 +71,7 @@ properties:
       This classification should follow standardized module class taxonomies for consistency. [ISA-88]
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: unit
@@ -66,30 +84,30 @@ properties:
       and process cell organization. This relationship is essential for understanding equipment module
       utilization within unit operations and batch execution. [ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   equipment:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: equipment
-    name: equipment
+    name: Equipment
     description: >
       Reference to the Equipment entities that are part of this equipment module, establishing the
       ISA-88 Equipment Model hierarchical relationship. An equipment module is composed of multiple
       pieces of equipment that work together to perform specific processing activities. The equipment
       relationship enables navigation from equipment module to individual equipment level,
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchEquipment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   capacity:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: capacity
@@ -100,7 +118,7 @@ properties:
       manufacturing operations, and should be consistent with ISA-88 equipment module specifications. [ISA-88]
   capacityUnit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: EquipmentModule
       type: container
     containerPropertyIdentifier: capacityUnit
@@ -110,20 +128,20 @@ properties:
       interpreting the capacity value. Common capacity units include liters, kilograms, cubic meters per hour,
       etc., depending on the nature of the processing activity. This field supports operational planning
       and resource allocation. [ISA-88]
-  controlModule:
+  controlModules:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchControlModule
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchControlModule
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipmentModule
-    name: Control Modules
+    name: Control modules
     description: >
       Reverse relationship collection of all ControlModule entities that are part of this equipment
       module. Control modules represent control logic components that manage the operation of equipment
@@ -134,15 +152,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   phases:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchPhase
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchPhase
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipmentModule
     name: Phases

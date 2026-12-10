@@ -1,21 +1,48 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchProductDefinition
-name: Search Product Definition
+name: Product definition
 description: Definition of the production process and resources (ISA-95 Level 3)
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   productDefinitionId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productDefinitionId
-    name: Product Definition ID
+    name: Product definition ID
     description: >
       Unique identifier for the product definition entity, conforming to ISA-95 Level 3 product
       definition standards. A product definition represents a definition for product segments
@@ -23,22 +50,19 @@ properties:
       consistent tracking across all manufacturing operations, from definition creation through
       production to completion. This identifier should align with product planning systems and
       support integration with product planning and production management platforms. [ISA-95 Level 3]
-  version:
+  definitionVersion:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
-    containerPropertyIdentifier: version
+    containerPropertyIdentifier: definitionVersion
     name: Version
     description: >
-      Version of the product definition, typically describing the version's purpose
-      or time period (e.g., "1.0", "1.1", "1.2"). The version follows ISA-95 Level 3 naming conventions and should be
-      descriptive enough for product planners and operators to identify the version's purpose and the version's changes.
-      This version is often used in product planning systems, production planning displays, and operational
-      documentation. [ISA-95 Level 3]
+      Version of the product definition, for example 1.0 or 1.1, used to tell revisions of the same
+      definition apart. [ISA-95 Level 3]
   status:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: status
@@ -50,11 +74,11 @@ properties:
       documentation. [ISA-95 Level 3]
   validFrom:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: validFrom
-    name: Valid From
+    name: Valid from
     description: >
       Timestamp indicating when the product definition is valid from, enabling time-based product planning and
       production planning. The validFrom, combined with validTo, enables calculation of product definition duration,
@@ -62,11 +86,11 @@ properties:
       planning and production planning optimization. [ISA-95 Level 3]
   validTo:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: validTo
-    name: Valid To
+    name: Valid to
     description: >
       Timestamp indicating when the product definition is valid to, enabling time-based product planning and
       production planning. The validTo, combined with validFrom, enables calculation of product definition duration,
@@ -74,7 +98,7 @@ properties:
       planning and production planning optimization. [ISA-95 Level 3]
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: unit
@@ -86,17 +110,17 @@ properties:
       production tracking. This relationship is essential for understanding how units are utilized within the product definition.
       Through the Unit entity, other levels can be accessed.[ISA-95 Level 3, ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   productSegment:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productSegment
-    name: Product Segment
+    name: Product segment
     description: >
       Reference to the ProductSegment entity that is defined for this product definition, establishing
       the relationship between product definitions and product segments. The productSegment relationship enables
@@ -104,17 +128,17 @@ properties:
       This relationship is essential for understanding how product segments are defined and executed within the product definition.
       [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   productRequest:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: productRequest
-    name: Product Request
+    name: Product request
     description: >
       Reference to the ProductRequest entity that is defined for this product definition, establishing
       the relationship between product definitions and product requests. The productRequest relationship enables
@@ -122,13 +146,13 @@ properties:
       production tracking. This relationship is essential for understanding how product requests are defined and executed within the product definition.
       [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductRequest
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   files:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProductDefinition
       type: container
     containerPropertyIdentifier: files
@@ -141,7 +165,7 @@ properties:
       and production planning activities. Document organization should follow ISA-95 Level 3 document
       classification and naming conventions. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAFile
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view

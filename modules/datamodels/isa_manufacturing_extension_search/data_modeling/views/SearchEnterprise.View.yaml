@@ -1,16 +1,48 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchEnterprise
-name: Search Enterprise
+name: Enterprise
 description: An organization that coordinates the operation of one or more sites.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   enterpriseId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseId
-    name: enterpriseId
+    name: Enterprise ID
     description: >
       Unique identifier for the enterprise entity, representing the top-level organizational
       entity in the ISA-95 hierarchy. The enterprise represents the entire business enterprise
@@ -18,27 +50,13 @@ properties:
       Level 0 organizational identification standards and enables consistent tracking across all
       sites, areas, and manufacturing operations within the enterprise. This identifier is critical
       for multi-enterprise systems and enterprise-level reporting and analysis. [ISA-95 Level 0]
-  enterpriseName:
-    container:
-      space: "{{enterprise_space}}"
-      externalId: Enterprise
-      type: container
-    containerPropertyIdentifier: enterpriseName
-    name: enterpriseName
-    description: >
-      Human-readable name for the enterprise, typically representing the legal business entity
-      or corporate organization name. The enterpriseName follows ISA-95 Level 0 naming
-      conventions and should align with official corporate naming standards. This name is
-      used in enterprise-level reporting, organizational hierarchies, and cross-enterprise
-      data integration. The enterpriseName should be consistent with corporate identity and
-      legal entity registrations. [ISA-95 Level 0]
   enterpriseType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Enterprise
       type: container
     containerPropertyIdentifier: enterpriseType
-    name: enterpriseType
+    name: Enterprise type
     description: >
       Classification or categorization of the enterprise according to its business type, industry
       sector, or organizational structure. Common enterprise types include manufacturing,
@@ -49,18 +67,18 @@ properties:
       [ISA-95 Level 0]
   sites:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchSite
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchSite
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: enterprise
-    name: sites
+    name: Sites
     description: >
       Reverse relationship collection of all Site entities that belong to this enterprise,
       establishing the ISA-95 Level 0 to Level 4 hierarchical relationship. Sites represent

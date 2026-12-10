@@ -1,15 +1,10 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchISAAsset
-name: Search ISA Asset
+name: ISA asset
 description: Search-optimized ISA asset view. Maps to enterprise ISAAsset and CogniteAsset
   containers without implementing CogniteAsset to keep the search model decoupled from CDM
   hierarchy semantics. Hosts reverse relations for search/AI navigation.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   parent:
     name: Parent
@@ -20,9 +15,9 @@ properties:
       type: container
     containerPropertyIdentifier: assetHierarchy_parent
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   root:
     name: Root
@@ -33,9 +28,9 @@ properties:
       type: container
     containerPropertyIdentifier: assetHierarchy_root
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   path:
     name: Path
@@ -47,9 +42,9 @@ properties:
       type: container
     containerPropertyIdentifier: assetHierarchy_path
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   pathLastUpdatedTime:
     name: Path last updated time
@@ -90,22 +85,22 @@ properties:
     description: An automatically updated list of assets with this asset as their parent.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchISAAsset
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: parent
   assetSpecific:
     name: Asset specific
     description: Polymorphic reference to a related ISA-95 entity (Area, Site, Unit, etc.).
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ISAAsset
       type: container
     containerPropertyIdentifier: assetSpecific
@@ -142,7 +137,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm
@@ -167,15 +162,15 @@ properties:
     description: Equipment associated with this asset.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchEquipment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchEquipment
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: asset
   timeSeries:
@@ -183,15 +178,15 @@ properties:
     description: Time series associated with this asset.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISATimeSeries
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchISATimeSeries
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: assets
   files:
@@ -199,15 +194,15 @@ properties:
     description: Files associated with this asset.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAFile
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchISAFile
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: assets
   activities:
@@ -215,14 +210,14 @@ properties:
     description: Work orders associated with this asset.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchWorkOrder
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: assets

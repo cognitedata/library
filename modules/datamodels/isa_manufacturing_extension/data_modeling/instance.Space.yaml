@@ -1,0 +1,2 @@
+space: "{{ instance_space }}"
+name: ISA manufacturing instance space

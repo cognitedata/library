@@ -1,0 +1,97 @@
+space: {{ enterprise_space }}
+externalId: EquipmentModule
+name: Equipment module
+description: A functional group of equipment that can carry out a finite number of specific minor
+  processing activities. An equipment module is typically centered around a piece of process
+  equipment (a weigh tank, a process heater, a scrubber, etc.). This term applies to both the
+  physical equipment and the equipment entity. Examples of minor process activities are dosing
+  and weighing.
+usedFor: node
+properties:
+  equipmentModuleId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: equipmentModuleId
+    description: "Unique identifier for the equipment module entity, conforming to ISA-88 Equipment Model standards."
+  moduleClass:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: moduleClass
+    description: "Classification of the equipment module according to its functional class or processing capability, following ISA-88 equipment module classifications."
+  capacity:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: capacity
+    description: "The capacity of the equipment module, typically expressed in units relevant to the processing capability or throughput of the module."
+  capacityUnit:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: capacityUnit
+    description: "The unit of measurement for the equipment module's capacity, ensuring clarity and consistency in interpreting the capacity value."
+  unit:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unit
+    description: "Reference to the Unit entity that contains or utilizes this equipment module, establishing the ISA-88 Equipment Model hierarchical relationship."
+  equipment:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: equipment
+    description: "Reference to the Equipment entities that are part of this equipment module, establishing the ISA-88 Equipment Model hierarchical relationship."
+
+indexes:
+  equipmentModuleIdIndex:
+    properties:
+    - equipmentModuleId
+    cursorable: true
+    indexType: btree
+  moduleClassIndex:
+    properties:
+    - moduleClass
+    cursorable: true
+    indexType: btree
+  unitIndex:
+    properties:
+    - unit
+    cursorable: true
+    indexType: btree
+  equipmentIndex:
+    properties:
+    - equipment
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteAsset:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteAsset
+      type: container

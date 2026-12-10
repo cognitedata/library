@@ -1,18 +1,50 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchProcessCell
-name: Search Process Cell
+name: Process cell
 description: A logical grouping of equipment that includes the equipment required for production of
   one or more batches. It defines the span of logical control of one set of process equipment within
   an area. This term applies to both the physical equipment and the equipment entity.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   processCellId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessCell
       type: container
     containerPropertyIdentifier: processCellId
-    name: Process cell id
+    name: Process cell ID
     description: >
       Unique identifier for the process cell entity, conforming to ISA-95 Level 4 hierarchy
       standards. A process cell represents a collection of units that perform a specific
@@ -20,23 +52,9 @@ properties:
       tracking across all manufacturing operations. This identifier should align with ISA-95 naming
       conventions for functional location identification, enabling traceability from design through
       operations and maintenance phases. [ISA-95 Level 4]
-  processCellName:
-    container:
-      space: "{{enterprise_space}}"
-      externalId: ProcessCell
-      type: container
-    containerPropertyIdentifier: processCellName
-    name: Process cell name
-    description: >
-      Human-readable name for the process cell, representing a collection of units that perform
-      a specific manufacturing function as defined by ISA-95 Level 4. The process cell name
-      typically describes the functional purpose or processing capability of the cell (e.g.,
-      "Reaction Cell", "Separation Cell", "Packaging Cell"). This name should align with ISA-95
-      functional location naming standards and be descriptive enough for operational personnel to
-      identify the cell's purpose and scope within the manufacturing facility. [ISA-95 Level 4]
   processCellType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessCell
       type: container
     containerPropertyIdentifier: processCellType
@@ -50,7 +68,7 @@ properties:
       support cross-facility comparisons and analytics. [ISA-95 Level 4]
   area:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: ProcessCell
       type: container
     containerPropertyIdentifier: area
@@ -63,21 +81,21 @@ properties:
       containment relationships for functional locations within the physical area boundary.
       [ISA-95 Level 4]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchArea
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   units:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchUnit
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: processCell
     name: Units

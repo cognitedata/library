@@ -1,0 +1,67 @@
+name: "{{ ingestion_group_name }}"
+sourceId: "{{ ingestion_source_id }}"
+metadata:
+  origin: cognite-toolkit
+capabilities:
+  # minimum runtime capabilities
+  - projectsAcl:
+      actions:
+        - READ
+        - LIST
+      scope:
+        all: {}
+  - groupsAcl:
+      actions:
+        - LIST
+      scope:
+        all: {}
+  - sessionsAcl:
+      actions:
+        - CREATE
+      scope:
+        all: {}
+  # sample source read by the cdf_isa_data_dump transformations
+  - rawAcl:
+      actions:
+        - READ
+      scope:
+        tableScope:
+          dbsToTables:
+            "{{ raw_database_isa }}": []
+  - transformationsAcl:
+      actions:
+        - READ
+        - WRITE
+      scope:
+        datasetScope:
+          ids:
+            - "{{ dataset_external_id }}"
+  - workflowOrchestrationAcl:
+      actions:
+        - READ
+        - WRITE
+      scope:
+        datasetScope:
+          ids:
+            - "{{ dataset_external_id }}"
+  # resolve views and containers (no WRITE, no search space)
+  - dataModelsAcl:
+      actions:
+        - READ
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{ enterprise_space }}"
+            - cdf_cdm
+            - cdf_idm
+            - cdf_cdm_units
+  # write nodes and edges
+  - dataModelInstancesAcl:
+      actions:
+        - READ
+        - WRITE
+        - WRITE_PROPERTIES
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{ instance_space }}"

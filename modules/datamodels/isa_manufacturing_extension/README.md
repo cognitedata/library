@@ -1,150 +1,233 @@
-# ISA Manufacturing Extension (Enterprise)
+# ISA Manufacturing Extension — ISA-95/ISA-88 enterprise data model
 
 ## Overview
 
-This module provides an **enterprise** ISA-95/ISA-88 based manufacturing domain model for Cognite Data Fusion (CDF). It defines spaces, containers, views, and a composed data model, along with optional RAW seed data, SQL transformations, and a workflow to orchestrate data loading. The model is not 100% complete for any customers, but contains place holders and structures where project can add properties add & remove views as required by customer.
+This module provides an **enterprise** (`_DOM`) ISA-95/ISA-88 manufacturing domain model for Cognite
+Data Fusion (CDF). It defines the schema and instance spaces, 24 containers, 26 views that extend the
+Cognite Core Data Model (CDM), the composed data model `ISA_Manufacturing_DOM`, a data set, a location
+filter and persona access groups. It is a template: it holds placeholders and structures that a
+project adapts — add or remove properties and views to match the customer's sources.
 
-> **Companion search solution module:** [`isa_manufacturing_extension_search`](../isa_manufacturing_extension_search/README.md) provides a search-optimized solution model that **maps to** the enterprise containers defined here without `implements:`-ing the enterprise views. The two modules version independently and live in separate spaces (`dm_dom_isa_manufacturing` vs. `dm_sol_isa_manufacturing_search`), so views can share externalIds (e.g. `ISAAsset`, `Equipment`, `WorkOrder`) without collision. See `.cursor/skills/cognite-data-modeling/references/cdf-enterprise-vs-solution.md` for the layering rationale.
+The module defines **schema only**. Sample RAW rows, PDFs, transformations and the load workflow live
+in [`sourcesystem/cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md), which can be
+dropped once real extractors are connected.
 
-This module follows Cognite's best practices for data modeling, focusing on practical, operational design rather than academic theory. It is optimized for industrial scale, high performance, and flexibility.
+> **Companion search solution module:** [`isa_manufacturing_extension_search`](../isa_manufacturing_extension_search/README.md)
+> provides a search-optimized `_SOL` model that **maps to** the enterprise containers defined here
+> without `implements:`-ing the enterprise views. The two modules version independently and live in
+> separate spaces (`dm_dom_isa_manufacturing` vs. `dm_sol_isa_manufacturing_search`).
 
-### Key Principles
+**consumers:**
 
-- Leverages Cognite Data Modeling (Service + AI)
-- Follows best practices for extending the Core Data Model (CDM)
-- Supports both direct and reverse direct relationships
-- Uses AI-friendly naming and descriptions to improve navigation and ensure accurate AI outputs
-- Builds the data model around the Asset Hierarchy to simplify navigation and centralize relationship information
-- Extends the Asset Hierarchy across multiple containers and views, reusing the same externalId to make navigation, search, and grouping easier
+- `ISA_Manufacturing_Search_SOL` (`{{ dm_search_version }}`, default `v1`) — maps the enterprise
+  **containers** only, so it is not pinned to an enterprise view version; container changes still
+  affect it
+- Sample dump transformations in [`cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md)
+  (write through the enterprise views at `{{ dm_enterprise_version }}`, default `v1`) and workflow
+  `wf_isa_all_to_manufacturing`
 
-### Performance & Structure
+### Key principles
 
-- Uses purpose-specific (not generic) containers, allowing targeted indexing for faster queries
-- Ensures smooth compatibility with CDF services such as Search and Canvas
-- Clearly separates properties according to ISA-95 hierarchy levels
+- Extends the Core Data Model (CDM): `ISAAsset` is the single `CogniteAsset` implementer; `WorkOrder`
+  implements `CogniteActivity`, `ISATimeSeries` implements `CogniteTimeSeries`, `ISAFile` implements `CogniteFile`.
+- `WorkOrder` and `Operation` use CDM `CogniteActivity`, not IDM `CogniteMaintenanceOrder` / `CogniteOperation`:
+  an ISA-95 Level 3 work order is a manufacturing execution instruction (production or maintenance), and
+  IDM is shaped for maintenance work management. If maintenance orders come from an EAM/CMMS (SAP PM,
+  Maximo), model them on IDM in a separate module and link them to `Equipment` / `ISAAsset`.
+- The data model lists only the CDM views the ISA views implement or relate to; 3D and annotation
+  views are left out. Add them to `enterprise.DataModel.yaml` if a consumer navigates them through this model.
+- Purpose-specific containers (not generic), so each entity can be indexed for its own queries.
+- Separates properties by ISA-95 hierarchy level and reuses the asset externalId across the
+  hierarchy overlay views (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule) for easy
+  navigation in Search and Canvas.
+- AI-friendly names and descriptions on every view and property.
 
-### User Experience
+### Data model architecture diagram
 
-- Improved navigation in Search and Canvas through well-structured properties and hierarchy
-- Optimized for common use cases, especially AI-driven ones, where "Asset" data is brought into Canvas. Organizing asset properties by parent asset levels improves clarity and user experience
+![ISA Manufacturing Data Model: views and relations](isa_data_model_views.svg)
 
+The diagram shows all 26 views and every direct relation between them, labelled with the property
+name. A solid arrow has a `multi_reverse_direct_relation` declared back on the target; a dashed arrow
+is one-way. The views are grouped by standard and purpose:
 
-### Data Model Architecture Diagram
-
-The following diagram illustrates the relationships and hierarchies within the ISA-95/ISA-88 manufacturing data model:
-
-![ISA Manufacturing Data Model Architecture](ISA%20DM-ISA%20DM.drawio.svg)
-
-The draw.io diagram is available on request where changes relevant for the project can be added   
-
-The diagram shows:
-
-- **ISA-95 Organizational Hierarchy** (vertical structure): Enterprise → Site → Area → ProcessCell → Unit → EquipmentModule
-- **ISA-88 Procedural Hierarchy** (recipe execution): Recipe → Procedure → UnitProcedure → Operation → Phase
-- **ISA-95 Level 3 Production Management**: ProductDefinition → ProductRequest → ProductSegment
-- **Cross-hierarchy relationships**: How organizational, procedural, and production management entities connect
-- **Process Data Integration**: How ProcessParameters and ISATimeSeries link to both ISA-88 and ISA-95 entities
-- **Work Order Integration**: How WorkOrders bridge production planning and execution
-
-### Standards Compliance
-
-This data model is based on two key international standards for manufacturing:
-
-- **ISA-95 (ANSI/ISA-95)**: Enterprise-Control System Integration standard that defines the hierarchical structure of manufacturing operations from enterprise level (Level 0) down to production units (Level 4). This model implements the ISA-95 organizational hierarchy including Enterprise, Site, Area, ProcessCell, Unit, and EquipmentModule entities.
-
-- **ISA-88 (ANSI/ISA-88)**: Batch Control standard that defines procedural models for batch manufacturing. This model implements the ISA-88 procedural hierarchy including Recipe, Procedure, UnitProcedure, Operation, and Phase entities, along with Batch execution tracking.
-
-The data model integrates both standards to provide a comprehensive manufacturing data structure that supports:
-- **Organizational hierarchy** (ISA-95 Levels 0-4): Enterprise → Site → Area → ProcessCell → Unit → EquipmentModule
-- **Production management** (ISA-95 Level 3): ProductDefinition → ProductRequest → ProductSegment
-- **Procedural hierarchy** (ISA-88): Recipe → Procedure → UnitProcedure → Operation → Phase
-- **Execution tracking**: Batch (ISA-88), WorkOrder (ISA-95 Level 3), linking production planning to execution
-- **Process data integration**: ProcessParameter definitions with ISATimeSeries actual values, linking to both ISA-88 phases and ISA-95 product segments
-- **Quality and process data**: QualityResult, ProcessParameter with time series integration
-- **Cross-hierarchy relationships**: Seamless navigation between ISA-95 organizational structure, ISA-95 production management, and ISA-88 procedural execution
-
-## Architecture
-
-Use the Data Model Architecture Diagram above as orientation:
-
-- `ISAAsset` is the central asset node and the single `CogniteAsset` implementer in the enterprise model.
-- ISA-95 organizational, ISA-88 procedural, and production-management views connect through direct relations across the hierarchy.
-- The enterprise `ISAAsset` view holds canonical CDM asset semantics and the `children` reverse relation (mirroring `CogniteAsset.parent`). All solution-shaped reverse relations (`activities`, `timeSeries`, `files`, `equipment`, …) live in the **search solution module** on its `ISAAsset` view, not here. This keeps the enterprise model decoupled from solution navigation patterns.
+- **Physical model (where)**: Enterprise → Site → Area (shared ISA-95 / ISA-88 levels) → ProcessCell →
+  Unit → EquipmentModule → ControlModule, plus Equipment
+- **ISA-88 batch control (how)**: Recipe → Procedure → UnitProcedure → Operation → Phase, with
+  ProcessParameter, and Batch as the hub that ties the procedure, material, work orders and quality together
+- **ISA-95 Level 3 operations management (what)**: ProductDefinition, ProductRequest and ProductSegment
+  for planning; WorkOrder and Personnel for execution; Material, MaterialLot and QualityResult for material and quality
+- **Cognite Core Data Model (CDM)**: ISAAsset, ISATimeSeries and ISAFile, which most views link to for context
 
 ### Why the model is split into enterprise + search
 
-The model is delivered as **two modules** that version independently:
-
 | Module | Space | Role |
 |--------|-------|------|
-| `isa_manufacturing_extension` (this one) | `dm_dom_isa_manufacturing` | Owns containers, indexes, and the canonical CDM-implementing views. Treated as the durable contract. |
-| `isa_manufacturing_extension_search` | `dm_sol_isa_manufacturing_search` | Maps to the enterprise containers via `container:` + `containerPropertyIdentifier:`. Hosts solution-shaped reverse relations. Free to bump versions independently. |
+| `isa_manufacturing_extension` (this one) | `dm_dom_isa_manufacturing` | Owns containers, indexes and the CDM-implementing views. The durable contract. |
+| `isa_manufacturing_extension_search` | `dm_sol_isa_manufacturing_search` | Maps the enterprise containers via `container:` + `containerPropertyIdentifier:` and re-declares the reverse relations between search views. Versions independently. |
 
-Reasons for the split (per `cdf-enterprise-vs-solution.md`):
+1. **Containers are the durable contract.** Solution views map enterprise *containers* rather than
+   `implements:`-ing enterprise *views*, so search can re-shape and re-version without forcing
+   enterprise consumers to migrate.
+2. **Reverse relations are declared per layer.** A reverse must point `through` a view in its own
+   model, so both modules declare them: enterprise views reverse enterprise directs (for example
+   `ISAAsset.equipment`, `ISAAsset.timeSeries`, `ISAAsset.files`, `ISAAsset.activities`), and the
+   search views re-declare the same reverses against the search views.
+3. **Same view externalIds in different spaces are intentional.** Both modules expose `ISAAsset`,
+   `Equipment`, `WorkOrder`, … in their own spaces, so consumers see consistent names.
+4. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `dm_search_version` (search)
+   bump separately.
 
-1. **Containers are the durable contract.** Solution views map to enterprise *containers* rather than `implements:`-ing enterprise *views*, so the search model can re-shape and re-version without forcing enterprise consumers to migrate.
-2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `WorkOrder.equipment`, `ISATimeSeries.assets`, …) belong to the search model, so the matching reverses (`ISAAsset.activities`, `Equipment.activities`, `ISAAsset.timeSeries`, …) live on the search-side views — not piled onto this enterprise model.
-3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `ISAAsset` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its own `ISAAsset` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
-4. **Same externalIds in different spaces are intentional.** Both modules expose views named `ISAAsset`, `Equipment`, `WorkOrder`, etc. They live in different spaces, so there is no collision; this gives consumers consistent names whether they read the enterprise or search model.
-5. **Independent lifecycles.** `enterprise_dm_version` (enterprise) and `search_dm_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+## Module Components
 
-## Module structure
+| Resource | Files | Identifier (default) |
+|----------|-------|----------------------|
+| Schema space | `data_modeling/enterprise.Space.yaml` | `{{ enterprise_space }}` (`dm_dom_isa_manufacturing`) |
+| Instance space | `data_modeling/instance.Space.yaml` | `{{ instance_space }}` (`inst_isa_manufacturing`) |
+| Containers | `data_modeling/containers/<Entity>.Container.yaml` (24) | PascalCase entity name |
+| Views | `data_modeling/views/<Entity>.View.yaml` (26) | PascalCase entity name |
+| Data model | `data_modeling/enterprise.DataModel.yaml` | `{{ enterprise_data_model_external_id }}` (`ISA_Manufacturing_DOM`) `{{ dm_enterprise_version }}` |
+| Data set | `data_sets/dataset.DataSet.yaml` | `{{ dataset_external_id }}` (`ds_manufacturing_all`) |
+| Location filter | `locations/enterprise.LocationFilter.yaml` | `{{ enterprise_location_filter_external_id }}` (`loc_manufacturing_all`) |
+| Access groups | `auth/*.Group.yaml` | see below |
+
+### Access groups
+
+Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` / `consumer_all_*`
+groups. The groups scope only resources this module owns, so it deploys without the search module.
+The search admin and consumer groups live in `isa_manufacturing_extension_search`.
+
+| File | Default name | Source ID variable | Purpose |
+|------|--------------|--------------------|---------|
+| `auth/admin.Group.yaml` | `admin_isa_all_dev` | `ISA_ADMIN_GROUP_SOURCE_ID` | Schema WRITE on the enterprise space, data set owner, enterprise location filter |
+| `auth/dom_producer.Group.yaml` | `producer_isa_dom_dev` | `ISA_DOM_PRODUCER_GROUP_SOURCE_ID` | Read schema, write instances in `{{ instance_space }}` |
+| `auth/ingestion.Group.yaml` | `producer_isa_pp_dev` | `ISA_INGESTION_GROUP_SOURCE_ID` | Pipeline principal: read `{{ raw_database_isa }}`, run transformations/workflows, write instances |
+| `auth/operator.Group.yaml` | `producer_isa_wf_dev` | `ISA_OPERATOR_GROUP_SOURCE_ID` | Run and monitor the workflow; no instance or schema WRITE |
+
+Set the four `ISA_*_GROUP_SOURCE_ID` environment variables to the IdP group object IDs before
+`cdf deploy`. Rename groups per environment in `config.<env>.yaml` (for example `admin_isa_all_prod`).
+
+### Configuration
+
+All variables live in `default.config.yaml`; override them under
+`variables.modules.datamodels.isa_manufacturing_extension` in `config.<env>.yaml`.
+
+| Variable | Purpose |
+|----------|---------|
+| `enterprise_space` | Schema space for containers, views and the data model |
+| `instance_space` | Instance space for all ISA nodes. The `common/cdf_project_foundation` setup wizard sets it to `inst_{site}_isa_manufacturing` |
+| `enterprise_data_model_external_id` / `enterprise_data_model_name` | Data model id and display name |
+| `dm_enterprise_version` | Version of enterprise views and the data model |
+| `dataset_external_id` / `dataset_name` | Data set for lineage and access scoping |
+| `enterprise_location_filter_external_id` / `_name` | Enterprise location filter |
+| `*_group_name` / `*_source_id` | Access group names and IdP source IDs |
+| `raw_database_isa` | Sample RAW database owned by `cdf_isa_data_dump`, scoped on the pp/wf groups |
+
+Keep these shared values in sync when you override them:
+
+- With `variables.modules.datamodels.isa_manufacturing_extension_search`: `enterprise_space` and
+  `instance_space`.
+- With `variables.modules.sourcesystem.cdf_isa_data_dump`: `enterprise_space`, `instance_space`,
+  `enterprise_data_model_external_id`, `dm_enterprise_version`, `dataset_external_id` and
+  `raw_database_isa`.
+
+## Deployment
+
+### Prerequisites
+
+- Cognite Toolkit ≥ 0.9.
+- A Toolkit project with `cdf.toml` and valid credentials for the target CDF project.
+- The `ISA_*_GROUP_SOURCE_ID` environment variables set (see [Access groups](#access-groups)).
+- The `FDX_VIEW_SWITCHER` feature flag enabled for the CDF project (view switcher in Data Modeling).
+
+### Adding to an existing Toolkit project
+
+Add `datamodels/isa_manufacturing_extension` (and optionally `datamodels/isa_manufacturing_extension_search`
+and `sourcesystem/cdf_isa_data_dump`) to your package's module list, or select the
+**ISA 88/95 Manufacturing Data Model template** from the Data models package with `cdf modules add`.
+
+### Deploy
+
+```bash
+cdf build -c config.dev.yaml
+cdf deploy --dry-run
+cdf deploy
+```
+
+This module deploys on its own. `isa_manufacturing_extension_search` and `cdf_isa_data_dump` are
+optional and both require this module: deploy it first, then either of them.
+
+### Sample data
+
+Install [`sourcesystem/cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md), upload its
+RAW rows with `cdf data upload dir`, and run `wf_isa_all_to_manufacturing`. Remove the dump
+module once real sources are connected — see [`SPEC.md`](SPEC.md).
+
+## Module Structure
 
 ```
 isa_manufacturing_extension/
-├── default.config.yaml              # enterprise_space, instance_space, enterprise_dm_version, …
 ├── module.toml
+├── default.config.yaml
+├── README.md
+├── SPEC.md                              # adaptation contract (how to extend)
+├── isa_data_model_views.svg             # views and relations diagram
+├── auth/
+│   ├── admin.Group.yaml
+│   ├── dom_producer.Group.yaml
+│   ├── ingestion.Group.yaml
+│   └── operator.Group.yaml
 ├── data_modeling/
-│   ├── containers/                  # 24 enterprise container definitions
-│   │   ├── dm_dom_isa_manufacturing_Area.Container.yaml
-│   │   ├── dm_dom_isa_manufacturing_Batch.Container.yaml
-│   │   ├── ...
-│   │   └── dm_dom_isa_manufacturing_WorkOrder.Container.yaml
-│   ├── views/                       # 26 enterprise view definitions
-│   │   ├── Area.view.yaml
-│   │   ├── Batch.view.yaml
-│   │   ├── ISAFile.view.yaml
-│   │   ├── ISATimeSeries.view.yaml
-│   │   ├── ...
-│   │   └── WorkOrder.view.yaml
-│   ├── dm_dom_isa_manufacturing.DataModel.yaml   # Enterprise (DOM) data model
-│   ├── dm_dom_isa_manufacturing.Space.yaml       # Schema space ({{ enterprise_space }})
-│   └── inst_isa_manufacturing.Space.yaml         # Instance space ({{ instance_space }})
+│   ├── enterprise.Space.yaml
+│   ├── instance.Space.yaml
+│   ├── enterprise.DataModel.yaml
+│   ├── containers/<Entity>.Container.yaml   # 24
+│   └── views/<Entity>.View.yaml             # 26
 ├── data_sets/
-│   └── isa_manufacturing.DataSet.yaml
-├── locations/
-│   └── loc_manufacturing_all.LocationFilter.yaml
-├── raw/                             # RAW table definitions + optional seed CSVs
-├── transformations/                 # owned by sourcesystem/cdf_isa_data_dump (tr_isa_all_to_*)
-│   ├── tr_isa_all_to_isa_asset.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{enterprise,site,area,process_cell,unit,equipment_module}.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{personnel,control_module}.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_isa_asset_control_module.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_isa_file.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_equipment.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_equipment_module_equipment.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{work_order,isa_timeseries,work_order_timeseries}.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{recipe,batch,material,material_lot,quality_result}.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{product_request,product_segment,product_definition,process_parameter}.Transformation.{sql,yaml}
-│   └── tr_isa_all_to_{procedure,unit_procedure,operation,phase}.Transformation.{sql,yaml}
-├── workflows/
-│   ├── wf_isa_all_to_manufacturing.Workflow.yaml
-│   └── wf_isa_all_to_manufacturing.WorkflowVersion.yaml
-└── files/                           # Sample PDFs for file-ingestion demos
+│   └── dataset.DataSet.yaml
+└── locations/
+    └── enterprise.LocationFilter.yaml
 ```
 
-The companion search module [`isa_manufacturing_extension_search`](../isa_manufacturing_extension_search/README.md) owns the solution-space views (`Search*`) and its own data model in `dm_sol_isa_manufacturing_search`. Deploy this enterprise module first.
+## Adapting this template
 
-### What each part does
+Read [`SPEC.md`](SPEC.md) before wiring the model to a real project. In short:
 
-- **data_modeling/containers**: Column-level schemas for each entity (Area, Batch, Equipment, …). Filenames are prefixed `dm_dom_isa_manufacturing_`; containers are deployed to `{{ enterprise_space }}`.
-- **data_modeling/views**: Logical views over containers with relationships; many views `implement` standard `cdf_cdm` interfaces (e.g., `CogniteActivity`, `CogniteDescribable`). `ISAFile` and `ISATimeSeries` map to CDM file/time-series containers.
-- **dm_dom_isa_manufacturing.DataModel.yaml**: The enterprise (DOM) data model aggregating all views from this module and referenced `cdf_cdm` interfaces.
-- **Spaces**: `dm_dom_isa_manufacturing.Space.yaml` defines the schema space (`enterprise_space`); `inst_isa_manufacturing.Space.yaml` holds instances (`instance_space`).
-- **data_sets**: CDF dataset used by transformations and for lineage.
-- **raw**: Optional RAW tables and seed data to bootstrap asset trees and entity instances.
-- **transformations**: SQL transformations (`tr_isa_*`) that materialize instances and relations into `{{ instance_space }}`.
-- **workflows**: CDF Workflow orchestrating transformations in dependency order.
+1. Inventory the demo surface (`cdf_isa_data_dump`) and decide which entities have a real source.
+2. Set the instance space(s) from the derived domain (site, plant, access boundary) before the first
+   production deploy — spaces are permanent.
+3. Trim unused entities (container, view, data model entry, search view, transformation, workflow task, RAW table).
+4. Add properties on the ISA containers while pre-production; after go-live, add them only on new
+   extension containers. Never add properties to CDM/IDM containers or duplicate CDM properties.
+5. Align the search views with every container you keep, rename, trim or add.
+
+## Versioning policy
+
+- `dm_enterprise_version` is the enterprise model version. Bump only on breaking enterprise view changes.
+- Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes need
+  a documented migration (export → recreate → re-ingest), not a version bump.
+- The search model has its own `dm_search_version` and bumps independently.
+
+## Upgrading from an earlier version
+
+Earlier versions used snake_case property names (`area_type`, `unit_class`, …), ISA-specific copies of
+CDM fields, and identifiers that did not follow the CDF naming convention. Properties now use camelCase
+(for example `areaType`, `unitClass`), the hierarchy containers require `cdf_cdm:CogniteAsset`, and
+`WorkOrder` uses the `cdf_cdm:CogniteSchedulable` times. CDF cannot rename or remove container
+properties, so in a project that has an earlier version deployed, delete the ISA data model, views and
+containers, then redeploy and rerun the workflow.
+
+## Consumers
+
+Update this list in the same PR that bumps `dm_enterprise_version`.
+
+| Consumer | Pinned version | Owner | Notes |
+|----------|---------------|-------|-------|
+| `isa_manufacturing_extension_search` | — | this repo | Maps enterprise containers, not views, so it does not pin an enterprise view version. |
+| `cdf_isa_data_dump` | v1 | this repo | Sample transformations write through `ISA_Manufacturing_DOM`. |
+| _(add other consumers)_ | — | — | Atlas AI, Industrial Canvas, custom apps, etc. |
+
+When deprecating an enterprise view, mark its `description` with `[DEPRECATED — replaced by …]` and
+keep it deployed for at least 90 days.
 
 ## Key entities (views)
 
@@ -185,287 +268,6 @@ The companion search module [`isa_manufacturing_extension_search`](../isa_manufa
 - **Personnel**: `Personnel` - Person involved in manufacturing operations. Links to WorkOrders for work assignment and personnel performance tracking.
 - **ISATimeSeries**: `ISATimeSeries` - Time series data linked to ISA entities. Implements `CogniteTimeSeries` and provides process data acquisition for ISA-95 assets, ISA-88 phases, ISA-95 product segments, and work orders. ISATimeSeries enables real-time and historical process data collection, supporting condition monitoring, performance analysis, and predictive maintenance.
 - **ISAFile**: `ISAFile` - File attachments linked to ISA entities. Provides document management for ProductDefinitions, ProductRequests, ProductSegments, and other ISA entities, supporting comprehensive documentation and compliance requirements.
-
-## How to extend
-
-1. Add a new entity
-   - Create a container in `data_modeling/containers/` (follow naming: `dm_dom_isa_manufacturing_<Entity>.Container.yaml`).
-   - Create a view in `data_modeling/views/<Entity>.view.yaml` referencing the container and define relations.
-   - If applicable, add `implements:` entries with relevant `cdf_cdm` views (e.g., `CogniteDescribable`, `CogniteActivity`).
-   - Include the new view in `data_modeling/dm_dom_isa_manufacturing.DataModel.yaml` under `views:`.
-
-2. Add relationships
-   - Use `source` + `through` in the view to model direct and reverse relations.
-   - Prefer multi‑reverse relations for lists; ensure identifiers match the related view’s property names.
-
-3. Update transformations
-   - Add a new `*.Transformation.sql` and corresponding `*.Transformation.yaml` in `transformations/` to populate/maintain instances for your entity and relations.
-   - Reference the correct dataset and spaces; reuse existing variables where possible.
-
-4. Extend the workflow
-   - Modify `workflows/wf_isa_all_to_manufacturing.Workflow.yaml` to include new transformation tasks, dependencies, and failure handling.
-
-5. Access control / locations
-   - If you need to scope data by location, update or add a `locations/*LocationFilter.yaml` and ensure relevant groups/locations exist in your environment.
-   - This module ships `loc_manufacturing_all.LocationFilter.yaml` for the enterprise (DOM) data model. The search module ships its own location filter for the solution model.
-
-## Configuration
-
-Variables are defined in `default.config.yaml` and overridden per environment in `config.<env>.yaml` at the project root.
-
-```yaml
-# Enterprise schema space (DOM tier) — views and containers
-enterprise_space: dm_dom_isa_manufacturing
-
-# Shared instance space — used by transformations and both enterprise/search modules
-instance_space: inst_isa_manufacturing
-
-# Enterprise view/data model version
-enterprise_dm_version: v1
-
-# Enterprise data model external ID
-dataModelExternalId: ISA_Manufacturing_DOM
-
-# Lineage and ingestion
-datasetExternalId: ds_manufacturing_all
-rawDatabase: raw_manufacturing_all_isa
-workflowVersion: '1'
-```
-
-When deploying alongside the search module, align `enterprise_space`, `enterprise_dm_version`, and `instance_space` in both module configs. The search module adds `search_space`, `search_dm_version`, and `search_data_model_external_id` — see its `default.config.yaml`.
-
-| Variable | Purpose |
-|----------|---------|
-| `enterprise_space` | Schema space for containers and enterprise views |
-| `instance_space` | Instance space for all ISA manufacturing nodes. When using `common/cdf_project_foundation`'s setup wizard, this becomes `inst_{site}_isa_manufacturing` once a site is entered — the value shown above is the domain-only fallback used before a site is set. |
-| `enterprise_dm_version` | Version pin for enterprise views and data model |
-| `dataModelExternalId` | External ID of the DOM data model |
-| `datasetExternalId` | Dataset for transformation lineage |
-| `rawDatabase` | RAW database name for source tables |
-| `workflowVersion` | Workflow version tag |
-
-## Deployment (Cognite Toolkit)
-
-### Prerequisites
-Before you start, ensure you have:
-
-- A Cognite Toolkit project set up locally
-- Your project contains the standard `cdf.toml` file
-- Valid authentication to your target CDF environment
-- Access to a CDF project and credentials
-- `cognite-toolkit` >= 0.8.0
-
-
- **Enable Feature Flags** (Required for CDF):
-   - Navigate to [Cognite Unleash Feature Flags - FDX_VIEW_SWITCHER](https://unleash-apps.cogniteapp.com/projects/default/features/FDX_VIEW_SWITCHER)
-   - Enable the `FDX_VIEW_SWITCHER` feature flag for your CDF project
-   - This feature flag enables the view switcher functionality in CDF Data Modeling, which is required for:
-     - Proper view navigation in the CDF UI
-     - Relationship visualization between views
-     - Switching between different view versions
-     - Enhanced data model exploration capabilities
-   - **Note**: Feature flags are project-specific, so ensure you enable it for the correct CDF project
-   - **Access**: You need appropriate permissions in your CDF project to enable feature flags. Contact your CDF administrator if you don't have access.
-
-
-### Step 1: Enable External Libraries (Toolkit < 0.7.0 only)
-
-On Toolkit < 0.7.0, enable the
-alpha flag:
-
-```toml
-[alpha_flags]
-external-libraries = true
-```
-
-### Step 2 (Optional but Recommended): Enable Usage Tracking
-
-To help improve the Deployment Pack:
-
-```bash
-cdf collect opt-in
-```
-
-### Step 3: Add the Module
-
-Run:
-
-```bash
-cdf modules init . --clean
-```
-
-> **⚠️ Disclaimer**: This command will overwrite existing modules. Commit changes before running, or use a fresh directory.
-
-This opens the interactive module selection interface.
-
-### Step 4: Select the ISA Data Models Package (NOTE: use Space bar to select module)
-
-From the menu, select:
-
-```
-Data models: Data models that extend the core data model 
-  └── ISA 88/95 Manufacturing Data Model template
-```
-
-### Step 5: Verify Folder Structure
-
-After installation, your project should contain:
-
-```
-modules/
-└── data_models/
-    ├── isa_manufacturing_extension/          # Enterprise (DOM) — deploy first
-    └── isa_manufacturing_extension_search/   # Search (SOL) — optional companion
-```
-
-Select both modules if you want the full enterprise + search stack. Continue module selection as prompted, then confirm creation to copy files into your project.
-
-### Step 6: Deploy to CDF
-
-Update `config.<env>.yaml` with your CDF `project` and module variables (`enterprise_space`, `instance_space`, `enterprise_dm_version`, and search-module equivalents if selected).
-
-Build deployment structure:
-```bash
-cdf build
-```
-
-Optional dry run:
-```bash  (optional)
-cdf deploy --dry-run
-```
-
-Deploy module to your CDF project
-```bash
-cdf deploy
-```
-
-Deploy this enterprise module **before** the companion search module — the search module depends on the containers defined here.
-
----
-
-- Note that the deployment uses a set of CDF capabilities, so you might need to add this to the CDF security group used by Toolkit to deploy
-- This will create/update spaces, containers, views, the composed data model, dataset, RAW resources, transformations, and workflows defined by this module.
-
-
-### Run the workflow / transformations
-- After deployment, trigger `wf_isa_all_to_manufacturing` via the CDF Workflows UI or API to execute the transformations in order.
-- The workflow reads from RAW tables (including optional seed data in CSV format) and populates the ISA-95/ISA-88 data model instances.
-- Alternatively, run individual transformations from the CDF UI if you prefer ad‑hoc execution during development.
-
-
-### Workflow Execution Flow
-
-![ISA Manufacturing Data Model Architecture](isa_workflow.png)
-
-
-The workflow runs 24 transformation tasks in dependency order:
-
-1. **Build ISA Asset Tree** (`tr_isa_all_to_isa_asset`) — critical path; aborts workflow on failure
-   - Creates the base `ISAAsset` hierarchy from `{{ rawDatabase }}.isa_asset`
-
-2. **ISA-95 Organizational Hierarchy Overlays** (all run in parallel after step 1, each `skipTask` on failure)
-   - **Enterprise** (`tr_isa_all_to_enterprise`): Enterprise entities (ISA-95 Level 0)
-   - **Site** (`tr_isa_all_to_site`): Site entities with Enterprise relationships (ISA-95 Level 1)
-   - **Area** (`tr_isa_all_to_area`): Area entities with Site relationships (ISA-95 Level 2)
-   - **ProcessCell** (`tr_isa_all_to_process_cell`): ProcessCell entities with Area relationships (ISA-95 Level 3)
-   - **Unit** (`tr_isa_all_to_unit`): Unit entities with ProcessCell relationships (ISA-95 Level 4)
-   - **EquipmentModule** (`tr_isa_all_to_equipment_module`): EquipmentModule entities with Unit relationships (ISA-95 Level 4)
-
-3. **Personnel** (`tr_isa_all_to_personnel`) — depends on Site
-
-4. **Control Module** (`tr_isa_all_to_control_module`) — depends on EquipmentModule
-
-5. **Control Module Asset Overlay** (`tr_isa_all_to_isa_asset_control_module`) — depends on Control Module
-
-6. **Files** (`tr_isa_all_to_isa_file`) — depends on all six org overlays (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule)
-
-7. **Equipment** (`tr_isa_all_to_equipment`) — depends on Files
-
-8. **EquipmentModule–Equipment Relationship** (`tr_isa_all_to_equipment_module_equipment`) — depends on EquipmentModule + Equipment
-
-9. **Work Order** (`tr_isa_all_to_work_order`) — depends on Equipment + Personnel
-
-10. **TimeSeries** (`tr_isa_all_to_isa_timeseries`) — depends on Equipment
-
-11. **Work Order – TimeSeries Relationship** (`tr_isa_all_to_work_order_timeseries`) — depends on Work Order + TimeSeries
-
-12. **Recipe** (`tr_isa_all_to_recipe`) — no upstream dependency
-
-13. **Batch** (`tr_isa_all_to_batch`) — depends on Recipe + Work Order + Site
-
-14. **Material** (`tr_isa_all_to_material`) — depends on Batch
-
-15. **MaterialLot** (`tr_isa_all_to_material_lot`) — depends on Material
-
-16. **QualityResult** (`tr_isa_all_to_quality_result`) — depends on MaterialLot
-
-17. **ProductRequest** (`tr_isa_all_to_product_request`) — depends on Work Order
-
-18. **Procedure** (`tr_isa_all_to_procedure`) — depends on Batch
-
-19. **ProductSegment** (`tr_isa_all_to_product_segment`) — depends on MaterialLot
-
-20. **ProductDefinition** (`tr_isa_all_to_product_definition`) — depends on ProductSegment
-
-21. **ProcessParameter** (`tr_isa_all_to_process_parameter`) — depends on ProductSegment
-
-22. **UnitProcedure** (`tr_isa_all_to_unit_procedure`) — depends on Procedure
-
-23. **Operation** (`tr_isa_all_to_operation`) — depends on UnitProcedure
-
-24. **Phase** (`tr_isa_all_to_phase`) — depends on Operation
-
-### Test Data Loading
-
-The workflow automatically loads test data from the 20 CSV files in the `raw/` directory (one per entity):
-
-| CSV file | Entity |
-|---|---|
-| `isa_asset.Table.csv` | ISAAsset hierarchy |
-| `isa_batch.Table.csv` | Batch |
-| `isa_control_module.Table.csv` | ControlModule |
-| `isa_equipment.Table.csv` | Equipment |
-| `isa_file.Table.csv` | ISAFile |
-| `isa_material.Table.csv` | Material |
-| `isa_material_lot.Table.csv` | MaterialLot |
-| `isa_operation.Table.csv` | Operation |
-| `isa_personnel.Table.csv` | Personnel |
-| `isa_phase.Table.csv` | Phase |
-| `isa_procedure.Table.csv` | Procedure |
-| `isa_process_parameter.Table.csv` | ProcessParameter |
-| `isa_product_definition.Table.csv` | ProductDefinition |
-| `isa_product_request.Table.csv` | ProductRequest |
-| `isa_product_segment.Table.csv` | ProductSegment |
-| `isa_quality_result.Table.csv` | QualityResult |
-| `isa_recipe.Table.csv` | Recipe |
-| `isa_timeseries.Table.csv` | ISATimeSeries |
-| `isa_unit_procedure.Table.csv` | UnitProcedure |
-| `isa_work_order.Table.csv` | WorkOrder |
-
-These CSV files are automatically uploaded to RAW tables during deployment and can be used to:
-- Test the data model structure
-- Validate transformations
-- Demonstrate ISA-95/ISA-88 relationships
-- Provide example data for development and training
-
-### Workflow Features
-
-- **Dependency Management**: Tasks execute only after their dependencies complete successfully
-- **Error Handling**: 
-  - Asset tree build failure aborts the workflow (critical path)
-  - Overlay failures skip individual tasks but continue the workflow
-- **Retry Logic**: Each task includes retry logic (3 retries) for transient failures
-- **Timeout Protection**: Tasks have timeout limits (3600 seconds) to prevent hanging
-
-### Running the Workflow
-
-After deployment, you can trigger the workflow in several ways:
-
-1. **CDF Workflows UI**: Navigate to Workflows in CDF and trigger `wf_isa_all_to_manufacturing`
-2. **CDF API**: Use the Workflows API to trigger the workflow programmatically
-3. **Cognite Toolkit**: Use `cdf workflows run` command (if supported)
-
-The workflow will process all transformations and load test data automatically, creating a complete ISA-95/ISA-88 manufacturing data model instance ready for use.
 
 ## ISA-95/ISA-88 Modeling Conventions and Relationships
 
@@ -592,7 +394,7 @@ The following example illustrates how ISA-95 Level 3 production management integ
    - Links to Equipment for execution
    - Assigns Personnel for work execution
 
-4. **Batch** (Records) (ISA-88) executes:
+4. **Batch** (ISA-88) executes:
    - References Recipe (ISA-88 procedural model)
    - Executes Phases (ISA-88) with ProcessParameters
    - Links to WorkOrder for work management context
@@ -663,38 +465,6 @@ ProductSegment → ProcessParameter → Phase → ISATimeSeries
 WorkOrder → Equipment → Phase → Batch → Recipe
 ```
 
-## Versioning policy
-
-- `enterprise_dm_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
-- Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes require a documented migration (export → recreate → re-ingest), not a version bump.
-- The search solution model has its own `search_dm_version` and bumps independently.
-
-## Upgrading from an earlier version
-
-Earlier versions used snake_case property names (`area_type`, `unit_class`, …). Properties now follow
-the CDF naming convention (camelCase, for example `areaType`, `unitClass`). CDF cannot rename container
-properties, so in a project that has an earlier version deployed, delete the ISA views, containers and
-data model, then redeploy and rerun the workflow.
-
-## Consumers
-
-Maintain this list. Update in the same PR that bumps `enterprise_dm_version`. Until CDF exposes per-consumer version usage, this list is the safety net for breaking changes. See `cdf-enterprise-vs-solution.md` §10.
-
-| Consumer | Pinned version | Owner | Notes |
-|----------|---------------|-------|-------|
-| `isa_manufacturing_extension_search` | v1 | this repo | Maps to enterprise containers; reverse relations live there. |
-| _(add other consumers)_ | — | — | Atlas AI, IndustryCanvas, custom apps, etc. |
-
-When deprecating an enterprise view, mark it in the view `description` with `[DEPRECATED — replaced by …]` and keep it deployed for a minimum 90-day window.
-
-## Conventions & tips
-- Keep `implements:` minimal and purposeful; include only the `cdf_cdm` interfaces your view actually uses.
-- Use camelCase for container and view property identifiers, including relation properties (for example `areaType`, `processCells`).
-- Follow ISA-95/ISA-88 naming conventions in descriptions and property names.
-- Include standard references (e.g., `[ISA-88]`, `[ISA-95 Level 4]`) in property descriptions for clarity.
-- Validate changes locally by running `cdf build` before deploying.
-- Commit your changes alongside updates to transformations/workflows when introducing new entities.
-
 ## Standards References
 
 - **ISA-95**: ANSI/ISA-95.00.01-2010 - Enterprise-Control System Integration Part 1: Models and Terminology
@@ -705,6 +475,6 @@ For more information about these standards, visit:
 - [ISA-88 Standard](https://www.isa.org/standards-and-publications/isa-standards/isa-88)
 
 ## Support
-If you encounter issues with this module or deployment, consult Cognite documentation or contact your Cognite representative.
 
-
+For issues, questions, or contributions, open an issue or pull request in the
+[cognitedata/library](https://github.com/cognitedata/library) repository.

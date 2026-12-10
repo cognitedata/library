@@ -1,0 +1,153 @@
+space: {{ enterprise_space }}
+externalId: ProductDefinition
+name: Product definition
+description: Definition of the product process and resources (ISA-95 Level 3)
+usedFor: node
+properties:
+  productDefinitionId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: productDefinitionId
+    description: "Unique identifier for the product definition entity, conforming to ISA-95 Level 3 product definition standards."
+  definitionVersion:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: definitionVersion
+    description: "Version of the product definition, for example 1.0 or 1.1, used to tell revisions of the same definition apart. [ISA-95 Level 3]"
+  status:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: status
+    description: "Status of the product definition, typically describing the status's purpose and the status's changes."
+  validFrom:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: validFrom
+    description: "Timestamp indicating when the product definition is valid from, enabling time-based product planning and production planning."
+  validTo:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: validTo
+    description: "Timestamp indicating when the product definition is valid to, enabling time-based product planning and production planning."
+  unit:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unit
+    description: "Reference to the Unit entity that is defined for this product definition, establishing the relationship between product definitions and equipment units."
+  productSegment:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: productSegment
+    description: "Reference to the ProductSegment entity that is defined for this product definition, establishing the relationship between product definitions and product segments."
+  productRequest:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: productRequest
+    description: "Reference to the ProductRequest entity that is defined for this product definition, establishing the relationship between product definitions and product requests."
+  files:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: files
+    description: "Collection of document files associated with this product definition, following ISA-95 Level 3 product definition documentation standards."
+indexes:
+  productDefinitionIdIndex:
+    properties:
+    - productDefinitionId
+    cursorable: true
+    indexType: btree
+  statusIndex:
+    properties:
+    - status
+    cursorable: true
+    indexType: btree
+  definitionVersionIndex:
+    properties:
+    - definitionVersion
+    cursorable: true
+    indexType: btree
+  validFromIndex:
+    properties:
+    - validFrom
+    cursorable: true
+    indexType: btree
+  validToIndex:
+    properties:
+    - validTo
+    cursorable: true
+    indexType: btree
+  statusValidFromIndex:
+    properties:
+    - status
+    - validFrom
+    cursorable: true
+    indexType: btree
+  unitIndex:
+    properties:
+    - unit
+    cursorable: false
+    indexType: btree
+  productSegmentIndex:
+    properties:
+    - productSegment
+    cursorable: false
+    indexType: btree
+  productRequestIndex:
+    properties:
+    - productRequest
+    cursorable: false
+    indexType: btree
+  filesIndex:
+    properties:
+    - files
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

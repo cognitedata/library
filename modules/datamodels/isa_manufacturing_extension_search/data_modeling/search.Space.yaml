@@ -1,0 +1,2 @@
+space: "{{ search_space }}"
+name: ISA manufacturing search DM SOL

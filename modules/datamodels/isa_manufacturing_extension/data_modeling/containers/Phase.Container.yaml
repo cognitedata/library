@@ -1,0 +1,140 @@
+space: {{ enterprise_space }}
+externalId: Phase
+name: Phase
+description: The lowest level of procedural element in the procedural control model.
+usedFor: node
+properties:
+  phaseId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: phaseId
+    description: "Unique identifier for the phase entity, conforming to ISA-88 procedural element standards."
+  phaseName:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: phaseName
+    description: "Human-readable name for the phase, typically describing the specific processing activity (e.g., \"Heat to Temperature\", \"Add Material\", \"Hold for Time\", \"Transfer to Next Unit\")."
+  phaseClass:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: phaseClass
+    description: "Classification of the phase according to its processing activity type, following ISA-88 phase classifications."
+  operation:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: operation
+    description: "Reference to the Operation entity that contains this phase, establishing the ISA-88 hierarchical relationship where operations contain phases."
+  equipmentModule:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: equipmentModule
+    description: "Reference to the EquipmentModule entity that is utilized by this phase during execution, establishing the ISA-88 relationship between procedural control and physical equipment."
+  sequenceNumber:
+    type:
+      list: false
+      type: int32
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: sequenceNumber
+    description: "Numeric value indicating the order or sequence in which this phase should be executed within the operation, following ISA-88 phase sequencing standards."
+  phaseState:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: phaseState
+    description: "Current state of the phase execution according to ISA-88 state models."
+  batch:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: batch
+    description: "Reference to the Batch entity that this phase is part of, establishing the relationship between phases and batch execution."
+  timeSeries:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: timeSeries
+    description: "Time series that record process data while this phase runs. [ISA-88]"
+indexes:
+  phaseIdIndex:
+    properties:
+    - phaseId
+    cursorable: true
+    indexType: btree
+  phaseNameIndex:
+    properties:
+    - phaseName
+    cursorable: true
+    indexType: btree
+  phaseClassIndex:
+    properties:
+    - phaseClass
+    cursorable: true
+    indexType: btree
+  phaseStateIndex:
+    properties:
+    - phaseState
+    cursorable: true
+    indexType: btree
+  sequenceNumberIndex:
+    properties:
+    - sequenceNumber
+    cursorable: true
+    indexType: btree
+  operationIndex:
+    properties:
+    - operation
+    cursorable: true
+    indexType: btree
+  equipmentModuleIndex:
+    properties:
+    - equipmentModule
+    cursorable: false
+    indexType: btree
+  batchIndex:
+    properties:
+    - batch
+    cursorable: false
+    indexType: btree
+  timeSeriesIndex:
+    properties:
+    - timeSeries
+    cursorable: false
+    indexType: btree

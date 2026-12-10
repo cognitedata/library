@@ -1,14 +1,9 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchISAFile
-name: ISA File
+name: ISA file
 description: Search-optimized files view. Maps to CogniteFile containers without implementing
   CogniteFile to keep the search model decoupled from CDM file semantics.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   assets:
     name: Assets
@@ -19,10 +14,34 @@ properties:
       type: container
     containerPropertyIdentifier: assets
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
+  mimeType:
+    name: MIME type
+    description: MIME type of the file. Search uses it to decide how to show the file.
+    container:
+      space: cdf_cdm
+      externalId: CogniteFile
+      type: container
+    containerPropertyIdentifier: mimeType
+  isUploaded:
+    name: Is uploaded
+    description: Whether the file content has been uploaded.
+    container:
+      space: cdf_cdm
+      externalId: CogniteFile
+      type: container
+    containerPropertyIdentifier: isUploaded
+  uploadedTime:
+    name: Uploaded time
+    description: When the file content was uploaded.
+    container:
+      space: cdf_cdm
+      externalId: CogniteFile
+      type: container
+    containerPropertyIdentifier: uploadedTime
   name:
     name: Name
     description: Name of the file.
@@ -56,7 +75,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm
@@ -81,31 +100,31 @@ properties:
     description: Equipment related to this file.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchEquipment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchEquipment
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: files
-  productDefinition:
+  productDefinitions:
     name: Product definition
     description: Product definitions related to this file.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductDefinition
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProductDefinition
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: files
   productRequests:
@@ -113,30 +132,30 @@ properties:
     description: Product requests related to this file.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductRequest
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProductRequest
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: files
-  productSegment:
+  productSegments:
     name: Product segment
     description: Product segments related to this file.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProductSegment
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: files

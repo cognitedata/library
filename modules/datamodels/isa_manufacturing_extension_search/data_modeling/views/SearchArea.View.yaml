@@ -1,45 +1,63 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchArea
-name: Search Area
+name: Area
 description: A component of a batch manufacturing site that is identified by physical, geographical,
   or logical segmentation within the site. An area may contain process cells, units, equipment modules,
   and control modules.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   areaId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Area
       type: container
     containerPropertyIdentifier: areaId
-    name: areaId
+    name: Area ID
     description: >
       Unique identifier for the area entity, conforming to ISA-95 Level 4 hierarchy standards.
       This identifier serves as the primary key for the area and ensures consistent tracking across
       all manufacturing operations. The areaId follows ISA-95 naming conventions for functional
       location identification, enabling traceability from design through operations and maintenance
       phases. This field is mandatory and immutable once assigned. [ISA-95 Level 4]
-  areaName:
-    container:
-      space: "{{enterprise_space}}"
-      externalId: Area
-      type: container
-    containerPropertyIdentifier: areaName
-    name: areaName
-    description: >
-      Human-readable name for the area, representing a logical or physical grouping of process cells
-      within a manufacturing site as defined by ISA-95 Level 4. The area name typically describes
-      the functional purpose or physical location of the area (e.g., "Production Area A",
-      "Packaging Zone", "Quality Control Area"). This name should align with ISA-95 functional
-      location naming standards and be descriptive enough for operational personnel to identify the
-      area's purpose and scope within the manufacturing facility. [ISA-95 Level 4]
   areaType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Area
       type: container
     containerPropertyIdentifier: areaType
-    name: areaType
+    name: Area type
     description: >
       Classification or categorization of the area according to its primary function or operational
       characteristics. Common area types in ISA-95 Level 4 include production areas, storage areas,
@@ -49,11 +67,11 @@ properties:
       cross-facility comparisons and analytics. [ISA-95 Level 4]
   site:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Area
       type: container
     containerPropertyIdentifier: site
-    name: site
+    name: Site
     description: >
       Reference to the parent Site entity that contains this area, establishing the ISA-95 Level 4
       hierarchical relationship. The site relationship enables navigation from area to site level and
@@ -61,25 +79,25 @@ properties:
       ISA-95 parent-child location hierarchy principles, ensuring proper containment relationships for
       functional locations within the physical site boundary. [ISA-95 Level 4]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchSite
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   processCells:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProcessCell
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProcessCell
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: area
-    name: processCells
+    name: Process cells
     description: >
       Reverse relationship collection of all ProcessCell entities that belong to this area. Process
       cells represent collections of units that perform specific manufacturing functions as defined

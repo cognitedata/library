@@ -1,0 +1,226 @@
+space: {{ enterprise_space }}
+externalId: ProductSegment
+name: Product segment
+description: Segment of the product process and resources (ISA-95 Level 3)
+implements:
+- space: cdf_cdm
+  externalId: CogniteDescribable
+  version: v1
+  type: view
+version: {{ dm_enterprise_version }}
+properties:
+  productSegmentId:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: productSegmentId
+    name: Product Segment ID
+    description: >
+      Unique identifier for the product segment entity, conforming to ISA-95 Level 3 product
+      segment standards. A product segment represents a segment for product activities
+      and resource allocation. The productSegmentId serves as the primary key and enables
+      consistent tracking across all manufacturing operations, from segment creation through
+      execution to completion. This identifier should align with product planning systems and
+      support integration with product planning and resource management platforms. [ISA-95 Level 3]
+  setPoints:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: setPoints
+    name: Set Points
+    description: >
+      Process set points that apply while this product segment is executed. [ISA-95 Level 3]
+  timeRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: timeRequirements
+    name: Time Requirements
+    description: >
+      Expected duration required to execute this product segment. [ISA-95 Level 3]
+  temperatureRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: temperatureRequirements
+    name: Temperature Requirements
+    description: >
+      Required process temperature for this product segment. [ISA-95 Level 3]
+  flowRateRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: flowRateRequirements
+    name: Flow Rate Requirements
+    description: >
+      Required flow rate for this product segment. [ISA-95 Level 3]
+  pressureRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: pressureRequirements
+    name: Pressure Requirements
+    description: >
+      Required process pressure for this product segment. [ISA-95 Level 3]
+  phRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: phRequirements
+    name: Ph Requirements
+    description: >
+      Required pH value for this product segment. [ISA-95 Level 3]
+  status:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: status
+    name: Status
+    description: >
+      Lifecycle status of the product segment, for example Draft, Approved, Active, On Hold,
+      Completed, Cancelled or Archived. [ISA-95 Level 3]
+  validFrom:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: validFrom
+    name: Valid From
+    description: >
+      Timestamp indicating when the product segment is valid from, enabling
+      time-based product scheduling and resource allocation. The validFrom, combined
+      with validTo, enables calculation of product segment duration, capacity utilization,
+      and product segment adherence metrics. This timestamp is critical for product planning
+      and schedule optimization. [ISA-95 Level 3]
+  validTo:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: validTo
+    name: Valid To
+    description: >
+      Timestamp indicating when the product segment is valid to, enabling
+      time-based product scheduling and resource allocation. The validTo, combined
+      with validFrom, enables calculation of product segment duration, capacity utilization,
+      and product segment adherence metrics. This timestamp is critical for product planning
+      and schedule optimization. [ISA-95 Level 3]
+  compositionRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: compositionRequirements
+    name: Composition Requirements
+    description: >
+      Required material composition for this product segment, for example the share of the main
+      component. [ISA-95 Level 3]
+  timeSeries:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: timeSeries
+    name: Time Series
+    description: >
+      Time series that record process data for this product segment. [ISA-95 Level 3]
+    source:
+      space: {{ enterprise_space }}
+      externalId: ISATimeSeries
+      version: {{ dm_enterprise_version }}
+      type: view
+  materialRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: materialRequirements
+    name: Material Requirements
+    description: >
+      Material lots required to execute this product segment. [ISA-95 Level 3]
+    source:
+      space: {{ enterprise_space }}
+      externalId: MaterialLot
+      version: {{ dm_enterprise_version }}
+      type: view
+  equipmentRequirements:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: equipmentRequirements
+    name: Equipment Requirements
+    description: >
+      Equipment required to execute this product segment. [ISA-95 Level 3]
+    source:
+      space: {{ enterprise_space }}
+      externalId: Equipment
+      version: {{ dm_enterprise_version }}
+      type: view
+  processParameters:
+    source:
+      space: {{ enterprise_space }}
+      externalId: ProcessParameter
+      version: {{ dm_enterprise_version }}
+      type: view
+    through:
+      source:
+        space: {{ enterprise_space }}
+        externalId: ProcessParameter
+        version: {{ dm_enterprise_version }}
+        type: view
+      identifier: productSegment
+    name: Process Parameters
+    description: >
+      Reverse relationship collection of all ProcessParameter entities that are associated with this product segment. Process parameters
+      represent the process parameters that are used during the product segment execution. This relationship enables
+      navigation from product segment to process parameter level, supporting process parameter-level production planning analysis and
+      production tracking. This relationship is essential for ISA-95 Level 3 production tracking, where product segments are used to track process parameters. [ISA-95 Level 3]
+    connectionType: multi_reverse_direct_relation
+  files:
+    container:
+      space: {{ enterprise_space }}
+      externalId: ProductSegment
+      type: container
+    containerPropertyIdentifier: files
+    name: Files
+    description: >
+      Collection of document files associated with this product segment, following ISA-95 Level 3 product
+      segment documentation standards. Files may include segment specifications, process procedures,
+      engineering drawings, certificates, and other product segment-related documentation. This relationship
+      enables comprehensive product segment documentation management and supports engineering, operations,
+      and production planning activities. Document organization should follow ISA-95 Level 3 document
+      classification and naming conventions. [ISA-95 Level 3]
+    source:
+      space: {{ enterprise_space }}
+      externalId: ISAFile
+      version: {{ dm_enterprise_version }}
+      type: view
+  productDefinitions:
+    source:
+      space: {{ enterprise_space }}
+      externalId: ProductDefinition
+      version: {{ dm_enterprise_version }}
+      type: view
+    through:
+      source:
+        space: {{ enterprise_space }}
+        externalId: ProductDefinition
+        version: {{ dm_enterprise_version }}
+        type: view
+      identifier: productSegment
+    name: Product Definition
+    description: >
+      Reverse relationship collection of all ProductDefinition entities that are associated with this product segment.
+      Product definitions represent the definition of the product process and resources. This relationship enables
+      product segment-to-product definition navigation, supporting product definition-level production planning analysis and
+      production tracking. This relationship is essential for understanding how product definitions are defined and executed within the product segment. [ISA-95 Level 3]
+    connectionType: multi_reverse_direct_relation

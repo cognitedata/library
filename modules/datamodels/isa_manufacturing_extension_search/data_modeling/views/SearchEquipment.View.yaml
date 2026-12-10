@@ -1,13 +1,8 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchEquipment
-name: Search Equipment
+name: Equipment
 description: Search-optimized equipment view. Maps to enterprise Equipment and CogniteEquipment containers without implementing CogniteEquipment to keep the search model decoupled from CDM hierarchy semantics.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   asset:
     container:
@@ -17,30 +12,29 @@ properties:
     containerPropertyIdentifier: asset
     name: Asset
     description: >
-      Reverse relationship collection of all ISA Asset entities that are associated with this
-      equipment. The asset relationship enables navigation from equipment to asset hierarchy,
+      Reference to the ISA Asset entity that this equipment is associated with. The asset relationship enables navigation from equipment to asset hierarchy,
       supporting asset-centric queries and equipment-to-asset traceability. This relationship
       follows ISA-95 equipment-to-asset mapping principles and enables integration between asset
       management systems and equipment control systems. [ISA-88, ISA-95]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   activities:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchWorkOrder
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
-    name: Work Orders
+    name: Work orders
     description: >
       Reverse relationship collection of all WorkOrder entities associated with this equipment.
       Work orders represent specific work instructions for manufacturing execution at ISA-95
@@ -49,11 +43,11 @@ properties:
     connectionType: multi_reverse_direct_relation
   equipmentId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: equipmentId
-    name: equipmentId
+    name: Equipment ID
     description: >
       Unique identifier for the equipment entity, conforming to ISA-88 Equipment Model standards.
       The equipmentId serves as the primary key for physical equipment used in manufacturing
@@ -68,14 +62,14 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: description
-    name: description
+    name: Description
     description: >
       Textual description of the equipment providing engineering context and intended service. The
       description supports maintenance handover, operator awareness, and documentation workflows by
       summarizing the functional role for the associated unit or asset.
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: unit
@@ -88,17 +82,17 @@ properties:
       and process cell organization. This relationship is essential for understanding equipment
       utilization within unit operations and batch execution. [ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchUnit
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   model:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: model
-    name: model
+    name: Model
     description: >
       Equipment model designation or part number assigned by the manufacturer, following ISA-88
       equipment attribute standards. The model identifier enables equipment classification by
@@ -108,8 +102,8 @@ properties:
       conventions and engineering documentation standards. [ISA-88]
   serialNumber:
     container:
-      space: "{{enterprise_space}}"
-      externalId: Equipment
+      space: cdf_cdm
+      externalId: CogniteEquipment
       type: container
     containerPropertyIdentifier: serialNumber
     name: Serial number
@@ -122,18 +116,18 @@ properties:
       and unique within the manufacturer's product line. [ISA-88]
   timeSeries:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISATimeSeries
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchISATimeSeries
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
-    name: Time Series
+    name: Time series
     description: >
       Collection of time series data associated with this equipment, enabling real-time and
       historical process data acquisition. Time series may include sensor readings, process
@@ -151,24 +145,24 @@ properties:
       type: container
     containerPropertyIdentifier: files
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAFile
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   equipmentModules:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchEquipmentModule
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchEquipmentModule
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipment
-    name: Equipment Modules
+    name: Equipment modules
     description: >
       Reverse relationship collection of all EquipmentModule entities that contain or utilize
       this equipment. Equipment modules represent functional groups of equipment that can
@@ -177,17 +171,17 @@ properties:
       functional equipment grouping. Equipment modules provide the bridge between physical
       equipment and procedural control in ISA-88 batch control systems. [ISA-88]
     connectionType: multi_reverse_direct_relation
-  productSegment:
+  productSegments:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductSegment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProductSegment
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: equipmentRequirements
     name: Equipment requirements
@@ -222,7 +216,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm
