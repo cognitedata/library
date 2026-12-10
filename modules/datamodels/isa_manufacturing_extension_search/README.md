@@ -90,7 +90,8 @@ Keep `enterprise_space` and `instance_space` in sync with
 - Cognite Toolkit ≥ 0.9.
 - `isa_manufacturing_extension` deployed first — `cdf build` resolves the enterprise containers in
   `dm_dom_isa_manufacturing` from CDF, not from the local build.
-- `ISA_ADMIN_GROUP_SOURCE_ID` and `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` set.
+- `ISA_ADMIN_GROUP_SOURCE_ID` and `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` set. If unset, deploy still
+  succeeds but the groups map to no IdP group — see [Troubleshooting](#troubleshooting).
 
 ### Deploy
 
@@ -116,6 +117,19 @@ If you previously overrode `search_space` or `search_location_filter_external_id
 A `MISSING-REFERENCED-RESOURCE` insight for a container such as `dm_dom_isa_manufacturing:Area` means
 the enterprise containers are not in your CDF project yet — deploy `isa_manufacturing_extension` first,
 then rebuild.
+
+### Troubleshooting
+
+**Search shows every category with 0 results, but the data exists.** Your user cannot read instances in
+`{{ instance_space }}`. The usual cause is an unset `ISA_SOL_CONSUMER_GROUP_SOURCE_ID` or
+`ISA_ADMIN_GROUP_SOURCE_ID`: the Toolkit then deploys the literal placeholder (for example
+`${ISA_SOL_CONSUMER_GROUP_SOURCE_ID}`) as the group's source ID, so no IdP group maps to it.
+
+1. In Fusion, open **Access management** and check the source ID of `consumer_isa_sol_*` and
+   `admin_isa_sol_*`. A value starting with `${` means the variable was not set.
+2. Set the variables in `.env` to the IdP group object IDs, then run `cdf build` and `cdf deploy`.
+3. Make sure your user is a member of one of those IdP groups, then sign out and in again to refresh
+   the token.
 
 ## Module Structure
 

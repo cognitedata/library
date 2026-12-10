@@ -106,6 +106,11 @@ The search admin and consumer groups live in `isa_manufacturing_extension_search
 Set the four `ISA_*_GROUP_SOURCE_ID` environment variables to the IdP group object IDs before
 `cdf deploy`. Rename groups per environment in `config.<env>.yaml` (for example `admin_isa_all_prod`).
 
+> **Unset variables do not fail the deploy.** `cdf build` and `cdf deploy` succeed and store the
+> literal placeholder (for example `${ISA_ADMIN_GROUP_SOURCE_ID}`) as the group's source ID, so the
+> group maps to no IdP group and its members get no access. These are separate from the foundation
+> `ADMIN_GROUP_SOURCE_ID` / `SOL_CONSUMER_GROUP_SOURCE_ID` variables — add them to `.env` as well.
+
 ### Configuration
 
 All variables live in `default.config.yaml`; override them under
@@ -136,7 +141,8 @@ Keep these shared values in sync when you override them:
 
 - Cognite Toolkit ≥ 0.9.
 - A Toolkit project with `cdf.toml` and valid credentials for the target CDF project.
-- The `ISA_*_GROUP_SOURCE_ID` environment variables set (see [Access groups](#access-groups)).
+- The `ISA_*_GROUP_SOURCE_ID` environment variables set (see [Access groups](#access-groups)). If
+  unset, deploy still succeeds but the groups map to no IdP group.
 - The `FDX_VIEW_SWITCHER` feature flag enabled for the CDF project (view switcher in Data Modeling).
 
 ### Adding to an existing Toolkit project
