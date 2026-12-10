@@ -126,7 +126,7 @@ describe('the rules of the configured metrics', () => {
             { dimensionIds: [], configured: true, rules: [rule({ label: 'Spare pumps' })] },
           ],
         }}
-        fileRuleCount={0}
+        sentRuleCount={0}
         t={t}
       />
     );

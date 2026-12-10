@@ -291,6 +291,7 @@ describe('rules of runs that the current figures come from', () => {
     operator: 'startsWith',
     value: 'TEST-',
     valueKey: '"TEST-"',
+    source: null,
   });
   const excluded = (label: string): ExclusionRow => ({
     dimensionId: 'asset-hierarchy',

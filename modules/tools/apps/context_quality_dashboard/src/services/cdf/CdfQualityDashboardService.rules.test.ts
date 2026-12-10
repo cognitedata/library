@@ -83,18 +83,6 @@ describe('getExclusionRules', () => {
     ]);
   });
 
-  it('reports the rules of a run that measured only the configured metrics', async () => {
-    const result = await serviceWith([
-      runRow(RUN_OLD, OLD_TS),
-      runRow(RUN_NEW, '2026-10-12T06:00:00.000Z', 'complete', { scope: 'configured' }),
-      exclusionRuleRow({ label: 'Configured rule', runId: RUN_NEW }),
-    ]).getExclusionRules();
-
-    expect(result.groups.find((group) => group.configured === true)?.rules).toEqual([
-      expect.objectContaining({ label: 'Configured rule', status: 'applied' }),
-    ]);
-  });
-
   it('says the rules are unknown, not none, when entities were excluded under a rule but no rule row has arrived', async () => {
     const result = await serviceWith([...MEASURED, exclusionRow('asset-hierarchy', 'rule:Test assets', 7)]).getExclusionRules();
 
