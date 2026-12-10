@@ -227,6 +227,7 @@ To migrate:
 1. Update queries, GraphQL, and apps that use the old property names.
 2. Run `cdf deploy`, then run the `wf_isa_all_to_manufacturing` workflow so the transformations fill the new properties. If you write to these properties from other sources, copy the old values to the new properties yourself.
 3. The old properties stay in the containers, because CDF cannot delete a single container property. To remove them, delete the five containers above, run `cdf deploy` again, and rerun the workflow. Deleting a container deletes all its data, so do this only where the transformations are the only writers.
+
 ## Upgrading from an earlier template
 
 This version also sets `usedFor: node` on every container, maps CDM fields (`Equipment.serialNumber`,
