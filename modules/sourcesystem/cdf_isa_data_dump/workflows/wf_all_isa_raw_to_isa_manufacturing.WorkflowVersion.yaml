@@ -125,7 +125,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_all_to_isa_asset_control_module'
+          externalId: 'tr_isa_controlmodule_to_isa_asset'
           concurrencyPolicy: fail
       name: 'Control Module Asset Overlay'
       description: Create Control Module Asset nodes
@@ -172,7 +172,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_all_to_equipment_module_equipment'
+          externalId: 'tr_isa_equipment_to_equipment_module'
           concurrencyPolicy: fail
       name: 'EquipmentModule - Equipment Relationship'
       description: Create EquipmentModule - Equipment relationship

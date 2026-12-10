@@ -112,3 +112,7 @@ views:
   externalId: SearchISATimeSeries
   version: "{{search_dm_version}}"
   type: view
+- space: cdf_cdm
+  externalId: CogniteDescribable
+  version: v1
+  type: view

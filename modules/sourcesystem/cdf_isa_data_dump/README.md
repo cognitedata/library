@@ -93,6 +93,22 @@ because upload runs outside Toolkit variable substitution; change them if you ov
 
 Then run `wf_all_isa_raw_to_isa_manufacturing` from the CDF UI.
 
+### Upgrading from the ISA sample data in `isa_manufacturing_extension`
+
+Earlier versions shipped the sample data inside `isa_manufacturing_extension`, with different
+identifiers. `cdf deploy` creates the new resources and leaves the old ones in CDF, where they can
+still be scheduled or run. After deploying this module, delete:
+
+- The old transformations named `tr_isa_<entity>_all_to_<target>` (for example
+  `tr_isa_asset_all_to_area`). The new ones are `tr_isa_all_to_<target>`, plus
+  `tr_isa_controlmodule_to_isa_asset` and `tr_isa_equipment_to_equipment_module`.
+- Workflow version `1` of `wf_all_isa_raw_to_isa_manufacturing`, which runs the old
+  transformations. This module deploys version `v1`.
+- The RAW database `isa_all_manufacturing`, after uploading the sample rows to
+  `raw_manufacturing_all_isa`.
+- The old file nodes in `inst_isa_manufacturing`: `isa_manufacturing_file_<name>` without the
+  `.pdf` suffix, and `isa_manufacturing_file_FILE_<name>`. The new IDs end in `.pdf`.
+
 ## Module Structure
 
 ```

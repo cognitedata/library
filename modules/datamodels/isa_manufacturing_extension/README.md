@@ -118,9 +118,11 @@ isa_manufacturing_extension/
 ├── transformations/                 # owned by sourcesystem/cdf_isa_data_dump (tr_isa_all_to_*)
 │   ├── tr_isa_all_to_isa_asset.Transformation.{sql,yaml}
 │   ├── tr_isa_all_to_{enterprise,site,area,process_cell,unit,equipment_module}.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{personnel,control_module,isa_asset_control_module}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{personnel,control_module}.Transformation.{sql,yaml}
+│   ├── tr_isa_controlmodule_to_isa_asset.Transformation.{sql,yaml}
 │   ├── tr_isa_all_to_isa_file.Transformation.{sql,yaml}
-│   ├── tr_isa_all_to_{equipment,equipment_module_equipment}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_equipment.Transformation.{sql,yaml}
+│   ├── tr_isa_equipment_to_equipment_module.Transformation.{sql,yaml}
 │   ├── tr_isa_all_to_{work_order,isa_timeseries,work_order_timeseries}.Transformation.{sql,yaml}
 │   ├── tr_isa_all_to_{recipe,batch,material,material_lot,quality_result}.Transformation.{sql,yaml}
 │   ├── tr_isa_all_to_{product_request,product_segment,product_definition,process_parameter}.Transformation.{sql,yaml}
@@ -373,13 +375,13 @@ The workflow runs 24 transformation tasks in dependency order:
 
 4. **Control Module** (`tr_isa_all_to_control_module`) — depends on EquipmentModule
 
-5. **Control Module Asset Overlay** (`tr_isa_all_to_isa_asset_control_module`) — depends on Control Module
+5. **Control Module Asset Overlay** (`tr_isa_controlmodule_to_isa_asset`) — depends on Control Module
 
 6. **Files** (`tr_isa_all_to_isa_file`) — depends on all six org overlays (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule)
 
 7. **Equipment** (`tr_isa_all_to_equipment`) — depends on Files
 
-8. **EquipmentModule–Equipment Relationship** (`tr_isa_all_to_equipment_module_equipment`) — depends on EquipmentModule + Equipment
+8. **EquipmentModule–Equipment Relationship** (`tr_isa_equipment_to_equipment_module`) — depends on EquipmentModule + Equipment
 
 9. **Work Order** (`tr_isa_all_to_work_order`) — depends on Equipment + Personnel
 
@@ -667,6 +669,26 @@ WorkOrder → Equipment → Phase → Batch → Recipe
 - Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes require a documented migration (export → recreate → re-ingest), not a version bump.
 - The search solution model has its own `search_dm_version` and bumps independently.
 
+## Upgrading from snake_case property names
+
+Property identifiers now use camelCase, following the CDF naming convention (NC-04). This is a breaking change for projects that already deployed this module: CDF does not rename container properties, so `cdf deploy` adds the camelCase properties next to the old ones, and existing values stay in the old properties.
+
+| Container | Old property | New property |
+|-----------|--------------|--------------|
+| `Area` | `area_type` | `areaType` |
+| `Enterprise` | `enterprise_type` | `enterpriseType` |
+| `EquipmentModule` | `module_class`, `capacity_unit` | `moduleClass`, `capacityUnit` |
+| `ProcessCell` | `process_cell_type` | `processCellType` |
+| `Unit` | `unit_class`, `capacity_unit` | `unitClass`, `capacityUnit` |
+
+These view-only relation properties are renamed too, and they hold no data: `process_cells`, `quality_results`, `equipment_modules`, `control_module`, `product_definition`, `product_requests`, `material_lots`, `process_parameters`, `unit_procedures`. Each one becomes the camelCase form, for example `processCells`.
+
+To migrate:
+
+1. Update queries, GraphQL, and apps that use the old property names.
+2. Run `cdf deploy`, then run the `wf_all_isa_raw_to_isa_manufacturing` workflow so the transformations fill the new properties. If you write to these properties from other sources, copy the old values to the new properties yourself.
+3. The old properties stay in the containers, because CDF cannot delete a single container property. To remove them, delete the five containers above, run `cdf deploy` again, and rerun the workflow. Deleting a container deletes all its data, so do this only where the transformations are the only writers.
+
 ## Consumers
 
 Maintain this list. Update in the same PR that bumps `enterprise_dm_version`. Until CDF exposes per-consumer version usage, this list is the safety net for breaking changes. See `cdf-enterprise-vs-solution.md` §10.
@@ -680,7 +702,7 @@ When deprecating an enterprise view, mark it in the view `description` with `[DE
 
 ## Conventions & tips
 - Keep `implements:` minimal and purposeful; include only the `cdf_cdm` interfaces your view actually uses.
-- Use consistent naming for properties and relation identifiers; prefer snake_case for container property identifiers and descriptive names in views.
+- Use camelCase for container and view property identifiers, including relation properties (for example `areaType`, `processCells`).
 - Follow ISA-95/ISA-88 naming conventions in descriptions and property names.
 - Include standard references (e.g., `[ISA-88]`, `[ISA-95 Level 4]`) in property descriptions for clarity.
 - Validate changes locally by running `cdf build` before deploying.
