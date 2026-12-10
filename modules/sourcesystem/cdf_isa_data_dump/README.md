@@ -18,7 +18,9 @@ are connected. All RAW rows live in `raw_manufacturing_all_isa` and all instance
 Every transformation always does a full load with `conflictMode: upsert` (no `is_new()`). This is a
 sample-data choice; for incremental loads on a real source, follow the `cdf-transformation` skill.
 Each property has one writer: overlays such as `tr_isa_all_to_work_order_timeseries` write only the
-properties they add (`externalId` plus, for example, `timeSeries`). `ignoreNullFields` is `false`
+relation they add (`externalId` plus, for example, `timeSeries`), plus any non-nullable container
+keys the destination view requires on every instances upsert (`workOrderId` /
+`workOrderNumber`, `equipmentModuleId`). `ignoreNullFields` is `false`
 wherever a transformation owns all the properties it writes, so a value removed in RAW is cleared on
 the next run. It stays `true` on the overlays, which update nodes created by another transformation,
 and on `tr_isa_all_to_isa_file`, because the file upload also writes `name` and `mimeType`.

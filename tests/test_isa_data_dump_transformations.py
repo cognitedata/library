@@ -21,8 +21,16 @@ def output_columns(name: str) -> set[str]:
 @pytest.mark.parametrize(
     ("name", "owned"),
     [
-        ("tr_isa_all_to_work_order_timeseries", {"externalId", "timeSeries"}),
-        ("tr_isa_all_to_equipment_module_equipment", {"externalId", "equipment"}),
+        # Overlays also re-emit non-nullable container keys (workOrderId / workOrderNumber /
+        # equipmentModuleId); DMS requires them on every instances upsert to those views.
+        (
+            "tr_isa_all_to_work_order_timeseries",
+            {"externalId", "workOrderId", "workOrderNumber", "timeSeries"},
+        ),
+        (
+            "tr_isa_all_to_equipment_module_equipment",
+            {"externalId", "equipmentModuleId", "equipment"},
+        ),
         ("tr_isa_all_to_isa_asset_control_module", {"externalId", "parent"}),
     ],
 )
