@@ -19,4 +19,16 @@ describe(ProblemDescriptionPanel.name, () => {
 
 		expect(container).toBeEmptyDOMElement();
 	});
+
+	it("returns null for missing or null descriptions", () => {
+		const { container: undefinedContainer } = render(
+			<ProblemDescriptionPanel description={undefined} />
+		);
+		const { container: nullContainer } = render(
+			<ProblemDescriptionPanel description={null} />
+		);
+
+		expect(undefinedContainer).toBeEmptyDOMElement();
+		expect(nullContainer).toBeEmptyDOMElement();
+	});
 });

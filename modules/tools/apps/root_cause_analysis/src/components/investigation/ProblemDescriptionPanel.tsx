@@ -3,7 +3,7 @@ import { IconMessage } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
 export interface ProblemDescriptionPanelProps {
-	description: string;
+	description?: string | null;
 	className?: string;
 }
 
@@ -11,7 +11,7 @@ export function ProblemDescriptionPanel({
 	description,
 	className,
 }: ProblemDescriptionPanelProps) {
-	const trimmed = description.trim();
+	const trimmed = description?.trim() ?? "";
 	if (!trimmed) return null;
 
 	return (

@@ -107,11 +107,14 @@ export function useViewport(options: ViewportOptions) {
 						const cy = e.clientY - rect.top;
 						const pan = currentPanRef.current;
 						const ratio = newZoom / oldZoom;
-						handleZoomChangeRef.current(newZoom);
-						setCurrentPan({
+						const newPan = {
 							x: cx - (cx - pan.x) * ratio,
 							y: cy - (cy - pan.y) * ratio,
-						});
+						};
+						currentZoomRef.current = newZoom;
+						currentPanRef.current = newPan;
+						handleZoomChangeRef.current(newZoom);
+						setCurrentPan(newPan);
 						return;
 					}
 
@@ -119,10 +122,12 @@ export function useViewport(options: ViewportOptions) {
 					if (currentZoomRef.current > 1) {
 						e.preventDefault();
 						const pan = currentPanRef.current;
-						setCurrentPan({
+						const newPan = {
 							x: pan.x - e.deltaX,
 							y: pan.y - e.deltaY,
-						});
+						};
+						currentPanRef.current = newPan;
+						setCurrentPan(newPan);
 					}
 				};
 
