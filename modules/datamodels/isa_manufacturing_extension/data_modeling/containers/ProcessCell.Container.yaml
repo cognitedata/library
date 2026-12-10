@@ -7,7 +7,6 @@ description: A logical grouping of equipment that includes the equipment require
 usedFor: node
 properties:
   processCellId:
-    description: Unique identifier for the process cell.
     type:
       list: false
       collation: ucs_basic
@@ -18,7 +17,6 @@ properties:
     name: processCellId
     description: "Unique identifier for the process cell entity, conforming to ISA-95 Level 4 hierarchy standards."
   processCellType:
-    description: Classification of the process cell.
     type:
       list: false
       collation: ucs_basic
@@ -29,7 +27,6 @@ properties:
     name: processCellType
     description: "Classification or categorization of the process cell according to its primary function or processing characteristics."
   area:
-    description: Direct relation to the parent area.
     type:
       list: false
       type: direct

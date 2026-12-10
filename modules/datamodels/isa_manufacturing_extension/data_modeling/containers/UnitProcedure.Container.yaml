@@ -7,7 +7,6 @@ description: A strategy for carrying out a contiguous process within a unit. It 
 usedFor: node
 properties:
   unitProcedureId:
-    description: Unique identifier for the unit procedure.
     type:
       list: false
       collation: ucs_basic
@@ -18,7 +17,6 @@ properties:
     name: unitProcedureId
     description: "Unique identifier for the unit procedure entity, conforming to ISA-88 procedural element standards."
   unitProcedureName:
-    description: Human-readable name of the unit procedure.
     type:
       list: false
       collation: ucs_basic
@@ -29,7 +27,6 @@ properties:
     name: unitProcedureName
     description: "Human-readable name for the unit procedure, typically describing the processing task or function for a specific unit (e.g., \"Reaction Unit Procedure\", \"Distillation Unit Procedure\", \"Transfer Unit Procedure\")."
   procedure:
-    description: Direct relation to the parent procedure.
     type:
       list: false
       type: direct
@@ -39,7 +36,6 @@ properties:
     name: procedure
     description: "Reference to the Procedure entity that contains this unit procedure, establishing the ISA-88 hierarchical relationship where procedures contain unit procedures."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: false
       type: direct
@@ -49,7 +45,6 @@ properties:
     name: unit
     description: "Reference to the Unit entity that this unit procedure is executed on, establishing the ISA-88 relationship between unit procedures and equipment units."
   sequenceNumber:
-    description: Sequence order within the parent procedure.
     type:
       list: false
       type: int32

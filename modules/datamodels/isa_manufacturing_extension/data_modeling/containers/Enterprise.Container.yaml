@@ -5,7 +5,6 @@ description: An organization that coordinates the operation of one or more sites
 usedFor: node
 properties:
   enterpriseId:
-    description: Unique identifier for the enterprise.
     type:
       list: false
       collation: ucs_basic
@@ -16,7 +15,6 @@ properties:
     name: enterpriseId
     description: "Unique identifier for the enterprise entity, representing the top-level organizational entity in the ISA-95 hierarchy."
   enterpriseType:
-    description: Classification of the enterprise organization.
     type:
       list: false
       collation: ucs_basic

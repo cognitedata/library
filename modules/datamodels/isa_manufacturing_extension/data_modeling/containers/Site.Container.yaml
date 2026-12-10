@@ -7,7 +7,6 @@ description: A component of a batch manufacturing enterprise that is identified 
 usedFor: node
 properties:
   siteId:
-    description: Unique identifier for the site.
     type:
       list: false
       collation: ucs_basic
@@ -18,7 +17,6 @@ properties:
     name: siteId
     description: "Unique identifier for the site entity, conforming to ISA-95 Level 4 hierarchy standards."
   location:
-    description: Geographic or plant location of the site.
     type:
       list: false
       collation: ucs_basic
@@ -29,7 +27,6 @@ properties:
     name: location
     description: "Geographic location or address of the site, enabling location-based queries and geographic analysis."
   country:
-    description: Country where the site is located.
     type:
       list: false
       collation: ucs_basic
@@ -40,7 +37,6 @@ properties:
     name: country
     description: "Country where the site is located, enabling country-based queries and international operations analysis."
   enterprise:
-    description: Direct relation to the parent enterprise.
     type:
       list: false
       type: direct

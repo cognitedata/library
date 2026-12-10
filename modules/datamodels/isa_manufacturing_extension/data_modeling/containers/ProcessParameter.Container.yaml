@@ -7,7 +7,6 @@ description: Information that is needed to manufacture a material but does not f
 usedFor: node
 properties:
   processParameterId:
-    description: Unique identifier for the process parameter.
     type:
       list: false
       collation: ucs_basic
@@ -18,7 +17,6 @@ properties:
     name: processParameterId
     description: "Unique identifier for the process parameter entity, conforming to ISA-88 recipe parameter standards."
   unitOfMeasure:
-    description: Unit of measure for the parameter value.
     type:
       list: false
       collation: ucs_basic
@@ -29,7 +27,6 @@ properties:
     name: unitOfMeasure
     description: "The unit of measure for the process parameter value, conforming to standard unit of measure conventions (e.g., \"°C\", \"bar\", \"L/min\", \"pH\", \"rpm\")."
   targetValue:
-    description: Target setpoint for the parameter.
     type:
       list: false
       type: float64
@@ -39,7 +36,6 @@ properties:
     name: targetValue
     description: "The target or setpoint value for the process parameter, expressed as a numeric value in the specified unitOfMeasure."
   minValue:
-    description: Minimum allowed parameter value.
     type:
       list: false
       type: float64
@@ -49,7 +45,6 @@ properties:
     name: minValue
     description: "The minimum acceptable value for the process parameter, expressed as a numeric value in the specified unitOfMeasure."
   maxValue:
-    description: Maximum allowed parameter value.
     type:
       list: false
       type: float64
@@ -59,7 +54,6 @@ properties:
     name: maxValue
     description: "The maximum acceptable value for the process parameter, expressed as a numeric value in the specified unitOfMeasure."
   phases:
-    description: Direct relations to related phases.
     type:
       list: true
       type: direct
@@ -70,7 +64,6 @@ properties:
     name: phases
     description: "Collection of Phase entities that this process parameter is associated with."
   productSegment:
-    description: Direct relation to the related product segment.
     type:
       list: true
       type: direct

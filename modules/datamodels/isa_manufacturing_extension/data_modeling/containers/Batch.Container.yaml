@@ -9,7 +9,6 @@ description: 1) The material that is being produced or that has been produced by
 usedFor: node
 properties:
   batchId:
-    description: Unique identifier for the batch.
     type:
       list: false
       collation: ucs_basic
@@ -20,7 +19,6 @@ properties:
     name: batchId
     description: "Unique identifier for the batch entity, conforming to ISA-88 Batch Control standard."
   batchNumber:
-    description: Business batch number used in operations.
     type:
       list: false
       collation: ucs_basic
@@ -31,7 +29,6 @@ properties:
     name: batchNumber
     description: "Human-readable batch number or identifier assigned to the batch, typically used for operational reference and displayed on batch records, labels, and documentation."
   batchSize:
-    description: Planned or actual batch size quantity.
     type:
       list: false
       type: float64
@@ -41,7 +38,6 @@ properties:
     name: batchSize
     description: "The quantity or volume of product produced by this batch, expressed as a numeric value."
   batchSizeUnit:
-    description: Unit of measure for batch size.
     type:
       list: false
       collation: ucs_basic
@@ -52,7 +48,6 @@ properties:
     name: batchSizeUnit
     description: "The unit of measure for the batchSize value, conforming to standard unit of measure conventions (e.g., \"kg\", \"L\", \"pieces\", \"m³\")."
   batchState:
-    description: Current batch state or status.
     type:
       list: false
       collation: ucs_basic
@@ -63,7 +58,6 @@ properties:
     name: batchState
     description: "Current state of the batch execution according to ISA-88 state models."
   recipe:
-    description: Direct relation to the recipe used for this batch.
     type:
       list: false
       type: direct
@@ -73,7 +67,6 @@ properties:
     name: recipe
     description: "Reference to the Recipe entity that defines the manufacturing process steps and parameters used to execute this batch."
   material:
-    description: Direct relation to the material produced or consumed.
     type:
       list: false
       type: direct
@@ -83,7 +76,6 @@ properties:
     name: material
     description: "The material produced by this batch."
   workOrders:
-    description: Direct relations to related work orders.
     type:
       list: true
       type: direct
@@ -94,7 +86,6 @@ properties:
     name: workOrders
     description: "Work orders this batch is executed under, linking ISA-88 batch execution to ISA-95 Level 3 work management. [ISA-88, ISA-95 Level 3]"
   site:
-    description: Direct relation to the parent site that contains this area.
     type:
       list: false
       type: direct

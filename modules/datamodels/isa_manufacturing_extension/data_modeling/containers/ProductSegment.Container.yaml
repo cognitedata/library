@@ -5,7 +5,6 @@ description: Segment of the product process and resources (ISA-95 Level 3)
 usedFor: node
 properties:
   productSegmentId:
-    description: Unique identifier for the product segment.
     type:
       list: false
       collation: ucs_basic
@@ -16,7 +15,6 @@ properties:
     name: productSegmentId
     description: "Unique identifier for the product segment entity, conforming to ISA-95 Level 3 product segment standards."
   setPoints:
-    description: Configured set points for the segment.
     type:
       list: true
       collation: ucs_basic
@@ -27,7 +25,6 @@ properties:
     name: setPoints
     description: "Process set points that apply while this product segment is executed. [ISA-95 Level 3]"
   timeRequirements:
-    description: Time requirements for the segment.
     type:
       list: false
       type: float64
@@ -37,7 +34,6 @@ properties:
     name: timeRequirements
     description: "Expected duration required to execute this product segment. [ISA-95 Level 3]"
   temperatureRequirements:
-    description: Temperature requirements for the segment.
     type:
       list: false
       type: float64
@@ -47,7 +43,6 @@ properties:
     name: temperatureRequirements
     description: "Required process temperature for this product segment. [ISA-95 Level 3]"
   flowRateRequirements:
-    description: Flow rate requirements for the segment.
     type:
       list: false
       type: float64
@@ -57,7 +52,6 @@ properties:
     name: flowRateRequirements
     description: "Required flow rate for this product segment. [ISA-95 Level 3]"
   pressureRequirements:
-    description: Pressure requirements for the segment.
     type:
       list: false
       type: float64
@@ -67,7 +61,6 @@ properties:
     name: pressureRequirements
     description: "Required process pressure for this product segment. [ISA-95 Level 3]"
   phRequirements:
-    description: pH requirements for the segment.
     type:
       list: false
       type: float64
@@ -77,7 +70,6 @@ properties:
     name: phRequirements
     description: "Required pH value for this product segment. [ISA-95 Level 3]"
   validFrom:
-    description: Start of the validity period.
     type:
       list: false
       type: timestamp
@@ -87,7 +79,6 @@ properties:
     name: validFrom
     description: "Timestamp indicating when the product segment is valid from, enabling time-based product scheduling and resource allocation."
   compositionRequirements:
-    description: Composition requirements for the segment.
     type:
       list: false
       type: float64
@@ -97,7 +88,6 @@ properties:
     name: compositionRequirements
     description: "Required material composition for this product segment, for example the share of the main component. [ISA-95 Level 3]"
   validTo:
-    description: End of the validity period.
     type:
       list: false
       type: timestamp
@@ -107,7 +97,6 @@ properties:
     name: validTo
     description: "Timestamp indicating when the product segment is valid to, enabling time-based product scheduling and resource allocation."
   status:
-    description: Current status of the entity.
     type:
       list: true
       collation: ucs_basic
@@ -118,7 +107,6 @@ properties:
     name: status
     description: "Lifecycle status of the product segment, for example Draft, Approved, Active, On Hold, Completed, Cancelled or Archived. [ISA-95 Level 3]"
   timeSeries:
-    description: Direct relations to associated time series.
     type:
       list: true
       type: direct
@@ -129,7 +117,6 @@ properties:
     name: timeSeries
     description: "Time series that record process data for this product segment. [ISA-95 Level 3]"
   materialRequirements:
-    description: Material requirements for the segment.
     type:
       list: true
       type: direct
@@ -140,7 +127,6 @@ properties:
     name: materialRequirements
     description: "Material lots required to execute this product segment. [ISA-95 Level 3]"
   equipmentRequirements:
-    description: Equipment requirements for the segment.
     type:
       list: true
       type: direct
@@ -151,7 +137,6 @@ properties:
     name: equipmentRequirements
     description: "Equipment required to execute this product segment. [ISA-95 Level 3]"
   files:
-    description: Direct relations to associated files.
     type:
       list: true
       type: direct

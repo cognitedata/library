@@ -9,7 +9,6 @@ description: A functional group of equipment that can carry out a finite number 
 usedFor: node
 properties:
   equipmentModuleId:
-    description: Unique identifier for the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -20,7 +19,6 @@ properties:
     name: equipmentModuleId
     description: "Unique identifier for the equipment module entity, conforming to ISA-88 Equipment Model standards."
   moduleClass:
-    description: Class of the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -31,7 +29,6 @@ properties:
     name: moduleClass
     description: "Classification of the equipment module according to its functional class or processing capability, following ISA-88 equipment module classifications."
   capacity:
-    description: Rated capacity of the module or unit.
     type:
       list: false
       type: float64
@@ -41,7 +38,6 @@ properties:
     name: capacity
     description: "The capacity of the equipment module, typically expressed in units relevant to the processing capability or throughput of the module."
   capacityUnit:
-    description: Unit of measure for capacity.
     type:
       list: false
       collation: ucs_basic
@@ -52,7 +48,6 @@ properties:
     name: capacityUnit
     description: "The unit of measurement for the equipment module's capacity, ensuring clarity and consistency in interpreting the capacity value."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: false
       type: direct
@@ -62,7 +57,6 @@ properties:
     name: unit
     description: "Reference to the Unit entity that contains or utilizes this equipment module, establishing the ISA-88 Equipment Model hierarchical relationship."
   equipment:
-    description: Direct relation to related equipment.
     type:
       list: true
       type: direct

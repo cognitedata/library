@@ -5,7 +5,6 @@ description: Physical equipment used in manufacturing processes (ISA-88 Equipmen
 usedFor: node
 properties:
   equipmentId:
-    description: Unique identifier for the equipment.
     type:
       list: false
       collation: ucs_basic
@@ -16,7 +15,6 @@ properties:
     name: equipmentId
     description: "Unique identifier for the equipment entity, conforming to ISA-88 Equipment Model standards."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: false
       type: direct
@@ -26,7 +24,6 @@ properties:
     name: unit
     description: "Reference to the Unit entity that contains or utilizes this equipment, establishing the ISA-88 Equipment Model hierarchical relationship."
   model:
-    description: Equipment model designation.
     type:
       list: false
       collation: ucs_basic
