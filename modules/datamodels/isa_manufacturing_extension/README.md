@@ -24,7 +24,7 @@ dropped once real extractors are connected.
   affect it
 - Sample dump transformations in [`cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md)
   (write through the enterprise views at `{{ dm_enterprise_version }}`, default `v1`) and workflow
-  `wf_all_isa_raw_to_isa_manufacturing`
+  `wf_isa_all_to_manufacturing`
 
 ### Key principles
 
@@ -208,40 +208,14 @@ Read [`SPEC.md`](SPEC.md) before wiring the model to a real project. In short:
   a documented migration (export → recreate → re-ingest), not a version bump.
 - The search model has its own `dm_search_version` and bumps independently.
 
-## Upgrading from snake_case property names
+## Upgrading from an earlier version
 
-Property identifiers now use camelCase, following the CDF naming convention (NC-04). This is a breaking change for projects that already deployed this module: CDF does not rename container properties, so `cdf deploy` adds the camelCase properties next to the old ones, and existing values stay in the old properties.
-
-| Container | Old property | New property |
-|-----------|--------------|--------------|
-| `Area` | `area_type` | `areaType` |
-| `Enterprise` | `enterprise_type` | `enterpriseType` |
-| `EquipmentModule` | `module_class`, `capacity_unit` | `moduleClass`, `capacityUnit` |
-| `ProcessCell` | `process_cell_type` | `processCellType` |
-| `Unit` | `unit_class`, `capacity_unit` | `unitClass`, `capacityUnit` |
-
-These view-only relation properties are renamed too, and they hold no data: `process_cells`, `quality_results`, `equipment_modules`, `control_module`, `product_definition`, `product_requests`, `material_lots`, `process_parameters`, `unit_procedures`. Each one becomes the camelCase form, for example `processCells`.
-
-To migrate:
-
-1. Update queries, GraphQL, and apps that use the old property names.
-2. Run `cdf deploy`, then run the `wf_isa_all_to_manufacturing` workflow so the transformations fill the new properties. If you write to these properties from other sources, copy the old values to the new properties yourself.
-3. The old properties stay in the containers, because CDF cannot delete a single container property. To remove them, delete the five containers above, run `cdf deploy` again, and rerun the workflow. Deleting a container deletes all its data, so do this only where the transformations are the only writers.
-
-## Upgrading from an earlier template
-
-This version also sets `usedFor: node` on every container, maps CDM fields (`Equipment.serialNumber`,
-`Equipment.files`, `Personnel.name`, `Material.description`) from `cdf_cdm` instead of ISA containers,
-removes unused container properties, renames the reverse relations `controlModule` → `controlModules`
-and `productDefinition` → `productDefinitions`, and renames `ProductDefinition.version` to
-`definitionVersion` (`version` is reserved). `WorkOrder` drops `plannedStartTime`, `plannedEndTime`,
-`actualStartTime` and `actualEndTime` in favour of `scheduledStartTime`, `scheduledEndTime`, `startTime`
-and `endTime` from `cdf_cdm:CogniteSchedulable`. The hierarchy containers (`Enterprise`, `Site`, `Area`,
-`ProcessCell`, `Unit`, `EquipmentModule`) now require `cdf_cdm:CogniteAsset`: write the `ISAAsset` node
-before the overlay. `Batch` drops the duplicate `procedure` reverse (use `procedures`), and the data model no
-longer lists the CDM 3D and annotation views. CDF cannot remove or rename container properties in place: if you deployed an
-earlier version, export the instances, delete the ISA views and containers, redeploy and re-ingest.
-
+Earlier versions used snake_case property names (`area_type`, `unit_class`, …), ISA-specific copies of
+CDM fields, and identifiers that did not follow the CDF naming convention. Properties now use camelCase
+(for example `areaType`, `unitClass`), the hierarchy containers require `cdf_cdm:CogniteAsset`, and
+`WorkOrder` uses the `cdf_cdm:CogniteSchedulable` times. CDF cannot rename or remove container
+properties, so in a project that has an earlier version deployed, delete the ISA data model, views and
+containers, then redeploy and rerun the workflow.
 
 ## Consumers
 
