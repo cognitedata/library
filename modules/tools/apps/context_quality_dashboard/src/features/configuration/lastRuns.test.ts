@@ -10,6 +10,14 @@ const OLD = '2026-11-20T09:30:00.000Z';
 const CORE = 'cdf_cdm:CogniteCore:v1';
 
 describe(buildLastRuns.name, () => {
+  it('does not let a time that cannot be read decide which links are the newest', () => {
+    const link = (measuredAt: string, property: string) => ({ model: 'sp:M:v1', view: 'V', property, measuredAt });
+    const { configured } = buildLastRuns(undefined, [link('not a date', 'bad'), link('2026-10-02T00:00:00.000Z', 'good')]);
+
+    expect(configured.latestAt).toBe('2026-10-02T00:00:00.000Z');
+    expect(configured.current.flatMap((view) => view.links.map((entry) => entry.property))).toEqual(['good']);
+  });
+
   it('lists every dimension in the order of the dashboard, with the time of its run or none', () => {
     const { dimensions } = buildLastRuns({ files: NEW, 'model-3d': OLD }, []);
 

@@ -174,6 +174,24 @@ describe(RunSetupDialog.name, () => {
     expect(screen.getByTestId('run-setup-compare')).toHaveTextContent('1 new, 1 not in this file');
   });
 
+  it('says every link of the file is new when no configured link has been measured yet', async () => {
+    const user = userEvent.setup();
+    renderDialog({ file: FILE, currentLinks: [] });
+
+    await user.click(within(configuredMetrics()).getByRole('radio', { name: 'All links' }));
+
+    expect(screen.getByTestId('run-setup-compare')).toHaveTextContent('2 new, 0 not in this file');
+  });
+
+  it('says nothing about the links while the current ones are not known', async () => {
+    const user = userEvent.setup();
+    renderDialog({ file: FILE, currentLinks: null });
+
+    await user.click(within(configuredMetrics()).getByRole('radio', { name: 'All links' }));
+
+    expect(screen.queryByTestId('run-setup-compare')).toBeNull();
+  });
+
   it('says nothing about the links when they are the same as the current ones', async () => {
     const user = userEvent.setup();
     renderDialog({ file: FILE, currentLinks: [OWNER, SITE] });
@@ -209,7 +227,7 @@ describe(RunSetupDialog.name, () => {
 
 type Options = {
   file: SetupFile | null;
-  currentLinks?: readonly { model: string; link: string }[];
+  currentLinks?: readonly { model: string; link: string }[] | null;
   launcher?: Partial<RunLauncher> | null;
   preset?: SetupPreset;
   rules?: ExclusionRulesDto;

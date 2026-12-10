@@ -50,8 +50,8 @@ export function RunSetupDialog() {
         <ExclusionRules vm={vm} />
         <section className="space-y-1 rounded-md bg-muted p-3 text-sm" data-testid="run-setup-summary">
           <h3 className="font-medium text-foreground">{t('runSetup.summary.title')}</h3>
-          {vm.summary.map((sentence) => (
-            <p key={sentence}>{sentence}</p>
+          {vm.summary.map((sentence, index) => (
+            <p key={`${String(index)}-${sentence}`}>{sentence}</p>
           ))}
         </section>
         {vm.blocked !== null ? (
@@ -62,8 +62,8 @@ export function RunSetupDialog() {
         {vm.problems.length > 0 ? (
           <Alert variant="error" data-testid="run-setup-problems">
             <AlertDescription>
-              {vm.problems.map((problem) => (
-                <p key={problem}>{problem}</p>
+              {vm.problems.map((problem, index) => (
+                <p key={`${String(index)}-${problem}`}>{problem}</p>
               ))}
             </AlertDescription>
           </Alert>

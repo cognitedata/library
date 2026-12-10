@@ -69,16 +69,18 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
   const awaitingRunStatus =
     operations.isRunStatusLoading && state.configurationOnboardingComplete !== true && !configurationOnboarding;
 
+  // the view model is a new object on every render, so the effects below depend on the parts they use
+  const { page, setPage } = viewModel;
   const onboardingInitialRedirectDone = useRef(false);
   useEffect(() => {
     if (!configurationOnboarding || onboardingInitialRedirectDone.current) {
       return;
     }
     onboardingInitialRedirectDone.current = true;
-    if (viewModel.page !== 'configuration') {
-      viewModel.setPage('configuration');
+    if (page !== 'configuration') {
+      setPage('configuration');
     }
-  }, [configurationOnboarding, viewModel]);
+  }, [configurationOnboarding, page, setPage]);
 
   useEffect(() => {
     if (state.configurationOnboardingComplete === true) {
@@ -101,10 +103,10 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
 
   // A shared link can ask for a page that the choice of what to show has taken out of the tabs.
   useEffect(() => {
-    if (!visibleTabs(state.show).includes(viewModel.page) && viewModel.page !== 'alerts') {
-      viewModel.setPage('overview');
+    if (!visibleTabs(state.show).includes(page) && page !== 'alerts') {
+      setPage('overview');
     }
-  }, [state.show, viewModel]);
+  }, [state.show, page, setPage]);
 
   // The document scrolls, so a new page would otherwise open at the scroll offset of the page before it.
   useEffect(() => {

@@ -33,7 +33,12 @@ export function OverviewPage() {
   const backend = useBackend();
   const canStartRun = useRunService() !== null;
 
-  if (viewModel.isSliceLoading) {
+  const show = viewModel.show === 'both' ? undefined : viewModel.show;
+
+  // Empty is decided for each kind of result: with no default dimension data the page still shows the configured
+  // metrics and the Show control. The whole page says "no data" only when neither kind has anything to show.
+  const holdsConfigured = viewModel.configuredModels.length > 0;
+  if (viewModel.isSliceLoading || (viewModel.isEmpty && showsDefault(show) && viewModel.isConfiguredPending)) {
     return (
       <section aria-label={viewModel.t('overview.loading')} className="space-y-4">
         <Skeleton className="h-8 w-64" />
@@ -59,17 +64,17 @@ export function OverviewPage() {
     );
   }
 
-  if (viewModel.isEmpty) {
-    return (
-      <EmptyState>
-        <EmptyStateTitle>{viewModel.t('overview.noData')}</EmptyStateTitle>
-        <EmptyStateDescription>{viewModel.t('overview.noDataHint')}</EmptyStateDescription>
-      </EmptyState>
-    );
+  const noData = (
+    <EmptyState>
+      <EmptyStateTitle>{viewModel.t('overview.noData')}</EmptyStateTitle>
+      <EmptyStateDescription>{viewModel.t('overview.noDataHint')}</EmptyStateDescription>
+    </EmptyState>
+  );
+  if (viewModel.isEmpty && !holdsConfigured && showsDefault(show)) {
+    return noData;
   }
 
   const presentation = viewModel.presentation;
-  const show = viewModel.show === 'both' ? undefined : viewModel.show;
   // nothing configured to show: say how to measure it, where the section itself would show nothing
   const noConfiguredToShow =
     show === 'configured' &&
@@ -83,7 +88,9 @@ export function OverviewPage() {
         <ShowControl value={viewModel.show} onChange={viewModel.setShow} t={viewModel.t} />
       </div>
       <OverviewExclusionRulesNote />
-      {showsDefault(show) ? <DimensionsSection viewModel={viewModel} presentation={presentation} /> : null}
+      {showsDefault(show) ? (
+        viewModel.isEmpty ? noData : <DimensionsSection viewModel={viewModel} presentation={presentation} />
+      ) : null}
       {noConfiguredToShow ? (
         <EmptyState data-testid="show-configured-empty">
           <EmptyStateTitle>{viewModel.t('show.configured.empty.title')}</EmptyStateTitle>

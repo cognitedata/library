@@ -56,6 +56,9 @@ export function buildLastRuns(
   const groups = rules?.groups ?? [];
   const newest = links.reduce<number | null>((held, link) => {
     const at = Date.parse(link.measuredAt);
+    if (!Number.isFinite(at)) {
+      return held; // a time that cannot be read is never the newest
+    }
     return held === null || at > held ? at : held;
   }, null);
   const isNewest = (link: ConfiguredLinkRunDto) => Date.parse(link.measuredAt) === newest;

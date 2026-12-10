@@ -782,6 +782,7 @@
   "runSetup.start": "実行を開始",
   "runSetup.cancel": "キャンセル",
   "lastRuns.title": "直近の実行",
+  "lastRuns.error": "直近の実行の日時を読み込めませんでした。",
   "lastRuns.hint": "各結果が最後に測定された日時です。実行は一部のチェックのみを測定することがあるため、結果は異なる実行に由来する場合があります。",
   "lastRuns.dimensions.title": "デフォルトのディメンション",
   "lastRuns.notMeasured": "未測定",

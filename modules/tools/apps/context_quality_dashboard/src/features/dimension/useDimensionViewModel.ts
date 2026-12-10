@@ -125,6 +125,24 @@ export function useDimensionViewModel(): DimensionViewModel {
     return findConfiguredGroup(configuredModels, state.configuredGroupId);
   }, [configuredModels, state.configuredGroupId]);
 
+  // The choice of what to show can hide the scope that is open: move to one it offers, as the Issues tab does.
+  const firstConfiguredGroup = configuredModels[0]?.groups[0];
+  useEffect(() => {
+    if (state.page !== 'dimensions') {
+      return;
+    }
+    if (state.show === 'configured' && state.dimensionsScope !== 'configured' && firstConfiguredGroup !== undefined) {
+      dispatch({
+        type: 'setDimensionsScope',
+        scope: 'configured',
+        configuredModelId: firstConfiguredGroup.modelId,
+        configuredGroupId: firstConfiguredGroup.id,
+      });
+    } else if (state.show === 'default' && state.dimensionsScope === 'configured') {
+      dispatch({ type: 'setDimensionsScope', scope: 'builtin', dimensionId: DEFAULT_DIMENSION_ID });
+    }
+  }, [dispatch, firstConfiguredGroup, state.dimensionsScope, state.page, state.show]);
+
   const scopeDisplayValue = useMemo(() => {
     if (dimensionsScope === 'configured') {
       return configuredGroup?.viewLabel ?? state.configuredGroupId ?? t('dimension.label');

@@ -97,14 +97,37 @@ describe(LastRunsPanel.name, () => {
   });
 });
 
+describe('LastRunsPanel while the results are read', () => {
+  it('shows a placeholder, not "not measured", until they are read', () => {
+    renderPanel({ readState: { isLoading: true, isError: false } });
+
+    expect(screen.getByTestId('last-runs-loading')).toBeInTheDocument();
+    expect(screen.queryByText('Not measured')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('last-runs-configured')).not.toBeInTheDocument();
+  });
+
+  it('says they could not be read, instead of showing them as never measured', () => {
+    renderPanel({ readState: { isLoading: false, isError: true } });
+
+    expect(screen.getByTestId('last-runs-error')).toBeInTheDocument();
+    expect(screen.queryByText('Not measured')).not.toBeInTheDocument();
+  });
+});
+
 type Options = {
+  readState?: { isLoading: boolean; isError: boolean };
   dimensionRuns?: Partial<Record<DimensionId, string>>;
   links?: readonly ConfiguredLinkRunDto[];
   rules?: ExclusionRulesDto;
 };
 
-function renderPanel({ dimensionRuns, links = [], rules }: Options) {
-  const deps = { useDimensionRuns: () => dimensionRuns, useLinkRuns: () => links, useRules: () => rules };
+function renderPanel({ dimensionRuns, links = [], rules, readState = { isLoading: false, isError: false } }: Options) {
+  const deps = {
+    useDimensionRuns: () => dimensionRuns,
+    useLinkRuns: () => links,
+    useRules: () => rules,
+    useReadState: () => readState,
+  };
   return render(
     <LanguageProvider>
       <LastRunsViewModelContext.Provider value={deps}>

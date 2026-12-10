@@ -115,7 +115,8 @@ export function useRunSetupViewModel(): RunSetupViewModel {
   );
 
   const comparison = useMemo(() => {
-    if (configuredMode === 'none' || currentLinks.length === 0) {
+    // nothing measured yet is a comparison too (every link of the file is new); not knowing what is current is not
+    if (configuredMode === 'none' || currentLinks === null) {
       return null;
     }
     const { added, notInFile } = compareLinks(fileLinks, currentLinks);

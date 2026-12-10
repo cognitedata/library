@@ -485,6 +485,35 @@ describe('the Show control on the Overview', () => {
     expect(screen.getByTestId('show-control-both')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  const NO_DIMENSIONS = JSON.stringify({ page: 'overview', filters: { facilityId: 'missing-facility' } });
+
+  it('still shows the configured metrics and the Show control when no default dimension has data', async () => {
+    renderOverview(<OverviewPage />, { services: withConfigured(), hostInitialState: NO_DIMENSIONS });
+
+    expect(await screen.findByTestId('configured-metrics-layout')).toBeInTheDocument();
+    expect(screen.getByTestId('show-control-both')).toBeInTheDocument();
+    expect(screen.getByText('No data for this scope')).toBeInTheDocument();
+  });
+
+  it('shows only the configured metrics when the choice is configured, whatever the dimensions hold', async () => {
+    renderOverview(<OverviewPage />, {
+      services: withConfigured(),
+      hostInitialState: JSON.stringify({ page: 'overview', show: 'configured', filters: { facilityId: 'missing-facility' } }),
+    });
+
+    expect(await screen.findByTestId('configured-metrics-layout')).toBeInTheDocument();
+    expect(screen.queryByText('No data for this scope')).not.toBeInTheDocument();
+  });
+
+  it('says there is nothing to show yet when neither kind has results', async () => {
+    renderOverview(<OverviewPage />, {
+      services: withConfigured({ models: [] }),
+      hostInitialState: NO_DIMENSIONS,
+    });
+
+    expect(await screen.findByText('No data for this scope')).toBeInTheDocument();
+  });
+
   it('shows only the default dimensions when the choice is default', async () => {
     renderShowing('default');
 

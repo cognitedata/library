@@ -945,6 +945,7 @@
   "runSetup.start": "Start run",
   "runSetup.cancel": "Cancel",
   "lastRuns.title": "Last runs",
+  "lastRuns.error": "The times of the last runs could not be read.",
   "lastRuns.hint": "When each result was last measured. A run can measure some of the checks only, so results can come from different runs.",
   "lastRuns.dimensions.title": "Default dimensions",
   "lastRuns.notMeasured": "Not measured yet",

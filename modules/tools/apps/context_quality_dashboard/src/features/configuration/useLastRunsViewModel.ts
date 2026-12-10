@@ -19,13 +19,28 @@ function useDimensionRuns(): Partial<Record<DimensionId, string>> | undefined {
   return useQualityOperations().runStatus?.dimensionRuns;
 }
 
-function useLinkRuns(): readonly ConfiguredLinkRunDto[] {
+function useLinkRunsQuery() {
   const service = useQualityDashboardService();
-  const query = useQuery({ queryKey: ['configuredLinkRuns'], queryFn: () => service.getConfiguredLinkRuns() });
-  return query.data ?? NO_LINKS;
+  return useQuery({ queryKey: ['configuredLinkRuns'], queryFn: () => service.getConfiguredLinkRuns() });
 }
 
-const defaultDeps = { useDimensionRuns, useLinkRuns, useRules: useExclusionRules };
+function useLinkRuns(): readonly ConfiguredLinkRunDto[] {
+  return useLinkRunsQuery().data ?? NO_LINKS;
+}
+
+export type ReadState = { isLoading: boolean; isError: boolean };
+
+/** Whether what the panel shows is still being read, or could not be: neither is "never measured". */
+function useReadState(): ReadState {
+  const operations = useQualityOperations();
+  const links = useLinkRunsQuery();
+  return {
+    isLoading: operations.isRunStatusLoading || links.isPending,
+    isError: links.isError || (operations.runStatusError != null && operations.runStatus === undefined),
+  };
+}
+
+const defaultDeps = { useDimensionRuns, useLinkRuns, useRules: useExclusionRules, useReadState };
 export type LastRunsViewModelDeps = typeof defaultDeps;
 export const LastRunsViewModelContext = createContext<LastRunsViewModelDeps>(defaultDeps);
 
@@ -33,6 +48,8 @@ export type LastRunsViewModel = {
   t: (key: string) => string;
   language: LanguageCode;
   lastRuns: LastRuns;
+  /** The results are still being read, or could not be read. */
+  readState: ReadState;
   /** A time of a run, as the dashboard writes it elsewhere. */
   formatTime: (iso: string) => string;
   /** The rules a result was measured under, in words: none, or how many and where they came from. */
@@ -40,16 +57,18 @@ export type LastRunsViewModel = {
 };
 
 export function useLastRunsViewModel(): LastRunsViewModel {
-  const { useDimensionRuns: useRuns, useLinkRuns: useLinks, useRules } = useContext(LastRunsViewModelContext);
+  const { useDimensionRuns: useRuns, useLinkRuns: useLinks, useRules, useReadState: useState } = useContext(LastRunsViewModelContext);
   const { t, language } = useLanguage();
   const dimensionRuns = useRuns();
   const links = useLinks();
   const rules: ExclusionRulesDto | undefined = useRules();
+  const readState = useState();
   const lastRuns = useMemo(() => buildLastRuns(dimensionRuns, links, rules), [dimensionRuns, links, rules]);
   return {
     t,
     language,
     lastRuns,
+    readState,
     formatTime: (iso) => formatLastSuccessfulRun(iso, language === 'ja' ? 'ja-JP' : 'en-GB'),
     describeRules: (counts) => {
       if (counts.applied === 0) {

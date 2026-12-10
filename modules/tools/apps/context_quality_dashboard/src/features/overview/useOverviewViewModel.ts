@@ -39,6 +39,8 @@ export type OverviewViewModel = {
   configuredModels: readonly ConfiguredDataModelDto[];
   /** Whether the latest run's configured metrics have been read: until then, nothing is said about having none. */
   isConfiguredLoaded: boolean;
+  /** The configured metrics are still being read. */
+  isConfiguredPending: boolean;
   presentation: OverviewPresentation | undefined;
   runStatus: RunStatusDto | undefined;
   isLoading: boolean;
@@ -138,6 +140,7 @@ export function useOverviewViewModel(): OverviewViewModel {
     overview: overviewQuery.data,
     configuredModels: configuredQuery.data?.models ?? [],
     isConfiguredLoaded: configuredQuery.isSuccess,
+    isConfiguredPending: configuredQuery.isPending,
     presentation,
     runStatus: runStatusQuery.data,
     isLoading: overviewQuery.isLoading,

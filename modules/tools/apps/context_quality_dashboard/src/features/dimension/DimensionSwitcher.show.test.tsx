@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,5 +69,42 @@ describe('what the dimension switcher offers for each choice of Show', () => {
     const list = await openSwitcher('configured', { models: [] });
 
     expect(list.getByText('Files')).toBeInTheDocument();
+  });
+});
+
+describe('the page Show leaves behind', () => {
+  beforeEach(() => {
+    localStorage.setItem('context-quality-dashboard.language', 'en');
+  });
+
+  function openPage(state: object, configured: unknown = CONFIGURED) {
+    const services = createMockServices({ latency: 0 });
+    vi.spyOn(services.qualityDashboardService, 'getConfiguredMetrics').mockResolvedValue(configured as never);
+    renderOverview(<ProductShell hostInitialState={JSON.stringify({ page: 'dimensions', ...state })} />, {
+      services: { ...services, backend: { kind: 'cdf' as const, capabilities: CDF_CAPABILITIES } },
+    });
+  }
+
+  it('moves to the first configured view when Show hides the default dimension that is open', async () => {
+    openPage({ dimensionId: 'asset-hierarchy', show: 'configured' });
+
+    await waitFor(() => expect(screen.getByTestId('dimension-switcher')).toHaveTextContent('Widget'));
+  });
+
+  it('moves back to a default dimension when Show hides the configured view that is open', async () => {
+    openPage({
+      dimensionsScope: 'configured',
+      configuredModelId: 'a:Model:v1',
+      configuredGroupId: 'a:Model:v1/Widget',
+      show: 'default',
+    });
+
+    await waitFor(() => expect(screen.getByTestId('dimension-switcher')).not.toHaveTextContent('Widget'));
+  });
+
+  it('stays on the default dimension when configured only has no view to offer instead', async () => {
+    openPage({ dimensionId: 'files', show: 'configured' }, { models: [] });
+
+    await waitFor(() => expect(screen.getByTestId('dimension-switcher')).toHaveTextContent('Files'));
   });
 });

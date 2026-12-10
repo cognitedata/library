@@ -1,3 +1,5 @@
+import { Skeleton } from '@cognite/aura/components/skeleton';
+
 import { interpolate } from '../../i18n/interpolate';
 import { sectionHeadingClassName } from '../shell/sectionHeading';
 
@@ -17,6 +19,29 @@ export function LastRunsPanel() {
         <h2 className={`${sectionHeadingClassName} mb-2`}>{t('lastRuns.title')}</h2>
         <p className="text-xs text-muted-foreground">{t('lastRuns.hint')}</p>
       </header>
+      {vm.readState.isError ? (
+        <p className="text-sm text-muted-foreground" data-testid="last-runs-error">
+          {t('lastRuns.error')}
+        </p>
+      ) : vm.readState.isLoading ? (
+        <div className="space-y-2" data-testid="last-runs-loading">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      ) : (
+        <LastRunsBody vm={vm} />
+      )}
+      <p className="text-xs text-muted-foreground" data-testid="last-runs-daily">
+        {t('lastRuns.daily')}
+      </p>
+    </section>
+  );
+}
+
+function LastRunsBody({ vm }: { vm: LastRunsViewModel }) {
+  const { t } = vm;
+  return (
+    <>
       <div className="space-y-1">
         <h3 className="text-sm font-medium text-foreground">{t('lastRuns.dimensions.title')}</h3>
         <ul className="divide-y divide-border rounded-md border border-border">
@@ -37,10 +62,7 @@ export function LastRunsPanel() {
         </ul>
       </div>
       <ConfiguredRuns vm={vm} />
-      <p className="text-xs text-muted-foreground" data-testid="last-runs-daily">
-        {t('lastRuns.daily')}
-      </p>
-    </section>
+    </>
   );
 }
 
