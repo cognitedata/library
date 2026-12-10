@@ -12,6 +12,7 @@ equip AS (
 )
 SELECT
   equipMod.equipModExtId AS externalId,
+  equipMod.equipModExtId AS equipmentModuleId,
   COLLECT_SET(node_reference('{{ instance_space }}', equip.equipExtId)) AS equipment
 FROM equipMod
 JOIN equip ON equipMod.equipModExtId = equip.assetExternalId
