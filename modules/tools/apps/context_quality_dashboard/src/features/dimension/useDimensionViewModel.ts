@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo } from 'react';
 
-import type { DimensionsScopeKind } from '../../app/state/types';
+import type { DimensionsScopeKind, HostSyncedState } from '../../app/state/types';
 import { useAppState } from '../../app/state/useAppState';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useBackend, useQualityDashboardService } from '../../services/useServices';
@@ -70,6 +70,8 @@ export type DimensionViewModel = {
   isRerunningMetric: boolean;
   allDimensionIds: readonly DimensionId[];
   dimensionsScope: DimensionsScopeKind;
+  /** What the person chose to see; absent for both kinds. */
+  show: HostSyncedState['show'];
   configuredModels: readonly ConfiguredDataModelDto[];
   isConfiguredMetricsLoading: boolean;
   isConfiguredMetricsError: boolean;
@@ -122,6 +124,24 @@ export function useDimensionViewModel(): DimensionViewModel {
     }
     return findConfiguredGroup(configuredModels, state.configuredGroupId);
   }, [configuredModels, state.configuredGroupId]);
+
+  // The choice of what to show can hide the scope that is open: move to one it offers, as the Issues tab does.
+  const firstConfiguredGroup = configuredModels[0]?.groups[0];
+  useEffect(() => {
+    if (state.page !== 'dimensions') {
+      return;
+    }
+    if (state.show === 'configured' && state.dimensionsScope !== 'configured' && firstConfiguredGroup !== undefined) {
+      dispatch({
+        type: 'setDimensionsScope',
+        scope: 'configured',
+        configuredModelId: firstConfiguredGroup.modelId,
+        configuredGroupId: firstConfiguredGroup.id,
+      });
+    } else if (state.show === 'default' && state.dimensionsScope === 'configured') {
+      dispatch({ type: 'setDimensionsScope', scope: 'builtin', dimensionId: DEFAULT_DIMENSION_ID });
+    }
+  }, [dispatch, firstConfiguredGroup, state.dimensionsScope, state.page, state.show]);
 
   const scopeDisplayValue = useMemo(() => {
     if (dimensionsScope === 'configured') {
@@ -333,6 +353,7 @@ export function useDimensionViewModel(): DimensionViewModel {
     isRerunningMetric,
     allDimensionIds: ALL_DIMENSION_IDS,
     dimensionsScope,
+    show: state.show,
     configuredModels,
     isConfiguredMetricsLoading: configuredMetricsQuery.isLoading,
     isConfiguredMetricsError: configuredMetricsQuery.isError,

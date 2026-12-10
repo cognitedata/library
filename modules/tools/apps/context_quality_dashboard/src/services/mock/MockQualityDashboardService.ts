@@ -10,6 +10,7 @@ import type {
   ConfiguredMetricKey,
   ConfiguredMetricTrendPointDto,
   ConfiguredMetricsDto,
+  ConfiguredLinkRunDto,
   RunConfigurationDto,
   AppConfigDto,
   CustomQualityMetricDto,
@@ -169,9 +170,9 @@ const HEADLINE_METRIC: Record<DimensionId, MetricId> = {
 };
 
 const DEMO_RULES: ExclusionRuleDto[] = [
-  { label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-', status: 'applied', reason: null, excluded: 42, matchedNothing: false },
-  { label: 'Old PI series', appliesTo: 'timeSeries', field: 'source', operator: 'equals', value: 'PI-OLD', status: 'applied', reason: null, excluded: 0, matchedNothing: true },
-  { label: 'Misspelled field', appliesTo: 'assets', field: 'nme', operator: 'equals', value: 'x', status: 'skipped', reason: 'The field "nme" does not exist. Fields: name, description, tags.', excluded: null, matchedNothing: false },
+  { label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-', status: 'applied', reason: null, source: 'deployment', excluded: 42, matchedNothing: false },
+  { label: 'Old PI series', appliesTo: 'timeSeries', field: 'source', operator: 'equals', value: 'PI-OLD', status: 'applied', reason: null, source: 'file', excluded: 0, matchedNothing: true },
+  { label: 'Misspelled field', appliesTo: 'assets', field: 'nme', operator: 'equals', value: 'x', status: 'skipped', reason: 'The field "nme" does not exist. Fields: name, description, tags.', source: 'file', excluded: null, matchedNothing: false },
 ];
 
 export class MockQualityDashboardService implements QualityDashboardService {
@@ -506,10 +507,15 @@ export class MockQualityDashboardService implements QualityDashboardService {
     return withLatency(
       () => ({
         differs: false,
-        groups: [{ dimensionIds: [...ALL_DIMENSION_IDS], rules: DEMO_RULES }],
+        groups: [{ dimensionIds: [...ALL_DIMENSION_IDS], configured: false, rules: DEMO_RULES }],
       }),
       this.latency
     );
+  }
+
+  /** The demo data has no configured links. */
+  getConfiguredLinkRuns(): Promise<ConfiguredLinkRunDto[]> {
+    return withLatency(() => [], this.latency);
   }
 
   /** The demo data has no config file, so no run was started with one. */

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
+import type { ShowChoice } from '../../app/state/types';
 import { useAppState } from '../../app/state/useAppState';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useQualityDashboardService } from '../../services/useServices';
@@ -38,6 +39,8 @@ export type OverviewViewModel = {
   configuredModels: readonly ConfiguredDataModelDto[];
   /** Whether the latest run's configured metrics have been read: until then, nothing is said about having none. */
   isConfiguredLoaded: boolean;
+  /** The configured metrics are still being read. */
+  isConfiguredPending: boolean;
   presentation: OverviewPresentation | undefined;
   runStatus: RunStatusDto | undefined;
   isLoading: boolean;
@@ -51,6 +54,9 @@ export type OverviewViewModel = {
   navigateToIssues: () => void;
   navigateToConfiguration: () => void;
   setTrendWindow: (trendWindow: TrendWindow) => void;
+  /** What the person chose to see: both kinds of result, the default dimensions only, or the configured metrics only. */
+  show: ShowChoice;
+  setShow: (show: ShowChoice) => void;
   t: (key: string) => string;
 };
 
@@ -134,6 +140,7 @@ export function useOverviewViewModel(): OverviewViewModel {
     overview: overviewQuery.data,
     configuredModels: configuredQuery.data?.models ?? [],
     isConfiguredLoaded: configuredQuery.isSuccess,
+    isConfiguredPending: configuredQuery.isPending,
     presentation,
     runStatus: runStatusQuery.data,
     isLoading: overviewQuery.isLoading,
@@ -147,6 +154,8 @@ export function useOverviewViewModel(): OverviewViewModel {
     navigateToIssues,
     navigateToConfiguration,
     setTrendWindow,
+    show: state.show ?? 'both',
+    setShow: (choice) => dispatch({ type: 'setShow', show: choice }),
     t,
   };
 }

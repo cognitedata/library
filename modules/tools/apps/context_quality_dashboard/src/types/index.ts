@@ -108,6 +108,7 @@ export type {
   ConfiguredDrilldownDto,
   ConfiguredDrilldownRowDto,
   ConfiguredMetricsDto,
+  ConfiguredLinkRunDto,
   RunConfigurationDto,
   IssueDto,
   IssuesSummaryDto,

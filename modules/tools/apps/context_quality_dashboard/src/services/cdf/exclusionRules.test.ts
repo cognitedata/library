@@ -15,11 +15,19 @@ describe(parseExclusionRuleRow.name, () => {
       reason: null,
       appliesTo: 'assets',
       kind: null,
+      source: null,
       field: 'name',
       operator: 'in',
       value: 'a, b',
       valueKey: '["a","b"]',
     });
+  });
+
+  it('reads where a rule came from, and none when the row does not say or says something else', () => {
+    expect(parseExclusionRuleRow(exclusionRuleRow({ label: 'A', source: 'deployment' }))?.source).toBe('deployment');
+    expect(parseExclusionRuleRow(exclusionRuleRow({ label: 'A', source: 'file' }))?.source).toBe('file');
+    expect(parseExclusionRuleRow(exclusionRuleRow({ label: 'A' }))?.source).toBeNull();
+    expect(parseExclusionRuleRow(exclusionRuleRow({ label: 'A', source: 'somewhere' }))?.source).toBeNull();
   });
 
   it('reads a skipped rule with the reason it gives', () => {
@@ -85,6 +93,7 @@ function rule(label: string, overrides: Partial<ExclusionRuleRow> = {}): Exclusi
     reason: null,
     appliesTo: 'assets',
     kind: null,
+    source: null,
     field: 'name',
     operator: 'startsWith',
     value: 'TEST-',
@@ -161,6 +170,30 @@ describe(buildRuleGroups.name, () => {
     expect(result.groups[0]?.rules).toEqual([
       expect.objectContaining({ label: 'Test assets', excluded: 5, matchedNothing: false }),
     ]);
+  });
+
+  it('says which set of rules the configured metrics were measured under', () => {
+    const result = buildRuleGroups([run(['files'], [rule('A')]), { ...run([], [rule('B')]), configured: true }]);
+
+    expect(result.groups.map((group) => [group.dimensionIds, group.configured])).toEqual([
+      [['files'], false],
+      [[], true],
+    ]);
+    expect(result.differs).toBe(true);
+  });
+
+  it('puts the configured metrics in the group of a run that is current for dimensions too', () => {
+    const result = buildRuleGroups([{ ...run(['files'], [rule('A')]), configured: true }]);
+
+    expect(result.groups).toEqual([expect.objectContaining({ dimensionIds: ['files'], configured: true })]);
+  });
+
+  it('says where each rule came from', () => {
+    const result = buildRuleGroups([
+      run(['files'], [rule('From the deployment', { source: 'deployment' }), rule('From the file', { source: 'file' }), rule('Unknown')]),
+    ]);
+
+    expect(result.groups[0]?.rules.map((entry) => entry.source)).toEqual(['deployment', 'file', null]);
   });
 
   it('says matched nothing for an applied rule with a count of 0, and not for one that could not be counted', () => {
@@ -258,6 +291,7 @@ describe('rules of runs that the current figures come from', () => {
     operator: 'startsWith',
     value: 'TEST-',
     valueKey: '"TEST-"',
+    source: null,
   });
   const excluded = (label: string): ExclusionRow => ({
     dimensionId: 'asset-hierarchy',

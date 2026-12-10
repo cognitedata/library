@@ -5,6 +5,7 @@ import type {
   ConfiguredDrilldownDto,
   ConfiguredMetricTrendPointDto,
   ConfiguredMetricsDto,
+  ConfiguredLinkRunDto,
   RunConfigurationDto,
   IssuesDto,
   MetricIssuesDto,
@@ -61,6 +62,8 @@ export interface QualityDashboardService {
   ): Promise<ConfiguredMetricTrendPointDto[]>;
   /** What the latest run was started with, read from the run itself. Null when no run has completed yet. */
   getLatestRunConfiguration(): Promise<RunConfigurationDto | null>;
+  /** Every configured link that is current, with the time of the run that measured it last. Empty when none was measured. */
+  getConfiguredLinkRuns(): Promise<ConfiguredLinkRunDto[]>;
   /** The exclusion rules the current runs used, one group for each set of rules. No groups when none used a rule. */
   getExclusionRules(): Promise<ExclusionRulesDto>;
   getRunStatus(): Promise<RunStatusDto>;

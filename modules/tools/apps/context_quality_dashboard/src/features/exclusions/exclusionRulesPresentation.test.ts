@@ -23,6 +23,7 @@ function rule(overrides: Partial<ExclusionRuleDto> = {}): ExclusionRuleDto {
     value: 'TEST-',
     status: 'applied',
     reason: null,
+    source: null,
     excluded: 5,
     matchedNothing: false,
     ...overrides,
@@ -31,7 +32,7 @@ function rule(overrides: Partial<ExclusionRuleDto> = {}): ExclusionRuleDto {
 
 const dto = (rules: ExclusionRuleDto[], dimensionIds: ExclusionRulesDto['groups'][number]['dimensionIds'] = ['files']): ExclusionRulesDto => ({
   differs: false,
-  groups: [{ dimensionIds, rules }],
+  groups: [{ dimensionIds, configured: false, rules }],
 });
 
 describe(describeRule.name, () => {
@@ -96,11 +97,28 @@ describe(differingGroupsText.name, () => {
     const result: ExclusionRulesDto = {
       differs: true,
       groups: [
-        { dimensionIds: ['asset-hierarchy'], rules: [rule(), rule({ label: 'B' })] },
-        { dimensionIds: ['time-series', 'files'], rules: [] },
+        { dimensionIds: ['asset-hierarchy'], configured: false, rules: [rule(), rule({ label: 'B' })] },
+        { dimensionIds: ['time-series', 'files'], configured: false, rules: [] },
       ],
     };
 
     expect(differingGroupsText(result, t)).toBe('Asset Hierarchy: 2 rule(s); Time Series, Files: no rules');
+  });
+
+  it('names the configured metrics as a part of a set of rules, alone or with dimensions', () => {
+    const alone: ExclusionRulesDto = {
+      differs: true,
+      groups: [
+        { dimensionIds: ['files'], configured: false, rules: [] },
+        { dimensionIds: [], configured: true, rules: [rule()] },
+      ],
+    };
+    const together: ExclusionRulesDto = {
+      differs: false,
+      groups: [{ dimensionIds: ['files'], configured: true, rules: [rule()] }],
+    };
+
+    expect(differingGroupsText(alone, t)).toBe('Files: no rules; Configured metrics: 1 rule(s)');
+    expect(differingGroupsText(together, t)).toBe('Files, Configured metrics: 1 rule(s)');
   });
 });

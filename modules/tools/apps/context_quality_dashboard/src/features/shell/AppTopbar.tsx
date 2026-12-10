@@ -33,6 +33,8 @@ type AppTopbarProps = {
   language: LanguageCode;
   themeMode: ThemeMode;
   showPageTabs?: boolean;
+  /** The tabs to show; every page tab when not given. */
+  tabPageIds?: readonly PageId[];
   onPageChange: (page: PageId) => void;
   onLanguageChange: (language: LanguageCode) => void;
   onThemeChange: (mode: ThemeMode) => void;
@@ -44,6 +46,7 @@ export function AppTopbar({
   language,
   themeMode,
   showPageTabs = true,
+  tabPageIds = TAB_PAGE_IDS,
   onPageChange,
   onLanguageChange,
   onThemeChange,
@@ -79,7 +82,7 @@ export function AppTopbar({
             }}
           >
             <TabsList size="small">
-              {TAB_PAGE_IDS.map((pageId) => (
+              {tabPageIds.map((pageId) => (
                 <TabsTrigger key={pageId} value={pageId}>
                   {t(`nav.${pageId}`)}
                 </TabsTrigger>

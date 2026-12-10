@@ -1,6 +1,6 @@
 import { parse } from 'yaml';
 
-import type { RunConfigurationDto, RunExclusionOperator, RunExclusionRule } from '../../types';
+import type { RunExclusionOperator, RunExclusionRule } from '../../types';
 import { EXCLUSION_RULE_OPERATORS } from '../../types/quality';
 
 /** One data model and the `View.property` links to measure in it. The same shape the run's `extraLinks` payload takes. */
@@ -229,90 +229,4 @@ export function exclusionRulesOfFile(file: { text: string } | null): RunExclusio
 /** The part of a run's payload the config file supplies. */
 export function toRunPayload(models: readonly RunConfigModel[]): { extraLinks: RunConfigModel[] } {
   return { extraLinks: models.map((entry) => ({ model: entry.model, links: [...entry.links] })) };
-}
-
-/** Flattens the latest run's measured views into the same shape a config file produces. */
-export function runConfigModelsFromLatestRun(configuration: RunConfigurationDto): RunConfigModel[] {
-  return configuration.models.map((entry) => ({
-    model: entry.model,
-    links: entry.views.flatMap((view) => view.properties.map((property) => `${view.view}.${property}`)),
-  }));
-}
-
-function normalizeModels(models: readonly RunConfigModel[]): RunConfigModel[] {
-  return [...models]
-    .map((entry) => ({ model: entry.model, links: [...entry.links].sort() }))
-    .sort((left, right) => left.model.localeCompare(right.model));
-}
-
-/** True when both lists name the same models and links, ignoring order. */
-export function runConfigModelsEqual(
-  left: readonly RunConfigModel[],
-  right: readonly RunConfigModel[]
-): boolean {
-  const a = normalizeModels(left);
-  const b = normalizeModels(right);
-  if (a.length !== b.length) {
-    return false;
-  }
-  return a.every(
-    (entry, index) =>
-      entry.model === b[index]?.model &&
-      entry.links.length === b[index]?.links.length &&
-      entry.links.every((link, linkIndex) => link === b[index]?.links[linkIndex])
-  );
-}
-
-/**
- * Whether the draft would start a run that differs from the latest completed run.
- * False while the latest run is still loading (`undefined`) or when the payloads match; a file with rules always counts.
- */
-export function hasPendingRunConfig(
-  models: readonly RunConfigModel[],
-  latest: RunConfigurationDto | null | undefined,
-  hasRules = false
-): boolean {
-  if (latest === undefined) {
-    return false;
-  }
-  // The rules a run used are not part of what the latest run reports (yet), so a file with rules is always runnable.
-  if (latest === null || hasRules) {
-    return true;
-  }
-  return !runConfigModelsEqual(models, runConfigModelsFromLatestRun(latest));
-}
-
-/** i18n key explaining why Run custom configuration file is disabled; null when it would be enabled. */
-export function getRunCustomConfigDisabledReasonKey(params: {
-  models: readonly RunConfigModel[] | null;
-  configChangedSinceLatestRun: boolean;
-  busy: boolean;
-  runInProgress: boolean;
-  otherRunInProgress: boolean;
-  latestRunConfiguration: RunConfigurationDto | null | undefined;
-}): string | null {
-  const {
-    models,
-    configChangedSinceLatestRun,
-    busy,
-    latestRunConfiguration,
-  } = params;
-
-  const enabled = configChangedSinceLatestRun && !busy && !params.runInProgress;
-  if (enabled) {
-    return null;
-  }
-  if (models === null) {
-    return 'configuration.run.needsFile';
-  }
-  if (busy) {
-    return 'configuration.run.disabled.busy';
-  }
-  if (latestRunConfiguration === undefined) {
-    return 'configuration.run.disabled.loadingLatest';
-  }
-  if (!configChangedSinceLatestRun) {
-    return 'configuration.run.disabled.matchesLatest';
-  }
-  return 'configuration.run.disabled.generic';
 }

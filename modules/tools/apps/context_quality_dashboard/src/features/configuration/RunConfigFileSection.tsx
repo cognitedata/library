@@ -1,8 +1,8 @@
 import { ExclusionRulesSection } from '../exclusions/ExclusionRulesSection';
-import { RerunConfigurationSection } from '../runs/RerunConfigurationSection';
 import { sectionHeadingClassName } from '../shell/sectionHeading';
 
 import { FirstRunGuide } from './FirstRunGuide';
+import { LastRunsPanel } from './LastRunsPanel';
 import { RunConfigEditorCard } from './RunConfigEditorCard';
 import { RunConfigExampleDownload } from './RunConfigExampleDownload';
 import { useRunConfigFileViewModel } from './useRunConfigFileViewModel';
@@ -31,8 +31,8 @@ export function RunConfigFileSection() {
 
         <RunConfigEditorCard viewModel={viewModel} />
       </section>
+      <LastRunsPanel />
       <ExclusionRulesSection />
-      <RerunConfigurationSection />
     </div>
   );
 }

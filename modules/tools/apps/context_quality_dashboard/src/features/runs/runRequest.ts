@@ -83,14 +83,3 @@ export function toRunInput(
       };
   }
 }
-
-/** A stable name for a request, for test ids and translation keys. */
-export function requestKey(request: RunRequest): string {
-  if (request.kind === 'dimension') {
-    return `dimension-${request.dimensionId}`;
-  }
-  if (request.kind === 'configuredView') {
-    return `configured-view-${request.groupId}`;
-  }
-  return request.kind;
-}

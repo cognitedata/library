@@ -94,6 +94,10 @@ function mergeHostSyncedState(partial: Record<string, unknown>): HostSyncedState
     next.metricId = partial.metricId;
   }
 
+  if (partial.show === 'default' || partial.show === 'configured') {
+    next.show = partial.show;
+  }
+
   if (partial.runNotesOpen === true) {
     next.runNotesOpen = true;
   }
@@ -104,10 +108,6 @@ function mergeHostSyncedState(partial: Record<string, unknown>): HostSyncedState
 
   if (partial.builtInAutoRunAttempted === true) {
     next.builtInAutoRunAttempted = true;
-  }
-
-  if (partial.configurationOptionalSkipped === true) {
-    next.configurationOptionalSkipped = true;
   }
 
   next.filters = parseFilters(partial.filters);

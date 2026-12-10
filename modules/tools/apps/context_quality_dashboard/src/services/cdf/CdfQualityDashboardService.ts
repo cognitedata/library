@@ -30,6 +30,7 @@ import type {
   ConfiguredMetricTrendPointDto,
   ConfiguredDrilldownDto,
   ConfiguredMetricsDto,
+  ConfiguredLinkRunDto,
   RunConfigurationDto,
   CustomQualityMetricDto,
   CustomRuleDrilldownDto,
@@ -739,19 +740,22 @@ export class CdfQualityDashboardService implements QualityDashboardService {
     if (current === null) {
       return { groups: [], differs: false };
     }
-    // the run that is current for the configured metrics may be current for no dimension (a configured-only run)
-    const byRun = dimensionsByRun(current);
-    if (current.configured !== null && !byRun.has(current.configured.runId)) {
-      byRun.set(current.configured.runId, { run: current.configured, dimensions: new Set<DimensionId>() });
+    // a run is read once, whether it is current for dimensions, for configured links, or for both
+    const served = dimensionsByRun(current);
+    const configuredRuns = [...(await this.reader.currentExtraLinks()).runOf.values()];
+    const configuredRunIds = new Set(configuredRuns.map((run) => run.runId));
+    for (const run of configuredRuns) {
+      if (!served.has(run.runId)) {
+        served.set(run.runId, { run, dimensions: new Set() });
+      }
     }
-    const configuredRunId = current.configured?.runId;
     const runs = await Promise.all(
-      [...byRun.values()].map(async ({ run, dimensions }) => {
+      [...served.values()].map(async ({ run, dimensions }) => {
         const [rules, exclusions] = await Promise.all([
           this.reader.exclusionRules(run.runId),
           this.reader.exclusions(run.runId),
         ]);
-        return { dimensions: [...dimensions], configured: run.runId === configuredRunId, rules, exclusions };
+        return { dimensions: [...dimensions], configured: configuredRunIds.has(run.runId), rules, exclusions };
       })
     );
     return buildRuleGroups(runs);
@@ -790,6 +794,30 @@ export class CdfQualityDashboardService implements QualityDashboardService {
         })),
       })),
     };
+  }
+
+  async getConfiguredLinkRuns(): Promise<ConfiguredLinkRunDto[]> {
+    const current = await this.reader.currentRuns().catch((error: unknown) => {
+      if (isBackendError(error) && error.kind === 'no-completed-run') {
+        return null;
+      }
+      throw error;
+    });
+    if (current === null) {
+      return [];
+    }
+    const { rows, runOf } = await this.reader.currentExtraLinks();
+    const seen = new Map<string, ConfiguredLinkRunDto>();
+    for (const row of rows) {
+      const key = extraLinkKey(row);
+      const run = runOf.get(key);
+      if (run !== undefined && !seen.has(key)) {
+        seen.set(key, { model: row.model, view: row.view, property: row.property, measuredAt: run.runTimestamp });
+      }
+    }
+    return [...seen.values()].sort(
+      (a, b) => a.model.localeCompare(b.model) || a.view.localeCompare(b.view) || a.property.localeCompare(b.property)
+    );
   }
 
   async getRunStatus(): Promise<RunStatusDto> {

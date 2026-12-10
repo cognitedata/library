@@ -9,8 +9,6 @@ import type { RunPhase } from '../runs/runLauncherContext';
 import { useRunLauncher } from '../runs/useRunLauncher';
 
 import {
-  getRunCustomConfigDisabledReasonKey,
-  hasPendingRunConfig,
   parseRunConfigFile,
   type RunConfigModel,
   type RunConfigResult,
@@ -33,13 +31,9 @@ export type RunConfigFileViewModel = {
   canRun: boolean;
   /** What the valid file asks for, to start a run with; null while there is no valid file. */
   models: readonly RunConfigModel[] | null;
-  run: () => void;
   /** Starts a run with built-in checks only (all dimensions, no configured metrics). */
   runBuiltIn: () => void;
   runBuiltInEnabled: boolean;
-  runEnabled: boolean;
-  /** Tooltip when Run custom configuration file is disabled; null when enabled or no reason. */
-  runDisabledTooltip: string | null;
   /** Open the configuration review for the current valid draft (after a successful run, including a prior one). */
   showViewConfiguration: boolean;
   phase: RunPhase;
@@ -82,21 +76,11 @@ export function useRunConfigFileViewModel(): RunConfigFileViewModel {
   );
 
   const models = result?.ok === true ? result.models : null;
-  const configChangedSinceLatestRun =
-    models !== null &&
-    hasPendingRunConfig(models, latest.data, result?.ok === true && result.exclusionRules.length > 0);
   const phase = launcher?.phase ?? 'idle';
   const showViewConfiguration = result?.ok === true;
 
   const runInProgress = phase === 'starting' || phase === 'running';
   const busy = launcher?.busy === true;
-
-  const run = useCallback(() => {
-    if (launcher === null || models === null || !configChangedSinceLatestRun || busy || runInProgress) {
-      return;
-    }
-    launcher.start({ kind: 'everything' }, models);
-  }, [busy, configChangedSinceLatestRun, launcher, models, runInProgress]);
 
   const runBuiltIn = useCallback(() => {
     if (launcher === null || runService === null || busy || runInProgress) {
@@ -104,29 +88,6 @@ export function useRunConfigFileViewModel(): RunConfigFileViewModel {
     }
     launcher.start({ kind: 'dimensions' }, null);
   }, [busy, launcher, runInProgress, runService]);
-
-  const runDisabledReasonKey = useMemo(
-    () =>
-      getRunCustomConfigDisabledReasonKey({
-        models,
-        configChangedSinceLatestRun,
-        busy,
-        runInProgress,
-        otherRunInProgress: launcher?.otherRunInProgress === true,
-        latestRunConfiguration: latest.data,
-      }),
-    [
-      busy,
-      configChangedSinceLatestRun,
-      latest.data,
-      launcher?.otherRunInProgress,
-      models,
-      runInProgress,
-    ]
-  );
-
-  const runDisabledTooltip =
-    runDisabledReasonKey === null ? null : t(runDisabledReasonKey);
 
   return {
     fileName: file?.fileName ?? null,
@@ -137,11 +98,8 @@ export function useRunConfigFileViewModel(): RunConfigFileViewModel {
     remove: store.clear,
     canRun: runService !== null && launcher !== null,
     models,
-    run,
     runBuiltIn,
     runBuiltInEnabled: runService !== null && launcher !== null && !busy && !runInProgress,
-    runEnabled: configChangedSinceLatestRun && !busy && !runInProgress,
-    runDisabledTooltip,
     showViewConfiguration,
     phase,
     startError: launcher?.startError ?? null,

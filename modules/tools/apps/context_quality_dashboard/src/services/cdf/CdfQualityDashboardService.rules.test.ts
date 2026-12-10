@@ -9,6 +9,7 @@ import {
   RUN_OLD,
   aggregateRow,
   exclusionRow,
+  extraLinkRow,
   exclusionRuleRow,
   runRow,
 } from './testSupport';
@@ -26,6 +27,36 @@ const MEASURED = [
   runRow(RUN_NEW, '2026-10-12T06:00:00.000Z', 'complete', { scope: 'asset-hierarchy' }),
   aggregateRow({ metricId: 'hierarchyCompletionRate', dimensionId: 'asset-hierarchy', facilityId: 'north', tier: 1, eligible: 100, passing: 90 }),
 ];
+
+describe('getExclusionRules and the configured metrics', () => {
+  it('reports the rules of the run that measured the configured links apart from those of a later run of the dimensions', async () => {
+    const result = await serviceWith([
+      runRow('run-configured', OLD_TS, 'complete', { scope: 'configured' }),
+      { ...extraLinkRow({ view: 'Pump', property: 'owner', eligible: 1, passing: 1 }), runId: 'run-configured', runTimestamp: OLD_TS },
+      exclusionRuleRow({ label: 'Spare pumps', appliesTo: 'Pump', runId: 'run-configured', source: 'file' }),
+      runRow(RUN_NEW, '2026-10-12T06:00:00.000Z', 'complete', { scope: 'all' }),
+    ]).getExclusionRules();
+
+    expect(result.differs).toBe(true);
+    const configured = result.groups.find((group) => group.configured);
+    expect(configured?.dimensionIds).toEqual([]);
+    expect(configured?.rules).toEqual([expect.objectContaining({ label: 'Spare pumps', source: 'file', excluded: null })]);
+    expect(result.groups.find((group) => !group.configured)).toMatchObject({ rules: [] });
+  });
+
+  it('puts the configured metrics in the group of the run that measured them with the dimensions', async () => {
+    const result = await serviceWith([
+      runRow(RUN_NEW, '2026-10-12T06:00:00.000Z', 'complete', { scope: 'all+configured' }),
+      extraLinkRow({ view: 'Pump', property: 'owner', eligible: 1, passing: 1 }),
+      exclusionRuleRow({ label: 'Test assets' }),
+    ]).getExclusionRules();
+
+    expect(result.differs).toBe(false);
+    expect(result.groups).toHaveLength(1);
+    expect(result.groups[0]?.configured).toBe(true);
+    expect(result.groups[0]?.dimensionIds.length).toBeGreaterThan(1);
+  });
+});
 
 describe('getExclusionRules', () => {
   it('has no rules for a run that wrote no rule rows, as every older run', async () => {
@@ -49,18 +80,6 @@ describe('getExclusionRules', () => {
       expect.objectContaining({ label: 'Test assets', status: 'applied', excluded: 7, matchedNothing: false }),
       expect.objectContaining({ label: 'Quiet', status: 'applied', excluded: 0, matchedNothing: true }),
       expect.objectContaining({ label: 'Bad', status: 'skipped', reason: 'No field "nme"', excluded: null }),
-    ]);
-  });
-
-  it('reports the rules of a run that measured only the configured metrics', async () => {
-    const result = await serviceWith([
-      runRow(RUN_OLD, OLD_TS),
-      runRow(RUN_NEW, '2026-10-12T06:00:00.000Z', 'complete', { scope: 'configured' }),
-      exclusionRuleRow({ label: 'Configured rule', runId: RUN_NEW }),
-    ]).getExclusionRules();
-
-    expect(result.groups.find((group) => group.configured === true)?.rules).toEqual([
-      expect.objectContaining({ label: 'Configured rule', status: 'applied' }),
     ]);
   });
 

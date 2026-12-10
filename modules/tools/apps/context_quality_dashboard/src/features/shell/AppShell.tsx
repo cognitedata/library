@@ -16,6 +16,8 @@ import { IssuesPage } from '../issues/IssuesPage';
 import { OverviewPage } from '../overview/OverviewPage';
 import { RunNotes } from '../runNotes/RunNotes';
 import { RunLauncherProvider } from '../runs/RunLauncherProvider';
+import { RunSetupDialog } from '../runs/RunSetupDialog';
+import { RunSetupProvider } from '../runs/RunSetupProvider';
 
 import { appContentHorizontalInsetClassName } from './appContentHorizontalInset';
 import { AppTopbar } from './AppTopbar';
@@ -25,6 +27,7 @@ import { QualityOperationsProvider } from './QualityOperationsProvider';
 import { RunExecutionProvider } from './RunExecutionProvider';
 import { RunStatusBanner } from './RunStatusBanner';
 import { RunStatusIndicator } from './RunStatusIndicator';
+import { visibleTabs } from './showMode';
 import { useAppShellViewModel } from './useAppShellViewModel';
 import { useQualityOperations } from './useQualityOperations';
 
@@ -34,9 +37,12 @@ export function AppShell() {
   return (
     <QualityOperationsProvider>
       <RunLauncherProvider>
-        <RunExecutionProvider>
-          <AppShellContent viewModel={viewModel} />
-        </RunExecutionProvider>
+        <RunSetupProvider>
+          <RunExecutionProvider>
+            <AppShellContent viewModel={viewModel} />
+          </RunExecutionProvider>
+          <RunSetupDialog />
+        </RunSetupProvider>
       </RunLauncherProvider>
     </QualityOperationsProvider>
   );
@@ -63,16 +69,18 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
   const awaitingRunStatus =
     operations.isRunStatusLoading && state.configurationOnboardingComplete !== true && !configurationOnboarding;
 
+  // the view model is a new object on every render, so the effects below depend on the parts they use
+  const { page, setPage } = viewModel;
   const onboardingInitialRedirectDone = useRef(false);
   useEffect(() => {
     if (!configurationOnboarding || onboardingInitialRedirectDone.current) {
       return;
     }
     onboardingInitialRedirectDone.current = true;
-    if (viewModel.page !== 'configuration') {
-      viewModel.setPage('configuration');
+    if (page !== 'configuration') {
+      setPage('configuration');
     }
-  }, [configurationOnboarding, viewModel]);
+  }, [configurationOnboarding, page, setPage]);
 
   useEffect(() => {
     if (state.configurationOnboardingComplete === true) {
@@ -93,15 +101,12 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
     state.configurationOnboardingComplete,
   ]);
 
+  // A shared link can ask for a page that the choice of what to show has taken out of the tabs.
   useEffect(() => {
-    if (state.configurationOnboardingComplete === true || state.configurationOptionalSkipped !== true) {
-      return;
+    if (!visibleTabs(state.show).includes(page) && page !== 'alerts') {
+      setPage('overview');
     }
-    if (viewModel.page === 'configuration') {
-      return;
-    }
-    dispatch({ type: 'setConfigurationOnboardingComplete', complete: true });
-  }, [dispatch, state.configurationOnboardingComplete, state.configurationOptionalSkipped, viewModel.page]);
+  }, [state.show, page, setPage]);
 
   // The document scrolls, so a new page would otherwise open at the scroll offset of the page before it.
   useEffect(() => {
@@ -125,6 +130,7 @@ function AppShellContent({ viewModel }: AppShellContentProps) {
           language={viewModel.language}
           themeMode={viewModel.themeMode}
           showPageTabs={!configurationOnboarding && !awaitingRunStatus}
+          tabPageIds={visibleTabs(state.show)}
           onPageChange={viewModel.setPage}
           onLanguageChange={viewModel.setLanguage}
           onThemeChange={viewModel.setTheme}

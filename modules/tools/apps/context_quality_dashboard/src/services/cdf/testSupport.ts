@@ -230,6 +230,8 @@ type RuleRowInput = {
   runId?: string;
   /** The kind the function resolved the rule to. */
   kind?: string;
+  /** Where the rule came from: the deployment or the config file. */
+  source?: string;
 };
 
 /** An `exclusionRule` row as the function writes it: the category is `rule:<label>`, the rule is JSON text. */
@@ -241,6 +243,7 @@ export function exclusionRuleRow(input: RuleRowInput): PropertyBag {
     ...(input.code === undefined ? {} : { code: input.code }),
     ...(input.reason === undefined ? {} : { reason: input.reason }),
     ...(input.kind === undefined ? {} : { kind: input.kind }),
+    ...(input.source === undefined ? {} : { source: input.source }),
   };
   return {
     rowKind: 'exclusionRule',

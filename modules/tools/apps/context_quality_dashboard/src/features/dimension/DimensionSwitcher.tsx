@@ -12,6 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@cognite/aura/component
 import { IconChevronDown } from '@cognite/aura/icons';
 import { useMemo, useState } from 'react';
 
+import { showsConfigured, showsDefault } from '../shell/showMode';
+
 import {
   decodeDimensionsScopeValue,
   dimensionsScopeSearchValue,
@@ -34,6 +36,9 @@ export function DimensionSwitcher({ viewModel }: DimensionSwitcherProps) {
       ),
     [viewModel.configuredModels]
   );
+  // configured only leaves out the default dimensions, unless there is nothing configured to offer instead
+  const offerDimensions = showsDefault(viewModel.show) || modelGroups.length === 0;
+  const offerConfigured = showsConfigured(viewModel.show);
 
   const onSelect = (value: string): void => {
     const modelId =
@@ -77,6 +82,7 @@ export function DimensionSwitcher({ viewModel }: DimensionSwitcherProps) {
           <CommandInput placeholder={viewModel.t('dimensions.switcher.searchPlaceholder')} />
           <CommandList>
             <CommandEmpty>{viewModel.t('dimensions.switcher.emptySearch')}</CommandEmpty>
+            {offerDimensions ? (
             <CommandGroup heading={viewModel.t('dimensions.scope.overview')}>
               {viewModel.allDimensionIds.map((dimensionId) => {
                 const dimensionLabel = viewModel.t(`dimension.${dimensionId}`);
@@ -95,9 +101,10 @@ export function DimensionSwitcher({ viewModel }: DimensionSwitcherProps) {
                 );
               })}
             </CommandGroup>
-            {modelGroups.length > 0 ? (
+            ) : null}
+            {offerConfigured && modelGroups.length > 0 ? (
               <>
-                <CommandSeparator />
+                {offerDimensions ? <CommandSeparator /> : null}
                 {modelGroups.map((model) => (
                   <CommandGroup key={model.id} heading={model.label}>
                     {model.groups.map((group) => {

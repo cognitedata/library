@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunConfigurationDto } from '../../types';
-
 import {
-  getRunCustomConfigDisabledReasonKey,
-  hasPendingRunConfig,
   exclusionRulesOfFile,
   MAX_CONFIG_FILE_CHARS,
   MAX_FILE_RULES,
   parseRunConfigFile,
-  runConfigModelsEqual,
-  runConfigModelsFromLatestRun,
   toRunPayload,
-  type RunConfigModel,
 } from './runConfigFile';
 import { RUN_CONFIG_FILE_EXAMPLE_YAML } from './runConfigFileExample';
 
@@ -239,153 +232,5 @@ describe(toRunPayload.name, () => {
     expect(toRunPayload([{ model: CORE, links: ['CogniteAsset.type'] }])).toEqual({
       extraLinks: [{ model: CORE, links: ['CogniteAsset.type'] }],
     });
-  });
-});
-
-describe(runConfigModelsFromLatestRun.name, () => {
-  it('flattens views and properties into View.property links', () => {
-    const configuration: RunConfigurationDto = {
-      runTimestamp: '2026-10-15T17:45:27.000Z',
-      models: [
-        {
-          model: CORE,
-          views: [
-            { view: 'CogniteAsset', properties: ['type', 'assetClass'] },
-            { view: 'CogniteEquipment', properties: ['equipmentType'] },
-          ],
-        },
-      ],
-    };
-
-    expect(runConfigModelsFromLatestRun(configuration)).toEqual([
-      {
-        model: CORE,
-        links: ['CogniteAsset.type', 'CogniteAsset.assetClass', 'CogniteEquipment.equipmentType'],
-      },
-    ]);
-  });
-});
-
-describe(runConfigModelsEqual.name, () => {
-  const a: RunConfigModel[] = [
-    { model: CORE, links: ['CogniteAsset.type', 'CogniteEquipment.equipmentType'] },
-    { model: 'my_space:MyModel:v2', links: ['MyView.owner'] },
-  ];
-
-  it('treats the same models and links as equal regardless of order', () => {
-    const shuffled: RunConfigModel[] = [
-      { model: 'my_space:MyModel:v2', links: ['MyView.owner'] },
-      { model: CORE, links: ['CogniteEquipment.equipmentType', 'CogniteAsset.type'] },
-    ];
-
-    expect(runConfigModelsEqual(a, shuffled)).toBe(true);
-  });
-
-  it('is false when a link differs', () => {
-    expect(
-      runConfigModelsEqual(a, [
-        { model: CORE, links: ['CogniteAsset.type'] },
-        { model: 'my_space:MyModel:v2', links: ['MyView.owner'] },
-      ])
-    ).toBe(false);
-  });
-});
-
-describe(hasPendingRunConfig.name, () => {
-  const models: RunConfigModel[] = [{ model: CORE, links: ['CogniteAsset.type'] }];
-
-  it('is false while the latest run is still loading', () => {
-    expect(hasPendingRunConfig(models, undefined)).toBe(false);
-  });
-
-  it('is true when no run has completed yet', () => {
-    expect(hasPendingRunConfig(models, null)).toBe(true);
-  });
-
-  it('is false when the draft matches the latest run', () => {
-    const latest: RunConfigurationDto = {
-      runTimestamp: '2026-10-15T17:45:27.000Z',
-      models: [{ model: CORE, views: [{ view: 'CogniteAsset', properties: ['type'] }] }],
-    };
-
-    expect(hasPendingRunConfig(models, latest)).toBe(false);
-  });
-
-  it('is true for a file with rules, which the latest run cannot be compared with yet', () => {
-    const latest: RunConfigurationDto = {
-      runTimestamp: '2026-10-15T17:45:27.000Z',
-      models: [{ model: CORE, views: [{ view: 'CogniteAsset', properties: ['type'] }] }],
-    };
-
-    expect(hasPendingRunConfig(models, latest, true)).toBe(true);
-    expect(hasPendingRunConfig(models, undefined, true)).toBe(false);
-  });
-
-  it('is true when the draft differs from the latest run', () => {
-    const latest: RunConfigurationDto = {
-      runTimestamp: '2026-10-15T17:45:27.000Z',
-      models: [{ model: CORE, views: [{ view: 'CogniteAsset', properties: ['type'] }] }],
-    };
-
-    expect(hasPendingRunConfig([{ model: CORE, links: ['CogniteAsset.assetClass'] }], latest)).toBe(true);
-  });
-});
-
-describe(getRunCustomConfigDisabledReasonKey.name, () => {
-  const models: RunConfigModel[] = [{ model: CORE, links: ['CogniteAsset.type'] }];
-
-  it('returns null when the run would be enabled', () => {
-    expect(
-      getRunCustomConfigDisabledReasonKey({
-        models,
-        configChangedSinceLatestRun: true,
-        busy: false,
-        runInProgress: false,
-        otherRunInProgress: false,
-        latestRunConfiguration: null,
-      })
-    ).toBe(null);
-  });
-
-  it('returns matchesLatest when the draft equals the latest run', () => {
-    expect(
-      getRunCustomConfigDisabledReasonKey({
-        models,
-        configChangedSinceLatestRun: false,
-        busy: false,
-        runInProgress: false,
-        otherRunInProgress: false,
-        latestRunConfiguration: {
-          runTimestamp: '2026-10-15T17:45:27.000Z',
-          models: [{ model: CORE, views: [{ view: 'CogniteAsset', properties: ['type'] }] }],
-        },
-      })
-    ).toBe('configuration.run.disabled.matchesLatest');
-  });
-
-  it('returns loadingLatest while the latest run is still loading', () => {
-    expect(
-      getRunCustomConfigDisabledReasonKey({
-        models,
-        configChangedSinceLatestRun: false,
-        busy: false,
-        runInProgress: false,
-        otherRunInProgress: false,
-        latestRunConfiguration: undefined,
-      })
-    ).toBe('configuration.run.disabled.loadingLatest');
-  });
-
-  it('returns busy when a run is already in progress', () => {
-    expect(
-      getRunCustomConfigDisabledReasonKey({
-        models,
-        configChangedSinceLatestRun: true,
-        busy: true,
-        runInProgress: true,
-        otherRunInProgress: false,
-        latestRunConfiguration: null,
-      })
-    ).toBe('configuration.run.disabled.busy');
   });
 });

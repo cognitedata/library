@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RunExclusionRule } from '../../types';
 
-import { requestKey, requestNeedsConfigFile, toRunInput, type RunRequest } from './runRequest';
+import { requestNeedsConfigFile, toRunInput, type RunRequest } from './runRequest';
 
 const MODELS = [{ model: 'cdf_cdm:CogniteCore:v1', links: ['CogniteAsset.type'] }];
 
@@ -165,21 +165,5 @@ describe(requestNeedsConfigFile.name, () => {
     expect(needs({ kind: 'selection', dimensionIds: ['files'], links: [] })).toBe(false);
     expect(needs({ kind: 'dimensions' })).toBe(false);
     expect(needs({ kind: 'dimension', dimensionId: 'files' })).toBe(false);
-  });
-});
-
-describe(requestKey.name, () => {
-  it('names a request', () => {
-    expect(requestKey({ kind: 'everything' })).toBe('everything');
-    expect(requestKey({ kind: 'selection', dimensionIds: [], links: [] })).toBe('selection');
-    expect(requestKey({ kind: 'dimension', dimensionId: 'model-3d' })).toBe('dimension-model-3d');
-    expect(
-      requestKey({
-        kind: 'configuredView',
-        groupId: 'a:Model:v1/Widget',
-        viewLabel: 'Widget',
-        links: [],
-      })
-    ).toBe('configured-view-a:Model:v1/Widget');
   });
 });

@@ -69,6 +69,8 @@ export type ExclusionRuleDto = {
   reason: string | null;
   /** The entities the rule excluded; null when not known here (skipped, or counted in a dimension this run is not current for). */
   excluded: number | null;
+  /** Where the rule came from; null for a run that did not say. */
+  source: 'deployment' | 'file' | null;
   /** An applied rule whose count is 0. */
   matchedNothing: boolean;
 };
@@ -76,8 +78,8 @@ export type ExclusionRuleDto = {
 /** The rules used by the runs that some dimensions are current as of, when those runs used the same rules. */
 export type ExclusionRuleGroupDto = {
   dimensionIds: DimensionId[];
-  /** The run that is current for the configured metrics is one of this group's runs. Absent from older producers. */
-  configured?: boolean;
+  /** The configured metrics were measured under these rules too: their runs used them. */
+  configured: boolean;
   rules: ExclusionRuleDto[];
 };
 
@@ -439,6 +441,14 @@ export type RunConfigurationDto = {
   runTimestamp: string;
   /** Empty when the run was not started with a config file. */
   models: { model: string; views: { view: string; properties: string[] }[] }[];
+};
+
+/** One configured link and the time of the run it is current as of: the latest completed run that measured it. */
+export type ConfiguredLinkRunDto = {
+  model: string;
+  view: string;
+  property: string;
+  measuredAt: string;
 };
 
 export type RunScope =

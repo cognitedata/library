@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useAppState } from '../../app/state/useAppState';
 import { isBackendError } from '../../services/cdf/backendErrors';
+import { useRunSetupState } from '../runs/runSetupContext';
 import { isBuiltInAutoStartEnabled } from '../shell/firstRunOnboardingMode';
 import { useQualityOperations } from '../shell/useQualityOperations';
 
@@ -16,20 +17,16 @@ export type FirstRunOnboardingStep = 'welcome';
 
 export type FirstRunOnboardingViewModel = {
   step: FirstRunOnboardingStep;
-  optionalChecksSkipped: boolean;
   builtInStatus: BuiltInOnboardingStatus;
   builtInStatusMessageKey: string;
   builtInStatusLabelKey: string;
   welcomeSubtitleKey: string;
   builtInFailureDetail: { key: string; message: string } | null;
-  skip: () => void;
-  goToOverview: () => void;
   autoStartEnabled: boolean;
-  startBuiltIn: () => void;
-  runAdditionalChecks: () => void;
-  runAdditionalEnabled: boolean;
-  runAdditionalInProgress: boolean;
-  skipConfirmationBodyKey: string;
+  /** Opens the run setup, with the links of a valid config file chosen. */
+  openRunSetup: () => void;
+  /** Whether the Run setup button can be used: a workflow is deployed and no run is going on or starting. */
+  runSetupEnabled: boolean;
   fileViewModel: ReturnType<typeof useRunConfigFileViewModel>;
   openRunDetails: () => void;
   t: (key: string) => string;
@@ -87,28 +84,11 @@ function builtInStatusMessageKey(status: BuiltInOnboardingStatus, autoStartEnabl
   }
 }
 
-function skipConfirmationBodyKey(status: BuiltInOnboardingStatus, autoStartEnabled: boolean): string {
-  switch (status) {
-    case 'pending':
-      return autoStartEnabled
-        ? 'configuration.firstRunOnboarding.skip.body.running'
-        : 'configuration.firstRunOnboarding.skip.body.notStarted';
-    case 'completed':
-      return 'configuration.firstRunOnboarding.skip.body.completed';
-    case 'failed':
-      return 'configuration.firstRunOnboarding.skip.body.failed';
-    case 'running':
-      return 'configuration.firstRunOnboarding.skip.body.running';
-    case 'unavailable':
-      return 'configuration.firstRunOnboarding.skip.body.unavailable';
-  }
-}
-
 export function useFirstRunOnboardingViewModel(): FirstRunOnboardingViewModel {
   const { state, dispatch } = useAppState();
   const fileViewModel = useRunConfigFileViewModel();
+  const { openSetup } = useRunSetupState();
   const operations = useQualityOperations();
-  const optionalChecksSkipped = state.configurationOptionalSkipped === true;
 
   const hasNoRunYet =
     isBackendError(operations.runStatusError) &&
@@ -149,37 +129,13 @@ export function useFirstRunOnboardingViewModel(): FirstRunOnboardingViewModel {
     fileViewModel.runBuiltIn();
   }, [autoStartEnabled, dispatch, fileViewModel, statusInput]);
 
-  const startBuiltIn = useCallback(() => {
-    dispatch({ type: 'setBuiltInAutoRunAttempted', attempted: true });
-    fileViewModel.runBuiltIn();
-  }, [dispatch, fileViewModel]);
-
-  const completeOnboarding = useCallback(() => {
-    dispatch({ type: 'setConfigurationOnboardingComplete', complete: true });
-  }, [dispatch]);
-
-  const skip = useCallback(() => {
-    dispatch({ type: 'setConfigurationOptionalSkipped', skipped: true });
-  }, [dispatch]);
-
-  const goToOverview = useCallback(() => {
-    completeOnboarding();
-    dispatch({ type: 'setPage', page: 'overview' });
-  }, [completeOnboarding, dispatch]);
-
-  const runAdditionalInProgress =
-    fileViewModel.phase === 'starting' || fileViewModel.phase === 'running';
-
-  const runAdditionalEnabled =
-    fileViewModel.result?.ok === true && fileViewModel.canRun && !runAdditionalInProgress;
-
-  const runAdditionalChecks = useCallback(() => {
-    if (!runAdditionalEnabled) {
-      return;
-    }
-    fileViewModel.run();
-    completeOnboarding();
-  }, [completeOnboarding, fileViewModel, runAdditionalEnabled]);
+  // the person starts the run from the setup: with the links of a valid file chosen, or the default dimensions only
+  const fileIsValid = fileViewModel.result?.ok === true;
+  const openRunSetup = useCallback(() => {
+    openSetup(fileIsValid ? { configured: { kind: 'all' } } : {});
+  }, [fileIsValid, openSetup]);
+  const runSetupEnabled =
+    fileViewModel.canRun && builtInStatus !== 'running' && !(builtInStatus === 'pending' && autoStartEnabled);
 
   const builtInFailureDetail =
     builtInStatus === 'failed' && fileViewModel.startError !== null ? fileViewModel.startError : null;
@@ -194,20 +150,14 @@ export function useFirstRunOnboardingViewModel(): FirstRunOnboardingViewModel {
 
   return {
     step: 'welcome',
-    optionalChecksSkipped,
     builtInStatus,
     builtInStatusMessageKey: builtInStatusMessageKey(builtInStatus, autoStartEnabled),
     builtInStatusLabelKey: builtInStatusLabelKey(builtInStatus, autoStartEnabled),
     welcomeSubtitleKey: welcomeSubtitleKey(builtInStatus, autoStartEnabled),
     builtInFailureDetail,
-    skip,
-    goToOverview,
     autoStartEnabled,
-    startBuiltIn,
-    runAdditionalChecks,
-    runAdditionalEnabled,
-    runAdditionalInProgress,
-    skipConfirmationBodyKey: skipConfirmationBodyKey(builtInStatus, autoStartEnabled),
+    openRunSetup,
+    runSetupEnabled,
     fileViewModel,
     t: fileViewModel.t,
     openRunDetails,

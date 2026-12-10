@@ -18,6 +18,7 @@ function rule(overrides: Partial<ExclusionRuleDto> = {}): ExclusionRuleDto {
     value: 'TEST-',
     status: 'applied',
     reason: null,
+    source: null,
     excluded: 5,
     matchedNothing: false,
     ...overrides,
@@ -26,7 +27,7 @@ function rule(overrides: Partial<ExclusionRuleDto> = {}): ExclusionRuleDto {
 
 const ONE_GROUP = (rules: ExclusionRuleDto[]): ExclusionRulesDto => ({
   differs: false,
-  groups: [{ dimensionIds: ['asset-hierarchy'], rules }],
+  groups: [{ dimensionIds: ['asset-hierarchy'], configured: false, rules }],
 });
 
 describe(ExclusionRulesPanel.name, () => {
@@ -55,8 +56,8 @@ describe(ExclusionRulesPanel.name, () => {
         rules={{
           differs: true,
           groups: [
-            { dimensionIds: ['asset-hierarchy'], rules: [rule()] },
-            { dimensionIds: ['files'], rules: [] },
+            { dimensionIds: ['asset-hierarchy'], configured: false, rules: [rule()] },
+            { dimensionIds: ['files'], configured: false, rules: [] },
           ],
         }}
         sentRuleCount={0}
@@ -99,8 +100,8 @@ describe(ExclusionRulesPanel.name, () => {
         rules={{
           differs: true,
           groups: [
-            { dimensionIds: ['asset-hierarchy'], rules: [rule()] },
-            { dimensionIds: ['files'], rules: [] },
+            { dimensionIds: ['asset-hierarchy'], configured: false, rules: [rule()] },
+            { dimensionIds: ['files'], configured: false, rules: [] },
           ],
         }}
         sentRuleCount={0}
@@ -114,6 +115,28 @@ describe(ExclusionRulesPanel.name, () => {
   });
 });
 
+describe('the rules of the configured metrics', () => {
+  it('shows them as a set of their own, with the dimensions they were not used for left to the other set', () => {
+    renderOverview(
+      <ExclusionRulesPanel
+        rules={{
+          differs: true,
+          groups: [
+            { dimensionIds: ['files'], configured: false, rules: [] },
+            { dimensionIds: [], configured: true, rules: [rule({ label: 'Spare pumps' })] },
+          ],
+        }}
+        sentRuleCount={0}
+        t={t}
+      />
+    );
+
+    expect(screen.getByText('Used for: Configured metrics')).toBeInTheDocument();
+    expect(screen.getByText('Spare pumps')).toBeInTheDocument();
+    expect(screen.queryByText('No exclusion rules were used by the latest runs.')).not.toBeInTheDocument();
+  });
+});
+
 describe(ExclusionRulesNote.name, () => {
   it('says in one line that dimensions were measured under different rules, and which', () => {
     renderOverview(
@@ -121,8 +144,8 @@ describe(ExclusionRulesNote.name, () => {
         rules={{
           differs: true,
           groups: [
-            { dimensionIds: ['asset-hierarchy'], rules: [rule()] },
-            { dimensionIds: ['files'], rules: [] },
+            { dimensionIds: ['asset-hierarchy'], configured: false, rules: [rule()] },
+            { dimensionIds: ['files'], configured: false, rules: [] },
           ],
         }}
         t={t}

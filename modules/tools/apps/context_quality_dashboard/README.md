@@ -20,10 +20,10 @@ backend (context_quality)  --writes-->  Records stream  --read by-->  this app (
 
 | Page | What you get |
 |---|---|
-| **Overview** | One card per dimension with its headline score and trend, plus your own *configured metrics* |
+| **Overview** | One card per dimension with its headline score and trend, plus your own *configured metrics*. A **Show** control picks the default dimensions, the configured metrics, or both |
 | **Dimensions** | The metrics of one dimension; open a metric to list the items behind it (first 200) |
 | **Issues** | Patterns behind the gaps, for example the same missing link on many items |
-| **Configuration** | Upload a YAML or JSON file naming your own data-model links and run the backend with it |
+| **Configuration** | Upload a YAML or JSON file naming your own data-model links and run the backend with it, and see when each result was last measured (**Last runs**) and under which exclusion rules |
 | **Download unlinked (Excel)** | Every unlinked item, as Excel files for each dimension from the latest run that measured it (several files when a dimension has many items), one sheet per metric |
 
 Filter by **facility** (an instance space) or **location** (a Fusion location filter). A score is always
@@ -54,6 +54,28 @@ Terms:
   exclusion is counted and shown, so nothing disappears silently.
 - **Configured metric**: a link in *your* data model (`space:externalId:version` + `View.property`), counted as set or not set.
 - **Not applicable**: the metric could not be measured for that scope. It is shown as N/A, not as 0%.
+
+## What the dashboard shows after a run
+
+A run can measure some of the checks only, so there is no single "current run". A **dimension** shows the latest
+completed run that measured it, and each **configured link** the latest completed run that measured that link. The
+Configuration page's **Last runs** panel, which everyone who opens the dashboard can read, says when each result was
+measured and under which rules (how many were applied, and whether they came from the deployment or from the config
+file).
+
+- **A run of some of the checks leaves the rest as it was.** The other results keep their numbers and their dates.
+- **Removing the file does not delete results.** A later run without a file does not measure the configured metrics; they
+  keep the numbers of their last run and their dates. The config file lives in your own browser, so a colleague sees the
+  same Last runs, built from the run log, and not your file.
+- **Removing one link from the file does not remove it from the dashboard either.** A link stays current from the run
+  that last measured it. After a run of the links that are left, it is listed under **Not in the latest configured run**
+  with its own date. The dashboard cannot tell a link that was taken out of the file from one that was just not chosen
+  for that run, so the wording does not say "removed".
+- **The daily run measures the default metrics only** (`scope: all`, no links). Configured metrics refresh only when
+  someone runs them.
+- **Show** (Both, Default metrics, Configured metrics) only changes what you see. It is part of the state Fusion keeps,
+  so a reload or a shared link restores it, and nothing is measured or deleted by it. The download of unlinked items
+  does not follow it.
 
 ## Deployment
 
@@ -163,13 +185,29 @@ npm run dev                         # https://localhost:3004, opens your project
 The dashboard never starts a run by itself. The app needs `VITE_CQ_WORKFLOW_ID` and `VITE_CQ_WORKFLOW_VERSION`
 (set in `.env.example`) and a user who may run workflows.
 
-- **First run:** on a project with no completed run, the Configuration tab opens a first-run screen. Press
-  **Run built-in checks**. The status shows *Running*, and the results appear in Overview when it completes.
+Every run is started from one place, the **Run setup** dialog. The run buttons only open it, with their choices made.
+In the dialog you choose:
+
+- **Default metrics:** all dimensions, a choice of dimensions, or none.
+- **Configured metrics:** all links of your config file, a choice of links, or none. They need a valid config file; the
+  dialog says how the file's links compare with the links that are on the dashboard now.
+- **Exclusion rules:** the rules of your config file, each with a check box. Untick one to leave it out of this run. The
+  deployment's rules always apply. A rule that has nothing to act on in this run is marked.
+
+The dialog also says in a few sentences what the run does and what it leaves as it was, and it refuses a run that
+measures nothing or one that is started while another is going on.
+
+- **First run:** on a project with no completed run, the Configuration tab opens a first-run screen with one card. It
+  says what a configuration file can hold (extra links to measure, and exclusion rules), and has a place to upload or
+  paste one; the file is optional. Press **Run setup**, check the choices, then **Start run**. With a valid file the
+  dialog opens with its links chosen. The status shows *Running*, and the results appear in Overview when it completes.
 - **Later runs:** on the Overview and Dimensions pages, **Refresh** re-reads the latest results; use the run button on a
-  dimension page to re-measure that dimension. In **Configuration**, upload a YAML or JSON file of your own
-  `space:externalId:version` models and `View.property` links, then press **Run with this file**.
+  dimension page to re-measure that dimension, or the one on a configured view to re-measure its links. In
+  **Configuration**, upload a YAML or JSON file of your own `space:externalId:version` models and `View.property` links,
+  then press **Run with this file** to open the dialog with every dimension and every link chosen. To measure only the
+  configured metrics, choose *None* for the default metrics.
 - **If it fails:** open **Run notes** for the reason. A run started right after deploying the backend can fail
-  because the function is still building; wait until it is ready and press **Run built-in checks** again.
+  because the function is still building; wait until it is ready and run again.
 
 The run executes as you, so you need `workflowOrchestrationAcl` write and `sessionsAcl` create, plus
 what the backend's function group holds (see the backend README, "Running with a config file").

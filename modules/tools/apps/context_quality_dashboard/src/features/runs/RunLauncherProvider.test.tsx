@@ -9,6 +9,7 @@ import { RunConfigFileContext } from '../configuration/runConfigFileContext';
 import { createRunConfigFileStore } from '../configuration/runConfigFileStore';
 
 import { RunLauncherProvider } from './RunLauncherProvider';
+import type { RunSetup, SetupFile } from './runSetup';
 import { useRunLauncher } from './useRunLauncher';
 
 describe(RunLauncherProvider.name, () => {
@@ -53,6 +54,34 @@ describe(RunLauncherProvider.name, () => {
     expect(runService.start).toHaveBeenNthCalledWith(2, expect.objectContaining({ exclusionRules: [] }));
   });
 
+  it('starts a run from a setup with the input the setup makes, and knows what the run is for', async () => {
+    const user = userEvent.setup();
+    const runService = runServiceWith(['completed']);
+    renderLauncher({ ...createMockServices({ latency: 0 }), runService });
+
+    await user.click(screen.getByRole('button', { name: 'start setup' }));
+
+    await waitFor(() => expect(runService.start).toHaveBeenCalledTimes(1));
+    expect(runService.start).toHaveBeenCalledWith({
+      extraLinks: [],
+      exclusionRules: [RULE],
+      scope: { dimensions: ['files'], configured: false },
+    });
+    expect(screen.getByTestId('request')).toHaveTextContent('dimension-files');
+  });
+
+  it('reports a setup that cannot be run as a run that could not be started', async () => {
+    const user = userEvent.setup();
+    const runService = runServiceWith(['completed']);
+    renderLauncher({ ...createMockServices({ latency: 0 }), runService });
+
+    await user.click(screen.getByRole('button', { name: 'start empty setup' }));
+
+    await waitFor(() => expect(screen.getByTestId('phase')).toHaveTextContent('not-started'));
+    expect(runService.start).not.toHaveBeenCalled();
+    expect(screen.getByTestId('error')).toHaveTextContent('nothing-measured');
+  });
+
   it('is busy, and says the run is not its own, while a run it did not start is going on', async () => {
     const runService = runServiceWith(['completed'], true);
     renderLauncher({ ...createMockServices({ latency: 0 }), runService });
@@ -89,6 +118,9 @@ describe(RunLauncherProvider.name, () => {
 
 const RULE = { label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-' };
 
+const SETUP: RunSetup = { dimensions: { kind: 'some', ids: ['files'] }, configured: { kind: 'none' }, ruleLabels: ['Test assets'] };
+const SETUP_FILE: SetupFile = { models: [], exclusionRules: [{ ...RULE, operator: 'startsWith' }] };
+
 function renderLauncher(services: ReturnType<typeof createMockServices>, store = createRunConfigFileStore(null)) {
   return renderOverview(
     <RunConfigFileContext.Provider value={{ store, pollMs: 5 }}>
@@ -115,6 +147,12 @@ function Probe() {
       </button>
       <button type="button" onClick={() => launcher?.start({ kind: 'configured' }, [])}>
         start configured
+      </button>
+      <button type="button" onClick={() => launcher?.startSetup(SETUP, SETUP_FILE)}>
+        start setup
+      </button>
+      <button type="button" onClick={() => launcher?.startSetup({ ...SETUP, dimensions: { kind: 'none' } }, SETUP_FILE)}>
+        start empty setup
       </button>
     </div>
   );
