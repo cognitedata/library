@@ -1,22 +1,18 @@
-# Search solution data model configuration.
-#
-# This module is the *solution* layer that consumes containers owned by the
-# enterprise module `isa_manufacturing_extension`. Search views map to those
-# enterprise containers (no `implements:` against enterprise views) so the
-# search model can evolve independently of the enterprise model.
-#
-# Versioning policy: bump `search_dm_version` here independently of the
-# enterprise `enterprise_dm_version`. See `cdf-enterprise-vs-solution.md` §9.
-
-# Enterprise module references (read-only from this solution's perspective)
-enterprise_space: "dm_dom_isa_manufacturing"       # Space owning the enterprise containers
-enterprise_dm_version: v1                      # Enterprise view version (used only for direct-relation source views in CDM/IDM)
-
-# Search solution spaces
-search_space: "dm_sol_isa_manufacturing_search"    # Space for the search solution model and its views
-instance_space: "inst_isa_manufacturing"        # Shared instance space (aligned with enterprise module)
-
-# Search solution data model
-search_dm_version: v1
+enterprise_space: dm_dom_isa_manufacturing
+search_space: dm_sol_isa_manufacturing_search
+# Shared with the enterprise module. Search is schema-only; no search instance space.
+instance_space: inst_isa_manufacturing
 search_data_model_external_id: ISA_Manufacturing_Search_SOL
-search_data_model_name: "ISA Manufacturing Domain Model Search"
+search_data_model_name: ISA manufacturing search SOL
+# Bumps independently of dm_enterprise_version in isa_manufacturing_extension.
+dm_search_version: v1
+
+search_location_filter_external_id: loc_manufacturing_search_all
+search_location_filter_name: ISA manufacturing search solution model (SOL)
+
+# Search schema admin. Shares the IdP group of admin_isa_all_* in the enterprise module.
+# Additive to foundation admin_all_* / consumer_all_* — do not replace them.
+search_admin_group_name: admin_isa_sol_dev
+search_admin_source_id: ${ISA_ADMIN_GROUP_SOURCE_ID}
+sol_consumer_group_name: consumer_isa_sol_dev
+sol_consumer_source_id: ${ISA_SOL_CONSUMER_GROUP_SOURCE_ID}

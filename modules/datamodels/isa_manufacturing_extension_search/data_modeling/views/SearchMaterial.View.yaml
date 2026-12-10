@@ -1,17 +1,28 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchMaterial
-name: Search Material
+name: Material
 description: Master material definition used in manufacturing
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   materialId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: materialId
@@ -30,7 +41,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Material Name
+    name: Material name
     description: >
       Human-readable name for the material, typically representing the material's common name,
       product name, or trade name. The materialName follows ISA-95 material master naming
@@ -40,11 +51,11 @@ properties:
       to ensure consistency across the enterprise. [ISA-95 Level 3]
   materialClass:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: materialClass
-    name: Material Class
+    name: Material class
     description: >
       Classification or categorization of the material according to its type, function, or
       processing characteristics. Common material classes include raw materials, intermediates,
@@ -55,18 +66,18 @@ properties:
       consistency and interoperability. [ISA-95 Level 3]
   materialLots:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchMaterialLot
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchMaterialLot
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: material
-    name: Material Lots
+    name: Material lots
     description: >
       Reverse relationship collection of all MaterialLot entities that are instances of this
       material master. Material lots represent specific lots or batches of a material, enabling
@@ -77,7 +88,7 @@ properties:
     connectionType: multi_reverse_direct_relation
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: batch
@@ -89,13 +100,13 @@ properties:
       This relationship is essential for understanding how materials contribute to batch execution
       and enables material-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   recipe:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Material
       type: container
     containerPropertyIdentifier: recipe
@@ -108,9 +119,9 @@ properties:
       linked through this relationship represent products that are manufactured according to
       specific recipes in batch or continuous processes. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchRecipe
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   description:
     container:

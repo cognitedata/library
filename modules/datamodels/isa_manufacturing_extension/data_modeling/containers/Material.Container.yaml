@@ -5,7 +5,6 @@ description: Master material definition used in manufacturing
 usedFor: node
 properties:
   materialId:
-    description: Unique identifier for the material.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: materialId
+    description: "Unique identifier for the material master entity, conforming to ISA-95 Level 3 material master data standards."
   materialClass:
-    description: Material class or category.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: materialClass
+    description: "Classification or categorization of the material according to its type, function, or processing characteristics."
   recipe:
-    description: Direct relation to the recipe used for this batch.
     type:
       list: true
       type: direct
@@ -34,8 +33,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: recipe
+    description: "Reference to the Recipe entity that produces this material as a finished product or intermediate."
   batch:
-    description: Direct relation to a related batch.
     type:
       list: true
       type: direct
@@ -44,6 +43,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: batch
+    description: "Reference to the Batch entity that this material is part of, establishing the relationship between materials and batch execution."
 indexes:
   materialIdIndex:
     properties:

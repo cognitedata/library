@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ISAFile
-name: ISA File
+name: ISA file
 description: Files linked to ISA assets
 implements:
 - space: cdf_cdm

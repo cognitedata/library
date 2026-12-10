@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ISAAsset
-name: ISAAsset
+name: ISA asset
 description: Canonical ISA‑95 asset tree
 implements:
 - space: cdf_cdm

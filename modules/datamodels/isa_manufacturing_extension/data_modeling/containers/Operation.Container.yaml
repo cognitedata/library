@@ -6,7 +6,6 @@ description: A procedural element defining an independent processing activity co
 usedFor: node
 properties:
   operationId:
-    description: Unique identifier for the operation.
     type:
       list: false
       collation: ucs_basic
@@ -15,8 +14,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: operationId
+    description: "Unique identifier for the operation entity, conforming to ISA-88 procedural element standards."
   sequenceNumber:
-    description: Sequence order within the parent procedure.
     type:
       list: false
       type: int32
@@ -24,8 +23,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: sequenceNumber
+    description: "Numeric value indicating the order or sequence in which this operation should be executed within the unit procedure, following ISA-88 operation sequencing standards."
   batch:
-    description: Direct relation to a related batch.
     type:
       list: true
       type: direct
@@ -34,8 +33,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: batch
+    description: "Reference to the Batch entity that this operation is part of, establishing the relationship between operations and batch execution."
   unitProcedure:
-    description: Direct relation to the parent unit procedure.
     type:
       list: true
       type: direct
@@ -44,6 +43,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: unitProcedure
+    description: "Reference to the UnitProcedure entity that contains this operation, establishing the ISA-88 hierarchical relationship where unit procedures contain operations."
 indexes:
   operationIdIndex:
     properties:

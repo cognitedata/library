@@ -1,11 +1,10 @@
 space: {{ enterprise_space }}
 externalId: ProductRequest
-name: ProductRequest
+name: Product request
 description: Request to produce specific quantities of products (ISA-95 Level 3)
 usedFor: node
 properties:
   productRequestId:
-    description: Unique identifier for the product request.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: productRequestId
+    description: "Unique identifier for the product request entity, conforming to ISA-95 Level 3 product request standards."
   requestNumber:
-    description: Business request number.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: requestNumber
+    description: "Human-readable request number or identifier assigned to the product request, typically used for operational reference and displayed on product planning documents, labels, and reports."
   priority:
-    description: Request priority.
     type:
       list: false
       type: int32
@@ -33,8 +32,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: priority
+    description: "Priority level or ranking assigned to the product request, indicating its relative importance for product planning and resource allocation."
   dueDate:
-    description: Requested due date.
     type:
       list: false
       type: timestamp
@@ -42,8 +41,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: dueDate
+    description: "Target completion date for the product request, enabling due-date-based product planning and request fulfillment tracking."
   quantityRequested:
-    description: Requested quantity.
     type:
       list: false
       type: float64
@@ -51,8 +50,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: quantityRequested
+    description: "The quantity of product to be produced by this product request, expressed as a numeric value."
   quantityUnit:
-    description: Unit of measure for requested quantity.
     type:
       list: false
       collation: ucs_basic
@@ -61,8 +60,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: quantityUnit
+    description: "The unit of measure for the quantityRequested value, conforming to standard unit of measure conventions (e.g., \"kg\", \"L\", \"pieces\", \"m³\")."
   requestStatus:
-    description: Current request status.
     type:
       list: false
       collation: ucs_basic
@@ -71,8 +70,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: requestStatus
+    description: "Current status of the product request according to ISA-95 Level 3 request lifecycle."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: true
       type: direct
@@ -81,8 +80,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: unit
+    description: "Reference to the Unit entity that will be used to produce the product requested, establishing the physical location context for the request."
   files:
-    description: Direct relations to associated files.
     type:
       list: true
       type: direct
@@ -91,8 +90,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: files
+    description: "Collection of document files associated with this product request, following ISA-95 Level 3 product request documentation standards."
   workOrders:
-    description: Direct relations to related work orders.
     type:
       list: true
       type: direct
@@ -101,6 +100,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: workOrders
+    description: "Relationship collection of all WorkOrder entities that are executed on this product request."
 indexes:
   productRequestIdIndex:
     properties:
@@ -154,10 +154,4 @@ constraints:
     require:
       space: cdf_cdm
       externalId: CogniteDescribable
-      type: container
-  requiresCogniteSourceable:
-    constraintType: requires
-    require:
-      space: cdf_cdm
-      externalId: CogniteSourceable
       type: container

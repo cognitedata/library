@@ -7,7 +7,6 @@ description: The necessary set of information that uniquely defines the producti
 usedFor: node
 properties:
   recipeId:
-    description: Unique identifier for the recipe.
     type:
       list: false
       collation: ucs_basic
@@ -16,8 +15,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: recipeId
+    description: "Unique identifier for the recipe entity, conforming to ISA-88 recipe management standards."
   recipeVersion:
-    description: Recipe version identifier.
     type:
       list: false
       collation: ucs_basic
@@ -26,8 +25,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: recipeVersion
+    description: "Version identifier for the recipe, enabling recipe version control and change management."
   recipeType:
-    description: Recipe type classification.
     type:
       list: false
       collation: ucs_basic
@@ -36,8 +35,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: recipeType
+    description: "Classification of the recipe according to its type or purpose, following ISA-88 recipe classifications."
   material:
-    description: Direct relation to the material produced or consumed.
     type:
       list: false
       type: direct
@@ -45,8 +44,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: material
+    description: "The material this recipe produces."
   createdDate:
-    description: Date the recipe was created.
     type:
       list: false
       type: timestamp
@@ -54,8 +53,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: createdDate
+    description: "Date when the recipe was created or first defined, enabling temporal analysis of recipe development and recipe lifecycle tracking."
   status:
-    description: Current status of the entity.
     type:
       list: false
       collation: ucs_basic
@@ -64,6 +63,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: status
+    description: "Current status of the recipe according to ISA-88 recipe lifecycle."
 indexes:
   recipeIdIndex:
     properties:
@@ -107,10 +107,4 @@ constraints:
     require:
       space: cdf_cdm
       externalId: CogniteDescribable
-      type: container
-  requiresCogniteSourceable:
-    constraintType: requires
-    require:
-      space: cdf_cdm
-      externalId: CogniteSourceable
       type: container

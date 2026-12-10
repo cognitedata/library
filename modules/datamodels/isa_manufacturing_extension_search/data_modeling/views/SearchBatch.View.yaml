@@ -1,21 +1,15 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchBatch
-name: Search Batch
-description: Search-optimized batch view. Maps to enterprise Batch and CogniteSchedulable containers.
-  of a batch process. 2) An entity that represents the production of a material at any point in the
-  process. Batch means both the material made by and during the process and also an entity that
-  represents the production of that material. Batch is used as an abstract contraction of the words
-  "the production of a batch."
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+name: Batch
+description: >
+  Search-optimized batch view. Maps to the enterprise Batch and CogniteSchedulable containers. A batch is
+  the material made by and during a batch process, and the entity that represents the production of that
+  material. [ISA-88]
+version: "{{ dm_search_version }}"
 properties:
   batchId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: batchId
@@ -29,11 +23,11 @@ properties:
       once assigned to maintain data integrity and audit trails. [ISA-88]
   batchNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: batchNumber
-    name: Batch Number
+    name: Batch number
     description: >
       Human-readable batch number or identifier assigned to the batch, typically used for operational
       reference and displayed on batch records, labels, and documentation. The batchNumber follows
@@ -43,7 +37,7 @@ properties:
       site or production context to ensure proper identification and prevent confusion. [ISA-88]
   recipe:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: recipe
@@ -56,17 +50,17 @@ properties:
       traceability from batch execution back to the recipe definition, supporting recipe version
       control, process optimization, and compliance verification. [ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchRecipe
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   batchSize:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: batchSize
-    name: Batch Size
+    name: Batch size
     description: >
       The quantity or volume of product produced by this batch, expressed as a numeric value. The
       batchSize represents the actual or planned production quantity for this batch instance. This
@@ -75,11 +69,11 @@ properties:
       to determine the complete quantity specification. [ISA-88]
   batchSizeUnit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: batchSizeUnit
-    name: Batch Size Unit
+    name: Batch size unit
     description: >
       The unit of measure for the batchSize value, conforming to standard unit of measure
       conventions (e.g., "kg", "L", "pieces", "m³"). The batchSizeUnit provides the dimensional
@@ -92,7 +86,7 @@ properties:
       externalId: CogniteSchedulable
       type: container
     containerPropertyIdentifier: startTime
-    name: Start Time
+    name: Start time
     description: >
       Timestamp indicating when the batch execution was initiated, marking the beginning of the batch
       lifecycle according to ISA-88. The startTime is typically recorded when the first procedural
@@ -106,7 +100,7 @@ properties:
       externalId: CogniteSchedulable
       type: container
     containerPropertyIdentifier: endTime
-    name: End Time
+    name: End time
     description: >
       Timestamp indicating when the batch execution was completed, marking the end of the batch
       lifecycle according to ISA-88. The endTime is typically recorded when all procedural elements
@@ -116,11 +110,11 @@ properties:
       not yet completed. [ISA-88]
   batchState:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: batchState
-    name: Batch State
+    name: Batch state
     description: >
       Current state of the batch execution according to ISA-88 state models. Common batch states
       include "Idle", "Running", "Held", "Restarting", "Aborting", "Aborted", "Completing",
@@ -130,24 +124,22 @@ properties:
       manufacturing system. [ISA-88]
   workOrders:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: workOrders
-    name: Work Orders
+    name: Work orders
     description: >
-      Reference to the WorkOrder (Product Request) entity that is associated with this batch, establishing the
-      relationship between batches and work orders. The work_order relationship enables
-      navigation from batch to work order level, supporting work order-level production planning analysis and
-      production tracking. This relationship is essential for ISA-88 production tracking, where work orders are used to track batches. [ISA-88]
+      Work orders this batch is executed under, linking ISA-88 batch execution to ISA-95 Level 3
+      work management. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   site:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Batch
       type: container
     containerPropertyIdentifier: site
@@ -159,22 +151,22 @@ properties:
       hierarchy, where batches are executed within specific sites, enabling location-based data
       organization and site-level production tracking. [ISA-88, ISA-95 Level 4]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchSite
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   procedures:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProcedure
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProcedure
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: batch
     name: Procedures
@@ -186,18 +178,18 @@ properties:
     connectionType: multi_reverse_direct_relation
   qualityResults:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchQualityResult
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchQualityResult
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: batch
-    name: Quality Results
+    name: Quality results
     description: >
       Reverse relationship collection of all QualityResult entities associated with this batch.
       Quality results represent analytical test results, quality measurements, and inspection data
@@ -207,15 +199,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   phases:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchPhase
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchPhase
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: batch
     name: Phases
@@ -228,15 +220,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   operations:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchOperation
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchOperation
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: batch
     name: Operations
@@ -249,15 +241,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   materials:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchMaterial
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchMaterial
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: batch
     name: Materials

@@ -1,17 +1,36 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchPersonnel
-name: Search Personnel
+name: Personnel
 description: Person involved in manufacturing operations
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   personnelId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Personnel
       type: container
     containerPropertyIdentifier: personnelId
@@ -38,7 +57,7 @@ properties:
       with human resources naming standards to ensure consistency across the enterprise. [ISA-95 Level 3]
   role:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Personnel
       type: container
     containerPropertyIdentifier: role
@@ -52,7 +71,7 @@ properties:
       role taxonomies for consistency and interoperability. [ISA-95 Level 3]
   site:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Personnel
       type: container
     containerPropertyIdentifier: site
@@ -64,24 +83,24 @@ properties:
       and multi-site personnel analysis. This relationship follows ISA-95 organizational hierarchy
       principles and supports location-based personnel assignment and reporting. [ISA-95 Level 4]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchSite
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   workOrders:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchWorkOrder
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchWorkOrder
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: assignedPersonnel
-    name: Work Orders
+    name: Work orders
     description: >
       Reverse relationship collection of all WorkOrder entities assigned to this personnel. Work
       orders represent specific work instructions for manufacturing execution at ISA-95 Level 3.
@@ -92,18 +111,18 @@ properties:
     connectionType: multi_reverse_direct_relation
   qualityResults:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchQualityResult
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchQualityResult
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: analyst
-    name: Quality Results
+    name: Quality results
     description: >
       Reverse relationship collection of all QualityResult entities performed by this personnel.
       Quality Results represent test results and analytical data for materials and batches, enabling

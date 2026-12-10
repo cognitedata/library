@@ -5,7 +5,6 @@ description: Person involved in manufacturing operations
 usedFor: node
 properties:
   personnelId:
-    description: Unique identifier for the personnel record.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: personnelId
+    description: "Unique identifier for the personnel entity, conforming to ISA-95 Level 3 personnel management standards."
   role:
-    description: Role assigned to the person.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: role
+    description: "Classification or job role of the personnel within the manufacturing organization, following ISA-95 personnel role classifications."
   site:
-    description: Direct relation to the parent site that contains this area.
     type:
       list: false
       type: direct
@@ -33,6 +32,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: site
+    description: "Reference to the Site entity where this personnel is primarily assigned or located, establishing the ISA-95 Level 4 hierarchical relationship."
 indexes:
   personnelIdIndex:
     properties:

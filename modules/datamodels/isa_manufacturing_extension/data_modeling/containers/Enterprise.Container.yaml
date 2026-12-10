@@ -5,7 +5,6 @@ description: An organization that coordinates the operation of one or more sites
 usedFor: node
 properties:
   enterpriseId:
-    description: Unique identifier for the enterprise.
     type:
       list: false
       collation: ucs_basic
@@ -14,18 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: enterpriseId
-  enterpriseName:
-    description: Human-readable name of the enterprise.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: enterpriseName
+    description: "Unique identifier for the enterprise entity, representing the top-level organizational entity in the ISA-95 hierarchy."
   enterpriseType:
-    description: Classification of the enterprise organization.
     type:
       list: false
       collation: ucs_basic
@@ -34,15 +23,11 @@ properties:
     nullable: true
     autoIncrement: false
     name: enterpriseType
+    description: "Classification or categorization of the enterprise according to its business type, industry sector, or organizational structure."
 indexes:
   enterpriseIdIndex:
     properties:
     - enterpriseId
-    cursorable: true
-    indexType: btree
-  enterpriseNameIndex:
-    properties:
-    - enterpriseName
     cursorable: true
     indexType: btree
   enterpriseTypeIndex:

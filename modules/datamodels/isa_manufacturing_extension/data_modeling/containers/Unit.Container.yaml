@@ -9,7 +9,6 @@ description: A collection of associated control modules and/or equipment modules
 usedFor: node
 properties:
   unitId:
-    description: Unique identifier for the unit.
     type:
       list: false
       collation: ucs_basic
@@ -18,18 +17,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: unitId
-  unitName:
-    description: Human-readable name of the unit.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: unitName
+    description: "Unique identifier for the unit entity, conforming to ISA-88 Equipment Model standards."
   unitClass:
-    description: Class of the unit.
     type:
       list: false
       collation: ucs_basic
@@ -38,8 +27,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: unitClass
+    description: "Classification of the unit according to its functional class or processing capability, following ISA-88 unit classifications."
   capacity:
-    description: Rated capacity of the module or unit.
     type:
       list: false
       type: float64
@@ -47,8 +36,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: capacity
+    description: "The maximum processing capacity or throughput of the unit, expressed as a numeric value."
   capacityUnit:
-    description: Unit of measure for capacity.
     type:
       list: false
       collation: ucs_basic
@@ -57,8 +46,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: capacityUnit
+    description: "The unit of measure for the capacity value, conforming to standard unit of measure conventions (e.g., \"kg\", \"L\", \"m³/h\", \"kW\")."
   processCell:
-    description: Direct relation to the parent process cell.
     type:
       list: false
       type: direct
@@ -66,15 +55,11 @@ properties:
     nullable: true
     autoIncrement: false
     name: processCell
+    description: "Reference to the parent ProcessCell entity that contains this unit, establishing the ISA-95 Level 4 hierarchical relationship."
 indexes:
   unitIdIndex:
     properties:
     - unitId
-    cursorable: true
-    indexType: btree
-  unitNameIndex:
-    properties:
-    - unitName
     cursorable: true
     indexType: btree
   unitClassIndex:

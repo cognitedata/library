@@ -19,13 +19,13 @@ properties:
       all manufacturing operations. The areaId follows ISA-95 naming conventions for functional
       location identification, enabling traceability from design through operations and maintenance
       phases. This field is mandatory and immutable once assigned. [ISA-95 Level 4]
-  areaName:
+  name:
     container:
-      space: {{ enterprise_space }}
-      externalId: Area
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
-    containerPropertyIdentifier: areaName
-    name: areaName
+    containerPropertyIdentifier: name
+    name: name
     description: >
       Human-readable name for the area, representing a logical or physical grouping of process cells
       within a manufacturing site as defined by ISA-95 Level 4. The area name typically describes

@@ -1,6 +1,5 @@
 # Data model identifiers
 enterprise_space: dm_dom_isa_manufacturing
-search_space: dm_sol_isa_manufacturing_search
 # One instance space for all ISA nodes. When the model is installed and extended, change or add
 # spaces to match derived-domain usage (site, plant, access boundary) — not one space per source
 # system. common/cdf_project_foundation's setup wizard sets this to inst_{site}_isa_manufacturing.
@@ -14,11 +13,9 @@ dataset_external_id: ds_manufacturing_all
 dataset_name: ISA manufacturing
 enterprise_location_filter_external_id: loc_manufacturing_all
 enterprise_location_filter_name: ISA manufacturing all locations
-# Owned by isa_manufacturing_extension_search; listed here so admin can scope locationFiltersAcl.
-search_location_filter_external_id: loc_manufacturing_search_all
 
 # Access groups — persona-led; environment token only here (override per config.<env>.yaml)
-# admin + DOM producer + pipeline pp/wf. SOL consumer lives in isa_manufacturing_extension_search.
+# admin + DOM producer + pipeline pp/wf. Search admin and SOL consumer live in isa_manufacturing_extension_search.
 # Additive to foundation admin_all_* / producer_all_* / consumer_all_* — do not replace them.
 admin_group_name: admin_isa_all_dev
 dom_producer_group_name: producer_isa_dom_dev

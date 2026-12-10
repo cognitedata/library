@@ -1,11 +1,10 @@
 space: {{ enterprise_space }}
 externalId: WorkOrder
-name: WorkOrder
+name: Work order
 description: Specific work instruction for manufacturing execution (ISA-95 Level 3)
 usedFor: node
 properties:
   workOrderId:
-    description: Unique identifier for the work order.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: workOrderId
+    description: "Unique identifier for the work order entity, conforming to ISA-95 Level 3 work management standards."
   workOrderNumber:
-    description: Business work order number.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: workOrderNumber
+    description: "Human-readable work order number or identifier assigned to the work order, typically used for operational reference and displayed on work documents, labels, and reports."
   workType:
-    description: Type of work to be performed.
     type:
       list: false
       collation: ucs_basic
@@ -34,8 +33,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: workType
+    description: "Classification of the work order according to its work type or purpose, following ISA-95 Level 3 work order classifications."
   workStatus:
-    description: Current work order status.
     type:
       list: false
       collation: ucs_basic
@@ -44,8 +43,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: workStatus
+    description: "Current status of the work order according to ISA-95 Level 3 work order lifecycle."
   assignedPersonnel:
-    description: Direct relation to assigned personnel.
     type:
       list: true
       type: direct
@@ -54,6 +53,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: assignedPersonnel
+    description: "Reference to the Personnel entity assigned to execute this work order, establishing the relationship between work orders and personnel."
 indexes:
   workOrderIdIndex:
     properties:

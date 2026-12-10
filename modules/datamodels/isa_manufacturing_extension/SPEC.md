@@ -99,7 +99,7 @@ Every entity touches the same set of files:
 | Layer | Files |
 |-------|-------|
 | Enterprise | `data_modeling/containers/<Entity>.Container.yaml`, `data_modeling/views/<Entity>.View.yaml`, `enterprise.DataModel.yaml` entry, `source`/`through` on related enterprise views |
-| Search | `isa_manufacturing_extension_search/data_modeling/views/Search<Entity>.View.yaml` (view externalId `<Entity>`), `search.DataModel.yaml` entry, reverses on related search views |
+| Search | `isa_manufacturing_extension_search/data_modeling/views/Search<Entity>.View.yaml` (view externalId `Search<Entity>`), `search.DataModel.yaml` entry, reverses on related search views |
 | Processing | `tr_isa_all_to_<entity>.Transformation.{yaml,sql}`, workflow task in `wf_isa_all_to_manufacturing.WorkflowVersion.yaml`, RAW table + sample rows (demo) or project RAW |
 
 **Add:** new container (`usedFor: node`, description, indexes on every direct relation), new view with
@@ -134,8 +134,8 @@ on other views.
 `dom`, `sol` and `wf` are template-specific group type tokens (same vocabulary as the industry template);
 `cdf-naming-check` should treat them as approved for this pack.
 
-**Spaces:** `{{ search_space }}` is schema-only. There is no search instance space; nodes and edges live
-in `{{ instance_space }}`.
+**Spaces:** The search schema space (`search_space` in `isa_manufacturing_extension_search`) is
+schema-only. There is no search instance space; nodes and edges live in `{{ instance_space }}`.
 
 ## 8. Validation gate
 

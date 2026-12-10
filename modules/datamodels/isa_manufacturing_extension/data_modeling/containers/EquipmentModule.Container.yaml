@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: EquipmentModule
-name: EquipmentModule
+name: Equipment module
 description: A functional group of equipment that can carry out a finite number of specific minor
   processing activities. An equipment module is typically centered around a piece of process
   equipment (a weigh tank, a process heater, a scrubber, etc.). This term applies to both the
@@ -9,7 +9,6 @@ description: A functional group of equipment that can carry out a finite number 
 usedFor: node
 properties:
   equipmentModuleId:
-    description: Unique identifier for the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -18,18 +17,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: equipmentModuleId
-  equipmentModuleName:
-    description: Human-readable name of the equipment module.
-    type:
-      list: false
-      collation: ucs_basic
-      type: text
-    immutable: false
-    nullable: false
-    autoIncrement: false
-    name: equipmentModuleName
+    description: "Unique identifier for the equipment module entity, conforming to ISA-88 Equipment Model standards."
   moduleClass:
-    description: Class of the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -38,8 +27,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: moduleClass
+    description: "Classification of the equipment module according to its functional class or processing capability, following ISA-88 equipment module classifications."
   capacity:
-    description: Rated capacity of the module or unit.
     type:
       list: false
       type: float64
@@ -47,8 +36,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: capacity
+    description: "The capacity of the equipment module, typically expressed in units relevant to the processing capability or throughput of the module."
   capacityUnit:
-    description: Unit of measure for capacity.
     type:
       list: false
       collation: ucs_basic
@@ -57,8 +46,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: capacityUnit
+    description: "The unit of measurement for the equipment module's capacity, ensuring clarity and consistency in interpreting the capacity value."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: false
       type: direct
@@ -66,8 +55,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: unit
+    description: "Reference to the Unit entity that contains or utilizes this equipment module, establishing the ISA-88 Equipment Model hierarchical relationship."
   equipment:
-    description: Direct relation to related equipment.
     type:
       list: true
       type: direct
@@ -76,16 +65,12 @@ properties:
     nullable: true
     autoIncrement: false
     name: equipment
+    description: "Reference to the Equipment entities that are part of this equipment module, establishing the ISA-88 Equipment Model hierarchical relationship."
 
 indexes:
   equipmentModuleIdIndex:
     properties:
     - equipmentModuleId
-    cursorable: true
-    indexType: btree
-  equipmentModuleNameIndex:
-    properties:
-    - equipmentModuleName
     cursorable: true
     indexType: btree
   moduleClassIndex:

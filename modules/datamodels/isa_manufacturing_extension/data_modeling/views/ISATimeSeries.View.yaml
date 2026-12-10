@@ -1,6 +1,6 @@
 space: {{ enterprise_space }}
 externalId: ISATimeSeries
-name: ISA Time Series
+name: ISA time series
 description: Time series linked to ISA assets
 implements:
 - space: cdf_cdm

@@ -5,7 +5,6 @@ description: The lowest level of procedural element in the procedural control mo
 usedFor: node
 properties:
   phaseId:
-    description: Unique identifier for the phase.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: phaseId
+    description: "Unique identifier for the phase entity, conforming to ISA-88 procedural element standards."
   phaseName:
-    description: Human-readable name of the phase.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: phaseName
+    description: "Human-readable name for the phase, typically describing the specific processing activity (e.g., \"Heat to Temperature\", \"Add Material\", \"Hold for Time\", \"Transfer to Next Unit\")."
   phaseClass:
-    description: Phase class classification.
     type:
       list: false
       collation: ucs_basic
@@ -34,8 +33,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: phaseClass
+    description: "Classification of the phase according to its processing activity type, following ISA-88 phase classifications."
   operation:
-    description: Direct relation to the parent operation.
     type:
       list: false
       type: direct
@@ -43,8 +42,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: operation
+    description: "Reference to the Operation entity that contains this phase, establishing the ISA-88 hierarchical relationship where operations contain phases."
   equipmentModule:
-    description: Direct relation to the parent equipment module.
     type:
       list: true
       type: direct
@@ -53,8 +52,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: equipmentModule
+    description: "Reference to the EquipmentModule entity that is utilized by this phase during execution, establishing the ISA-88 relationship between procedural control and physical equipment."
   sequenceNumber:
-    description: Sequence order within the parent procedure.
     type:
       list: false
       type: int32
@@ -62,8 +61,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: sequenceNumber
+    description: "Numeric value indicating the order or sequence in which this phase should be executed within the operation, following ISA-88 phase sequencing standards."
   phaseState:
-    description: Current phase state or status.
     type:
       list: false
       collation: ucs_basic
@@ -72,8 +71,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: phaseState
+    description: "Current state of the phase execution according to ISA-88 state models."
   batch:
-    description: Direct relation to a related batch.
     type:
       list: true
       type: direct
@@ -82,8 +81,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: batch
+    description: "Reference to the Batch entity that this phase is part of, establishing the relationship between phases and batch execution."
   timeSeries:
-    description: Direct relations to associated time series.
     type:
       list: true
       type: direct
@@ -92,6 +91,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: timeSeries
+    description: "Time series that record process data while this phase runs. [ISA-88]"
 indexes:
   phaseIdIndex:
     properties:

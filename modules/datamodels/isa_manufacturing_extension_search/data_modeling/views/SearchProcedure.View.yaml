@@ -1,19 +1,38 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchProcedure
-name: Search Procedure
+name: Procedure
 description: The strategy for carrying out a process. In general, it refers to the strategy for
   making a batch within a process cell. It may also refer to a process that does not result in the
   production of product, such as a clean-in-place procedure.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   procedureId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: procedureId
@@ -30,7 +49,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Procedure Name
+    name: Procedure name
     description: >
       Human-readable name for the procedure, typically describing the overall process or function
       (e.g., "Production Procedure", "Cleaning Procedure", "Quality Check Procedure"). The
@@ -39,11 +58,11 @@ properties:
       is often used in control system displays, batch records, and operational documentation. [ISA-88]
   sequenceNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: sequenceNumber
-    name: Sequence Number
+    name: Sequence number
     description: >
       Numeric value indicating the order or sequence in which this procedure should be executed
       within the recipe, following ISA-88 procedure sequencing standards. The sequenceNumber
@@ -52,7 +71,7 @@ properties:
       Lower sequence numbers indicate earlier execution order. [ISA-88]
   recipe:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: recipe
@@ -64,13 +83,13 @@ properties:
       recipe design. This relationship is essential for understanding how procedures contribute to
       recipe execution and enables procedural-level recipe data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchRecipe
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Procedure
       type: container
     containerPropertyIdentifier: batch
@@ -82,25 +101,25 @@ properties:
       This relationship is essential for understanding how procedures contribute to batch execution
       and enables procedure-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
   unitProcedures:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchUnitProcedure
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchUnitProcedure
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: procedure
-    name: Unit Procedures
+    name: Unit procedures
     description: >
       Reverse relationship collection of all UnitProcedure entities that belong to this procedure.
       Unit procedures represent procedural elements that define operations for specific units. This

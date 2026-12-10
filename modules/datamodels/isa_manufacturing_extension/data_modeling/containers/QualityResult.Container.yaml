@@ -1,11 +1,10 @@
 space: {{ enterprise_space }}
 externalId: QualityResult
-name: QualityResult
+name: Quality result
 description: Quality test results and analytical data for materials and batches
 usedFor: node
 properties:
   qualityResultId:
-    description: Unique identifier for the quality result.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: qualityResultId
+    description: "Unique identifier for the quality result entity, conforming to ISA-95 Level 3 quality management standards."
   testName:
-    description: Name of the quality test.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: testName
+    description: "Human-readable name for the quality test, typically describing the test type or measurement (e.g., \"pH Test\", \"Viscosity Test\", \"Purity Test\", \"Microbial Count\")."
   testMethod:
-    description: Method used for the quality test.
     type:
       list: false
       collation: ucs_basic
@@ -34,8 +33,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: testMethod
+    description: "Reference to the standard test method or procedure used to perform the quality test, enabling test method traceability and compliance verification."
   batch:
-    description: Direct relation to a related batch.
     type:
       list: false
       type: direct
@@ -43,8 +42,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: batch
+    description: "Reference to the Batch entity that this quality result is associated with, establishing the relationship between quality results and batch execution."
   materialLot:
-    description: Direct relation to the related material lot.
     type:
       list: false
       type: direct
@@ -52,8 +51,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: materialLot
+    description: "Reference to the MaterialLot entity that this quality result is associated with, establishing the relationship between quality results and material lots."
   resultValue:
-    description: Numeric test result value.
     type:
       list: false
       type: float64
@@ -61,8 +60,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: resultValue
+    description: "Numeric value of the quality test result, expressed in the unit of measure specified by unitOfMeasure."
   resultText:
-    description: Textual test result.
     type:
       list: false
       collation: ucs_basic
@@ -71,8 +70,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: resultText
+    description: "Textual value of the quality test result, used for non-numeric test results or discrete outcomes (e.g., \"Pass\", \"Fail\", \"Acceptable\", \"Unacceptable\", \"Within Specification\")."
   unitOfMeasure:
-    description: Unit of measure for the parameter value.
     type:
       list: false
       collation: ucs_basic
@@ -81,8 +80,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: unitOfMeasure
+    description: "The unit of measure for the resultValue, conforming to standard unit of measure conventions (e.g., \"pH\", \"cP\", \"%\", \"CFU/mL\")."
   specificationMin:
-    description: Minimum specification limit.
     type:
       list: false
       type: float64
@@ -90,8 +89,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: specificationMin
+    description: "The minimum acceptable value for the quality test result, expressed as a numeric value in the specified unitOfMeasure."
   specificationMax:
-    description: Maximum specification limit.
     type:
       list: false
       type: float64
@@ -99,8 +98,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: specificationMax
+    description: "The maximum acceptable value for the quality test result, expressed as a numeric value in the specified unitOfMeasure."
   testDate:
-    description: Date the test was performed.
     type:
       list: false
       type: timestamp
@@ -108,8 +107,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: testDate
+    description: "Date when the quality test was performed, enabling temporal analysis of quality data and test result traceability."
   analyst:
-    description: Direct relation to the analyst personnel.
     type:
       list: false
       type: direct
@@ -117,8 +116,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: analyst
+    description: "Reference to the Personnel entity who performed or verified the quality test, establishing accountability and traceability for quality testing."
   status:
-    description: Current status of the entity.
     type:
       list: false
       collation: ucs_basic
@@ -127,6 +126,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: status
+    description: "Current status of the quality result according to quality management lifecycle."
 indexes:
   qualityResultIdIndex:
     properties:

@@ -1,11 +1,10 @@
 space: {{ enterprise_space }}
 externalId: ProductDefinition
-name: ProductDefinition
+name: Product definition
 description: Definition of the product process and resources (ISA-95 Level 3)
 usedFor: node
 properties:
   productDefinitionId:
-    description: Unique identifier for the product definition.
     type:
       list: false
       collation: ucs_basic
@@ -14,8 +13,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: productDefinitionId
+    description: "Unique identifier for the product definition entity, conforming to ISA-95 Level 3 product definition standards."
   definitionVersion:
-    description: Version of the product definition.
     type:
       list: false
       collation: ucs_basic
@@ -24,8 +23,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: definitionVersion
+    description: "Version of the product definition, for example 1.0 or 1.1, used to tell revisions of the same definition apart. [ISA-95 Level 3]"
   status:
-    description: Current status of the entity.
     type:
       list: false
       collation: ucs_basic
@@ -34,8 +33,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: status
+    description: "Status of the product definition, typically describing the status's purpose and the status's changes."
   validFrom:
-    description: Start of the validity period.
     type:
       list: false
       type: timestamp
@@ -43,8 +42,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: validFrom
+    description: "Timestamp indicating when the product definition is valid from, enabling time-based product planning and production planning."
   validTo:
-    description: End of the validity period.
     type:
       list: false
       type: timestamp
@@ -52,8 +51,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: validTo
+    description: "Timestamp indicating when the product definition is valid to, enabling time-based product planning and production planning."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: true
       type: direct
@@ -62,8 +61,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: unit
+    description: "Reference to the Unit entity that is defined for this product definition, establishing the relationship between product definitions and equipment units."
   productSegment:
-    description: Direct relation to the related product segment.
     type:
       list: true
       type: direct
@@ -72,8 +71,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: productSegment
+    description: "Reference to the ProductSegment entity that is defined for this product definition, establishing the relationship between product definitions and product segments."
   productRequest:
-    description: Direct relation to the related product request.
     type:
       list: true
       type: direct
@@ -82,8 +81,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: productRequest
+    description: "Reference to the ProductRequest entity that is defined for this product definition, establishing the relationship between product definitions and product requests."
   files:
-    description: Direct relations to associated files.
     type:
       list: true
       type: direct
@@ -92,6 +91,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: files
+    description: "Collection of document files associated with this product definition, following ISA-95 Level 3 product definition documentation standards."
 indexes:
   productDefinitionIdIndex:
     properties:

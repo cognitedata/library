@@ -1,13 +1,8 @@
-space: "{{search_space}}"
+space: "{{ search_space }}"
 externalId: SearchWorkOrder
-name: Search Work Order
+name: Work order
 description: Search-optimized work order view. Maps to enterprise WorkOrder and CogniteActivity containers.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   assets:
     container:
@@ -23,9 +18,9 @@ properties:
       follows ISA-95 asset-to-activity mapping principles and enables integration between asset
       management systems and work management systems. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISAAsset
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   equipment:
     container:
@@ -41,9 +36,9 @@ properties:
       equipment maintenance tracking. This relationship is essential for equipment maintenance,
       repair, and operational activities. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchEquipment
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   timeSeries:
     container:
@@ -51,7 +46,7 @@ properties:
       externalId: CogniteActivity
       type: container
     containerPropertyIdentifier: timeSeries
-    name: TimeSeries
+    name: Time series
     description: >
       Collection of time series data associated with this work order, enabling real-time and
       historical process data acquisition related to work order execution. Time series may include
@@ -59,17 +54,17 @@ properties:
       execution. This relationship follows ISA-95 data acquisition standards for process data and
       enables work order performance analysis and condition monitoring. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchISATimeSeries
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   workOrderId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workOrderId
-    name: Work Order ID
+    name: Work order ID
     description: >
       Unique identifier for the work order entity, conforming to ISA-95 Level 3 work management
       standards. A work order represents a specific work instruction for manufacturing execution.
@@ -79,11 +74,11 @@ properties:
       with maintenance and production systems. [ISA-95 Level 3]
   workOrderNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workOrderNumber
-    name: Work Order Number
+    name: Work order number
     description: >
       Human-readable work order number or identifier assigned to the work order, typically used
       for operational reference and displayed on work documents, labels, and reports. The
@@ -103,11 +98,11 @@ properties:
       Helps operators and planners quickly understand work content in dashboards and reports.
   workType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workType
-    name: Work Type
+    name: Work type
     description: >
       Classification of the work order according to its work type or purpose, following ISA-95
       Level 3 work order classifications. Common work types include maintenance, repair, inspection,
@@ -116,11 +111,11 @@ properties:
       classification should follow standardized work type taxonomies for consistency. [ISA-95 Level 3]
   workStatus:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: workStatus
-    name: Work Status
+    name: Work status
     description: >
       Current status of the work order according to ISA-95 Level 3 work order lifecycle. Common
       work statuses include "Planned", "Released", "In Progress", "On Hold", "Completed",
@@ -130,11 +125,11 @@ properties:
       order state management across the manufacturing system. [ISA-95 Level 3]
   assignedPersonnel:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: assignedPersonnel
-    name: Assigned Personnel
+    name: Assigned personnel
     description: >
       Reference to the Personnel entity assigned to execute this work order, establishing the
       relationship between work orders and personnel. The assignedPersonnel relationship enables
@@ -142,9 +137,9 @@ properties:
       workload management. This relationship is essential for work assignment, personnel scheduling,
       and personnel performance analysis. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchPersonnel
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
   scheduledStartTime:
     container:
@@ -194,17 +189,17 @@ properties:
       planned performance analysis. The endTime, combined with startTime, enables
       calculation of actual duration, schedule adherence, and work efficiency metrics. This
       timestamp is critical for work performance tracking and schedule optimization. [ISA-95 Level 3]
-  productRequest:
+  productRequests:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchProductRequest
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchProductRequest
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: workOrders
     name: Product request
@@ -216,15 +211,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   batches:
     source:
-      space: "{{search_space}}"
+      space: "{{ search_space }}"
       externalId: SearchBatch
-      version: "{{search_dm_version}}"
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
+        space: "{{ search_space }}"
         externalId: SearchBatch
-        version: "{{search_dm_version}}"
+        version: "{{ dm_search_version }}"
         type: view
       identifier: workOrders
     name: Batches
@@ -259,7 +254,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm

@@ -21,16 +21,16 @@ properties:
       The unitId serves as the primary key and enables traceability of units throughout the
       manufacturing lifecycle. This identifier should align with ISA-88 equipment classification
       standards and support integration with control systems and engineering databases. [ISA-88]
-  unitName:
+  name:
     container:
-      space: {{ enterprise_space }}
-      externalId: Unit
+      space: cdf_cdm
+      externalId: CogniteDescribable
       type: container
-    containerPropertyIdentifier: unitName
+    containerPropertyIdentifier: name
     name: Unit name
     description: >
       Human-readable name for the unit, typically describing its processing capability or function
-      (e.g., "Reactor Unit 1", "Distillation Column A", "Mixing Unit"). The unitName follows
+      (e.g., "Reactor Unit 1", "Distillation Column A", "Mixing Unit"). The name follows
       ISA-88 naming conventions for units and should be descriptive enough for process engineers
       and operators to understand the unit's function. This name is often used in control system
       displays, batch recipes, and operational documentation. [ISA-88]

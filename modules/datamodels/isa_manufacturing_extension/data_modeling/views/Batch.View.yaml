@@ -11,10 +11,6 @@ implements:
   externalId: CogniteSchedulable
   version: v1
   type: view
-- space: cdf_cdm
-  externalId: CogniteSourceable
-  version: v1
-  type: view
 version: {{ dm_enterprise_version }}
 properties:
   batchId:
@@ -153,10 +149,8 @@ properties:
     containerPropertyIdentifier: workOrders
     name: Work Orders
     description: >
-      Reference to the WorkOrder (Product Request) entity that is associated with this batch, establishing the
-      relationship between batches and work orders. The work_order relationship enables
-      navigation from batch to work order level, supporting work order-level production planning analysis and
-      production tracking. This relationship is essential for ISA-88 production tracking, where work orders are used to track batches. [ISA-88]
+      Work orders this batch is executed under, linking ISA-88 batch execution to ISA-95 Level 3
+      work management. [ISA-88, ISA-95 Level 3]
     source:
       space: {{ enterprise_space }}
       externalId: WorkOrder

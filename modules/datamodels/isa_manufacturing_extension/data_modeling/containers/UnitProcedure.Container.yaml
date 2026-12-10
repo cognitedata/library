@@ -1,13 +1,12 @@
 space: {{ enterprise_space }}
 externalId: UnitProcedure
-name: UnitProcedure
+name: Unit procedure
 description: A strategy for carrying out a contiguous process within a unit. It consists of
   contiguous operations and the algorithm necessary for the initiation, organization, and control
   of those operations.
 usedFor: node
 properties:
   unitProcedureId:
-    description: Unique identifier for the unit procedure.
     type:
       list: false
       collation: ucs_basic
@@ -16,8 +15,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: unitProcedureId
+    description: "Unique identifier for the unit procedure entity, conforming to ISA-88 procedural element standards."
   unitProcedureName:
-    description: Human-readable name of the unit procedure.
     type:
       list: false
       collation: ucs_basic
@@ -26,8 +25,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: unitProcedureName
+    description: "Human-readable name for the unit procedure, typically describing the processing task or function for a specific unit (e.g., \"Reaction Unit Procedure\", \"Distillation Unit Procedure\", \"Transfer Unit Procedure\")."
   procedure:
-    description: Direct relation to the parent procedure.
     type:
       list: false
       type: direct
@@ -35,8 +34,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: procedure
+    description: "Reference to the Procedure entity that contains this unit procedure, establishing the ISA-88 hierarchical relationship where procedures contain unit procedures."
   unit:
-    description: Direct relation to the parent unit.
     type:
       list: false
       type: direct
@@ -44,8 +43,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: unit
+    description: "Reference to the Unit entity that this unit procedure is executed on, establishing the ISA-88 relationship between unit procedures and equipment units."
   sequenceNumber:
-    description: Sequence order within the parent procedure.
     type:
       list: false
       type: int32
@@ -53,6 +52,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: sequenceNumber
+    description: "Numeric value indicating the order or sequence in which this unit procedure should be executed within the procedure, following ISA-88 unit procedure sequencing standards."
 indexes:
   unitProcedureIdIndex:
     properties:
