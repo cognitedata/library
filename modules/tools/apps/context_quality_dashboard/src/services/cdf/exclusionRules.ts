@@ -5,6 +5,8 @@ import type { ExclusionRow, ExclusionRuleRow } from './metricRows';
 /** What one run said about its rules, and the dimensions it is the current run of. */
 export type RunRules = {
   dimensions: readonly DimensionId[];
+  /** The run is current for the configured metrics. */
+  configured?: boolean;
   rules: readonly ExclusionRuleRow[];
   exclusions: readonly ExclusionRow[];
 };
@@ -35,6 +37,14 @@ function excludedBy(rule: ExclusionRuleRow, run: RunRules): number | null {
   return run.exclusions
     .filter((row) => row.dimensionId === home && row.exclusionCategory === category)
     .reduce((total, row) => total + row.excludedCount, 0);
+}
+
+/**
+ * A run with entities excluded under `rule:` categories but no rule rows. Its rows were written before the rules'
+ * (the stream reads are not ordered), so its rules are unknown, which is not the same as having none.
+ */
+function excludedUnderUnknownRules(run: RunRules): boolean {
+  return run.rules.length === 0 && run.exclusions.some((row) => row.exclusionCategory.startsWith('rule:'));
 }
 
 /** What the rules say, whatever their order and whatever was skipped: two runs with the same content used the same rules. */
@@ -72,9 +82,12 @@ function mergedCount(counts: readonly (number | null)[]): number | null {
  * The rules the current runs used, one group for each set of rules. Where dimensions' current runs used different
  * sets, `differs` says so, so that a figure is not read as measured under rules it was not.
  */
-export function buildRuleGroups(runs: readonly RunRules[]): ExclusionRulesDto {
+export function buildRuleGroups(allRuns: readonly RunRules[]): ExclusionRulesDto {
+  const incomplete = allRuns.some(excludedUnderUnknownRules);
+  // a run whose rule rows are missing says nothing of its rules: it is left out, not shown as "no rules"
+  const runs = allRuns.filter((run) => !excludedUnderUnknownRules(run));
   if (runs.every((run) => run.rules.length === 0)) {
-    return { groups: [], differs: false };
+    return { groups: [], differs: false, incomplete };
   }
   const byContent = new Map<string, RunRules[]>();
   for (const run of runs) {
@@ -85,6 +98,7 @@ export function buildRuleGroups(runs: readonly RunRules[]): ExclusionRulesDto {
     const [first] = members;
     return {
       dimensionIds: members.flatMap((run) => [...run.dimensions]),
+      configured: members.some((run) => run.configured === true),
       rules: (first?.rules ?? []).map((rule) =>
         toDto(
           rule,
@@ -98,5 +112,5 @@ export function buildRuleGroups(runs: readonly RunRules[]): ExclusionRulesDto {
       ),
     };
   });
-  return { groups, differs: groups.length > 1 };
+  return { groups, differs: groups.length > 1, incomplete };
 }

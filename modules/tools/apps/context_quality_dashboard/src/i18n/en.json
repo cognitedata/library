@@ -987,6 +987,8 @@
   "exclusionRules.excluded": "{{count}} excluded",
   "exclusionRules.matchedNothing": "Matched nothing",
   "exclusionRules.skipped": "Skipped: {{reason}}",
+  "exclusionRules.configuredMetrics": "configured metrics",
+  "exclusionRules.incomplete": "The rules of the latest run are not available yet. Reload in a moment.",
   "exclusionRules.noRules": "no rules",
   "exclusionRules.ruleCount": "{{count}} rule(s)",
   "exclusionRules.usedFor": "Used for: {{dimensions}}",

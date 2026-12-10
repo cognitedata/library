@@ -5,6 +5,7 @@ import { isBackendError } from '../../services/cdf/backendErrors';
 import { useQualityDashboardService, useRunService } from '../../services/useServices';
 import { exclusionRulesOfFile, type RunConfigModel } from '../configuration/runConfigFile';
 import { DEFAULT_POLL_MS, RunConfigFileContext } from '../configuration/runConfigFileContext';
+import { recordRulesSent } from '../exclusions/rulesSentByLastRun';
 import { invalidateDashboardQueries } from '../shell/invalidateDashboardQueries';
 
 import { RunLauncherContext, type RunLauncher, type RunPhase } from './runLauncherContext';
@@ -42,7 +43,9 @@ export function RunLauncherProvider({ children, runningCheckMs = RUNNING_CHECK_M
       if (runService === null) {
         throw new Error('No workflow is configured.');
       }
-      const started = await runService.start(toRunInput(request, models, exclusionRulesOfFile(store.getSnapshot())));
+      const input = toRunInput(request, models, exclusionRulesOfFile(store.getSnapshot()));
+      const started = await runService.start(input);
+      recordRulesSent(input.exclusionRules.length);
       return { ...started, request };
     },
     onSuccess: () => {

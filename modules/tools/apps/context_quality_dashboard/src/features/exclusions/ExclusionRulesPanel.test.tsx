@@ -38,7 +38,7 @@ describe(ExclusionRulesPanel.name, () => {
           rule({ label: 'Quiet', excluded: 0, matchedNothing: true }),
           rule({ label: 'Bad', status: 'skipped', reason: 'No field "nme"', excluded: null }),
         ])}
-        fileRuleCount={0}
+        sentRuleCount={0}
         t={t}
       />
     );
@@ -59,7 +59,7 @@ describe(ExclusionRulesPanel.name, () => {
             { dimensionIds: ['files'], rules: [] },
           ],
         }}
-        fileRuleCount={0}
+        sentRuleCount={0}
         t={t}
       />
     );
@@ -69,26 +69,26 @@ describe(ExclusionRulesPanel.name, () => {
   });
 
   it('says so when no run used a rule', () => {
-    renderOverview(<ExclusionRulesPanel rules={{ groups: [], differs: false }} fileRuleCount={0} t={t} />);
+    renderOverview(<ExclusionRulesPanel rules={{ groups: [], differs: false }} sentRuleCount={0} t={t} />);
 
     expect(screen.getByText('No exclusion rules were used by the latest runs.')).toBeInTheDocument();
     expect(screen.queryByTestId('exclusion-rules-backend-flag')).not.toBeInTheDocument();
   });
 
   it('flags a file with rules when the runs report none, as an older backend would', () => {
-    renderOverview(<ExclusionRulesPanel rules={{ groups: [], differs: false }} fileRuleCount={2} t={t} />);
+    renderOverview(<ExclusionRulesPanel rules={{ groups: [], differs: false }} sentRuleCount={2} t={t} />);
 
     expect(screen.getByTestId('exclusion-rules-backend-flag')).toBeInTheDocument();
   });
 
   it('reminds that an excluded time series still counts as an asset having a time series', () => {
     const { rerender } = renderOverview(
-      <ExclusionRulesPanel rules={ONE_GROUP([rule({ appliesTo: 'timeSeries' })])} fileRuleCount={0} t={t} />
+      <ExclusionRulesPanel rules={ONE_GROUP([rule({ appliesTo: 'timeSeries' })])} sentRuleCount={0} t={t} />
     );
 
     expect(screen.getByTestId('exclusion-rules-ts-hint')).toBeInTheDocument();
 
-    rerender(<ExclusionRulesPanel rules={ONE_GROUP([rule()])} fileRuleCount={0} t={t} />);
+    rerender(<ExclusionRulesPanel rules={ONE_GROUP([rule()])} sentRuleCount={0} t={t} />);
 
     expect(screen.queryByTestId('exclusion-rules-ts-hint')).not.toBeInTheDocument();
   });
@@ -103,7 +103,7 @@ describe(ExclusionRulesPanel.name, () => {
             { dimensionIds: ['files'], rules: [] },
           ],
         }}
-        fileRuleCount={0}
+        sentRuleCount={0}
         t={t}
       />
     );

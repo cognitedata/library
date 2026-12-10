@@ -141,8 +141,8 @@ describe(buildRuleGroups.name, () => {
   });
 
   it('is empty, and does not differ, when no run used rules', () => {
-    expect(buildRuleGroups([run(['files'], [])])).toEqual({ groups: [], differs: false });
-    expect(buildRuleGroups([])).toEqual({ groups: [], differs: false });
+    expect(buildRuleGroups([run(['files'], [])])).toEqual({ groups: [], differs: false, incomplete: false });
+    expect(buildRuleGroups([])).toEqual({ groups: [], differs: false, incomplete: false });
   });
 
   it('counts a rule by its rows in the dimension that counts its kind first', () => {
@@ -242,5 +242,62 @@ describe(buildRuleGroups.name, () => {
     expect(different.groups.map((group) => group.dimensionIds)).toEqual([['asset-hierarchy'], ['files']]);
     expect(withNone).toMatchObject({ differs: true });
     expect(withNone.groups.map((group) => group.dimensionIds)).toEqual([['asset-hierarchy'], ['files']]);
+  });
+});
+
+
+describe('rules of runs that the current figures come from', () => {
+  const applied = (label: string): ExclusionRuleRow => ({
+    label,
+    status: 'applied',
+    code: null,
+    reason: null,
+    appliesTo: 'assets',
+    kind: null,
+    field: 'name',
+    operator: 'startsWith',
+    value: 'TEST-',
+    valueKey: '"TEST-"',
+  });
+  const excluded = (label: string): ExclusionRow => ({
+    dimensionId: 'asset-hierarchy',
+    exclusionCategory: `rule:${label}`,
+    facilityId: null,
+    divisionId: null,
+    disciplineId: null,
+    excludedCount: 3,
+  });
+
+  it('shows the rules of a run that is current only for the configured metrics', () => {
+    const groups = buildRuleGroups([{ dimensions: [], configured: true, rules: [applied('Test')], exclusions: [] }]);
+
+    expect(groups.groups).toHaveLength(1);
+    expect(groups.groups[0]).toMatchObject({ dimensionIds: [], configured: true });
+    expect(groups.groups[0]?.rules.map((rule) => rule.label)).toEqual(['Test']);
+  });
+
+  it('says the rules are unknown, not none, when a run excluded under a rule but has no rule rows', () => {
+    const result = buildRuleGroups([{ dimensions: ['asset-hierarchy'], rules: [], exclusions: [excluded('Test')] }]);
+
+    expect(result).toEqual({ groups: [], differs: false, incomplete: true });
+  });
+
+  it('keeps the rules of the other runs when one run has none yet, and does not call that a difference', () => {
+    const result = buildRuleGroups([
+      { dimensions: ['asset-hierarchy'], rules: [], exclusions: [excluded('Test')] },
+      { dimensions: ['files'], rules: [applied('Test')], exclusions: [] },
+    ]);
+
+    expect(result.incomplete).toBe(true);
+    expect(result.differs).toBe(false);
+    expect(result.groups.map((group) => group.dimensionIds)).toEqual([['files']]);
+  });
+
+  it('is complete, with no rules, when a run excluded nothing under a rule', () => {
+    expect(buildRuleGroups([{ dimensions: ['files'], rules: [], exclusions: [] }])).toEqual({
+      groups: [],
+      differs: false,
+      incomplete: false,
+    });
   });
 });

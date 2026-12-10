@@ -2,10 +2,11 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { sectionHeadingClassName } from '../shell/sectionHeading';
 
 import { ExclusionRulesNote, ExclusionRulesPanel } from './ExclusionRulesPanel';
+import { rulesSentByLastRun } from './rulesSentByLastRun';
 import { useExclusionRules } from './useExclusionRules';
 
-/** The Configuration page's list of the rules the latest runs used. `fileRuleCount` is the rules in the editor's file. */
-export function ExclusionRulesSection({ fileRuleCount }: { fileRuleCount: number }) {
+/** The Configuration page's list of the rules the latest runs used. */
+export function ExclusionRulesSection() {
   const { t } = useLanguage();
   const rules = useExclusionRules();
   if (rules === undefined) {
@@ -14,7 +15,7 @@ export function ExclusionRulesSection({ fileRuleCount }: { fileRuleCount: number
   return (
     <section aria-label={t('exclusionRules.title')} className="space-y-3">
       <h2 className={sectionHeadingClassName}>{t('exclusionRules.title')}</h2>
-      <ExclusionRulesPanel rules={rules} fileRuleCount={fileRuleCount} t={t} />
+      <ExclusionRulesPanel rules={rules} sentRuleCount={rulesSentByLastRun()} t={t} />
     </section>
   );
 }

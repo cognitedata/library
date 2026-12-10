@@ -739,13 +739,19 @@ export class CdfQualityDashboardService implements QualityDashboardService {
     if (current === null) {
       return { groups: [], differs: false };
     }
+    // the run that is current for the configured metrics may be current for no dimension (a configured-only run)
+    const byRun = dimensionsByRun(current);
+    if (current.configured !== null && !byRun.has(current.configured.runId)) {
+      byRun.set(current.configured.runId, { run: current.configured, dimensions: new Set<DimensionId>() });
+    }
+    const configuredRunId = current.configured?.runId;
     const runs = await Promise.all(
-      [...dimensionsByRun(current).values()].map(async ({ run, dimensions }) => {
+      [...byRun.values()].map(async ({ run, dimensions }) => {
         const [rules, exclusions] = await Promise.all([
           this.reader.exclusionRules(run.runId),
           this.reader.exclusions(run.runId),
         ]);
-        return { dimensions: [...dimensions], rules, exclusions };
+        return { dimensions: [...dimensions], configured: run.runId === configuredRunId, rules, exclusions };
       })
     );
     return buildRuleGroups(runs);

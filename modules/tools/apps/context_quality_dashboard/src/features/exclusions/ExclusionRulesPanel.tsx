@@ -9,6 +9,7 @@ import {
   describeRuleResult,
   differingGroupsText,
   hasTimeSeriesRule,
+  groupScopeText,
   ruleName,
 } from './exclusionRulesPresentation';
 
@@ -16,18 +17,23 @@ type Translate = (key: string) => string;
 
 type PanelProps = {
   rules: ExclusionRulesDto;
-  /** How many rules the config file in the editor has: when it has some and no run reports any, a flag says why that may be. */
-  fileRuleCount: number;
+  /** How many file rules the last run started here was sent: when it had some and no run reports any, a flag says why. */
+  sentRuleCount: number;
   t: Translate;
 };
 
 /** The exclusion rules the latest runs used, each with what it did, so that a denominator is never a surprise. */
-export function ExclusionRulesPanel({ rules, fileRuleCount, t }: PanelProps) {
+export function ExclusionRulesPanel({ rules, sentRuleCount, t }: PanelProps) {
   return (
     <div className="space-y-3" data-testid="exclusion-rules-panel">
       <p className="text-xs text-muted-foreground">{t('exclusionRules.hint')}</p>
-      {rules.groups.length === 0 ? <p className="text-sm">{t('exclusionRules.none')}</p> : null}
-      {backendMayNotSupportRules(fileRuleCount, rules) ? (
+      {rules.groups.length === 0 && rules.incomplete !== true ? <p className="text-sm">{t('exclusionRules.none')}</p> : null}
+      {rules.incomplete === true ? (
+        <p className="text-sm" data-testid="exclusion-rules-incomplete">
+          {t('exclusionRules.incomplete')}
+        </p>
+      ) : null}
+      {backendMayNotSupportRules(sentRuleCount, rules) ? (
         <Alert variant="warning" data-testid="exclusion-rules-backend-flag">
           <AlertDescription>{t('exclusionRules.backendFlag')}</AlertDescription>
         </Alert>
@@ -37,9 +43,7 @@ export function ExclusionRulesPanel({ rules, fileRuleCount, t }: PanelProps) {
         <div key={group.dimensionIds.join(',')} className="space-y-1" data-testid="exclusion-rules-group">
           {rules.differs ? (
             <p className="text-xs font-medium">
-              {interpolate(t('exclusionRules.usedFor'), {
-                dimensions: group.dimensionIds.map((id) => t(`dimension.${id}`)).join(', '),
-              })}
+              {interpolate(t('exclusionRules.usedFor'), { dimensions: groupScopeText(group, t) })}
             </p>
           ) : null}
           {group.rules.length === 0 ? (

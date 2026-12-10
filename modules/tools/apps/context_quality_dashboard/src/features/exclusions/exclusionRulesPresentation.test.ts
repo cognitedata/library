@@ -80,7 +80,11 @@ describe(hasTimeSeriesRule.name, () => {
 });
 
 describe(backendMayNotSupportRules.name, () => {
-  it('is true for a file with rules when the runs report no rule at all', () => {
+  it('is quiet when the rule rows of a run have not arrived yet: its rules are unknown, not none', () => {
+    expect(backendMayNotSupportRules(2, { groups: [], differs: false, incomplete: true })).toBe(false);
+  });
+
+  it('is true when the last run was sent rules and the runs report no rule at all', () => {
     expect(backendMayNotSupportRules(2, { groups: [], differs: false })).toBe(true);
     expect(backendMayNotSupportRules(0, { groups: [], differs: false })).toBe(false);
     expect(backendMayNotSupportRules(2, dto([rule()]))).toBe(false);

@@ -6,6 +6,7 @@ import { useQualityDashboardService, useRunService } from '../../services/useSer
 import { exclusionRulesOfFile, type RunConfigModel } from '../configuration/runConfigFile';
 import { DEFAULT_POLL_MS, RunConfigFileContext } from '../configuration/runConfigFileContext';
 import type { RunPhase } from '../configuration/useRunConfigFileViewModel';
+import { recordRulesSent } from '../exclusions/rulesSentByLastRun';
 import { toRunInput, type RunRequest } from '../runs/runRequest';
 
 import { invalidateDashboardQueries } from './invalidateDashboardQueries';
@@ -42,7 +43,9 @@ export function RunExecutionProvider({ children, pollMs: pollMsProp }: RunExecut
       const rules = exclusionRulesOfFile(fileContext.store.getSnapshot());
       const noFile = models.length === 0 && rules.length === 0;
       const request: RunRequest = noFile ? { kind: 'dimensions' } : { kind: 'everything' };
-      return runService.start(toRunInput(request, noFile ? null : models, rules));
+      const started = await runService.start(toRunInput(request, noFile ? null : models, rules));
+      recordRulesSent(noFile ? 0 : rules.length);
+      return started;
     },
     onMutate: () => {
       setConfigTerminalDismissed(false);

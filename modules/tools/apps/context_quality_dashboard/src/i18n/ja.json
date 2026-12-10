@@ -824,6 +824,8 @@
   "exclusionRules.excluded": "{{count}} 件を除外",
   "exclusionRules.matchedNothing": "一致なし",
   "exclusionRules.skipped": "スキップ: {{reason}}",
+  "exclusionRules.configuredMetrics": "構成済みメトリクス",
+  "exclusionRules.incomplete": "直近の実行のルールはまだ取得できていません。しばらくしてから再読み込みしてください。",
   "exclusionRules.noRules": "ルールなし",
   "exclusionRules.ruleCount": "{{count}} 件のルール",
   "exclusionRules.usedFor": "対象: {{dimensions}}",

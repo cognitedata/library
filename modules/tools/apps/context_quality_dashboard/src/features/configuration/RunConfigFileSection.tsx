@@ -31,7 +31,7 @@ export function RunConfigFileSection() {
 
         <RunConfigEditorCard viewModel={viewModel} />
       </section>
-      <ExclusionRulesSection fileRuleCount={viewModel.result?.ok === true ? viewModel.result.exclusionRules.length : 0} />
+      <ExclusionRulesSection />
       <RerunConfigurationSection />
     </div>
   );

@@ -76,6 +76,8 @@ export type ExclusionRuleDto = {
 /** The rules used by the runs that some dimensions are current as of, when those runs used the same rules. */
 export type ExclusionRuleGroupDto = {
   dimensionIds: DimensionId[];
+  /** The run that is current for the configured metrics is one of this group's runs. Absent from older producers. */
+  configured?: boolean;
   rules: ExclusionRuleDto[];
 };
 
@@ -84,6 +86,11 @@ export type ExclusionRulesDto = {
   groups: ExclusionRuleGroupDto[];
   /** Dimensions' current runs used different rules, compared by what the rules say. */
   differs: boolean;
+  /**
+   * A current run excluded entities under a rule but has no rule rows yet (the stream may still be catching up), so its
+   * rules are not known. `groups` holds the other runs' rules only. Absent from older producers.
+   */
+  incomplete?: boolean;
 };
 
 export type RunWarningsDto = {
