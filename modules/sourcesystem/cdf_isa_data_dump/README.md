@@ -41,6 +41,9 @@ control modules, files, equipment, work orders, time series, the ISA-88 procedur
 ISA-95 Level 3 production entities. Each task depends on the loads whose nodes it references, and
 any failed task aborts the workflow.
 
+The hierarchy overlays don't write `name`: `tr_isa_all_to_isa_asset` writes it to
+`cdf_cdm:CogniteDescribable` for the same externalId, so run the overlays after that transformation.
+
 ## Deployment
 
 ### Prerequisites
