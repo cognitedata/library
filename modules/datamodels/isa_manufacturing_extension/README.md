@@ -17,6 +17,15 @@ dropped once real extractors are connected.
 > without `implements:`-ing the enterprise views. The two modules version independently and live in
 > separate spaces (`dm_dom_isa_manufacturing` vs. `dm_sol_isa_manufacturing_search`).
 
+**consumers:**
+
+- `ISA_Manufacturing_Search_SOL` (`{{ search_dm_version }}`, default `v1`) — maps the enterprise
+  **containers** only, so it is not pinned to an enterprise view version; container changes still
+  affect it
+- Sample dump transformations in [`cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md)
+  (write through the enterprise views at `{{ dm_enterprise_version }}`, default `v1`) and workflow
+  `wf_all_isa_raw_to_isa_manufacturing`
+
 ### Key principles
 
 - Extends the Core Data Model (CDM): `ISAAsset` is the single `CogniteAsset` implementer; `WorkOrder`
