@@ -86,6 +86,7 @@ Only these need attention; the rest have working defaults (full list in [`REFERE
 | `metricsSourceSpaces` | `cdf_cdm`, `cdf_idm` **plus the instance spaces that hold your assets, equipment, time series, files and so on**. The function can only read these |
 | `metricsFacilityNames` | Optional display names, `'{"<space>": "<name>"}'` |
 | `metricsTieringEnabled`, `metricsTierByTypeCode` | Optional importance tiers, off by default |
+| `metricsExclusionRules` | Optional rules that take entities out of the measurement, as JSON text (default `'[]'`). See [`REFERENCE.md`](REFERENCE.md#exclusion-rules) |
 | `metricsWorkflowSchedule` | Cron for the daily run (default `0 4 * * *`, UTC) |
 | `metricsStreamTemplate` | Stream template, default `BasicArchive`. **Cannot be changed after the stream exists** |
 
@@ -125,7 +126,9 @@ The names the dashboard needs to know are `metricsStreamExternalId`, `metricsSch
 > `functions/context_quality.Function.yaml`. See [`REFERENCE.md`](REFERENCE.md#data-modeling-only-projects-name-the-function-space).
 
 > **Backend already deployed?** Set the variables to the existing names and stream template, and check that the dry
-> run shows the containers, views and stream as unchanged. Never recreate the stream.
+> run shows the containers, views and stream as unchanged. Never recreate the stream. If you are upgrading from a
+> version before exclusion rules, add `metricsExclusionRules: '[]'` to your `config.<env>.yaml`, or `cdf build` stops
+> with an unresolved variable.
 
 ### Step 4: Build and deploy
 

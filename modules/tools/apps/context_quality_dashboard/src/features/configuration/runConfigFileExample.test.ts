@@ -15,6 +15,10 @@ describe('runConfigFileExample', () => {
         { model: 'cdf_cdm:CogniteCore:v1', links: ['CogniteAsset.type', 'CogniteEquipment.equipmentType'] },
         { model: 'my_space:MyModel:v2', links: ['MyView.owner'] },
       ],
+      exclusionRules: [
+        { label: 'Test assets', appliesTo: 'assets', field: 'name', operator: 'startsWith', value: 'TEST-' },
+        { label: 'Not from PI', appliesTo: 'timeSeries', field: 'source', operator: 'notEquals', value: 'PI' },
+      ],
     });
   });
 

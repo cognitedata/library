@@ -7,6 +7,7 @@ import {
   parseClassificationRow,
   parseDrilldownRow,
   parseExclusionRow,
+  parseExclusionRuleRow,
   parseExtraLinkHistoryRow,
   parseExtraLinkGapRow,
   parseLocationRow,
@@ -17,6 +18,7 @@ import {
   type ClassificationRow,
   type DrilldownRow,
   type ExclusionRow,
+  type ExclusionRuleRow,
   type ExtraLinkGapRow,
   type LocationRow,
   type ExtraLinkRow,
@@ -226,6 +228,12 @@ export class QualityStreamReader {
   async locations(runId: string): Promise<LocationRow[]> {
     const bags = await this.fetchRows({ rowKind: 'location', runId }, []);
     return bags.map(parseLocationRow).filter((row): row is LocationRow => row !== null);
+  }
+
+  /** The rules the run used, applied or skipped. Empty for a run that used none, and for every run before the feature. */
+  async exclusionRules(runId: string): Promise<ExclusionRuleRow[]> {
+    const bags = await this.fetchRows({ rowKind: 'exclusionRule', runId }, []);
+    return bags.map(parseExclusionRuleRow).filter((row): row is ExclusionRuleRow => row !== null);
   }
 
   async exclusions(runId: string): Promise<ExclusionRow[]> {

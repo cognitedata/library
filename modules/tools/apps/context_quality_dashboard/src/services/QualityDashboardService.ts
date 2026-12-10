@@ -14,6 +14,7 @@ import type {
   DimensionId,
   DrilldownDto,
   DrilldownSummaryDto,
+  ExclusionRulesDto,
   MetricId,
   NotifyOwnerInput,
   NotifyOwnerResult,
@@ -60,6 +61,8 @@ export interface QualityDashboardService {
   ): Promise<ConfiguredMetricTrendPointDto[]>;
   /** What the latest run was started with, read from the run itself. Null when no run has completed yet. */
   getLatestRunConfiguration(): Promise<RunConfigurationDto | null>;
+  /** The exclusion rules the current runs used, one group for each set of rules. No groups when none used a rule. */
+  getExclusionRules(): Promise<ExclusionRulesDto>;
   getRunStatus(): Promise<RunStatusDto>;
   /** What the latest completed run reported about itself. Empty when the run carries no warnings. */
   getRunWarnings(): Promise<RunWarningsDto>;

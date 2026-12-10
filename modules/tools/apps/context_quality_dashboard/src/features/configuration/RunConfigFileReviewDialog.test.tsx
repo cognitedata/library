@@ -11,9 +11,28 @@ const VALID = {
   models: [
     { model: 'cdf_cdm:CogniteCore:v1', links: ['CogniteAsset.type'] },
   ],
+  exclusionRules: [],
 };
 
 describe(RunConfigFileReviewDialog.name, () => {
+  it('says how many exclusion rules the file adds, and nothing when it adds none', () => {
+    const rule = { label: 'a', appliesTo: 'assets', field: 'name', operator: 'isEmpty' as const };
+    const { rerender } = render(
+      <RunConfigFileReviewDialog
+        open
+        onOpenChange={vi.fn()}
+        result={{ ...VALID, exclusionRules: [rule, { ...rule, label: 'b' }] }}
+        t={(key) => translate(key, 'en')}
+      />
+    );
+
+    expect(screen.getByText('This file adds 2 exclusion rules to the run.')).toBeInTheDocument();
+
+    rerender(<RunConfigFileReviewDialog open onOpenChange={vi.fn()} result={VALID} t={(key) => translate(key, 'en')} />);
+
+    expect(screen.queryByText(/exclusion rules to the run/)).not.toBeInTheDocument();
+  });
+
   it('lists models and links when the configuration is valid', () => {
     render(
       <RunConfigFileReviewDialog

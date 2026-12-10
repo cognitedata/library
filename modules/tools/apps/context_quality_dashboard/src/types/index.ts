@@ -61,8 +61,8 @@ export type {
   TrendSnapshot,
   Insight,
   InsightSource,
-  ExclusionRule,
-  ExclusionRuleKind,
+  RunExclusionOperator,
+  RunExclusionRule,
   ExclusionBucket,
   ExclusionBucketKind,
 } from './quality';
@@ -74,6 +74,9 @@ export type {
   NotApplicableReasonKind,
   NotApplicableReasonDto,
   RunWarningDto,
+  ExclusionRuleDto,
+  ExclusionRuleGroupDto,
+  ExclusionRulesDto,
   RunWarningsDto,
   DimensionQualityStatus,
   DimensionCardDto,
@@ -115,7 +118,6 @@ export type {
   ViewBindingDto,
   OwnerMappingDto,
   AppConfigDto,
-  ExclusionRuleDraft,
   NotifyOwnerInput,
   NotifyOwnerResult,
 } from './dto';

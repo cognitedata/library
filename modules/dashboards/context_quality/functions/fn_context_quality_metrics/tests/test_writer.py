@@ -5,7 +5,7 @@ import itertools
 import json
 import re
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from cq import writer
 from cq.config import build_config
@@ -234,6 +234,130 @@ def test_the_classification_payload_is_unchanged() -> None:
         "passingCount": 3,
         "issueCount": 1,
     }
+
+
+# ---------------------------------------------------------------- exclusion rules
+
+
+def rule_record(
+    position: int,
+    status: Literal["applied", "skipped"] = "applied",
+    definition: dict[str, object] | None = None,
+    code: str | None = None,
+    reason: str | None = None,
+) -> writer.ExclusionRuleRecord:
+    given = {"label": "Test assets", "appliesTo": "assets", "field": "externalId", "operator": "startsWith"}
+    return writer.ExclusionRuleRecord(position, status, definition or {**given, "value": "TEST_"}, code, reason)
+
+
+def test_each_rule_gets_one_row_keyed_by_its_position() -> None:
+    rows = writer.exclusion_rule_rows([rule_record(0), rule_record(1), rule_record(12)])
+
+    assert keys(rows) == ["rule:0000", "rule:0001", "rule:0012"]
+    assert writer.exclusion_rule_rows([]) == []
+
+
+def test_an_applied_rule_row_holds_its_category_and_its_definition_and_no_count() -> None:
+    [(_, props)] = writer.exclusion_rule_rows([rule_record(0)])
+
+    assert set(props) == {"rowKind", "exclusionCategory", "ruleDefinition"}  # no count: the exclusion rows hold those
+    assert props["rowKind"] == "exclusionRule"
+    assert props["exclusionCategory"] == "rule:Test assets"
+    assert json.loads(props["ruleDefinition"]) == {
+        "rule": {
+            "label": "Test assets",
+            "appliesTo": "assets",
+            "field": "externalId",
+            "operator": "startsWith",
+            "value": "TEST_",
+        },
+        "status": "applied",
+    }
+
+
+def test_a_rule_row_names_the_kind_the_rule_resolved_to_when_it_has_one() -> None:
+    record = writer.ExclusionRuleRecord(0, "applied", {"label": "A", "appliesTo": "m:M:v1/V"}, kind="timeSeries")
+
+    [(_, props)] = writer.exclusion_rule_rows([record])
+
+    assert json.loads(props["ruleDefinition"])["kind"] == "timeSeries"
+    [(_, plain)] = writer.exclusion_rule_rows([rule_record(0)])
+    assert "kind" not in json.loads(plain["ruleDefinition"])
+
+
+def test_a_skipped_rule_row_says_why() -> None:
+    skipped = rule_record(
+        3, "skipped", {"label": "Spare parts", "field": "descripton"}, "field-not-found", "field 'descripton' not found"
+    )
+    [(_, props)] = writer.exclusion_rule_rows([skipped])
+
+    assert props["exclusionCategory"] == "rule:Spare parts"
+    assert json.loads(props["ruleDefinition"]) == {
+        "rule": {"label": "Spare parts", "field": "descripton"},
+        "status": "skipped",
+        "code": "field-not-found",
+        "reason": "field 'descripton' not found",
+    }
+
+
+def test_a_rule_without_a_usable_label_has_no_category() -> None:
+    for definition in ({"field": "name"}, {"label": "   "}, {"label": 7}, {"label": None}):
+        [(_, props)] = writer.exclusion_rule_rows([rule_record(0, "skipped", definition, "malformed", "no label")])
+        assert "exclusionCategory" not in props
+
+
+def test_the_label_in_the_category_has_no_surrounding_spaces() -> None:
+    [(_, props)] = writer.exclusion_rule_rows([rule_record(0, definition={"label": "  Spare parts "})])
+
+    assert props["exclusionCategory"] == "rule:Spare parts"
+
+
+def test_rules_that_share_a_label_still_get_their_own_rows() -> None:
+    skipped = rule_record(0, "skipped", {"label": "a", "field": "nope"}, "field-not-found", "x")
+    applied = rule_record(1, definition={"label": "a", "field": "name"})
+    twice = rule_record(2, "skipped", {"label": "a"}, "duplicate-label", "x")
+
+    assert keys(writer.exclusion_rule_rows([skipped, applied, twice])) == ["rule:0000", "rule:0001", "rule:0002"]
+
+
+def test_the_definition_is_written_as_it_was_given_and_the_same_way_every_time() -> None:
+    given = {"value": ["b", "ä", {"x": 1}], "label": "L", "operator": "in"}
+    reordered = dict(reversed(list(given.items())))
+    [(_, first)] = writer.exclusion_rule_rows([rule_record(0, definition=given)])
+    [(_, second)] = writer.exclusion_rule_rows([rule_record(0, definition=reordered)])
+
+    assert first["ruleDefinition"] == second["ruleDefinition"]
+    assert json.loads(first["ruleDefinition"])["rule"] == given
+
+
+def test_a_definition_that_cannot_be_written_as_json_does_not_stop_the_run() -> None:
+    odd_value = {"label": "L", "value": datetime(2024, 1, 1, tzinfo=UTC)}
+    mixed_keys = {1: "a", "label": "L"}  # a YAML rule with a key that is not text still has to be recorded
+    nested_keys = {"label": "L", "value": {(1, 2): 3, "x": {4: 5}}}
+    for definition in (odd_value, mixed_keys, nested_keys):
+        [(_, props)] = writer.exclusion_rule_rows([rule_record(0, "skipped", definition, "malformed", "bad")])
+
+        written = json.loads(props["ruleDefinition"])
+        assert written["rule"]["label"] == "L"
+        assert written["status"] == "skipped"
+
+
+def test_a_definition_that_contains_itself_or_is_nested_very_deeply_does_not_stop_the_run() -> None:
+    loop: list[object] = []
+    loop.append(loop)  # what a YAML anchor can build
+    mapping: dict[str, object] = {"label": "L"}
+    mapping["self"] = mapping
+    deep: object = "end"
+    for _ in range(5000):
+        deep = [deep]
+    for definition in ({"label": "L", "value": loop}, mapping, {"label": "L", "value": deep}):
+        [(_, props)] = writer.exclusion_rule_rows([rule_record(0, "skipped", definition, "malformed", "bad")])
+
+        assert json.loads(props["ruleDefinition"])["rule"]["label"] == "L"
+
+
+def test_the_rule_rows_use_their_own_prefix() -> None:
+    assert all(key.startswith("rule:") for key in keys(writer.exclusion_rule_rows([rule_record(0), rule_record(1)])))
 
 
 # ---------------------------------------------------------------- every kind, and repeated writes

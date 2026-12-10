@@ -11,6 +11,8 @@ from typing import Any
 from cq.availability import build_warnings, population_counts, register_not_applicable
 from cq.classification import compute_classifications, entity_classes
 from cq.cross import Cross
+from cq.exclusion_rules import ParsedRules
+from cq.rule_apply import excluded_by_rules
 from cq.types import AssetRow, DrillItem, EntityKey, Grain, LoadedData, MetricKey, Ref, RunConfig
 
 KINDS = ("assets", "equipment", "timeseries", "files", "objects3d", "work_orders", "notifications", "annotations")
@@ -56,6 +58,7 @@ def compute(
     now: datetime | None = None,
     kinds: frozenset[str] | None = None,
     cross: Cross | None = None,
+    rules: ParsedRules | None = None,
 ) -> dict[str, Any]:
     """latest_ts: {(space, externalId): datetime|None} last datapoint per time series.
 
@@ -127,6 +130,16 @@ def compute(
     classes_by_entity = entity_classes(scoped, populated)
     acc, excl, drill = Acc(), defaultdict(int), []
     drill: list[DrillItem]
+    ruled = excluded_by_rules(data, rules, want)
+
+    def removed_by_rule(kind: str, space: str, ent_id: str, dim: str, g: Grain) -> bool:
+        """Whether a rule removes the entity. It is then counted as excluded, in the dimension that would have counted
+        it, and the caller skips it."""
+        category = ruled.get(kind, {}).get((space, ent_id))
+        if category is None:
+            return False
+        excl[(dim, category, g["unit"], g["facility"], g["div"], g["disc"])] += 1
+        return True
 
     def key(metric: str, dim: str, g: Grain, sub: str | None = None, owner: str | None = None) -> MetricKey:
         return (metric, dim, g["unit"], g["facility"], g["div"], g["disc"], owner or _owner(cfg, dim), g["tier"], sub)
@@ -151,6 +164,8 @@ def compute(
     for k, a in A.items() if want("assets") else ():
         g = {"unit": a["space"], "facility": fac.get(a["space"]), "div": a["div"], "disc": a["disc"], "tier": a["tier"]}
         dim = "asset-hierarchy"
+        if removed_by_rule("assets", a["space"], a["id"], dim, g):
+            continue
         acc.add(key("hierarchyCompletionRate", dim, g), not a["root"], a["parent"] is not None)
         acc.add(key("orphanRate", dim, g), True, not a["orphan"])
         if a["orphan"]:
@@ -161,6 +176,8 @@ def compute(
         if a["code"] is None and not a["root"]:
             drilldown("typeCoverageGaps", dim, g, a["id"], a["name"], "no asset type")
     for a in A.values() if want("assets") else ():  # active children under retired parents
+        if (a["space"], a["id"]) in ruled.get("assets", {}):
+            continue  # counted as excluded in the loop above
         p = known.get(a["parent"]) if a["parent"] else None
         if p and p["retired"] and not a["retired"]:
             g = {
@@ -182,6 +199,8 @@ def compute(
         if any(tag in e["tags"] for tag in ex["decommissionedTags"]):
             excl[("equipment-asset", "user:decommissioned", g["unit"], g["facility"], g["div"], g["disc"])] += 1
             continue
+        if removed_by_rule("equipment", e["space"], e["id"], dim, g):
+            continue
         acc.add(key("associationRate", dim, g), True, e["asset"] is not None)
         if e["asset"] is None:
             drilldown("unmatchedWithCandidates", dim, g, e["id"], e["name"], "no linked asset")
@@ -201,6 +220,8 @@ def compute(
         if any((t["name"] or "").startswith(p) for p in ex["syntheticTsPrefixes"]):
             excl[("time-series", "synthetic-timeseries", g["unit"], g["facility"], g["div"], g["disc"])] += 1
             continue
+        if removed_by_rule("timeseries", t["space"], t["id"], dim, g):
+            continue
         acc.add(key("tsToAssetRate", dim, g, owner=owner), True, link is not None)
         last = latest_ts.get((t["space"], t["id"]))
         fresh = last is not None and (now - last) <= timedelta(days=cfg["freshnessDays"])
@@ -215,6 +236,8 @@ def compute(
         if a["root"] or (tiering and a["tier"] not in (1, 2)):
             continue
         g = {"unit": a["space"], "facility": fac.get(a["space"]), "div": a["div"], "disc": a["disc"], "tier": a["tier"]}
+        if removed_by_rule("assets", a["space"], a["id"], "time-series", g):
+            continue
         has = k in ts_assets
         acc.add(key("monitoringCoverage", "time-series", g), True, has)
         if not has and (a["tier"] == 1 or not tiering):
@@ -236,6 +259,8 @@ def compute(
     for w in data["work_orders"] if want("work_orders") else ():
         g = ctx(w["space"], w["main_asset"])
         dim = "maintenance"
+        if removed_by_rule("work_orders", w["space"], w["id"], dim, g):
+            continue
         acc.add(key("woToAssetRate", dim, g), True, w["main_asset"] is not None)
         has_n = (w["space"], w["id"]) in wo_with_notif
         acc.add(key("woToNotificationRate", dim, g), True, has_n)
@@ -256,6 +281,8 @@ def compute(
     for n in data["notifications"] if want("notifications") else ():
         g = ctx(n["space"], n["asset"])
         dim = "maintenance"
+        if removed_by_rule("notifications", n["space"], n["id"], dim, g):
+            continue
         acc.add(key("notificationToAssetRate", dim, g), True, n["asset"] is not None)
         acc.add(key("notificationToWoRate", dim, g), True, n["work_order"] is not None)
         if n["work_order"] is None:
@@ -279,6 +306,8 @@ def compute(
             excl[("files", "user:file-extension", g["unit"], g["facility"], g["div"], g["disc"])] += 1
             f["excluded"] = True
             continue
+        if removed_by_rule("files", f["space"], f["id"], dim, g):
+            continue
         f["excluded"] = False
         acc.add(key("fileToAssetRate", dim, g), True, link is not None)
         for sub, present, listing in (
@@ -297,6 +326,8 @@ def compute(
         owner_asset = obj3d_linked.get((o["space"], o["id"]))
         g = ctx(o["space"], owner_asset)
         dim = "model-3d"
+        if removed_by_rule("objects3d", o["space"], o["id"], dim, g):
+            continue
         acc.add(key("threeDToAssetRate", dim, g), True, owner_asset is not None)
         if owner_asset is None:
             drilldown("unlinked3dObjects", dim, g, o["id"], o["name"], "3D object without asset")
@@ -307,6 +338,8 @@ def compute(
         if a["root"] or (tiering and a["tier"] != 1):
             continue
         g = {"unit": a["space"], "facility": fac.get(a["space"]), "div": a["div"], "disc": a["disc"], "tier": a["tier"]}
+        if removed_by_rule("assets", a["space"], a["id"], "model-3d", g):
+            continue
         acc.add(key("asset3dCoverage", "model-3d", g), True, a["object3d"] is not None)
         if a["object3d"] is None:
             drilldown(
@@ -317,6 +350,8 @@ def compute(
     dim = "file-annotation"
     for an in data["annotations"] if want("annotations") else ():
         g = ctx(an["space"], an["asset"])
+        if removed_by_rule("annotations", an["space"], an["id"], dim, g):
+            continue
         conf = an["confidence"]
         acc.add(key("annotationCount", dim, g), True, True)
         if conf is not None:
@@ -350,7 +385,9 @@ def compute(
                 f"awaiting review {age} days" if age is not None else "awaiting review",
             )
 
-    classifications = compute_classifications(scoped, cfg, A, ctx, lambda dimension: _owner(cfg, dimension), populated)
+    classifications = compute_classifications(
+        scoped, cfg, A, ctx, lambda dimension: _owner(cfg, dimension), populated, ruled
+    )
     populations = population_counts(scoped)
     not_applicable = register_not_applicable(
         acc.agg, scoped, cfg, excl, lambda dimension: _owner(cfg, dimension), populations

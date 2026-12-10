@@ -46,6 +46,7 @@ import type {
   NotifyOwnerResult,
   OverviewDto,
   RunStatusDto,
+  ExclusionRulesDto,
   RunWarningDto,
   RunWarningsDto,
   ScoreBasis,
@@ -71,6 +72,7 @@ import {
   selectMetricRows,
 } from './dimensionMetrics';
 import { buildExclusionBuckets, buildUserExclusionSummary } from './exclusionBuckets';
+import { buildRuleGroups } from './exclusionRules';
 import {
   matchesRowSlice,
   sumRows,
@@ -364,7 +366,10 @@ export class CdfQualityDashboardService implements QualityDashboardService {
       },
       dimensionCards,
       excludedSummary: buildExclusionBuckets(scopedExclusions).filter((bucket) => bucket.source === 'system'),
-      userExclusionSummary: buildUserExclusionSummary(scopedExclusions),
+      // a rule's rows are one per dimension that counted the entity, so they are not added up across dimensions here
+      userExclusionSummary: buildUserExclusionSummary(
+        scopedExclusions.filter((row) => !row.exclusionCategory.startsWith('rule:'))
+      ),
       // Insights and alerts are not produced by the metrics stream yet.
       insights: [],
       insightIds: [],
@@ -722,6 +727,34 @@ export class CdfQualityDashboardService implements QualityDashboardService {
       });
     }
     return points.sort((left, right) => Date.parse(left.capturedAt) - Date.parse(right.capturedAt));
+  }
+
+  async getExclusionRules(): Promise<ExclusionRulesDto> {
+    const current = await this.reader.currentRuns().catch((error: unknown) => {
+      if (isBackendError(error) && error.kind === 'no-completed-run') {
+        return null;
+      }
+      throw error;
+    });
+    if (current === null) {
+      return { groups: [], differs: false };
+    }
+    // the run that is current for the configured metrics may be current for no dimension (a configured-only run)
+    const byRun = dimensionsByRun(current);
+    if (current.configured !== null && !byRun.has(current.configured.runId)) {
+      byRun.set(current.configured.runId, { run: current.configured, dimensions: new Set<DimensionId>() });
+    }
+    const configuredRunId = current.configured?.runId;
+    const runs = await Promise.all(
+      [...byRun.values()].map(async ({ run, dimensions }) => {
+        const [rules, exclusions] = await Promise.all([
+          this.reader.exclusionRules(run.runId),
+          this.reader.exclusions(run.runId),
+        ]);
+        return { dimensions: [...dimensions], configured: run.runId === configuredRunId, rules, exclusions };
+      })
+    );
+    return buildRuleGroups(runs);
   }
 
   async getLatestRunConfiguration(): Promise<RunConfigurationDto | null> {

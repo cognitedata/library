@@ -1,6 +1,5 @@
 import type { AppConfigDto } from '../types';
 
-import { DEFAULT_EXCLUSION_RULES } from './exclusions';
 
 export const DEFAULT_APP_CONFIG: AppConfigDto = {
   maintenanceViewsAvailable: true,
@@ -36,7 +35,6 @@ export const DEFAULT_APP_CONFIG: AppConfigDto = {
     { id: 'map-pid', prefix: 'P&ID-', ownerId: 'pid-review-lead' },
     { id: 'map-3d', prefix: '3D-', ownerId: 'model-3d-lead' },
   ],
-  exclusionRules: [...DEFAULT_EXCLUSION_RULES],
   scheduleLabel: 'Every Sunday at 02:00 UTC',
   notificationRecipients: [
     'sap.steward@example.test',

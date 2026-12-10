@@ -128,6 +128,7 @@ describe('first-run onboarding page', () => {
     await waitFor(() => {
       expect(start).toHaveBeenCalledWith({
         extraLinks: [],
+        exclusionRules: [],
         scope: { dimensions: 'all', configured: false },
       });
     });
@@ -149,6 +150,7 @@ describe('first-run onboarding page', () => {
       await waitFor(() => {
         expect(start).toHaveBeenCalledWith({
           extraLinks: [],
+          exclusionRules: [],
           scope: { dimensions: 'all', configured: false },
         });
       });

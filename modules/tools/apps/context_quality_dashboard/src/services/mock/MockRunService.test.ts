@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MockRunService } from './MockRunService';
 
-const INPUT = { extraLinks: [{ model: 'a:B:v1', links: ['V.p'] }], scope: { dimensions: 'all' as const, configured: true } };
+const INPUT = { extraLinks: [{ model: 'a:B:v1', links: ['V.p'] }], exclusionRules: [], scope: { dimensions: 'all' as const, configured: true } };
 
 describe(MockRunService.name, () => {
   it('starts a run that is running at first and then completes', async () => {

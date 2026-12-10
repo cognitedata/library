@@ -16,7 +16,14 @@ type ClassKey = tuple[str, str, str, str, str, str | None, str | None, str | Non
 type Row = tuple[str, RowProps]
 
 
-class AssetRow(TypedDict):
+class RuleFields(TypedDict):
+    """What every row type shares: the values of the fields that exclusion rules name. A row has them only when a run
+    has rules that need them (cq.rule_fields)."""
+
+    extra: NotRequired[dict[str, object]]
+
+
+class AssetRow(RuleFields):
     space: str
     id: str
     name: str | None
@@ -36,7 +43,7 @@ class AssetRow(TypedDict):
     retired: bool
 
 
-class EquipmentRow(TypedDict):
+class EquipmentRow(RuleFields):
     space: str
     id: str
     name: str | None
@@ -47,7 +54,7 @@ class EquipmentRow(TypedDict):
     manufacturer: str | None
 
 
-class TimeSeriesRow(TypedDict):
+class TimeSeriesRow(RuleFields):
     space: str
     id: str
     name: str | None
@@ -56,7 +63,7 @@ class TimeSeriesRow(TypedDict):
     unit: str | None
 
 
-class FileRow(TypedDict):
+class FileRow(RuleFields):
     space: str
     id: str
     name: str | None
@@ -68,14 +75,14 @@ class FileRow(TypedDict):
     excluded: bool  # filled in by compute()
 
 
-class Object3DRow(TypedDict):
+class Object3DRow(RuleFields):
     space: str
     id: str
     name: str | None
     bbox: bool
 
 
-class WorkOrderRow(TypedDict):
+class WorkOrderRow(RuleFields):
     space: str
     id: str
     name: str | None
@@ -83,7 +90,7 @@ class WorkOrderRow(TypedDict):
     completed: bool
 
 
-class NotificationRow(TypedDict):
+class NotificationRow(RuleFields):
     space: str
     id: str
     name: str | None
@@ -91,7 +98,7 @@ class NotificationRow(TypedDict):
     work_order: Ref | None
 
 
-class AnnotationRow(TypedDict):
+class AnnotationRow(RuleFields):
     space: str
     id: str
     file: tuple[str, str]
@@ -157,6 +164,7 @@ class RunConfig(TypedDict):
     ownerPrefixRules: list[dict[str, str]]
     defaultOwners: dict[str, str]
     exclusions: dict[str, list[str]]
+    exclusionRules: list[object]
     maxShards: int
     maxConcurrentShards: int
     exportDataSet: str

@@ -26,6 +26,10 @@ workflowDefinition:
             # Optional, for one run: {"shardTargetEntities": 25000} makes each shard smaller, and maxShards and
             # maxConcurrentShards can be set too. See REFERENCE.md, "Making the shards smaller for one run".
             planning: ${workflow.input.planning}
+            # The exclusion rules of the config file a person ran the workflow with. They are added after the
+            # deployment's own (config.exclusionRules below). A scheduled run supplies an empty list. See REFERENCE.md,
+            # "Exclusion rules".
+            exclusionRules: ${workflow.input.exclusionRules}
             # The function has no default for these three: the deployment names them (module variables).
             # Everything below is project-specific and empty by default; nothing here is demo configuration.
             # The plan hands this configuration on to every shard.
@@ -41,6 +45,7 @@ workflowDefinition:
               defaultOwners: {{ metricsDefaultOwners }}
               ownerPrefixRules: {{ metricsOwnerPrefixRules }}
               exclusions: {{ metricsExclusions }}
+              exclusionRules: {{ metricsExclusionRules }}
               freshnessDays: {{ metricsFreshnessDays }}
               maxDepth: {{ metricsMaxDepth }}
               maxShards: {{ metricsMaxShards }}
@@ -54,7 +59,7 @@ workflowDefinition:
       onFailure: abortWorkflow
 
     # 2. One function call per shard, in parallel: the tasks the plan returned. A shard counts whole facility spaces and
-    #    appends their rows to the run. Generated tasks are not retried: a shard writes immutable records.
+    #    appends their rows to the run. Generated tasks are retried once: a piece that failed while reading has written nothing; one that failed while writing fails again and fails the run.
     - externalId: shards
       type: dynamic
       name: Count the shards in parallel

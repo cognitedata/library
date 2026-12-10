@@ -5,10 +5,14 @@ least one reference. This says a link is set, not that it points to the right th
 """
 
 from collections import defaultdict
+from collections.abc import Mapping
 from typing import Any, TypedDict
 
 from cq.discovery import discover_facility_spaces
-from cq.types import RunConfig
+from cq.exclusion_rules import ParsedRules
+from cq.rule_apply import category
+from cq.rule_fields import needed_fields, plain_value
+from cq.types import EntityKey, RunConfig
 
 
 class ExtraLink(TypedDict):
@@ -18,6 +22,8 @@ class ExtraLink(TypedDict):
 
 
 type LinkKey = tuple[str, str, str, str]  # model, view, property, facility space
+# (model, view) -> {(space, externalId): category} for the nodes that exclusion rules remove
+type LinkExcluded = Mapping[tuple[str, str], Mapping[EntityKey, str]]
 type ViewNodes = dict[
     tuple[str, str], list[tuple[str, str, dict[str, Any]]]
 ]  # (model, view) -> [(space, id, properties)]
@@ -92,6 +98,7 @@ def count_links(
     nodes: ViewNodes,
     facility_spaces: dict[str, str],
     empty_views: set[tuple[str, str]] | None = None,
+    excluded: LinkExcluded | None = None,
 ) -> dict[LinkKey, list[int]]:
     """-> {(model, view, property, facility space): [eligible, passing, issue]}.
 
@@ -100,15 +107,23 @@ def count_links(
 
     A shard sees only some of the facilities, so it cannot tell by itself that a view is empty everywhere: the plan
     does, and passes those (model, view) pairs as `empty_views`. Without it the view is judged from `nodes`.
+
+    `excluded` holds the nodes that exclusion rules remove: they are not counted. A facility whose nodes of the view are
+    all excluded still has a count, of zero: without one the dashboard would show an older run's figure for it. The view
+    is not empty, as the plan does not count it so either, so a facility that holds none of its nodes has no count.
     """
     counts: dict[LinkKey, list[int]] = defaultdict(lambda: [0, 0, 0])
     for link in links:
         found = False
-        for space, _external_id, props in nodes.get((link["model"], link["view"]), []):
+        removed = (excluded or {}).get((link["model"], link["view"]), {})
+        for space, external_id, props in nodes.get((link["model"], link["view"]), []):
             if space not in facility_spaces:
                 continue
             found = True
+            # a facility that holds nodes of the view has a row, even when they are all excluded
             row = counts[(link["model"], link["view"], link["property"], space)]
+            if (space, external_id) in removed:
+                continue
             row[0] += 1
             row[1 if is_set(props.get(link["property"])) else 2] += 1
         empty = (link["model"], link["view"]) in empty_views if empty_views is not None else not found
@@ -118,17 +133,63 @@ def count_links(
     return dict(counts)
 
 
-def find_gaps(links: list[ExtraLink], nodes: ViewNodes, facility_spaces: dict[str, str]) -> list[LinkGap]:
-    """The instances, in the facilities, whose link is not set. An instance is labelled with its name when its view has
-    one."""
+def find_gaps(
+    links: list[ExtraLink], nodes: ViewNodes, facility_spaces: dict[str, str], excluded: LinkExcluded | None = None
+) -> list[LinkGap]:
+    """The instances, in the facilities, whose link is not set, except the ones that exclusion rules remove. An instance
+    is labelled with its name when its view has one."""
     gaps: list[LinkGap] = []
     for link in links:
+        removed = (excluded or {}).get((link["model"], link["view"]), {})
         for space, external_id, props in nodes.get((link["model"], link["view"]), []):
-            if space in facility_spaces and not is_set(props.get(link["property"])):
+            if (
+                space in facility_spaces
+                and (space, external_id) not in removed
+                and not is_set(props.get(link["property"]))
+            ):
                 name = props.get("name")
                 label = name if isinstance(name, str) and name else external_id
                 gaps.append({**link, "space": space, "external_id": external_id, "label": label})
     return gaps
+
+
+def excluded_link_nodes(
+    links: list[ExtraLink], nodes: ViewNodes, rules: ParsedRules | None
+) -> dict[tuple[str, str], dict[EntityKey, str]]:
+    """The nodes of the views the links name that exclusion rules remove, each under the category of the first rule that
+    matches it. A rule names such a view as `model/View`, and tests the node's properties, its id, its space, and the
+    times that were read for it (`load_extra_links`). A view that no rule applies to is not looked at."""
+    if rules is None or not rules.applied:
+        return {}
+    needed = needed_fields(rules)
+    removed: dict[tuple[str, str], dict[EntityKey, str]] = {}
+    for model, view in dict.fromkeys((link["model"], link["view"]) for link in links):
+        target = f"{model}/{view}"
+        if not any(target in applied.targets for applied in rules.applied):
+            continue
+        names = needed.get(target, frozenset())
+        found: dict[EntityKey, str] = {}
+        for space, external_id, props in nodes.get((model, view), []):
+            fields = {name: plain_value(props.get(name)) for name in names}
+            hit = rules.first_match(target, {**fields, "externalId": external_id, "space": space})
+            if hit is not None:
+                found[(space, external_id)] = category(hit.rule.label)
+        if found:
+            removed[(model, view)] = found
+    return removed
+
+
+def link_exclusion_counts(
+    facility_spaces: dict[str, str], excluded: LinkExcluded
+) -> dict[tuple[str, str, str, str | None, None, None], int]:
+    """How many nodes were excluded, per view and rule and facility, in the shape of the `exclusion` rows: the dimension
+    is `model/View`. A node is counted once, however many links its view has, and only in a facility."""
+    counts: dict[tuple[str, str, str, str | None, None, None], int] = defaultdict(int)
+    for (model, view), found in excluded.items():
+        for (space, _external_id), rule_category in found.items():
+            if space in facility_spaces:
+                counts[(f"{model}/{view}", rule_category, space, facility_spaces[space], None, None)] += 1
+    return dict(counts)
 
 
 def extra_facility_spaces(nodes: ViewNodes, facility_spaces: dict[str, str], cfg: RunConfig) -> dict[str, str]:

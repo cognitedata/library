@@ -83,6 +83,7 @@ describe(parseRunWarnings.name, () => {
         'export-failed',
         'location-unsupported',
         'locations-unavailable',
+        'exclusion-rule-skipped',
       ].sort()
     );
   });

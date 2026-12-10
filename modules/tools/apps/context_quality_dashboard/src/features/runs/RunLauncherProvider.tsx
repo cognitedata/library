@@ -3,8 +3,9 @@ import { useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } f
 
 import { isBackendError } from '../../services/cdf/backendErrors';
 import { useQualityDashboardService, useRunService } from '../../services/useServices';
-import type { RunConfigModel } from '../configuration/runConfigFile';
+import { exclusionRulesOfFile, type RunConfigModel } from '../configuration/runConfigFile';
 import { DEFAULT_POLL_MS, RunConfigFileContext } from '../configuration/runConfigFileContext';
+import { recordRulesSent } from '../exclusions/rulesSentByLastRun';
 import { invalidateDashboardQueries } from '../shell/invalidateDashboardQueries';
 
 import { RunLauncherContext, type RunLauncher, type RunPhase } from './runLauncherContext';
@@ -35,14 +36,16 @@ export function RunLauncherProvider({ children, runningCheckMs = RUNNING_CHECK_M
   const runService = useRunService();
   const dashboard = useQualityDashboardService();
   const queryClient = useQueryClient();
-  const { pollMs = DEFAULT_POLL_MS } = useContext(RunConfigFileContext);
+  const { pollMs = DEFAULT_POLL_MS, store } = useContext(RunConfigFileContext);
 
   const start = useMutation({
     mutationFn: async ({ request, models }: StartArgs) => {
       if (runService === null) {
         throw new Error('No workflow is configured.');
       }
-      const started = await runService.start(toRunInput(request, models));
+      const input = toRunInput(request, models, exclusionRulesOfFile(store.getSnapshot()));
+      const started = await runService.start(input);
+      recordRulesSent(input.exclusionRules.length);
       return { ...started, request };
     },
     onSuccess: () => {

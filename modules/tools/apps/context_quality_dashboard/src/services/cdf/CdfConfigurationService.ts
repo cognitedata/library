@@ -1,6 +1,5 @@
 import type {
   AppConfigDto,
-  ExclusionRuleDraft,
   QualityRule,
   QualityRuleDraft,
   QualityRulePreviewResult,
@@ -47,10 +46,6 @@ export class CdfConfigurationService implements ConfigurationService {
       this.configState.current = { ...this.configState.current, tieringEnabled: patch.tieringEnabled };
     }
     return this.getConfig();
-  }
-
-  async previewExclusion(_rule: ExclusionRuleDraft): Promise<{ additionalExcluded: number }> {
-    throw unsupported('Exclusion preview');
   }
 
   async getQualityRules(): Promise<readonly QualityRule[]> {

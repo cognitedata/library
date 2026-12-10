@@ -196,6 +196,14 @@ export const MOCK_STATE_FIXTURES: MockStateFixtures = {
         codes: [],
       },
       {
+        code: 'exclusion-rule-skipped',
+        message: 'An exclusion rule was skipped, and the run went on without it.',
+        subject: 'Misspelled field',
+        reason: 'The field "nme" does not exist. Fields: name, description, tags.',
+        counts: {},
+        codes: [],
+      },
+      {
         code: 'free-text',
         message: 'Nightly sync finished late; some inputs may be older than usual.',
         subject: null,
