@@ -48,7 +48,7 @@ Because the spaces differ there is no collision; always qualify the view with it
 |----------|-------|----------------------|
 | Schema space | `data_modeling/search.Space.yaml` | `{{ search_space }}` (`dm_sol_isa_manufacturing_search`) |
 | Views | `data_modeling/views/Search<Entity>.View.yaml` (26) | `<Entity>` |
-| Data model | `data_modeling/search.DataModel.yaml` | `{{ search_data_model_external_id }}` (`ISA_Manufacturing_Search_SOL`) `{{ dm_search_version }}` (`v2`) |
+| Data model | `data_modeling/search.DataModel.yaml` | `{{ search_data_model_external_id }}` (`ISA_Manufacturing_Search_SOL`) `{{ dm_search_version }}` (`v1`) |
 | Location filter | `locations/search.LocationFilter.yaml` | `{{ search_location_filter_external_id }}` (`loc_isa_manufacturing_search`) |
 | Access groups | `auth/admin.Group.yaml`, `auth/sol_consumer.Group.yaml` | `{{ search_admin_group_name }}` (`admin_isa_sol_dev`), `{{ sol_consumer_group_name }}` (`consumer_isa_sol_dev`) |
 
@@ -148,12 +148,11 @@ isa_manufacturing_extension_search/
   Bump it for any breaking change to a search view.
 - `enterprise_space` is a read-only reference; never modify enterprise containers from this module.
   To surface a new property, add it to the enterprise container first, then map it here.
-- **v2** removed `implements: CogniteDescribable` from all search views and mapped the Describable
-  container properties explicitly (map-only solution model). Views are immutable per version, so this
-  required the bump from v1. v2 also drops `name`, `description`, `tags`, `aliases` and the duplicate
-  `procedure` reverse from `Batch`, and renames the reverses `productSegment` → `productSegments` and
-  `WorkOrder.productRequest` → `productRequests`. Re-point consumers from `v1` to `v2`; keep v1 deployed
-  through the deprecation window.
+- Current `v1` is map-only: no `implements:` of CDM/enterprise views; Describable (and other CDM)
+  fields are mapped from containers explicitly (see above). Relative to the previous search draft,
+  `Batch` no longer maps Describable or the duplicate `procedure` reverse, and the reverses
+  `productSegment` → `productSegments` and `WorkOrder.productRequest` → `productRequests` were
+  renamed. Bump `dm_search_version` only when a later change is breaking for deployed consumers.
 
 ## Consumers
 

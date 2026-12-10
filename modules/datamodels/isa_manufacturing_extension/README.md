@@ -19,7 +19,7 @@ dropped once real extractors are connected.
 
 **consumers:**
 
-- `ISA_Manufacturing_Search_SOL` (`{{ search_dm_version }}`, default `v1`) — maps the enterprise
+- `ISA_Manufacturing_Search_SOL` (`{{ dm_search_version }}`, default `v1`) — maps the enterprise
   **containers** only, so it is not pinned to an enterprise view version; container changes still
   affect it
 - Sample dump transformations in [`cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md)

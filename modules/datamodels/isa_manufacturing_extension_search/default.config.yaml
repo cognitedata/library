@@ -5,7 +5,7 @@ instance_space: inst_isa_manufacturing
 search_data_model_external_id: ISA_Manufacturing_Search_SOL
 search_data_model_name: ISA manufacturing search SOL
 # Bumps independently of dm_enterprise_version in isa_manufacturing_extension.
-dm_search_version: v2
+dm_search_version: v1
 
 search_location_filter_external_id: loc_isa_manufacturing_search
 search_location_filter_name: ISA manufacturing search solution model (SOL)
