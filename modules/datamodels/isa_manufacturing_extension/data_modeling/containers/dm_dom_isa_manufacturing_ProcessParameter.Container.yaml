@@ -6,6 +6,7 @@ description: Information that is needed to manufacture a material but does not f
   are temperature, pressure, and time.
 properties:
   processParameterId:
+    description: Unique identifier for the process parameter.
     type:
       list: false
       collation: ucs_basic
@@ -15,6 +16,7 @@ properties:
     autoIncrement: false
     name: processParameterId
   unitOfMeasure:
+    description: Unit of measure for the parameter value.
     type:
       list: false
       collation: ucs_basic
@@ -24,6 +26,7 @@ properties:
     autoIncrement: false
     name: unitOfMeasure
   targetValue:
+    description: Target setpoint for the parameter.
     type:
       list: false
       type: float64
@@ -32,6 +35,7 @@ properties:
     autoIncrement: false
     name: targetValue
   minValue:
+    description: Minimum allowed parameter value.
     type:
       list: false
       type: float64
@@ -40,6 +44,7 @@ properties:
     autoIncrement: false
     name: minValue
   maxValue:
+    description: Maximum allowed parameter value.
     type:
       list: false
       type: float64
@@ -48,6 +53,7 @@ properties:
     autoIncrement: false
     name: maxValue
   phases:
+    description: Direct relations to related phases.
     type:
       list: true
       type: direct
@@ -57,6 +63,7 @@ properties:
     autoIncrement: false
     name: phases
   productSegment:
+    description: Direct relation to the related product segment.
     type:
       list: true
       type: direct

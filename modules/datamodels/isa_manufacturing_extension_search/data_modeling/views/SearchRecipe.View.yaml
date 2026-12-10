@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: Recipe
-name: Recipe
+externalId: SearchRecipe
+name: Search Recipe
 description: The necessary set of information that uniquely defines the production requirements
   for a specific product. There are four types of recipes defined in this standard - general, site,
   master, and control.
@@ -95,13 +95,13 @@ properties:
   procedures:
     source:
       space: "{{search_space}}"
-      externalId: Procedure
+      externalId: SearchProcedure
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Procedure
+        externalId: SearchProcedure
         version: "{{search_dm_version}}"
         type: view
       identifier: recipe
@@ -117,13 +117,13 @@ properties:
   batches:
     source:
       space: "{{search_space}}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Batch
+        externalId: SearchBatch
         version: "{{search_dm_version}}"
         type: view
       identifier: recipe
@@ -138,13 +138,13 @@ properties:
   materials:
     source:
       space: "{{search_space}}"
-      externalId: Material
+      externalId: SearchMaterial
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Material
+        externalId: SearchMaterial
         version: "{{search_dm_version}}"
         type: view
       identifier: recipe

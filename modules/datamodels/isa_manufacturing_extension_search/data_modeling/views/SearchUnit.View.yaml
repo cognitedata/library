@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: Unit
-name: Unit
+externalId: SearchUnit
+name: Search Unit
 description: A collection of associated control modules and/or equipment modules and other process
   equipment in which one or more major processing activities can be conducted. Units are presumed to
   operate on only one batch at a time. Units operate relatively independently of one another. This
@@ -34,17 +34,17 @@ properties:
       ISA-88 naming conventions for units and should be descriptive enough for process engineers
       and operators to understand the unit's function. This name is often used in control system
       displays, batch recipes, and operational documentation. [ISA-88]
-  unit_class:
+  unitClass:
     container:
       space: "{{enterprise_space}}"
       externalId: Unit
       type: container
-    containerPropertyIdentifier: unit_class
+    containerPropertyIdentifier: unitClass
     name: Unit class
     description: >
       Classification of the unit according to its functional class or processing capability,
       following ISA-88 unit classifications. Common unit classes include reactor units, separation
-      units, mixing units, heating/cooling units, and transfer units. The unit_class enables
+      units, mixing units, heating/cooling units, and transfer units. The unitClass enables
       filtering and analysis by unit function, supports recipe design patterns, and facilitates
       unit reuse across different processes. This classification should follow standardized unit
       class taxonomies for consistency. [ISA-88]
@@ -60,17 +60,17 @@ properties:
       The capacity represents the unit's design or rated capacity for processing materials, energy,
       or products. This value is critical for production planning, batch sizing, resource
       allocation, and capacity utilization analysis. The capacity should be interpreted in
-      conjunction with capacity_unit to determine the complete capacity specification. [ISA-88]
-  capacity_unit:
+      conjunction with capacityUnit to determine the complete capacity specification. [ISA-88]
+  capacityUnit:
     container:
       space: "{{enterprise_space}}"
       externalId: Unit
       type: container
-    containerPropertyIdentifier: capacity_unit
+    containerPropertyIdentifier: capacityUnit
     name: Capacity unit
     description: >
       The unit of measure for the capacity value, conforming to standard unit of measure
-      conventions (e.g., "kg", "L", "m³/h", "kW"). The capacity_unit provides the dimensional
+      conventions (e.g., "kg", "L", "m³/h", "kW"). The capacityUnit provides the dimensional
       context for the capacity numeric value, enabling proper capacity calculations and
       conversions. This field should follow standardized unit naming conventions (e.g., ISO 80000,
       SI units) to ensure consistency and interoperability across systems and organizations. [ISA-88]
@@ -90,19 +90,19 @@ properties:
       boundary. [ISA-88, ISA-95 Level 4]
     source:
       space: "{{search_space}}"
-      externalId: ProcessCell
+      externalId: SearchProcessCell
       version: "{{search_dm_version}}"
       type: view
-  equipment_modules:
+  equipmentModules:
     source:
       space: "{{search_space}}"
-      externalId: EquipmentModule
+      externalId: SearchEquipmentModule
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: EquipmentModule
+        externalId: SearchEquipmentModule
         version: "{{search_dm_version}}"
         type: view
       identifier: unit
@@ -114,16 +114,16 @@ properties:
       through this relationship may include equipment, functional locations, or other asset types
       that are operationally scoped to this unit. [ISA-88, ISA-95]
     connectionType: multi_reverse_direct_relation
-  unit_procedures:
+  unitProcedures:
     source:
       space: "{{search_space}}"
-      externalId: UnitProcedure
+      externalId: SearchUnitProcedure
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: UnitProcedure
+        externalId: SearchUnitProcedure
         version: "{{search_dm_version}}"
         type: view
       identifier: unit
@@ -136,16 +136,16 @@ properties:
       execution to specific equipment units, enabling equipment performance and utilization
       analysis. [ISA-88]
     connectionType: multi_reverse_direct_relation
-  product_definition:
+  productDefinition:
     source:
       space: "{{search_space}}"
-      externalId: ProductDefinition
+      externalId: SearchProductDefinition
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductDefinition
+        externalId: SearchProductDefinition
         version: "{{search_dm_version}}"
         type: view
       identifier: unit
@@ -157,16 +157,16 @@ properties:
       navigation from unit to product definition level, supporting product definition-level production planning analysis and
       production tracking. This relationship is essential for understanding how product definitions are defined and executed within the unit. [ISA-95 Level 3]
     connectionType: multi_reverse_direct_relation
-  product_requests:
+  productRequests:
     source:
       space: "{{search_space}}"
-      externalId: ProductRequest
+      externalId: SearchProductRequest
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductRequest
+        externalId: SearchProductRequest
         version: "{{search_dm_version}}"
         type: view
       identifier: unit

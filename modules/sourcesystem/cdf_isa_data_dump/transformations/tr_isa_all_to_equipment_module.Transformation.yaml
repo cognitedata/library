@@ -1,15 +1,15 @@
-externalId: tr_isa_timeseries_all_to_isa_timeseries
-name: ISA time series to ISA time series
+externalId: tr_isa_all_to_equipment_module
+name: ISA asset to equipment module
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: ISATimeSeries
+    destinationType: EquipmentModule
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: false
+ignoreNullFields: true  # other transformations write to the same nodes
 isPublic: true
 conflictMode: upsert
 authentication:

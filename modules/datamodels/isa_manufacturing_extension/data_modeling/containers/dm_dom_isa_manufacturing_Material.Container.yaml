@@ -4,6 +4,7 @@ name: Material
 description: Master material definition used in manufacturing
 properties:
   materialId:
+    description: Unique identifier for the material.
     type:
       list: false
       collation: ucs_basic
@@ -13,6 +14,7 @@ properties:
     autoIncrement: false
     name: materialId
   materialClass:
+    description: Material class or category.
     type:
       list: false
       collation: ucs_basic
@@ -22,6 +24,7 @@ properties:
     autoIncrement: false
     name: materialClass
   description:
+    description: Free-text description of the entity.
     type:
       list: false
       collation: ucs_basic
@@ -31,6 +34,7 @@ properties:
     autoIncrement: false
     name: description
   recipe:
+    description: Direct relation to the recipe used for this batch.
     type:
       list: true
       type: direct
@@ -40,6 +44,7 @@ properties:
     autoIncrement: false
     name: recipe
   batch:
+    description: Direct relation to a related batch.
     type:
       list: true
       type: direct

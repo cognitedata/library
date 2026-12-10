@@ -6,6 +6,7 @@ description: A unique amount of material having a set of common traits. Some exa
   physical properties.
 properties:
   materialLotId:
+    description: Unique identifier for the material lot.
     type:
       list: false
       collation: ucs_basic
@@ -15,6 +16,7 @@ properties:
     autoIncrement: false
     name: materialLotId
   material:
+    description: Direct relation to the material produced or consumed.
     type:
       list: false
       type: direct
@@ -23,6 +25,7 @@ properties:
     autoIncrement: false
     name: material
   lotNumber:
+    description: Lot or batch lot number.
     type:
       list: false
       collation: ucs_basic
@@ -32,6 +35,7 @@ properties:
     autoIncrement: false
     name: lotNumber
   manufactureDate:
+    description: Date the lot was manufactured.
     type:
       list: false
       type: timestamp
@@ -40,6 +44,7 @@ properties:
     autoIncrement: false
     name: manufactureDate
   expiryDate:
+    description: Lot expiry date.
     type:
       list: false
       type: timestamp

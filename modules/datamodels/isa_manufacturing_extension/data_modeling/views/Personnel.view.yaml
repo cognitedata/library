@@ -90,7 +90,7 @@ properties:
       personnel to operational activities, enabling comprehensive personnel performance analysis
       and operational visibility. [ISA-95 Level 3]
     connectionType: multi_reverse_direct_relation
-  quality_results:
+  qualityResults:
     source:
       space: {{ enterprise_space }}
       externalId: QualityResult

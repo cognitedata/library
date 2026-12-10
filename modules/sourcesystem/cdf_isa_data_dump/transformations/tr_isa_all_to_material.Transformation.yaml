@@ -1,15 +1,15 @@
-externalId: tr_isa_asset_all_to_area
-name: ISA asset to area
+externalId: tr_isa_all_to_material
+name: ISA material to material
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: Area
+    destinationType: Material
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true  # other transformations write to the same nodes
+ignoreNullFields: false
 isPublic: true
 conflictMode: upsert
 authentication:

@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: QualityResult
-name: QualityResult
+externalId: SearchQualityResult
+name: Search Quality Result
 description: Quality test results and analytical data for materials and batches
 implements:
 - space: cdf_cdm
@@ -64,7 +64,7 @@ properties:
       regulatory compliance in batch manufacturing. [ISA-88, ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{search_dm_version}}"
       type: view
   materialLot:
@@ -82,7 +82,7 @@ properties:
       tracking and regulatory compliance. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: MaterialLot
+      externalId: SearchMaterialLot
       version: "{{search_dm_version}}"
       type: view
   resultValue:
@@ -177,7 +177,7 @@ properties:
       compliance. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: Personnel
+      externalId: SearchPersonnel
       version: "{{search_dm_version}}"
       type: view
   status:

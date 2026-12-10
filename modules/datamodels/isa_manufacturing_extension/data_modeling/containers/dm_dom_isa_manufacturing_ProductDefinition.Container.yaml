@@ -4,6 +4,7 @@ name: ProductDefinition
 description: Definition of the product process and resources (ISA-95 Level 3)
 properties:
   productDefinitionId:
+    description: Unique identifier for the product definition.
     type:
       list: false
       collation: ucs_basic
@@ -13,6 +14,7 @@ properties:
     autoIncrement: false
     name: productDefinitionId
   version:
+    description: version property on this container.
     type:
       list: false
       collation: ucs_basic
@@ -22,6 +24,7 @@ properties:
     autoIncrement: false
     name: version
   status:
+    description: Current status of the entity.
     type:
       list: false
       collation: ucs_basic
@@ -31,6 +34,7 @@ properties:
     autoIncrement: false
     name: status
   validFrom:
+    description: Start of the validity period.
     type:
       list: false
       type: timestamp
@@ -39,6 +43,7 @@ properties:
     autoIncrement: false
     name: validFrom
   validTo:
+    description: End of the validity period.
     type:
       list: false
       type: timestamp
@@ -47,6 +52,7 @@ properties:
     autoIncrement: false
     name: validTo
   unit:
+    description: Direct relation to the parent unit.
     type:
       list: true
       type: direct
@@ -56,6 +62,7 @@ properties:
     autoIncrement: false
     name: unit
   productSegment:
+    description: Direct relation to the related product segment.
     type:
       list: true
       type: direct
@@ -65,6 +72,7 @@ properties:
     autoIncrement: false
     name: productSegment
   productRequest:
+    description: Direct relation to the related product request.
     type:
       list: true
       type: direct
@@ -74,6 +82,7 @@ properties:
     autoIncrement: false
     name: productRequest
   files:
+    description: Direct relations to associated files.
     type:
       list: true
       type: direct

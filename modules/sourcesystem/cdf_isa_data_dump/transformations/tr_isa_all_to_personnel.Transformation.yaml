@@ -1,11 +1,11 @@
-externalId: tr_isa_unit_procedure_all_to_unit_procedure
-name: ISA unit procedure to unit procedure
+externalId: tr_isa_all_to_personnel
+name: ISA personnel to personnel
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: UnitProcedure
+    destinationType: Personnel
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}

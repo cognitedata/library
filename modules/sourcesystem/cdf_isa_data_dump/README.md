@@ -27,7 +27,7 @@ single-writer views use `false`, so a value removed in RAW is cleared on the nex
 - `raw/isa_*.Table.yaml` — 20 RAW tables, one per ISA entity (asset, batch, equipment, recipe, …).
 - `upload_data/` — a `Manifest.yaml` and `RawRows.csv` per table, plus `isa_file_content.Manifest.yaml`
   and `data/` with 100 placeholder PDFs. The PDFs upload as `isa_manufacturing_file_<fileName>`, the
-  same externalId `tr_isa_file_all_to_isa_file` writes, so the file nodes carry the PDF content.
+  same externalId `tr_isa_all_to_isa_file` writes, so the file nodes carry the PDF content.
 - `transformations/` — 29 `tr_isa_*` transformations (RAW → `ISA_Manufacturing_DOM` views).
 - `workflows/` — `wf_all_isa_raw_to_isa_manufacturing` (Workflow, WorkflowVersion, WorkflowTrigger).
   The default trigger schedule fires only on 29 February (leap years); run the workflow manually.

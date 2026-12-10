@@ -8,6 +8,7 @@ description: 1) The material that is being produced or that has been produced by
   "the production of a batch."
 properties:
   batchId:
+    description: Unique identifier for the batch.
     type:
       list: false
       collation: ucs_basic
@@ -17,6 +18,7 @@ properties:
     autoIncrement: false
     name: batchId
   batchNumber:
+    description: Business batch number used in operations.
     type:
       list: false
       collation: ucs_basic
@@ -26,6 +28,7 @@ properties:
     autoIncrement: false
     name: batchNumber
   batchSize:
+    description: Planned or actual batch size quantity.
     type:
       list: false
       type: float64
@@ -34,6 +37,7 @@ properties:
     autoIncrement: false
     name: batchSize
   batchSizeUnit:
+    description: Unit of measure for batch size.
     type:
       list: false
       collation: ucs_basic
@@ -43,6 +47,7 @@ properties:
     autoIncrement: false
     name: batchSizeUnit
   startTime:
+    description: Batch start timestamp.
     type:
       list: false
       type: timestamp
@@ -51,6 +56,7 @@ properties:
     autoIncrement: false
     name: startTime
   endTime:
+    description: Batch end timestamp.
     type:
       list: false
       type: timestamp
@@ -59,6 +65,7 @@ properties:
     autoIncrement: false
     name: endTime
   batchState:
+    description: Current batch state or status.
     type:
       list: false
       collation: ucs_basic
@@ -68,6 +75,7 @@ properties:
     autoIncrement: false
     name: batchState
   recipe:
+    description: Direct relation to the recipe used for this batch.
     type:
       list: false
       type: direct
@@ -76,6 +84,7 @@ properties:
     autoIncrement: false
     name: recipe
   material:
+    description: Direct relation to the material produced or consumed.
     type:
       list: false
       type: direct
@@ -84,6 +93,7 @@ properties:
     autoIncrement: false
     name: material
   workOrders:
+    description: Direct relations to related work orders.
     type:
       list: true
       type: direct
@@ -93,6 +103,7 @@ properties:
     autoIncrement: false
     name: workOrders
   site:
+    description: Direct relation to the parent site that contains this area.
     type:
       list: false
       type: direct

@@ -8,6 +8,7 @@ description: A functional group of equipment that can carry out a finite number 
   and weighing.
 properties:
   equipmentModuleId:
+    description: Unique identifier for the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -17,6 +18,7 @@ properties:
     autoIncrement: false
     name: equipmentModuleId
   equipmentModuleName:
+    description: Human-readable name of the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -25,7 +27,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: equipmentModuleName
-  module_class:
+  moduleClass:
+    description: Class of the equipment module.
     type:
       list: false
       collation: ucs_basic
@@ -33,8 +36,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: module_class
+    name: moduleClass
   capacity:
+    description: Rated capacity of the module or unit.
     type:
       list: false
       type: float64
@@ -42,7 +46,8 @@ properties:
     nullable: true
     autoIncrement: false
     name: capacity
-  capacity_unit:
+  capacityUnit:
+    description: Unit of measure for capacity.
     type:
       list: false
       collation: ucs_basic
@@ -50,8 +55,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: capacity_unit
+    name: capacityUnit
   unit:
+    description: Direct relation to the parent unit.
     type:
       list: false
       type: direct
@@ -60,6 +66,7 @@ properties:
     autoIncrement: false
     name: unit
   equipment:
+    description: Direct relation to related equipment.
     type:
       list: true
       type: direct
@@ -82,7 +89,7 @@ indexes:
     indexType: btree
   moduleClassIndex:
     properties:
-    - module_class
+    - moduleClass
     cursorable: true
     indexType: btree
   unitIndex:

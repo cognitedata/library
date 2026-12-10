@@ -1,5 +1,5 @@
 space: "{{search_space}}"
-externalId: ISAFile
+externalId: SearchISAFile
 name: ISA File
 description: Search-optimized files view. Maps to CogniteFile containers without implementing
   CogniteFile to keep the search model decoupled from CDM file semantics.
@@ -20,7 +20,7 @@ properties:
     containerPropertyIdentifier: assets
     source:
       space: "{{search_space}}"
-      externalId: ISAAsset
+      externalId: SearchISAAsset
       version: "{{search_dm_version}}"
       type: view
   name:
@@ -82,45 +82,45 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Equipment
+      externalId: SearchEquipment
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Equipment
+        externalId: SearchEquipment
         version: "{{search_dm_version}}"
         type: view
       identifier: files
-  product_definition:
+  productDefinition:
     name: Product definition
     description: Product definitions related to this file.
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: ProductDefinition
+      externalId: SearchProductDefinition
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductDefinition
+        externalId: SearchProductDefinition
         version: "{{search_dm_version}}"
         type: view
       identifier: files
-  product_requests:
+  productRequests:
     name: Product requests
     description: Product requests related to this file.
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: ProductRequest
+      externalId: SearchProductRequest
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductRequest
+        externalId: SearchProductRequest
         version: "{{search_dm_version}}"
         type: view
       identifier: files
@@ -130,13 +130,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: ProductSegment
+      externalId: SearchProductSegment
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductSegment
+        externalId: SearchProductSegment
         version: "{{search_dm_version}}"
         type: view
       identifier: files

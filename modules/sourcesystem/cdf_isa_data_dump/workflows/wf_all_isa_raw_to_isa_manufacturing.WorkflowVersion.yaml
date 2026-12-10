@@ -7,7 +7,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_isa_asset'
+          externalId: 'tr_isa_all_to_isa_asset'
           concurrencyPolicy: fail
       name: 'Build ISA Asset Tree'
       description: Create ISAAsset nodes and hierarchy from RAW
@@ -18,7 +18,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_enterprise'
+          externalId: 'tr_isa_all_to_enterprise'
           concurrencyPolicy: fail
       name: 'Enterprise overlay'
       description: Upsert Enterprise view fields
@@ -31,7 +31,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_site'
+          externalId: 'tr_isa_all_to_site'
           concurrencyPolicy: fail
       name: 'Site overlay'
       description: Upsert Site view fields
@@ -44,7 +44,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_area'
+          externalId: 'tr_isa_all_to_area'
           concurrencyPolicy: fail
       name: 'Area overlay'
       description: Upsert Area view fields
@@ -57,7 +57,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_process_cell'
+          externalId: 'tr_isa_all_to_process_cell'
           concurrencyPolicy: fail
       name: 'ProcessCell overlay'
       description: Upsert ProcessCell view fields
@@ -70,7 +70,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_unit'
+          externalId: 'tr_isa_all_to_unit'
           concurrencyPolicy: fail
       name: 'Unit overlay'
       description: Upsert Unit view fields
@@ -83,7 +83,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_asset_all_to_equipment_module'
+          externalId: 'tr_isa_all_to_equipment_module'
           concurrencyPolicy: fail
       name: 'EquipmentModule overlay'
       description: Upsert EquipmentModule view fields
@@ -97,7 +97,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_personnel_all_to_personnel'
+          externalId: 'tr_isa_all_to_personnel'
           concurrencyPolicy: fail
       name: 'Personnel'
       description: Create Personnel nodes
@@ -111,7 +111,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_control_module_all_to_control_module'
+          externalId: 'tr_isa_all_to_control_module'
           concurrencyPolicy: fail
       name: 'Control Module'
       description: Create Control Module nodes
@@ -125,7 +125,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_control_module_all_to_isa_asset'
+          externalId: 'tr_isa_all_to_isa_asset_control_module'
           concurrencyPolicy: fail
       name: 'Control Module Asset Overlay'
       description: Create Control Module Asset nodes
@@ -139,7 +139,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_file_all_to_isa_file'
+          externalId: 'tr_isa_all_to_isa_file'
           concurrencyPolicy: fail
       name: 'Files'
       description: Create Files nodes
@@ -158,7 +158,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_equipment_all_to_equipment'
+          externalId: 'tr_isa_all_to_equipment'
           concurrencyPolicy: fail
       name: 'Equipment'
       description: Create Equipment nodes
@@ -172,7 +172,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_equipment_all_to_equipment_module'
+          externalId: 'tr_isa_all_to_equipment_module_equipment'
           concurrencyPolicy: fail
       name: 'EquipmentModule - Equipment Relationship'
       description: Create EquipmentModule - Equipment relationship
@@ -187,7 +187,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_work_order_all_to_work_order'
+          externalId: 'tr_isa_all_to_work_order'
           concurrencyPolicy: fail
       name: 'Work Order'
       description: Create Work Order nodes
@@ -202,7 +202,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_timeseries_all_to_isa_timeseries'
+          externalId: 'tr_isa_all_to_isa_timeseries'
           concurrencyPolicy: fail
       name: 'TimeSeries'
       description: Create TimeSeries nodes
@@ -216,7 +216,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_timeseries_all_to_work_order'
+          externalId: 'tr_isa_all_to_work_order_timeseries'
           concurrencyPolicy: fail
       name: 'Work Order - TimeSeries Relationship'
       description: Create Work Order - TimeSeries relationship
@@ -231,7 +231,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_recipe_all_to_recipe'
+          externalId: 'tr_isa_all_to_recipe'
           concurrencyPolicy: fail
       name: 'Recipe'
       description: Create Recipe nodes
@@ -243,7 +243,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_batch_all_to_batch'
+          externalId: 'tr_isa_all_to_batch'
           concurrencyPolicy: fail
       name: 'Batch'
       description: Create Batch nodes
@@ -259,7 +259,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_material_all_to_material'
+          externalId: 'tr_isa_all_to_material'
           concurrencyPolicy: fail
       name: 'Material'
       description: Create Material nodes
@@ -273,7 +273,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_material_lot_all_to_material_lot'
+          externalId: 'tr_isa_all_to_material_lot'
           concurrencyPolicy: fail
       name: 'MaterialLot'
       description: Create MaterialLot nodes
@@ -287,7 +287,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_quality_result_all_to_quality_result'
+          externalId: 'tr_isa_all_to_quality_result'
           concurrencyPolicy: fail
       name: 'QualityResult'
       description: Create QualityResult nodes
@@ -301,7 +301,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_product_request_all_to_product_request'
+          externalId: 'tr_isa_all_to_product_request'
           concurrencyPolicy: fail
       name: 'ProductRequest'
       description: Create ProductRequest nodes
@@ -315,7 +315,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_procedure_all_to_procedure'
+          externalId: 'tr_isa_all_to_procedure'
           concurrencyPolicy: fail
       name: 'Procedure'
       description: Create Procedure nodes
@@ -329,7 +329,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_product_segment_all_to_product_segment'
+          externalId: 'tr_isa_all_to_product_segment'
           concurrencyPolicy: fail
       name: 'ProductSegment'
       description: Create ProductSegment nodes
@@ -343,7 +343,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_product_definition_all_to_product_definition'
+          externalId: 'tr_isa_all_to_product_definition'
           concurrencyPolicy: fail
       name: 'ProductDefinition'
       description: Create ProductDefinition nodes
@@ -357,7 +357,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_process_parameter_all_to_process_parameter'
+          externalId: 'tr_isa_all_to_process_parameter'
           concurrencyPolicy: fail
       name: 'ProcessParameter'
       description: Create ProcessParameter nodes
@@ -371,7 +371,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_unit_procedure_all_to_unit_procedure'
+          externalId: 'tr_isa_all_to_unit_procedure'
           concurrencyPolicy: fail
       name: 'UnitProcedure'
       description: Create UnitProcedure nodes
@@ -385,7 +385,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_operation_all_to_operation'
+          externalId: 'tr_isa_all_to_operation'
           concurrencyPolicy: fail
       name: 'Operation'
       description: Create Operation nodes
@@ -399,7 +399,7 @@ workflowDefinition:
       type: 'transformation'
       parameters:
         transformation:
-          externalId: 'tr_isa_phase_all_to_phase'
+          externalId: 'tr_isa_all_to_phase'
           concurrencyPolicy: fail
       name: 'Phase'
       description: Create Phase nodes

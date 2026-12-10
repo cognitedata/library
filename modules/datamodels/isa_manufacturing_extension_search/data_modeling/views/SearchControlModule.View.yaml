@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: ControlModule
-name: ControlModule
+externalId: SearchControlModule
+name: Search Control Module
 description: The lowest level grouping of equipment in the physical model that can carry out basic
   control.
 implements:
@@ -81,6 +81,6 @@ properties:
       modules contribute to equipment module operations. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: EquipmentModule
+      externalId: SearchEquipmentModule
       version: "{{search_dm_version}}"
       type: view

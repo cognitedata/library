@@ -37,18 +37,18 @@ properties:
       be descriptive enough for process engineers and operators to understand the module's function.
       This name is often used in control system displays, batch recipes, and operational documentation.
       [ISA-88]
-  module_class:
+  moduleClass:
     container:
       space: {{ enterprise_space }}
       externalId: EquipmentModule
       type: container
-    containerPropertyIdentifier: module_class
+    containerPropertyIdentifier: moduleClass
     name: Module class
     description: >
       Classification of the equipment module according to its functional class or processing
       capability, following ISA-88 equipment module classifications. Common module classes include
       reactor modules, separation modules, mixing modules, heating/cooling modules, and transfer
-      modules. The module_class enables filtering and analysis by equipment function, supports
+      modules. The moduleClass enables filtering and analysis by equipment function, supports
       recipe design patterns, and facilitates equipment module reuse across different processes.
       This classification should follow standardized module class taxonomies for consistency. [ISA-88]
   unit:
@@ -98,19 +98,19 @@ properties:
       The capacity of the equipment module, typically expressed in units relevant to the processing capability
       or throughput of the module. Capacity is an important attribute for planning, scheduling, and optimizing
       manufacturing operations, and should be consistent with ISA-88 equipment module specifications. [ISA-88]
-  capacity_unit:
+  capacityUnit:
     container:
       space: {{ enterprise_space }}
       externalId: EquipmentModule
       type: container
-    containerPropertyIdentifier: capacity_unit
+    containerPropertyIdentifier: capacityUnit
     name: Capacity unit
     description: >
       The unit of measurement for the equipment module's capacity, ensuring clarity and consistency in
       interpreting the capacity value. Common capacity units include liters, kilograms, cubic meters per hour,
       etc., depending on the nature of the processing activity. This field supports operational planning
       and resource allocation. [ISA-88]
-  control_module:
+  controlModule:
     source:
       space: {{ enterprise_space }}
       externalId: ControlModule

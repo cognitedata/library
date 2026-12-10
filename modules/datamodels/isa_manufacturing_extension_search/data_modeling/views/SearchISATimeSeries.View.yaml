@@ -1,5 +1,5 @@
 space: "{{search_space}}"
-externalId: ISATimeSeries
+externalId: SearchISATimeSeries
 name: ISA Time Series
 description: Search-optimized time series view. Maps to CogniteTimeSeries containers
   without implementing CogniteTimeSeries to keep the search model decoupled from CDM
@@ -21,7 +21,7 @@ properties:
     containerPropertyIdentifier: assets
     source:
       space: "{{search_space}}"
-      externalId: ISAAsset
+      externalId: SearchISAAsset
       version: "{{search_dm_version}}"
       type: view
   equipment:
@@ -34,7 +34,7 @@ properties:
     containerPropertyIdentifier: equipment
     source:
       space: "{{search_space}}"
-      externalId: Equipment
+      externalId: SearchEquipment
       version: "{{search_dm_version}}"
       type: view
   name:
@@ -96,13 +96,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
+      externalId: SearchWorkOrder
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrder
+        externalId: SearchWorkOrder
         version: "{{search_dm_version}}"
         type: view
       identifier: timeSeries
@@ -112,13 +112,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: ProductSegment
+      externalId: SearchProductSegment
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductSegment
+        externalId: SearchProductSegment
         version: "{{search_dm_version}}"
         type: view
       identifier: timeSeries
@@ -128,13 +128,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Phase
+      externalId: SearchPhase
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Phase
+        externalId: SearchPhase
         version: "{{search_dm_version}}"
         type: view
       identifier: timeSeries

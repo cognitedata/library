@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: Phase
-name: Phase
+externalId: SearchPhase
+name: Search Phase
 description: The lowest level of procedural element in the procedural control model.
 version: "{{search_dm_version}}"
 properties:
@@ -60,7 +60,7 @@ properties:
       to operation execution and batch execution within specific operations. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: Operation
+      externalId: SearchOperation
       version: "{{search_dm_version}}"
       type: view
   equipmentModule:
@@ -79,7 +79,7 @@ properties:
       essential for understanding equipment requirements for phase execution. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: EquipmentModule
+      externalId: SearchEquipmentModule
       version: "{{search_dm_version}}"
       type: view
   batch:
@@ -97,7 +97,7 @@ properties:
       phase-level batch data analysis. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{search_dm_version}}"
       type: view
   sequenceNumber:
@@ -141,20 +141,20 @@ properties:
       documentation. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: ISATimeSeries
+      externalId: SearchISATimeSeries
       version: "{{search_dm_version}}"
       type: view
   # Reverse relationships
-  process_parameters:
+  processParameters:
     source:
       space: "{{search_space}}"
-      externalId: ProcessParameter
+      externalId: SearchProcessParameter
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProcessParameter
+        externalId: SearchProcessParameter
         version: "{{search_dm_version}}"
         type: view
       identifier: phases

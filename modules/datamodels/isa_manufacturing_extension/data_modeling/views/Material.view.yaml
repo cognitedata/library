@@ -53,7 +53,7 @@ properties:
       process rules, and facilitates material handling and storage requirements. This classification
       should follow standardized material classification schemes (e.g., UNSPSC, eCl@ss) for
       consistency and interoperability. [ISA-95 Level 3]
-  material_lots:
+  materialLots:
     source:
       space: {{ enterprise_space }}
       externalId: MaterialLot
@@ -72,7 +72,7 @@ properties:
       material master. Material lots represent specific lots or batches of a material, enabling
       lot-level tracking and traceability. This relationship enables material-to-lot navigation,
       supporting lot-level inventory management, quality control, and material traceability.
-      The material_lots relationship is essential for batch manufacturing where lot-level tracking
+      The materialLots relationship is essential for batch manufacturing where lot-level tracking
       is required for regulatory compliance and quality assurance. [ISA-95 Level 3, ISA-88]
     connectionType: multi_reverse_direct_relation
   batch:

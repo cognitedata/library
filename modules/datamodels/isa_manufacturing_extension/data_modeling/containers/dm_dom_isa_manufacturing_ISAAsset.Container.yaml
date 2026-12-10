@@ -4,6 +4,7 @@ name: ISAAsset
 description: Canonical ISA‑95 asset metadata (single asset tree)
 properties:
   assetSpecific:
+    description: ISA-95 asset level or specific subtype for this asset.
     type:
       list: false
       type: direct
@@ -12,6 +13,7 @@ properties:
     autoIncrement: false
     name: assetSpecific
   erpId:
+    description: External ERP identifier for the asset.
     type:
       list: false
       collation: ucs_basic
@@ -21,6 +23,7 @@ properties:
     autoIncrement: false
     name: erpId
   equipment:
+    description: Direct relation to related equipment.
     type:
       list: true
       type: direct
@@ -30,6 +33,7 @@ properties:
     autoIncrement: false
     name: equipment
   timeSeries:
+    description: Direct relations to associated time series.
     type:
       list: true
       type: direct
@@ -39,6 +43,7 @@ properties:
     autoIncrement: false
     name: timeSeries
   files:
+    description: Direct relations to associated files.
     type:
       list: true
       type: direct
@@ -48,6 +53,7 @@ properties:
     autoIncrement: false
     name: files
   object3D:
+    description: Direct relation to an associated 3D object.
     type:
       list: false
       type: direct

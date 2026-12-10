@@ -87,7 +87,7 @@ properties:
       date enables calculation of material age, remaining shelf life, and supports first-in-first-out
       (FIFO) inventory management strategies. The manufactureDate is essential for regulatory
       compliance and quality assurance in industries with material aging requirements. [ISA-95 Level 3]
-  quality_results:
+  qualityResults:
     source:
       space: {{ enterprise_space }}
       externalId: QualityResult
@@ -106,7 +106,7 @@ properties:
       Quality results represent test results and analytical data for materials and batches, enabling
       quality analysis, compliance verification, and material release decisions. This relationship
       enables material lot-to-quality result navigation, supporting lot-level quality tracking and
-      regulatory compliance. The quality_results relationship is essential for material quality
+      regulatory compliance. The qualityResults relationship is essential for material quality
       tracking and regulatory compliance in batch manufacturing processes. [ISA-95 Level 3]
     connectionType: multi_reverse_direct_relation
   expiryDate:

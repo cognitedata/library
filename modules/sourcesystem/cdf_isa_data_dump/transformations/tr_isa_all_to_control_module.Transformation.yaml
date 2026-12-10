@@ -1,11 +1,11 @@
-externalId: tr_isa_asset_all_to_enterprise
-name: ISA asset to enterprise
+externalId: tr_isa_all_to_control_module
+name: ISA control module to control module
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: Enterprise
+    destinationType: ControlModule
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}

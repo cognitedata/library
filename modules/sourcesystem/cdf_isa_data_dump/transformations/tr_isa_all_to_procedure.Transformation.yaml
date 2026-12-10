@@ -1,11 +1,11 @@
-externalId: tr_isa_equipment_all_to_equipment
-name: ISA equipment to equipment
+externalId: tr_isa_all_to_procedure
+name: ISA procedure to procedure
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: Equipment
+    destinationType: Procedure
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}

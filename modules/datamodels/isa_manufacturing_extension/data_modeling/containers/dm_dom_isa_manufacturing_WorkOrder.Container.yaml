@@ -4,6 +4,7 @@ name: WorkOrder
 description: Specific work instruction for manufacturing execution (ISA-95 Level 3)
 properties:
   workOrderId:
+    description: Unique identifier for the work order.
     type:
       list: false
       collation: ucs_basic
@@ -13,6 +14,7 @@ properties:
     autoIncrement: false
     name: workOrderId
   workOrderNumber:
+    description: Business work order number.
     type:
       list: false
       collation: ucs_basic
@@ -22,6 +24,7 @@ properties:
     autoIncrement: false
     name: workOrderNumber
   workType:
+    description: Type of work to be performed.
     type:
       list: false
       collation: ucs_basic
@@ -31,6 +34,7 @@ properties:
     autoIncrement: false
     name: workType
   workStatus:
+    description: Current work order status.
     type:
       list: false
       collation: ucs_basic
@@ -40,6 +44,7 @@ properties:
     autoIncrement: false
     name: workStatus
   assignedPersonnel:
+    description: Direct relation to assigned personnel.
     type:
       list: true
       type: direct
@@ -49,6 +54,7 @@ properties:
     autoIncrement: false
     name: assignedPersonnel
   equipment:
+    description: Direct relation to related equipment.
     type:
       list: true
       type: direct
@@ -58,6 +64,7 @@ properties:
     autoIncrement: false
     name: equipment
   plannedStartTime:
+    description: Planned start timestamp.
     type:
       list: false
       type: timestamp
@@ -66,6 +73,7 @@ properties:
     autoIncrement: false
     name: plannedStartTime
   plannedEndTime:
+    description: Planned end timestamp.
     type:
       list: false
       type: timestamp
@@ -74,6 +82,7 @@ properties:
     autoIncrement: false
     name: plannedEndTime
   actualStartTime:
+    description: Actual start timestamp.
     type:
       list: false
       type: timestamp
@@ -82,6 +91,7 @@ properties:
     autoIncrement: false
     name: actualStartTime
   actualEndTime:
+    description: Actual end timestamp.
     type:
       list: false
       type: timestamp

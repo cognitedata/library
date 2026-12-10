@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: ProductSegment
-name: ProductSegment
+externalId: SearchProductSegment
+name: Search Product Segment
 description: Segment of the product process and resources (ISA-95 Level 3)
 implements:
 - space: cdf_cdm
@@ -169,7 +169,7 @@ properties:
       documentation. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: ISATimeSeries
+      externalId: SearchISATimeSeries
       version: "{{search_dm_version}}"
       type: view
   materialRequirements:
@@ -187,7 +187,7 @@ properties:
       documentation. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: MaterialLot
+      externalId: SearchMaterialLot
       version: "{{search_dm_version}}"
       type: view
   equipmentRequirements:
@@ -205,19 +205,19 @@ properties:
       documentation. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: Equipment
+      externalId: SearchEquipment
       version: "{{search_dm_version}}"
       type: view
-  process_parameters:
+  processParameters:
     source:
       space: "{{search_space}}"
-      externalId: ProcessParameter
+      externalId: SearchProcessParameter
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProcessParameter
+        externalId: SearchProcessParameter
         version: "{{search_dm_version}}"
         type: view
       identifier: productSegment
@@ -244,19 +244,19 @@ properties:
       classification and naming conventions. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: ISAFile
+      externalId: SearchISAFile
       version: "{{search_dm_version}}"
       type: view
-  product_definition:
+  productDefinition:
     source:
       space: "{{search_space}}"
-      externalId: ProductDefinition
+      externalId: SearchProductDefinition
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductDefinition
+        externalId: SearchProductDefinition
         version: "{{search_dm_version}}"
         type: view
       identifier: productSegment

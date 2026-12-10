@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: Material
-name: Material
+externalId: SearchMaterial
+name: Search Material
 description: Master material definition used in manufacturing
 implements:
 - space: cdf_cdm
@@ -53,16 +53,16 @@ properties:
       process rules, and facilitates material handling and storage requirements. This classification
       should follow standardized material classification schemes (e.g., UNSPSC, eCl@ss) for
       consistency and interoperability. [ISA-95 Level 3]
-  material_lots:
+  materialLots:
     source:
       space: "{{search_space}}"
-      externalId: MaterialLot
+      externalId: SearchMaterialLot
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: MaterialLot
+        externalId: SearchMaterialLot
         version: "{{search_dm_version}}"
         type: view
       identifier: material
@@ -72,7 +72,7 @@ properties:
       material master. Material lots represent specific lots or batches of a material, enabling
       lot-level tracking and traceability. This relationship enables material-to-lot navigation,
       supporting lot-level inventory management, quality control, and material traceability.
-      The material_lots relationship is essential for batch manufacturing where lot-level tracking
+      The materialLots relationship is essential for batch manufacturing where lot-level tracking
       is required for regulatory compliance and quality assurance. [ISA-95 Level 3, ISA-88]
     connectionType: multi_reverse_direct_relation
   batch:
@@ -90,7 +90,7 @@ properties:
       and enables material-level batch data analysis. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: Batch
+      externalId: SearchBatch
       version: "{{search_dm_version}}"
       type: view
   recipe:
@@ -109,7 +109,7 @@ properties:
       specific recipes in batch or continuous processes. [ISA-88, ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: Recipe
+      externalId: SearchRecipe
       version: "{{search_dm_version}}"
       type: view
   description:

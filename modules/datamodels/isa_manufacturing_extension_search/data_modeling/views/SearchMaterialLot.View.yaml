@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: MaterialLot
-name: MaterialLot
+externalId: SearchMaterialLot
+name: Search Material Lot
 description: A unique amount of material having a set of common traits. Some examples of common
   traits are material source, the master recipe used to produce the material, and distinct
   physical properties.
@@ -55,7 +55,7 @@ properties:
       lot-level material management and traceability. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: Material
+      externalId: SearchMaterial
       version: "{{search_dm_version}}"
       type: view
   lotNumber:
@@ -87,16 +87,16 @@ properties:
       date enables calculation of material age, remaining shelf life, and supports first-in-first-out
       (FIFO) inventory management strategies. The manufactureDate is essential for regulatory
       compliance and quality assurance in industries with material aging requirements. [ISA-95 Level 3]
-  quality_results:
+  qualityResults:
     source:
       space: "{{search_space}}"
-      externalId: QualityResult
+      externalId: SearchQualityResult
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: QualityResult
+        externalId: SearchQualityResult
         version: "{{search_dm_version}}"
         type: view
       identifier: materialLot
@@ -106,7 +106,7 @@ properties:
       Quality results represent test results and analytical data for materials and batches, enabling
       quality analysis, compliance verification, and material release decisions. This relationship
       enables material lot-to-quality result navigation, supporting lot-level quality tracking and
-      regulatory compliance. The quality_results relationship is essential for material quality
+      regulatory compliance. The qualityResults relationship is essential for material quality
       tracking and regulatory compliance in batch manufacturing processes. [ISA-95 Level 3]
     connectionType: multi_reverse_direct_relation
   expiryDate:
@@ -126,13 +126,13 @@ properties:
   productSegment:
     source:
       space: "{{search_space}}"
-      externalId: ProductSegment
+      externalId: SearchProductSegment
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: ProductSegment
+        externalId: SearchProductSegment
         version: "{{search_dm_version}}"
         type: view
       identifier: materialRequirements

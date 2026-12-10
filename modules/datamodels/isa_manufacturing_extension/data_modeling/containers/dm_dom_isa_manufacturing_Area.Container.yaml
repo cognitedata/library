@@ -6,6 +6,7 @@ description: A component of a batch manufacturing site that is identified by phy
   and control modules.
 properties:
   areaId:
+    description: Unique identifier for the area in the ISA-95 hierarchy.
     type:
       list: false
       collation: ucs_basic
@@ -15,6 +16,7 @@ properties:
     autoIncrement: false
     name: areaId
   areaName:
+    description: Human-readable name of the area.
     type:
       list: false
       collation: ucs_basic
@@ -23,7 +25,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: areaName
-  area_type:
+  areaType:
+    description: Functional classification of the area (for example production or storage).
     type:
       list: false
       collation: ucs_basic
@@ -31,8 +34,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: area_type
+    name: areaType
   site:
+    description: Direct relation to the parent site that contains this area.
     type:
       list: false
       type: direct
@@ -53,7 +57,7 @@ indexes:
     indexType: btree
   areaTypeIndex:
     properties:
-    - area_type
+    - areaType
     cursorable: true
     indexType: btree
   siteIndex:

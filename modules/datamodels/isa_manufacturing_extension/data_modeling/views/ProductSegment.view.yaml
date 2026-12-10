@@ -208,7 +208,7 @@ properties:
       externalId: Equipment
       version: {{ enterprise_dm_version }}
       type: view
-  process_parameters:
+  processParameters:
     source:
       space: {{ enterprise_space }}
       externalId: ProcessParameter
@@ -247,7 +247,7 @@ properties:
       externalId: ISAFile
       version: {{ enterprise_dm_version }}
       type: view
-  product_definition:
+  productDefinition:
     source:
       space: {{ enterprise_space }}
       externalId: ProductDefinition

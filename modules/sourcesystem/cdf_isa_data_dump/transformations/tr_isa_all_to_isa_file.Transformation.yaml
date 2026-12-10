@@ -1,15 +1,15 @@
-externalId: tr_isa_material_lot_all_to_material_lot
-name: ISA material lot to material lot
+externalId: tr_isa_all_to_isa_file
+name: ISA file to ISA file
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: MaterialLot
+    destinationType: ISAFile
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: false
+ignoreNullFields: true  # other transformations write to the same nodes
 isPublic: true
 conflictMode: upsert
 authentication:

@@ -4,6 +4,7 @@ name: ProductSegment
 description: Segment of the product process and resources (ISA-95 Level 3)
 properties:
   productSegmentId:
+    description: Unique identifier for the product segment.
     type:
       list: false
       collation: ucs_basic
@@ -13,6 +14,7 @@ properties:
     autoIncrement: false
     name: productSegmentId
   setPoints:
+    description: Configured set points for the segment.
     type:
       list: true
       collation: ucs_basic
@@ -22,6 +24,7 @@ properties:
     autoIncrement: false
     name: setPoints
   timeRequirements:
+    description: Time requirements for the segment.
     type:
       list: false
       type: float64
@@ -30,6 +33,7 @@ properties:
     autoIncrement: false
     name: timeRequirements
   temperatureRequirements:
+    description: Temperature requirements for the segment.
     type:
       list: false
       type: float64
@@ -38,6 +42,7 @@ properties:
     autoIncrement: false
     name: temperatureRequirements
   flowRateRequirements:
+    description: Flow rate requirements for the segment.
     type:
       list: false
       type: float64
@@ -46,6 +51,7 @@ properties:
     autoIncrement: false
     name: flowRateRequirements
   pressureRequirements:
+    description: Pressure requirements for the segment.
     type:
       list: false
       type: float64
@@ -54,6 +60,7 @@ properties:
     autoIncrement: false
     name: pressureRequirements
   phRequirements:
+    description: pH requirements for the segment.
     type:
       list: false
       type: float64
@@ -62,6 +69,7 @@ properties:
     autoIncrement: false
     name: phRequirements
   validFrom:
+    description: Start of the validity period.
     type:
       list: false
       type: timestamp
@@ -70,6 +78,7 @@ properties:
     autoIncrement: false
     name: validFrom
   compositionRequirements:
+    description: Composition requirements for the segment.
     type:
       list: false
       type: float64
@@ -78,6 +87,7 @@ properties:
     autoIncrement: false
     name: compositionRequirements
   validTo:
+    description: End of the validity period.
     type:
       list: false
       type: timestamp
@@ -86,6 +96,7 @@ properties:
     autoIncrement: false
     name: validTo
   status:
+    description: Current status of the entity.
     type:
       list: true
       collation: ucs_basic
@@ -95,6 +106,7 @@ properties:
     autoIncrement: false
     name: status
   timeSeries:
+    description: Direct relations to associated time series.
     type:
       list: true
       type: direct
@@ -104,6 +116,7 @@ properties:
     autoIncrement: false
     name: timeSeries
   materialRequirements:
+    description: Material requirements for the segment.
     type:
       list: true
       type: direct
@@ -113,6 +126,7 @@ properties:
     autoIncrement: false
     name: materialRequirements
   equipmentRequirements:
+    description: Equipment requirements for the segment.
     type:
       list: true
       type: direct
@@ -122,6 +136,7 @@ properties:
     autoIncrement: false
     name: equipmentRequirements
   files:
+    description: Direct relations to associated files.
     type:
       list: true
       type: direct

@@ -33,18 +33,18 @@ properties:
       "Packaging Zone", "Quality Control Area"). This name should align with ISA-95 functional
       location naming standards and be descriptive enough for operational personnel to identify the
       area's purpose and scope within the manufacturing facility. [ISA-95 Level 4]
-  area_type:
+  areaType:
     container:
       space: {{ enterprise_space }}
       externalId: Area
       type: container
-    containerPropertyIdentifier: area_type
-    name: area_type
+    containerPropertyIdentifier: areaType
+    name: areaType
     description: >
       Classification or categorization of the area according to its primary function or operational
       characteristics. Common area types in ISA-95 Level 4 include production areas, storage areas,
       quality control areas, maintenance areas, and administrative zones. This classification enables
-      filtering, reporting, and operational analysis by area function. The area_type should follow
+      filtering, reporting, and operational analysis by area function. The areaType should follow
       standardized classification schemes to ensure consistency across the enterprise and support
       cross-facility comparisons and analytics. [ISA-95 Level 4]
   site:
@@ -66,7 +66,7 @@ properties:
       version: {{ enterprise_dm_version }}
       type: view
   # Reverse relationships
-  process_cells:
+  processCells:
     source:
       space: {{ enterprise_space }}
       externalId: ProcessCell
@@ -79,7 +79,7 @@ properties:
         version: {{ enterprise_dm_version }}
         type: view
       identifier: area
-    name: process_cells
+    name: processCells
     description: >
       Reverse relationship collection of all ProcessCell entities that belong to this area. Process
       cells represent collections of units that perform specific manufacturing functions as defined

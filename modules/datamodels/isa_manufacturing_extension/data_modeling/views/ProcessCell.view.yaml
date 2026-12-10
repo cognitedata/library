@@ -34,18 +34,18 @@ properties:
       "Reaction Cell", "Separation Cell", "Packaging Cell"). This name should align with ISA-95
       functional location naming standards and be descriptive enough for operational personnel to
       identify the cell's purpose and scope within the manufacturing facility. [ISA-95 Level 4]
-  process_cell_type:
+  processCellType:
     container:
       space: {{ enterprise_space }}
       externalId: ProcessCell
       type: container
-    containerPropertyIdentifier: process_cell_type
+    containerPropertyIdentifier: processCellType
     name: Process cell type
     description: >
       Classification or categorization of the process cell according to its primary function or
       processing characteristics. Common process cell types in ISA-95 Level 4 include production
       cells, storage cells, quality control cells, and maintenance cells. This classification enables
-      filtering, reporting, and operational analysis by cell function. The process_cell_type should
+      filtering, reporting, and operational analysis by cell function. The processCellType should
       follow standardized classification schemes to ensure consistency across the enterprise and
       support cross-facility comparisons and analytics. [ISA-95 Level 4]
   area:

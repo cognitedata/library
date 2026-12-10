@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: ProductDefinition
-name: ProductDefinition
+externalId: SearchProductDefinition
+name: Search Product Definition
 description: Definition of the production process and resources (ISA-95 Level 3)
 implements:
 - space: cdf_cdm
@@ -87,7 +87,7 @@ properties:
       Through the Unit entity, other levels can be accessed.[ISA-95 Level 3, ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: Unit
+      externalId: SearchUnit
       version: "{{search_dm_version}}"
       type: view
   productSegment:
@@ -105,7 +105,7 @@ properties:
       [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: ProductSegment
+      externalId: SearchProductSegment
       version: "{{search_dm_version}}"
       type: view
   productRequest:
@@ -123,7 +123,7 @@ properties:
       [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: ProductRequest
+      externalId: SearchProductRequest
       version: "{{search_dm_version}}"
       type: view
   files:
@@ -142,6 +142,6 @@ properties:
       classification and naming conventions. [ISA-95 Level 3]
     source:
       space: "{{search_space}}"
-      externalId: ISAFile
+      externalId: SearchISAFile
       version: "{{search_dm_version}}"
       type: view

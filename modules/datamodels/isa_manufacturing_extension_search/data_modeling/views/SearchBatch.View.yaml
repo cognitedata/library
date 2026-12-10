@@ -1,6 +1,6 @@
 space: "{{search_space}}"
-externalId: Batch
-name: Batch
+externalId: SearchBatch
+name: Search Batch
 description: Search-optimized batch view. Maps to enterprise Batch and CogniteSchedulable containers.
   of a batch process. 2) An entity that represents the production of a material at any point in the
   process. Batch means both the material made by and during the process and also an entity that
@@ -57,7 +57,7 @@ properties:
       control, process optimization, and compliance verification. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: Recipe
+      externalId: SearchRecipe
       version: "{{search_dm_version}}"
       type: view
   batchSize:
@@ -142,7 +142,7 @@ properties:
       production tracking. This relationship is essential for ISA-88 production tracking, where work orders are used to track batches. [ISA-88]
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
+      externalId: SearchWorkOrder
       version: "{{search_dm_version}}"
       type: view
   site:
@@ -160,20 +160,20 @@ properties:
       organization and site-level production tracking. [ISA-88, ISA-95 Level 4]
     source:
       space: "{{search_space}}"
-      externalId: Site
+      externalId: SearchSite
       version: "{{search_dm_version}}"
       type: view
   # Reverse relationships
   procedures:
     source:
       space: "{{search_space}}"
-      externalId: Procedure
+      externalId: SearchProcedure
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Procedure
+        externalId: SearchProcedure
         version: "{{search_dm_version}}"
         type: view
       identifier: batch
@@ -185,16 +185,16 @@ properties:
       procedures executed as part of this batch, supporting procedural traceability and batch
       execution analysis. [ISA-88]
     connectionType: multi_reverse_direct_relation
-  quality_results:
+  qualityResults:
     source:
       space: "{{search_space}}"
-      externalId: QualityResult
+      externalId: SearchQualityResult
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: QualityResult
+        externalId: SearchQualityResult
         version: "{{search_dm_version}}"
         type: view
       identifier: batch
@@ -209,13 +209,13 @@ properties:
   phases:
     source:
       space: "{{search_space}}"
-      externalId: Phase
+      externalId: SearchPhase
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Phase
+        externalId: SearchPhase
         version: "{{search_dm_version}}"
         type: view
       identifier: batch
@@ -230,13 +230,13 @@ properties:
   operations:
     source:
       space: "{{search_space}}"
-      externalId: Operation
+      externalId: SearchOperation
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Operation
+        externalId: SearchOperation
         version: "{{search_dm_version}}"
         type: view
       identifier: batch
@@ -251,13 +251,13 @@ properties:
   materials:
     source:
       space: "{{search_space}}"
-      externalId: Material
+      externalId: SearchMaterial
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Material
+        externalId: SearchMaterial
         version: "{{search_dm_version}}"
         type: view
       identifier: batch
@@ -272,13 +272,13 @@ properties:
   procedure:
     source:
       space: "{{search_space}}"
-      externalId: Procedure
+      externalId: SearchProcedure
       version: "{{search_dm_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Procedure
+        externalId: SearchProcedure
         version: "{{search_dm_version}}"
         type: view
       identifier: batch

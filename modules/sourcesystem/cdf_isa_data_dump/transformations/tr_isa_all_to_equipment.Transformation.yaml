@@ -1,15 +1,15 @@
-externalId: tr_isa_equipment_all_to_equipment_module
-name: ISA equipment to equipment module
+externalId: tr_isa_all_to_equipment
+name: ISA equipment to equipment
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: EquipmentModule
+    destinationType: Equipment
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true  # other transformations write to the same nodes
+ignoreNullFields: false
 isPublic: true
 conflictMode: upsert
 authentication:

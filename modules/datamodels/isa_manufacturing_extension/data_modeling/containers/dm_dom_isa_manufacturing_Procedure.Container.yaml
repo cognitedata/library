@@ -6,6 +6,7 @@ description: The strategy for carrying out a process. In general, it refers to t
   production of product, such as a clean-in-place procedure.
 properties:
   procedureId:
+    description: Unique identifier for the procedure.
     type:
       list: false
       collation: ucs_basic
@@ -15,6 +16,7 @@ properties:
     autoIncrement: false
     name: procedureId
   sequenceNumber:
+    description: Sequence order within the parent procedure.
     type:
       list: false
       type: int32
@@ -23,6 +25,7 @@ properties:
     autoIncrement: false
     name: sequenceNumber
   recipe:
+    description: Direct relation to the recipe used for this batch.
     type:
       list: false
       type: direct
@@ -31,6 +34,7 @@ properties:
     autoIncrement: false
     name: recipe
   batch:
+    description: Direct relation to a related batch.
     type:
       list: true
       type: direct

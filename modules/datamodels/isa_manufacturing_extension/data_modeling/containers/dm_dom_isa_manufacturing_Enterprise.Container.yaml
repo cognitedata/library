@@ -4,6 +4,7 @@ name: Enterprise
 description: An organization that coordinates the operation of one or more sites.
 properties:
   enterpriseId:
+    description: Unique identifier for the enterprise.
     type:
       list: false
       collation: ucs_basic
@@ -13,6 +14,7 @@ properties:
     autoIncrement: false
     name: enterpriseId
   enterpriseName:
+    description: Human-readable name of the enterprise.
     type:
       list: false
       collation: ucs_basic
@@ -21,7 +23,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: enterpriseName
-  enterprise_type:
+  enterpriseType:
+    description: Classification of the enterprise organization.
     type:
       list: false
       collation: ucs_basic
@@ -29,7 +32,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: enterprise_type
+    name: enterpriseType
 indexes:
   enterpriseIdIndex:
     properties:
@@ -43,6 +46,6 @@ indexes:
     indexType: btree
   enterpriseTypeIndex:
     properties:
-    - enterprise_type
+    - enterpriseType
     cursorable: true
     indexType: btree

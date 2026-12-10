@@ -6,6 +6,7 @@ description: A component of a batch manufacturing enterprise that is identified 
   cells, units, equipment modules, and control modules.
 properties:
   siteId:
+    description: Unique identifier for the site.
     type:
       list: false
       collation: ucs_basic
@@ -15,6 +16,7 @@ properties:
     autoIncrement: false
     name: siteId
   siteName:
+    description: Human-readable name of the site.
     type:
       list: false
       collation: ucs_basic
@@ -24,6 +26,7 @@ properties:
     autoIncrement: false
     name: siteName
   location:
+    description: Geographic or plant location of the site.
     type:
       list: false
       collation: ucs_basic
@@ -33,6 +36,7 @@ properties:
     autoIncrement: false
     name: location
   country:
+    description: Country where the site is located.
     type:
       list: false
       collation: ucs_basic
@@ -42,6 +46,7 @@ properties:
     autoIncrement: false
     name: country
   enterprise:
+    description: Direct relation to the parent enterprise.
     type:
       list: false
       type: direct

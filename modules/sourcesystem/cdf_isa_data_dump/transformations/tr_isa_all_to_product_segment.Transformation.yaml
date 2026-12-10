@@ -1,15 +1,15 @@
-externalId: tr_isa_work_order_all_to_work_order
-name: ISA work order to work order
+externalId: tr_isa_all_to_product_segment
+name: ISA product segment to product segment
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: WorkOrder
+    destinationType: ProductSegment
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}
-ignoreNullFields: true  # other transformations write to the same nodes
+ignoreNullFields: false
 isPublic: true
 conflictMode: upsert
 authentication:

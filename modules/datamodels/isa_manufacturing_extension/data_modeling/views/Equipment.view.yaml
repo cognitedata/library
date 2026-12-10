@@ -161,7 +161,7 @@ properties:
       externalId: ISAFile
       version: {{ enterprise_dm_version }}
       type: view
-  equipment_modules:
+  equipmentModules:
     source:
       space: {{ enterprise_space }}
       externalId: EquipmentModule

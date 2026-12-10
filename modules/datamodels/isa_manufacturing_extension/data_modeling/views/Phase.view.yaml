@@ -145,7 +145,7 @@ properties:
       version: {{ enterprise_dm_version }}
       type: view
   # Reverse relationships
-  process_parameters:
+  processParameters:
     source:
       space: {{ enterprise_space }}
       externalId: ProcessParameter

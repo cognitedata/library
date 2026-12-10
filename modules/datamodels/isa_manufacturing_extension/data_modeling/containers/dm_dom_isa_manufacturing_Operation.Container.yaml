@@ -5,6 +5,7 @@ description: A procedural element defining an independent processing activity co
   algorithm necessary for the initiation, organization, and control of phases.
 properties:
   operationId:
+    description: Unique identifier for the operation.
     type:
       list: false
       collation: ucs_basic
@@ -14,6 +15,7 @@ properties:
     autoIncrement: false
     name: operationId
   sequenceNumber:
+    description: Sequence order within the parent procedure.
     type:
       list: false
       type: int32
@@ -22,6 +24,7 @@ properties:
     autoIncrement: false
     name: sequenceNumber
   batch:
+    description: Direct relation to a related batch.
     type:
       list: true
       type: direct
@@ -31,6 +34,7 @@ properties:
     autoIncrement: false
     name: batch
   unitProcedure:
+    description: Direct relation to the parent unit procedure.
     type:
       list: true
       type: direct

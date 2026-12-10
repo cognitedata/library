@@ -91,7 +91,7 @@ properties:
       version: {{ enterprise_dm_version }}
       type: view
   # Reverse relationships
-  unit_procedures:
+  unitProcedures:
     source:
       space: {{ enterprise_space }}
       externalId: UnitProcedure

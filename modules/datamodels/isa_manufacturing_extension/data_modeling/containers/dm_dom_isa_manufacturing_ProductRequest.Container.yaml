@@ -4,6 +4,7 @@ name: ProductRequest
 description: Request to produce specific quantities of products (ISA-95 Level 3)
 properties:
   productRequestId:
+    description: Unique identifier for the product request.
     type:
       list: false
       collation: ucs_basic
@@ -13,6 +14,7 @@ properties:
     autoIncrement: false
     name: productRequestId
   requestNumber:
+    description: Business request number.
     type:
       list: false
       collation: ucs_basic
@@ -22,6 +24,7 @@ properties:
     autoIncrement: false
     name: requestNumber
   priority:
+    description: Request priority.
     type:
       list: false
       type: int32
@@ -30,6 +33,7 @@ properties:
     autoIncrement: false
     name: priority
   dueDate:
+    description: Requested due date.
     type:
       list: false
       type: timestamp
@@ -38,6 +42,7 @@ properties:
     autoIncrement: false
     name: dueDate
   quantityRequested:
+    description: Requested quantity.
     type:
       list: false
       type: float64
@@ -46,6 +51,7 @@ properties:
     autoIncrement: false
     name: quantityRequested
   quantityUnit:
+    description: Unit of measure for requested quantity.
     type:
       list: false
       collation: ucs_basic
@@ -55,6 +61,7 @@ properties:
     autoIncrement: false
     name: quantityUnit
   requestStatus:
+    description: Current request status.
     type:
       list: false
       collation: ucs_basic
@@ -64,6 +71,7 @@ properties:
     autoIncrement: false
     name: requestStatus
   unit:
+    description: Direct relation to the parent unit.
     type:
       list: true
       type: direct
@@ -73,6 +81,7 @@ properties:
     autoIncrement: false
     name: unit
   files:
+    description: Direct relations to associated files.
     type:
       list: true
       type: direct
@@ -82,6 +91,7 @@ properties:
     autoIncrement: false
     name: files
   workOrders:
+    description: Direct relations to related work orders.
     type:
       list: true
       type: direct

@@ -115,16 +115,16 @@ isa_manufacturing_extension/
 ├── locations/
 │   └── loc_isa_manufacturing_edm.LocationFilter.yaml
 ├── raw/                             # RAW table definitions + optional seed CSVs
-├── transformations/                 # 29 tr_isa_* transformation pairs (RAW → instance space)
-│   ├── tr_isa_asset_all_to_isa_asset.Transformation.{sql,yaml}
-│   ├── tr_isa_asset_all_to_{enterprise,site,area,process_cell,unit,equipment_module}.Transformation.{sql,yaml}
-│   ├── tr_isa_{personnel,control_module_all_to_control_module,control_module_all_to_isa_asset}.Transformation.{sql,yaml}
-│   ├── tr_isa_file_all_to_isa_file.Transformation.{sql,yaml}
-│   ├── tr_isa_equipment_all_to_{equipment,equipment_module}.Transformation.{sql,yaml}
-│   ├── tr_isa_{work_order,timeseries_all_to_isa_timeseries,timeseries_all_to_work_order}.Transformation.{sql,yaml}
-│   ├── tr_isa_{recipe,batch,material,material_lot,quality_result}.Transformation.{sql,yaml}
-│   ├── tr_isa_{product_request,product_segment,product_definition,process_parameter}.Transformation.{sql,yaml}
-│   └── tr_isa_{procedure,unit_procedure,operation,phase}.Transformation.{sql,yaml}
+├── transformations/                 # owned by sourcesystem/cdf_isa_data_dump (tr_isa_all_to_*)
+│   ├── tr_isa_all_to_isa_asset.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{enterprise,site,area,process_cell,unit,equipment_module}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{personnel,control_module,isa_asset_control_module}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_isa_file.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{equipment,equipment_module_equipment}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{work_order,isa_timeseries,work_order_timeseries}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{recipe,batch,material,material_lot,quality_result}.Transformation.{sql,yaml}
+│   ├── tr_isa_all_to_{product_request,product_segment,product_definition,process_parameter}.Transformation.{sql,yaml}
+│   └── tr_isa_all_to_{procedure,unit_procedure,operation,phase}.Transformation.{sql,yaml}
 ├── workflows/
 │   ├── wf_all_isa_raw_to_isa_manufacturing.Workflow.yaml
 │   └── wf_all_isa_raw_to_isa_manufacturing.WorkflowVersion.yaml
@@ -358,60 +358,60 @@ Deploy this enterprise module **before** the companion search module — the sea
 
 The workflow runs 24 transformation tasks in dependency order:
 
-1. **Build ISA Asset Tree** (`tr_isa_asset_all_to_isa_asset`) — critical path; aborts workflow on failure
+1. **Build ISA Asset Tree** (`tr_isa_all_to_isa_asset`) — critical path; aborts workflow on failure
    - Creates the base `ISAAsset` hierarchy from `{{ rawDatabase }}.isa_asset`
 
 2. **ISA-95 Organizational Hierarchy Overlays** (all run in parallel after step 1, each `skipTask` on failure)
-   - **Enterprise** (`tr_isa_asset_all_to_enterprise`): Enterprise entities (ISA-95 Level 0)
-   - **Site** (`tr_isa_asset_all_to_site`): Site entities with Enterprise relationships (ISA-95 Level 1)
-   - **Area** (`tr_isa_asset_all_to_area`): Area entities with Site relationships (ISA-95 Level 2)
-   - **ProcessCell** (`tr_isa_asset_all_to_process_cell`): ProcessCell entities with Area relationships (ISA-95 Level 3)
-   - **Unit** (`tr_isa_asset_all_to_unit`): Unit entities with ProcessCell relationships (ISA-95 Level 4)
-   - **EquipmentModule** (`tr_isa_asset_all_to_equipment_module`): EquipmentModule entities with Unit relationships (ISA-95 Level 4)
+   - **Enterprise** (`tr_isa_all_to_enterprise`): Enterprise entities (ISA-95 Level 0)
+   - **Site** (`tr_isa_all_to_site`): Site entities with Enterprise relationships (ISA-95 Level 1)
+   - **Area** (`tr_isa_all_to_area`): Area entities with Site relationships (ISA-95 Level 2)
+   - **ProcessCell** (`tr_isa_all_to_process_cell`): ProcessCell entities with Area relationships (ISA-95 Level 3)
+   - **Unit** (`tr_isa_all_to_unit`): Unit entities with ProcessCell relationships (ISA-95 Level 4)
+   - **EquipmentModule** (`tr_isa_all_to_equipment_module`): EquipmentModule entities with Unit relationships (ISA-95 Level 4)
 
-3. **Personnel** (`tr_isa_personnel_all_to_personnel`) — depends on Site
+3. **Personnel** (`tr_isa_all_to_personnel`) — depends on Site
 
-4. **Control Module** (`tr_isa_control_module_all_to_control_module`) — depends on EquipmentModule
+4. **Control Module** (`tr_isa_all_to_control_module`) — depends on EquipmentModule
 
-5. **Control Module Asset Overlay** (`tr_isa_control_module_all_to_isa_asset`) — depends on Control Module
+5. **Control Module Asset Overlay** (`tr_isa_all_to_isa_asset_control_module`) — depends on Control Module
 
-6. **Files** (`tr_isa_file_all_to_isa_file`) — depends on all six org overlays (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule)
+6. **Files** (`tr_isa_all_to_isa_file`) — depends on all six org overlays (Enterprise, Site, Area, ProcessCell, Unit, EquipmentModule)
 
-7. **Equipment** (`tr_isa_equipment_all_to_equipment`) — depends on Files
+7. **Equipment** (`tr_isa_all_to_equipment`) — depends on Files
 
-8. **EquipmentModule–Equipment Relationship** (`tr_isa_equipment_all_to_equipment_module`) — depends on EquipmentModule + Equipment
+8. **EquipmentModule–Equipment Relationship** (`tr_isa_all_to_equipment_module_equipment`) — depends on EquipmentModule + Equipment
 
-9. **Work Order** (`tr_isa_work_order_all_to_work_order`) — depends on Equipment + Personnel
+9. **Work Order** (`tr_isa_all_to_work_order`) — depends on Equipment + Personnel
 
-10. **TimeSeries** (`tr_isa_timeseries_all_to_isa_timeseries`) — depends on Equipment
+10. **TimeSeries** (`tr_isa_all_to_isa_timeseries`) — depends on Equipment
 
-11. **Work Order – TimeSeries Relationship** (`tr_isa_timeseries_all_to_work_order`) — depends on Work Order + TimeSeries
+11. **Work Order – TimeSeries Relationship** (`tr_isa_all_to_work_order_timeseries`) — depends on Work Order + TimeSeries
 
-12. **Recipe** (`tr_isa_recipe_all_to_recipe`) — no upstream dependency
+12. **Recipe** (`tr_isa_all_to_recipe`) — no upstream dependency
 
-13. **Batch** (`tr_isa_batch_all_to_batch`) — depends on Recipe + Work Order + Site
+13. **Batch** (`tr_isa_all_to_batch`) — depends on Recipe + Work Order + Site
 
-14. **Material** (`tr_isa_material_all_to_material`) — depends on Batch
+14. **Material** (`tr_isa_all_to_material`) — depends on Batch
 
-15. **MaterialLot** (`tr_isa_material_lot_all_to_material_lot`) — depends on Material
+15. **MaterialLot** (`tr_isa_all_to_material_lot`) — depends on Material
 
-16. **QualityResult** (`tr_isa_quality_result_all_to_quality_result`) — depends on MaterialLot
+16. **QualityResult** (`tr_isa_all_to_quality_result`) — depends on MaterialLot
 
-17. **ProductRequest** (`tr_isa_product_request_all_to_product_request`) — depends on Work Order
+17. **ProductRequest** (`tr_isa_all_to_product_request`) — depends on Work Order
 
-18. **Procedure** (`tr_isa_procedure_all_to_procedure`) — depends on Batch
+18. **Procedure** (`tr_isa_all_to_procedure`) — depends on Batch
 
-19. **ProductSegment** (`tr_isa_product_segment_all_to_product_segment`) — depends on MaterialLot
+19. **ProductSegment** (`tr_isa_all_to_product_segment`) — depends on MaterialLot
 
-20. **ProductDefinition** (`tr_isa_product_definition_all_to_product_definition`) — depends on ProductSegment
+20. **ProductDefinition** (`tr_isa_all_to_product_definition`) — depends on ProductSegment
 
-21. **ProcessParameter** (`tr_isa_process_parameter_all_to_process_parameter`) — depends on ProductSegment
+21. **ProcessParameter** (`tr_isa_all_to_process_parameter`) — depends on ProductSegment
 
-22. **UnitProcedure** (`tr_isa_unit_procedure_all_to_unit_procedure`) — depends on Procedure
+22. **UnitProcedure** (`tr_isa_all_to_unit_procedure`) — depends on Procedure
 
-23. **Operation** (`tr_isa_operation_all_to_operation`) — depends on UnitProcedure
+23. **Operation** (`tr_isa_all_to_operation`) — depends on UnitProcedure
 
-24. **Phase** (`tr_isa_phase_all_to_phase`) — depends on Operation
+24. **Phase** (`tr_isa_all_to_phase`) — depends on Operation
 
 ### Test Data Loading
 

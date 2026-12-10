@@ -1,4 +1,4 @@
-externalId: tr_isa_asset_all_to_process_cell
+externalId: tr_isa_all_to_process_cell
 name: ISA asset to process cell
 destination:
   dataModel:

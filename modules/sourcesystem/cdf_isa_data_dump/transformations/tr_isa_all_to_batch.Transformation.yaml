@@ -1,11 +1,11 @@
-externalId: tr_isa_product_request_all_to_product_request
-name: ISA product request to product request
+externalId: tr_isa_all_to_batch
+name: ISA batch to batch
 destination:
   dataModel:
     space: {{ enterprise_space }}
     externalId: {{ enterprise_data_model_external_id }}
     version: {{ dm_enterprise_version }}
-    destinationType: ProductRequest
+    destinationType: Batch
   instanceSpace: {{ instance_space }}
   type: instances
 dataSetExternalId: {{ dataset_external_id }}

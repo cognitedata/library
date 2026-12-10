@@ -52,11 +52,11 @@ properties:
       and other equipment-related documentation. Document organization should follow ISA-88 equipment
       documentation classification and naming conventions. [ISA-88]
     connectionType: multi_reverse_direct_relation
-  product_definition:
+  productDefinition:
     name: Product definition
     description: >
       Reference to the ProductDefinition entity that is defined for this unit, establishing
-      the relationship between units and product definitions. The product_definition relationship enables
+      the relationship between units and product definitions. The productDefinition relationship enables
       navigation from unit to product definition level, supporting product definition-level production planning analysis and
       production tracking. This relationship is essential for understanding how product definitions are defined and executed within the unit. [ISA-95 Level 3]
     through:
@@ -72,7 +72,7 @@ properties:
       version: {{ enterprise_dm_version }}
       type: view
     connectionType: multi_reverse_direct_relation
-  product_requests:
+  productRequests:
     source:
       space: {{ enterprise_space }}
       externalId: ProductRequest

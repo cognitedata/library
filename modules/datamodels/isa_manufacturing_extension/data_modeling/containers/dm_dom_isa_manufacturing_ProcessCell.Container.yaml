@@ -6,6 +6,7 @@ description: A logical grouping of equipment that includes the equipment require
   an area. This term applies to both the physical equipment and the equipment entity.
 properties:
   processCellId:
+    description: Unique identifier for the process cell.
     type:
       list: false
       collation: ucs_basic
@@ -15,6 +16,7 @@ properties:
     autoIncrement: false
     name: processCellId
   processCellName:
+    description: Human-readable name of the process cell.
     type:
       list: false
       collation: ucs_basic
@@ -23,7 +25,8 @@ properties:
     nullable: false
     autoIncrement: false
     name: processCellName
-  process_cell_type:
+  processCellType:
+    description: Classification of the process cell.
     type:
       list: false
       collation: ucs_basic
@@ -31,8 +34,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: process_cell_type
+    name: processCellType
   area:
+    description: Direct relation to the parent area.
     type:
       list: false
       type: direct
@@ -53,7 +57,7 @@ indexes:
     indexType: btree
   processCellTypeIndex:
     properties:
-    - process_cell_type
+    - processCellType
     cursorable: true
     indexType: btree
   areaIndex:

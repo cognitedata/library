@@ -189,7 +189,7 @@ properties:
       procedures executed as part of this batch, supporting procedural traceability and batch
       execution analysis. [ISA-88]
     connectionType: multi_reverse_direct_relation
-  quality_results:
+  qualityResults:
     source:
       space: {{ enterprise_space }}
       externalId: QualityResult

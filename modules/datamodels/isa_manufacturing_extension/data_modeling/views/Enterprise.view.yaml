@@ -32,17 +32,17 @@ properties:
       used in enterprise-level reporting, organizational hierarchies, and cross-enterprise
       data integration. The enterpriseName should be consistent with corporate identity and
       legal entity registrations. [ISA-95 Level 0]
-  enterprise_type:
+  enterpriseType:
     container:
       space: {{ enterprise_space }}
       externalId: Enterprise
       type: container
-    containerPropertyIdentifier: enterprise_type
-    name: enterprise_type
+    containerPropertyIdentifier: enterpriseType
+    name: enterpriseType
     description: >
       Classification or categorization of the enterprise according to its business type, industry
       sector, or organizational structure. Common enterprise types include manufacturing,
-      pharmaceutical, chemical, food and beverage, and discrete manufacturing. The enterprise_type
+      pharmaceutical, chemical, food and beverage, and discrete manufacturing. The enterpriseType
       enables filtering and analysis by business sector, supports industry-specific data models,
       and facilitates cross-industry comparisons. This classification should follow standardized
       industry classification schemes (e.g., NAICS, SIC) for consistency and interoperability.
