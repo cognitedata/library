@@ -58,4 +58,13 @@ describe(authenticatedPost.name, () => {
 			}
 		);
 	});
+
+	it("forwards responseType to client.post", async () => {
+		const post = vi.fn().mockResolvedValue({ data: "text" });
+		const client = createMockCogniteClient({ post });
+
+		await authenticatedPost(client, "/path", { responseType: "text" });
+
+		expect(post).toHaveBeenCalledWith("/path", { responseType: "text" });
+	});
 });

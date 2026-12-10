@@ -8,6 +8,7 @@ import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { RCA_CONFIG_LOCATION } from "./config-location";
 import { AppConfigError } from "./errors";
 import { loadAppConfig } from "./load";
+import { UNSUPPORTED_VERSION_MARKER } from "./schema";
 import type { AppConfig } from "./types";
 
 export type AppConfigLoadErrorKind =
@@ -98,7 +99,7 @@ class DmsAppConfigService implements AppConfigService {
 		} catch (error) {
 			if (error instanceof AppConfigError) {
 				const unsupported = error.issues.some((issue) =>
-					issue.includes("unsupported version")
+					issue.includes(UNSUPPORTED_VERSION_MARKER)
 				);
 				throw new AppConfigLoadError(
 					unsupported ? "unsupportedVersion" : "invalid",

@@ -128,95 +128,61 @@ function processSSEData(
 }
 
 // ============================================================================
-// Main Streaming Handler
+// Buffered SSE Parser
 // ============================================================================
 
 /**
- * Handles SSE streaming response from the Agent API
+ * Parses a fully buffered SSE body from the Agent API.
  *
- * Parses the stream, invokes callbacks for progress/chunks, and returns the final result.
+ * The SDK HTTP client buffers the whole response, so progress/chunk callbacks fire
+ * after the turn completes rather than live.
  *
- * @param response - The fetch Response object with SSE stream
+ * @param text - The buffered SSE response body
  * @param agentId - The agent ID for fallback in response
  * @param callbacks - Callbacks for progress and chunk events
  * @returns The final InternalAgentResponse
- * @throws Error if no result is received or stream fails
+ * @throws SSEStreamLimitError when byte/event caps are exceeded; Error if no result is present
  */
-export async function handleStreamingResponse(
-	response: Response,
+export function parseSSEText(
+	text: string,
 	agentId: string,
 	callbacks: SSECallbacks = {}
-): Promise<InternalAgentResponse> {
-	const reader = response.body?.getReader();
-	if (!reader) {
-		throw new Error("Response body is not readable");
+): InternalAgentResponse {
+	if (new TextEncoder().encode(text).byteLength > MAX_SSE_BYTES) {
+		throw new SSEStreamLimitError("bytes", MAX_SSE_BYTES);
 	}
 
-	const decoder = new TextDecoder();
-	let buffer = "";
 	let finalResponse: InternalAgentResponse | null = null;
-	let isDone = false;
-	let totalBytes = 0;
 	let eventCount = 0;
 
-	try {
-		while (!isDone) {
-			const { done, value } = await reader.read();
+	for (const line of text.split("\n")) {
+		const trimmed = line.trim();
+		if (!trimmed) continue;
 
-			if (done) {
-				isDone = true;
-				// Flush remaining bytes from the decoder
-				buffer += decoder.decode(new Uint8Array(), { stream: false });
-			} else {
-				totalBytes += value.byteLength;
-				if (totalBytes > MAX_SSE_BYTES) {
-					await reader.cancel();
-					throw new SSEStreamLimitError("bytes", MAX_SSE_BYTES);
-				}
-				buffer += decoder.decode(value, { stream: true });
-			}
+		const parsed = parseSSEDataLine(trimmed);
+		if (!parsed) continue;
 
-			const lines = buffer.split("\n");
-			// When the stream is done, process ALL lines (including the last);
-			// otherwise keep the last partial line in the buffer.
-			buffer = isDone ? "" : lines.pop() || "";
-
-			for (const line of lines) {
-				const trimmed = line.trim();
-				if (!trimmed) continue;
-
-				const parsed = parseSSEDataLine(trimmed);
-
-				if (!parsed) continue;
-
-				eventCount += 1;
-				if (eventCount > MAX_SSE_EVENTS) {
-					await reader.cancel();
-					throw new SSEStreamLimitError("events", MAX_SSE_EVENTS);
-				}
-
-				if (
-					typeof parsed === "object" &&
-					"done" in parsed &&
-					(parsed as { done: boolean }).done
-				) {
-					isDone = true;
-					break;
-				}
-
-				const result = processSSEData(
-					parsed as Record<string, unknown>,
-					agentId,
-					callbacks
-				);
-
-				if (result) {
-					finalResponse = result;
-				}
-			}
+		eventCount += 1;
+		if (eventCount > MAX_SSE_EVENTS) {
+			throw new SSEStreamLimitError("events", MAX_SSE_EVENTS);
 		}
-	} finally {
-		reader.releaseLock();
+
+		if (
+			typeof parsed === "object" &&
+			"done" in parsed &&
+			(parsed as { done: boolean }).done
+		) {
+			break;
+		}
+
+		const result = processSSEData(
+			parsed as Record<string, unknown>,
+			agentId,
+			callbacks
+		);
+		if (result) {
+			finalResponse = result;
+		}
 	}
 
 	if (!finalResponse) {

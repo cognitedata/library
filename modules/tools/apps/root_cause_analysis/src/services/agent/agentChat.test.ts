@@ -1,3 +1,4 @@
+import { HttpError } from "@cognite/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockAppConfig } from "@/__mocks__/app-config";
@@ -8,7 +9,7 @@ import { cdfTaskRunner } from "@/shared/utils/semaphore";
 import { resetCauseMap } from "@/stores/causeMapStore";
 import { createMockCogniteClient } from "@/test/createMockCogniteClient";
 
-const client = createMockCogniteClient();
+const CHAT_PATH = "/api/v1/projects/test-project/ai/agents/chat";
 
 beforeEach(() => {
 	resetCauseMap();
@@ -21,25 +22,10 @@ afterEach(() => {
 
 describe(chatWithAgent.name, () => {
 	it("returns agent text from a JSON response with no follow-up actions", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response(
-				JSON.stringify({
-					response: {
-						type: "result",
-						messages: [
-							{
-								role: "agent",
-								content: { type: "text", text: "Analysis complete" },
-							},
-						],
-					},
-				}),
-				{
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				}
-			)
-		);
+		const post = vi
+			.fn()
+			.mockResolvedValue(jsonResult(agentText("Analysis complete")));
+		const client = createMockCogniteClient({ post });
 
 		const result = await chatWithAgent(
 			client,
@@ -49,22 +35,25 @@ describe(chatWithAgent.name, () => {
 
 		expect(result.text).toBe("Analysis complete");
 		expect(result.conversation).toHaveLength(2);
-		expect(globalThis.fetch).toHaveBeenCalledWith(
-			"https://api.cognitedata.com/api/v1/projects/test-project/ai/internal/agents/chat",
+		expect(post).toHaveBeenCalledWith(
+			CHAT_PATH,
 			expect.objectContaining({
-				method: "POST",
-				headers: expect.objectContaining({
-					Authorization: "Bearer test-token",
+				responseType: "text",
+				headers: {
 					"cdf-version": createMockAppConfig().agents.chatApiVersion,
+				},
+				data: expect.objectContaining({
+					agentExternalId: "agent_rca_analysis",
+					stream: true,
 				}),
 			})
 		);
 	});
 
 	it("throws with a deploy hint on 422 responses", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response("agent missing", { status: 422 })
-		);
+		const client = createMockCogniteClient({
+			post: vi.fn().mockRejectedValue(httpError(422, "agent missing")),
+		});
 
 		await expect(
 			chatWithAgent(client, "missing-agent", "hello")
@@ -72,34 +61,28 @@ describe(chatWithAgent.name, () => {
 	});
 
 	it("throws on other non-OK responses", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response("server error", { status: 500 })
-		);
+		const client = createMockCogniteClient({
+			post: vi.fn().mockRejectedValue(httpError(500, "server error")),
+		});
 
 		await expect(
 			chatWithAgent(client, "agent_rca_analysis", "hello")
 		).rejects.toThrow("Agent chat API error: 500");
 	});
 
-	it("handles SSE responses when content-type is text/event-stream", async () => {
-		const encoder = new TextEncoder();
-		const stream = new ReadableStream({
-			start(controller) {
-				controller.enqueue(
-					encoder.encode(
-						'data: {"response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"streamed"}}]}}\n'
-					)
-				);
-				controller.close();
-			},
-		});
-
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response(stream, {
+	it("parses SSE text when content-type is text/event-stream", async () => {
+		const sse = [
+			'data: {"response":{"type":"progress","content":"Thinking"}}',
+			'data: {"response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"streamed"}}]}}',
+			"data: [DONE]",
+		].join("\n");
+		const client = createMockCogniteClient({
+			post: vi.fn().mockResolvedValue({
+				data: sse,
 				status: 200,
-				headers: { "Content-Type": "text/event-stream" },
-			})
-		);
+				headers: { "content-type": "text/event-stream" },
+			}),
+		});
 
 		const onProgress = vi.fn();
 		const result = await chatWithAgent(client, "agent_rca_analysis", "hello", {
@@ -107,6 +90,7 @@ describe(chatWithAgent.name, () => {
 		});
 
 		expect(result.text).toBe("streamed");
+		expect(onProgress).toHaveBeenCalledWith("Thinking");
 	});
 
 	it("executes client tools and sends follow-up messages", async () => {
@@ -144,79 +128,41 @@ describe(chatWithAgent.name, () => {
 				],
 			},
 		};
-		const finalResponse = {
-			response: {
-				type: "result",
-				messages: [{ role: "agent", content: { type: "text", text: "Done" } }],
-			},
-		};
-
-		const fetchMock = vi
-			.spyOn(globalThis, "fetch")
-			.mockResolvedValueOnce(
-				new Response(JSON.stringify(actionResponse), {
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				})
-			)
-			.mockResolvedValueOnce(
-				new Response(JSON.stringify(finalResponse), {
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				})
-			);
+		const post = vi
+			.fn()
+			.mockResolvedValueOnce(jsonResult(actionResponse))
+			.mockResolvedValueOnce(jsonResult(agentText("Done")));
+		const client = createMockCogniteClient({ post });
 
 		const onProgress = vi.fn();
 		const result = await chatWithAgent(
 			client,
 			"agent_rca_analysis",
 			"Walk the cause map",
-			{
-				onProgress,
-			}
+			{ onProgress }
 		);
 
-		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(post).toHaveBeenCalledTimes(2);
+		const followupData = post.mock.calls[1]?.[1]?.data as {
+			cursor: string;
+			agentExternalId: string;
+			messages: Array<{ actionId: string }>;
+		};
+		expect(followupData.cursor).toBe("cursor-1");
+		expect(followupData.agentExternalId).toBe("agent_rca_analysis");
+		expect(followupData.messages[0]?.actionId).toBe("act-1");
 		expect(onProgress).toHaveBeenCalledWith("Evaluating: navigate_cause_map");
 		expect(result.text).toBe("Done");
 		expect(result.conversation.length).toBeGreaterThan(2);
 	});
 
 	it("auto-approves tool confirmation actions", async () => {
-		const actionResponse = {
-			response: {
-				type: "result",
-				messages: [
-					{
-						role: "agent",
-						content: { type: "text", text: "" },
-						actions: [{ type: "toolConfirmation", actionId: "confirm-1" }],
-					},
-				],
-			},
-		};
-		const finalResponse = {
-			response: {
-				type: "result",
-				messages: [
-					{ role: "agent", content: { type: "text", text: "Approved" } },
-				],
-			},
-		};
-
-		vi.spyOn(globalThis, "fetch")
-			.mockResolvedValueOnce(
-				new Response(JSON.stringify(actionResponse), {
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				})
-			)
-			.mockResolvedValueOnce(
-				new Response(JSON.stringify(finalResponse), {
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				})
-			);
+		const client = createMockCogniteClient({
+			post: vi
+				.fn()
+				.mockResolvedValueOnce(jsonResult(confirmationResponse("confirm-1")))
+				.mockResolvedValueOnce(jsonResult(agentText("Approved"))),
+		});
 
 		const result = await chatWithAgent(
 			client,
@@ -226,41 +172,39 @@ describe(chatWithAgent.name, () => {
 
 		expect(result.text).toBe("Approved");
 	});
+
+	it("rejects without calling the API when the signal is already aborted", async () => {
+		const post = vi.fn();
+		const client = createMockCogniteClient({ post });
+		const controller = new AbortController();
+		controller.abort();
+
+		await expect(
+			chatWithAgent(client, "agent_rca_analysis", "hello", {
+				signal: controller.signal,
+			})
+		).rejects.toThrow();
+		expect(post).not.toHaveBeenCalled();
+	});
 });
 
 describe(chatWithRcaAgent.name, () => {
 	it("registers RCA client tools on the chat request", async () => {
-		const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response(
-				JSON.stringify({
-					response: {
-						type: "result",
-						messages: [
-							{ role: "agent", content: { type: "text", text: "ok" } },
-						],
-					},
-				}),
-				{
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				}
-			)
-		);
+		const post = vi.fn().mockResolvedValue(jsonResult(agentText("ok")));
+		const client = createMockCogniteClient({ post });
 
 		await chatWithRcaAgent(client, "agent_rca_analysis", "start RCA");
 
-		const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
-		const body = JSON.parse(String(requestInit.body)) as { actions: unknown[] };
-
-		expect(body.actions).toEqual(getRcaClientTools());
+		const data = post.mock.calls[0]?.[1]?.data as { actions: unknown[] };
+		expect(data.actions).toEqual(getRcaClientTools());
 	});
 });
 
 describe("agent chat error hints", () => {
 	it("points a 422 at the RCA config node, not app.json", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response("agent missing", { status: 422 })
-		);
+		const client = createMockCogniteClient({
+			post: vi.fn().mockRejectedValue(httpError(422, "agent missing")),
+		});
 		const error = await chatWithAgent(client, "missing-agent", "hello").catch(
 			(caught: unknown) => caught
 		);
@@ -270,9 +214,9 @@ describe("agent chat error hints", () => {
 	});
 
 	it("points 401/403 responses at README.md", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response("forbidden", { status: 403 })
-		);
+		const client = createMockCogniteClient({
+			post: vi.fn().mockRejectedValue(httpError(403, "forbidden")),
+		});
 		const error = await chatWithAgent(
 			client,
 			"agent_rca_analysis",
@@ -285,32 +229,17 @@ describe("agent chat error hints", () => {
 });
 
 describe("cdfTaskRunner routing", () => {
-	it("schedules raw fetch through cdfTaskRunner", async () => {
+	it("schedules the SDK post through cdfTaskRunner", async () => {
 		const scheduleSpy = vi.spyOn(cdfTaskRunner, "schedule");
-		const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-			new Response(
-				JSON.stringify({
-					response: {
-						type: "result",
-						messages: [
-							{
-								role: "agent",
-								content: { type: "text", text: "Scheduled response" },
-							},
-						],
-					},
-				}),
-				{
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				}
-			)
-		);
+		const post = vi
+			.fn()
+			.mockResolvedValue(jsonResult(agentText("Scheduled response")));
+		const client = createMockCogniteClient({ post });
 
 		const result = await chatWithAgent(client, "agent_rca_analysis", "hello");
 
 		expect(scheduleSpy).toHaveBeenCalled();
-		expect(fetchSpy).toHaveBeenCalledTimes(1);
+		expect(post).toHaveBeenCalledTimes(1);
 		expect(result.text).toBe("Scheduled response");
 	});
 });
@@ -323,28 +252,15 @@ describe("config-driven agent chat settings", () => {
 				agents: { ...base.agents, chatApiVersion: "custom-chat-ver" },
 			})
 		);
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response(
-				JSON.stringify({
-					response: {
-						type: "result",
-						messages: [
-							{ role: "agent", content: { type: "text", text: "ok" } },
-						],
-					},
-				}),
-				{ status: 200, headers: { "Content-Type": "application/json" } }
-			)
-		);
+		const post = vi.fn().mockResolvedValue(jsonResult(agentText("ok")));
+		const client = createMockCogniteClient({ post });
 
 		await chatWithAgent(client, "agent_rca_analysis", "hello");
 
-		expect(globalThis.fetch).toHaveBeenCalledWith(
-			expect.any(String),
+		expect(post).toHaveBeenCalledWith(
+			CHAT_PATH,
 			expect.objectContaining({
-				headers: expect.objectContaining({
-					"cdf-version": "custom-chat-ver",
-				}),
+				headers: { "cdf-version": "custom-chat-ver" },
 			})
 		);
 	});
@@ -356,29 +272,52 @@ describe("config-driven agent chat settings", () => {
 				agents: { ...base.agents, maxMessagesPerTurn: 2 },
 			})
 		);
-		vi.spyOn(globalThis, "fetch").mockImplementation(
-			async () =>
-				new Response(
-					JSON.stringify({
-						response: {
-							type: "result",
-							messages: [
-								{
-									role: "agent",
-									content: { type: "text", text: "" },
-									actions: [
-										{ type: "toolConfirmation", actionId: "confirm-loop" },
-									],
-								},
-							],
-						},
-					}),
-					{ status: 200, headers: { "Content-Type": "application/json" } }
-				)
-		);
+		const client = createMockCogniteClient({
+			post: vi
+				.fn()
+				.mockImplementation(async () =>
+					jsonResult(confirmationResponse("confirm-loop"))
+				),
+		});
 
 		await expect(
 			chatWithAgent(client, "agent_rca_analysis", "loop")
 		).rejects.toThrow("Max agent messages per turn reached (2)");
 	});
 });
+
+function agentText(text: string) {
+	return {
+		response: {
+			type: "result",
+			messages: [{ role: "agent", content: { type: "text", text } }],
+		},
+	};
+}
+
+function confirmationResponse(actionId: string) {
+	return {
+		response: {
+			type: "result",
+			messages: [
+				{
+					role: "agent",
+					content: { type: "text", text: "" },
+					actions: [{ type: "toolConfirmation", actionId }],
+				},
+			],
+		},
+	};
+}
+
+function jsonResult(body: unknown) {
+	return {
+		data: JSON.stringify(body),
+		status: 200,
+		headers: { "content-type": "application/json" },
+	};
+}
+
+function httpError(status: number, message: string): HttpError {
+	return new HttpError(status, { error: { code: status, message } }, {});
+}

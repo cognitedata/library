@@ -4,6 +4,7 @@ export type AuthenticatedRequestOptions = {
 	data?: unknown;
 	headers?: Record<string, string>;
 	params?: Record<string, unknown>;
+	responseType?: "json" | "text" | "arraybuffer";
 };
 
 export function aiPath(project: string, suffix: string): string {

@@ -1,4 +1,4 @@
-import { type CogniteClient, HttpError } from "@cognite/sdk";
+import { type CogniteClient, CogniteError, HttpError } from "@cognite/sdk";
 
 import { resolveAppConfig } from "@/app-config/load";
 import { getRcaClientTools } from "@/services/agent/clientTools";
@@ -6,10 +6,10 @@ import { executeRcaClientTool } from "@/services/agent/navigateCauseMap";
 import {
 	createActionReplyMessage,
 	extractAllActions,
-	handleStreamingResponse,
 	type InternalAgentResponse,
+	parseSSEText,
 } from "@/services/agent/sseStreaming";
-import { aiPath, getClientConfig } from "@/services/cdfHttp";
+import { aiPath, authenticatedPost } from "@/services/cdfHttp";
 import { cdfTaskRunner } from "@/shared/utils/semaphore";
 
 export type AgentConversationMessage =
@@ -27,63 +27,68 @@ export interface ChatWithAgentOptions {
 	signal?: AbortSignal;
 }
 
-async function postInternalChat(
-	client: CogniteClient,
-	project: string,
-	payload: Record<string, unknown>,
-	agentId: string,
-	onProgress?: (message: string) => void,
-	signal?: AbortSignal
-): Promise<InternalAgentResponse> {
-	const { baseUrl, headers } = await getClientConfig(client);
-	const { agents } = resolveAppConfig();
-	const url = `${baseUrl}${aiPath(project, "internal/agents/chat")}`;
-
-	const response = await cdfTaskRunner.schedule(async () => {
-		const res = await fetch(url, {
-			method: "POST",
-			headers: {
-				...headers,
-				"Content-Type": "application/json",
-				"cdf-version": agents.chatApiVersion,
-			},
-			body: JSON.stringify(payload),
-			signal,
-		});
-		if (res.status === 429) {
-			const retryAfter = res.headers.get("retry-after");
-			const errBody = await res.text();
-			throw new HttpError(
-				429,
-				{ error: { code: 429, message: errBody || "Too Many Requests" } },
-				retryAfter !== null ? { "retry-after": retryAfter } : {}
-			);
-		}
-		return res;
-	});
-
-	if (!response.ok) {
-		const errBody = await response.text();
-		const hint =
-			response.status === 422
-				? " Check that the agent external IDs in the RCA config node (inst_rca_app_config / rca_config) exist in this CDF project (deploy toolkit agents first)."
-				: response.status === 401 || response.status === 403
-					? " Confirm your user has agents:run on this agent (see README.md)."
-					: "";
-		throw new Error(
-			`Agent chat API error: ${response.status} - ${errBody}${hint}`
-		);
+function buildErrorHint(status: number): string {
+	if (status === 422) {
+		return " Check that the agent external IDs in the RCA config node (inst_rca_app_config / rca_config) exist in this CDF project (deploy toolkit agents first).";
 	}
+	if (status === 401 || status === 403) {
+		return " Confirm your user has agents:run on this agent (see README.md).";
+	}
+	return "";
+}
 
-	const contentType = response.headers.get("content-type") ?? "";
+function parseChatResponse(
+	data: unknown,
+	contentType: string,
+	agentId: string,
+	onProgress?: (message: string) => void
+): InternalAgentResponse {
+	if (typeof data !== "string") {
+		return data as InternalAgentResponse;
+	}
 	if (
 		contentType.includes("text/event-stream") ||
 		contentType.includes("text/plain")
 	) {
-		return handleStreamingResponse(response, agentId, { onProgress });
+		return parseSSEText(data, agentId, { onProgress });
 	}
+	return JSON.parse(data) as InternalAgentResponse;
+}
 
-	return (await response.json()) as InternalAgentResponse;
+async function postAgentChat(
+	client: CogniteClient,
+	payload: Record<string, unknown>,
+	agentId: string,
+	onProgress?: (message: string) => void
+): Promise<InternalAgentResponse> {
+	const { agents } = resolveAppConfig();
+
+	try {
+		const response = await cdfTaskRunner.schedule(() =>
+			authenticatedPost<string | InternalAgentResponse>(
+				client,
+				aiPath(client.project, "agents/chat"),
+				{
+					data: payload,
+					headers: { "cdf-version": agents.chatApiVersion },
+					responseType: "text",
+				}
+			)
+		);
+		return parseChatResponse(
+			response.data,
+			response.headers?.["content-type"] ?? "",
+			agentId,
+			onProgress
+		);
+	} catch (err) {
+		if (err instanceof CogniteError || err instanceof HttpError) {
+			throw new Error(
+				`Agent chat API error: ${err.status} - ${err.message}${buildErrorHint(err.status)}`
+			);
+		}
+		throw err;
+	}
 }
 
 function extractAgentText(raw: InternalAgentResponse): string {
@@ -95,6 +100,9 @@ function extractAgentText(raw: InternalAgentResponse): string {
 /**
  * Sends a chat turn to a CDF agent with optional client-tool handling.
  * Auto-approves server-side tool confirmations.
+ *
+ * The SDK HTTP client buffers each response, so progress events are delivered
+ * after a turn completes and `signal` is honoured between turns.
  */
 export async function chatWithAgent(
 	client: CogniteClient,
@@ -111,7 +119,7 @@ export async function chatWithAgent(
 	];
 
 	const payload: Record<string, unknown> = {
-		agentId,
+		agentExternalId: agentId,
 		messages: [{ role: "user", content: { type: "text", text: userMessage } }],
 		actions: toolSchemas,
 		stream: true,
@@ -120,16 +128,11 @@ export async function chatWithAgent(
 	const maxMessagesPerTurn = resolveAppConfig().agents.maxMessagesPerTurn;
 
 	for (let turn = 0; turn < maxMessagesPerTurn; turn++) {
+		signal?.throwIfAborted();
 		if (cursor) payload.cursor = cursor;
 
-		const raw = await postInternalChat(
-			client,
-			client.project,
-			payload,
-			agentId,
-			onProgress,
-			signal
-		);
+		const raw = await postAgentChat(client, payload, agentId, onProgress);
+		signal?.throwIfAborted();
 
 		if (raw.response?.cursor) {
 			cursor = raw.response.cursor;
@@ -172,7 +175,7 @@ export async function chatWithAgent(
 			conversation.push(followup as AgentConversationMessage);
 		}
 
-		payload.agentId = agentId;
+		payload.agentExternalId = agentId;
 		payload.cursor = cursor;
 		payload.messages = followups;
 		payload.actions = toolSchemas;

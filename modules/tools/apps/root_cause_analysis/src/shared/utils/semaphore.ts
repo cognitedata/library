@@ -14,6 +14,9 @@ type PendingTask<AsyncFn, AsyncFnResult> = {
 
 // CDF enforces a maximum of 8 concurrent instance_read requests per project.
 // Stay at 6 to leave headroom for parallel fetch phases (details + limits).
+// This runner only caps concurrency; 429 responses are retried by the Cognite SDK
+// (@cognite/sdk-core, up to 5 attempts, all methods), so do not add a second retry
+// layer here (see SPEC.md and the test "does not retry a task that rejects with a 429 error").
 const DEFAULT_MAX_CONCURRENT_TASKS = 6;
 
 export default class QueuedTaskRunner<

@@ -1,35 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
 	createActionReplyMessage,
 	extractAllActions,
-	handleStreamingResponse,
 	type InternalAgentResponse,
+	parseSSEText,
 	SSEStreamLimitError,
 } from "@/services/agent/sseStreaming";
-
-afterEach(() => {
-	vi.restoreAllMocks();
-});
-
-function createStreamResponse(
-	chunks: string[],
-	contentType = "text/event-stream"
-): Response {
-	const encoder = new TextEncoder();
-	const stream = new ReadableStream({
-		start(controller) {
-			for (const chunk of chunks) {
-				controller.enqueue(encoder.encode(chunk));
-			}
-			controller.close();
-		},
-	});
-	return new Response(stream, {
-		status: 200,
-		headers: { "Content-Type": contentType },
-	});
-}
 
 describe(extractAllActions.name, () => {
 	it("collects actions from all agent messages", () => {
@@ -100,18 +77,18 @@ describe(createActionReplyMessage.name, () => {
 	});
 });
 
-describe(handleStreamingResponse.name, () => {
-	it("invokes progress and chunk callbacks and returns the final result", async () => {
+describe(parseSSEText.name, () => {
+	it("invokes progress and chunk callbacks and returns the final result", () => {
 		const onProgress = vi.fn();
 		const onChunk = vi.fn();
-		const response = createStreamResponse([
-			'data: {"response":{"type":"progress","content":"Thinking"}}\n',
-			'data: {"response":{"type":"responseChunk","content":"Hello"}}\n',
-			'data: {"agentId":"agent-1","agentExternalId":"agent_rca_analysis","response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"Hello world"}}]}}\n',
-			"data: [DONE]\n",
-		]);
+		const text = [
+			'data: {"response":{"type":"progress","content":"Thinking"}}',
+			'data: {"response":{"type":"responseChunk","content":"Hello"}}',
+			'data: {"agentId":"agent-1","agentExternalId":"agent_rca_analysis","response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"Hello world"}}]}}',
+			"data: [DONE]",
+		].join("\n");
 
-		const result = await handleStreamingResponse(response, "fallback-agent", {
+		const result = parseSSEText(text, "fallback-agent", {
 			onProgress,
 			onChunk,
 		});
@@ -122,64 +99,48 @@ describe(handleStreamingResponse.name, () => {
 		expect(result.response.messages[0]?.content.text).toBe("Hello world");
 	});
 
-	it("uses the fallback agent id when the stream omits agent metadata", async () => {
-		const response = createStreamResponse([
-			'data: {"response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"ok"}}]}}\n',
-		]);
+	it("uses the fallback agent id when the stream omits agent metadata", () => {
+		const text =
+			'data: {"response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"ok"}}]}}\n';
 
-		const result = await handleStreamingResponse(response, "fallback-agent");
+		const result = parseSSEText(text, "fallback-agent");
 
 		expect(result.agentId).toBe("fallback-agent");
 		expect(result.agentExternalId).toBe("fallback-agent");
 	});
 
-	it("throws when the response body is not readable", async () => {
-		const response = new Response(null, { status: 200 });
+	it("throws when no result event is received", () => {
+		const text =
+			'data: {"response":{"type":"progress","content":"only progress"}}\n';
 
-		await expect(handleStreamingResponse(response, "agent-1")).rejects.toThrow(
-			"Response body is not readable"
-		);
-	});
-
-	it("throws when no result event is received", async () => {
-		const response = createStreamResponse([
-			'data: {"response":{"type":"progress","content":"only progress"}}\n',
-		]);
-
-		await expect(handleStreamingResponse(response, "agent-1")).rejects.toThrow(
+		expect(() => parseSSEText(text, "agent-1")).toThrow(
 			"No result response received from streaming API"
 		);
 	});
 
-	it("ignores malformed SSE data lines", async () => {
-		const response = createStreamResponse([
-			"not-data: ignored\n",
-			"data: {not-json\n",
-			'data: {"response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"recovered"}}]}}\n',
-		]);
+	it("ignores malformed SSE data lines", () => {
+		const text = [
+			"not-data: ignored",
+			"data: {not-json",
+			'data: {"response":{"type":"result","messages":[{"role":"agent","content":{"type":"text","text":"recovered"}}]}}',
+		].join("\n");
 
-		const result = await handleStreamingResponse(response, "agent-1");
+		const result = parseSSEText(text, "agent-1");
 
 		expect(result.response.messages[0]?.content.text).toBe("recovered");
 	});
 
-	it("throws a typed error when the stream exceeds the byte cap", async () => {
-		const chunk = "a".repeat(1024 * 1024);
-		const chunks = Array.from({ length: 12 }, () => `data: ${chunk}\n`);
-		const response = createStreamResponse(chunks);
+	it("throws a typed error when the stream exceeds the byte cap", () => {
+		const text = `data: ${"a".repeat(11 * 1024 * 1024)}\n`;
 
-		await expect(handleStreamingResponse(response, "agent-1")).rejects.toThrow(
-			SSEStreamLimitError
-		);
+		expect(() => parseSSEText(text, "agent-1")).toThrow(SSEStreamLimitError);
 	});
 
-	it("throws a typed error when the stream exceeds the event cap", async () => {
+	it("throws a typed error when the stream exceeds the event cap", () => {
 		const eventLine =
 			'data: {"response":{"type":"progress","content":"step"}}\n';
-		const chunks = [eventLine.repeat(10_005)];
-		const response = createStreamResponse(chunks);
 
-		await expect(handleStreamingResponse(response, "agent-1")).rejects.toThrow(
+		expect(() => parseSSEText(eventLine.repeat(10_005), "agent-1")).toThrow(
 			SSEStreamLimitError
 		);
 	});

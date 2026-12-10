@@ -8,6 +8,7 @@ import { z } from "zod";
 import { AppConfigError } from "./errors";
 
 export const SUPPORTED_SCHEMA_VERSION = 1;
+export const UNSUPPORTED_VERSION_MARKER = "unsupported version";
 
 const nonEmptyString = z.string().min(1);
 const stringList = z.array(z.string());
@@ -292,7 +293,7 @@ const configNodeSchema = z.object({
 		.number()
 		.int()
 		.refine((version) => version === SUPPORTED_SCHEMA_VERSION, {
-			message: `unsupported version (this app supports ${SUPPORTED_SCHEMA_VERSION})`,
+			message: `${UNSUPPORTED_VERSION_MARKER} (this app supports ${SUPPORTED_SCHEMA_VERSION})`,
 		}),
 	name: z.string().nullish(),
 	description: z.string().nullish(),

@@ -275,6 +275,8 @@ These identifiers are literals in `src/app-config/config-location.ts` and in `da
 - **CFG-2** What needs a **rebuild** (code-owned, not config): branding and logos, UI labels/icons/chip formatters (`VIEW_UI` in `src/services/cdfViews.ts`), bundled ISO 14224 data, new evidence or intake types, and renaming/removing a key inside a config section (also bump `schemaVersion`).
 - **CFG-3** `cdf deploy` overwrites the node. The module is the source of truth; edits in the Fusion UI are lost.
 
+Agent chat calls the public `ai/agents/chat` endpoint (`agentExternalId`, `stream: true`) through the SDK (`authenticatedPost` / `client.post` with `responseType: "text"`), inside `cdfTaskRunner`. The API version is pinned by `agents.chatApiVersion` (`beta`). `@cognite/sdk` has no `agents` resource and its HTTP client buffers the whole response, so the SSE body is parsed after each turn completes: progress events are delivered per turn rather than live, and the `AbortSignal` is honoured between turns (it cannot cancel an in-flight request). SSE size/event caps still apply.
+
 ### 7.3 `app.json`
 
 `name`, `description`, `externalId` (`root-cause-analysis`), `versionTag`, `infra: appsApi`, and `deployments[]` (CLI-only: `org`, `project`, `baseUrl`, `deployClientId`, `deploySecretName`). `deployments` is never read at runtime. `externalId` namespaces session storage. The committed file ships placeholder deployment values; do not commit real org/project values.
