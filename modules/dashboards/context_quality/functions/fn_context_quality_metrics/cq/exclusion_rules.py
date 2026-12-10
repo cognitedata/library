@@ -119,12 +119,19 @@ class RulesTooLargeError(ValueError):
 type _Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, strict=True)]
 
 
+# A label is stored as the `rule:<label>` exclusion category of every row the rule excludes, and a stored text has a size limit.
+MAX_LABEL_LENGTH = 200
+type _Label = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_LABEL_LENGTH, strict=True)
+]
+
+
 class ExclusionRule(BaseModel):
     """A rule as written. Whether it can be applied is decided against the catalog (`parse_rules`)."""
 
     model_config = ConfigDict(frozen=True, populate_by_name=True)
 
-    label: _Text
+    label: _Label
     applies_to: _Text = Field(alias="appliesTo")
     field: _Text
     operator: Operator

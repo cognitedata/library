@@ -458,3 +458,18 @@ def test_the_cap_on_the_number_of_rules_counts_all_sources_together() -> None:
     check_count([None, []])
     with pytest.raises(RulesTooLargeError, match=f"{MAX_RULES} rules"):
         check_count([few, few, [rule(label="one too many")]])
+
+
+def test_a_label_over_the_stored_size_is_skipped_as_malformed() -> None:
+    from cq.exclusion_rules import MAX_LABEL_LENGTH
+
+    rule = {
+        "label": "x" * (MAX_LABEL_LENGTH + 1),
+        "appliesTo": "assets",
+        "field": "name",
+        "operator": "equals",
+        "value": "a",
+    }
+    parsed = parse_rules([[rule]], {"assets": {"name": "text"}})
+
+    assert [skipped.code.value for skipped in parsed.skipped] == ["malformed"]

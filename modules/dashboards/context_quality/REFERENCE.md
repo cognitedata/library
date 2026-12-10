@@ -530,7 +530,7 @@ In the variable, the same list is written as JSON text, like the module's other 
 | Number | `equals`, `notEquals`, `greaterThan`, `lessThan`, `in` |
 | True or false | `equals` |
 | Date or time | `before`, `after`: an ISO 8601 date or date-time. A date alone is the start of that day in UTC; no offset means UTC |
-| Direct relation | `equals`, `in`, compared by the external id of its target |
+| Direct relation | `equals`, `in`, compared by the external id of its target. The target's space is ignored, so two targets with the same external id in different spaces both match |
 | Any | `isEmpty`, `isNotEmpty` |
 
 Text is compared **without case and without surrounding spaces**. A property that is missing or empty matches **only**
@@ -595,9 +595,14 @@ by an older dashboard, or from Fusion without an `exclusionRules` input) is read
 `scope`. **Not yet verified on a deployed project:** that a missing key arrives as that text, as nothing, or as `null`;
 all three are handled.
 
-**Upgrading a deployed backend.** `metricsExclusionRules` is a new variable. Add `metricsExclusionRules: '[]'` to the
+**Upgrading a deployed backend. This is a breaking change to `config.<env>.yaml`.** `metricsExclusionRules` is a new variable. Add `metricsExclusionRules: '[]'` to the
 `variables.modules.dashboards.context_quality` block of every `config.<env>.yaml`, or `cdf build` stops with
 `Unresolved variable 'metricsExclusionRules'`.
+
+**Rolling back.** The change to the run log's container is additive (a nullable `ruleDefinition` text), and the data
+modeling service refuses to remove a property from a container that holds records. To roll back, revert the function, the
+workflow and the app, and keep the container as it is. Older readers ignore the `exclusionRule` rows and the `rule:`
+categories.
 
 ### Location filters as a scope
 

@@ -141,9 +141,12 @@ def build_catalog(
 
 
 def _names_other_than(sources: Sequence[object], catalog: Mapping[str, object]) -> bool:
-    """Whether a rule is for something that is not in `catalog`: a view of the config file, or a mistake."""
+    """Whether a rule is for something that is not in `catalog`: a view of the config file, or a mistake.
+    An `appliesTo` that is not text names nothing; `parse_rules` skips that rule as malformed."""
     return any(
-        isinstance(entry, Mapping) and entry.get("appliesTo") not in catalog
+        isinstance(entry, Mapping)
+        and isinstance(applies_to := entry.get("appliesTo"), str)
+        and applies_to not in catalog
         for source in sources
         if isinstance(source, list)
         for entry in source

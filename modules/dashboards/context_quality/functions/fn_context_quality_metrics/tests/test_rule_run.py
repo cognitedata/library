@@ -371,3 +371,14 @@ def test_validate_without_rules_answers_as_it_did(monkeypatch: pytest.MonkeyPatc
     response = check(RecordingClient(), SAMPLE_RESOURCES, {})
 
     assert set(response) == {"status", "action", "facilities", "metrics", "warnings"}
+
+
+@pytest.mark.parametrize("applies_to", [["assets"], {"kind": "assets"}, None, 7])
+def test_a_rule_whose_applies_to_is_not_text_is_skipped_and_the_run_goes_on(applies_to: object) -> None:
+    bad = {**EQUIPMENT, "label": "Bad target", "appliesTo": applies_to}
+
+    assert rule_run._names_other_than([[bad, EQUIPMENT]], CATALOG) is False
+    parsed = parse_rules([[bad, EQUIPMENT]], CATALOG)
+
+    assert [skipped.code.value for skipped in parsed.skipped] == ["malformed"]
+    assert [applied.rule.label for applied in parsed.applied] == [EQUIPMENT["label"]]
