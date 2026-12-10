@@ -67,6 +67,13 @@ cdf modules init .      # in a new project; otherwise: cdf modules add .
 Select **Contextualization Quality Dashboard** > **Contextualization Quality Dashboard Backend**. Toolkit adds `context_quality` to
 your `config.<env>.yaml`.
 
+The module is also part of the **Foundation Deployment Pack** (`dp:foundation`): select it there, together with the
+app, if you set up the project from that pack. The Foundation setup wizard does not configure this module, so do
+Steps 2 and 3 below either way. The Foundation pack's build and deploy
+([its Steps 4–5](../../common/cdf_project_foundation/README.md#step-4--build-and-validate-with-a-dry-run)) replace
+Step 4 here; then do [Step 5 below](#step-5-run-it-once-and-check) (run it once). The backend deploys with the Toolkit
+first; the app deploys separately with the apps CLI.
+
 ### Step 2: Set the environment values
 
 Add to `.env` (nothing secret is stored in the module):

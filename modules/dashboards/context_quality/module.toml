@@ -2,3 +2,4 @@
 title = "Contextualization Quality Dashboard Backend"
 id = "dp:context_quality:backend"
 package_id = "dp:context_quality"
+is_selected_by_default = false
