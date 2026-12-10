@@ -7,7 +7,7 @@ search_data_model_name: ISA manufacturing search SOL
 # Bumps independently of dm_enterprise_version in isa_manufacturing_extension.
 dm_search_version: v1
 
-search_location_filter_external_id: loc_isa_manufacturing_search
+search_location_filter_external_id: loc_manufacturing_search_all
 search_location_filter_name: ISA manufacturing search solution model (SOL)
 
 # Search schema admin. Shares the IdP group of admin_isa_all_* in the enterprise module.

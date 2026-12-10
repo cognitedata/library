@@ -48,7 +48,7 @@ This keeps them apart from the enterprise views (`ISAAsset`, `Equipment`, …) i
 | Schema space | `data_modeling/search.Space.yaml` | `{{ search_space }}` (`dm_sol_isa_manufacturing_search`) |
 | Views | `data_modeling/views/Search<Entity>.View.yaml` (26) | `Search<Entity>` |
 | Data model | `data_modeling/search.DataModel.yaml` | `{{ search_data_model_external_id }}` (`ISA_Manufacturing_Search_SOL`) `{{ dm_search_version }}` (`v1`) |
-| Location filter | `locations/search.LocationFilter.yaml` | `{{ search_location_filter_external_id }}` (`loc_isa_manufacturing_search`) |
+| Location filter | `locations/search.LocationFilter.yaml` | `{{ search_location_filter_external_id }}` (`loc_manufacturing_search_all`) |
 | Access groups | `auth/admin.Group.yaml`, `auth/sol_consumer.Group.yaml` | `{{ search_admin_group_name }}` (`admin_isa_sol_dev`), `{{ sol_consumer_group_name }}` (`consumer_isa_sol_dev`) |
 
 ### Access groups

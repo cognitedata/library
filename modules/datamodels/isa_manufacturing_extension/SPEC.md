@@ -100,7 +100,7 @@ Every entity touches the same set of files:
 |-------|-------|
 | Enterprise | `data_modeling/containers/<Entity>.Container.yaml`, `data_modeling/views/<Entity>.View.yaml`, `enterprise.DataModel.yaml` entry, `source`/`through` on related enterprise views |
 | Search | `isa_manufacturing_extension_search/data_modeling/views/Search<Entity>.View.yaml` (view externalId `Search<Entity>`), `search.DataModel.yaml` entry, reverses on related search views |
-| Processing | `tr_isa_<source>_all_to_<entity>.Transformation.{yaml,sql}`, workflow task in `wf_isa_all_to_manufacturing.WorkflowVersion.yaml`, RAW table + sample rows (demo) or project RAW |
+| Processing | `tr_isa_all_to_<entity>.Transformation.{yaml,sql}`, workflow task in `wf_isa_all_to_manufacturing.WorkflowVersion.yaml`, RAW table + sample rows (demo) or project RAW |
 
 **Add:** new container (`usedFor: node`, description, indexes on every direct relation), new view with
 `source` on every direct, add to the data model, add the search view + reverses, add ingestion.
@@ -125,10 +125,10 @@ on other views.
 | Instance space | `inst_{snake_case}` | `inst_isa_manufacturing`, `inst_oslo_isa_manufacturing` |
 | View / container | PascalCase, singular, not reserved | `ProcessCell`, `MaterialLot` |
 | Property | camelCase, including reverse relations; no reserved names such as `version` | `recipeVersion`, `processCells` |
-| Location filter | `loc_{location}` | `loc_manufacturing_all` |
+| Location filter | `loc_{location}` | `loc_manufacturing_all`, `loc_manufacturing_search_all` |
 | Data set | `ds_{data_type}_{location}` | `ds_manufacturing_all` |
-| Transformation | `tr_{source}_{location}_to_{target}` | `tr_isa_asset_all_to_site` |
-| Workflow / trigger | `wf_…` / `trigger_` + workflow id | `wf_isa_all_to_manufacturing` |
+| Transformation | `tr_{source}_{location}_to_{target}` | `tr_isa_all_to_site` |
+| Workflow / trigger | `wf_{source}_{location}_to_{target}` / `trigger_` + workflow id | `wf_isa_all_to_manufacturing` |
 | Access group | `<persona>_isa_<type>_<environment>`; types `all`, `pp`, `dom`, `sol`, `wf` | `producer_isa_pp_prod`, `consumer_isa_sol_prod` |
 
 `dom`, `sol` and `wf` are template-specific group type tokens (same vocabulary as the industry template);
