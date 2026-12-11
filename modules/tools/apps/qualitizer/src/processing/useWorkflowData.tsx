@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { normalizeStatus } from "@/shared/time-utils";
-import {
-  DEFAULT_PROCESSING_EXECUTION_CAP,
-  type LoadState,
-  type ProcessingDataLoadProgress,
-  type ProcessingRequestStats,
-  type WorkflowExecutionSummary,
-} from "./types";
 import { useI18n } from "@/shared/i18n";
+import { normalizeStatus } from "@/shared/time-utils";
 import { withTransientRetries } from "@/shared/transient-http-retry";
 import {
   isStaleProcessingFetch,
@@ -16,6 +9,13 @@ import {
   useProcessingSeriesFetchLoading,
   useProcessingWindowSessionReset,
 } from "./processing-request-stats";
+import {
+  DEFAULT_PROCESSING_EXECUTION_CAP,
+  type LoadState,
+  type ProcessingDataLoadProgress,
+  type ProcessingRequestStats,
+  type WorkflowExecutionSummary,
+} from "./types";
 
 type WorkflowExecutionsListApiResponse = {
   data?: {
@@ -53,7 +53,9 @@ export function useWorkflowData({
   const [workflowsStatus, setWorkflowsStatus] = useState<LoadState>("idle");
   const [executionsTruncated, setExecutionsTruncated] = useState(false);
   const [workflowsError, setWorkflowsError] = useState<string | null>(null);
-  const [workflowExecutionsAll, setWorkflowExecutionsAll] = useState<WorkflowExecutionSummary[]>([]);
+  const [workflowExecutionsAll, setWorkflowExecutionsAll] = useState<WorkflowExecutionSummary[]>(
+    []
+  );
   const [workflowDetails, setWorkflowDetails] = useState<Record<string, unknown> | null>(null);
   const [workflowDetailsStatus, setWorkflowDetailsStatus] = useState<LoadState>("idle");
   const [workflowDetailsError, setWorkflowDetailsError] = useState<string | null>(null);
@@ -159,7 +161,9 @@ export function useWorkflowData({
         if (!cancelled && !isStaleProcessingFetch(fetchGeneration, generation)) {
           setLoadProgress(null);
           setRequestStats(null);
-          setWorkflowsError(error instanceof Error ? error.message : t("processing.error.workflows"));
+          setWorkflowsError(
+            error instanceof Error ? error.message : t("processing.error.workflows")
+          );
           setWorkflowsStatus("error");
         }
       }

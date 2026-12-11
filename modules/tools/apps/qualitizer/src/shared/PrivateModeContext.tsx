@@ -52,9 +52,7 @@ export function PrivateModeProvider({ children }: { children: React.ReactNode })
         }
         // eslint-disable-next-line no-console
         console.log(
-          next
-            ? "%c🔒 Private mode enabled"
-            : "%c🔓 Private mode disabled",
+          next ? "%c🔒 Private mode enabled" : "%c🔓 Private mode disabled",
           `color: ${next ? "#f97316" : "#22c55e"}; font-weight: bold`
         );
         return next;

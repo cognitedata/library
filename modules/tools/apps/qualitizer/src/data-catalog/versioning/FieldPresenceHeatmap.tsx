@@ -1,7 +1,7 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
-import type { DmVersionSnapshot } from "./version-history-types";
 import { isLikelyFullViewDef, parseViewsArray, snapshotForKey } from "./version-history-diff";
+import type { DmVersionSnapshot } from "./version-history-types";
 
 const HEATMAP_VER_PROP_SEP = "\x1f";
 
@@ -37,7 +37,9 @@ type HeatmapRootContrib = {
   entry: EffectivePropEntry;
 };
 
-function buildFullViewDefMapFromSnapshot(snap: DmVersionSnapshot): Map<string, Record<string, unknown>> {
+function buildFullViewDefMapFromSnapshot(
+  snap: DmVersionSnapshot
+): Map<string, Record<string, unknown>> {
   const m = new Map<string, Record<string, unknown>>();
   const raw = snap.views;
   if (!Array.isArray(raw)) return m;
@@ -139,7 +141,9 @@ function WinnerMappingDetailBlock({
           <dd className={`${valueCell} break-all`}>{mapping.containerPropertyIdentifier}</dd>
         </dl>
       ) : (
-        <p className={`${valueCell} text-slate-600`}>{t("dataCatalog.versionHistory.fieldHeatmapResolutionRowStorageUnknown")}</p>
+        <p className={`${valueCell} text-slate-600`}>
+          {t("dataCatalog.versionHistory.fieldHeatmapResolutionRowStorageUnknown")}
+        </p>
       )}
     </div>
   );
@@ -224,14 +228,18 @@ function preferredRawByModelViewKey(snap: DmVersionSnapshot): Map<string, unknow
 }
 
 /** Per property name: contributing model member views and effective winner / shadowed chain (within each root). */
-function effectivePropertyContributorsByProp(snap: DmVersionSnapshot): Map<string, HeatmapRootContrib[]> {
+function effectivePropertyContributorsByProp(
+  snap: DmVersionSnapshot
+): Map<string, HeatmapRootContrib[]> {
   const byProp = new Map<string, HeatmapRootContrib[]>();
   const defMap = buildFullViewDefMapFromSnapshot(snap);
 
   for (const [viewKey, raw] of preferredRawByModelViewKey(snap)) {
     const resolved = resolveEffectivePropsForViewKey(viewKey, defMap, new Set());
     const eff =
-      resolved.size > 0 ? resolved : fallbackPropsFromRawView(raw) ?? new Map<string, EffectivePropEntry>();
+      resolved.size > 0
+        ? resolved
+        : (fallbackPropsFromRawView(raw) ?? new Map<string, EffectivePropEntry>());
 
     for (const [propName, entry] of eff) {
       const list = byProp.get(propName) ?? [];
@@ -353,12 +361,7 @@ function isTrivialResolutionRow(row: HeatmapResolutionRowData): boolean {
 }
 
 function detailUnderlyingStorageSummary(rows: HeatmapResolutionRowData[]): {
-  kind:
-    | "none-mapped"
-    | "unified-all"
-    | "unified-partial"
-    | "distinct"
-    | "distinct-partial";
+  kind: "none-mapped" | "unified-all" | "unified-partial" | "distinct" | "distinct-partial";
   total: number;
   mapped?: number;
   distinct?: number;
@@ -593,10 +596,13 @@ function HeatmapResolutionChips({
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   if (rows.length === 0) return null;
-  const labelCell = "min-w-0 shrink-0 text-[9px] font-medium uppercase tracking-wide text-slate-500";
+  const labelCell =
+    "min-w-0 shrink-0 text-[9px] font-medium uppercase tracking-wide text-slate-500";
   const valueCell = "min-w-0 font-mono text-[10px] leading-snug text-slate-800";
 
-  const storageMappings = rows.map((r) => r.winnerMapping).filter(Boolean) as WinnerContainerMapping[];
+  const storageMappings = rows
+    .map((r) => r.winnerMapping)
+    .filter(Boolean) as WinnerContainerMapping[];
   const uniqueStorageKeys = [...new Set(storageMappings.map((m) => winnerMappingStorageKey(m)))];
 
   return (
@@ -621,7 +627,9 @@ function HeatmapResolutionChips({
                 <span className={labelCell}>
                   {t("dataCatalog.versionHistory.fieldHeatmapResolutionRowMember")}
                 </span>
-                <span className={`${valueCell} rounded border border-slate-300 bg-white px-1.5 py-0.5 break-all`}>
+                <span
+                  className={`${valueCell} rounded border border-slate-300 bg-white px-1.5 py-0.5 break-all`}
+                >
                   {formatDmViewKey(row.rootKey)}
                 </span>
                 <span className="col-span-2 text-[9px] leading-snug text-slate-600">
@@ -639,7 +647,9 @@ function HeatmapResolutionChips({
                 <span className={labelCell}>
                   {t("dataCatalog.versionHistory.fieldHeatmapResolutionRowMember")}
                 </span>
-                <span className={`${valueCell} rounded border border-slate-300 bg-white px-1.5 py-0.5 break-all`}>
+                <span
+                  className={`${valueCell} rounded border border-slate-300 bg-white px-1.5 py-0.5 break-all`}
+                >
                   {formatDmViewKey(row.rootKey)}
                 </span>
                 <span className="col-span-2 text-[9px] leading-snug text-slate-600">
@@ -753,21 +763,26 @@ function HeatmapWinnerDriftChips({
         <div key={`${b.relation}:${b.neighborVersion}`} className="min-w-0">
           <p className="mb-1 text-[10px] font-medium text-slate-600">
             {b.relation === "older"
-              ? t("dataCatalog.versionHistory.fieldHeatmapDriftVsOlder", { version: b.neighborVersion })
-              : t("dataCatalog.versionHistory.fieldHeatmapDriftVsNewer", { version: b.neighborVersion })}
+              ? t("dataCatalog.versionHistory.fieldHeatmapDriftVsOlder", {
+                  version: b.neighborVersion,
+                })
+              : t("dataCatalog.versionHistory.fieldHeatmapDriftVsNewer", {
+                  version: b.neighborVersion,
+                })}
           </p>
           <div className="flex flex-col gap-1.5">
             {b.changes.map((ch) => {
               const cellVersion = driftCell?.version ?? "";
-              const targetVer = driftRootAddRemoveTargetVersion(b.relation, cellVersion, b.neighborVersion);
+              const targetVer = driftRootAddRemoveTargetVersion(
+                b.relation,
+                cellVersion,
+                b.neighborVersion
+              );
               const rk = formatDmViewKey(ch.rootKey);
 
               if (ch.driftRowKind === "root_added") {
                 return (
-                  <p
-                    key={ch.rootKey}
-                    className="text-[10px] leading-snug text-emerald-900"
-                  >
+                  <p key={ch.rootKey} className="text-[10px] leading-snug text-emerald-900">
                     {t("dataCatalog.versionHistory.fieldHeatmapDriftRootAdded", {
                       version: targetVer,
                       root: rk,
@@ -778,10 +793,7 @@ function HeatmapWinnerDriftChips({
               }
               if (ch.driftRowKind === "root_removed") {
                 return (
-                  <p
-                    key={ch.rootKey}
-                    className="text-[10px] leading-snug text-rose-900"
-                  >
+                  <p key={ch.rootKey} className="text-[10px] leading-snug text-rose-900">
                     {t("dataCatalog.versionHistory.fieldHeatmapDriftRootRemoved", {
                       version: targetVer,
                       root: rk,
@@ -792,7 +804,10 @@ function HeatmapWinnerDriftChips({
               }
 
               return (
-                <div key={ch.rootKey} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px]">
+                <div
+                  key={ch.rootKey}
+                  className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px]"
+                >
                   <span className="rounded border border-slate-200 bg-white px-1 py-px font-mono text-slate-600 break-all">
                     {rk}
                   </span>
@@ -888,7 +903,9 @@ export function buildFieldPresenceHeatmap(
   const union = new Set<string>();
   for (const ver of versions) {
     const snap = snapshotForKey(dmKey, ver, detailsMap, rowVersions.get(ver));
-    const byProp = snap ? effectivePropertyContributorsByProp(snap) : new Map<string, HeatmapRootContrib[]>();
+    const byProp = snap
+      ? effectivePropertyContributorsByProp(snap)
+      : new Map<string, HeatmapRootContrib[]>();
     perVersion.push(byProp);
     for (const p of byProp.keys()) union.add(p);
   }
@@ -933,7 +950,11 @@ const HEAT_ROW_H = 22;
 const HEAT_ROW_LABEL_W = 200;
 
 /** Rows are newest-first (index 0 = latest). True if field is absent here but present in some newer row. */
-function heatmapFieldMissingBeforeLaterRevision(matrix: boolean[][], ri: number, ci: number): boolean {
+function heatmapFieldMissingBeforeLaterRevision(
+  matrix: boolean[][],
+  ri: number,
+  ci: number
+): boolean {
   if (matrix[ri]?.[ci]) return false;
   for (let j = 0; j < ri; j++) {
     if (matrix[j]?.[ci]) return true;
@@ -1061,9 +1082,7 @@ export function FieldPresenceHeatmap({
   const showHoverOnly = pinned == null && hover != null;
 
   const alsoHovering =
-    pinned != null &&
-    hover != null &&
-    (hover.ri !== pinned.ri || hover.ci !== pinned.ci)
+    pinned != null && hover != null && (hover.ri !== pinned.ri || hover.ci !== pinned.ci)
       ? cellAt(hover.ri, hover.ci)
       : null;
 
@@ -1126,11 +1145,21 @@ export function FieldPresenceHeatmap({
             </p>
           ) : primaryDetail ? (
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] leading-snug">
-              <dt className="text-slate-500">{t("dataCatalog.versionHistory.fieldHeatmapDetailVersion")}</dt>
-              <dd className="min-w-0 break-all font-mono text-slate-900">{primaryDetail.version}</dd>
-              <dt className="text-slate-500">{t("dataCatalog.versionHistory.fieldHeatmapDetailField")}</dt>
-              <dd className="min-w-0 break-all font-mono text-slate-900">{primaryDetail.propName}</dd>
-              <dt className="text-slate-500">{t("dataCatalog.versionHistory.fieldHeatmapDetailPresence")}</dt>
+              <dt className="text-slate-500">
+                {t("dataCatalog.versionHistory.fieldHeatmapDetailVersion")}
+              </dt>
+              <dd className="min-w-0 break-all font-mono text-slate-900">
+                {primaryDetail.version}
+              </dd>
+              <dt className="text-slate-500">
+                {t("dataCatalog.versionHistory.fieldHeatmapDetailField")}
+              </dt>
+              <dd className="min-w-0 break-all font-mono text-slate-900">
+                {primaryDetail.propName}
+              </dd>
+              <dt className="text-slate-500">
+                {t("dataCatalog.versionHistory.fieldHeatmapDetailPresence")}
+              </dt>
               <dd className="font-medium text-slate-900">
                 {primaryDetail.exists
                   ? t("dataCatalog.versionHistory.fieldHeatmapDetailYes")
@@ -1157,7 +1186,9 @@ export function FieldPresenceHeatmap({
                       if (sum.kind === "none-mapped") {
                         return (
                           <p className="text-slate-600">
-                            {t("dataCatalog.versionHistory.fieldHeatmapResolutionRowStorageUnknown")}
+                            {t(
+                              "dataCatalog.versionHistory.fieldHeatmapResolutionRowStorageUnknown"
+                            )}
                           </p>
                         );
                       }
@@ -1165,19 +1196,26 @@ export function FieldPresenceHeatmap({
                         return (
                           <div className="space-y-1">
                             <p>
-                              {t("dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageUnifiedAll", {
-                                total: sum.total,
-                                container: cid(sum.m),
-                                propertyId: sum.m.containerPropertyIdentifier,
-                              })}
+                              {t(
+                                "dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageUnifiedAll",
+                                {
+                                  total: sum.total,
+                                  container: cid(sum.m),
+                                  propertyId: sum.m.containerPropertyIdentifier,
+                                }
+                              )}
                             </p>
                             <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono text-[10px] text-slate-900">
                               <dt className="text-slate-500">
-                                {t("dataCatalog.versionHistory.fieldHeatmapResolutionRowUnderlyingContainer")}
+                                {t(
+                                  "dataCatalog.versionHistory.fieldHeatmapResolutionRowUnderlyingContainer"
+                                )}
                               </dt>
                               <dd className="break-all">{cid(sum.m)}</dd>
                               <dt className="text-slate-500">
-                                {t("dataCatalog.versionHistory.fieldHeatmapResolutionRowContainerPropertyId")}
+                                {t(
+                                  "dataCatalog.versionHistory.fieldHeatmapResolutionRowContainerPropertyId"
+                                )}
                               </dt>
                               <dd className="break-all">{sum.m.containerPropertyIdentifier}</dd>
                             </dl>
@@ -1187,32 +1225,45 @@ export function FieldPresenceHeatmap({
                       if (sum.kind === "unified-partial" && sum.m && sum.mapped != null) {
                         return (
                           <p className="text-slate-800">
-                            {t("dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageUnifiedPartial", {
-                              mapped: sum.mapped,
-                              total: sum.total,
-                              container: cid(sum.m),
-                              propertyId: sum.m.containerPropertyIdentifier,
-                            })}
+                            {t(
+                              "dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageUnifiedPartial",
+                              {
+                                mapped: sum.mapped,
+                                total: sum.total,
+                                container: cid(sum.m),
+                                propertyId: sum.m.containerPropertyIdentifier,
+                              }
+                            )}
                           </p>
                         );
                       }
                       if (sum.kind === "distinct" && sum.mapped != null && sum.distinct != null) {
                         return (
                           <p className="text-amber-950">
-                            {t("dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageDistinct", {
-                              mapped: sum.mapped,
-                              distinct: sum.distinct,
-                            })}
+                            {t(
+                              "dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageDistinct",
+                              {
+                                mapped: sum.mapped,
+                                distinct: sum.distinct,
+                              }
+                            )}
                           </p>
                         );
                       }
-                      if (sum.kind === "distinct-partial" && sum.mapped != null && sum.distinct != null) {
+                      if (
+                        sum.kind === "distinct-partial" &&
+                        sum.mapped != null &&
+                        sum.distinct != null
+                      ) {
                         return (
                           <p className="text-amber-950">
-                            {t("dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageDistinctPartial", {
-                              mapped: sum.mapped,
-                              distinct: sum.distinct,
-                            })}
+                            {t(
+                              "dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorageDistinctPartial",
+                              {
+                                mapped: sum.mapped,
+                                distinct: sum.distinct,
+                              }
+                            )}
                           </p>
                         );
                       }
@@ -1236,7 +1287,8 @@ export function FieldPresenceHeatmap({
                       </p>
                     ) : (
                       <>
-                        {primaryResolutionDetail != null && primaryResolutionDetail.displayRows.length > 0 ? (
+                        {primaryResolutionDetail != null &&
+                        primaryResolutionDetail.displayRows.length > 0 ? (
                           <HeatmapResolutionChips
                             rows={primaryResolutionDetail.displayRows}
                             emphasizeSupplyingWinner={
@@ -1246,11 +1298,15 @@ export function FieldPresenceHeatmap({
                             t={t}
                           />
                         ) : null}
-                        {primaryResolutionDetail != null && primaryResolutionDetail.omittedTrivialCount > 0 ? (
+                        {primaryResolutionDetail != null &&
+                        primaryResolutionDetail.omittedTrivialCount > 0 ? (
                           <p className="mt-1.5 text-[10px] leading-snug text-slate-500">
-                            {t("dataCatalog.versionHistory.fieldHeatmapResolutionOmittedTrivialRoots", {
-                              count: primaryResolutionDetail.omittedTrivialCount,
-                            })}
+                            {t(
+                              "dataCatalog.versionHistory.fieldHeatmapResolutionOmittedTrivialRoots",
+                              {
+                                count: primaryResolutionDetail.omittedTrivialCount,
+                              }
+                            )}
                           </p>
                         ) : null}
                       </>
@@ -1321,9 +1377,12 @@ export function FieldPresenceHeatmap({
                       />
                       {alsoHoverResolutionDetail.omittedTrivialCount > 0 ? (
                         <p className="mt-1.5 text-[10px] leading-snug text-slate-500">
-                          {t("dataCatalog.versionHistory.fieldHeatmapResolutionOmittedTrivialRoots", {
-                            count: alsoHoverResolutionDetail.omittedTrivialCount,
-                          })}
+                          {t(
+                            "dataCatalog.versionHistory.fieldHeatmapResolutionOmittedTrivialRoots",
+                            {
+                              count: alsoHoverResolutionDetail.omittedTrivialCount,
+                            }
+                          )}
                         </p>
                       ) : null}
                     </>
@@ -1335,7 +1394,9 @@ export function FieldPresenceHeatmap({
                 t={t}
                 withTopRule={alsoHovering.resolutionRows.length > 0}
                 driftCell={{ version: alsoHovering.version, field: alsoHovering.propName }}
-                onDriftMissingWinnerClick={(p) => setHeatmapDriftDebugJson(JSON.stringify(p, null, 2))}
+                onDriftMissingWinnerClick={(p) =>
+                  setHeatmapDriftDebugJson(JSON.stringify(p, null, 2))
+                }
               />
             </div>
           ) : null}
@@ -1460,10 +1521,7 @@ export function FieldPresenceHeatmap({
                   const stroke = isPinned ? "#1d4ed8" : isHover ? "#64748b" : "#e2e8f0";
                   const strokeW = isPinned ? 1.25 : isHover ? 0.9 : 0.35;
                   const memCount = exists
-                    ? Math.max(
-                        contributorCountByCellKey.get(heatmapCellKey(ver, colKey)) ?? 1,
-                        1
-                      )
+                    ? Math.max(contributorCountByCellKey.get(heatmapCellKey(ver, colKey)) ?? 1, 1)
                     : 0;
                   const absentFill = addedGapOrange ? "#fb923c" : "#ffffff";
                   const solidLightBlueDrift = exists && winnerDrift && memCount <= 1;
@@ -1472,7 +1530,13 @@ export function FieldPresenceHeatmap({
                   return (
                     <g key={colKey} pointerEvents="none">
                       {!exists ? (
-                        <rect x={cx} y={cy} width={HEAT_CELL_W} height={HEAT_CELL_H} fill={absentFill} />
+                        <rect
+                          x={cx}
+                          y={cy}
+                          width={HEAT_CELL_W}
+                          height={HEAT_CELL_H}
+                          fill={absentFill}
+                        />
                       ) : solidLightBlueDrift ? (
                         <rect
                           x={cx}
@@ -1483,7 +1547,13 @@ export function FieldPresenceHeatmap({
                         />
                       ) : (
                         <>
-                          <rect x={cx} y={cy} width={HEAT_CELL_W} height={HEAT_CELL_H} fill={basePresentFill} />
+                          <rect
+                            x={cx}
+                            y={cy}
+                            width={HEAT_CELL_W}
+                            height={HEAT_CELL_H}
+                            fill={basePresentFill}
+                          />
                           {winnerDrift ? (
                             <rect
                               x={cx}
@@ -1527,7 +1597,10 @@ export function FieldPresenceHeatmap({
             />
             {t("dataCatalog.versionHistory.fieldHeatmapLegendSwatchOneMember")}
           </span>
-          <span className="flex items-center gap-1" title={t("dataCatalog.versionHistory.fieldHeatmapLegendSwatchMultiTitle")}>
+          <span
+            className="flex items-center gap-1"
+            title={t("dataCatalog.versionHistory.fieldHeatmapLegendSwatchMultiTitle")}
+          >
             <span className="flex shrink-0 gap-px">
               {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                 <span

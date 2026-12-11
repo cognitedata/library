@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import { useI18n } from "@/shared/i18n";
 import {
-  getPropertyColorClasses,
   type DocLookupDataCategory,
+  getPropertyColorClasses,
   type PropertyColorClasses,
 } from "./doc-lookup-colors";
 import type {
@@ -64,7 +64,12 @@ export function AssetPathBreadcrumb({
   category: DocLookupDataCategory;
 }) {
   return (
-    <AssetHierarchyBreadcrumb path={path} root={path[0] ?? null} parent={null} category={category} />
+    <AssetHierarchyBreadcrumb
+      path={path}
+      root={path[0] ?? null}
+      parent={null}
+      category={category}
+    />
   );
 }
 
@@ -240,7 +245,9 @@ export function CogniteAssetHierarchyCard({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-800">
             {hierarchy.root !== null ? (
               <span className="font-mono">
-                <span className={`font-sans text-[10px] font-medium uppercase ${styles.label} opacity-75`}>
+                <span
+                  className={`font-sans text-[10px] font-medium uppercase ${styles.label} opacity-75`}
+                >
                   {t("dataCatalog.docLookup.hierarchy.root")}{" "}
                 </span>
                 {hierarchy.root.space} / {hierarchy.root.externalId}
@@ -248,7 +255,9 @@ export function CogniteAssetHierarchyCard({
             ) : null}
             {hierarchy.parent !== null ? (
               <span className="font-mono">
-                <span className={`font-sans text-[10px] font-medium uppercase ${styles.label} opacity-75`}>
+                <span
+                  className={`font-sans text-[10px] font-medium uppercase ${styles.label} opacity-75`}
+                >
                   {t("dataCatalog.docLookup.hierarchy.parent")}{" "}
                 </span>
                 {hierarchy.parent.space} / {hierarchy.parent.externalId}
@@ -274,7 +283,11 @@ export function CogniteAssetPathCard({
   const colors = getPropertyColorClasses("path", category);
 
   return (
-    <PropertyTypeCard title={t("dataCatalog.docLookup.cogniteAssetPath")} colors={colors} changed={changed}>
+    <PropertyTypeCard
+      title={t("dataCatalog.docLookup.cogniteAssetPath")}
+      colors={colors}
+      changed={changed}
+    >
       <AssetPathBreadcrumb path={path} category={category} />
     </PropertyTypeCard>
   );

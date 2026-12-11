@@ -1,5 +1,4 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { toTimestampLoose } from "@/shared/time-utils";
 import {
   CDF_BROWSER_URL,
   CDF_CLUSTER,
@@ -7,18 +6,19 @@ import {
   getTransformationRunHistoryUrl,
   getWorkflowEditorUrl,
 } from "@/shared/cdf-browser-url";
+import { toTimestampLoose } from "@/shared/time-utils";
+import { loadTransformationJobsForWindow } from "@/transformations/transformation-jobs-service";
+import type { ResourceHealth, ResourceReport, RunEntry } from "./types";
 import {
-  FAILED_STATUSES,
-  MAX_RECENT_RUNS,
-  SUCCESS_STATUSES,
   classifyHealth,
+  FAILED_STATUSES,
   isFailed,
   isSuccess,
+  MAX_RECENT_RUNS,
   normalize,
+  SUCCESS_STATUSES,
   uptimePercentage,
 } from "./uptime";
-import type { ResourceHealth, ResourceReport, RunEntry } from "./types";
-import { loadTransformationJobsForWindow } from "@/transformations/transformation-jobs-service";
 
 const API_LIST_LIMIT = 500;
 const API_RUNS_LIMIT = 100;
@@ -57,7 +57,16 @@ function sortRecentRuns(runs: RunEntry[]): RunEntry[] {
 }
 
 function finalizeResource(
-  base: Omit<ResourceHealth, "runsInWindow" | "successful" | "failed" | "uptimePercentage" | "recentRuns" | "lastStatus" | "lastRunMs">,
+  base: Omit<
+    ResourceHealth,
+    | "runsInWindow"
+    | "successful"
+    | "failed"
+    | "uptimePercentage"
+    | "recentRuns"
+    | "lastStatus"
+    | "lastRunMs"
+  >,
   runs: RunEntry[]
 ): ResourceHealth {
   const inWindow = runs;
@@ -179,10 +188,14 @@ export async function fetchExtractionPipelineHealth(opts: FetcherOpts): Promise<
 
     const filtered = configs.filter((c) => matchesDataset(c.dataSetId, datasetId));
     const totalCount = filtered.length;
-    const toProcess = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT) : filtered;
-    const sampling = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount } : undefined;
+    const toProcess =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT)
+        : filtered;
+    const sampling =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount }
+        : undefined;
     const resources: ResourceHealth[] = [];
 
     for (const cfg of toProcess) {
@@ -279,10 +292,14 @@ export async function fetchWorkflowHealth(opts: FetcherOpts): Promise<ResourceRe
 
     const filtered = workflows.filter((w) => matchesDataset(w.dataSetId, datasetId));
     const totalCount = filtered.length;
-    const toProcess = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT) : filtered;
-    const sampling = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount } : undefined;
+    const toProcess =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT)
+        : filtered;
+    const sampling =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount }
+        : undefined;
 
     const executions: WorkflowExec[] = [];
     let execCursor: string | undefined;
@@ -329,10 +346,7 @@ export async function fetchWorkflowHealth(opts: FetcherOpts): Promise<ResourceRe
 
     return buildReport("Workflow", resources, thresholdPct, [], sampling);
   } catch (err) {
-    return errorReport(
-      "Workflow",
-      err instanceof Error ? err.message : "Failed to load workflows"
-    );
+    return errorReport("Workflow", err instanceof Error ? err.message : "Failed to load workflows");
   }
 }
 
@@ -373,10 +387,14 @@ export async function fetchTransformationHealth(opts: FetcherOpts): Promise<Reso
 
     const filtered = transformations.filter((t) => matchesDataset(t.dataSetId, datasetId));
     const totalCount = filtered.length;
-    const toProcess = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT) : filtered;
-    const sampling = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount } : undefined;
+    const toProcess =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT)
+        : filtered;
+    const sampling =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount }
+        : undefined;
 
     const resources: ResourceHealth[] = [];
     for (const t of toProcess) {
@@ -388,12 +406,11 @@ export async function fetchTransformationHealth(opts: FetcherOpts): Promise<Reso
           windowStart: startMs,
           windowEnd: endMs,
         })) as TransformationJob[];
-        const runs: RunEntry[] = jobs
-          .map<RunEntry>((j) => ({
-            status: j.status ?? "",
-            timeMs: toTimestampLoose(j.startedTime ?? j.finishedTime ?? j.createdTime),
-            message: j.error,
-          }));
+        const runs: RunEntry[] = jobs.map<RunEntry>((j) => ({
+          status: j.status ?? "",
+          timeMs: toTimestampLoose(j.startedTime ?? j.finishedTime ?? j.createdTime),
+          message: j.error,
+        }));
         resources.push(
           finalizeResource(
             {
@@ -497,10 +514,14 @@ export async function fetchFunctionHealth(opts: FetcherOpts): Promise<ResourceRe
       return dataSetByFileId.get(f.fileId) === datasetId;
     });
     const totalCount = filtered.length;
-    const toProcess = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT) : filtered;
-    const sampling = sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
-      ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount } : undefined;
+    const toProcess =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? filtered.slice(0, SAMPLE_RESOURCE_LIMIT)
+        : filtered;
+    const sampling =
+      sampleMode && filtered.length > SAMPLE_RESOURCE_LIMIT
+        ? { isSampled: true, sampledCount: SAMPLE_RESOURCE_LIMIT, totalCount }
+        : undefined;
 
     const extraErrors: ResourceReport["errors"] = [];
     const resources: ResourceHealth[] = [];
@@ -565,10 +586,7 @@ export async function fetchFunctionHealth(opts: FetcherOpts): Promise<ResourceRe
 
     return buildReport("Function", resources, thresholdPct, extraErrors, sampling);
   } catch (err) {
-    return errorReport(
-      "Function",
-      err instanceof Error ? err.message : "Failed to load functions"
-    );
+    return errorReport("Function", err instanceof Error ? err.message : "Failed to load functions");
   }
 }
 

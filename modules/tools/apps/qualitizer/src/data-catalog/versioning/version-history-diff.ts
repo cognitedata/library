@@ -1,4 +1,10 @@
-import type { DmVersionSnapshot, PropChange, TransitionDiff, ViewRef, ViewVersionDiff } from "./version-history-types";
+import type {
+  DmVersionSnapshot,
+  PropChange,
+  TransitionDiff,
+  ViewRef,
+  ViewVersionDiff,
+} from "./version-history-types";
 import { truncJson } from "./version-history-utils";
 
 /**
@@ -6,15 +12,16 @@ import { truncJson } from "./version-history-utils";
  * (space + externalId) is referenced but only the checksum-style version identifier changed, e.g.
  * `reportingSite: Pump (mySpace): abc12 → def34` or `Pump (mySpace): abc12 → def34`.
  */
-const VIEW_REF_VERSION_BUMP_LINE =
-  /^(?:(.+):\s+)?([^\s(]+)\s+\(([^)]+)\):\s+(.+?)\s+→\s+(.+)$/;
+const VIEW_REF_VERSION_BUMP_LINE = /^(?:(.+):\s+)?([^\s(]+)\s+\(([^)]+)\):\s+(.+?)\s+→\s+(.+)$/;
 
 export function isViewRefVersionBumpSemanticLine(line: string): boolean {
   return VIEW_REF_VERSION_BUMP_LINE.test(line.trim());
 }
 
 /** True when the only detected edits are nested view `source` refs whose checksum-style version string changed (same space + externalId). */
-export function viewVersionDiffIsChecksumOnlyNestedViewRefs(diff: ViewVersionDiff | null | undefined): boolean {
+export function viewVersionDiffIsChecksumOnlyNestedViewRefs(
+  diff: ViewVersionDiff | null | undefined
+): boolean {
   if (!diff) return false;
   if (diff.filterChanged) return false;
   if (diff.metaChanges.length > 0) return false;
@@ -65,7 +72,9 @@ function implementsSignature(def: Record<string, unknown>): string {
   return parts.join(" | ");
 }
 
-function isViewRefNode(o: unknown): o is { type: string; space: string; externalId: string; version?: string } {
+function isViewRefNode(
+  o: unknown
+): o is { type: string; space: string; externalId: string; version?: string } {
   if (!o || typeof o !== "object") return false;
   const x = o as Record<string, unknown>;
   return x.type === "view" && typeof x.space === "string" && typeof x.externalId === "string";
@@ -173,7 +182,9 @@ function humanizeViewPropertyChange(propName: string, before: unknown, after: un
   lines.push(...explainViewRefDelta(ba.source, bb.source).map((s) => `${propName}: ${s}`));
   lines.push(...explainTypeRefDelta(ba.type, bb.type).map((s) => `${propName}: ${s}`));
   if (ba.connectionType !== bb.connectionType) {
-    lines.push(`${propName}.connectionType: ${fmtScalar(ba.connectionType)} → ${fmtScalar(bb.connectionType)}`);
+    lines.push(
+      `${propName}.connectionType: ${fmtScalar(ba.connectionType)} → ${fmtScalar(bb.connectionType)}`
+    );
   }
 
   const skip = new Set(["source", "type", "connectionType"]);
@@ -295,7 +306,10 @@ function diffViewDefinitions(
   };
 }
 
-export function buildTransitionDiff(prev: DmVersionSnapshot, next: DmVersionSnapshot): TransitionDiff {
+export function buildTransitionDiff(
+  prev: DmVersionSnapshot,
+  next: DmVersionSnapshot
+): TransitionDiff {
   const modelMetaChanges: string[] = [];
   if ((prev.name ?? "") !== (next.name ?? "")) {
     modelMetaChanges.push(`name: ${prev.name ?? ""} → ${next.name ?? ""}`);

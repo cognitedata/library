@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useAppSdk } from "@/shared/auth";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAppData } from "@/shared/data-cache";
-import { DataCatalogGraph } from "./DataCatalogGraph";
-import { extractFieldValue } from "@/shared/data-catalog-utils";
-import { DataCatalogHelpModal } from "./DataCatalogHelpModal";
-import type { FieldNode, Link, LoadState, ModelNode, SelectedNode, ViewNode } from "./types";
-import { useI18n } from "@/shared/i18n";
 import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
+import { useAppData } from "@/shared/data-cache";
+import { extractFieldValue } from "@/shared/data-catalog-utils";
 import { formatResourceDisplayLabel } from "@/shared/format-resource-display-label";
+import { useI18n } from "@/shared/i18n";
 import { cachedInstancesList } from "@/shared/instances-cache";
 import { Loader } from "@/shared/Loader";
+import { DataCatalogGraph } from "./DataCatalogGraph";
+import { DataCatalogHelpModal } from "./DataCatalogHelpModal";
+import type { FieldNode, Link, LoadState, ModelNode, SelectedNode, ViewNode } from "./types";
 
 const OVERVIEW_FILTER_MIN_CHARS = 3;
 const OVERVIEW_FILTER_DEBOUNCE_MS = 350;
@@ -53,7 +53,8 @@ export function DataCatalogOverview() {
     if (column === "views") return t("dataCatalog.column.views");
     return t("dataCatalog.column.fields");
   };
-  const { dataModels, dataModelsStatus, dataModelsError, loadDataModels, retrieveViews } = useAppData();
+  const { dataModels, dataModelsStatus, dataModelsError, loadDataModels, retrieveViews } =
+    useAppData();
   const [status, setStatus] = useState<LoadState>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [models, setModels] = useState<ModelNode[]>([]);
@@ -399,7 +400,11 @@ export function DataCatalogOverview() {
     const loadMeta = async () => {
       setStatus("loading");
       setErrorMessage(null);
-      setCatalogProgress({ phase: "buildingGraph", modelsTotal: dataModels.length, uniqueViews: 0 });
+      setCatalogProgress({
+        phase: "buildingGraph",
+        modelsTotal: dataModels.length,
+        uniqueViews: 0,
+      });
       try {
         const modelsList: ModelNode[] = [];
         const viewMap = new Map<string, ViewNode>();
@@ -627,7 +632,9 @@ export function DataCatalogOverview() {
             <div className="flex flex-col gap-2 rounded-md border border-slate-200 bg-sky-50 px-4 py-4 text-sm text-slate-600">
               <p className="font-medium text-slate-800">{t("dataCatalog.overview.loadingTitle")}</p>
               {catalogProgress?.phase === "dataModels" ? (
-                <p className="text-xs text-slate-500">{t("dataCatalog.overview.progress.dataModels")}</p>
+                <p className="text-xs text-slate-500">
+                  {t("dataCatalog.overview.progress.dataModels")}
+                </p>
               ) : null}
               {catalogProgress?.phase === "buildingGraph" ? (
                 <p className="text-xs text-slate-500">
@@ -648,7 +655,9 @@ export function DataCatalogOverview() {
                 </p>
               ) : null}
               {!catalogProgress ? (
-                <p className="text-xs text-slate-500">{t("dataCatalog.overview.progress.preparing")}</p>
+                <p className="text-xs text-slate-500">
+                  {t("dataCatalog.overview.progress.preparing")}
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -663,7 +672,9 @@ export function DataCatalogOverview() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="flex flex-col gap-1 text-xs text-slate-600">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-slate-700">{t("dataCatalog.column.dataModels")}</span>
+                    <span className="font-medium text-slate-700">
+                      {t("dataCatalog.column.dataModels")}
+                    </span>
                     <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600">
                       <input
                         type="checkbox"
@@ -695,7 +706,9 @@ export function DataCatalogOverview() {
                 </div>
                 <div className="flex flex-col gap-1 text-xs text-slate-600">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-slate-700">{t("dataCatalog.column.views")}</span>
+                    <span className="font-medium text-slate-700">
+                      {t("dataCatalog.column.views")}
+                    </span>
                     <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600">
                       <input
                         type="checkbox"
@@ -727,7 +740,9 @@ export function DataCatalogOverview() {
                 </div>
                 <div className="flex flex-col gap-1 text-xs text-slate-600">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-slate-700">{t("dataCatalog.column.fields")}</span>
+                    <span className="font-medium text-slate-700">
+                      {t("dataCatalog.column.fields")}
+                    </span>
                     <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600">
                       <input
                         type="checkbox"
@@ -759,7 +774,9 @@ export function DataCatalogOverview() {
                 </div>
                 <div className="flex flex-col gap-1 text-xs text-slate-600">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-slate-700">{t("dataCatalog.column.spaces")}</span>
+                    <span className="font-medium text-slate-700">
+                      {t("dataCatalog.column.spaces")}
+                    </span>
                     <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600">
                       <input
                         type="checkbox"
@@ -799,7 +816,9 @@ export function DataCatalogOverview() {
                 </p>
               ) : null}
               {filtersPendingDebounce ? (
-                <p className="text-[11px] text-slate-500">{t("dataCatalog.filter.debouncePending")}</p>
+                <p className="text-[11px] text-slate-500">
+                  {t("dataCatalog.filter.debouncePending")}
+                </p>
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span>
@@ -885,13 +904,14 @@ export function DataCatalogOverview() {
                     <table className="min-w-full border-collapse text-left text-xs">
                       <thead className="bg-slate-50 text-slate-600">
                         <tr>
-                          {(viewFieldsByKey[
-                            selectedNode.column === "views"
-                              ? selectedNode.node.key
-                              : selectedNode.column === "dataModels"
-                                ? modelToViews.get(selectedNode.node.key)?.[0] ?? ""
-                                : fieldToViews.get(selectedNode.node.key)?.[0] ?? ""
-                          ] ?? []
+                          {(
+                            viewFieldsByKey[
+                              selectedNode.column === "views"
+                                ? selectedNode.node.key
+                                : selectedNode.column === "dataModels"
+                                  ? (modelToViews.get(selectedNode.node.key)?.[0] ?? "")
+                                  : (fieldToViews.get(selectedNode.node.key)?.[0] ?? "")
+                            ] ?? []
                           ).map((field) => (
                             <th key={field} className="px-3 py-2 font-medium">
                               {field}
@@ -902,13 +922,14 @@ export function DataCatalogOverview() {
                       <tbody className="divide-y divide-slate-200">
                         {sampleRows.map((row, index) => (
                           <tr key={index} className="text-slate-700">
-                            {(viewFieldsByKey[
-                              selectedNode.column === "views"
-                                ? selectedNode.node.key
-                                : selectedNode.column === "dataModels"
-                                  ? modelToViews.get(selectedNode.node.key)?.[0] ?? ""
-                                  : fieldToViews.get(selectedNode.node.key)?.[0] ?? ""
-                            ] ?? []
+                            {(
+                              viewFieldsByKey[
+                                selectedNode.column === "views"
+                                  ? selectedNode.node.key
+                                  : selectedNode.column === "dataModels"
+                                    ? (modelToViews.get(selectedNode.node.key)?.[0] ?? "")
+                                    : (fieldToViews.get(selectedNode.node.key)?.[0] ?? "")
+                              ] ?? []
                             ).map((field) => (
                               <td key={field} className="px-3 py-2">
                                 {String(extractFieldValue(row, field))}

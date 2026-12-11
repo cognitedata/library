@@ -17,12 +17,7 @@ export function isChecksumLikeVersion(s: string): boolean {
     return false;
   }
 
-  if (
-    t.length >= 8 &&
-    t.length <= 64 &&
-    /^[0-9a-f]+$/i.test(t) &&
-    /[a-f]/i.test(t)
-  ) {
+  if (t.length >= 8 && t.length <= 64 && /^[0-9a-f]+$/i.test(t) && /[a-f]/i.test(t)) {
     return true;
   }
 
@@ -44,13 +39,17 @@ export function isVirtualImplicitVersionLabel(s: string): boolean {
 }
 
 function virtualImplicitSortIndex(s: string): number {
-  const m = String(s).trim().match(/^i(\d+)$/i);
+  const m = String(s)
+    .trim()
+    .match(/^i(\d+)$/i);
   return m ? parseInt(m[1]!, 10) : 0;
 }
 
 /** 1-based slot index for `i1` → 1, `i2` → 2. */
 export function virtualImplicitSlotNumber(versionLabel: string): number | null {
-  const m = String(versionLabel).trim().match(/^i(\d+)$/i);
+  const m = String(versionLabel)
+    .trim()
+    .match(/^i(\d+)$/i);
   if (!m) return null;
   const n = parseInt(m[1]!, 10);
   return n >= 1 ? n : null;

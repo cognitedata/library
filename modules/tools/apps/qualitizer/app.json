@@ -3,6 +3,7 @@
   "description": "Data Quality Improver",
   "externalId": "qualitizer",
   "versionTag": "0.0.1",
+  "infra": "appsApi",
   "deployments": [
     {
       "org": "cog-itworks",

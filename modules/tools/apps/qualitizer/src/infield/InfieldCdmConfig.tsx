@@ -1,16 +1,21 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
-import { useSdkManager } from "@/shared/SdkManager";
-import { ApiError } from "@/shared/ApiError";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LoadProgressCard } from "@/shared/LoadProgressCard";
+import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
 import { Dialog } from "@/shared/Dialog";
-import { Masked } from "@/shared/Masked";
 import { useI18n } from "@/shared/i18n";
-import { InfieldApiCallsDialog } from "./InfieldApiCallsDialog";
-import { InfieldCdmSetupHelpModal } from "./InfieldCdmSetupHelpModal";
+import { LoadProgressCard } from "@/shared/LoadProgressCard";
+import { Masked } from "@/shared/Masked";
+import { useSdkManager } from "@/shared/SdkManager";
 import {
-  INFIELD_LOCATION_CONFIG_VIEW,
+  infieldCdmConfigProbeSortColumnId,
+  infieldCdmConfigProbeSortValue,
+  SortableHeaderLabel,
+  sortByNullableNumber,
+  type TableSortState,
+  toggleTableSort,
+} from "./config-table-sort";
+import {
   buildLocationConfigValidations,
   buildLocationSpaceProbeResults,
   checkConfigExternalIdInOtherSpaces,
@@ -20,21 +25,16 @@ import {
   formatSpaceProbeStatusDetail,
   formatTimestamp,
   getDataStorageReference,
-  getLocationDescription,
   getLocationConfigNodeKey,
+  getLocationDescription,
   getMappingProbeMetrics,
   getViewMappingsForLocation,
+  INFIELD_LOCATION_CONFIG_VIEW,
   isDefaultViewMapping,
   resolveViewMappingsExistence,
 } from "./fetchers";
-import {
-  infieldCdmConfigProbeSortColumnId,
-  infieldCdmConfigProbeSortValue,
-  SortableHeaderLabel,
-  sortByNullableNumber,
-  toggleTableSort,
-  type TableSortState,
-} from "./config-table-sort";
+import { InfieldApiCallsDialog } from "./InfieldApiCallsDialog";
+import { InfieldCdmSetupHelpModal } from "./InfieldCdmSetupHelpModal";
 import type {
   InfieldLoadProgress,
   LoadState,
@@ -57,8 +57,15 @@ type ProbeColumn = {
 const APP_INSTANCE_SPACE_NOT_IN_DATA_FILTERS_TITLE =
   "appInstanceSpace is not listed in any dataFilters.instanceSpaces";
 
-function matchesInfieldCdmConfigLocationFilter(result: LocationSpaceProbeResult, query: string): boolean {
-  const tokens = query.trim().toLowerCase().split(/\s+/).filter((token) => token.length > 0);
+function matchesInfieldCdmConfigLocationFilter(
+  result: LocationSpaceProbeResult,
+  query: string
+): boolean {
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((token) => token.length > 0);
   if (tokens.length === 0) return true;
 
   const fields = [
@@ -238,7 +245,11 @@ function SpaceProbeStatusLine({
           <SpaceEmptyIcon className="h-4 w-4" />
         </span>
       ) : (
-        <span className="text-xs font-medium text-red-700" title={statusDetail} aria-label="Missing">
+        <span
+          className="text-xs font-medium text-red-700"
+          title={statusDetail}
+          aria-label="Missing"
+        >
           Missing
         </span>
       )}
@@ -270,8 +281,15 @@ function SpaceProbeCellContent({
 
   return (
     <div title={cellTitle}>
-      {showViewLabel && view !== undefined ? <CellCustomViewLabel mappingKey={mappingKey} view={view} /> : null}
-      <SpaceProbeStatusLine mappingKey={mappingKey} view={view} metric={metric} onInUseClick={onInUseClick} />
+      {showViewLabel && view !== undefined ? (
+        <CellCustomViewLabel mappingKey={mappingKey} view={view} />
+      ) : null}
+      <SpaceProbeStatusLine
+        mappingKey={mappingKey}
+        view={view}
+        metric={metric}
+        onInUseClick={onInUseClick}
+      />
     </div>
   );
 }
@@ -338,7 +356,11 @@ function ConfigCellContent({
       ) : isChecking ? (
         <span className="text-[10px] text-slate-400">checking…</span>
       ) : (
-        <span className="inline-flex text-emerald-600" title="All config checks passed" aria-label="Config OK">
+        <span
+          className="inline-flex text-emerald-600"
+          title="All config checks passed"
+          aria-label="Config OK"
+        >
           <SpaceInUseIcon className="h-4 w-4" />
         </span>
       )}
@@ -371,7 +393,9 @@ function getCountGroupCellClass(
     variant === "header"
       ? "sticky top-0 z-10 border-b border-slate-200 font-medium shadow-[0_1px_0_0_rgba(15,23,42,0.06)]"
       : "";
-  const divider = options?.sectionStart ? "border-l-4 border-slate-400" : "border-l-2 border-slate-300";
+  const divider = options?.sectionStart
+    ? "border-l-4 border-slate-400"
+    : "border-l-2 border-slate-300";
   return `${stickyHeader} ${stripe} ${divider}`.trim();
 }
 
@@ -386,10 +410,7 @@ function findProbeMetricForSpace(
     .find((metric) => metric.space === space);
 }
 
-function formatSpaceProbeSummary(
-  probe: SpaceProbeMetric | undefined,
-  view: ViewSource | undefined
-): string {
+function formatSpaceProbeSummary(probe: SpaceProbeMetric | undefined, view?: ViewSource): string {
   if (probe === undefined) return "—";
   if (view !== undefined) return formatSpaceProbeStatusDetail(probe, view);
   return formatConfiguredSpaceProbeStatus(probe.status);
@@ -419,7 +440,9 @@ export function InfieldCdmConfig() {
     title: string;
     apiCalls: SpaceProbeApiCall[];
   } | null>(null);
-  const [configValidations, setConfigValidations] = useState<Map<string, LocationConfigValidation>>(new Map());
+  const [configValidations, setConfigValidations] = useState<Map<string, LocationConfigValidation>>(
+    new Map()
+  );
   const [configErrorDialog, setConfigErrorDialog] = useState<LocationConfigValidation | null>(null);
 
   const [viewExistenceResults, setViewExistenceResults] = useState<
@@ -460,7 +483,9 @@ export function InfieldCdmConfig() {
         }
       } catch (error) {
         if (!cancelled) {
-          setLocationError(error instanceof Error ? error.message : "Failed to load location configs.");
+          setLocationError(
+            error instanceof Error ? error.message : "Failed to load location configs."
+          );
           setLocationStatus("error");
           setLocationProgress(null);
         }
@@ -474,7 +499,11 @@ export function InfieldCdmConfig() {
   }, [sdk, isSdkLoading]);
 
   const locationSignature = useMemo(
-    () => locationConfigs.map((location) => `${location.space}:${location.externalId}`).sort().join("|"),
+    () =>
+      locationConfigs
+        .map((location) => `${location.space}:${location.externalId}`)
+        .sort()
+        .join("|"),
     [locationConfigs]
   );
 
@@ -528,7 +557,9 @@ export function InfieldCdmConfig() {
         }
       } catch (error) {
         if (!cancelled) {
-          setProbeError(error instanceof Error ? error.message : "Failed to check configured spaces.");
+          setProbeError(
+            error instanceof Error ? error.message : "Failed to check configured spaces."
+          );
           setProbeStatus("error");
           setProbeProgress(null);
         }
@@ -550,7 +581,10 @@ export function InfieldCdmConfig() {
     let cancelled = false;
     const map = new Map(
       buildLocationConfigValidations(locationConfigs).map((validation) => [
-        getLocationConfigNodeKey({ space: validation.configSpace, externalId: validation.configExternalId }),
+        getLocationConfigNodeKey({
+          space: validation.configSpace,
+          externalId: validation.configExternalId,
+        }),
         validation,
       ])
     );
@@ -579,7 +613,11 @@ export function InfieldCdmConfig() {
                   }.`
                 );
               }
-              map.set(getLocationConfigNodeKey(location), { ...current, errors, externalIdChecked: true });
+              map.set(getLocationConfigNodeKey(location), {
+                ...current,
+                errors,
+                externalIdChecked: true,
+              });
             } catch {
               map.set(getLocationConfigNodeKey(location), { ...current, externalIdChecked: true });
             }
@@ -595,12 +633,17 @@ export function InfieldCdmConfig() {
     };
   }, [sdk, locationStatus, locationSignature, locationConfigs]);
 
-  const dataStorageReference = useMemo(() => getDataStorageReference(selectedLocation), [selectedLocation]);
+  const dataStorageReference = useMemo(
+    () => getDataStorageReference(selectedLocation),
+    [selectedLocation]
+  );
   const selectedLocationProbe = useMemo(
     () =>
       selectedLocation === null
         ? undefined
-        : locationProbes.find((result) => result.location.externalId === selectedLocation.externalId),
+        : locationProbes.find(
+            (result) => result.location.externalId === selectedLocation.externalId
+          ),
     [locationProbes, selectedLocation]
   );
   const selectedLocationViewMappings = useMemo(
@@ -627,7 +670,9 @@ export function InfieldCdmConfig() {
         }
       } catch (error) {
         if (!cancelled) {
-          setViewExistenceError(error instanceof Error ? error.message : "Failed to check view mappings.");
+          setViewExistenceError(
+            error instanceof Error ? error.message : "Failed to check view mappings."
+          );
           setViewExistenceStatus("error");
         }
       }
@@ -641,14 +686,20 @@ export function InfieldCdmConfig() {
 
   const toggleExpandedMapping = useCallback((mappingKey: string) => {
     setExpandedMappingKeys((existing) =>
-      existing.includes(mappingKey) ? existing.filter((key) => key !== mappingKey) : [...existing, mappingKey]
+      existing.includes(mappingKey)
+        ? existing.filter((key) => key !== mappingKey)
+        : [...existing, mappingKey]
     );
   }, []);
 
   const configMappingKeys = useMemo(
     () =>
       [
-        ...new Set(locationProbes.flatMap((result) => result.mappingMetrics).map((metrics) => metrics.mappingKey)),
+        ...new Set(
+          locationProbes
+            .flatMap((result) => result.mappingMetrics)
+            .map((metrics) => metrics.mappingKey)
+        ),
       ].sort((a, b) => {
         const aPriority = PREFERRED_MAPPING_ORDER[a];
         const bPriority = PREFERRED_MAPPING_ORDER[b];
@@ -678,7 +729,9 @@ export function InfieldCdmConfig() {
           const defaultView = DEFAULT_VIEW_MAPPINGS[mappingKey];
           return [
             mappingKey,
-            defaultView !== undefined ? formatViewNameVersion(defaultView) : "No default view configured",
+            defaultView !== undefined
+              ? formatViewNameVersion(defaultView)
+              : "No default view configured",
           ];
         })
       ),
@@ -703,11 +756,14 @@ export function InfieldCdmConfig() {
   const filteredLocationProbes = useMemo(() => {
     const query = rowFilter.trim();
     if (query.length === 0) return sortedLocationProbes;
-    return sortedLocationProbes.filter((result) => matchesInfieldCdmConfigLocationFilter(result, query));
+    return sortedLocationProbes.filter((result) =>
+      matchesInfieldCdmConfigLocationFilter(result, query)
+    );
   }, [sortedLocationProbes, rowFilter]);
 
   const filteredLocationProbeKeys = useMemo(
-    () => filteredLocationProbes.map((result) => getLocationConfigNodeKey(result.location)).join("|"),
+    () =>
+      filteredLocationProbes.map((result) => getLocationConfigNodeKey(result.location)).join("|"),
     [filteredLocationProbes]
   );
 
@@ -757,18 +813,25 @@ export function InfieldCdmConfig() {
                 <strong>rootLocation.space:</strong> {dataStorageReference.rootLocationSpace ?? "—"}{" "}
                 {dataStorageReference.rootLocationSpace !== null
                   ? formatSpaceProbeSummary(
-                      findProbeMetricForSpace(selectedLocationProbe, dataStorageReference.rootLocationSpace)
+                      findProbeMetricForSpace(
+                        selectedLocationProbe,
+                        dataStorageReference.rootLocationSpace
+                      )
                     )
                   : "—"}
               </div>
               <div>
-                <strong>rootLocation.externalId:</strong> {dataStorageReference.rootLocationExternalId ?? "—"}
+                <strong>rootLocation.externalId:</strong>{" "}
+                {dataStorageReference.rootLocationExternalId ?? "—"}
               </div>
               <div>
                 <strong>appInstanceSpace:</strong> {dataStorageReference.appInstanceSpace ?? "—"}{" "}
                 {dataStorageReference.appInstanceSpace !== null
                   ? formatSpaceProbeSummary(
-                      findProbeMetricForSpace(selectedLocationProbe, dataStorageReference.appInstanceSpace)
+                      findProbeMetricForSpace(
+                        selectedLocationProbe,
+                        dataStorageReference.appInstanceSpace
+                      )
                     )
                   : "—"}
               </div>
@@ -779,7 +842,9 @@ export function InfieldCdmConfig() {
                 <div className="rounded-md border border-slate-200 p-3">
                   <p className="mb-2 text-sm font-medium text-slate-900">View mappings</p>
                   {selectedLocationViewMappings.length === 0 ? (
-                    <p className="text-sm text-slate-500">No view mappings found on this location.</p>
+                    <p className="text-sm text-slate-500">
+                      No view mappings found on this location.
+                    </p>
                   ) : (
                     <div className="overflow-auto rounded-md border border-slate-200">
                       <table className="w-full border-collapse text-sm">
@@ -838,7 +903,10 @@ export function InfieldCdmConfig() {
                                 </tr>
                                 {isExpanded ? (
                                   <tr>
-                                    <td className="border-b border-slate-200 px-3 py-2 align-top" colSpan={5}>
+                                    <td
+                                      className="border-b border-slate-200 px-3 py-2 align-top"
+                                      colSpan={5}
+                                    >
                                       <pre className="overflow-auto rounded-md bg-slate-100 p-3 text-xs">
                                         {JSON.stringify(result.view, null, 2)}
                                       </pre>
@@ -890,7 +958,8 @@ export function InfieldCdmConfig() {
           <div className="grid gap-3 text-sm text-slate-700">
             <div className="grid gap-1">
               <div>
-                <strong>Config space:</strong> <code className="text-xs">{configErrorDialog.configSpace}</code>
+                <strong>Config space:</strong>{" "}
+                <code className="text-xs">{configErrorDialog.configSpace}</code>
               </div>
               <div>
                 <strong>Config externalId:</strong>{" "}
@@ -993,190 +1062,212 @@ export function InfieldCdmConfig() {
               No locations match this filter. Try another substring or clear the box.
             </p>
           ) : (
-          <div className="max-h-[calc(100vh-12rem)] overflow-auto rounded-md border border-slate-200">
-          <table key={`${rowFilter}::${filteredLocationProbeKeys}`} className="w-full border-collapse text-sm">
-            <thead>
-              <tr>
-                <th
-                  className={`w-40 px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
-                >
-                  Location
-                </th>
-                <th
-                  className={`w-24 whitespace-nowrap px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
-                >
-                  Updated
-                </th>
-                <th
-                  className={`w-44 px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
-                >
-                  Config
-                </th>
-                {probeColumns.map(({ label, mappingKey }, groupIndex) => (
+            <div className="max-h-[calc(100vh-12rem)] overflow-auto rounded-md border border-slate-200">
+              <table
+                key={`${rowFilter}::${filteredLocationProbeKeys}`}
+                className="w-full border-collapse text-sm"
+              >
+                <thead>
+                  <tr>
                     <th
-                      className={`max-w-[8rem] px-2 py-2 text-left font-medium text-slate-700 ${getCountGroupCellClass(groupIndex, "header")}`}
-                      key={`header-group-${mappingKey}`}
-                      title={defaultMappingHeaderTitles.get(mappingKey)}
+                      className={`w-40 px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
                     >
-                      <div className="flex flex-col gap-1">
-                        <SortableHeaderLabel
-                          columnId={infieldCdmConfigProbeSortColumnId(mappingKey)}
-                          label={label}
-                          onSort={handleProbeSort}
-                          sort={probeSort}
-                        />
-                        <DefaultMappingViewHeader mappingKey={mappingKey} />
-                      </div>
+                      Location
                     </th>
-                  ))}
-                <th
-                  className={`w-20 px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
-                >
-                  Issues
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredLocationProbes.map((result) => {
-                const locationKey = getLocationConfigNodeKey(result.location);
-                const openLocation = () => {
-                  setSelectedLocation(result.location);
-                  setExpandedMappingKeys([]);
-                };
-
-                const issueCount = result.mappingMetrics.reduce(
-                  (count, mapping) =>
-                    count +
-                    mapping.instanceSpaceMetrics.filter(
-                      (metric) =>
-                        metric.status !== "in_use" &&
-                        !isOptionalEmptyAppInstanceSpace(mapping.mappingKey, metric)
-                    ).length,
-                  0
-                );
-
-                const columnMetrics = probeColumns.map(({ mappingKey }) => getMappingProbeMetrics(result, mappingKey));
-                const rowCount = Math.max(
-                  1,
-                  ...columnMetrics.map((metrics) => metrics?.instanceSpaceMetrics.length ?? 0)
-                );
-
-                const renderProbeCell = (
-                  mappingKey: string,
-                  groupIndex: number,
-                  metrics: MappingSpaceProbeMetrics | undefined,
-                  rowIndex: number
-                ) => {
-                  const metric = metrics?.instanceSpaceMetrics[rowIndex];
-                  const borderClass = rowIndex === rowCount - 1 ? "border-b border-slate-200" : "border-b border-slate-100";
-                  const groupClass = getCountGroupCellClass(groupIndex, rowIndex === 0 ? "body" : "bodyFilter");
-                  const hasWarning =
-                    mappingKey === NODE_PROBE_MAPPING_KEY &&
-                    (metric?.isAppInstanceSpace ?? false) &&
-                    result.appInstanceSpaceNotInDataFilters;
-                  const spaceKind =
-                    metric === undefined
-                      ? undefined
-                      : metric.isAppInstanceSpace
-                        ? "appInstanceSpace"
-                        : "dataFilters.instanceSpaces";
-
-                  const probeTitle =
-                    metric !== undefined ? formatSpaceProbeStatusDetail(metric, metrics?.view) : undefined;
-
-                  return (
-                    <td
-                      className={`${borderClass} ${groupClass} max-w-[8rem] px-2 py-2 align-top${hasWarning ? " !bg-amber-50" : ""}`}
-                      key={`${mappingKey}-${rowIndex}`}
-                      title={
-                        hasWarning
-                          ? `${APP_INSTANCE_SPACE_NOT_IN_DATA_FILTERS_TITLE}${result.appInstanceSpace ? ` (${result.appInstanceSpace})` : ""}`
-                          : probeTitle ?? spaceKind
-                      }
+                    <th
+                      className={`w-24 whitespace-nowrap px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
                     >
-                      <SpaceProbeCellContent
-                        mappingKey={mappingKey}
-                        view={metrics?.view}
-                        metric={metric}
-                        showViewLabel={rowIndex === 0}
-                        onInUseClick={handleProbeInUseClick({
-                          locationName: result.locationName,
-                          mappingKey,
-                          viewLabel: metrics?.viewLabel ?? mappingKey,
-                        })}
-                      />
-                    </td>
-                  );
-                };
-
-                return (
-                  <Fragment key={locationKey}>
-                    {Array.from({ length: rowCount }).map((_, rowIndex) => (
-                      <tr
-                        key={`${locationKey}-row-${rowIndex}`}
-                        className="cursor-pointer hover:bg-slate-50"
-                        onClick={openLocation}
+                      Updated
+                    </th>
+                    <th
+                      className={`w-44 px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
+                    >
+                      Config
+                    </th>
+                    {probeColumns.map(({ label, mappingKey }, groupIndex) => (
+                      <th
+                        className={`max-w-[8rem] px-2 py-2 text-left font-medium text-slate-700 ${getCountGroupCellClass(groupIndex, "header")}`}
+                        key={`header-group-${mappingKey}`}
+                        title={defaultMappingHeaderTitles.get(mappingKey)}
                       >
-                        {rowIndex === 0 ? (
-                          <>
-                            <td
-                              className="border-b border-slate-200 px-3 py-2 align-top"
-                              rowSpan={rowCount}
-                              title={result.locationDescription}
-                            >
-                              <div className="flex flex-col gap-1">
-                                <span className="truncate">{result.locationName}</span>
-                              </div>
-                            </td>
-                            <td
-                              className="whitespace-nowrap border-b border-slate-200 px-3 py-2 align-top"
-                              rowSpan={rowCount}
-                              title={result.locationUpdated}
-                            >
-                              {result.locationUpdated.includes("T")
-                                ? result.locationUpdated.split("T")[0]
-                                : result.locationUpdated}
-                            </td>
-                            <td
-                              className="border-b border-slate-200 px-3 py-2 align-top"
-                              rowSpan={rowCount}
-                            >
-                              <ConfigCellContent
-                                space={result.location.space}
-                                externalId={result.location.externalId}
-                                validation={configValidations.get(locationKey)}
-                                onErrorClick={() => {
-                                  const validation = configValidations.get(locationKey);
-                                  if (validation !== undefined) setConfigErrorDialog(validation);
-                                }}
-                              />
-                            </td>
-                          </>
-                        ) : null}
-                        {probeColumns.map(({ mappingKey }, groupIndex) => (
-                          <Fragment key={`${locationKey}-${mappingKey}-${rowIndex}`}>
-                            {renderProbeCell(mappingKey, groupIndex, columnMetrics[groupIndex], rowIndex)}
-                          </Fragment>
-                        ))}
-                        {rowIndex === 0 ? (
-                          <td className="border-b border-slate-200 px-3 py-2 align-top" rowSpan={rowCount}>
-                            {issueCount === 0 ? (
-                              <span className="text-emerald-700">OK</span>
-                            ) : (
-                              <span className="text-red-700">
-                                {issueCount} space issue{issueCount === 1 ? "" : "s"}
-                              </span>
-                            )}
-                          </td>
-                        ) : null}
-                      </tr>
+                        <div className="flex flex-col gap-1">
+                          <SortableHeaderLabel
+                            columnId={infieldCdmConfigProbeSortColumnId(mappingKey)}
+                            label={label}
+                            onSort={handleProbeSort}
+                            sort={probeSort}
+                          />
+                          <DefaultMappingViewHeader mappingKey={mappingKey} />
+                        </div>
+                      </th>
                     ))}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
+                    <th
+                      className={`w-20 px-3 py-2 text-left font-medium text-slate-700 ${PROBE_TABLE_STICKY_HEADER_CLASS}`}
+                    >
+                      Issues
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredLocationProbes.map((result) => {
+                    const locationKey = getLocationConfigNodeKey(result.location);
+                    const openLocation = () => {
+                      setSelectedLocation(result.location);
+                      setExpandedMappingKeys([]);
+                    };
+
+                    const issueCount = result.mappingMetrics.reduce(
+                      (count, mapping) =>
+                        count +
+                        mapping.instanceSpaceMetrics.filter(
+                          (metric) =>
+                            metric.status !== "in_use" &&
+                            !isOptionalEmptyAppInstanceSpace(mapping.mappingKey, metric)
+                        ).length,
+                      0
+                    );
+
+                    const columnMetrics = probeColumns.map(({ mappingKey }) =>
+                      getMappingProbeMetrics(result, mappingKey)
+                    );
+                    const rowCount = Math.max(
+                      1,
+                      ...columnMetrics.map((metrics) => metrics?.instanceSpaceMetrics.length ?? 0)
+                    );
+
+                    const renderProbeCell = (
+                      mappingKey: string,
+                      groupIndex: number,
+                      metrics: MappingSpaceProbeMetrics | undefined,
+                      rowIndex: number
+                    ) => {
+                      const metric = metrics?.instanceSpaceMetrics[rowIndex];
+                      const borderClass =
+                        rowIndex === rowCount - 1
+                          ? "border-b border-slate-200"
+                          : "border-b border-slate-100";
+                      const groupClass = getCountGroupCellClass(
+                        groupIndex,
+                        rowIndex === 0 ? "body" : "bodyFilter"
+                      );
+                      const hasWarning =
+                        mappingKey === NODE_PROBE_MAPPING_KEY &&
+                        (metric?.isAppInstanceSpace ?? false) &&
+                        result.appInstanceSpaceNotInDataFilters;
+                      const spaceKind =
+                        metric === undefined
+                          ? undefined
+                          : metric.isAppInstanceSpace
+                            ? "appInstanceSpace"
+                            : "dataFilters.instanceSpaces";
+
+                      const probeTitle =
+                        metric !== undefined
+                          ? formatSpaceProbeStatusDetail(metric, metrics?.view)
+                          : undefined;
+
+                      return (
+                        <td
+                          className={`${borderClass} ${groupClass} max-w-[8rem] px-2 py-2 align-top${hasWarning ? " !bg-amber-50" : ""}`}
+                          key={`${mappingKey}-${rowIndex}`}
+                          title={
+                            hasWarning
+                              ? `${APP_INSTANCE_SPACE_NOT_IN_DATA_FILTERS_TITLE}${result.appInstanceSpace ? ` (${result.appInstanceSpace})` : ""}`
+                              : (probeTitle ?? spaceKind)
+                          }
+                        >
+                          <SpaceProbeCellContent
+                            mappingKey={mappingKey}
+                            view={metrics?.view}
+                            metric={metric}
+                            showViewLabel={rowIndex === 0}
+                            onInUseClick={handleProbeInUseClick({
+                              locationName: result.locationName,
+                              mappingKey,
+                              viewLabel: metrics?.viewLabel ?? mappingKey,
+                            })}
+                          />
+                        </td>
+                      );
+                    };
+
+                    return (
+                      <Fragment key={locationKey}>
+                        {Array.from({ length: rowCount }).map((_, rowIndex) => (
+                          <tr
+                            key={`${locationKey}-row-${rowIndex}`}
+                            className="cursor-pointer hover:bg-slate-50"
+                            onClick={openLocation}
+                          >
+                            {rowIndex === 0 ? (
+                              <>
+                                <td
+                                  className="border-b border-slate-200 px-3 py-2 align-top"
+                                  rowSpan={rowCount}
+                                  title={result.locationDescription}
+                                >
+                                  <div className="flex flex-col gap-1">
+                                    <span className="truncate">{result.locationName}</span>
+                                  </div>
+                                </td>
+                                <td
+                                  className="whitespace-nowrap border-b border-slate-200 px-3 py-2 align-top"
+                                  rowSpan={rowCount}
+                                  title={result.locationUpdated}
+                                >
+                                  {result.locationUpdated.includes("T")
+                                    ? result.locationUpdated.split("T")[0]
+                                    : result.locationUpdated}
+                                </td>
+                                <td
+                                  className="border-b border-slate-200 px-3 py-2 align-top"
+                                  rowSpan={rowCount}
+                                >
+                                  <ConfigCellContent
+                                    space={result.location.space}
+                                    externalId={result.location.externalId}
+                                    validation={configValidations.get(locationKey)}
+                                    onErrorClick={() => {
+                                      const validation = configValidations.get(locationKey);
+                                      if (validation !== undefined)
+                                        setConfigErrorDialog(validation);
+                                    }}
+                                  />
+                                </td>
+                              </>
+                            ) : null}
+                            {probeColumns.map(({ mappingKey }, groupIndex) => (
+                              <Fragment key={`${locationKey}-${mappingKey}-${rowIndex}`}>
+                                {renderProbeCell(
+                                  mappingKey,
+                                  groupIndex,
+                                  columnMetrics[groupIndex],
+                                  rowIndex
+                                )}
+                              </Fragment>
+                            ))}
+                            {rowIndex === 0 ? (
+                              <td
+                                className="border-b border-slate-200 px-3 py-2 align-top"
+                                rowSpan={rowCount}
+                              >
+                                {issueCount === 0 ? (
+                                  <span className="text-emerald-700">OK</span>
+                                ) : (
+                                  <span className="text-red-700">
+                                    {issueCount} space issue{issueCount === 1 ? "" : "s"}
+                                  </span>
+                                )}
+                              </td>
+                            ) : null}
+                          </tr>
+                        ))}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       ) : null}
@@ -1184,7 +1275,9 @@ export function InfieldCdmConfig() {
       {!isLoadingLocations && locationStatus === "success" && locationConfigs.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm font-medium text-slate-700">No Infield CDM location configs found.</p>
+            <p className="text-sm font-medium text-slate-700">
+              No Infield CDM location configs found.
+            </p>
             <p className="mt-1 text-sm text-slate-500">
               Checked project <Masked as="code">{project}</Masked> for node instances from{" "}
               <code className="text-xs">

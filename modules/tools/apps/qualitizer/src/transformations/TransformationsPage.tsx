@@ -3,8 +3,8 @@ import { useI18n } from "@/shared/i18n";
 import { useNavigation } from "@/shared/NavigationContext";
 import { loadNavState, saveNavState } from "@/shared/nav-persistence";
 import { DataModelUsage } from "./DataModelUsage";
-import { TransformationsList } from "./Transformations";
 import { TransformationOverlap } from "./TransformationOverlap";
+import { TransformationsList } from "./Transformations";
 
 type SubView = "list" | "overlap" | "dataModelUsage";
 
@@ -30,9 +30,7 @@ export function TransformationsPage() {
     <section className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-slate-600">
-            {t("transformations.title")}
-          </span>
+          <span className="text-sm font-medium text-slate-600">{t("transformations.title")}</span>
           <nav className="flex gap-1" aria-label={t("transformations.subNavLabel")}>
             <button
               type="button"

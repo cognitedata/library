@@ -63,7 +63,10 @@ function metadataIsaManufacturingScore(dm: IsaDataModelSummary): number {
   let s = 0;
   if (/isa_manufacturing|isa-manufacturing|isa manufacturing/.test(blob)) s += 5;
   if (/isa[\s_-]?(88|95)/.test(blob)) s += 3;
-  if ((/\bedm\b|\bslm\b/.test(blob) || blob.includes("enterprise data model")) && /manufactur/.test(blob))
+  if (
+    (/\bedm\b|\bslm\b/.test(blob) || blob.includes("enterprise data model")) &&
+    /manufactur/.test(blob)
+  )
     s += 2;
   if (/_isa_|sp_isa|\.isa\.|isa batch|batch manufactur/.test(blob)) s += 3;
   return s;
@@ -84,10 +87,7 @@ export function evaluateIsaManufacturingDerivativeFromModels(
     for (const dm of models) {
       const meta = metadataIsaManufacturingScore(dm);
       const blob = `${dm.externalId} ${dm.name ?? ""} ${dm.description ?? ""}`;
-      if (
-        meta >= 8 &&
-        /isa|manufactur|isa-?88|isa-?95|batch control/i.test(blob)
-      ) {
+      if (meta >= 8 && /isa|manufactur|isa-?88|isa-?95|batch control/i.test(blob)) {
         return {
           inUse: true,
           matched: [

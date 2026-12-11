@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 1,
+  "permissions": {
+    "network": [
+      {
+        "sources": ["https://api-eu.mixpanel.com"],
+        "directives": ["connect-src"]
+      },
+      {
+        "sources": ["https://cdn.mxpnl.com"],
+        "directives": ["script-src"]
+      }
+    ]
+  }
+}

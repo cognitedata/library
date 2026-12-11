@@ -1,5 +1,5 @@
-import { createContext, useContext } from "react";
 import type { CogniteClient } from "@cognite/sdk";
+import { createContext, useContext } from "react";
 
 type AppSdkContextValue = {
   sdk: CogniteClient;

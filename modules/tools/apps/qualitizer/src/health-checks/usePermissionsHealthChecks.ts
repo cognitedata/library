@@ -2,8 +2,8 @@ import type { CogniteClient } from "@cognite/sdk";
 import { useEffect, useState } from "react";
 import {
   classifyCompliantGroups,
-  computePermissionsHealthOverviewStats,
   computePermissionScopeDrift,
+  computePermissionsHealthOverviewStats,
 } from "./health-checks-utils";
 import type {
   CompliantGroupEntry,
@@ -26,15 +26,14 @@ export function usePermissionsHealthChecks({
 }: UsePermissionsHealthChecksArgs) {
   const [permissionsStatus, setPermissionsStatus] = useState<LoadState>("idle");
   const [permissionsError, setPermissionsError] = useState<string | null>(null);
-  const [permissionScopeDrift, setPermissionScopeDrift] = useState<
-    PermissionScopeDriftEntry[]
-  >([]);
+  const [permissionScopeDrift, setPermissionScopeDrift] = useState<PermissionScopeDriftEntry[]>([]);
   const [compliantGroups, setCompliantGroups] = useState<CompliantGroupEntry[]>([]);
-  const [permissionsStats, setPermissionsStats] =
-    useState<PermissionsHealthOverviewStats | null>(null);
-  const [checksLoadingPhase, setChecksLoadingPhase] = useState<
-    "listing" | "analyzing" | null
-  >(null);
+  const [permissionsStats, setPermissionsStats] = useState<PermissionsHealthOverviewStats | null>(
+    null
+  );
+  const [checksLoadingPhase, setChecksLoadingPhase] = useState<"listing" | "analyzing" | null>(
+    null
+  );
 
   useEffect(() => {
     if (!enabled || isSdkLoading) return;

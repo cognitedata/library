@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { useI18n } from "@/shared/i18n";
-import { getDataModelUrl } from "@/shared/cdf-browser-url";
 import { useAppSdk } from "@/shared/auth";
-import { compareVersionStrings } from "./versioning-utils";
-import type { DmVersionSnapshot, TransitionDiff } from "./version-history-types";
-import { formatTs, shouldShowUpdatedSeparate } from "./version-history-utils";
+import { getDataModelUrl } from "@/shared/cdf-browser-url";
+import { useI18n } from "@/shared/i18n";
+import { DataCatalogVersionHistoryHelpModal } from "./DataCatalogVersionHistoryHelpModal";
+import {
+  buildFieldPresenceHeatmap,
+  DM_TX_DEST_LATEST,
+  FieldPresenceHeatmap,
+  type HeatmapRowVisual,
+} from "./FieldPresenceHeatmap";
+import { VersionSnapshotMeta } from "./VersionSnapshotMeta";
 import {
   buildTransitionDiff,
   isLikelyFullViewDef,
   snapshotForKey,
   viewVersionDiffIsChecksumOnlyNestedViewRefs,
 } from "./version-history-diff";
-import { DM_TX_DEST_LATEST, FieldPresenceHeatmap, buildFieldPresenceHeatmap, type HeatmapRowVisual } from "./FieldPresenceHeatmap";
-import { DataCatalogVersionHistoryHelpModal } from "./DataCatalogVersionHistoryHelpModal";
-import { VersionSnapshotMeta } from "./VersionSnapshotMeta";
+import type { DmVersionSnapshot, TransitionDiff } from "./version-history-types";
+import { formatTs, shouldShowUpdatedSeparate } from "./version-history-utils";
+import { compareVersionStrings } from "./versioning-utils";
 
 export type { DmVersionSnapshot } from "./version-history-types";
 
@@ -72,10 +77,7 @@ export function DataCatalogVersionHistory({
     return out.reverse();
   }, [dmKey, versionsAscending, detailsMap, rowVersions]);
 
-  const versionsNewestFirst = useMemo(
-    () => [...versionsAscending].reverse(),
-    [versionsAscending]
-  );
+  const versionsNewestFirst = useMemo(() => [...versionsAscending].reverse(), [versionsAscending]);
 
   const fieldHeatmap = useMemo(
     () => buildFieldPresenceHeatmap(versionsNewestFirst, dmKey, detailsMap, rowVersions),
@@ -94,7 +96,10 @@ export function DataCatalogVersionHistory({
 
       const seen = new Set<string>();
       const nameList: string[] = [];
-      for (const list of [dmTxByCell.get(cellKey), isLatest ? dmTxByCell.get(destLatestKey) : undefined]) {
+      for (const list of [
+        dmTxByCell.get(cellKey),
+        isLatest ? dmTxByCell.get(destLatestKey) : undefined,
+      ]) {
         for (const x of list ?? []) {
           if (seen.has(x.id)) continue;
           seen.add(x.id);
@@ -161,7 +166,9 @@ export function DataCatalogVersionHistory({
   return (
     <div className="min-w-0 w-full rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="relative border-b border-slate-200 px-5 py-4 pr-36">
-        <h2 className="text-xl font-semibold text-slate-900">{t("dataCatalog.versionHistory.title")}</h2>
+        <h2 className="text-xl font-semibold text-slate-900">
+          {t("dataCatalog.versionHistory.title")}
+        </h2>
         <p className="mt-1 text-sm text-slate-500">
           {label} · {versionsAscending.length} {t("dataCatalog.versionHistory.versions")}
         </p>
@@ -175,29 +182,31 @@ export function DataCatalogVersionHistory({
       </div>
 
       <div className="px-5 py-4">
-          {fieldHeatmap ? (
-            <FieldPresenceHeatmap
-              columns={fieldHeatmap.columns}
-              rows={fieldHeatmap.rowVersions}
-              matrix={fieldHeatmap.matrix}
-              resolutionRowsByCellKey={fieldHeatmap.resolutionRowsByCellKey}
-              winnerSigByCellKey={fieldHeatmap.winnerSigByCellKey}
-              contributorCountByCellKey={fieldHeatmap.contributorCountByCellKey}
-              rowsMeta={heatmapRowsMeta}
-              t={t}
-            />
-          ) : versionsAscending.length > 0 ? (
-            <p className="mb-3 text-[11px] text-slate-500">
-              {t("dataCatalog.versionHistory.fieldHeatmapEmpty")}
-            </p>
-          ) : null}
+        {fieldHeatmap ? (
+          <FieldPresenceHeatmap
+            columns={fieldHeatmap.columns}
+            rows={fieldHeatmap.rowVersions}
+            matrix={fieldHeatmap.matrix}
+            resolutionRowsByCellKey={fieldHeatmap.resolutionRowsByCellKey}
+            winnerSigByCellKey={fieldHeatmap.winnerSigByCellKey}
+            contributorCountByCellKey={fieldHeatmap.contributorCountByCellKey}
+            rowsMeta={heatmapRowsMeta}
+            t={t}
+          />
+        ) : versionsAscending.length > 0 ? (
+          <p className="mb-3 text-[11px] text-slate-500">
+            {t("dataCatalog.versionHistory.fieldHeatmapEmpty")}
+          </p>
+        ) : null}
 
-          {transitions.length === 0 && versionsAscending.length === 1 ? (
-            (() => {
+        {transitions.length === 0 && versionsAscending.length === 1
+          ? (() => {
               const v = versionsAscending[0];
               if (v == null) {
                 return (
-                  <p className="text-sm text-slate-500">{t("dataCatalog.versionHistory.noTransitions")}</p>
+                  <p className="text-sm text-slate-500">
+                    {t("dataCatalog.versionHistory.noTransitions")}
+                  </p>
                 );
               }
               const snap = snapshotForKey(dmKey, v, detailsMap, rowVersions.get(v));
@@ -220,345 +229,377 @@ export function DataCatalogVersionHistory({
                 </div>
               );
             })()
-          ) : null}
+          : null}
 
-          {transitions.length === 0 && versionsAscending.length !== 1 ? (
-            <p className="text-sm text-slate-500">{t("dataCatalog.versionHistory.noTransitions")}</p>
-          ) : null}
+        {transitions.length === 0 && versionsAscending.length !== 1 ? (
+          <p className="text-sm text-slate-500">{t("dataCatalog.versionHistory.noTransitions")}</p>
+        ) : null}
 
-          {transitions.length > 0 ? (
-            <ul className="space-y-3">
-              {transitions.map((tr, idx) => {
-                const expanded = openSteps.has(idx);
-                const hasChanges =
-                  tr.modelMetaChanges.length > 0 ||
-                  tr.viewsAdded.length > 0 ||
-                  tr.viewsRemoved.length > 0 ||
-                  tr.viewVersionChanges.length > 0;
+        {transitions.length > 0 ? (
+          <ul className="space-y-3">
+            {transitions.map((tr, idx) => {
+              const expanded = openSteps.has(idx);
+              const hasChanges =
+                tr.modelMetaChanges.length > 0 ||
+                tr.viewsAdded.length > 0 ||
+                tr.viewsRemoved.length > 0 ||
+                tr.viewVersionChanges.length > 0;
 
-                return (
-                  <li
-                    key={`${tr.fromVersion}→${tr.toVersion}`}
-                    className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+              return (
+                <li
+                  key={`${tr.fromVersion}→${tr.toVersion}`}
+                  className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleStep(idx)}
+                    className="flex w-full items-center justify-between gap-2 bg-slate-50 px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100"
                   >
-                    <button
-                      type="button"
-                      onClick={() => toggleStep(idx)}
-                      className="flex w-full items-center justify-between gap-2 bg-slate-50 px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100"
-                    >
-                      <span>
-                        {t("dataCatalog.versionHistory.transitionLabel", {
-                          from: tr.fromVersion,
-                          to: tr.toVersion,
-                        })}
-                      </span>
-                      <span className="shrink-0 text-xs text-slate-500">
-                        {hasChanges ? t("dataCatalog.versionHistory.hasChanges") : t("dataCatalog.versionHistory.noStructural")}
-                        {expanded ? " ▲" : " ▼"}
-                      </span>
-                    </button>
-                    {expanded ? (
-                      <div className="space-y-3 px-3 py-3 text-sm text-slate-700">
-                        <div className="space-y-1.5 rounded-md border border-slate-100 bg-slate-50/90 px-2.5 py-2">
-                          <VersionSnapshotMeta
-                            roleLabel={t("dataCatalog.versionHistory.stepFrom")}
-                            version={tr.fromVersion}
-                            snap={tr.fromSnap}
-                            fusionUrl={fusionUrl}
-                            t={t}
-                          />
-                          <VersionSnapshotMeta
-                            roleLabel={t("dataCatalog.versionHistory.stepTo")}
-                            version={tr.toVersion}
-                            snap={tr.toSnap}
-                            fusionUrl={fusionUrl}
-                            t={t}
-                          />
+                    <span>
+                      {t("dataCatalog.versionHistory.transitionLabel", {
+                        from: tr.fromVersion,
+                        to: tr.toVersion,
+                      })}
+                    </span>
+                    <span className="shrink-0 text-xs text-slate-500">
+                      {hasChanges
+                        ? t("dataCatalog.versionHistory.hasChanges")
+                        : t("dataCatalog.versionHistory.noStructural")}
+                      {expanded ? " ▲" : " ▼"}
+                    </span>
+                  </button>
+                  {expanded ? (
+                    <div className="space-y-3 px-3 py-3 text-sm text-slate-700">
+                      <div className="space-y-1.5 rounded-md border border-slate-100 bg-slate-50/90 px-2.5 py-2">
+                        <VersionSnapshotMeta
+                          roleLabel={t("dataCatalog.versionHistory.stepFrom")}
+                          version={tr.fromVersion}
+                          snap={tr.fromSnap}
+                          fusionUrl={fusionUrl}
+                          t={t}
+                        />
+                        <VersionSnapshotMeta
+                          roleLabel={t("dataCatalog.versionHistory.stepTo")}
+                          version={tr.toVersion}
+                          snap={tr.toSnap}
+                          fusionUrl={fusionUrl}
+                          t={t}
+                        />
+                      </div>
+                      {tr.modelMetaChanges.length > 0 ? (
+                        <div>
+                          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            {t("dataCatalog.versionHistory.modelFields")}
+                          </div>
+                          <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
+                            {tr.modelMetaChanges.map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                          </ul>
                         </div>
-                        {tr.modelMetaChanges.length > 0 ? (
-                          <div>
-                            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                              {t("dataCatalog.versionHistory.modelFields")}
-                            </div>
-                            <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
-                              {tr.modelMetaChanges.map((line, i) => (
-                                <li key={i}>{line}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        ) : null}
+                      ) : null}
 
-                        {tr.viewsRemoved.length > 0 ? (
-                          <div>
-                            <div className="text-xs font-semibold text-red-700">
-                              {t("dataCatalog.versionHistory.viewsRemoved")}
-                            </div>
-                            <ul className="mt-1 space-y-1 font-mono text-xs">
-                              {tr.viewsRemoved.map((v) => (
-                                <li key={v.key} className="rounded bg-red-50 px-2 py-1 text-red-900">
-                                  {v.key}
-                                  {v.version ? ` @ ${v.version}` : ""}
-                                </li>
-                              ))}
-                            </ul>
+                      {tr.viewsRemoved.length > 0 ? (
+                        <div>
+                          <div className="text-xs font-semibold text-red-700">
+                            {t("dataCatalog.versionHistory.viewsRemoved")}
                           </div>
-                        ) : null}
+                          <ul className="mt-1 space-y-1 font-mono text-xs">
+                            {tr.viewsRemoved.map((v) => (
+                              <li key={v.key} className="rounded bg-red-50 px-2 py-1 text-red-900">
+                                {v.key}
+                                {v.version ? ` @ ${v.version}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
 
-                        {tr.viewsAdded.length > 0 ? (
-                          <div>
-                            <div className="text-xs font-semibold text-emerald-700">
-                              {t("dataCatalog.versionHistory.viewsAdded")}
-                            </div>
-                            <ul className="mt-1 space-y-1 font-mono text-xs">
-                              {tr.viewsAdded.map((v) => (
-                                <li
-                                  key={v.key}
-                                  className="rounded bg-emerald-50 px-2 py-1 text-emerald-900"
-                                >
-                                  {v.key}
-                                  {v.version ? ` @ ${v.version}` : ""}
-                                </li>
-                              ))}
-                            </ul>
+                      {tr.viewsAdded.length > 0 ? (
+                        <div>
+                          <div className="text-xs font-semibold text-emerald-700">
+                            {t("dataCatalog.versionHistory.viewsAdded")}
                           </div>
-                        ) : null}
+                          <ul className="mt-1 space-y-1 font-mono text-xs">
+                            {tr.viewsAdded.map((v) => (
+                              <li
+                                key={v.key}
+                                className="rounded bg-emerald-50 px-2 py-1 text-emerald-900"
+                              >
+                                {v.key}
+                                {v.version ? ` @ ${v.version}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
 
-                        {tr.viewVersionChanges.length > 0 ? (
-                          <div>
-                            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                              {t("dataCatalog.versionHistory.viewVersionBumps")}
-                            </div>
-                            {(() => {
-                              const checksumOnly = tr.viewVersionChanges.filter((x) =>
-                                viewVersionDiffIsChecksumOnlyNestedViewRefs(x.viewDiff)
-                              );
-                              const substantive = tr.viewVersionChanges.filter(
-                                (x) => !viewVersionDiffIsChecksumOnlyNestedViewRefs(x.viewDiff)
-                              );
-                              return (
-                                <>
-                                  {checksumOnly.length > 0 ? (
-                                    <div className="mt-2 rounded-md border border-slate-200 bg-slate-50/90 px-2.5 py-2">
-                                      <p className="text-[11px] leading-snug text-slate-700">
-                                        {t("dataCatalog.versionHistory.viewChecksumOnlyNestedRefsExplanation")}
-                                      </p>
-                                      <p className="mt-1.5 text-[11px] text-slate-600">
-                                        {t("dataCatalog.versionHistory.viewChecksumOnlyNestedRefsHiddenCount", {
+                      {tr.viewVersionChanges.length > 0 ? (
+                        <div>
+                          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            {t("dataCatalog.versionHistory.viewVersionBumps")}
+                          </div>
+                          {(() => {
+                            const checksumOnly = tr.viewVersionChanges.filter((x) =>
+                              viewVersionDiffIsChecksumOnlyNestedViewRefs(x.viewDiff)
+                            );
+                            const substantive = tr.viewVersionChanges.filter(
+                              (x) => !viewVersionDiffIsChecksumOnlyNestedViewRefs(x.viewDiff)
+                            );
+                            return (
+                              <>
+                                {checksumOnly.length > 0 ? (
+                                  <div className="mt-2 rounded-md border border-slate-200 bg-slate-50/90 px-2.5 py-2">
+                                    <p className="text-[11px] leading-snug text-slate-700">
+                                      {t(
+                                        "dataCatalog.versionHistory.viewChecksumOnlyNestedRefsExplanation"
+                                      )}
+                                    </p>
+                                    <p className="mt-1.5 text-[11px] text-slate-600">
+                                      {t(
+                                        "dataCatalog.versionHistory.viewChecksumOnlyNestedRefsHiddenCount",
+                                        {
                                           count: String(checksumOnly.length),
-                                        })}
-                                      </p>
-                                      <button
-                                        type="button"
-                                        aria-expanded={checksumListExpanded.has(idx)}
-                                        onClick={() => toggleChecksumList(idx)}
-                                        className="mt-1.5 text-left text-[11px] font-medium text-slate-800 underline decoration-slate-400 underline-offset-2 hover:decoration-slate-700"
-                                      >
-                                        {checksumListExpanded.has(idx)
-                                          ? t("dataCatalog.versionHistory.viewChecksumOnlyNestedRefsHideList")
-                                          : t("dataCatalog.versionHistory.viewChecksumOnlyNestedRefsShowList", {
+                                        }
+                                      )}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      aria-expanded={checksumListExpanded.has(idx)}
+                                      onClick={() => toggleChecksumList(idx)}
+                                      className="mt-1.5 text-left text-[11px] font-medium text-slate-800 underline decoration-slate-400 underline-offset-2 hover:decoration-slate-700"
+                                    >
+                                      {checksumListExpanded.has(idx)
+                                        ? t(
+                                            "dataCatalog.versionHistory.viewChecksumOnlyNestedRefsHideList"
+                                          )
+                                        : t(
+                                            "dataCatalog.versionHistory.viewChecksumOnlyNestedRefsShowList",
+                                            {
                                               count: String(checksumOnly.length),
-                                            })}
-                                      </button>
-                                      {checksumListExpanded.has(idx) ? (
-                                        <ul className="mt-2 divide-y divide-slate-200 border-t border-slate-200 pt-1 font-mono text-[10px] text-slate-800">
-                                          {checksumOnly.map(({ ref, prevRef, viewDiff }) => {
-                                            const props =
-                                              viewDiff?.propChanges.map((pc) => pc.name).join(", ") ?? "";
-                                            return (
-                                              <li
-                                                key={`${ref.key}:${prevRef.version}:${ref.version}`}
-                                                className="py-1.5 first:pt-0"
-                                              >
-                                                <div className="font-semibold">{ref.key}</div>
-                                                <div className="text-slate-700">
-                                                  {prevRef.version} → {ref.version}
-                                                </div>
-                                                {props ? (
-                                                  <div className="mt-0.5 font-sans text-[10px] text-slate-500">
-                                                    {t(
-                                                      "dataCatalog.versionHistory.viewChecksumOnlyNestedRefsFields",
-                                                      { props }
-                                                    )}
-                                                  </div>
-                                                ) : null}
-                                              </li>
-                                            );
-                                          })}
-                                        </ul>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                  {substantive.length > 0 ? (
-                                    <div className={checksumOnly.length > 0 ? "mt-3" : "mt-2"}>
-                                      {checksumOnly.length > 0 ? (
-                                        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-amber-900/90">
-                                          {t("dataCatalog.versionHistory.viewReferenceSubstantiveChanges")}
-                                        </div>
-                                      ) : null}
-                                      <ul className="space-y-2">
-                                        {substantive.map(({ ref, prevRef, viewDiff }) => {
-                                          const rawPrev = prevRef.raw;
-                                          const rawNext = ref.raw;
-                                          const prevCt =
-                                            isLikelyFullViewDef(rawPrev) &&
-                                            typeof rawPrev.createdTime === "number"
-                                              ? formatTs(rawPrev.createdTime)
-                                              : null;
-                                          const nextCt =
-                                            isLikelyFullViewDef(rawNext) &&
-                                            typeof rawNext.createdTime === "number"
-                                              ? formatTs(rawNext.createdTime)
-                                              : null;
-                                          const prevLut =
-                                            isLikelyFullViewDef(rawPrev) &&
-                                            typeof rawPrev.lastUpdatedTime === "number" &&
-                                            shouldShowUpdatedSeparate(
-                                              typeof rawPrev.createdTime === "number"
-                                                ? rawPrev.createdTime
-                                                : undefined,
-                                              rawPrev.lastUpdatedTime
-                                            )
-                                              ? formatTs(rawPrev.lastUpdatedTime)
-                                              : null;
-                                          const nextLut =
-                                            isLikelyFullViewDef(rawNext) &&
-                                            typeof rawNext.lastUpdatedTime === "number" &&
-                                            shouldShowUpdatedSeparate(
-                                              typeof rawNext.createdTime === "number"
-                                                ? rawNext.createdTime
-                                                : undefined,
-                                              rawNext.lastUpdatedTime
-                                            )
-                                              ? formatTs(rawNext.lastUpdatedTime)
-                                              : null;
+                                            }
+                                          )}
+                                    </button>
+                                    {checksumListExpanded.has(idx) ? (
+                                      <ul className="mt-2 divide-y divide-slate-200 border-t border-slate-200 pt-1 font-mono text-[10px] text-slate-800">
+                                        {checksumOnly.map(({ ref, prevRef, viewDiff }) => {
+                                          const props =
+                                            viewDiff?.propChanges.map((pc) => pc.name).join(", ") ??
+                                            "";
                                           return (
                                             <li
-                                              key={`${ref.key}:${ref.version}`}
-                                              className="rounded-md border border-amber-200 bg-amber-50/80 px-2 py-2 text-xs"
+                                              key={`${ref.key}:${prevRef.version}:${ref.version}`}
+                                              className="py-1.5 first:pt-0"
                                             >
-                                              <div className="font-mono font-semibold text-amber-950">
-                                                {ref.key}
-                                              </div>
-                                              <div className="mt-1 text-amber-900">
+                                              <div className="font-semibold">{ref.key}</div>
+                                              <div className="text-slate-700">
                                                 {prevRef.version} → {ref.version}
                                               </div>
-                                              {prevCt || nextCt || prevLut || nextLut ? (
-                                                <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-slate-600">
-                                                  {prevCt ? (
-                                                    <span>
-                                                      {t("dataCatalog.versionHistory.viewPrevCreated")}: {prevCt}
-                                                    </span>
-                                                  ) : null}
-                                                  {nextCt ? (
-                                                    <span>
-                                                      {t("dataCatalog.versionHistory.viewNextCreated")}: {nextCt}
-                                                    </span>
-                                                  ) : null}
-                                                  {prevLut ? (
-                                                    <span>
-                                                      {t("dataCatalog.versionHistory.viewPrevUpdated")}: {prevLut}
-                                                    </span>
-                                                  ) : null}
-                                                  {nextLut ? (
-                                                    <span>
-                                                      {t("dataCatalog.versionHistory.viewNextUpdated")}: {nextLut}
-                                                    </span>
-                                                  ) : null}
+                                              {props ? (
+                                                <div className="mt-0.5 font-sans text-[10px] text-slate-500">
+                                                  {t(
+                                                    "dataCatalog.versionHistory.viewChecksumOnlyNestedRefsFields",
+                                                    { props }
+                                                  )}
                                                 </div>
                                               ) : null}
-                                              {viewDiff &&
-                                              (viewDiff.metaChanges.length > 0 ||
-                                                viewDiff.propChanges.length > 0 ||
-                                                viewDiff.filterChanged) ? (
-                                                <div className="mt-2 space-y-2 border-t border-amber-200/80 pt-2">
-                                                  {viewDiff.metaChanges.length > 0 ? (
-                                                    <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
-                                                      {viewDiff.metaChanges.map((m, mi) => (
-                                                        <li key={mi}>{m}</li>
-                                                      ))}
-                                                    </ul>
-                                                  ) : null}
-                                                  {viewDiff.filterChanged ? (
-                                                    <p className="text-[11px] text-slate-600">
-                                                      {t("dataCatalog.versionHistory.filterChanged")}
-                                                    </p>
-                                                  ) : null}
-                                                  {viewDiff.propChanges.length > 0 ? (
-                                                    <div className="space-y-1.5">
-                                                      {viewDiff.propChanges.map((pc) => (
-                                                        <div
-                                                          key={pc.name}
-                                                          className={`rounded border px-2 py-1 font-mono text-[10px] leading-snug ${
-                                                            pc.kind === "add"
-                                                              ? "border-emerald-200 bg-emerald-50/90"
-                                                              : pc.kind === "remove"
-                                                                ? "border-red-200 bg-red-50/90"
-                                                                : "border-slate-200 bg-white"
-                                                          }`}
-                                                        >
-                                                          <span className="font-sans text-[11px] font-semibold text-slate-800">
-                                                            {pc.kind === "add"
-                                                              ? "+ "
-                                                              : pc.kind === "remove"
-                                                                ? "− "
-                                                                : "~ "}
-                                                            {pc.name}
-                                                          </span>
-                                                          {pc.semanticLines && pc.semanticLines.length > 0 ? (
-                                                            <ul className="mt-1 list-disc space-y-0.5 pl-4 font-sans text-[11px] text-slate-800">
-                                                              {pc.semanticLines.map((line, li) => (
-                                                                <li key={li} className="break-words">
-                                                                  {line}
-                                                                </li>
-                                                              ))}
-                                                            </ul>
-                                                          ) : null}
-                                                          {!pc.semanticLines?.length && pc.before ? (
-                                                            <pre className="mt-1 whitespace-pre-wrap break-all text-slate-600">
-                                                              {pc.before}
-                                                            </pre>
-                                                          ) : null}
-                                                          {!pc.semanticLines?.length && pc.after ? (
-                                                            <pre className="mt-1 whitespace-pre-wrap break-all text-slate-800">
-                                                              {pc.after}
-                                                            </pre>
-                                                          ) : null}
-                                                        </div>
-                                                      ))}
-                                                    </div>
-                                                  ) : null}
-                                                </div>
-                                              ) : viewDiff ? (
-                                                <p className="mt-1 text-[11px] text-slate-600">
-                                                  {t("dataCatalog.versionHistory.viewSchemaUnchanged")}
-                                                </p>
-                                              ) : (
-                                                <p className="mt-1 text-[11px] text-slate-600">
-                                                  {t("dataCatalog.versionHistory.inlineViewMissing")}
-                                                </p>
-                                              )}
                                             </li>
                                           );
                                         })}
                                       </ul>
-                                    </div>
-                                  ) : null}
-                                </>
-                              );
-                            })()}
-                          </div>
-                        ) : null}
+                                    ) : null}
+                                  </div>
+                                ) : null}
+                                {substantive.length > 0 ? (
+                                  <div className={checksumOnly.length > 0 ? "mt-3" : "mt-2"}>
+                                    {checksumOnly.length > 0 ? (
+                                      <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-amber-900/90">
+                                        {t(
+                                          "dataCatalog.versionHistory.viewReferenceSubstantiveChanges"
+                                        )}
+                                      </div>
+                                    ) : null}
+                                    <ul className="space-y-2">
+                                      {substantive.map(({ ref, prevRef, viewDiff }) => {
+                                        const rawPrev = prevRef.raw;
+                                        const rawNext = ref.raw;
+                                        const prevCt =
+                                          isLikelyFullViewDef(rawPrev) &&
+                                          typeof rawPrev.createdTime === "number"
+                                            ? formatTs(rawPrev.createdTime)
+                                            : null;
+                                        const nextCt =
+                                          isLikelyFullViewDef(rawNext) &&
+                                          typeof rawNext.createdTime === "number"
+                                            ? formatTs(rawNext.createdTime)
+                                            : null;
+                                        const prevLut =
+                                          isLikelyFullViewDef(rawPrev) &&
+                                          typeof rawPrev.lastUpdatedTime === "number" &&
+                                          shouldShowUpdatedSeparate(
+                                            typeof rawPrev.createdTime === "number"
+                                              ? rawPrev.createdTime
+                                              : undefined,
+                                            rawPrev.lastUpdatedTime
+                                          )
+                                            ? formatTs(rawPrev.lastUpdatedTime)
+                                            : null;
+                                        const nextLut =
+                                          isLikelyFullViewDef(rawNext) &&
+                                          typeof rawNext.lastUpdatedTime === "number" &&
+                                          shouldShowUpdatedSeparate(
+                                            typeof rawNext.createdTime === "number"
+                                              ? rawNext.createdTime
+                                              : undefined,
+                                            rawNext.lastUpdatedTime
+                                          )
+                                            ? formatTs(rawNext.lastUpdatedTime)
+                                            : null;
+                                        return (
+                                          <li
+                                            key={`${ref.key}:${ref.version}`}
+                                            className="rounded-md border border-amber-200 bg-amber-50/80 px-2 py-2 text-xs"
+                                          >
+                                            <div className="font-mono font-semibold text-amber-950">
+                                              {ref.key}
+                                            </div>
+                                            <div className="mt-1 text-amber-900">
+                                              {prevRef.version} → {ref.version}
+                                            </div>
+                                            {prevCt || nextCt || prevLut || nextLut ? (
+                                              <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-slate-600">
+                                                {prevCt ? (
+                                                  <span>
+                                                    {t(
+                                                      "dataCatalog.versionHistory.viewPrevCreated"
+                                                    )}
+                                                    : {prevCt}
+                                                  </span>
+                                                ) : null}
+                                                {nextCt ? (
+                                                  <span>
+                                                    {t(
+                                                      "dataCatalog.versionHistory.viewNextCreated"
+                                                    )}
+                                                    : {nextCt}
+                                                  </span>
+                                                ) : null}
+                                                {prevLut ? (
+                                                  <span>
+                                                    {t(
+                                                      "dataCatalog.versionHistory.viewPrevUpdated"
+                                                    )}
+                                                    : {prevLut}
+                                                  </span>
+                                                ) : null}
+                                                {nextLut ? (
+                                                  <span>
+                                                    {t(
+                                                      "dataCatalog.versionHistory.viewNextUpdated"
+                                                    )}
+                                                    : {nextLut}
+                                                  </span>
+                                                ) : null}
+                                              </div>
+                                            ) : null}
+                                            {viewDiff &&
+                                            (viewDiff.metaChanges.length > 0 ||
+                                              viewDiff.propChanges.length > 0 ||
+                                              viewDiff.filterChanged) ? (
+                                              <div className="mt-2 space-y-2 border-t border-amber-200/80 pt-2">
+                                                {viewDiff.metaChanges.length > 0 ? (
+                                                  <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                                                    {viewDiff.metaChanges.map((m, mi) => (
+                                                      <li key={mi}>{m}</li>
+                                                    ))}
+                                                  </ul>
+                                                ) : null}
+                                                {viewDiff.filterChanged ? (
+                                                  <p className="text-[11px] text-slate-600">
+                                                    {t("dataCatalog.versionHistory.filterChanged")}
+                                                  </p>
+                                                ) : null}
+                                                {viewDiff.propChanges.length > 0 ? (
+                                                  <div className="space-y-1.5">
+                                                    {viewDiff.propChanges.map((pc) => (
+                                                      <div
+                                                        key={pc.name}
+                                                        className={`rounded border px-2 py-1 font-mono text-[10px] leading-snug ${
+                                                          pc.kind === "add"
+                                                            ? "border-emerald-200 bg-emerald-50/90"
+                                                            : pc.kind === "remove"
+                                                              ? "border-red-200 bg-red-50/90"
+                                                              : "border-slate-200 bg-white"
+                                                        }`}
+                                                      >
+                                                        <span className="font-sans text-[11px] font-semibold text-slate-800">
+                                                          {pc.kind === "add"
+                                                            ? "+ "
+                                                            : pc.kind === "remove"
+                                                              ? "− "
+                                                              : "~ "}
+                                                          {pc.name}
+                                                        </span>
+                                                        {pc.semanticLines &&
+                                                        pc.semanticLines.length > 0 ? (
+                                                          <ul className="mt-1 list-disc space-y-0.5 pl-4 font-sans text-[11px] text-slate-800">
+                                                            {pc.semanticLines.map((line, li) => (
+                                                              <li key={li} className="break-words">
+                                                                {line}
+                                                              </li>
+                                                            ))}
+                                                          </ul>
+                                                        ) : null}
+                                                        {!pc.semanticLines?.length && pc.before ? (
+                                                          <pre className="mt-1 whitespace-pre-wrap break-all text-slate-600">
+                                                            {pc.before}
+                                                          </pre>
+                                                        ) : null}
+                                                        {!pc.semanticLines?.length && pc.after ? (
+                                                          <pre className="mt-1 whitespace-pre-wrap break-all text-slate-800">
+                                                            {pc.after}
+                                                          </pre>
+                                                        ) : null}
+                                                      </div>
+                                                    ))}
+                                                  </div>
+                                                ) : null}
+                                              </div>
+                                            ) : viewDiff ? (
+                                              <p className="mt-1 text-[11px] text-slate-600">
+                                                {t(
+                                                  "dataCatalog.versionHistory.viewSchemaUnchanged"
+                                                )}
+                                              </p>
+                                            ) : (
+                                              <p className="mt-1 text-[11px] text-slate-600">
+                                                {t("dataCatalog.versionHistory.inlineViewMissing")}
+                                              </p>
+                                            )}
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </div>
+                                ) : null}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      ) : null}
 
-                        {!hasChanges ? (
-                          <p className="text-xs text-slate-500">{t("dataCatalog.versionHistory.identicalFingerprint")}</p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+                      {!hasChanges ? (
+                        <p className="text-xs text-slate-500">
+                          {t("dataCatalog.versionHistory.identicalFingerprint")}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </div>
       <DataCatalogVersionHistoryHelpModal
         open={showHelp}

@@ -1,50 +1,50 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { cachedInstancesByIds, cachedInstancesList } from "@/shared/instances-cache";
-import { cachedViewsRetrieve } from "@/shared/dms-catalog-cache";
-import { withTransientRetries } from "@/shared/transient-http-retry";
 import { searchNodesByExternalId } from "@/data-catalog/doc-lookup/doc-lookup-fetchers";
-import type {
-  LocationConfigValidation,
-  DataStorageCounts,
-  DataStorageReference,
-  LegacyConfigData,
-  LegacyConfigKey,
-  LegacyConfigLocation,
-  LegacyConfigLoadProgress,
-  LegacyAssetLookupResult,
-  LegacyLocationEstimates,
-  LegacyLocationMigrationCounts,
-  CellLoadOutcome,
-  LegacyEstimateColumnKey,
-  LegacyMigrationViewCount,
-  LocationConfigNode,
-  SampleCountEstimate,
-  SampledInstanceRow,
-  InfieldDataLocationOption,
-  LegacyDataQualityReport,
-  LegacyDataQualityProgress,
-  LegacyViewSpaceCheckResult,
-  RelevantObjectCountProgress,
-  SpaceCountBreakdown,
-  SpaceMetricPair,
-  MappingCountMetrics,
-  MappingSpaceProbeMetrics,
-  LocationSpaceProbeResult,
-  SpaceProbeMetric,
-  SpaceProbeApiCall,
-  MappingInstanceSpaceProbeMetric,
-  ConfiguredSpaceUsageStatus,
-  ViewCountResult,
-  ViewExistenceResult,
-  ViewMappingReference,
-  ViewSource,
-} from "./types";
+import { cachedViewsRetrieve } from "@/shared/dms-catalog-cache";
+import { cachedInstancesByIds, cachedInstancesList } from "@/shared/instances-cache";
+import { withTransientRetries } from "@/shared/transient-http-retry";
 import {
   deriveLegacySiteCode,
   getWaveLabel,
   getWaveSortRank,
   resolveLegacyInstanceSpace,
 } from "./migration-scripts";
+import type {
+  CellLoadOutcome,
+  ConfiguredSpaceUsageStatus,
+  DataStorageCounts,
+  DataStorageReference,
+  InfieldDataLocationOption,
+  LegacyAssetLookupResult,
+  LegacyConfigData,
+  LegacyConfigKey,
+  LegacyConfigLoadProgress,
+  LegacyConfigLocation,
+  LegacyDataQualityProgress,
+  LegacyDataQualityReport,
+  LegacyEstimateColumnKey,
+  LegacyLocationEstimates,
+  LegacyLocationMigrationCounts,
+  LegacyMigrationViewCount,
+  LegacyViewSpaceCheckResult,
+  LocationConfigNode,
+  LocationConfigValidation,
+  LocationSpaceProbeResult,
+  MappingCountMetrics,
+  MappingInstanceSpaceProbeMetric,
+  MappingSpaceProbeMetrics,
+  RelevantObjectCountProgress,
+  SampleCountEstimate,
+  SampledInstanceRow,
+  SpaceCountBreakdown,
+  SpaceMetricPair,
+  SpaceProbeApiCall,
+  SpaceProbeMetric,
+  ViewCountResult,
+  ViewExistenceResult,
+  ViewMappingReference,
+  ViewSource,
+} from "./types";
 
 export { deriveLegacySiteCode, getWaveLabel, getWaveSortRank };
 
@@ -85,7 +85,12 @@ export const DEFAULT_VIEW_MAPPINGS: Record<string, ViewSource> = {
     externalId: "FieldObservation",
     version: "v1",
   },
-  notification: { type: "view", space: "cdf_idm", externalId: "CogniteNotification", version: "v1" },
+  notification: {
+    type: "view",
+    space: "cdf_idm",
+    externalId: "CogniteNotification",
+    version: "v1",
+  },
   maintenanceOrder: {
     type: "view",
     space: "cdf_idm",
@@ -138,13 +143,7 @@ export const SAMPLE_CAP_PRESETS: readonly SampleCapPreset[] = [500, 5000, 25000,
 export const DEFAULT_SAMPLE_CAP_PRESET: SampleCapPreset = 500;
 
 export function isSampleCapPreset(value: unknown): value is SampleCapPreset {
-  return (
-    value === 500 ||
-    value === 5000 ||
-    value === 25000 ||
-    value === 100000 ||
-    value === "all"
-  );
+  return value === 500 || value === 5000 || value === 25000 || value === 100000 || value === "all";
 }
 
 export function sampleCapFromPreset(preset: SampleCapPreset): SampleCapValue {
@@ -199,11 +198,15 @@ function getAssetSubtreeExternalIds(value: unknown): string[] {
   return getStringList(value.assetSubtreeExternalIds);
 }
 
-function parseLegacyConfigLocation(value: unknown, fallbackExternalId: string): LegacyConfigLocation | null {
+function parseLegacyConfigLocation(
+  value: unknown,
+  fallbackExternalId: string
+): LegacyConfigLocation | null {
   if (!hasRecordShape(value)) return null;
 
   const externalId = value.externalId;
-  const parsedExternalId = typeof externalId === "string" && externalId.length > 0 ? externalId : "";
+  const parsedExternalId =
+    typeof externalId === "string" && externalId.length > 0 ? externalId : "";
   const dataSetId = typeof value.dataSetId === "number" ? value.dataSetId : null;
   const assetExternalId = typeof value.assetExternalId === "string" ? value.assetExternalId : "";
   const appDataInstanceSpace =
@@ -249,7 +252,10 @@ function getRootLocationConfigurationsFromRow(row: unknown): unknown[] {
   if (!hasRecordShape(apmConfigView)) return [];
 
   const featureConfiguration = apmConfigView.featureConfiguration;
-  if (hasRecordShape(featureConfiguration) && Array.isArray(featureConfiguration.rootLocationConfigurations)) {
+  if (
+    hasRecordShape(featureConfiguration) &&
+    Array.isArray(featureConfiguration.rootLocationConfigurations)
+  ) {
     return featureConfiguration.rootLocationConfigurations;
   }
 
@@ -278,7 +284,10 @@ function parseLegacyConfigLocations(queryItems: unknown): LegacyConfigLocation[]
   for (const [rowIndex, row] of viewRows.entries()) {
     const rowLocations = getRootLocationConfigurationsFromRow(row);
     for (const [index, location] of rowLocations.entries()) {
-      const parsed = parseLegacyConfigLocation(location, `unknown-location-${rowIndex + 1}-${index + 1}`);
+      const parsed = parseLegacyConfigLocation(
+        location,
+        `unknown-location-${rowIndex + 1}-${index + 1}`
+      );
       if (parsed !== null) parsedLocations.push(parsed);
     }
   }
@@ -389,7 +398,9 @@ export async function fetchLegacyAssetDescriptions(
     uniqueExternalIds.map((externalId) => {
       const asset = assets.find((item) => item.externalId === externalId);
       const description =
-        typeof asset?.description === "string" && asset.description.length > 0 ? asset.description : "—";
+        typeof asset?.description === "string" && asset.description.length > 0
+          ? asset.description
+          : "—";
       return [externalId, description];
     })
   );
@@ -408,7 +419,9 @@ export async function fetchLegacyAssetDetails(
     return { kind: "legacy", data: assets[0] };
   }
 
-  const uniqueSpaces = [...new Set(instanceSpaces.map((space) => space.trim()).filter((space) => space.length > 0))];
+  const uniqueSpaces = [
+    ...new Set(instanceSpaces.map((space) => space.trim()).filter((space) => space.length > 0)),
+  ];
   if (uniqueSpaces.length === 0) return null;
 
   for (const space of uniqueSpaces) {
@@ -617,11 +630,20 @@ export function getInfieldCdmViewForLegacyView(legacyView: ViewSource): ViewSour
 }
 
 /** Source views for `cdf migrate infield-data` (toolkit), in migration order. */
-export const MIGRATION_SOURCE_VIEWS: Array<{ mappingKey: string; label: string; view: ViewSource }> = [
+export const MIGRATION_SOURCE_VIEWS: Array<{
+  mappingKey: string;
+  label: string;
+  view: ViewSource;
+}> = [
   {
     mappingKey: "migrate:CogniteSolutionTag",
     label: "CogniteSolutionTag",
-    view: { type: "view", space: "cdf_apps_shared", externalId: "CogniteSolutionTag", version: "v1" },
+    view: {
+      type: "view",
+      space: "cdf_apps_shared",
+      externalId: "CogniteSolutionTag",
+      version: "v1",
+    },
   },
   ...LEGACY_APM_VIEWS.map((legacyView) => ({
     mappingKey: `migrate:${legacyView.externalId}`,
@@ -649,7 +671,8 @@ function toSampledInstanceRow(
   if (typeof space !== "string" || typeof externalId !== "string") return null;
 
   const instanceType = typeof value.instanceType === "string" ? value.instanceType : "node";
-  const lastUpdatedTime = typeof value.lastUpdatedTime === "number" ? value.lastUpdatedTime : undefined;
+  const lastUpdatedTime =
+    typeof value.lastUpdatedTime === "number" ? value.lastUpdatedTime : undefined;
   const typeValue = value.type;
   const type =
     hasRecordShape(typeValue) &&
@@ -658,7 +681,9 @@ function toSampledInstanceRow(
       ? { space: typeValue.space, externalId: typeValue.externalId }
       : undefined;
   const properties =
-    options?.includeProperties === true && hasRecordShape(value.properties) ? value.properties : undefined;
+    options?.includeProperties === true && hasRecordShape(value.properties)
+      ? value.properties
+      : undefined;
 
   return {
     space,
@@ -830,7 +855,10 @@ export async function sampleNodesInSpace(
 
 export async function retrieveSampledNodeDetails(
   sdk: CogniteClient,
-  node: Pick<SampledInstanceRow, "space" | "externalId" | "instanceType" | "viewSource" | "properties">
+  node: Pick<
+    SampledInstanceRow,
+    "space" | "externalId" | "instanceType" | "viewSource" | "properties"
+  >
 ): Promise<Record<string, unknown>> {
   if (node.properties !== undefined && Object.keys(node.properties).length > 0) {
     return formatSampledNodeDetails(
@@ -888,7 +916,8 @@ function findMatchingLegacyLocation(
   const fuzzyMatch = legacyLocations.find((legacy) => {
     const assetId = legacy.assetExternalId.toLowerCase();
     return (
-      (rootLocationExternalId.length > 0 && assetId.includes(rootLocationExternalId.toLowerCase())) ||
+      (rootLocationExternalId.length > 0 &&
+        assetId.includes(rootLocationExternalId.toLowerCase())) ||
       (locationName.length > 0 && assetId.includes(locationName)) ||
       assetId.includes(locationExternalId.toLowerCase())
     );
@@ -913,7 +942,9 @@ export function getLegacyApmaInstanceSpaceForLocation(
   return resolveLegacyApmaInstanceSpace(legacy);
 }
 
-export function getAllLegacyLocations(legacyConfigData: LegacyConfigData[]): LegacyConfigLocation[] {
+export function getAllLegacyLocations(
+  legacyConfigData: LegacyConfigData[]
+): LegacyConfigLocation[] {
   const byRowId = new Map<string, LegacyConfigLocation>();
   for (const config of legacyConfigData) {
     for (const location of config.locations) {
@@ -1003,7 +1034,9 @@ async function buildViewDataQualityReport(
     return promise;
   }
 
-  const tasks = views.flatMap((view) => instanceSpaces.map((instanceSpace) => ({ view, instanceSpace })));
+  const tasks = views.flatMap((view) =>
+    instanceSpaces.map((instanceSpace) => ({ view, instanceSpace }))
+  );
   const results: LegacyViewSpaceCheckResult[] = [];
 
   for (let index = 0; index < tasks.length; index += 1) {
@@ -1181,7 +1214,8 @@ function normalizeMappingKey(mappingKey: string): string {
   if (canonical === "timeseries") return "timeseries";
   if (canonical === "operation" || canonical === "operations") return "operation";
   if (canonical === "notification" || canonical === "notifications") return "notification";
-  if (canonical === "maintenanceorder" || canonical === "maintenanceorders") return "maintenanceOrder";
+  if (canonical === "maintenanceorder" || canonical === "maintenanceorders")
+    return "maintenanceOrder";
   if (canonical === "observation" || canonical === "observations") return "observation";
 
   return mappingKey;
@@ -1273,7 +1307,9 @@ export function getLocationName(location: LocationConfigNode): string {
   return location.externalId;
 }
 
-export function getLocationConfigNodeKey(node: Pick<LocationConfigNode, "space" | "externalId">): string {
+export function getLocationConfigNodeKey(
+  node: Pick<LocationConfigNode, "space" | "externalId">
+): string {
   return `${node.space}:${node.externalId}`;
 }
 
@@ -1424,7 +1460,9 @@ function hasTimeseriesDataFilter(location: LocationConfigNode): boolean {
   return instanceSpaces.some((space) => typeof space === "string" && space.length > 0);
 }
 
-function getViewMappings(location: LocationConfigNode): Array<{ mappingKey: string; view: ViewSource }> {
+function getViewMappings(
+  location: LocationConfigNode
+): Array<{ mappingKey: string; view: ViewSource }> {
   const viewMappings = location.properties.viewMappings;
   const mappings: Array<{ mappingKey: string; view: ViewSource }> = [];
 
@@ -1455,7 +1493,9 @@ function getViewMappings(location: LocationConfigNode): Array<{ mappingKey: stri
   return mappings;
 }
 
-export function getViewMappingsForLocation(node: LocationConfigNode | null): ViewMappingReference[] {
+export function getViewMappingsForLocation(
+  node: LocationConfigNode | null
+): ViewMappingReference[] {
   if (node === null) return [];
 
   const mappings: ViewMappingReference[] = [];
@@ -1481,7 +1521,8 @@ export function getDataStorageReference(node: LocationConfigNode | null): DataSt
     return { rootLocationSpace: null, rootLocationExternalId: null, appInstanceSpace: null };
   }
 
-  const appInstanceSpace = typeof dataStorage.appInstanceSpace === "string" ? dataStorage.appInstanceSpace : null;
+  const appInstanceSpace =
+    typeof dataStorage.appInstanceSpace === "string" ? dataStorage.appInstanceSpace : null;
   const rootLocation = dataStorage.rootLocation;
   if (!hasRecordShape(rootLocation)) {
     return { rootLocationSpace: null, rootLocationExternalId: null, appInstanceSpace };
@@ -1489,7 +1530,8 @@ export function getDataStorageReference(node: LocationConfigNode | null): DataSt
 
   return {
     rootLocationSpace: typeof rootLocation.space === "string" ? rootLocation.space : null,
-    rootLocationExternalId: typeof rootLocation.externalId === "string" ? rootLocation.externalId : null,
+    rootLocationExternalId:
+      typeof rootLocation.externalId === "string" ? rootLocation.externalId : null,
     appInstanceSpace,
   };
 }
@@ -1608,7 +1650,10 @@ type AggregateCountResponse = {
   items?: Array<{ aggregates?: Array<{ value?: number }> }>;
 };
 
-async function aggregateCountAllNodesInSpace(_sdk: CogniteClient, _space: string): Promise<number | null> {
+async function aggregateCountAllNodesInSpace(
+  _sdk: CogniteClient,
+  _space: string
+): Promise<number | null> {
   // CDF instances/aggregate requires a view; all-node counts use list sampling instead.
   return null;
 }
@@ -1778,7 +1823,11 @@ export async function resolveViewMappingsExistence(
         const space = item.space;
         const externalId = item.externalId;
         const version = item.version;
-        if (typeof space !== "string" || typeof externalId !== "string" || typeof version !== "string") {
+        if (
+          typeof space !== "string" ||
+          typeof externalId !== "string" ||
+          typeof version !== "string"
+        ) {
           return null;
         }
         return `${space}:${externalId}:${version}`;
@@ -1791,7 +1840,8 @@ export async function resolveViewMappingsExistence(
     const space = item.space;
     const externalId = item.externalId;
     const version = item.version;
-    if (typeof space !== "string" || typeof externalId !== "string" || typeof version !== "string") continue;
+    if (typeof space !== "string" || typeof externalId !== "string" || typeof version !== "string")
+      continue;
     responseByKey.set(`${space}:${externalId}:${version}`, item);
   }
 
@@ -1839,7 +1889,13 @@ function getInstanceSpacesForFilterKey(location: LocationConfigNode, filterKey: 
   if (!hasRecordShape(targetFilter)) return [];
   const instanceSpaces = targetFilter.instanceSpaces;
   if (!Array.isArray(instanceSpaces)) return [];
-  return [...new Set(instanceSpaces.filter((value): value is string => typeof value === "string" && value.length > 0))];
+  return [
+    ...new Set(
+      instanceSpaces.filter(
+        (value): value is string => typeof value === "string" && value.length > 0
+      )
+    ),
+  ];
 }
 
 type ReferenceDataSpaceInfo = {
@@ -1866,7 +1922,10 @@ function resolveReferenceDataSpace(location: LocationConfigNode): ReferenceDataS
   const distinctSpaces = [...distinct];
   const anyConfigured = configuredKeys.length > 0;
   const mismatch =
-    anyConfigured && (configuredKeys.length !== REFERENCE_DATA_MAPPING_KEYS.length || distinctSpaces.length !== 1 || anyMultiSpace);
+    anyConfigured &&
+    (configuredKeys.length !== REFERENCE_DATA_MAPPING_KEYS.length ||
+      distinctSpaces.length !== 1 ||
+      anyMultiSpace);
 
   return {
     space: distinctSpaces.length === 1 ? distinctSpaces[0] : null,
@@ -1876,7 +1935,11 @@ function resolveReferenceDataSpace(location: LocationConfigNode): ReferenceDataS
   };
 }
 
-type SpaceUsage = { locationExternalId: string; locationName: string; role: "config" | "app" | "reference-data" };
+type SpaceUsage = {
+  locationExternalId: string;
+  locationName: string;
+  role: "config" | "app" | "reference-data";
+};
 
 function describeSpaceUsage(usage: SpaceUsage): string {
   return `${usage.role} space of "${usage.locationName}"`;
@@ -1884,11 +1947,15 @@ function describeSpaceUsage(usage: SpaceUsage): string {
 
 // Cross-location space-uniqueness checks (rules 1, 3, 4, 5). The externalId lookup (rule 2) is
 // added separately via checkConfigExternalIdInOtherSpaces since it requires DMS calls.
-export function buildLocationConfigValidations(locations: LocationConfigNode[]): LocationConfigValidation[] {
+export function buildLocationConfigValidations(
+  locations: LocationConfigNode[]
+): LocationConfigValidation[] {
   const perLocation = locations.map((location) => {
     const reference = getDataStorageReference(location);
     const appInstanceSpace =
-      reference.appInstanceSpace !== null && reference.appInstanceSpace.length > 0 ? reference.appInstanceSpace : null;
+      reference.appInstanceSpace !== null && reference.appInstanceSpace.length > 0
+        ? reference.appInstanceSpace
+        : null;
     return {
       location,
       locationName: getLocationName(location),
@@ -1906,7 +1973,10 @@ export function buildLocationConfigValidations(locations: LocationConfigNode[]):
     usagesBySpace.set(space, list);
   };
   for (const entry of perLocation) {
-    const base = { locationExternalId: entry.location.externalId, locationName: entry.locationName };
+    const base = {
+      locationExternalId: entry.location.externalId,
+      locationName: entry.locationName,
+    };
     addUsage(entry.configSpace, { ...base, role: "config" });
     addUsage(entry.appInstanceSpace, { ...base, role: "app" });
     addUsage(entry.referenceData.space, { ...base, role: "reference-data" });
@@ -1919,7 +1989,9 @@ export function buildLocationConfigValidations(locations: LocationConfigNode[]):
   ): SpaceUsage[] => {
     if (space === null) return [];
     return (usagesBySpace.get(space) ?? []).filter(
-      (usage) => !(usage.locationExternalId === self.locationExternalId && usage.role === self.role) && predicate(usage)
+      (usage) =>
+        !(usage.locationExternalId === self.locationExternalId && usage.role === self.role) &&
+        predicate(usage)
     );
   };
 
@@ -1928,7 +2000,11 @@ export function buildLocationConfigValidations(locations: LocationConfigNode[]):
     const selfId = entry.location.externalId;
 
     // Rule 1: config space must be unique across all locations and roles.
-    const configCollisions = collisionsFor(entry.configSpace, { locationExternalId: selfId, role: "config" }, () => true);
+    const configCollisions = collisionsFor(
+      entry.configSpace,
+      { locationExternalId: selfId, role: "config" },
+      () => true
+    );
     if (configCollisions.length > 0) {
       errors.push(
         `Config space "${entry.configSpace}" must be unique, but is also the ${configCollisions
@@ -1968,7 +2044,11 @@ export function buildLocationConfigValidations(locations: LocationConfigNode[]):
     if (entry.appInstanceSpace === null) {
       errors.push("appInstanceSpace is not configured in dataStorage.");
     } else {
-      const appCollisions = collisionsFor(entry.appInstanceSpace, { locationExternalId: selfId, role: "app" }, () => true);
+      const appCollisions = collisionsFor(
+        entry.appInstanceSpace,
+        { locationExternalId: selfId, role: "app" },
+        () => true
+      );
       if (appCollisions.length > 0) {
         errors.push(
           `appInstanceSpace "${entry.appInstanceSpace}" must be unique per location and differ from config and reference-data spaces, but is also the ${appCollisions
@@ -2024,7 +2104,8 @@ export function formatSpaceProbeStatusDetail(
     return metric.statusDetail;
   }
 
-  const viewLabel = view !== null && view !== undefined ? formatViewSource(view) : "the configured view";
+  const viewLabel =
+    view !== null && view !== undefined ? formatViewSource(view) : "the configured view";
   const space = metric.space;
 
   switch (metric.status) {
@@ -2063,7 +2144,9 @@ function collectSpaceViewProbesFromLocation(
 
   for (const { mappingKey, view } of getViewMappings(location)) {
     const filterKey = MAPPING_TO_DATA_FILTER_KEY[mappingKey] ?? mappingKey;
-    const dataFilterEntries = dataFilterSpaceEntries.filter((entry) => entry.filterKeys.includes(filterKey));
+    const dataFilterEntries = dataFilterSpaceEntries.filter((entry) =>
+      entry.filterKeys.includes(filterKey)
+    );
     const primarySpaces = CONFIGURED_INSTANCE_SPACE_MAPPING_KEYS.has(mappingKey)
       ? dataFilterEntries.map((entry) => entry.space)
       : appInstanceSpaces;
@@ -2104,7 +2187,9 @@ async function batchProbeSpaceExistence(
   existence: Map<string, boolean>;
   retrieveCalls: Map<string, SpaceProbeApiCall>;
 }> {
-  const uniqueSpaces = [...new Set(spaces.map((space) => space.trim()).filter((space) => space.length > 0))];
+  const uniqueSpaces = [
+    ...new Set(spaces.map((space) => space.trim()).filter((space) => space.length > 0)),
+  ];
   const existence = new Map<string, boolean>();
   const retrieveCalls = new Map<string, SpaceProbeApiCall>();
 
@@ -2224,7 +2309,10 @@ export async function buildLocationSpaceProbeResults(
     });
   }
 
-  async function getCachedSpaceViewProbe(space: string, view: ViewSource): Promise<SpaceProbeMetric> {
+  async function getCachedSpaceViewProbe(
+    space: string,
+    view: ViewSource
+  ): Promise<SpaceProbeMetric> {
     const cacheKey = probeSpaceViewCacheKey(space, view);
     const cached = probesBySpaceView.get(cacheKey);
     if (cached !== undefined) return cached;
@@ -2268,13 +2356,19 @@ export async function buildLocationSpaceProbeResults(
 
     for (const { mappingKey, view } of mappings) {
       const filterKey = MAPPING_TO_DATA_FILTER_KEY[mappingKey] ?? mappingKey;
-      const dataFilterEntries = dataFilterSpaceEntries.filter((entry) => entry.filterKeys.includes(filterKey));
+      const dataFilterEntries = dataFilterSpaceEntries.filter((entry) =>
+        entry.filterKeys.includes(filterKey)
+      );
       const usesConfiguredSpaces = CONFIGURED_INSTANCE_SPACE_MAPPING_KEYS.has(mappingKey);
 
       // Ordered, deduplicated list of instance spaces for this column. For asset and reference-data
       // types, only dataFilters.instanceSpaces are probed; other mappings use appInstanceSpace plus
       // any additional configured filter spaces.
-      const orderedSpaces: Array<{ space: string; filterKeys: string[]; isAppInstanceSpace: boolean }> = [];
+      const orderedSpaces: Array<{
+        space: string;
+        filterKeys: string[];
+        isAppInstanceSpace: boolean;
+      }> = [];
       const seenSpaces = new Map<string, { filterKeys: string[]; isAppInstanceSpace: boolean }>();
       const addSpace = (space: string, filterKeys: string[], isAppInstanceSpace: boolean) => {
         const existing = seenSpaces.get(space);
@@ -2356,7 +2450,10 @@ export async function buildRelevantObjectCountResults(
     return countPromise;
   }
 
-  async function buildSpaceMetricPairs(spaces: string[], view: ViewSource): Promise<SpaceMetricPair[]> {
+  async function buildSpaceMetricPairs(
+    spaces: string[],
+    view: ViewSource
+  ): Promise<SpaceMetricPair[]> {
     if (spaces.length === 0) return [];
 
     return Promise.all(
@@ -2404,7 +2501,9 @@ export async function buildRelevantObjectCountResults(
 
     for (const { mappingKey, view } of mappings) {
       const filterKey = MAPPING_TO_DATA_FILTER_KEY[mappingKey] ?? mappingKey;
-      const dataFilterEntries = dataFilterSpaceEntries.filter((entry) => entry.filterKeys.includes(filterKey));
+      const dataFilterEntries = dataFilterSpaceEntries.filter((entry) =>
+        entry.filterKeys.includes(filterKey)
+      );
       const dataFilterSpacesForMapping = dataFilterEntries.map((entry) => entry.space);
       const [appInstanceSpaceMetrics, dataFilterMetricPairs] = await Promise.all([
         buildSpaceMetricPairs(appInstanceSpaces, view),
@@ -2524,10 +2623,7 @@ export async function fetchLegacyMigrationColumnCounts(
   options?: {
     sampleCap?: SampleCapValue;
     onProgress?: (progress: { current: number; total: number; detail?: string }) => void;
-    onResult?: (
-      rowId: string,
-      outcome: CellLoadOutcome<LegacyMigrationViewCount>
-    ) => void;
+    onResult?: (rowId: string, outcome: CellLoadOutcome<LegacyMigrationViewCount>) => void;
   }
 ): Promise<Record<string, CellLoadOutcome<LegacyMigrationViewCount>>> {
   const sampleCap = resolveSampleCapOption(options?.sampleCap);
@@ -2600,7 +2696,10 @@ export async function fetchLegacyMigrationColumnCounts(
       results[location.rowId] = outcome;
       options?.onResult?.(location.rowId, outcome);
     } catch (error) {
-      const outcome: CellLoadOutcome<LegacyMigrationViewCount> = { ok: false, error: toCellLoadError(error) };
+      const outcome: CellLoadOutcome<LegacyMigrationViewCount> = {
+        ok: false,
+        error: toCellLoadError(error),
+      };
       results[location.rowId] = outcome;
       options?.onResult?.(location.rowId, outcome);
     }
@@ -2822,10 +2921,7 @@ export async function fetchLegacyEstimateColumn(
   options?: {
     sampleCap?: SampleCapValue;
     onProgress?: (progress: { current: number; total: number; detail?: string }) => void;
-    onResult?: (
-      rowId: string,
-      outcome: CellLoadOutcome<Partial<LegacyLocationEstimates>>
-    ) => void;
+    onResult?: (rowId: string, outcome: CellLoadOutcome<Partial<LegacyLocationEstimates>>) => void;
   }
 ): Promise<Record<string, CellLoadOutcome<Partial<LegacyLocationEstimates>>>> {
   const sampleCap = resolveSampleCapOption(options?.sampleCap);
@@ -2834,7 +2930,10 @@ export async function fetchLegacyEstimateColumn(
   const assetSubtreeCache = new Map<string, Promise<{ count: number; capped: boolean } | null>>();
   const filterRootsCache = new Map<string, Promise<{ count: number; capped: boolean } | null>>();
   const dataSetAssetsCache = new Map<number, Promise<{ count: number; capped: boolean } | null>>();
-  const dataSetTimeSeriesCache = new Map<number, Promise<{ count: number; capped: boolean } | null>>();
+  const dataSetTimeSeriesCache = new Map<
+    number,
+    Promise<{ count: number; capped: boolean } | null>
+  >();
 
   function getSpaceSample(space: string) {
     if (space.length === 0) return Promise.resolve({ count: 0, capped: false });
@@ -2889,7 +2988,10 @@ export async function fetchLegacyEstimateColumn(
 
   const results: Record<string, CellLoadOutcome<Partial<LegacyLocationEstimates>>> = {};
 
-  function publishOutcome(rowId: string, outcome: CellLoadOutcome<Partial<LegacyLocationEstimates>>) {
+  function publishOutcome(
+    rowId: string,
+    outcome: CellLoadOutcome<Partial<LegacyLocationEstimates>>
+  ) {
     results[rowId] = outcome;
     options?.onResult?.(rowId, outcome);
   }
@@ -2944,7 +3046,9 @@ export async function fetchLegacyEstimateColumn(
           ok: true,
           data: {
             sourceSpaceNodes:
-              sourceSpaceSample !== null ? toSampleEstimate(sourceSpaceSample, sourceSpaceAccurate) : null,
+              sourceSpaceSample !== null
+                ? toSampleEstimate(sourceSpaceSample, sourceSpaceAccurate)
+                : null,
           },
         });
       } else if (columnKey === "filter") {
@@ -2962,8 +3066,12 @@ export async function fetchLegacyEstimateColumn(
         });
       } else if (columnKey === "dataSet") {
         const [dataSetAssets, dataSetTimeSeries] = await Promise.all([
-          location.dataSetId !== null ? getDataSetAssets(location.dataSetId) : Promise.resolve(null),
-          location.dataSetId !== null ? getDataSetTimeSeries(location.dataSetId) : Promise.resolve(null),
+          location.dataSetId !== null
+            ? getDataSetAssets(location.dataSetId)
+            : Promise.resolve(null),
+          location.dataSetId !== null
+            ? getDataSetTimeSeries(location.dataSetId)
+            : Promise.resolve(null),
         ]);
         publishOutcome(location.rowId, {
           ok: true,
@@ -2974,7 +3082,11 @@ export async function fetchLegacyEstimateColumn(
                 : null,
             dataSetTimeSeries:
               dataSetTimeSeries !== null
-                ? { count: dataSetTimeSeries.count, capped: dataSetTimeSeries.capped, accurate: false }
+                ? {
+                    count: dataSetTimeSeries.count,
+                    capped: dataSetTimeSeries.capped,
+                    accurate: false,
+                  }
                 : null,
           },
         });
@@ -2998,7 +3110,10 @@ export async function fetchLegacyLocationEstimates(
   const assetSubtreeCache = new Map<string, Promise<{ count: number; capped: boolean } | null>>();
   const filterRootsCache = new Map<string, Promise<{ count: number; capped: boolean } | null>>();
   const dataSetAssetsCache = new Map<number, Promise<{ count: number; capped: boolean } | null>>();
-  const dataSetTimeSeriesCache = new Map<number, Promise<{ count: number; capped: boolean } | null>>();
+  const dataSetTimeSeriesCache = new Map<
+    number,
+    Promise<{ count: number; capped: boolean } | null>
+  >();
 
   function getSpaceSample(space: string) {
     if (space.length === 0) return Promise.resolve({ count: 0, capped: false });
@@ -3083,15 +3198,21 @@ export async function fetchLegacyLocationEstimates(
             ? getAssetSubtree(location.assetExternalId)
             : Promise.resolve(null),
           filterRoots.length > 0 ? getFilterRootsEstimate(filterRoots) : Promise.resolve(null),
-          location.dataSetId !== null ? getDataSetAssets(location.dataSetId) : Promise.resolve(null),
-          location.dataSetId !== null ? getDataSetTimeSeries(location.dataSetId) : Promise.resolve(null),
+          location.dataSetId !== null
+            ? getDataSetAssets(location.dataSetId)
+            : Promise.resolve(null),
+          location.dataSetId !== null
+            ? getDataSetTimeSeries(location.dataSetId)
+            : Promise.resolve(null),
         ]);
 
         const estimates: LegacyLocationEstimates = {
           appSpaceNodes:
             appSpaceSample !== null ? toSampleEstimate(appSpaceSample, appSpaceAccurate) : null,
           sourceSpaceNodes:
-            sourceSpaceSample !== null ? toSampleEstimate(sourceSpaceSample, sourceSpaceAccurate) : null,
+            sourceSpaceSample !== null
+              ? toSampleEstimate(sourceSpaceSample, sourceSpaceAccurate)
+              : null,
           assetSubtreeAssets:
             assetSubtree !== null
               ? { count: assetSubtree.count, capped: assetSubtree.capped, accurate: false }
@@ -3107,7 +3228,11 @@ export async function fetchLegacyLocationEstimates(
               : null,
           dataSetTimeSeries:
             dataSetTimeSeries !== null
-              ? { count: dataSetTimeSeries.count, capped: dataSetTimeSeries.capped, accurate: false }
+              ? {
+                  count: dataSetTimeSeries.count,
+                  capped: dataSetTimeSeries.capped,
+                  accurate: false,
+                }
               : null,
         };
 

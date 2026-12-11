@@ -16,8 +16,6 @@ export function Masked({
 }) {
   const { isPrivateMode } = usePrivateMode();
   return (
-    <Tag className={`${isPrivateMode ? "private-mask" : ""} ${className}`.trim()}>
-      {children}
-    </Tag>
+    <Tag className={`${isPrivateMode ? "private-mask" : ""} ${className}`.trim()}>{children}</Tag>
   );
 }

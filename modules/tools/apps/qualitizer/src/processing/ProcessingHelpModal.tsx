@@ -1,5 +1,5 @@
-import { ProcessingBubbleLegend } from "./ProcessingBubbleLegend";
 import { useI18n } from "@/shared/i18n";
+import { ProcessingBubbleLegend } from "./ProcessingBubbleLegend";
 
 type ProcessingHelpModalProps = {
   open: boolean;
@@ -21,9 +21,7 @@ export function ProcessingHelpModal({ open, onClose }: ProcessingHelpModalProps)
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">
-              {t("processing.help.title")}
-            </h3>
+            <h3 className="text-lg font-semibold text-slate-900">{t("processing.help.title")}</h3>
             <p className="text-sm text-slate-500">{t("processing.help.subtitle")}</p>
           </div>
           <button
@@ -40,12 +38,8 @@ export function ProcessingHelpModal({ open, onClose }: ProcessingHelpModalProps)
               {t("processing.help.challenge.title")}
             </div>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-              <li>
-                {t("processing.help.challenge.one")}
-              </li>
-              <li>
-                {t("processing.help.challenge.two")}
-              </li>
+              <li>{t("processing.help.challenge.one")}</li>
+              <li>{t("processing.help.challenge.two")}</li>
             </ul>
           </div>
           <p>{t("processing.help.band")}</p>

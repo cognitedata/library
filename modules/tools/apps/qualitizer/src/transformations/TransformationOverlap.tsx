@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useI18n } from "@/shared/i18n";
-import { useAppSdk } from "@/shared/auth";
-import { ApiError } from "@/shared/ApiError";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { LoadState } from "@/processing/types";
+import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
+import { useI18n } from "@/shared/i18n";
 import { toTimestamp } from "@/shared/time-utils";
+import { fetchTransformationsByIds } from "./fetchTransformationsByIds";
 import type { TransformationWithQuery } from "./overlapAnalysis";
 import {
   findIdenticalFragments,
@@ -12,10 +13,9 @@ import {
   type IdenticalFragment,
   type NearDuplicateGroup,
 } from "./overlapAnalysis";
-import { fetchTransformationsByIds } from "./fetchTransformationsByIds";
-import { cachedTransformationsList } from "./transformations-cache";
-import { loadTransformationJobsForWindow } from "./transformation-jobs-service";
 import { TransformationsHelpModal } from "./TransformationsHelpModal";
+import { loadTransformationJobsForWindow } from "./transformation-jobs-service";
+import { cachedTransformationsList } from "./transformations-cache";
 
 type TransformationSummary = {
   id: number | string;
@@ -140,9 +140,7 @@ export function TransformationOverlap() {
         const project = sdk.project;
         const idsNeedingQuery = [
           ...new Set(
-            toAnalyze
-              .filter((t) => t.query == null || t.query === "")
-              .map((t) => String(t.id))
+            toAnalyze.filter((t) => t.query == null || t.query === "").map((t) => String(t.id))
           ),
         ];
         const queryById =
@@ -339,13 +337,11 @@ export function TransformationOverlap() {
                     Identical fragments (same SQL, ignoring whitespace)
                   </h3>
                   <p className="mt-1 text-xs text-slate-600">
-                    Substrings that appear in at least two different transformations.
-                    Use these to extract shared logic into reusable functions.
+                    Substrings that appear in at least two different transformations. Use these to
+                    extract shared logic into reusable functions.
                   </p>
                   {(identical ?? []).length === 0 ? (
-                    <div className="mt-3 text-xs text-slate-500">
-                      No identical fragments found.
-                    </div>
+                    <div className="mt-3 text-xs text-slate-500">No identical fragments found.</div>
                   ) : (
                     <ul className="mt-3 space-y-4">
                       {(identical ?? []).map((frag, idx) => (
@@ -360,8 +356,8 @@ export function TransformationOverlap() {
                     Near-duplicate fragments (copy-paste with small edits)
                   </h3>
                   <p className="mt-1 text-xs text-slate-600">
-                    Fragments that match after replacing string/numeric literals (e.g. different
-                    IDs in WHERE). Good candidates for parameterized functions.
+                    Fragments that match after replacing string/numeric literals (e.g. different IDs
+                    in WHERE). Good candidates for parameterized functions.
                   </p>
                   {(nearDuplicates ?? []).length === 0 ? (
                     <div className="mt-3 text-xs text-slate-500">
@@ -409,9 +405,7 @@ function IdenticalFragmentCard({ fragment }: { fragment: IdenticalFragment }) {
       {expanded ? (
         <div className="mt-2 text-xs text-slate-600">
           <span className="font-medium">In: </span>
-          {fragment.occurrences
-            .map((o) => (o.name ? `${o.name} (${o.id})` : o.id))
-            .join(", ")}
+          {fragment.occurrences.map((o) => (o.name ? `${o.name} (${o.id})` : o.id)).join(", ")}
         </div>
       ) : null}
     </li>
@@ -441,18 +435,14 @@ function NearDuplicateCard({ group }: { group: NearDuplicateGroup }) {
           <div className="text-xs font-medium text-slate-600">Examples (normalized):</div>
           {group.examples.slice(0, 5).map((ex, i) => (
             <div key={i} className="rounded border border-slate-100 bg-white p-2">
-              <div className="text-[11px] text-slate-500">
-                {ex.name ?? ex.id}
-              </div>
+              <div className="text-[11px] text-slate-500">{ex.name ?? ex.id}</div>
               <pre className="mt-1 max-h-[40vh] overflow-auto text-[11px] text-slate-700 whitespace-pre-wrap break-all">
                 {ex.normalized}
               </pre>
             </div>
           ))}
           {group.examples.length > 5 ? (
-            <div className="text-xs text-slate-500">
-              +{group.examples.length - 5} more
-            </div>
+            <div className="text-xs text-slate-500">+{group.examples.length - 5} more</div>
           ) : null}
         </div>
       ) : null}

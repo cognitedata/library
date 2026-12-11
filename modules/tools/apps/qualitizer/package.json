@@ -21,11 +21,11 @@
     "test:ui": "vitest --ui",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "deploy": "npm run build && echo 'Deploying...' && echo 'Deployed!'",
-    "deploy-preview": "npm run build && echo 'Deploying preview...' && echo 'Deployed preview!'"
+    "deploy": "npx @cognite/cli@latest apps deploy --interactive",
+    "deploy-preview": "npx @cognite/cli@latest apps deploy --interactive"
   },
   "dependencies": {
-    "@cognite/dune": "^4.0.0",
+    "@cognite/app-sdk": "0.11.52235",
     "@cognite/sdk": "^10.14.0",
     "@fastify/cors": "^11.3.0",
     "@tanstack/react-query": "^5.102.8",
@@ -51,7 +51,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",
+    "@cognite/cli": "1.14.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",

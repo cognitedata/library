@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
 import { select } from "d3-selection";
+import { useEffect, useRef } from "react";
+import { useI18n } from "@/shared/i18n";
 import { formatDuration, formatIso, formatZoned } from "@/shared/time-utils";
 import type {
   ExtPipeConfigSummary,
@@ -8,7 +9,6 @@ import type {
   TransformationJobSummary,
   WorkflowExecutionSummary,
 } from "./types";
-import { useI18n } from "@/shared/i18n";
 
 type ProcessingChartProps = {
   windowRange: { start: number; end: number } | null;
@@ -104,8 +104,7 @@ export function ProcessingChart({
     const startTime = windowRange.start;
     const endTime = windowRange.end;
     const timeSpan = endTime - startTime || 1;
-    const toX = (time: number) =>
-      padding + ((time - startTime) / timeSpan) * (width - padding * 2);
+    const toX = (time: number) => padding + ((time - startTime) / timeSpan) * (width - padding * 2);
 
     const root = select(svgRef.current);
     root.selectAll("*").remove();
@@ -478,7 +477,8 @@ export function ProcessingChart({
         let y = functionBaseline;
         while (
           placed.some(
-            (point) => Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
+            (point) =>
+              Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
           ) &&
           y - step > functionMinY
         ) {
@@ -498,7 +498,8 @@ export function ProcessingChart({
         let y = transformationBaseline;
         while (
           transformPlaced.some(
-            (point) => Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
+            (point) =>
+              Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
           ) &&
           y - step > transformationMinY
         ) {
@@ -507,9 +508,7 @@ export function ProcessingChart({
         transformPlaced.push({ x, y });
         return { x, y, job };
       })
-      .filter(
-        (value): value is { x: number; y: number; job: TransformationJobSummary } => !!value
-      );
+      .filter((value): value is { x: number; y: number; job: TransformationJobSummary } => !!value);
 
     dotGroup
       .selectAll("circle")
@@ -525,15 +524,13 @@ export function ProcessingChart({
       .attr("cursor", "pointer")
       .on("click", (_event, d) => onRunClick(d.run))
       .append("title")
-      .text(
-        (d) => {
-          const functionId = d.run.functionId ?? t("processing.unknown");
-          const name = functionNameMap[functionId] ?? functionId;
-          return `${name} · ${d.run.status ?? t("processing.unknown")} · ${formatDuration(
-            getRunDuration(d.run)
-          )}`;
-        }
-      );
+      .text((d) => {
+        const functionId = d.run.functionId ?? t("processing.unknown");
+        const name = functionNameMap[functionId] ?? functionId;
+        return `${name} · ${d.run.status ?? t("processing.unknown")} · ${formatDuration(
+          getRunDuration(d.run)
+        )}`;
+      });
 
     dotGroup
       .selectAll("circle.transform")
@@ -565,7 +562,8 @@ export function ProcessingChart({
         let y = workflowBaseline;
         while (
           workflowPlaced.some(
-            (point) => Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
+            (point) =>
+              Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
           ) &&
           y - step > workflowMinY
         ) {
@@ -604,7 +602,8 @@ export function ProcessingChart({
         let y = extractorBaseline;
         while (
           extractorPlaced.some(
-            (point) => Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
+            (point) =>
+              Math.abs(point.x - x) < dotRadius * 2 && Math.abs(point.y - y) < dotRadius * 2
           ) &&
           y - step > extractorMinY
         ) {

@@ -1,19 +1,23 @@
-import { DuneAuthProvider, useDune } from "@cognite/dune";
-
+import { CogniteSdkProvider, useCogniteSdk } from "@cognite/app-sdk/react";
+import { AppSdkContext, useAppSdk } from "../sdk-context";
 import { SdkManagerProvider } from "../shared/SdkManager";
 import { StandaloneAuthProvider } from "../standalone-auth";
-import { AppSdkContext, useAppSdk } from "../sdk-context";
 
 export { useAppSdk };
 
-function DuneBridge({ children }: { children: React.ReactNode }) {
-  const { sdk, isLoading } = useDune();
-  if (!sdk) {
-    return <div className="min-h-screen w-full flex items-center justify-center text-slate-500">Loading...</div>;
-  }
+function LoadingScreen({ children }: { children: React.ReactNode }) {
   return (
-    <AppSdkContext.Provider value={{ sdk, isLoading }}>
-      <SdkManagerProvider baseSdk={sdk} isLoading={isLoading}>
+    <div className="min-h-screen w-full flex items-center justify-center text-slate-500">
+      {children}
+    </div>
+  );
+}
+
+function FlowsBridge({ children }: { children: React.ReactNode }) {
+  const sdk = useCogniteSdk();
+  return (
+    <AppSdkContext.Provider value={{ sdk, isLoading: false }}>
+      <SdkManagerProvider baseSdk={sdk} isLoading={false}>
         {children}
       </SdkManagerProvider>
     </AppSdkContext.Provider>
@@ -28,8 +32,11 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <DuneAuthProvider>
-      <DuneBridge>{children}</DuneBridge>
-    </DuneAuthProvider>
+    <CogniteSdkProvider
+      loadingFallback={<LoadingScreen>Loading...</LoadingScreen>}
+      errorFallback={<LoadingScreen>Failed to connect to Fusion</LoadingScreen>}
+    >
+      <FlowsBridge>{children}</FlowsBridge>
+    </CogniteSdkProvider>
   );
 }

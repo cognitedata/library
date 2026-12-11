@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
 import { ApiError } from "@/shared/ApiError";
 import { AssetLegend } from "@/shared/AssetLegend";
+import { useAppSdk } from "@/shared/auth";
 import { Dialog } from "@/shared/Dialog";
 import { fetchViewDefinition, formatViewReferenceLabel } from "./fetchers";
 import type { LoadState, ViewSource } from "./types";
@@ -61,7 +61,9 @@ export function InfieldViewJsonButton({ view, title, className }: InfieldViewJso
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Failed to load view definition.");
+          setError(
+            loadError instanceof Error ? loadError.message : "Failed to load view definition."
+          );
           setStatus("error");
         }
       }
@@ -91,7 +93,9 @@ export function InfieldViewJsonButton({ view, title, className }: InfieldViewJso
       </button>
 
       <Dialog open={open} onClose={() => setOpen(false)} title={dialogTitle} wide>
-        {status === "loading" ? <p className="text-sm text-slate-500">Loading view definition…</p> : null}
+        {status === "loading" ? (
+          <p className="text-sm text-slate-500">Loading view definition…</p>
+        ) : null}
         {status === "error" ? (
           <ApiError
             message={error}

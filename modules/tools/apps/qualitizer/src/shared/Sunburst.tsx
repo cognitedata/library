@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
-import { hierarchy, partition, HierarchyNode } from "d3-hierarchy";
+import { type HierarchyNode, hierarchy, partition } from "d3-hierarchy";
 import { select } from "d3-selection";
 import { arc } from "d3-shape";
-import { SunburstData, SunburstProps } from "@/shared/quality-types";
+import { useEffect, useRef } from "react";
+import type { SunburstData, SunburstProps } from "@/shared/quality-types";
 
 interface PartitionNode extends HierarchyNode<SunburstData> {
   x0: number;
@@ -26,9 +26,7 @@ export function Sunburst({
     svg.selectAll("*").remove();
 
     const radius = Math.min(width, height) / 2;
-    const g = svg
-      .append("g")
-      .attr("transform", `translate(${width / 2},${height / 2})`);
+    const g = svg.append("g").attr("transform", `translate(${width / 2},${height / 2})`);
 
     if (!data) {
       return;
@@ -56,7 +54,7 @@ export function Sunburst({
       const orange = { r: 255, g: 140, b: 0 };
       const green = { r: 0, g: 128, b: 0 };
 
-      let color;
+      let color: { r: number; g: number; b: number };
       if (coverage <= 50) {
         // Interpolate between red and orange (0-50)
         const t = coverage / 50;
@@ -99,11 +97,7 @@ export function Sunburst({
       .attr("width", 4)
       .attr("height", 4)
       .attr("patternTransform", "rotate(45)");
-    stripePattern
-      .append("rect")
-      .attr("width", 4)
-      .attr("height", 4)
-      .attr("fill", "transparent");
+    stripePattern.append("rect").attr("width", 4).attr("height", 4).attr("fill", "transparent");
     stripePattern
       .append("line")
       .attr("x1", 0)
@@ -186,7 +180,9 @@ export function Sunburst({
           .text(`Coverage: ${(d.data.coverage ?? 0).toFixed(1)}%`);
       })
       .on("mouseout", function (_event, d) {
-        select(this).style("opacity", 0.9).style("stroke-width", `${strokeWidth(d)}px`);
+        select(this)
+          .style("opacity", 0.9)
+          .style("stroke-width", `${strokeWidth(d)}px`);
         svg.selectAll(".tooltip").remove();
         defaultTooltip.style("display", null);
       });

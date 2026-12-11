@@ -1,4 +1,4 @@
-import { useCallback, useRef, type RefObject } from "react";
+import { type RefObject, useCallback, useRef } from "react";
 
 /** Height of the version-header strip (matches version label layout). */
 export const GRID_VERSION_HEADER_HEIGHT = 28;

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
 import { select } from "d3-selection";
-import type { FieldNode, Link, LoadState, ModelNode, SelectedNode, ViewNode } from "./types";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/shared/i18n";
+import type { FieldNode, Link, LoadState, ModelNode, SelectedNode, ViewNode } from "./types";
 
 type DataCatalogGraphProps = {
   status: LoadState;
@@ -106,10 +106,7 @@ export function DataCatalogGraph({
         new Map(
           orderedViews.map((view) => [
             view.key,
-            [
-              ...(viewToModels.get(view.key) ?? []),
-              ...(viewToFields.get(view.key) ?? []),
-            ],
+            [...(viewToModels.get(view.key) ?? []), ...(viewToFields.get(view.key) ?? [])],
           ])
         ),
         new Map([...modelIndex, ...fieldIndex])
@@ -133,7 +130,10 @@ export function DataCatalogGraph({
 
     const positionMap = new Map<string, { x: number; y: number; height: number; index: number }>();
     const layoutColumn = (items: Array<ModelNode | ViewNode | FieldNode>, colIndex: number) => {
-      const totalWeight = items.reduce((sum, item) => sum + (connectionCounts.get(item.key) ?? 0), 0);
+      const totalWeight = items.reduce(
+        (sum, item) => sum + (connectionCounts.get(item.key) ?? 0),
+        0
+      );
       const extraHeight = Math.max(0, height - 40 - items.length * minNodeHeight);
       let cursorY = 20;
 
@@ -303,8 +303,7 @@ export function DataCatalogGraph({
         .attr("x", columnX[colIndex])
         .attr(
           "y",
-          (d) =>
-            (positionMap.get(d.key)?.y ?? 0) - (positionMap.get(d.key)?.height ?? 0) / 2
+          (d) => (positionMap.get(d.key)?.y ?? 0) - (positionMap.get(d.key)?.height ?? 0) / 2
         )
         .attr("width", nodeWidth)
         .attr("height", (d) => positionMap.get(d.key)?.height ?? minNodeHeight)

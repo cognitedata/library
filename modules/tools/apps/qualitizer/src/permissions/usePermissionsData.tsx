@@ -1,15 +1,10 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/shared/i18n";
 import { normalizeCapability } from "@/shared/permissions-utils";
 import { cachedSecurityGroupsList } from "@/shared/security-groups-cache";
-import { useI18n } from "@/shared/i18n";
 import { listAllCachedSpaces } from "@/shared/spaces-cache";
-import type {
-  DataSetSummary,
-  GroupSummary,
-  LoadState,
-  SpaceSummary,
-} from "./types";
+import type { DataSetSummary, GroupSummary, LoadState, SpaceSummary } from "./types";
 
 type UsePermissionsDataArgs = {
   isDuneLoading: boolean;
@@ -48,10 +43,9 @@ export function usePermissionsData({ isDuneLoading, sdk }: UsePermissionsDataArg
         )) as GroupSummary[];
         if (cancelled) return;
         setLoadingDetail(t("permissions.loadingDetail.datasets"));
-        const datasetResponse = (await sdk.post(
-          `/api/v1/projects/${sdk.project}/datasets/list`,
-          { data: { limit: 1000 } }
-        )) as { data?: { items?: DataSetSummary[] } };
+        const datasetResponse = (await sdk.post(`/api/v1/projects/${sdk.project}/datasets/list`, {
+          data: { limit: 1000 },
+        })) as { data?: { items?: DataSetSummary[] } };
         if (cancelled) return;
         setLoadingDetail(t("permissions.loadingDetail.spacesStarting"));
         const spaceItems = (await listAllCachedSpaces(
@@ -60,7 +54,9 @@ export function usePermissionsData({ isDuneLoading, sdk }: UsePermissionsDataArg
           { pageLimit: 100 }
         )) as SpaceSummary[];
         if (!cancelled) {
-          setLoadingDetail(t("permissions.loadingDetail.spaces", { count: spaceItems.length, page: 1 }));
+          setLoadingDetail(
+            t("permissions.loadingDetail.spaces", { count: spaceItems.length, page: 1 })
+          );
         }
         const datasets = (datasetResponse.data?.items ?? []) as DataSetSummary[];
         const datasetMap = new Map<number, DataSetSummary>(datasets.map((ds) => [ds.id, ds]));

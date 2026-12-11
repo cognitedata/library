@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useI18n } from "@/shared/i18n";
 import { normalizeStatus, toTimestamp } from "@/shared/time-utils";
+import { withTransientRetries } from "@/shared/transient-http-retry";
+import {
+  isStaleProcessingFetch,
+  noteForbiddenFailure,
+  processingRequestStats,
+  useProcessingSeriesFetchLoading,
+  useProcessingWindowSessionReset,
+} from "./processing-request-stats";
 import {
   DEFAULT_PROCESSING_EXECUTION_CAP,
   FUNCTION_LIST_PAGE_SIZE,
@@ -9,15 +18,6 @@ import {
   type ProcessingDataLoadProgress,
   type ProcessingRequestStats,
 } from "./types";
-import { useI18n } from "@/shared/i18n";
-import { withTransientRetries } from "@/shared/transient-http-retry";
-import {
-  isStaleProcessingFetch,
-  noteForbiddenFailure,
-  processingRequestStats,
-  useProcessingSeriesFetchLoading,
-  useProcessingWindowSessionReset,
-} from "./processing-request-stats";
 
 type FunctionsListApiResponse = {
   data?: {
@@ -92,7 +92,7 @@ export function useFunctionData({
     setStatus
   );
 
-  const getFailureColor = (run: FunctionRunSummary) => {
+  const getFailureColor = (_run: FunctionRunSummary) => {
     return "#ef4444";
   };
 
@@ -220,12 +220,9 @@ export function useFunctionData({
           };
           totalRequests++;
           const response = (await withTransientRetries(() =>
-            sdk.post(
-              `/api/v1/projects/${sdk.project}/functions/${functionId}/calls/list`,
-              {
-                data: JSON.stringify(requestBody),
-              }
-            )
+            sdk.post(`/api/v1/projects/${sdk.project}/functions/${functionId}/calls/list`, {
+              data: JSON.stringify(requestBody),
+            })
           )) as FunctionCallsListApiResponse;
           return {
             items: response.data?.items ?? [],

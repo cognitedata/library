@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
-import { ApiError } from "@/shared/ApiError";
 import { DocLookupResult, toDocLookupViewRef } from "@/data-catalog/doc-lookup/DocLookupResult";
-import { InfieldViewLabel } from "./InfieldViewJsonButton";
+import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
 import { retrieveSampledNodeDetails } from "./fetchers";
+import { InfieldViewLabel } from "./InfieldViewJsonButton";
 import type { LoadState, SampledInstanceRow } from "./types";
 
 export function InfieldDataNodeDialog({
@@ -14,7 +14,9 @@ export function InfieldDataNodeDialog({
   onClose: () => void;
 }) {
   const { sdk } = useAppSdk();
-  const [selectedProperties, setSelectedProperties] = useState<Record<string, unknown> | null>(null);
+  const [selectedProperties, setSelectedProperties] = useState<Record<string, unknown> | null>(
+    null
+  );
   const [propertiesStatus, setPropertiesStatus] = useState<LoadState>("idle");
   const [propertiesError, setPropertiesError] = useState<string | null>(null);
 
@@ -31,7 +33,9 @@ export function InfieldDataNodeDialog({
         }
       } catch (error) {
         if (!cancelled) {
-          setPropertiesError(error instanceof Error ? error.message : "Failed to load node properties.");
+          setPropertiesError(
+            error instanceof Error ? error.message : "Failed to load node properties."
+          );
           setPropertiesStatus("error");
         }
       }

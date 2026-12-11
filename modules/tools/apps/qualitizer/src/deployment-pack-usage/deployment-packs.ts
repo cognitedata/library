@@ -1,5 +1,5 @@
-import type { DeploymentPackDefinition } from "./types";
 import { QUALITIZER_DEPLOYMENT_PACK } from "./qualitizer-deployment-pack";
+import type { DeploymentPackDefinition } from "./types";
 
 const HUB_DEPLOYMENT_PACKS_LIBRARY = "https://hub.cognite.com/deployment-packs-472";
 const HUB_ISA_MANUFACTURING_PACK = `${HUB_DEPLOYMENT_PACKS_LIBRARY}/isa-batch-manufacturing-data-model-extension-5821`;
@@ -42,10 +42,7 @@ export const DEPLOYMENT_PACKS: DeploymentPackDefinition[] = [
     synonyms: ["dp:cdf_entity_matching", "dp:contextualization:cdf_entity_matching"],
     description: `Entity matching functions (modules/contextualization/cdf_entity_matching). Hub: ${HUB_DEPLOYMENT_PACKS_LIBRARY}`,
     signals: {
-      functionExternalIds: [
-        "fn_dm_context_entity_matching",
-        "fn_dm_context_aliases_update",
-      ],
+      functionExternalIds: ["fn_dm_context_entity_matching", "fn_dm_context_aliases_update"],
     },
   },
   {

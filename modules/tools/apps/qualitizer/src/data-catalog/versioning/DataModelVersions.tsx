@@ -1,40 +1,33 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import type { CogniteClient } from "@cognite/sdk";
 import { select } from "d3-selection";
 import { line } from "d3-shape";
-import type { CogniteClient } from "@cognite/sdk";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiErrorPanel } from "@/shared/ApiErrorPanel";
 import { useAppSdk } from "@/shared/auth";
+import { getDataModelUrl, getTransformationPreviewUrl } from "@/shared/cdf-browser-url";
 import { useAppData } from "@/shared/data-cache";
+import { cachedDataModelsRetrieve, listAllCachedDataModels } from "@/shared/dms-catalog-cache";
+import { formatResourceDisplayLabel } from "@/shared/format-resource-display-label";
+import { useI18n } from "@/shared/i18n";
+import { fetchTransformationsByIds } from "@/transformations/fetchTransformationsByIds";
 import {
   dataModelKeyFromInteractionRef,
   extractDataModelRefs,
 } from "@/transformations/transformationChecks";
-import { fetchTransformationsByIds } from "@/transformations/fetchTransformationsByIds";
 import { cachedTransformationsList } from "@/transformations/transformations-cache";
-import { cachedDataModelsRetrieve, listAllCachedDataModels } from "@/shared/dms-catalog-cache";
-import { getDataModelUrl, getTransformationPreviewUrl } from "@/shared/cdf-browser-url";
-import { formatResourceDisplayLabel } from "@/shared/format-resource-display-label";
-import { useI18n } from "@/shared/i18n";
-import { ApiErrorPanel } from "@/shared/ApiErrorPanel";
+import { DataCatalogVersionHistory } from "./DataCatalogVersionHistory";
+import { GRID_VERSION_HEADER_HEIGHT, VersioningGridScroll } from "./VersioningGridScroll";
 import {
   compareVersionStrings,
   cycleLegendFilterState,
   implicitColumnLabelsForSlotCount,
   isChecksumLikeVersion,
+  type LegendFilterState,
   maxImplicitSlotCountForRows,
   resolveMatrixColumnToRawForRow,
   virtualImplicitLabelForRawOnRow,
   virtualImplicitSlotNumber,
-  type LegendFilterState,
 } from "./versioning-utils";
-import { GRID_VERSION_HEADER_HEIGHT, VersioningGridScroll } from "./VersioningGridScroll";
-import { DataCatalogVersionHistory } from "./DataCatalogVersionHistory";
 
 const ROW_HEIGHT = 36;
 const COL_WIDTH = 56;
@@ -119,11 +112,7 @@ type ReferrerItem =
   | { type: "dataModel"; label: string; url?: string }
   | { type: "transformation"; id: string; name: string; url?: string };
 
-function dataModelFingerprint(m: {
-  name?: string;
-  description?: string;
-  views?: unknown;
-}): string {
+function dataModelFingerprint(m: { name?: string; description?: string; views?: unknown }): string {
   const raw = m.views;
   const viewEntries: Array<{ space: string; externalId: string; version?: string }> = [];
   if (Array.isArray(raw)) {
@@ -191,7 +180,7 @@ function computeDmGridCell(
   const prevGridTok = idxInRow > 0 ? rowVersionsOrdered[idxInRow - 1]! : null;
   const prevRaw = prevGridTok ? resolveMatrixColumnToRawForRow(row, prevGridTok, detailsMap) : null;
   const prevDetails = prevRaw
-    ? detailsMap.get(`${row.key}:${prevRaw}`) ?? row.versions.get(prevRaw) ?? null
+    ? (detailsMap.get(`${row.key}:${prevRaw}`) ?? row.versions.get(prevRaw) ?? null)
     : null;
 
   let rVal: number;
@@ -221,7 +210,11 @@ function computeDmGridCell(
   const txHasDestinationHere =
     txByCell.has(cellKey) || (isLatestVersion && txByCell.has(destLatestKey));
   const borderTone: "green" | "red" | null =
-    txHasDestinationHere && isLatestVersion ? "green" : txHasDestinationHere && !isLatestVersion ? "red" : null;
+    txHasDestinationHere && isLatestVersion
+      ? "green"
+      : txHasDestinationHere && !isLatestVersion
+        ? "red"
+        : null;
 
   const legendFlags = new Set<DmGridLegendFilterId>();
   if (rVal === SMALL_R) legendFlags.add("sizeSmall");
@@ -506,14 +499,13 @@ export function DataModelVersions() {
     const loadModelViews = async () => {
       const options: DataModelOption[] = [];
       for (const model of dataModels) {
-        const key =
-          `${model.space}:${model.externalId}:${model.version ?? "latest"}` as string;
+        const key = `${model.space}:${model.externalId}:${model.version ?? "latest"}` as string;
         const baseKey = `${model.space}:${model.externalId}`;
         const label = formatResourceDisplayLabel(model.name, model.externalId, key);
 
         const viewKeys = new Set<string>();
-        const modelViews = (model as { views?: Array<{ space: string; externalId: string }> })
-          .views ?? [];
+        const modelViews =
+          (model as { views?: Array<{ space: string; externalId: string }> }).views ?? [];
         for (const v of modelViews) {
           viewKeys.add(`${v.space}:${v.externalId}`);
         }
@@ -749,9 +741,13 @@ export function DataModelVersions() {
           externalId,
           version,
         }));
-        const response = (await cachedDataModelsRetrieve(sdk, batch as Array<Record<string, unknown>>, {
-          inlineViews: true,
-        })) as { items?: DataModelVersionItem[] };
+        const response = (await cachedDataModelsRetrieve(
+          sdk,
+          batch as Array<Record<string, unknown>>,
+          {
+            inlineViews: true,
+          }
+        )) as { items?: DataModelVersionItem[] };
         for (let j = 0; j < batch.length; j++) {
           const item = response.items?.[j];
           const ref = batch[j];
@@ -802,7 +798,9 @@ export function DataModelVersions() {
         project: sdk.project,
         rows: rows.map((r) => ({ ...r, versions: new Map(r.versions) })),
         versions: [...allVersions],
-        detailsEntries: [...details.entries()].map(([k, v]) => [k, { ...v }] as [string, DataModelVersionItem]),
+        detailsEntries: [...details.entries()].map(
+          ([k, v]) => [k, { ...v }] as [string, DataModelVersionItem]
+        ),
       };
       setStatus("success");
     } catch (error) {
@@ -819,7 +817,9 @@ export function DataModelVersions() {
       dataModelVersionsSnapshot = null;
     }
     if (dataModelVersionsSnapshot && dataModelVersionsSnapshot.project === sdk.project) {
-      const restoredDetails = new Map<string, DataModelVersionItem>(dataModelVersionsSnapshot.detailsEntries);
+      const restoredDetails = new Map<string, DataModelVersionItem>(
+        dataModelVersionsSnapshot.detailsEntries
+      );
       setDmRows(
         dataModelVersionsSnapshot.rows.map((r) => ({
           ...r,
@@ -987,7 +987,9 @@ export function DataModelVersions() {
         });
       }
     };
-    pushQueryRefs(transformationRefsByModelVersion.get(`${pinnedBubble.dmKey}:${pinnedBubble.version}`));
+    pushQueryRefs(
+      transformationRefsByModelVersion.get(`${pinnedBubble.dmKey}:${pinnedBubble.version}`)
+    );
     if (isPinnedLatest) {
       pushQueryRefs(transformationRefsByModelVersion.get(`${pinnedBubble.dmKey}:`));
     }
@@ -1046,17 +1048,17 @@ export function DataModelVersions() {
       .enter()
       .append("g")
       .attr("class", "vcol")
-      .attr("transform", (_, i) => `translate(${LABEL_WIDTH + PADDING + i * COL_WIDTH + COL_WIDTH / 2}, 0)`);
-    vg
-      .append("title")
-      .text((d) => {
-        const k = virtualImplicitSlotNumber(d);
-        return k != null
-          ? `${d}: each row’s ${k === 1 ? "1st" : k === 2 ? "2nd" : k === 3 ? "3rd" : `${k}th`} implicit version by created time (empty cell if the row has fewer)`
-          : d;
-      });
-    vg
-      .append("text")
+      .attr(
+        "transform",
+        (_, i) => `translate(${LABEL_WIDTH + PADDING + i * COL_WIDTH + COL_WIDTH / 2}, 0)`
+      );
+    vg.append("title").text((d) => {
+      const k = virtualImplicitSlotNumber(d);
+      return k != null
+        ? `${d}: each row’s ${k === 1 ? "1st" : k === 2 ? "2nd" : k === 3 ? "3rd" : `${k}th`} implicit version by created time (empty cell if the row has fewer)`
+        : d;
+    });
+    vg.append("text")
       .attr("class", "version")
       .attr("x", 0)
       .attr("y", PADDING - 4)
@@ -1162,13 +1164,11 @@ export function DataModelVersions() {
             .attr("text-decoration", "underline")
             .style("cursor", "pointer")
             .text(truncateGridLabel(rowData.label));
-          labelG
-            .style("cursor", "pointer")
-            .on("click", (ev: MouseEvent) => {
-              const el = ev.target as Element | null;
-              if (el?.closest?.("a")) return;
-              openHistory(rowData.dmKey);
-            });
+          labelG.style("cursor", "pointer").on("click", (ev: MouseEvent) => {
+            const el = ev.target as Element | null;
+            if (el?.closest?.("a")) return;
+            openHistory(rowData.dmKey);
+          });
         } else {
           labelG
             .append("text")
@@ -1223,8 +1223,7 @@ export function DataModelVersions() {
 
   const isLoading = isSdkLoading || status === "loading";
   const dmGridContentWidth = LABEL_WIDTH + PADDING * 2 + gridVersions.length * COL_WIDTH;
-  const dmGridSvgHeight =
-    PADDING * 2 + rows.length * ROW_HEIGHT - GRID_VERSION_HEADER_HEIGHT;
+  const dmGridSvgHeight = PADDING * 2 + rows.length * ROW_HEIGHT - GRID_VERSION_HEADER_HEIGHT;
   const isLoadingModels = dataModelsStatus === "loading" || dataModelsStatus === "idle";
 
   if (versionHistoryRow && versionHistoryVersionsOrdered.length > 1) {
@@ -1260,8 +1259,9 @@ export function DataModelVersions() {
     <section className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-slate-500">
-          One row per data model; columns are published versions. Indigo/red rings mark transformation
-          write destinations using <code className="rounded bg-slate-100 px-1">destination.dataModel</code>.
+          One row per data model; columns are published versions. Indigo/red rings mark
+          transformation write destinations using{" "}
+          <code className="rounded bg-slate-100 px-1">destination.dataModel</code>.
         </p>
         <p className="text-sm text-slate-600">{t("dataCatalog.dataModelVersions.rowLabelsHint")}</p>
       </header>
@@ -1307,7 +1307,9 @@ export function DataModelVersions() {
             />
           ) : isLoading && dmRows.length === 0 ? (
             <div className="flex min-h-64 flex-col items-center justify-center gap-2 bg-sky-100 px-4 py-8 text-sm text-slate-600">
-              <p className="font-medium text-slate-800">{t("dataCatalog.dataModelVersions.loadingTitle")}</p>
+              <p className="font-medium text-slate-800">
+                {t("dataCatalog.dataModelVersions.loadingTitle")}
+              </p>
               {loadProgress?.phase === "listing" ? (
                 <p className="max-w-md text-center text-xs text-slate-500">
                   {t("dataCatalog.dataModelVersions.loadingListingProgress", {
@@ -1344,7 +1346,9 @@ export function DataModelVersions() {
                 </p>
               ) : null}
               {!loadProgress ? (
-                <p className="text-xs text-slate-500">{t("dataCatalog.dataModelVersions.loadingPreparing")}</p>
+                <p className="text-xs text-slate-500">
+                  {t("dataCatalog.dataModelVersions.loadingPreparing")}
+                </p>
               ) : null}
             </div>
           ) : dmRows.length === 0 || versions.length === 0 ? (
@@ -1370,51 +1374,51 @@ export function DataModelVersions() {
                     rows (exclude), third click clears.
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
-                    {DATA_MODEL_VERSION_LEGEND_ENTRIES.filter((e) => visibleDmLegendIds.has(e.id)).map(
-                      ({ id, swatch, label }) => {
-                        const isInclude =
-                          dmLegendFilter?.id === id && dmLegendFilter.mode === "include";
-                        const isExclude =
-                          dmLegendFilter?.id === id && dmLegendFilter.mode === "exclude";
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            title={
-                              isInclude
-                                ? "Include: matching rows only. Click again for exclude."
-                                : isExclude
-                                  ? "Exclude: hide matching rows. Click again to clear."
-                                  : "Click: include → exclude → off"
-                            }
-                            onClick={() =>
-                              setDmLegendFilter((prev) => cycleLegendFilterState(prev, id))
-                            }
-                            className={`flex max-w-[min(100%,20rem)] cursor-pointer items-center gap-2 rounded-md border-0 py-1 pl-1.5 pr-2 text-left transition ${
-                              isInclude
-                                ? "bg-white/95 text-slate-900 shadow-sm ring-2 ring-slate-800 ring-offset-1 ring-offset-sky-50"
-                                : isExclude
-                                  ? "bg-rose-50/95 text-rose-950 shadow-sm ring-2 ring-rose-600 ring-offset-1 ring-offset-sky-50"
-                                  : "bg-transparent text-slate-600 hover:bg-white/70"
-                            }`}
-                          >
-                            {swatch}
-                            <span className="flex min-w-0 flex-col gap-0">
-                              <span>{label}</span>
-                              {isInclude ? (
-                                <span className="text-[10px] font-medium text-slate-600">
-                                  only matching
-                                </span>
-                              ) : isExclude ? (
-                                <span className="text-[10px] font-medium text-rose-800">
-                                  hide matching
-                                </span>
-                              ) : null}
-                            </span>
-                          </button>
-                        );
-                      }
-                    )}
+                    {DATA_MODEL_VERSION_LEGEND_ENTRIES.filter((e) =>
+                      visibleDmLegendIds.has(e.id)
+                    ).map(({ id, swatch, label }) => {
+                      const isInclude =
+                        dmLegendFilter?.id === id && dmLegendFilter.mode === "include";
+                      const isExclude =
+                        dmLegendFilter?.id === id && dmLegendFilter.mode === "exclude";
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          title={
+                            isInclude
+                              ? "Include: matching rows only. Click again for exclude."
+                              : isExclude
+                                ? "Exclude: hide matching rows. Click again to clear."
+                                : "Click: include → exclude → off"
+                          }
+                          onClick={() =>
+                            setDmLegendFilter((prev) => cycleLegendFilterState(prev, id))
+                          }
+                          className={`flex max-w-[min(100%,20rem)] cursor-pointer items-center gap-2 rounded-md border-0 py-1 pl-1.5 pr-2 text-left transition ${
+                            isInclude
+                              ? "bg-white/95 text-slate-900 shadow-sm ring-2 ring-slate-800 ring-offset-1 ring-offset-sky-50"
+                              : isExclude
+                                ? "bg-rose-50/95 text-rose-950 shadow-sm ring-2 ring-rose-600 ring-offset-1 ring-offset-sky-50"
+                                : "bg-transparent text-slate-600 hover:bg-white/70"
+                          }`}
+                        >
+                          {swatch}
+                          <span className="flex min-w-0 flex-col gap-0">
+                            <span>{label}</span>
+                            {isInclude ? (
+                              <span className="text-[10px] font-medium text-slate-600">
+                                only matching
+                              </span>
+                            ) : isExclude ? (
+                              <span className="text-[10px] font-medium text-rose-800">
+                                hide matching
+                              </span>
+                            ) : null}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ) : null}
@@ -1440,8 +1444,7 @@ export function DataModelVersions() {
             <>
               <div className="flex shrink-0 items-center justify-between gap-2">
                 <span className="font-semibold">
-                  {pinnedBubble.label}{" "}
-                  {(() => {
+                  {pinnedBubble.label} {(() => {
                     const pr = dmRows.find((r) => r.key === pinnedBubble.dmKey);
                     return pr
                       ? virtualImplicitLabelForRawOnRow(pr, pinnedBubble.version, detailsMap)
@@ -1501,7 +1504,9 @@ export function DataModelVersions() {
               </ul>
             </>
           ) : (
-            <div className="flex flex-1 items-center text-slate-500">Click a bubble to see referrers.</div>
+            <div className="flex flex-1 items-center text-slate-500">
+              Click a bubble to see referrers.
+            </div>
           )}
         </div>
       </div>

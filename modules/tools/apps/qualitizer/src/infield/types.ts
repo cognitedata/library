@@ -69,6 +69,7 @@ export type LegacyMigrationViewCount = {
 export type CellLoadOutcome<T> = { ok: true; data: T } | { ok: false; error: string };
 
 import type { ViewSource } from "@/shared/dms-types";
+
 export type { ViewSource };
 
 export type SpaceCountBreakdown = {
@@ -208,6 +209,7 @@ export type DataStorageCounts = {
 };
 
 import type { LoadState } from "@/shared/dms-types";
+
 export type { LoadState };
 
 export type SampledInstanceRow = {
@@ -269,7 +271,12 @@ export type ConsistencyPropertyColumn = {
   pairedColumnName?: string;
 };
 
-export type ConsistencyReferenceStatus = "valid" | "invalid" | "missing" | "not_checked" | "optional_empty";
+export type ConsistencyReferenceStatus =
+  | "valid"
+  | "invalid"
+  | "missing"
+  | "not_checked"
+  | "optional_empty";
 
 export type ConsistencyDirectRelationConstraintOrigin =
   | "view_source_view"
@@ -418,18 +425,19 @@ export type LegacyConfigLoadProgress = {
 };
 
 import type { DocLookupViewRef } from "@/data-catalog/doc-lookup/doc-lookup-types";
-export type { DocLookupViewRef };
+
 export type {
-  DocLookupNodeSummary,
-  PropertyValueChange,
-  DocLookupViewVersionData,
-  DocLookupViewRetrieveChunk,
-  DocLookupViewDefinitionData,
   DocLookupNodeResult,
-  DocLookupResult,
+  DocLookupNodeSummary,
   DocLookupProgress,
+  DocLookupResult,
+  DocLookupViewDefinitionData,
+  DocLookupViewRetrieveChunk,
   DocLookupViewSearchResult,
+  DocLookupViewVersionData,
+  PropertyValueChange,
 } from "@/data-catalog/doc-lookup/doc-lookup-types";
+export type { DocLookupViewRef };
 
 export type ConnectivityEntityRef = {
   space: string;

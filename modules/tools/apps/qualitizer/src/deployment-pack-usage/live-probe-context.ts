@@ -99,15 +99,12 @@ async function loadLocationFilterExternalIds(
   try {
     let cursor: string | undefined;
     do {
-      const response = (await sdk.get(
-        `/api/v1/projects/${encodeURIComponent(project)}/locations`,
-        {
-          params: {
-            limit: "1000",
-            ...(cursor ? { cursor } : {}),
-          } as Record<string, string>,
-        }
-      )) as {
+      const response = (await sdk.get(`/api/v1/projects/${encodeURIComponent(project)}/locations`, {
+        params: {
+          limit: "1000",
+          ...(cursor ? { cursor } : {}),
+        } as Record<string, string>,
+      })) as {
         data?: {
           items?: Array<{ externalId?: string }>;
           nextCursor?: string | null;

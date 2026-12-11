@@ -39,8 +39,7 @@ const translations: Record<Language, Record<string, string>> = {
     "apiError.docsLink": "Open API documentation",
     "apiError.permissionsHint":
       "Permission requirements are listed at the top of each documentation page.",
-    "apiError.networkHint":
-      "This can happen if you are offline or the backend is not responding.",
+    "apiError.networkHint": "This can happen if you are offline or the backend is not responding.",
     "processing.title": "Processing",
     "processing.subtitle": "Function execution concurrency for the last {hoursWindow} hours.",
     "processing.loading.functions": "Loading functions...",
@@ -270,7 +269,8 @@ const translations: Record<Language, Record<string, string>> = {
     "permissions.crossProject.loading": "Loading memberships and group definitions…",
     "permissions.crossProject.noProjects":
       "No projects found in your access token. Upload access JSON or switch user.",
-    "permissions.crossProject.noMemberships": "You have no security group memberships in these projects.",
+    "permissions.crossProject.noMemberships":
+      "You have no security group memberships in these projects.",
     "permissions.crossProject.summaryEmpty": "No group memberships to compare across projects.",
     "permissions.crossProject.summaryMatch":
       "The same logical groups appear in every project (matched by source ID, or name when source ID is missing).",
@@ -312,8 +312,10 @@ const translations: Record<Language, Record<string, string>> = {
       "Read vs write tier only (same scope). Click to compare JSON.",
     "permissions.crossProject.legendReadWriteDrift":
       "R or W: read vs write tier only in this project; scope matches elsewhere",
-    "permissions.crossProject.capCellGapTitle": "Granted in another project but not via your groups here",
-    "permissions.crossProject.scopeDriftDotTitle": "Scope / actions differ across environments or groups",
+    "permissions.crossProject.capCellGapTitle":
+      "Granted in another project but not via your groups here",
+    "permissions.crossProject.scopeDriftDotTitle":
+      "Scope / actions differ across environments or groups",
     "permissions.crossProject.legendCapPresent": "Granted in this project",
     "permissions.crossProject.legendCapGap": "Missing here but granted elsewhere",
     "permissions.crossProject.legendScopeDrift": "Different scoping or actions (orange dot)",
@@ -351,13 +353,15 @@ const translations: Record<Language, Record<string, string>> = {
     "permissions.groups.none": "No groups found.",
     "permissions.groups.filterLabel": "Filter groups",
     "permissions.groups.filterSummary": "{shown} / {total} groups",
-    "permissions.groups.noFilterMatches": "No groups match this filter. Try another substring or clear the box.",
+    "permissions.groups.noFilterMatches":
+      "No groups match this filter. Try another substring or clear the box.",
     "permissions.loading": "Loading permissions...",
     "permissions.loadingDetail.groups": "Fetching security groups for this project…",
     "permissions.loadingDetail.datasets": "Fetching data sets…",
     "permissions.loadingDetail.spacesStarting": "Loading space definitions (paginated requests)…",
     "permissions.loadingDetail.spaces": "{count} spaces loaded · {page} request(s) so far",
-    "permissions.loadingDetail.analyzing": "Mapping capabilities and scopes… group {current} of {total}",
+    "permissions.loadingDetail.analyzing":
+      "Mapping capabilities and scopes… group {current} of {total}",
     "permissions.error": "Failed to load permissions.",
     "permissions.currentUser": "Current user",
     "permissions.currentSuffix": "(current)",
@@ -522,9 +526,9 @@ const translations: Record<Language, Record<string, string>> = {
       "Filter matches location name, external ID, or any probed space substring.",
     "infield.cdmSetup.help.interactions.location":
       "Click a location row to inspect JSON, view mappings, and per-space probe results.",
-    "infield.cdmSetup.help.interactions.sort": "Click a column header to sort locations by probe status.",
-    "dataCatalog.versionMatrix.showChecksumVersions":
-      "Show implicit version columns",
+    "infield.cdmSetup.help.interactions.sort":
+      "Click a column header to sort locations by probe status.",
+    "dataCatalog.versionMatrix.showChecksumVersions": "Show implicit version columns",
     "dataCatalog.versionMatrix.onlyChecksumColumns":
       "No regular version columns in this scope; only implicit version identifiers remain. Enable below to show the grid.",
     "dataCatalog.versionHistory.backToGrid": "Back to version matrix",
@@ -535,7 +539,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.hint":
       "Expand a row for Fusion links and timestamps for each side, then the change summary. Steps compare consecutive published versions (newest first): views added or removed, reference version bumps, and—when CDF returns full inline view definitions—property and metadata changes between those view versions.",
     "dataCatalog.versionHistory.help.title": "Data model version history",
-    "dataCatalog.versionHistory.help.subtitle": "How to read the heat map, details panel, and version steps",
+    "dataCatalog.versionHistory.help.subtitle":
+      "How to read the heat map, details panel, and version steps",
     "dataCatalog.versionHistory.help.sectionPage": "This page",
     "dataCatalog.versionHistory.help.sectionHeatmap": "Field presence heat map",
     "dataCatalog.versionHistory.help.hoverVersionRowOrange":
@@ -562,7 +567,7 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.fieldHeatmapLegendOrange":
       "Orange row border: a transformation uses this data model version as a write destination and it is not the latest published version.",
     "dataCatalog.versionHistory.fieldHeatmapLegendAddedFieldHover":
-      "Hovering version \"{version}\": orange cells (in rows from that version up to the one before latest) mark fields absent there but present in a newer revision.",
+      'Hovering version "{version}": orange cells (in rows from that version up to the one before latest) mark fields absent there but present in a newer revision.',
     "dataCatalog.versionHistory.fieldHeatmapLegendTxSql":
       "This data model is referenced in at least one transformation query.",
     "dataCatalog.versionHistory.fieldHeatmapRowLatest": "Latest",
@@ -596,8 +601,10 @@ const translations: Record<Language, Record<string, string>> = {
       "Supplier view wins the merge for `{member}` only (below: where that supplier stores the value when mapping is declared).",
     "dataCatalog.versionHistory.fieldHeatmapResolutionStorageWhatThisIs":
       "View property → concrete storage column: Cognite resolves to a container reference (`space`/`externalId`) plus `containerPropertyIdentifier` — that combination is one physical backing field. “Underlying container” without the container property id is incomplete.",
-    "dataCatalog.versionHistory.fieldHeatmapResolutionRowUnderlyingContainer": "Underlying container",
-    "dataCatalog.versionHistory.fieldHeatmapResolutionRowContainerPropertyId": "Container property id",
+    "dataCatalog.versionHistory.fieldHeatmapResolutionRowUnderlyingContainer":
+      "Underlying container",
+    "dataCatalog.versionHistory.fieldHeatmapResolutionRowContainerPropertyId":
+      "Container property id",
     "dataCatalog.versionHistory.fieldHeatmapResolutionRowStorageUnknown":
       "Not in snapshot (missing `container` + `containerPropertyIdentifier` on the winning definition, or unmapped)",
     "dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorage":
@@ -623,17 +630,18 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.fieldHeatmapResolutionRowSelfOnly":
       "This member declares the property on its own schema; nothing was superseded along `implements`.",
     "dataCatalog.versionHistory.fieldHeatmapResolutionTrivialManyRoots":
-      "The column is the identifier \"{field}\" merged across the model. In this version it appears on {count} member views, and each supplies it only from its own schema (no `implements` shadowing). There is no single combined inheritance row—each member is independent.",
+      'The column is the identifier "{field}" merged across the model. In this version it appears on {count} member views, and each supplies it only from its own schema (no `implements` shadowing). There is no single combined inheritance row—each member is independent.',
     "dataCatalog.versionHistory.fieldHeatmapResolutionOmittedTrivialRoots":
       "{count} more member views also supply this name only from themselves (no strikethrough segment; omitted here).",
     "dataCatalog.versionHistory.fieldHeatmapDriftVsOlder": "vs older row ({version})",
     "dataCatalog.versionHistory.fieldHeatmapDriftVsNewer": "vs newer row ({version})",
     "dataCatalog.versionHistory.fieldHeatmapDriftWinnerAbsentInVersion": "Absent / {version}",
-    "dataCatalog.versionHistory.fieldHeatmapDriftWinnerMalformedSig": "Empty supplier (see console)",
+    "dataCatalog.versionHistory.fieldHeatmapDriftWinnerMalformedSig":
+      "Empty supplier (see console)",
     "dataCatalog.versionHistory.fieldHeatmapDriftRootAdded":
-      "Added in row \"{version}\": member view {root} now supplies this property (resolved to {supplier}).",
+      'Added in row "{version}": member view {root} now supplies this property (resolved to {supplier}).',
     "dataCatalog.versionHistory.fieldHeatmapDriftRootRemoved":
-      "Removed in row \"{version}\": member view {root} no longer contributes this property (had been {supplier}).",
+      'Removed in row "{version}": member view {root} no longer contributes this property (had been {supplier}).',
     "dataCatalog.versionHistory.fieldHeatmapDriftDebugTitle": "Drift debug (raw)",
     "dataCatalog.versionHistory.fieldHeatmapDriftDebugDismiss": "Dismiss",
     "dataCatalog.versionHistory.fieldHeatmapDetailWinnerDrift": "Supplier vs adjacent version",
@@ -748,9 +756,12 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.viewVersions.legend.latestNotInUse": "Latest version, not in use",
     "dataCatalog.viewVersions.legend.olderNotInUse": "Older version, not in use",
     "dataCatalog.viewVersions.legend.otherInUse": "Other (older, in use)",
-    "dataCatalog.viewVersions.legend.txLatestBorder": "Write destination: latest view version (indigo ring)",
-    "dataCatalog.viewVersions.legend.txOlderBorder": "Write destination: older view version (red ring)",
-    "dataCatalog.viewVersions.legend.implicitVersions": "Has implicit view versions (i1 = oldest implicit on that row)",
+    "dataCatalog.viewVersions.legend.txLatestBorder":
+      "Write destination: latest view version (indigo ring)",
+    "dataCatalog.viewVersions.legend.txOlderBorder":
+      "Write destination: older view version (red ring)",
+    "dataCatalog.viewVersions.legend.implicitVersions":
+      "Has implicit view versions (i1 = oldest implicit on that row)",
     "dataCatalog.viewVersions.legendFilterTitleInclude":
       "Include: matching rows only. Click again for exclude.",
     "dataCatalog.viewVersions.legendFilterTitleExclude":
@@ -779,13 +790,15 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.viewVersions.loadingPreparing": "Preparing request…",
     "dataCatalog.viewVersions.emptyNoViews": "No views or versions found.",
     "dataCatalog.viewVersions.emptyNoViewsInModel": "No views in this data model.",
-    "dataCatalog.viewVersions.emptyNoVersionColumns": "No version data for views in this data model.",
+    "dataCatalog.viewVersions.emptyNoVersionColumns":
+      "No version data for views in this data model.",
     "dataCatalog.viewVersions.refreshingBanner": "Refreshing views…",
     "dataCatalog.viewVersions.capShowingFirst":
       "Showing the first {shown} of {total} views in the matrix (sorted by name).",
     "dataCatalog.viewVersions.capListingPaused":
       "Listing paused after {cap} unique views for a quick first paint; more definitions exist on the server.",
-    "dataCatalog.viewVersions.capListingPausedSuffix": "Use the button below to fetch the remainder.",
+    "dataCatalog.viewVersions.capListingPausedSuffix":
+      "Use the button below to fetch the remainder.",
     "dataCatalog.viewVersions.loadAllFromServer": "Load all from server",
     "dataCatalog.viewVersions.showAllMore": "Show all in matrix ({more} more)",
     "dataCatalog.viewVersions.refKindView": "View",
@@ -866,7 +879,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.retrieveDiagnostics.descriptionMany":
       "Raw instances/byids request and response for this view ({count} requests).",
     "dataCatalog.docLookup.retrieveDiagnostics.buttonOne": "Retrieve diagnostics ({count} request)",
-    "dataCatalog.docLookup.retrieveDiagnostics.buttonMany": "Retrieve diagnostics ({count} requests)",
+    "dataCatalog.docLookup.retrieveDiagnostics.buttonMany":
+      "Retrieve diagnostics ({count} requests)",
     "dataCatalog.docLookup.versionCountOne": "{count} version",
     "dataCatalog.docLookup.versionCountMany": "{count} versions",
     "dataCatalog.docLookup.schemaVersionCountOne": "{count} schema version",
@@ -877,7 +891,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.viewSpace": "View space:",
     "dataCatalog.docLookup.uniqueStoredDataOne": "{count} unique stored data snapshot",
     "dataCatalog.docLookup.uniqueStoredDataMany": "{count} unique stored data snapshots",
-    "dataCatalog.docLookup.identicalStoredData": "Identical stored data — showing latest ({version})",
+    "dataCatalog.docLookup.identicalStoredData":
+      "Identical stored data — showing latest ({version})",
     "dataCatalog.docLookup.storedDataDiffers": "Stored data differs across versions",
     "dataCatalog.docLookup.hideVersionHistory": "Hide version history ({count} older)",
     "dataCatalog.docLookup.showVersionHistory": "Show version history ({count} older)",
@@ -887,7 +902,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.storedChangeMany": "{count} stored changes from {version}",
     "dataCatalog.docLookup.sameStoredDataAs": "same stored data as {version}",
     "dataCatalog.docLookup.oldestVersion": "oldest version",
-    "dataCatalog.docLookup.identicalAcrossVersions": "{count} schema versions · identical stored data",
+    "dataCatalog.docLookup.identicalAcrossVersions":
+      "{count} schema versions · identical stored data",
     "dataCatalog.docLookup.searchApiTitle": "Search API for this view version",
     "dataCatalog.docLookup.hideChangesFrom": "Hide changes from {version}",
     "dataCatalog.docLookup.showChangesFromOne": "Show {count} change from {version}",
@@ -905,7 +921,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.viewsAndData": "Views and data ({detail})",
     "dataCatalog.docLookup.viewsAndDataDetailOne": "{versionCount} version",
     "dataCatalog.docLookup.viewsAndDataDetailMany": "{versionCount} versions",
-    "dataCatalog.docLookup.viewsAndDataDetailUniqueOne": "{versionCount} versions, {uniqueViewCount} unique view",
+    "dataCatalog.docLookup.viewsAndDataDetailUniqueOne":
+      "{versionCount} versions, {uniqueViewCount} unique view",
     "dataCatalog.docLookup.viewsAndDataDetailUniqueMany":
       "{versionCount} versions, {uniqueViewCount} unique views",
     "dataCatalog.docLookup.viewsAndDataDescription":
@@ -963,10 +980,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.help.challenge.title": "Which challenges does this help solve?",
     "dataCatalog.help.challenge.one":
       "Explain how data models, views, and fields relate in your project.",
-    "dataCatalog.help.challenge.two":
-      "Identify which views expose a field and where it is reused.",
-    "dataCatalog.help.challenge.three":
-      "Validate sample rows quickly without switching tools.",
+    "dataCatalog.help.challenge.two": "Identify which views expose a field and where it is reused.",
+    "dataCatalog.help.challenge.three": "Validate sample rows quickly without switching tools.",
     "dataCatalog.help.graph":
       "The graph shows data models (left), views (middle), and fields (right), with lines indicating how they connect.",
     "dataCatalog.help.hover":
@@ -980,8 +995,7 @@ const translations: Record<Language, Record<string, string>> = {
       "Loading transformation queries (byids)… {fetched} of {total} fetched (batch {batchIndex} of {batchTotal}).",
     "transformations.dataModelUsage.loadingByIdsDone":
       "Transformation queries loaded ({fetched} from cache).",
-    "transformations.dataModelUsage.emptyTitle":
-      "No data model layer usage detected in SQL",
+    "transformations.dataModelUsage.emptyTitle": "No data model layer usage detected in SQL",
     "transformations.dataModelUsage.emptyIntro":
       "This view groups transformations that use cdf_data_models, cdf_nodes, cdf_edges, _cdf_datamodels, or is_new with those sources. An empty result is unusual when the project has data-model-backed pipelines.",
     "transformations.dataModelUsage.group.functionBucket": "SQL: {source} (no model id in query)",
@@ -1060,23 +1074,29 @@ const translations: Record<Language, Record<string, string>> = {
     "transformations.list.columnHelp.name": "Transformation name or ID.",
     "transformations.list.columnHelp.runs24h": "Number of runs in the last 24 hours.",
     "transformations.list.columnHelp.lastRun": "Timestamp of the most recent run.",
-    "transformations.list.columnHelp.totalTime": "Total execution time across all runs in the last 24 hours.",
+    "transformations.list.columnHelp.totalTime":
+      "Total execution time across all runs in the last 24 hours.",
     "transformations.list.columnHelp.reads": "Rows read from raw tables in the latest job.",
     "transformations.list.columnHelp.writes": "Instances upserted (written) in the latest job.",
-    "transformations.list.columnHelp.noops": "No-op upserts (unchanged instances) in the latest job.",
+    "transformations.list.columnHelp.noops":
+      "No-op upserts (unchanged instances) in the latest job.",
     "transformations.list.columnHelp.rateLimit429": "429 rate limit responses in the latest job.",
-    "transformations.list.columnHelp.err": "Parse errors: SQL syntax issues detected by the parser.",
+    "transformations.list.columnHelp.err":
+      "Parse errors: SQL syntax issues detected by the parser.",
     "transformations.list.columnHelp.stmt": "Statements: number of SQL statements in the query.",
     "transformations.list.columnHelp.tok": "Tokens: approximate token count in the query.",
     "transformations.list.columnHelp.tbl": "Tables: number of table references in the query.",
-    "transformations.list.columnHelp.cte": "CTEs: number of Common Table Expressions (WITH clauses) in the query.",
+    "transformations.list.columnHelp.cte":
+      "CTEs: number of Common Table Expressions (WITH clauses) in the query.",
     "transformations.list.columnHelp.dm": "Data models: number of cdf_data_models() references.",
     "transformations.list.columnHelp.node": "Node references: number of node_reference() calls.",
     "transformations.list.columnHelp.unit": "Unit lookups: number of try_get_unit() calls.",
-    "transformations.list.columnHelp.like": "LIKE: count of LIKE operator usage (pattern matching).",
+    "transformations.list.columnHelp.like":
+      "LIKE: count of LIKE operator usage (pattern matching).",
     "transformations.list.columnHelp.rlike": "RLIKE: count of RLIKE operator usage (regex).",
     "transformations.list.columnHelp.reg": "REGEXP: count of REGEXP operator usage.",
-    "transformations.list.columnHelp.nest": "Nested calls: nested function calls that may impact performance.",
+    "transformations.list.columnHelp.nest":
+      "Nested calls: nested function calls that may impact performance.",
     "transformations.list.selected": "Selected:",
     "transformations.list.query": "Query",
     "transformations.list.openInFusion": "Open in Fusion",
@@ -1117,8 +1137,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.title": "Health Checks",
     "healthChecks.subtitle": "Snapshot of key CDF data quality signals.",
     "healthChecks.internal.title": "Internal Health Checks",
-    "healthChecks.internal.description":
-      "Checks not yet production ready. Feedback welcome.",
+    "healthChecks.internal.description": "Checks not yet production ready. Feedback welcome.",
     "healthChecks.circuitBreaker.title": "Stopped after repeated API errors",
     "healthChecks.circuitBreaker.description":
       "Several API calls failed in a row (e.g. proxy authentication). Refresh the page to retry after fixing the issue.",
@@ -1142,10 +1161,8 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.modeling.viewsWithoutContainers.title": "Views without containers",
     "healthChecks.modeling.viewsWithoutContainers.description":
       "Views that do not map any properties to containers.",
-    "healthChecks.modeling.viewsWithoutContainers.count":
-      "{count} views do not map to containers.",
-    "healthChecks.modeling.viewsWithoutContainers.none":
-      "All views map properties to containers.",
+    "healthChecks.modeling.viewsWithoutContainers.count": "{count} views do not map to containers.",
+    "healthChecks.modeling.viewsWithoutContainers.none": "All views map properties to containers.",
     "healthChecks.modeling.unusedContainers.title": "Containers unused by any view",
     "healthChecks.modeling.unusedContainers.description":
       "Containers that are not referenced by any view properties.",
@@ -1218,15 +1235,13 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.versioning.modelVersionsNotInUse.title": "Data model versions not in use",
     "healthChecks.versioning.modelVersionsNotInUse.description":
       "Model versions that no transformation references (explicitly or as latest).",
-    "healthChecks.versioning.modelVersionsNotInUse.none":
-      "All data model versions are in use.",
+    "healthChecks.versioning.modelVersionsNotInUse.none": "All data model versions are in use.",
     "healthChecks.versioning.completelyUnusedHint":
       "Orange = not referenced by any transformation or data model.",
     "healthChecks.versioning.viewVersionsNotInUse.title": "View versions not in use",
     "healthChecks.versioning.viewVersionsNotInUse.description":
       "View versions not referenced by any in-use data model version.",
-    "healthChecks.versioning.viewVersionsNotInUse.none":
-      "All view versions are in use.",
+    "healthChecks.versioning.viewVersionsNotInUse.none": "All view versions are in use.",
     "healthChecks.versioning.viewVersionsWouldBeOrphaned.title":
       "View versions that would become unused",
     "healthChecks.versioning.viewVersionsWouldBeOrphaned.description":
@@ -1238,11 +1253,9 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.raw.overview.description":
       "Database/table scan to identify empty or stale raw tables.",
     "healthChecks.raw.overview.counts": "{databases} databases · {tables} tables scanned",
-    "healthChecks.raw.overview.databasesProcessed":
-      "Databases processed {processed} / {total}",
+    "healthChecks.raw.overview.databasesProcessed": "Databases processed {processed} / {total}",
     "healthChecks.raw.overview.tablesScanned": "Tables scanned {count}",
-    "healthChecks.raw.overview.sampleNote":
-      "Samples up to 10 rows when row counts are missing.",
+    "healthChecks.raw.overview.sampleNote": "Samples up to 10 rows when row counts are missing.",
     "healthChecks.raw.overview.sampleLimit":
       "This is a small sample (10 databases, up to 100 tables per database).",
     "healthChecks.raw.overview.loadAll": "Load All",
@@ -1257,8 +1270,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.functions.runtime.title": "Function runtime consistency",
     "healthChecks.functions.runtime.description":
       "All functions should use the same Python runtime version.",
-    "healthChecks.functions.runtime.count":
-      "Found {count} runtime versions across functions.",
+    "healthChecks.functions.runtime.count": "Found {count} runtime versions across functions.",
     "healthChecks.functions.runtime.functions": "functions",
     "healthChecks.functions.runtime.none": "All functions use {runtime}.",
     "healthChecks.functions.runtime.defaultRuntime": "the same runtime",
@@ -1280,14 +1292,12 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.scheduling.counts.function": "{count} function schedules.",
     "healthChecks.scheduling.counts.transformation": "{count} transformation schedules.",
     "healthChecks.scheduling.counts.workflow": "{count} workflow schedules.",
-    "healthChecks.scheduling.overlaps.count":
-      "{count} cron patterns start at the same time.",
+    "healthChecks.scheduling.overlaps.count": "{count} cron patterns start at the same time.",
     "healthChecks.scheduling.overlaps.note":
       "Consider staggering starts to reduce contention and avoid bursts on shared resources.",
     "healthChecks.scheduling.overlaps.cron": "Minute/Hour: {cron}",
     "healthChecks.scheduling.overlaps.offsetTitle": "Example offsets",
-    "healthChecks.scheduling.overlaps.none":
-      "No overlapping cron schedules detected.",
+    "healthChecks.scheduling.overlaps.none": "No overlapping cron schedules detected.",
     "healthChecks.scheduling.offsetExample.title": "Offset example",
     "healthChecks.scheduling.offsetExample.body":
       "Every 5 minutes: change 0/5 * * * * to 2/5 * * * * to start at minute 2, 7, 12, 17, etc.",
@@ -1296,8 +1306,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.scheduling.types.workflow": "Workflow",
     "healthChecks.permissions.loading": "Loading permissions…",
     "healthChecks.permissions.progress.listing": "Fetching security groups…",
-    "healthChecks.permissions.progress.analyzing":
-      "Comparing capability scopes across groups…",
+    "healthChecks.permissions.progress.analyzing": "Comparing capability scopes across groups…",
     "healthChecks.permissions.stats.title": "Overview",
     "healthChecks.permissions.stats.groups": "Security groups",
     "healthChecks.permissions.stats.uniqueScopeLists":
@@ -1306,13 +1315,13 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.permissions.stats.distinctTypes": "Distinct capability types",
     "healthChecks.permissions.stats.groupsNoCapabilities": "Groups with no capabilities",
     "healthChecks.permissions.stats.allScopeRows": "Capability rows using unrestricted (all) scope",
-    "healthChecks.permissions.stats.explicitScopeRows": "Capability rows with dataset / space / table / ID scoping",
+    "healthChecks.permissions.stats.explicitScopeRows":
+      "Capability rows with dataset / space / table / ID scoping",
     "healthChecks.permissions.stats.driftFindings": "Scope drift findings",
     "healthChecks.permissions.drift.title": "Permission scope drift",
     "healthChecks.permissions.drift.description":
       "Capabilities with nearly identical scopes that differ slightly between groups.",
-    "healthChecks.permissions.drift.count":
-      "{count} capability scopes look almost the same.",
+    "healthChecks.permissions.drift.count": "{count} capability scopes look almost the same.",
     "healthChecks.permissions.drift.none": "No near-duplicate capability scopes detected.",
     "healthChecks.permissions.drift.emptyList": "None.",
     "healthChecks.permissions.drift.noActions": "no actions",
@@ -1356,10 +1365,8 @@ const translations: Record<Language, Record<string, string>> = {
     "apiError.section.request": "リクエスト本文",
     "apiError.section.details": "詳細",
     "apiError.docsLink": "API ドキュメントを開く",
-    "apiError.permissionsHint":
-      "必要な権限は各ドキュメントページの冒頭に記載されています。",
-    "apiError.networkHint":
-      "オフライン、またはバックエンドが応答していない可能性があります。",
+    "apiError.permissionsHint": "必要な権限は各ドキュメントページの冒頭に記載されています。",
+    "apiError.networkHint": "オフライン、またはバックエンドが応答していない可能性があります。",
     "processing.title": "処理状況",
     "processing.subtitle": "直近 {hoursWindow} 時間の実行並列数を表示します。",
     "processing.loading.functions": "関数を読み込み中...",
@@ -1589,7 +1596,8 @@ const translations: Record<Language, Record<string, string>> = {
       "アップロードしたユーザーは JSON に列挙されたプロジェクトのみを使います。現在のユーザーはセッションのトークンに含まれるすべてのプロジェクトを使います。",
     "permissions.crossProject.loading": "所属とグループ定義を読み込み中…",
     "permissions.crossProject.noProjects": "トークンにプロジェクト一覧がありません。",
-    "permissions.crossProject.noMemberships": "これらのプロジェクトにセキュリティグループの所属がありません。",
+    "permissions.crossProject.noMemberships":
+      "これらのプロジェクトにセキュリティグループの所属がありません。",
     "permissions.crossProject.summaryEmpty": "プロジェクト間で比較できるグループ所属がありません。",
     "permissions.crossProject.summaryMatch":
       "すべてのプロジェクトで論理的に同じグループが一致しています（ソース ID、またはソース ID がない場合は名前で対応）。",
@@ -1631,8 +1639,10 @@ const translations: Record<Language, Record<string, string>> = {
       "読み取り／書き込みの階層のみが異なります（スコープは同一）。クリックで JSON を比較。",
     "permissions.crossProject.legendReadWriteDrift":
       "R または W: このプロジェクトは読み取り／書き込み階層のみが異なる。スコープは他環境と一致",
-    "permissions.crossProject.capCellGapTitle": "他プロジェクトでは付与されているが、このプロジェクトの所属では付与されない",
-    "permissions.crossProject.scopeDriftDotTitle": "環境間またはグループ間でスコープ／アクションが異なる",
+    "permissions.crossProject.capCellGapTitle":
+      "他プロジェクトでは付与されているが、このプロジェクトの所属では付与されない",
+    "permissions.crossProject.scopeDriftDotTitle":
+      "環境間またはグループ間でスコープ／アクションが異なる",
     "permissions.crossProject.legendCapPresent": "このプロジェクトで付与",
     "permissions.crossProject.legendCapGap": "他では付与があるがここではなし",
     "permissions.crossProject.legendScopeDrift": "スコープやアクションの差異（オレンジの点）",
@@ -1644,8 +1654,7 @@ const translations: Record<Language, Record<string, string>> = {
       "このプロジェクトでは所属していますが、お使いのユーザーからはグループ詳細を参照できません",
     "permissions.crossProject.capCellDefinitionsForbiddenTitle":
       "ケイパビリティは不明 — このプロジェクトではグループ一覧にアクセスできません",
-    "permissions.crossProject.legendDefinitionsForbidden":
-      "列: 定義を読み込めず（禁止）",
+    "permissions.crossProject.legendDefinitionsForbidden": "列: 定義を読み込めず（禁止）",
     "permissions.crossProject.legendCapDefinitionsForbidden":
       "セル: そのプロジェクトのケイパビリティは不明",
     "permissions.crossProject.driftModalTitle": "{capability} · {project}",
@@ -1676,8 +1685,10 @@ const translations: Record<Language, Record<string, string>> = {
     "permissions.loadingDetail.groups": "このプロジェクトのセキュリティグループを取得中…",
     "permissions.loadingDetail.datasets": "データセットを取得中…",
     "permissions.loadingDetail.spacesStarting": "スペース定義を読み込み中（ページ分割）…",
-    "permissions.loadingDetail.spaces": "{count} 件のスペースを取得 · ここまで {page} 回のリクエスト",
-    "permissions.loadingDetail.analyzing": "ケイパビリティとスコープを集計中… {total} 件中 {current} 件目のグループ",
+    "permissions.loadingDetail.spaces":
+      "{count} 件のスペースを取得 · ここまで {page} 回のリクエスト",
+    "permissions.loadingDetail.analyzing":
+      "ケイパビリティとスコープを集計中… {total} 件中 {current} 件目のグループ",
     "permissions.error": "権限の読み込みに失敗しました。",
     "permissions.currentUser": "現在のユーザー",
     "permissions.currentSuffix": "（現在）",
@@ -1702,8 +1713,7 @@ const translations: Record<Language, Record<string, string>> = {
     "permissions.legend.dataset": "グループに明示的なデータセットスコープがある",
     "permissions.compare.membership": "アップロードしたユーザーのグループ所属を比較します。",
     "permissions.compare.help.title": "ユーザー比較の仕組み",
-    "permissions.compare.help.subtitle":
-      "アクセス情報の JSON を使ってグループ所属を比較します。",
+    "permissions.compare.help.subtitle": "アクセス情報の JSON を使ってグループ所属を比較します。",
     "permissions.compare.help.stepOne":
       "複数のアクセス情報 JSON をアップロードしてユーザー間のグループ所属を比較します。",
     "permissions.compare.help.stepTwo":
@@ -1734,7 +1744,8 @@ const translations: Record<Language, Record<string, string>> = {
       "次のプロジェクトでは、お使いのユーザーからグループ定義を参照できません: {projects}。アップロードしたアクセス情報のグループ ID は表示されます。",
     "permissions.compare.groupDefinitionForbiddenFallback": "グループ {id}",
     "permissions.compare.description": "ユーザーのアクセス権をプロジェクトグループと比較します。",
-    "permissions.compare.empty": "アップロード済みのユーザーがありません。JSON をアップロードしてください。",
+    "permissions.compare.empty":
+      "アップロード済みのユーザーがありません。JSON をアップロードしてください。",
     "permissions.compare.upload": "ファイルを選択",
     "permissions.compare.error": "ユーザーファイルの読み込みに失敗しました。",
     "permissions.compare.clear": "すべて削除",
@@ -1787,8 +1798,7 @@ const translations: Record<Language, Record<string, string>> = {
     "infield.subnav.cdmSetup": "Infield CDM セットアップ",
     "infield.subnav.cdmDataExplorer": "Infield CDM データエクスプローラー",
     "infield.cdmSetup.help.title": "Infield CDM セットアップ",
-    "infield.cdmSetup.help.subtitle":
-      "設定の検証、スペースプローブ、問題件数の読み方。",
+    "infield.cdmSetup.help.subtitle": "設定の検証、スペースプローブ、問題件数の読み方。",
     "infield.cdmSetup.help.sectionPurpose": "このページの目的",
     "infield.cdmSetup.help.purpose.one":
       "すべての InFieldCDMLocationConfig ノードを一覧し、ロケーション間のスペースルールを検証します。",
@@ -1825,7 +1835,8 @@ const translations: Record<Language, Record<string, string>> = {
     "infield.cdmSetup.help.status.inUse":
       "設定ビューのノードが 1 件以上あります。クリックすると API リクエストとレスポンスを表示します。",
     "infield.cdmSetup.help.status.emptyLabel": "琥珀色の警告",
-    "infield.cdmSetup.help.status.empty": "スペースは存在しますが、設定ビューのノードがありません。",
+    "infield.cdmSetup.help.status.empty":
+      "スペースは存在しますが、設定ビューのノードがありません。",
     "infield.cdmSetup.help.status.optionalLabel": "青色の情報",
     "infield.cdmSetup.help.status.optional":
       "File または Timeseries の appInstanceSpace のみが空 — まだアップロードがない場合は正常です。",
@@ -1843,9 +1854,9 @@ const translations: Record<Language, Record<string, string>> = {
       "フィルターはロケーション名、external ID、またはプローブしたスペースの部分文字列に一致します。",
     "infield.cdmSetup.help.interactions.location":
       "ロケーション行をクリックすると JSON、view mappings、スペースごとのプローブ結果を確認できます。",
-    "infield.cdmSetup.help.interactions.sort": "列ヘッダーをクリックするとプローブステータスでロケーションを並べ替えます。",
-    "dataCatalog.versionMatrix.showChecksumVersions":
-      "暗黙バージョン列を表示",
+    "infield.cdmSetup.help.interactions.sort":
+      "列ヘッダーをクリックするとプローブステータスでロケーションを並べ替えます。",
+    "dataCatalog.versionMatrix.showChecksumVersions": "暗黙バージョン列を表示",
     "dataCatalog.versionMatrix.onlyChecksumColumns":
       "この範囲では通常のバージョン列がなく、暗黙バージョンの識別子のみです。下で有効にするとグリッドに表示されます。",
     "dataCatalog.versionHistory.backToGrid": "バージョン一覧に戻る",
@@ -1856,7 +1867,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.hint":
       "行を開くと、それぞれの側の Fusion リンクと作成・更新日時、その後に変更内容が表示されます。ステップは連続する公開バージョン同士を比較します（新しい順）。追加・削除されたビュー、参照バージョンの更新、およびCDFが完全なインラインビュー定義を返した場合はそのビュー間のプロパティとメタデータの差分を表示します。",
     "dataCatalog.versionHistory.help.title": "データモデルのバージョン履歴",
-    "dataCatalog.versionHistory.help.subtitle": "ヒートマップ・詳細パネル・バージョンステップの読み方",
+    "dataCatalog.versionHistory.help.subtitle":
+      "ヒートマップ・詳細パネル・バージョンステップの読み方",
     "dataCatalog.versionHistory.help.sectionPage": "このページ",
     "dataCatalog.versionHistory.help.sectionHeatmap": "フィールド有無のヒートマップ",
     "dataCatalog.versionHistory.help.hoverVersionRowOrange":
@@ -1883,7 +1895,7 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.fieldHeatmapLegendOrange":
       "オレンジの行枠：変換の書き込み先がこのデータモデルバージョンで、かつ最新の公開バージョンではありません。",
     "dataCatalog.versionHistory.fieldHeatmapLegendAddedFieldHover":
-      "バージョン \"{version}\" にホバー中：オレンジのセルは、その行から「最新の一つ手前」の行までで、当該リビジョンでは無いがより新しいリビジョンで現れるフィールドです。",
+      'バージョン "{version}" にホバー中：オレンジのセルは、その行から「最新の一つ手前」の行までで、当該リビジョンでは無いがより新しいリビジョンで現れるフィールドです。',
     "dataCatalog.versionHistory.fieldHeatmapLegendTxSql":
       "このデータモデルは少なくとも1件の変換クエリで参照されています。",
     "dataCatalog.versionHistory.fieldHeatmapRowLatest": "最新",
@@ -1894,7 +1906,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.fieldHeatmapRowTooltipTx": "変換: {names}",
     "dataCatalog.versionHistory.fieldHeatmapEmpty":
       "ヒートマップ用のビュープロパティが見つかりません。公開バージョンにインラインのプロパティ一覧が含まれていない可能性があります。",
-    "dataCatalog.versionHistory.fieldHeatmapTooltip": 'バージョン "{version}" · フィールド "{field}"',
+    "dataCatalog.versionHistory.fieldHeatmapTooltip":
+      'バージョン "{version}" · フィールド "{field}"',
     "dataCatalog.versionHistory.fieldHeatmapDetailResolution": "継承 / 解決",
     "dataCatalog.versionHistory.fieldHeatmapResolutionFlowTitle":
       "どの定義が採用されるか（このバージョン）",
@@ -1918,7 +1931,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.fieldHeatmapResolutionStorageWhatThisIs":
       "ビュープロパティから具体的なストレージ列への写像です。コンテナ参照（space / externalId）と `containerPropertyIdentifier` の組み合わせが一つの実体列です。コンテナプロパティ ID なしの「下のコンテナ」だけでは列は決まりません。",
     "dataCatalog.versionHistory.fieldHeatmapResolutionRowUnderlyingContainer": "下のコンテナ",
-    "dataCatalog.versionHistory.fieldHeatmapResolutionRowContainerPropertyId": "コンテナ側プロパティID",
+    "dataCatalog.versionHistory.fieldHeatmapResolutionRowContainerPropertyId":
+      "コンテナ側プロパティID",
     "dataCatalog.versionHistory.fieldHeatmapResolutionRowStorageUnknown":
       "スナップショットに無し（勝利側の定義に `container` + `containerPropertyIdentifier` がない、またはコンテナ無しタイプなど）",
     "dataCatalog.versionHistory.fieldHeatmapDetailUnderlyingStorage":
@@ -1950,7 +1964,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.versionHistory.fieldHeatmapDriftVsOlder": "より古い行（{version}）との差",
     "dataCatalog.versionHistory.fieldHeatmapDriftVsNewer": "より新しい行（{version}）との差",
     "dataCatalog.versionHistory.fieldHeatmapDriftWinnerAbsentInVersion": "なし / {version}",
-    "dataCatalog.versionHistory.fieldHeatmapDriftWinnerMalformedSig": "空の供給元（コンソール参照）",
+    "dataCatalog.versionHistory.fieldHeatmapDriftWinnerMalformedSig":
+      "空の供給元（コンソール参照）",
     "dataCatalog.versionHistory.fieldHeatmapDriftRootAdded":
       "行「{version}」で追加: メンバービュー {root} がこのプロパティを供給（解決先 {supplier}）。",
     "dataCatalog.versionHistory.fieldHeatmapDriftRootRemoved":
@@ -2069,7 +2084,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.viewVersions.legend.latestNotInUse": "最新バージョン・未使用",
     "dataCatalog.viewVersions.legend.olderNotInUse": "古いバージョン・未使用",
     "dataCatalog.viewVersions.legend.otherInUse": "その他（古いが使用中）",
-    "dataCatalog.viewVersions.legend.txLatestBorder": "書き込み先：最新ビューバージョン（インディゴの輪）",
+    "dataCatalog.viewVersions.legend.txLatestBorder":
+      "書き込み先：最新ビューバージョン（インディゴの輪）",
     "dataCatalog.viewVersions.legend.txOlderBorder": "書き込み先：古いビューバージョン（赤の輪）",
     "dataCatalog.viewVersions.legend.implicitVersions":
       "暗黙のビューバージョンあり（i1＝その行で最も古い暗黙）",
@@ -2077,7 +2093,8 @@ const translations: Record<Language, Record<string, string>> = {
       "インクルード：一致する行のみ。もう一度クリックでエクスクルードへ。",
     "dataCatalog.viewVersions.legendFilterTitleExclude":
       "エクスクルード：一致する行を非表示。もう一度クリックで解除。",
-    "dataCatalog.viewVersions.legendFilterTitleCycle": "クリック：インクルード → エクスクルード → オフ",
+    "dataCatalog.viewVersions.legendFilterTitleCycle":
+      "クリック：インクルード → エクスクルード → オフ",
     "dataCatalog.viewVersions.legendOnlyMatching": "一致のみ",
     "dataCatalog.viewVersions.legendHideMatching": "一致を非表示",
     "dataCatalog.viewVersions.legendNoRows":
@@ -2088,7 +2105,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.viewVersions.referrers": "参照元",
     "dataCatalog.viewVersions.noReferrers": "参照元が見つかりません。",
     "dataCatalog.viewVersions.writeTransformations": "書き込み変換",
-    "dataCatalog.viewVersions.noWriteTransformations": "このビューへの書き込み変換は見つかりません。",
+    "dataCatalog.viewVersions.noWriteTransformations":
+      "このビューへの書き込み変換は見つかりません。",
     "dataCatalog.viewVersions.labelDataModel": "データモデル",
     "dataCatalog.viewVersions.optionAllViews": "すべてのビュー",
     "dataCatalog.viewVersions.filterAll": "すべて",
@@ -2101,7 +2119,8 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.viewVersions.loadingPreparing": "リクエスト準備中…",
     "dataCatalog.viewVersions.emptyNoViews": "ビューまたはバージョンが見つかりません。",
     "dataCatalog.viewVersions.emptyNoViewsInModel": "このデータモデルにビューがありません。",
-    "dataCatalog.viewVersions.emptyNoVersionColumns": "このデータモデルのビューにバージョン列がありません。",
+    "dataCatalog.viewVersions.emptyNoVersionColumns":
+      "このデータモデルのビューにバージョン列がありません。",
     "dataCatalog.viewVersions.refreshingBanner": "ビューを更新中…",
     "dataCatalog.viewVersions.capShowingFirst":
       "マトリックスには名前順で先頭 {shown} 件のみ表示しています（全 {total} 件）。",
@@ -2136,13 +2155,15 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.category.badge.custom": "カスタム",
     "dataCatalog.docLookup.resultsFor": "検索結果:",
     "dataCatalog.docLookup.lookupFailed": "検索に失敗しました。",
-    "dataCatalog.docLookup.noInstances": "次の external ID のノードインスタンスは見つかりませんでした",
+    "dataCatalog.docLookup.noInstances":
+      "次の external ID のノードインスタンスは見つかりませんでした",
     "dataCatalog.docLookup.progress.searchingNodes": "ノードを検索中",
     "dataCatalog.docLookup.progress.findingInstances": "ノードインスタンスを検索中",
     "dataCatalog.docLookup.progress.inspectingViews": "ビューを検査中",
     "dataCatalog.docLookup.progress.loadingProperties": "ビュープロパティを読み込み中",
     "dataCatalog.docLookup.summary.instancesOneSpace": "{count} 件のインスタンス（1 スペース）",
-    "dataCatalog.docLookup.summary.instancesManySpaces": "{count} 件のインスタンス（{spaceCount} スペース）",
+    "dataCatalog.docLookup.summary.instancesManySpaces":
+      "{count} 件のインスタンス（{spaceCount} スペース）",
     "dataCatalog.docLookup.summary.viewVersionOne": "ビューバージョン {count} 件",
     "dataCatalog.docLookup.summary.viewVersionMany": "ビューバージョン {count} 件",
     "dataCatalog.docLookup.summary.uniqueViewOne": "（ユニークビュー {count} 件）",
@@ -2178,12 +2199,12 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.search.responseLabel": "レスポンス",
     "dataCatalog.docLookup.search.runningSearch": "検索を実行中…",
     "dataCatalog.docLookup.search.emptyResponse": "検索を実行するとレスポンスが表示されます。",
-    "dataCatalog.docLookup.search.requestNotObject": "リクエストは JSON オブジェクトである必要があります。",
+    "dataCatalog.docLookup.search.requestNotObject":
+      "リクエストは JSON オブジェクトである必要があります。",
     "dataCatalog.docLookup.search.requestInvalid": "リクエスト JSON が無効です。",
     "dataCatalog.docLookup.search.requestInvalidSort":
       "リクエスト JSON が無効です — キーをソートする前に修正してください。",
-    "dataCatalog.docLookup.retrieveDiagnostics.title":
-      "取得診断: {viewSpace} / {viewExternalId}",
+    "dataCatalog.docLookup.retrieveDiagnostics.title": "取得診断: {viewSpace} / {viewExternalId}",
     "dataCatalog.docLookup.retrieveDiagnostics.descriptionOne":
       "このビューの instances/byids リクエストとレスポンス（{count} 件のリクエスト）。",
     "dataCatalog.docLookup.retrieveDiagnostics.descriptionMany":
@@ -2200,8 +2221,7 @@ const translations: Record<Language, Record<string, string>> = {
     "dataCatalog.docLookup.viewSpace": "ビュースペース:",
     "dataCatalog.docLookup.uniqueStoredDataOne": "ユニークな保存データスナップショット {count} 件",
     "dataCatalog.docLookup.uniqueStoredDataMany": "ユニークな保存データスナップショット {count} 件",
-    "dataCatalog.docLookup.identicalStoredData":
-      "保存データは同一 — 最新を表示中（{version}）",
+    "dataCatalog.docLookup.identicalStoredData": "保存データは同一 — 最新を表示中（{version}）",
     "dataCatalog.docLookup.storedDataDiffers": "バージョン間で保存データが異なります",
     "dataCatalog.docLookup.hideVersionHistory": "バージョン履歴を非表示（古いもの {count} 件）",
     "dataCatalog.docLookup.showVersionHistory": "バージョン履歴を表示（古いもの {count} 件）",
@@ -2291,8 +2311,7 @@ const translations: Record<Language, Record<string, string>> = {
       "プロジェクト内のデータモデル、ビュー、フィールドの関係を把握できます。",
     "dataCatalog.help.challenge.two":
       "どのビューが特定のフィールドを公開し、再利用されているかを特定できます。",
-    "dataCatalog.help.challenge.three":
-      "ツールを切り替えずにサンプル行を素早く確認できます。",
+    "dataCatalog.help.challenge.three": "ツールを切り替えずにサンプル行を素早く確認できます。",
     "dataCatalog.help.graph":
       "グラフはデータモデル（左）、ビュー（中央）、フィールド（右）を示し、線で関係を表します。",
     "dataCatalog.help.hover":
@@ -2306,11 +2325,11 @@ const translations: Record<Language, Record<string, string>> = {
       "変換クエリを読み込み中 (byids)… {fetched} / {total} 件取得済み（バッチ {batchIndex} / {batchTotal}）。",
     "transformations.dataModelUsage.loadingByIdsDone":
       "変換クエリを読み込みました（キャッシュ {fetched} 件）。",
-    "transformations.dataModelUsage.emptyTitle":
-      "SQL にデータモデル層の利用が検出されません",
+    "transformations.dataModelUsage.emptyTitle": "SQL にデータモデル層の利用が検出されません",
     "transformations.dataModelUsage.emptyIntro":
       "cdf_data_models、cdf_nodes、cdf_edges、_cdf_datamodels、またはそれらに対する is_new を使う変換を表示します。データモデルパイプラインがあるプロジェクトで空になるのは通常は稀です。",
-    "transformations.dataModelUsage.group.functionBucket": "SQL: {source}（クエリにモデル ID なし）",
+    "transformations.dataModelUsage.group.functionBucket":
+      "SQL: {source}（クエリにモデル ID なし）",
     "transformations.dataModelUsage.emptyFallback":
       "どの変換にも cdf_data_models 参照がありません。",
     "transformations.dataModelUsage.diag.project": "CDF プロジェクト",
@@ -2330,7 +2349,8 @@ const translations: Record<Language, Record<string, string>> = {
     "transformations.dataModelUsage.diag.withDestinationDataModel":
       "destination.dataModel あり（このページでは非表示）",
     "transformations.dataModelUsage.diag.byidsRequested": "詳細取得 (byids) 件数",
-    "transformations.dataModelUsage.diag.dataModelsInProject": "プロジェクト内データモデル（カタログ）",
+    "transformations.dataModelUsage.diag.dataModelsInProject":
+      "プロジェクト内データモデル（カタログ）",
     "transformations.dataModelUsage.diag.dataModelsUnavailable": "カタログ未準備 ({status})",
     "transformations.dataModelUsage.diag.sampleNoRefsLabel":
       "クエリはあるが cdf_data_models(...) がない変換の例:",
@@ -2356,12 +2376,10 @@ const translations: Record<Language, Record<string, string>> = {
     "transformations.help.subtitle":
       "SQL変換を分析し、重複を特定し、データモデルの使用状況を追跡します。",
     "transformations.help.challenge.title": "このヘルプで解決できる課題は？",
-    "transformations.help.challenge.one":
-      "デプロイ前に変換SQLを検証し、パースエラーを検出します。",
+    "transformations.help.challenge.one": "デプロイ前に変換SQLを検証し、パースエラーを検出します。",
     "transformations.help.challenge.two":
       "競合や重複作業を引き起こす可能性のある重複変換を特定します。",
-    "transformations.help.challenge.three":
-      "各変換が参照するデータモデルとビューを確認します。",
+    "transformations.help.challenge.three": "各変換が参照するデータモデルとビューを確認します。",
     "transformations.help.list":
       "一覧ビューでは、実行統計、パースインサイト、CTEプレビュー付きの全変換を表示します。行をクリックしてクエリ構造とデータモデル参照を確認できます。",
     "transformations.help.overlap":
@@ -2388,8 +2406,10 @@ const translations: Record<Language, Record<string, string>> = {
     "transformations.list.columnHelp.lastRun": "直近の実行日時。",
     "transformations.list.columnHelp.totalTime": "過去24時間の全実行の合計時間。",
     "transformations.list.columnHelp.reads": "最新ジョブで読み取った生テーブルの行数。",
-    "transformations.list.columnHelp.writes": "最新ジョブでアップサート（書き込み）したインスタンス数。",
-    "transformations.list.columnHelp.noops": "最新ジョブのNo-opアップサート（変更なしインスタンス）数。",
+    "transformations.list.columnHelp.writes":
+      "最新ジョブでアップサート（書き込み）したインスタンス数。",
+    "transformations.list.columnHelp.noops":
+      "最新ジョブのNo-opアップサート（変更なしインスタンス）数。",
     "transformations.list.columnHelp.rateLimit429": "最新ジョブの429レート制限応答数。",
     "transformations.list.columnHelp.err": "パースエラー：パーサーが検出したSQL構文の問題。",
     "transformations.list.columnHelp.stmt": "ステートメント：クエリ内のSQL文の数。",
@@ -2402,7 +2422,8 @@ const translations: Record<Language, Record<string, string>> = {
     "transformations.list.columnHelp.like": "LIKE：LIKE演算子の使用回数（パターンマッチング）。",
     "transformations.list.columnHelp.rlike": "RLIKE：RLIKE演算子の使用回数（正規表現）。",
     "transformations.list.columnHelp.reg": "REGEXP：REGEXP演算子の使用回数。",
-    "transformations.list.columnHelp.nest": "ネスト呼び出し：パフォーマンスに影響する可能性のあるネストされた関数呼び出し。",
+    "transformations.list.columnHelp.nest":
+      "ネスト呼び出し：パフォーマンスに影響する可能性のあるネストされた関数呼び出し。",
     "transformations.list.selected": "選択:",
     "transformations.list.query": "クエリ",
     "transformations.list.openInFusion": "Fusionで開く",
@@ -2443,8 +2464,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.title": "ヘルスチェック",
     "healthChecks.subtitle": "CDF の主要なデータ品質シグナルをまとめて表示します。",
     "healthChecks.internal.title": "内部ヘルスチェック",
-    "healthChecks.internal.description":
-      "本番対応前のチェックです。フィードバック歓迎。",
+    "healthChecks.internal.description": "本番対応前のチェックです。フィードバック歓迎。",
     "healthChecks.circuitBreaker.title": "API エラーが続いたため停止しました",
     "healthChecks.circuitBreaker.description":
       "複数の API 呼び出しが連続して失敗しました（例：プロキシ認証）。問題を修正してからページを更新して再試行してください。",
@@ -2493,8 +2513,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.transformations.progress.listing":
       "CDFから変換を取得中（1ページあたり最大{limit}件）…",
     "healthChecks.transformations.progress.remaining": "残りの変換ページを取得中…",
-    "healthChecks.transformations.progress.queries":
-      "インラインクエリがない変換のSQLを解決中…",
+    "healthChecks.transformations.progress.queries": "インラインクエリがない変換のSQLを解決中…",
     "healthChecks.transformations.progress.dmv":
       "クエリ内のデータモデルバージョン参照をスキャン中…",
     "healthChecks.transformations.progress.noop":
@@ -2517,7 +2536,8 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.dataModelVersioning.title": "データモデルバージョンの一貫性",
     "healthChecks.dataModelVersioning.description":
       "同じデータモデルを参照する変換は同じバージョンを使用する必要があります。不整合があると予期しない動作の原因になります。",
-    "healthChecks.dataModelVersioning.error": "変換のデータモデル使用状況の読み込みに失敗しました。",
+    "healthChecks.dataModelVersioning.error":
+      "変換のデータモデル使用状況の読み込みに失敗しました。",
     "healthChecks.dataModelVersioning.inconsistenciesCount":
       "{count} 件のデータモデルで、変換間のバージョン不整合があります。",
     "healthChecks.dataModelVersioning.allConsistent":
@@ -2555,8 +2575,7 @@ const translations: Record<Language, Record<string, string>> = {
       "使用中のデータモデルバージョンで参照されていないビューバージョン。",
     "healthChecks.versioning.viewVersionsNotInUse.none":
       "すべてのビューバージョンが使用されています。",
-    "healthChecks.versioning.viewVersionsWouldBeOrphaned.title":
-      "未使用になるビューバージョン",
+    "healthChecks.versioning.viewVersionsWouldBeOrphaned.title": "未使用になるビューバージョン",
     "healthChecks.versioning.viewVersionsWouldBeOrphaned.description":
       "使用されていないデータモデルバージョンのみで参照されているビューバージョン。それらのモデルバージョンを削除すると、これらのビューバージョンが孤立します。",
     "healthChecks.versioning.viewVersionsWouldBeOrphaned.referencedBy": "のみで参照",
@@ -2568,8 +2587,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.raw.overview.counts": "{databases} DB · {tables} テーブルを走査",
     "healthChecks.raw.overview.databasesProcessed": "DB 処理 {processed} / {total}",
     "healthChecks.raw.overview.tablesScanned": "走査テーブル数 {count}",
-    "healthChecks.raw.overview.sampleNote":
-      "行数が不明な場合は最大 10 行をサンプルします。",
+    "healthChecks.raw.overview.sampleNote": "行数が不明な場合は最大 10 行をサンプルします。",
     "healthChecks.raw.overview.sampleLimit":
       "小さいサンプルです（データベース 10 件、DB あたり最大 100 テーブル）。",
     "healthChecks.raw.overview.loadAll": "すべて読み込む",
@@ -2584,8 +2602,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.functions.runtime.title": "関数ランタイムの一貫性",
     "healthChecks.functions.runtime.description":
       "すべての関数は同じ Python ランタイムを使用するべきです。",
-    "healthChecks.functions.runtime.count":
-      "関数のランタイムが {count} 種類あります。",
+    "healthChecks.functions.runtime.count": "関数のランタイムが {count} 種類あります。",
     "healthChecks.functions.runtime.functions": "関数",
     "healthChecks.functions.runtime.none": "すべての関数は {runtime} を使用しています。",
     "healthChecks.functions.runtime.defaultRuntime": "同一ランタイム",
@@ -2599,8 +2616,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.functions.lowPython.docs.azure": "Azure Functions の Python サポート",
     "healthChecks.functions.lowPython.count":
       "{count} 件の関数が Python 3.12 未満を使用しています。",
-    "healthChecks.functions.lowPython.none":
-      "Python 3.12 未満を使用している関数はありません。",
+    "healthChecks.functions.lowPython.none": "Python 3.12 未満を使用している関数はありません。",
     "healthChecks.scheduling.title": "スケジュールの同時起動",
     "healthChecks.scheduling.description":
       "関数・変換・ワークフローの cron が同時に開始する設定を検出します。",
@@ -2609,14 +2625,12 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.scheduling.counts.function": "関数のスケジュール {count} 件。",
     "healthChecks.scheduling.counts.transformation": "変換のスケジュール {count} 件。",
     "healthChecks.scheduling.counts.workflow": "ワークフローのスケジュール {count} 件。",
-    "healthChecks.scheduling.overlaps.count":
-      "{count} 件の cron が同時に開始します。",
+    "healthChecks.scheduling.overlaps.count": "{count} 件の cron が同時に開始します。",
     "healthChecks.scheduling.overlaps.note":
       "開始時刻をずらして、同時実行による負荷集中を避けてください。",
     "healthChecks.scheduling.overlaps.cron": "分/時: {cron}",
     "healthChecks.scheduling.overlaps.offsetTitle": "オフセット例",
-    "healthChecks.scheduling.overlaps.none":
-      "同時起動する cron は見つかりませんでした。",
+    "healthChecks.scheduling.overlaps.none": "同時起動する cron は見つかりませんでした。",
     "healthChecks.scheduling.offsetExample.title": "オフセット例",
     "healthChecks.scheduling.offsetExample.body":
       "5 分ごと: 0/5 * * * * を 2/5 * * * * に変更し、2, 7, 12, 17 分に開始します。",
@@ -2625,8 +2639,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.scheduling.types.workflow": "ワークフロー",
     "healthChecks.permissions.loading": "権限を読み込み中…",
     "healthChecks.permissions.progress.listing": "セキュリティグループを取得中…",
-    "healthChecks.permissions.progress.analyzing":
-      "グループ間でケイパビリティスコープを比較中…",
+    "healthChecks.permissions.progress.analyzing": "グループ間でケイパビリティスコープを比較中…",
     "healthChecks.permissions.stats.title": "概要",
     "healthChecks.permissions.stats.groups": "セキュリティグループ",
     "healthChecks.permissions.stats.uniqueScopeLists":
@@ -2641,8 +2654,7 @@ const translations: Record<Language, Record<string, string>> = {
     "healthChecks.permissions.drift.title": "権限スコープのドリフト",
     "healthChecks.permissions.drift.description":
       "ほぼ同一だが僅かに異なるスコープを持つケイパビリティを検出します。",
-    "healthChecks.permissions.drift.count":
-      "{count} 件のケイパビリティでスコープがほぼ同じです。",
+    "healthChecks.permissions.drift.count": "{count} 件のケイパビリティでスコープがほぼ同じです。",
     "healthChecks.permissions.drift.none": "近似したスコープ差分は検出されませんでした。",
     "healthChecks.permissions.drift.emptyList": "なし。",
     "healthChecks.permissions.drift.noActions": "アクションなし",
