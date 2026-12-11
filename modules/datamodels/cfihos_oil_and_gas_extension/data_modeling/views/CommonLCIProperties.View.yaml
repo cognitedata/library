@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: CommonLCIProperties
 name: Common LCI Properties
 description: Common lifecycle information shared across tags, including contractor, installation date, status, and purchase order details.
@@ -7,28 +7,28 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   tag:
     name: Tag
     description: The tag that is related to the common LCI
     connectionType: single_reverse_direct_relation
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
     through:
       source:
-        space: '{{space}}'
+        space: '{{enterprise_space}}'
         externalId: Tag
-        version: '{{dm_version}}'
+        version: '{{dm_enterprise_version}}'
         type: view
       identifier: CommonLCIProperties
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -36,7 +36,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -44,7 +44,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -52,7 +52,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -68,7 +68,7 @@ properties:
   originatingContractor:
     name: Originating Contractor
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000179
@@ -76,7 +76,7 @@ properties:
   updatedDate:
     name: Updated Date
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: updatedDate
@@ -84,7 +84,7 @@ properties:
   dateInstalled:
     name: Date Installed
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000169
@@ -92,7 +92,7 @@ properties:
   useProjectStatus:
     name: Use Project Status
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: useProjectStatus
@@ -100,7 +100,7 @@ properties:
   purchaseOrderNo:
     name: Purchase Order No
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000128
@@ -108,7 +108,7 @@ properties:
   avevaTagStatus:
     name: Aveva Tag Status
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000025
@@ -116,7 +116,7 @@ properties:
   cfihosTagClassCode:
     name: Cfihos Tag Class Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: cfihosTagClassCode
@@ -124,7 +124,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: additionalProperties

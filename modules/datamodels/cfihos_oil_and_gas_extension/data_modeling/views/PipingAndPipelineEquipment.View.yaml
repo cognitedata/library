@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: PipingAndPipelineEquipment
 name: Piping and Pipeline Equipment
 description: A physical object used in or in connection with a piping system.
@@ -7,7 +7,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   labels:
     name: Labels
@@ -20,7 +20,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -28,7 +28,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -36,7 +36,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -44,7 +44,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -52,7 +52,7 @@ properties:
   approvalAuthority:
     name: Approval Authority
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000111
@@ -61,7 +61,7 @@ properties:
   atexCategory:
     name: ATEX Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000009
@@ -70,7 +70,7 @@ properties:
   atexExplosiveAtmosphere:
     name: ATEX Explosive Atmosphere
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000010
@@ -79,7 +79,7 @@ properties:
   atexGroup:
     name: ATEX Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000011
@@ -88,7 +88,7 @@ properties:
   calculationLength:
     name: Calculation Length
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000105
@@ -98,7 +98,7 @@ properties:
   calculationLength_UOM:
     name: Calculation Length UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000105_UOM
@@ -106,7 +106,7 @@ properties:
   compressibilityFactorZ:
     name: Compressibility Factor Z
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000060
@@ -114,7 +114,7 @@ properties:
   corrosionAllowance:
     name: Corrosion Allowance
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000491
@@ -123,7 +123,7 @@ properties:
   corrosionAllowance_UOM:
     name: Corrosion Allowance UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000491_UOM
@@ -131,7 +131,7 @@ properties:
   densityGas:
     name: Density Gas
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000259
@@ -139,7 +139,7 @@ properties:
   densityGas_UOM:
     name: Density Gas UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000259_UOM
@@ -147,7 +147,7 @@ properties:
   densityLiquid:
     name: Density Liquid
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000273
@@ -155,7 +155,7 @@ properties:
   densityLiquid_UOM:
     name: Density Liquid UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000273_UOM
@@ -163,7 +163,7 @@ properties:
   densityMedium:
     name: Density Medium
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000546
@@ -171,7 +171,7 @@ properties:
   densityMedium_UOM:
     name: Density Medium UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000546_UOM
@@ -179,7 +179,7 @@ properties:
   description:
     name: Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000177
@@ -187,7 +187,7 @@ properties:
   designPressureMax:
     name: Design Pressure Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -195,7 +195,7 @@ properties:
   designPressureMax_UOM:
     name: Design Pressure Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -203,7 +203,7 @@ properties:
   designTemperatureMax:
     name: Design Temperature Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -211,7 +211,7 @@ properties:
   designTemperatureMax_UOM:
     name: Design Temperature Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -219,7 +219,7 @@ properties:
   designTemperatureMin:
     name: Design Temperature Min
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -227,7 +227,7 @@ properties:
   designTemperatureMin_UOM:
     name: Design Temperature Min UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -235,7 +235,7 @@ properties:
   efficiency:
     name: Efficiency
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000495
@@ -243,7 +243,7 @@ properties:
   efficiency_UOM:
     name: Efficiency UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000495_UOM
@@ -251,7 +251,7 @@ properties:
   equipmentIdentifier:
     name: Equipment Identifier
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000031
@@ -259,7 +259,7 @@ properties:
   exCertificateNumber:
     name: Ex Certificate Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000109
@@ -268,7 +268,7 @@ properties:
   explosionProtection:
     name: Explosion Protection
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000108
@@ -277,7 +277,7 @@ properties:
   flowTemperature:
     name: Flow Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000289
@@ -285,7 +285,7 @@ properties:
   flowTemperature_UOM:
     name: Flow Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000289_UOM
@@ -293,7 +293,7 @@ properties:
   gasGroup:
     name: Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -302,7 +302,7 @@ properties:
   hazardousAreaClassificationArea:
     name: Hazardous Area Classification Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -310,7 +310,7 @@ properties:
   hotOilFlushing:
     name: Hot Oil Flushing
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000158
@@ -319,7 +319,7 @@ properties:
   iOType:
     name: I OType
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000598
@@ -327,7 +327,7 @@ properties:
   insulationClass:
     name: Insulation Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000177
@@ -335,7 +335,7 @@ properties:
   insulationThickness:
     name: Insulation Thickness
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000499
@@ -344,7 +344,7 @@ properties:
   insulationThickness_UOM:
     name: Insulation Thickness UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000499_UOM
@@ -352,7 +352,7 @@ properties:
   ipRating:
     name: Ip Rating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000173
@@ -360,7 +360,7 @@ properties:
   length:
     name: Length
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
@@ -368,7 +368,7 @@ properties:
   length_UOM:
     name: Length UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000201_UOM
@@ -376,7 +376,7 @@ properties:
   lineServiceCode:
     name: Line Service Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000615
@@ -384,7 +384,7 @@ properties:
   manufacturer:
     name: Manufacturer
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000158
@@ -392,7 +392,7 @@ properties:
   modelNumber:
     name: Model Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000159
@@ -400,7 +400,7 @@ properties:
   momentumRhov2:
     name: Momentum Rhov2
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000457
@@ -409,7 +409,7 @@ properties:
   momentumRhov2_UOM:
     name: Momentum Rhov2 UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000457_UOM
@@ -417,7 +417,7 @@ properties:
   ndtTestClass:
     name: Ndt Test Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000250
@@ -425,7 +425,7 @@ properties:
   nominalDiameter:
     name: Nominal Diameter
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
@@ -433,7 +433,7 @@ properties:
   nominalDiameter_UOM:
     name: Nominal Diameter UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000509_UOM
@@ -441,7 +441,7 @@ properties:
   nominalPower:
     name: Nominal Power
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000292
@@ -449,7 +449,7 @@ properties:
   nominalPower_UOM:
     name: Nominal Power UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000292_UOM
@@ -457,7 +457,7 @@ properties:
   operatingPressureNormal:
     name: Operating Pressure Normal
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000512
@@ -465,7 +465,7 @@ properties:
   operatingPressureNormal_UOM:
     name: Operating Pressure Normal UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000512_UOM
@@ -473,7 +473,7 @@ properties:
   operatingTemperatureMax:
     name: Operating Temperature Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000538
@@ -481,7 +481,7 @@ properties:
   operatingTemperatureMax_UOM:
     name: Operating Temperature Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000538_UOM
@@ -489,7 +489,7 @@ properties:
   operatingTemperatureMin:
     name: Operating Temperature Min
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000504
@@ -497,7 +497,7 @@ properties:
   operatingTemperatureMin_UOM:
     name: Operating Temperature Min UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000504_UOM
@@ -505,7 +505,7 @@ properties:
   partNumber:
     name: Part Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000249
@@ -514,7 +514,7 @@ properties:
   pedCategory:
     name: Ped Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000320
@@ -523,7 +523,7 @@ properties:
   phase:
     name: Phase
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000133
@@ -531,7 +531,7 @@ properties:
   pipingSpecificationClass:
     name: Piping Specification Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000488
@@ -539,7 +539,7 @@ properties:
   powerOutputRated:
     name: Power Output Rated
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
@@ -547,7 +547,7 @@ properties:
   powerOutputRated_UOM:
     name: Power Output Rated UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000523_UOM
@@ -555,7 +555,7 @@ properties:
   pressureLoss:
     name: Pressure Loss
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000513
@@ -564,7 +564,7 @@ properties:
   pressureLoss_UOM:
     name: Pressure Loss UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000513_UOM
@@ -572,7 +572,7 @@ properties:
   safetyIntegrityLevelEquipment:
     name: Safety Integrity Level Equipment
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000579
@@ -581,7 +581,7 @@ properties:
   serialNumber:
     name: Serial Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000163
@@ -589,7 +589,7 @@ properties:
   setPoint:
     name: Set Point
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000581
@@ -598,7 +598,7 @@ properties:
   setPointHigh:
     name: Set Point High
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000582
@@ -606,7 +606,7 @@ properties:
   setPointHigh_UOM:
     name: Set Point High UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000582_UOM
@@ -614,7 +614,7 @@ properties:
   setPointLow:
     name: Set Point Low
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000583
@@ -622,7 +622,7 @@ properties:
   setPointLow_UOM:
     name: Set Point Low UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000583_UOM
@@ -630,7 +630,7 @@ properties:
   setPoint_UOM:
     name: Set Point UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000581_UOM
@@ -638,7 +638,7 @@ properties:
   signalType:
     name: Signal Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000371
@@ -646,7 +646,7 @@ properties:
   sourService:
     name: Sour Service
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000372
@@ -655,7 +655,7 @@ properties:
   temperatureClass:
     name: Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -664,7 +664,7 @@ properties:
   testMedium:
     name: Test Medium
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000412
@@ -672,7 +672,7 @@ properties:
   testPressure:
     name: Test Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000532
@@ -680,7 +680,7 @@ properties:
   testPressure_UOM:
     name: Test Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000532_UOM
@@ -688,7 +688,7 @@ properties:
   traceTemperature:
     name: Trace Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
@@ -696,7 +696,7 @@ properties:
   traceTemperature_UOM:
     name: Trace Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000211_UOM
@@ -704,7 +704,7 @@ properties:
   valveSize:
     name: Valve Size
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000247
@@ -712,7 +712,7 @@ properties:
   valveType:
     name: Valve Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000479
@@ -720,7 +720,7 @@ properties:
   velocity:
     name: Velocity
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000510
@@ -728,7 +728,7 @@ properties:
   velocity_UOM:
     name: Velocity UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000510_UOM
@@ -736,7 +736,7 @@ properties:
   viscosityGas:
     name: Viscosity Gas
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000260
@@ -744,7 +744,7 @@ properties:
   viscosityGas_UOM:
     name: Viscosity Gas UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000260_UOM
@@ -752,7 +752,7 @@ properties:
   viscosityLiquid:
     name: Viscosity Liquid
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000274
@@ -760,7 +760,7 @@ properties:
   viscosityLiquid_UOM:
     name: Viscosity Liquid UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000274_UOM
@@ -768,7 +768,7 @@ properties:
   wallThickness:
     name: Wall Thickness
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000540
@@ -776,7 +776,7 @@ properties:
   wallThickness_UOM:
     name: Wall Thickness UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000540_UOM
@@ -784,7 +784,7 @@ properties:
   weightDry:
     name: Weight Dry
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
@@ -792,7 +792,7 @@ properties:
   weightDry_UOM:
     name: Weight Dry UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000494_UOM
@@ -800,7 +800,7 @@ properties:
   weightOperating:
     name: Weight Operating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
@@ -808,7 +808,7 @@ properties:
   weightOperating_UOM:
     name: Weight Operating UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000516_UOM
@@ -816,7 +816,7 @@ properties:
   dryWeight:
     name: Dry Weight
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
@@ -824,7 +824,7 @@ properties:
   dryWeight_UOM:
     name: Dry Weight UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000494_UOM
@@ -832,7 +832,7 @@ properties:
   explosionProtectionGasGroup:
     name: Explosion Protection Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -841,7 +841,7 @@ properties:
   explosionProtectionTemperatureClass:
     name: Explosion Protection Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -850,7 +850,7 @@ properties:
   explosionProtectionZone:
     name: Explosion Protection Zone
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -859,7 +859,7 @@ properties:
   fluidName:
     name: Fluid Name
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000132
@@ -867,7 +867,7 @@ properties:
   lowerLimitDesignTemperature:
     name: Lower Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -876,7 +876,7 @@ properties:
   lowerLimitDesignTemperature_UOM:
     name: Lower Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -884,7 +884,7 @@ properties:
   lowerLimitOperatingHeatTracingTemperature:
     name: Lower Limit Operating Heat Tracing Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
@@ -893,7 +893,7 @@ properties:
   lowerLimitOperatingHeatTracingTemperature_UOM:
     name: Lower Limit Operating Heat Tracing Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000211_UOM
@@ -901,7 +901,7 @@ properties:
   lowerLimitOperatingTemperature:
     name: Lower Limit Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000504
@@ -910,7 +910,7 @@ properties:
   lowerLimitOperatingTemperature_UOM:
     name: Lower Limit Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000504_UOM
@@ -918,7 +918,7 @@ properties:
   nonDestructiveTestingMethods:
     name: Non Destructive Testing Methods
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000250
@@ -927,7 +927,7 @@ properties:
   normalOperatingPressure:
     name: Normal Operating Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000512
@@ -936,7 +936,7 @@ properties:
   normalOperatingPressure_UOM:
     name: Normal Operating Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000512_UOM
@@ -944,7 +944,7 @@ properties:
   pipingClass:
     name: Piping Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000488
@@ -953,7 +953,7 @@ properties:
   pressureEquipmentCategory:
     name: Pressure Equipment Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000320
@@ -962,7 +962,7 @@ properties:
   serviceCode:
     name: Service Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000615
@@ -971,7 +971,7 @@ properties:
   upperLimitDesignPressure:
     name: Upper Limit Design Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -980,7 +980,7 @@ properties:
   upperLimitDesignPressure_UOM:
     name: Upper Limit Design Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -988,7 +988,7 @@ properties:
   upperLimitDesignTemperature:
     name: Upper Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -997,7 +997,7 @@ properties:
   upperLimitDesignTemperature_UOM:
     name: Upper Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -1005,7 +1005,7 @@ properties:
   upperLimitOperatingTemperature:
     name: Upper Limit Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000538
@@ -1014,7 +1014,7 @@ properties:
   upperLimitOperatingTemperature_UOM:
     name: Upper Limit Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000538_UOM
@@ -1022,7 +1022,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_PipingAndPipelineEquipment
       type: container
     containerPropertyIdentifier: additionalProperties

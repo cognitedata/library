@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: Tag
 description: Core tag properties from CFIHOS including area, facility, system, and equipment class references.
 properties:

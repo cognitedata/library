@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: CFIHOS_Pump
 description: A physical object that adds or removes mechanical energy to a fluid,
   either constantly or periodically.
@@ -988,7 +988,7 @@ properties:
 constraints:
   sp_ops_domain_model_Tag:
     require:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
       type: container
     constraintType: requires

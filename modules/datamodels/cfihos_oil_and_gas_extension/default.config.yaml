@@ -12,12 +12,12 @@ owner_source_id: ${OWNER_GROUP_SOURCE_ID}              # Source ID for the owner
 read_source_id: ${READ_GROUP_SOURCE_ID}                # Source ID for the read security group
 
 # Data modeling spaces
-space: "dm_dom_oil_and_gas"                             # Primary space for all containers, views, and data model definitions
+enterprise_space: "dm_dom_oil_and_gas"                  # Primary space for all containers, views, and data model definitions
 instance_space: "inst_cfihos_oil_and_gas"
 search_space: dm_sol_oil_and_gas_search                         # Space where node/edge instances are stored (shared with the search solution module)
 
 # Data model versioning (enterprise model only — search has its own search_dm_version)
-dm_version: v1
+dm_enterprise_version: v1
 
 # Data model identifiers
 data_model_external_id: dm_oil_and_gas_domain_model                # External ID for the domain data model

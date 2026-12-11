@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: WorkOrderOperation
 name: WorkOrderOperation
 description: SAP work order operation aligned with CogniteOperation standard

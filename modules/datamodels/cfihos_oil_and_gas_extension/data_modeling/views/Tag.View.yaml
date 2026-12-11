@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: Tag
 name: Tag
 description: Core tag properties including area, facility, system, discipline, and relationships to equipment classes, work orders, and time series.
@@ -7,7 +7,7 @@ implements:
   externalId: CogniteAsset
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   object3D:
     name: Object3 D
@@ -25,28 +25,28 @@ properties:
   FunctionalLocationProperties:
     name: Functional Location Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: FunctionalLocationProperties
     description: Direct relation to functional location properties
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocationProperties
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
   CommonLCIProperties:
     name: Common LCIProperties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CommonLCIProperties
     description: Direct relation to common lifecycle information properties
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CommonLCIProperties
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
   labels:
     name: Labels
@@ -137,9 +137,9 @@ properties:
     name: Parent
     description: The parent of the asset.
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
   root:
     container:
@@ -151,9 +151,9 @@ properties:
     description: An automatically updated reference to the top-level asset of the
       hierarchy.
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
   path:
     container:
@@ -166,9 +166,9 @@ properties:
       starting with the root asset. Enables subtree filtering to find all assets under
       a parent.
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
   pathLastUpdatedTime:
     container:
@@ -207,7 +207,7 @@ properties:
   tagNumber:
     name: Tag Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000166
@@ -215,7 +215,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -223,7 +223,7 @@ properties:
   classId:
     name: Class Id
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: classId
@@ -231,7 +231,7 @@ properties:
   className:
     name: Class Name
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: className
@@ -239,7 +239,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -247,7 +247,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -255,7 +255,7 @@ properties:
   project:
     name: Project
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000084
@@ -263,7 +263,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -271,7 +271,7 @@ properties:
   tagDiscipline:
     name: Tag Discipline
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000153
@@ -279,7 +279,7 @@ properties:
   fromTag:
     name: From Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000182
@@ -287,7 +287,7 @@ properties:
   toTag:
     name: To Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000184
@@ -295,7 +295,7 @@ properties:
   foundInSources:
     name: Found In Sources
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: foundInSources
@@ -303,7 +303,7 @@ properties:
   missingParent:
     name: Missing Parent
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: missingParent
@@ -311,7 +311,7 @@ properties:
   validNamingConvention:
     name: Valid Naming Convention
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: validNamingConvention
@@ -319,7 +319,7 @@ properties:
   classViewExtId:
     name: Class View Ext Id
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: classViewExtId
@@ -327,7 +327,7 @@ properties:
   originatingContractor:
     name: Originating Contractor
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000179
@@ -335,7 +335,7 @@ properties:
   updatedDate:
     name: Updated Date
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: updatedDate
@@ -343,7 +343,7 @@ properties:
   dateInstalled:
     name: Date Installed
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000169
@@ -351,7 +351,7 @@ properties:
   useProjectStatus:
     name: Use Project Status
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: useProjectStatus
@@ -359,7 +359,7 @@ properties:
   purchaseOrderNo:
     name: Purchase Order No
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000128
@@ -367,7 +367,7 @@ properties:
   avevaTagStatus:
     name: Aveva Tag Status
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000025
@@ -375,7 +375,7 @@ properties:
   cfihosTagClassCode:
     name: Cfihos Tag Class Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: cfihosTagClassCode
@@ -383,7 +383,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: additionalProperties
@@ -391,22 +391,22 @@ properties:
   classSpecificProperties:
     name: Class Specific Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: classSpecific
     description: Direct relation to class-specific equipment properties.
   children:
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
     through:
       source:
-        space: '{{space}}'
+        space: '{{enterprise_space}}'
         externalId: Tag
-        version: '{{dm_version}}'
+        version: '{{dm_enterprise_version}}'
         type: view
       identifier: parent
     name: Children

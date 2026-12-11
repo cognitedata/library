@@ -44,7 +44,7 @@ Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `Notification.assets`, `TimeSeriesData.assets`, …) belong to the search model, so the matching reverses (`Tag.workOrders`, `Tag.notifications`, `Tag.timeSeries`, …) live on the search-side `Tag` view — not piled onto this enterprise `Tag` view.
 3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `Tag` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its own `Tag` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
 4. **Same externalIds in different spaces are intentional.** Both modules expose views named `Tag`, `Equipment`, `WorkOrder`, etc. They live in different spaces, so there is no collision; this gives consumers consistent names whether they read the enterprise or search model.
-5. **Independent lifecycles.** `dm_version` (enterprise) and `search_dm_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+5. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `search_dm_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
 
 ### CDM extensions (cdf_cdm)
 
@@ -272,13 +272,13 @@ Deploy this enterprise module **before** the companion search module — the sea
 
 ## Versioning policy
 
-- `dm_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
+- `dm_enterprise_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
 - Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes require a documented migration (export → recreate → re-ingest), not a version bump.
 - The search solution model has its own `search_dm_version` and bumps independently.
 
 ## Consumers
 
-Maintain this list. Update in the same PR that bumps `dm_version`. Until CDF exposes per-consumer version usage, this list is the safety net for breaking changes. See `cdf-enterprise-vs-solution.md` §10.
+Maintain this list. Update in the same PR that bumps `dm_enterprise_version`. Until CDF exposes per-consumer version usage, this list is the safety net for breaking changes. See `cdf-enterprise-vs-solution.md` §10.
 
 | Consumer | Pinned version | Owner | Notes |
 |----------|---------------|-------|-------|

@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: Tool
 name: Tool
 description: A mechanical implement or device used for cutting, striking, rubbing or
@@ -8,7 +8,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   labels:
     name: Labels
@@ -21,7 +21,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -29,7 +29,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -37,7 +37,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -45,7 +45,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -53,7 +53,7 @@ properties:
   explosionProtectionGasGroup:
     name: Explosion Protection Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -62,7 +62,7 @@ properties:
   explosionProtectionZone:
     name: Explosion Protection Zone
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -71,7 +71,7 @@ properties:
   lowerLimitDesignTemperature:
     name: Lower Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -80,7 +80,7 @@ properties:
   lowerLimitDesignTemperature_UOM:
     name: Lower Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -88,7 +88,7 @@ properties:
   pressureEquipmentCategory:
     name: Pressure Equipment Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000320
@@ -97,7 +97,7 @@ properties:
   upperLimitDesignPressure:
     name: Upper Limit Design Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -106,7 +106,7 @@ properties:
   upperLimitDesignPressure_UOM:
     name: Upper Limit Design Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -114,7 +114,7 @@ properties:
   upperLimitDesignTemperature:
     name: Upper Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -123,7 +123,7 @@ properties:
   upperLimitDesignTemperature_UOM:
     name: Upper Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -131,7 +131,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
       type: container
     containerPropertyIdentifier: additionalProperties

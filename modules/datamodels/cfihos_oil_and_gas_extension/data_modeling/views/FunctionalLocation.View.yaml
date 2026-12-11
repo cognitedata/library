@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: FunctionalLocation
 name: Functional Location
 description: >
@@ -10,7 +10,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   name:
     name: Name
@@ -47,15 +47,15 @@ properties:
   workOrderOperations:
     name: Work Order Operations
     source:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: WorkOrderOperation
-      version: '{{dm_version}}'
+      version: '{{dm_enterprise_version}}'
       type: view
     through:
       source:
-        space: '{{space}}'
+        space: '{{enterprise_space}}'
         externalId: WorkOrderOperation
-        version: '{{dm_version}}'
+        version: '{{dm_enterprise_version}}'
         type: view
       identifier: functionalLocation
     description: Work order operations whose functionalLocation relation points to this
@@ -64,7 +64,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -72,7 +72,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -80,7 +80,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -88,7 +88,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -104,7 +104,7 @@ properties:
   flocInspCritCost:
     name: Inspection Criticality - Cost
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocInspCritCost
@@ -112,7 +112,7 @@ properties:
   flocCriticalityCombined:
     name: Criticality Combined
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCriticalityCombined
@@ -120,7 +120,7 @@ properties:
   flocInspCritSafety:
     name: Inspection Criticality - Safety
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocInspCritSafety
@@ -128,7 +128,7 @@ properties:
   flocInspCritEnvironment:
     name: Inspection Criticality - Environment
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocInspCritEnvironment
@@ -136,7 +136,7 @@ properties:
   flocInspCritCombined:
     name: Inspection Criticality Combined
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocInspCritCombined
@@ -144,7 +144,7 @@ properties:
   flocDisciplineType:
     name: Discipline Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocDisciplineType
@@ -152,7 +152,7 @@ properties:
   flocCriticalitySafety:
     name: Criticality - Safety
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCriticalitySafety
@@ -160,7 +160,7 @@ properties:
   flocCriticalityEnvironment:
     name: Criticality - Environment
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCriticalityEnvironment
@@ -168,7 +168,7 @@ properties:
   flocCriticalityCost:
     name: Criticality - Cost
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCriticalityCost
@@ -176,7 +176,7 @@ properties:
   flocCriticalityProduction:
     name: Criticality - Production
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCriticalityProduction
@@ -184,7 +184,7 @@ properties:
   flocBarrierArea:
     name: Barrier Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocBarrierArea
@@ -192,7 +192,7 @@ properties:
   flocLocationDesc:
     name: Location Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocLocationDesc
@@ -200,7 +200,7 @@ properties:
   flocBarrierElementPrimary:
     name: Primary Barrier Element
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocBarrierElementPrimary
@@ -208,7 +208,7 @@ properties:
   flocMainFunctionDesc:
     name: Main Function Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocMainFunctionDesc
@@ -216,7 +216,7 @@ properties:
   flocItemRedundancy:
     name: Item Redundancy
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocItemRedundancy
@@ -224,7 +224,7 @@ properties:
   flocRcmFrequency:
     name: RCM Frequency
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmFrequency
@@ -232,7 +232,7 @@ properties:
   flocSubFunctionCode:
     name: Sub-Function Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocSubFunctionCode
@@ -240,7 +240,7 @@ properties:
   flocSubFunctionDesc:
     name: Sub-Function Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocSubFunctionDesc
@@ -248,7 +248,7 @@ properties:
   flocWbs:
     name: WBS
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocWbs
@@ -256,7 +256,7 @@ properties:
   flocGroupDesc:
     name: Group Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocGroupDesc
@@ -264,7 +264,7 @@ properties:
   flocGroupId:
     name: Group ID
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocGroupId
@@ -272,7 +272,7 @@ properties:
   flocSystemId:
     name: System ID
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocSystemId
@@ -280,7 +280,7 @@ properties:
   flocRcmConsequenceCost:
     name: RCM Consequence - Cost
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmConsequenceCost
@@ -288,7 +288,7 @@ properties:
   flocRcmConsequenceEnvironment:
     name: RCM Consequence - Environment
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmConsequenceEnvironment
@@ -296,7 +296,7 @@ properties:
   flocRcmConsequenceProduction:
     name: RCM Consequence - Production
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmConsequenceProduction
@@ -304,7 +304,7 @@ properties:
   flocRcmConsequenceSafety:
     name: RCM Consequence - Safety
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmConsequenceSafety
@@ -312,7 +312,7 @@ properties:
   flocRcmConsequenceMax:
     name: RCM Consequence Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmConsequenceMax
@@ -320,7 +320,7 @@ properties:
   flocRcmCriticality:
     name: RCM Criticality
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocRcmCriticality
@@ -328,7 +328,7 @@ properties:
   flocCatalogProfile:
     name: Catalog Profile
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCatalogProfile
@@ -336,7 +336,7 @@ properties:
   flocCatalogProfileDesc:
     name: Catalog Profile Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCatalogProfileDesc
@@ -344,7 +344,7 @@ properties:
   flocDiscipline:
     name: Discipline
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocDiscipline
@@ -352,7 +352,7 @@ properties:
   flocMainWorkCenter:
     name: Main Work Center
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocMainWorkCenter
@@ -360,7 +360,7 @@ properties:
   flocMainWorkCenterDesc:
     name: Main Work Center Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocMainWorkCenterDesc
@@ -368,7 +368,7 @@ properties:
   flocObjectTypeDesc:
     name: Object Type Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocObjectTypeDesc
@@ -376,7 +376,7 @@ properties:
   flocObjectType:
     name: Object Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocObjectType
@@ -384,7 +384,7 @@ properties:
   flocAbcIndicator:
     name: ABC Indicator
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocAbcIndicator
@@ -392,7 +392,7 @@ properties:
   flocSystemDesc:
     name: System Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocSystemDesc
@@ -400,7 +400,7 @@ properties:
   flocLocation:
     name: Location Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocLocation
@@ -408,7 +408,7 @@ properties:
   flocUserStatus:
     name: User Status
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocUserStatus
@@ -416,7 +416,7 @@ properties:
   ingestionDT:
     name: Ingestion Date/Time
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: ingestionDT
@@ -424,7 +424,7 @@ properties:
   flocCategory:
     name: Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCategory
@@ -432,7 +432,7 @@ properties:
   flocCreatedDate:
     name: Created Date
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocCreatedDate
@@ -440,7 +440,7 @@ properties:
   flocChangedDateTimeUTC:
     name: Last Changed (UTC)
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocChangedDateTimeUTC
@@ -448,7 +448,7 @@ properties:
   flocFunctionalLocation:
     name: Functional Location Code
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocFunctionalLocation
@@ -456,7 +456,7 @@ properties:
   flocFunctionalLocationDesc:
     name: Functional Location Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocFunctionalLocationDesc
@@ -464,7 +464,7 @@ properties:
   flocMainAsset:
     name: Main Asset
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocMainAsset
@@ -472,7 +472,7 @@ properties:
   flocMaintenancePlant:
     name: Maintenance Plant
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocMaintenancePlant
@@ -480,7 +480,7 @@ properties:
   flocMaintenancePlantDesc:
     name: Maintenance Plant Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocMaintenancePlantDesc
@@ -488,7 +488,7 @@ properties:
   flocObjectNumber:
     name: Object Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocObjectNumber
@@ -496,7 +496,7 @@ properties:
   flocPlannerGroup:
     name: Planner Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocPlannerGroup
@@ -504,7 +504,7 @@ properties:
   flocPlannerGroupDesc:
     name: Planner Group Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocPlannerGroupDesc
@@ -512,7 +512,7 @@ properties:
   flocPlanningPlant:
     name: Planning Plant
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocPlanningPlant
@@ -520,7 +520,7 @@ properties:
   flocPlanningPlantDesc:
     name: Planning Plant Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocPlanningPlantDesc
@@ -528,7 +528,7 @@ properties:
   flocSuperiorFunctionalLocation:
     name: Superior Functional Location
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocSuperiorFunctionalLocation
@@ -536,7 +536,7 @@ properties:
   flocSystemStatus:
     name: System Status
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: flocSystemStatus
@@ -544,7 +544,7 @@ properties:
   superiorFuncLocationTagDesc:
     name: Superior Functional Location Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: superiorFuncLocationTagDesc
@@ -552,7 +552,7 @@ properties:
   isDeleted:
     name: Is Deleted
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: isDeleted
@@ -561,7 +561,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: FunctionalLocation
       type: container
     containerPropertyIdentifier: additionalProperties
