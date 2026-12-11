@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
-import { useAppData } from "@/shared/data-cache";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
+import { useAppData } from "@/shared/data-cache";
 import { useI18n } from "@/shared/i18n";
 
 type LoadState = "idle" | "loading" | "success" | "error";
@@ -56,7 +56,9 @@ export function Properties() {
     | null
   >(null);
   const [viewDetails, setViewDetails] = useState<ViewDetail[]>([]);
-  const [containerPropertyTypes, setContainerPropertyTypes] = useState<Map<string, string>>(new Map());
+  const [containerPropertyTypes, setContainerPropertyTypes] = useState<Map<string, string>>(
+    new Map()
+  );
   const [searchText, setSearchText] = useState("");
   const [minCount, setMinCount] = useState(1);
   const [containerSpaceFilter, setContainerSpaceFilter] = useState("");
@@ -195,7 +197,9 @@ export function Properties() {
       } catch (error) {
         if (!cancelled) {
           setLoadProgress(null);
-          setErrorMessage(error instanceof Error ? error.message : "Failed to load view properties.");
+          setErrorMessage(
+            error instanceof Error ? error.message : "Failed to load view properties."
+          );
           setStatus("error");
         }
       }
@@ -233,7 +237,8 @@ export function Properties() {
         entry.viewNames.add(viewLabel);
         entry.viewUsedFor.add(viewUsedFor);
         if (propertyDef.container?.space) entry.containerSpaces.add(propertyDef.container.space);
-        if (propertyDef.container?.externalId) entry.containerExternalIds.add(propertyDef.container.externalId);
+        if (propertyDef.container?.externalId)
+          entry.containerExternalIds.add(propertyDef.container.externalId);
         if (propertyDef.containerPropertyIdentifier) {
           entry.containerPropertyIdentifiers.add(propertyDef.containerPropertyIdentifier);
           if (propertyDef.container?.space && propertyDef.container?.externalId) {
@@ -243,7 +248,8 @@ export function Properties() {
           }
         }
         if (propertyDef.source?.space) entry.sourceSpaces.add(propertyDef.source.space);
-        if (propertyDef.source?.externalId) entry.sourceExternalIds.add(propertyDef.source.externalId);
+        if (propertyDef.source?.externalId)
+          entry.sourceExternalIds.add(propertyDef.source.externalId);
         map.set(propertyName, entry);
       }
     }
@@ -323,7 +329,8 @@ export function Properties() {
       .filter((entry) => !containerIdFilter || entry.containerExternalIds.has(containerIdFilter))
       .filter(
         (entry) =>
-          !containerPropertyFilter || entry.containerPropertyIdentifiers.has(containerPropertyFilter)
+          !containerPropertyFilter ||
+          entry.containerPropertyIdentifiers.has(containerPropertyFilter)
       )
       .filter((entry) => !sourceSpaceFilter || entry.sourceSpaces.has(sourceSpaceFilter))
       .filter((entry) => !sourceIdFilter || entry.sourceExternalIds.has(sourceIdFilter))
@@ -374,124 +381,124 @@ export function Properties() {
           </div>
           {filtersExpanded ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Min views using property
-            <input
-              className="h-9 rounded-md border border-slate-200 px-3 text-sm"
-              type="number"
-              min={1}
-              value={minCount}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                setMinCount(Number.isFinite(value) && value > 0 ? value : 1);
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Container space
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={containerSpaceFilter}
-              onChange={(event) => setContainerSpaceFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.containerSpaces.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.containerSpaceCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Container ID
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={containerIdFilter}
-              onChange={(event) => setContainerIdFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.containerIds.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.containerIdCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Container property
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={containerPropertyFilter}
-              onChange={(event) => setContainerPropertyFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.containerPropertyIdentifiers.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.containerPropertyCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Source space
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={sourceSpaceFilter}
-              onChange={(event) => setSourceSpaceFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.sourceSpaces.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.sourceSpaceCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Source ID
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={sourceIdFilter}
-              onChange={(event) => setSourceIdFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.sourceIds.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.sourceIdCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            Property type
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={propertyTypeFilter}
-              onChange={(event) => setPropertyTypeFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.propertyTypes.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.propertyTypeCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm text-slate-700">
-            View usedFor
-            <select
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
-              value={viewUsedForFilter}
-              onChange={(event) => setViewUsedForFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              {facetValues.viewUsedFor.map((value) => (
-                <option key={value} value={value}>
-                  {value} ({facetValues.viewUsedForCounts.get(value) ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Min views using property
+                <input
+                  className="h-9 rounded-md border border-slate-200 px-3 text-sm"
+                  type="number"
+                  min={1}
+                  value={minCount}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    setMinCount(Number.isFinite(value) && value > 0 ? value : 1);
+                  }}
+                />
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Container space
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={containerSpaceFilter}
+                  onChange={(event) => setContainerSpaceFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.containerSpaces.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.containerSpaceCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Container ID
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={containerIdFilter}
+                  onChange={(event) => setContainerIdFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.containerIds.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.containerIdCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Container property
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={containerPropertyFilter}
+                  onChange={(event) => setContainerPropertyFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.containerPropertyIdentifiers.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.containerPropertyCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Source space
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={sourceSpaceFilter}
+                  onChange={(event) => setSourceSpaceFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.sourceSpaces.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.sourceSpaceCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Source ID
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={sourceIdFilter}
+                  onChange={(event) => setSourceIdFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.sourceIds.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.sourceIdCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                Property type
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={propertyTypeFilter}
+                  onChange={(event) => setPropertyTypeFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.propertyTypes.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.propertyTypeCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2 text-sm text-slate-700">
+                View usedFor
+                <select
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={viewUsedForFilter}
+                  onChange={(event) => setViewUsedForFilter(event.target.value)}
+                >
+                  <option value="">All</option>
+                  {facetValues.viewUsedFor.map((value) => (
+                    <option key={value} value={value}>
+                      {value} ({facetValues.viewUsedForCounts.get(value) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           ) : null}
         </CardContent>
@@ -552,12 +559,14 @@ export function Properties() {
               <p className="font-medium text-slate-800">Loading properties…</p>
               {loadProgress?.phase === "viewIndex" ? (
                 <p className="text-xs text-slate-500">
-                  Loading the view catalog from CDF (one row per view version). This runs once and is
-                  shared with other Data Catalog sections.
+                  Loading the view catalog from CDF (one row per view version). This runs once and
+                  is shared with other Data Catalog sections.
                 </p>
               ) : null}
               {loadProgress?.phase === "viewDetails" && loadProgress.batchTotal === 0 ? (
-                <p className="text-xs text-slate-500">No views in the catalog — skipping schema load.</p>
+                <p className="text-xs text-slate-500">
+                  No views in the catalog — skipping schema load.
+                </p>
               ) : null}
               {loadProgress?.phase === "viewDetails" && loadProgress.batchTotal > 0 ? (
                 <p className="text-xs text-slate-500">
@@ -567,7 +576,9 @@ export function Properties() {
                 </p>
               ) : null}
               {loadProgress?.phase === "containers" && loadProgress.containersTotal === 0 ? (
-                <p className="text-xs text-slate-500">No container references found in view schemas.</p>
+                <p className="text-xs text-slate-500">
+                  No container references found in view schemas.
+                </p>
               ) : null}
               {loadProgress?.phase === "containers" && loadProgress.containersTotal > 0 ? (
                 <p className="text-xs text-slate-500">
@@ -575,9 +586,7 @@ export function Properties() {
                   {loadProgress.batchTotal} ({loadProgress.containersTotal} distinct containers).
                 </p>
               ) : null}
-              {!loadProgress ? (
-                <p className="text-xs text-slate-500">Preparing…</p>
-              ) : null}
+              {!loadProgress ? <p className="text-xs text-slate-500">Preparing…</p> : null}
             </div>
           ) : null}
           {status === "error" ? (
@@ -594,7 +603,9 @@ export function Properties() {
                 </colgroup>
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    <th className="w-[160px] min-w-[160px] max-w-[160px] px-3 py-2 font-medium">Property</th>
+                    <th className="w-[160px] min-w-[160px] max-w-[160px] px-3 py-2 font-medium">
+                      Property
+                    </th>
                     <th className="px-3 py-2 font-medium">Views</th>
                     <th className="px-3 py-2 font-medium">Container spaces</th>
                     <th className="px-3 py-2 font-medium">Container IDs</th>
@@ -602,9 +613,7 @@ export function Properties() {
                     {showSourceSpaces ? (
                       <th className="px-3 py-2 font-medium">Source spaces</th>
                     ) : null}
-                    {showSourceIds ? (
-                      <th className="px-3 py-2 font-medium">Source IDs</th>
-                    ) : null}
+                    {showSourceIds ? <th className="px-3 py-2 font-medium">Source IDs</th> : null}
                     {showPropertyTypes ? (
                       <th className="px-3 py-2 font-medium">Property types</th>
                     ) : null}
@@ -624,7 +633,10 @@ export function Properties() {
                           setExpandedProperty((prev) => (prev === entry.name ? null : entry.name))
                         }
                       >
-                        <td className="w-[160px] min-w-[160px] break-all px-3 py-2 font-medium align-top" title={entry.name}>
+                        <td
+                          className="w-[160px] min-w-[160px] break-all px-3 py-2 font-medium align-top"
+                          title={entry.name}
+                        >
                           {entry.name}
                         </td>
                         <td className="px-3 py-2">{viewCount}</td>

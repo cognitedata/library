@@ -19,7 +19,9 @@ export function ApiErrorPanel({
 }: ApiErrorPanelProps) {
   if (!message) return null;
   return (
-    <div className={`flex items-center justify-center px-4 ${minHeightClassName} ${className ?? ""}`}>
+    <div
+      className={`flex items-center justify-center px-4 ${minHeightClassName} ${className ?? ""}`}
+    >
       <ApiError message={message} api={api} requestBody={requestBody} details={details} />
     </div>
   );

@@ -2,12 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ApiError } from "@/shared/ApiError";
 import { useI18n } from "@/shared/i18n";
 import { usePrivateMode } from "@/shared/PrivateModeContext";
-import type {
-  ContainerSummary,
-  LoadState,
-  SpaceSummary,
-  ViewDetail,
-} from "./types";
+import type { ContainerSummary, LoadState, SpaceSummary, ViewDetail } from "./types";
 
 type ModelingHealthPanelProps = {
   dataModelsStatus: LoadState;
@@ -65,11 +60,7 @@ export function ModelingHealthPanel({
           ) : null}
           {dataModelsStatus === "error" || viewsStatus === "error" ? (
             <ApiError
-              message={
-                dataModelsError ??
-                viewsError ??
-                t("healthChecks.errors.dataModelsAndViews")
-              }
+              message={dataModelsError ?? viewsError ?? t("healthChecks.errors.dataModelsAndViews")}
             />
           ) : null}
           {dataModelsStatus === "success" && viewsStatus === "success" ? (
@@ -165,9 +156,7 @@ export function ModelingHealthPanel({
           ) : null}
           {viewDetailsStatus === "error" || containersStatus === "error" ? (
             <ApiError
-              message={
-                viewDetailsError ?? containersError ?? t("healthChecks.errors.containers")
-              }
+              message={viewDetailsError ?? containersError ?? t("healthChecks.errors.containers")}
             />
           ) : null}
           {viewDetailsStatus === "success" && containersStatus === "success" ? (
@@ -206,9 +195,7 @@ export function ModelingHealthPanel({
       <Card>
         <CardHeader>
           <CardTitle>{t("healthChecks.modeling.unusedSpaces.title")}</CardTitle>
-          <CardDescription>
-            {t("healthChecks.modeling.unusedSpaces.description")}
-          </CardDescription>
+          <CardDescription>{t("healthChecks.modeling.unusedSpaces.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           {dataModelsStatus === "loading" ||

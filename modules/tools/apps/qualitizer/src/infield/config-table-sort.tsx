@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import { configuredSpaceProbeSortRank, getMappingMetrics, getMappingProbeMetrics } from "./fetchers";
+import {
+  configuredSpaceProbeSortRank,
+  getMappingMetrics,
+  getMappingProbeMetrics,
+} from "./fetchers";
 import type {
   LegacyEstimateColumnKey,
   LegacyLocationEstimates,
@@ -97,7 +101,10 @@ export function sumProbeStatusRanks(metrics: SpaceProbeMetric[]): number | null 
   return metrics.reduce((sum, metric) => sum + configuredSpaceProbeSortRank(metric.status), 0);
 }
 
-export function infieldCdmConfigProbeSortValue(result: LocationSpaceProbeResult, sortKey: string): number | null {
+export function infieldCdmConfigProbeSortValue(
+  result: LocationSpaceProbeResult,
+  sortKey: string
+): number | null {
   const mappingMetrics = getMappingProbeMetrics(result, sortKey);
   if (mappingMetrics === undefined) return null;
 
@@ -108,7 +115,10 @@ export function infieldCdmConfigProbeSortColumnId(mappingKey: string): string {
   return mappingKey;
 }
 
-export function infieldCdmConfigCountSortValue(result: ViewCountResult, sortKey: string): number | null {
+export function infieldCdmConfigCountSortValue(
+  result: ViewCountResult,
+  sortKey: string
+): number | null {
   const parts = sortKey.split(":");
   if (parts.length !== 3) return null;
   const [mappingKey, rowKind, mode] = parts;

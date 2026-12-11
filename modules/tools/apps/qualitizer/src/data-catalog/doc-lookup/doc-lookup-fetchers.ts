@@ -1,7 +1,7 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { cachedViewsRetrieve } from "@/shared/dms-catalog-cache";
 import { cachedInstancesByIds } from "@/shared/instances-cache";
-import { toTimestampLoose, getUserTimeZone } from "@/shared/time-utils";
+import { getUserTimeZone, toTimestampLoose } from "@/shared/time-utils";
 import { withTransientRetries } from "@/shared/transient-http-retry";
 import type {
   DocLookupNodeResult,
@@ -71,7 +71,11 @@ function parseInvolvedViews(inspectItem: unknown): DocLookupViewRef[] {
       const space = view.space;
       const externalId = view.externalId;
       const version = view.version;
-      if (typeof space !== "string" || typeof externalId !== "string" || typeof version !== "string") {
+      if (
+        typeof space !== "string" ||
+        typeof externalId !== "string" ||
+        typeof version !== "string"
+      ) {
         return null;
       }
       return { space, externalId, version };
@@ -79,7 +83,9 @@ function parseInvolvedViews(inspectItem: unknown): DocLookupViewRef[] {
     .filter((view): view is DocLookupViewRef => view !== null);
 
   return views.sort((a, b) =>
-    `${a.space}/${a.externalId}/${a.version}`.localeCompare(`${b.space}/${b.externalId}/${b.version}`)
+    `${a.space}/${a.externalId}/${a.version}`.localeCompare(
+      `${b.space}/${b.externalId}/${b.version}`
+    )
   );
 }
 
@@ -163,7 +169,11 @@ export function diffPropertyValues(
       changes.push({ path, kind: "removed", baseline: baselineValue, value: undefined });
       continue;
     }
-    if (!baselineMissing && !otherMissing && leafFingerprint(baselineValue) !== leafFingerprint(otherValue)) {
+    if (
+      !baselineMissing &&
+      !otherMissing &&
+      leafFingerprint(baselineValue) !== leafFingerprint(otherValue)
+    ) {
       changes.push({ path, kind: "changed", baseline: baselineValue, value: otherValue });
     }
   }
@@ -256,7 +266,8 @@ function enrichVersionDataWithDiffs(
     }
 
     const dataMatchesPrevious =
-      stablePropertyFingerprint(entry.properties) === stablePropertyFingerprint(previous.properties);
+      stablePropertyFingerprint(entry.properties) ===
+      stablePropertyFingerprint(previous.properties);
 
     enrichedByVersion.set(entry.view.version, {
       ...entry,
@@ -268,9 +279,7 @@ function enrichVersionDataWithDiffs(
     });
   }
 
-  return versionDataList.map(
-    (entry) => enrichedByVersion.get(entry.view.version) ?? entry
-  );
+  return versionDataList.map((entry) => enrichedByVersion.get(entry.view.version) ?? entry);
 }
 
 function extractPropertiesForView(
@@ -339,7 +348,8 @@ async function retrieveViewVersionMetadata(
         if (!hasRecordShape(item)) return null;
         const version = item.version;
         if (typeof version !== "string") return null;
-        const lastUpdatedTime = typeof item.lastUpdatedTime === "number" ? item.lastUpdatedTime : null;
+        const lastUpdatedTime =
+          typeof item.lastUpdatedTime === "number" ? item.lastUpdatedTime : null;
         const createdTime = typeof item.createdTime === "number" ? item.createdTime : null;
         return { version, lastUpdatedTime, createdTime };
       })
@@ -415,7 +425,11 @@ async function retrieveNodeViewPropertiesBatch(
       const item = response.items?.[0];
       if (!hasRecordShape(item)) {
         for (const view of chunk) {
-          byView.set(viewKey(view), { properties: {}, error: "Instance not returned.", propertyKey: null });
+          byView.set(viewKey(view), {
+            properties: {},
+            error: "Instance not returned.",
+            propertyKey: null,
+          });
         }
         continue;
       }
@@ -457,9 +471,12 @@ function buildViewDefinitionData(
   const enrichedVersions = enrichVersionDataWithDiffs(versionDataList);
   const sortedVersions = sortViewVersionsNewestFirst(enrichedVersions);
   const successfulVersions = sortedVersions.filter((entry) => entry.retrieveError === null);
-  const fingerprints = successfulVersions.map((entry) => stablePropertyFingerprint(entry.properties));
+  const fingerprints = successfulVersions.map((entry) =>
+    stablePropertyFingerprint(entry.properties)
+  );
   const allVersionsIdentical =
-    fingerprints.length <= 1 || fingerprints.every((fingerprint) => fingerprint === fingerprints[0]);
+    fingerprints.length <= 1 ||
+    fingerprints.every((fingerprint) => fingerprint === fingerprints[0]);
   const uniqueStoredDataCount = countUniqueStoredData(sortedVersions);
 
   const latestEntry =
@@ -537,7 +554,12 @@ async function buildViewDefinitionsForNode(
       };
     });
 
-    const definition = buildViewDefinitionData(viewSpace, viewExternalId, versionDataList, latestVersion);
+    const definition = buildViewDefinitionData(
+      viewSpace,
+      viewExternalId,
+      versionDataList,
+      latestVersion
+    );
     definition.retrieveDiagnostics = diagnosticsForDefinition(definitionViews, retrieveChunks);
     definitions.push(definition);
   }
@@ -556,7 +578,10 @@ async function listNodesByExternalId(
   sdk: CogniteClient,
   externalId: string,
   onProgress?: (progress: DocLookupProgress) => void
-): Promise<{ nodes: Array<{ summary: DocLookupNodeSummary; rawListItem: unknown }>; truncated: boolean }> {
+): Promise<{
+  nodes: Array<{ summary: DocLookupNodeSummary; rawListItem: unknown }>;
+  truncated: boolean;
+}> {
   const nodes: Array<{ summary: DocLookupNodeSummary; rawListItem: unknown }> = [];
   let cursor: string | undefined;
   let truncated = false;
@@ -605,7 +630,11 @@ async function listNodesByExternalId(
 async function inspectNodeViews(
   sdk: CogniteClient,
   node: DocLookupNodeSummary
-): Promise<{ views: DocLookupViewRef[]; error: string | null; rawInspectResponse: unknown | null }> {
+): Promise<{
+  views: DocLookupViewRef[];
+  error: string | null;
+  rawInspectResponse: unknown | null;
+}> {
   try {
     const response = await withTransientRetries(() =>
       (sdk.instances.inspect as (params: unknown) => Promise<unknown>)({
@@ -624,7 +653,8 @@ async function inspectNodeViews(
       })
     );
 
-    const inspectItem = hasRecordShape(response) && Array.isArray(response.items) ? response.items[0] : null;
+    const inspectItem =
+      hasRecordShape(response) && Array.isArray(response.items) ? response.items[0] : null;
     return { views: parseInvolvedViews(inspectItem), error: null, rawInspectResponse: response };
   } catch (error) {
     return { views: [], error: toErrorMessage(error), rawInspectResponse: null };
@@ -645,7 +675,11 @@ export async function searchNodesByExternalId(
 export async function inspectInvolvedViewsForNode(
   sdk: CogniteClient,
   node: DocLookupNodeSummary
-): Promise<{ views: DocLookupViewRef[]; error: string | null; rawInspectResponse: unknown | null }> {
+): Promise<{
+  views: DocLookupViewRef[];
+  error: string | null;
+  rawInspectResponse: unknown | null;
+}> {
   return inspectNodeViews(sdk, node);
 }
 
@@ -699,8 +733,7 @@ export async function inspectInvolvedViewsWithEvidence(
     batchRequests.push(request);
     batchResponses.push(response);
 
-    const items =
-      hasRecordShape(response) && Array.isArray(response.items) ? response.items : [];
+    const items = hasRecordShape(response) && Array.isArray(response.items) ? response.items : [];
 
     for (let itemIndex = 0; itemIndex < batch.length; itemIndex += 1) {
       const node = batch[itemIndex];
@@ -754,14 +787,14 @@ export function mergeViewRefs(
     byKey.set(viewKey(view), view);
   }
   return [...byKey.values()].sort((a, b) =>
-    `${a.space}/${a.externalId}/${a.version}`.localeCompare(`${b.space}/${b.externalId}/${b.version}`)
+    `${a.space}/${a.externalId}/${a.version}`.localeCompare(
+      `${b.space}/${b.externalId}/${b.version}`
+    )
   );
 }
 
 function pickLatestViewVersionEntry(entries: NodeViewProperties[]): NodeViewProperties {
-  return [...entries].sort(
-    (a, b) => compareViewVersionStrings(b.view.version, a.view.version)
-  )[0];
+  return [...entries].sort((a, b) => compareViewVersionStrings(b.view.version, a.view.version))[0];
 }
 
 export function collapseIdenticalViewVersionEntries(
@@ -815,7 +848,12 @@ export async function lookupExternalIdInDms(
     return { queriedExternalId: "", nodes: [], listTruncated: false };
   }
 
-  options?.onProgress?.({ phase: "list", current: 0, total: 0, detail: "Searching nodes by external ID" });
+  options?.onProgress?.({
+    phase: "list",
+    current: 0,
+    total: 0,
+    detail: "Searching nodes by external ID",
+  });
 
   const { nodes, truncated } = await listNodesByExternalId(sdk, trimmed, options?.onProgress);
 
@@ -831,7 +869,12 @@ export async function lookupExternalIdInDms(
     });
 
     const { views, error, rawInspectResponse } = await inspectNodeViews(sdk, node);
-    const viewDefinitions = await buildViewDefinitionsForNode(sdk, node, views, options?.onProgress);
+    const viewDefinitions = await buildViewDefinitionsForNode(
+      sdk,
+      node,
+      views,
+      options?.onProgress
+    );
 
     results.push({
       node,
@@ -920,10 +963,7 @@ export function formatTimestamp(epochMs: number | null | undefined): string {
   return timeZone !== undefined ? `${formatted} (${timeZone})` : formatted;
 }
 
-export function tryFormatPropertyTimestamp(
-  value: unknown,
-  propertyKey?: string
-): string | null {
+export function tryFormatPropertyTimestamp(value: unknown, propertyKey?: string): string | null {
   if (value === null || value === undefined) return null;
 
   if (typeof value === "string") {
@@ -963,9 +1003,7 @@ export function buildDocLookupDiagnosticJson(result: DocLookupResult): string {
 
 export function versionDataDiffersFromPrevious(entry: DocLookupViewVersionData): boolean {
   return (
-    entry.retrieveError === null &&
-    entry.previousVersion !== null &&
-    !entry.dataMatchesPrevious
+    entry.retrieveError === null && entry.previousVersion !== null && !entry.dataMatchesPrevious
   );
 }
 
@@ -1206,7 +1244,7 @@ const SEARCH_FILTER_CLAUSE_KEY_ORDER = [
 
 const SEARCH_FILTER_GROUP_KEY_ORDER = ["and", "or", "not"] as const;
 
-const SEARCH_FILTER_OP_KEY_ORDER = [
+const SEARCH_FILTER_OP_KEY_ORDER: readonly string[] = [
   "in",
   "equals",
   "prefix",
@@ -1268,7 +1306,12 @@ function sortSearchJsonKeys(value: unknown, parentKey?: string): unknown {
     return sortKeysWithOrder(value, SEARCH_VIEW_KEY_ORDER);
   }
 
-  if (parentKey === "in" || parentKey === "equals" || parentKey === "prefix" || parentKey === "range") {
+  if (
+    parentKey === "in" ||
+    parentKey === "equals" ||
+    parentKey === "prefix" ||
+    parentKey === "range"
+  ) {
     return sortKeysWithOrder(value, SEARCH_FILTER_CLAUSE_KEY_ORDER);
   }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildLineageScript,
-  buildLineageScriptsShell,
   buildLineageScriptEntries,
+  buildLineageScriptsShell,
   buildSapAllDatResourceName,
   deriveSiteCodeFromInstanceSpace,
   isDeferredMigrationLocation,
@@ -48,9 +48,7 @@ describe("migration-scripts", () => {
     expect(deriveSiteCodeFromInstanceSpace("SAP-EN-ALL-DAT")).toBe("EN");
     expect(deriveSiteCodeFromInstanceSpace("APMA-PN-ALL-DAT")).toBe("PN");
     expect(
-      resolveMigrationSiteCode(
-        location("unparseable", { appDataInstanceSpace: "SAP-EN-ALL-DAT" })
-      )
+      resolveMigrationSiteCode(location("unparseable", { appDataInstanceSpace: "SAP-EN-ALL-DAT" }))
     ).toBe("EN");
     expect(resolveLegacyInstanceSpace(location("EN-ROOT"))).toBe("APMA-ROOT-ALL-DAT");
   });
@@ -59,14 +57,10 @@ describe("migration-scripts", () => {
     expect(isDeferredMigrationLocation(location("CL-CLK-PROD"))).toBe(true);
     expect(isDeferredMigrationLocation(location("FM-FRA-PROD"))).toBe(true);
     expect(
-      isDeferredMigrationLocation(
-        location("BI-ROOT", { appDataInstanceSpace: "SAP-CLK-ALL-DAT" })
-      )
+      isDeferredMigrationLocation(location("BI-ROOT", { appDataInstanceSpace: "SAP-CLK-ALL-DAT" }))
     ).toBe(true);
     expect(
-      isDeferredMigrationLocation(
-        location("BI-ROOT", { appDataInstanceSpace: "SAP-BI-ALL-DAT" })
-      )
+      isDeferredMigrationLocation(location("BI-ROOT", { appDataInstanceSpace: "SAP-BI-ALL-DAT" }))
     ).toBe(false);
   });
 
@@ -110,13 +104,15 @@ describe("migration-scripts", () => {
           "SAP-EN-ALL-DAT": {
             resourceName: "SAP-EN-ALL-DAT",
             exists: false,
-            statusDetail: 'Data set "SAP-EN-ALL-DAT" was not found among 0 data sets in the project.',
+            statusDetail:
+              'Data set "SAP-EN-ALL-DAT" was not found among 0 data sets in the project.',
             apiCalls: [],
           },
           "SAP-ROOT-ALL-DAT": {
             resourceName: "SAP-ROOT-ALL-DAT",
             exists: false,
-            statusDetail: 'Data set "SAP-ROOT-ALL-DAT" was not found among 0 data sets in the project.',
+            statusDetail:
+              'Data set "SAP-ROOT-ALL-DAT" was not found among 0 data sets in the project.',
             apiCalls: [],
           },
         },

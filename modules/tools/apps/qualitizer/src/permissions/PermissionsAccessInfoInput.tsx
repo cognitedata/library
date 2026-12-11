@@ -29,7 +29,9 @@ export function PermissionsAccessInfoInput({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm font-medium text-slate-700">{t("permissions.upload.label")}</label>
+        <label className="text-sm font-medium text-slate-700">
+          {t("permissions.upload.label")}
+        </label>
         <input
           type="file"
           accept="application/json"
@@ -89,7 +91,9 @@ export function PermissionsAccessInfoInput({
         <p className="text-[11px] text-slate-500">{t("permissions.paste.dropHint")}</p>
       </div>
       {uploadError ? (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{uploadError}</div>
+        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {uploadError}
+        </div>
       ) : null}
     </div>
   );

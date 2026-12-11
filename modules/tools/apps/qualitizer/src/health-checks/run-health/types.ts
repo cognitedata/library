@@ -20,11 +20,7 @@ export type ResourceHealth = {
   extraLabel?: string;
 };
 
-export type ResourceKindLabel =
-  | "Extraction pipeline"
-  | "Workflow"
-  | "Transformation"
-  | "Function";
+export type ResourceKindLabel = "Extraction pipeline" | "Workflow" | "Transformation" | "Function";
 
 export type ResourceReport = {
   kindLabel: ResourceKindLabel;

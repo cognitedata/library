@@ -1,15 +1,17 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
-import Fastify from "fastify";
 import cors from "@fastify/cors";
+import Fastify from "fastify";
 import { Agent } from "undici";
 
 const app = Fastify({ logger: true });
 
 const envPath = path.join(process.cwd(), ".env");
 if (!fs.existsSync(envPath)) {
-  app.log.warn("No .env file found in current directory. This is a strong indicator that the setup is wrong.");
+  app.log.warn(
+    "No .env file found in current directory. This is a strong indicator that the setup is wrong."
+  );
 }
 
 const {
@@ -28,7 +30,14 @@ const {
 const cdfUrl = CDF_URL?.trim();
 const idpScopes = IDP_SCOPES?.trim();
 
-if (!CDF_PROJECT || !cdfUrl || !idpScopes || !IDP_TOKEN_URL || !IDP_CLIENT_ID || !IDP_CLIENT_SECRET) {
+if (
+  !CDF_PROJECT ||
+  !cdfUrl ||
+  !idpScopes ||
+  !IDP_TOKEN_URL ||
+  !IDP_CLIENT_ID ||
+  !IDP_CLIENT_SECRET
+) {
   app.log.error("Missing required environment variables.");
   app.log.error(
     "Required: CDF_PROJECT, CDF_URL, IDP_SCOPES, IDP_TOKEN_URL, IDP_CLIENT_ID, IDP_CLIENT_SECRET"
@@ -111,8 +120,7 @@ app.all("/api/*", async (request, reply) => {
   delete headers["content-length"];
   delete headers["transfer-encoding"];
 
-  const body =
-    request.method === "GET" || request.method === "HEAD" ? undefined : request.body;
+  const body = request.method === "GET" || request.method === "HEAD" ? undefined : request.body;
 
   const response = await fetch(url, {
     method: request.method,
@@ -131,7 +139,14 @@ app.all("/api/*", async (request, reply) => {
 
   const buffer = Buffer.from(await response.arrayBuffer());
   reply.status(response.status);
-  const skipHeaders = new Set(["content-encoding", "cache-control", "expires", "pragma", "etag", "last-modified"]);
+  const skipHeaders = new Set([
+    "content-encoding",
+    "cache-control",
+    "expires",
+    "pragma",
+    "etag",
+    "last-modified",
+  ]);
   response.headers.forEach((value, key) => {
     if (skipHeaders.has(key.toLowerCase())) return;
     reply.header(key, value);

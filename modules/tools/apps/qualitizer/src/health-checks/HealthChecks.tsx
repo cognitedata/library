@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useI18n } from "@/shared/i18n";
-import { InfrastructureChecks } from "./InfrastructureChecks";
-import { TransformationsChecks } from "./TransformationsChecks";
 import { DataModelChecks } from "./DataModelChecks";
-import { RawChecks } from "./RawChecks";
-import { PermissionsChecks } from "./PermissionsChecks";
 import { HealthChecksAll } from "./HealthChecksAll";
+import { InfrastructureChecks } from "./InfrastructureChecks";
+import { PermissionsChecks } from "./PermissionsChecks";
+import { RawChecks } from "./RawChecks";
 import { RunHealthChecks } from "./run-health";
+import { TransformationsChecks } from "./TransformationsChecks";
 
 type CheckCategory =
   | "landing"
@@ -79,9 +79,7 @@ export function HealthChecks() {
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold text-slate-900">
-          {t("healthChecks.title")}
-        </h2>
+        <h2 className="text-2xl font-semibold text-slate-900">{t("healthChecks.title")}</h2>
         <p className="text-sm text-slate-500">{t("healthChecks.subtitle")}</p>
       </header>
 
@@ -103,9 +101,7 @@ export function HealthChecks() {
           >
             <span className="text-2xl">{cat.icon}</span>
             <div className="flex flex-col gap-1">
-              <span className="text-base font-semibold text-slate-900">
-                {cat.title}
-              </span>
+              <span className="text-base font-semibold text-slate-900">{cat.title}</span>
               <span className="text-sm text-slate-500">{cat.description}</span>
             </div>
           </button>

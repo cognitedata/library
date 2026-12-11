@@ -1,58 +1,58 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { useAppSdk } from "@/shared/auth";
-import { useI18n } from "@/shared/i18n";
-import { ApiError } from "@/shared/ApiError";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { LoadProgressCard } from "@/shared/LoadProgressCard";
+import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
 import { Dialog } from "@/shared/Dialog";
+import type { LoadProgress, LoadState, ViewSource } from "@/shared/dms-types";
+import { useI18n } from "@/shared/i18n";
+import { LoadProgressCard } from "@/shared/LoadProgressCard";
 import {
+  DATA_CATEGORY_SWATCHES,
+  type DocLookupDataCategory,
+  getDataCategoryLabels,
+  getPropertyColorClasses,
+  getViewSpaceDataCategory,
+  getViewSpaceTheme,
+  type ViewSpaceTheme,
+} from "./doc-lookup-colors";
+import {
+  analyzeCogniteAssetHierarchy,
   buildDocLookupDiagnosticJson,
   buildViewVersionSearchRequest,
   executeInstancesSearch,
-  formatSearchJson,
   extractAssetPath,
   extractCogniteDescribable,
   extractNodeRef,
-  analyzeCogniteAssetHierarchy,
-  isCogniteAssetHierarchyPropertyKey,
   formatPropertyValue,
-  prettifyJsonPropertyLine,
-  tryFormatPropertyTimestamp,
+  formatSearchJson,
   formatTimestamp,
   formatViewRef,
   hasAssetPathData,
   hasCogniteDescribableData,
+  isCogniteAssetHierarchyPropertyKey,
   isCogniteAssetView,
   isCogniteDescribablePropertyKey,
-  lookupExternalIdInDms,
   isViewDefinitionPropertyEmpty,
-  viewVersionHasNoProperties,
+  lookupExternalIdInDms,
+  prettifyJsonPropertyLine,
+  tryFormatPropertyTimestamp,
   versionDataDiffersFromPrevious,
+  viewVersionHasNoProperties,
 } from "./doc-lookup-fetchers";
 import {
   AssetPathBreadcrumb,
   CogniteAssetHierarchyCard,
   CogniteDescribableCard,
 } from "./doc-lookup-property-cards";
-import {
-  DATA_CATEGORY_SWATCHES,
-  getDataCategoryLabels,
-  getPropertyColorClasses,
-  getViewSpaceDataCategory,
-  getViewSpaceTheme,
-  type DocLookupDataCategory,
-  type ViewSpaceTheme,
-} from "./doc-lookup-colors";
 import type {
+  DocLookupResult as DocLookupData,
   DocLookupNodeResult,
   DocLookupNodeSummary,
-  DocLookupResult as DocLookupData,
   DocLookupViewDefinitionData,
   DocLookupViewRef,
   DocLookupViewVersionData,
   PropertyValueChange,
 } from "./doc-lookup-types";
-import type { LoadProgress, LoadState, ViewSource } from "@/shared/dms-types";
 
 export type DocLookupResultProps = {
   externalId: string;
@@ -83,7 +83,8 @@ function findDefaultViewContext(
 
   for (const entry of candidates) {
     const definition = entry.viewDefinitions.find(
-      (item) => item.viewSpace === defaultView.space && item.viewExternalId === defaultView.externalId
+      (item) =>
+        item.viewSpace === defaultView.space && item.viewExternalId === defaultView.externalId
     );
     if (definition !== undefined) {
       return { node: entry.node, definition };
@@ -116,7 +117,10 @@ function LookupSummary({ result }: { result: DocLookupData }) {
     (sum, entry) => sum + countUniqueViewDefinitions(entry.views),
     0
   );
-  const driftCount = result.nodes.reduce((sum, entry) => sum + countDefinitionsWithVersionDrift(entry), 0);
+  const driftCount = result.nodes.reduce(
+    (sum, entry) => sum + countDefinitionsWithVersionDrift(entry),
+    0
+  );
   const inspectErrors = result.nodes.filter((entry) => entry.inspectError !== null).length;
 
   return (
@@ -220,7 +224,9 @@ function PropertyCountMatrix({ result }: { result: DocLookupData }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="text-sm font-medium text-slate-900">{t("dataCatalog.docLookup.matrix.title")}</h3>
+      <h3 className="text-sm font-medium text-slate-900">
+        {t("dataCatalog.docLookup.matrix.title")}
+      </h3>
       <div className="overflow-auto rounded-md border border-slate-200">
         <table className="border-collapse text-xs">
           <thead>
@@ -259,7 +265,10 @@ function PropertyCountMatrix({ result }: { result: DocLookupData }) {
           </thead>
           <tbody>
             {result.nodes.map((entry) => (
-              <tr key={`${entry.node.space}:${entry.node.externalId}`} className="hover:bg-slate-50">
+              <tr
+                key={`${entry.node.space}:${entry.node.externalId}`}
+                className="hover:bg-slate-50"
+              >
                 <th className="sticky left-0 z-10 border-r border-t border-slate-200 bg-white px-3 py-1.5 text-left font-mono font-normal text-slate-800">
                   {entry.node.space}
                 </th>
@@ -389,7 +398,12 @@ function DiagnosticJsonButton({ result }: { result: DocLookupData }) {
         <JsonBracesIcon className="h-3.5 w-3.5" />
       </button>
 
-      <Dialog open={open} onClose={() => setOpen(false)} title={t("dataCatalog.docLookup.diagnostics.title")} wide>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t("dataCatalog.docLookup.diagnostics.title")}
+        wide
+      >
         <p className="mb-3 text-xs text-slate-500">
           {t("dataCatalog.docLookup.diagnostics.description")}
         </p>
@@ -399,7 +413,9 @@ function DiagnosticJsonButton({ result }: { result: DocLookupData }) {
             onClick={() => void copyJson()}
             className="cursor-pointer rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            {copied ? t("dataCatalog.docLookup.diagnostics.copied") : t("dataCatalog.docLookup.diagnostics.copy")}
+            {copied
+              ? t("dataCatalog.docLookup.diagnostics.copied")
+              : t("dataCatalog.docLookup.diagnostics.copy")}
           </button>
         </div>
         <pre className="overflow-auto rounded-md bg-slate-100 p-4 font-mono text-xs whitespace-pre-wrap text-slate-800">
@@ -507,7 +523,8 @@ function PropertyValueDisplay({
 
 function propertyPathIsChanged(propertyKey: string, changedPaths: string[]): boolean {
   return changedPaths.some(
-    (path) => path === propertyKey || path.startsWith(`${propertyKey}.`) || path.endsWith(`.${propertyKey}`)
+    (path) =>
+      path === propertyKey || path.startsWith(`${propertyKey}.`) || path.endsWith(`.${propertyKey}`)
   );
 }
 
@@ -526,7 +543,11 @@ function StructuredPropertiesBlock({
   return (
     <div className="flex flex-col gap-2">
       {describable !== null ? (
-        <CogniteDescribableCard data={describable} changedPaths={changedPaths} category={category} />
+        <CogniteDescribableCard
+          data={describable}
+          changedPaths={changedPaths}
+          category={category}
+        />
       ) : null}
       {hierarchy !== null ? (
         <CogniteAssetHierarchyCard
@@ -549,7 +570,9 @@ function StructuredPropertiesBlock({
 
         return (
           <div key={key} className={`rounded-md border px-3 py-2 ${styles.border} ${styles.bg}`}>
-            <dt className={`text-xs font-medium uppercase tracking-wide ${styles.label}`}>{label}</dt>
+            <dt className={`text-xs font-medium uppercase tracking-wide ${styles.label}`}>
+              {label}
+            </dt>
             <dd className="mt-1.5">
               <PropertyValueDisplay value={value} category={category} propertyKey={key} />
             </dd>
@@ -610,7 +633,11 @@ function PropertiesBlock({
   return (
     <div className="flex flex-col gap-2">
       {useStructuredDisplay ? (
-        <StructuredPropertiesBlock properties={properties} changedPaths={changedPaths} category={category} />
+        <StructuredPropertiesBlock
+          properties={properties}
+          changedPaths={changedPaths}
+          category={category}
+        />
       ) : (
         <pre className="max-h-80 overflow-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs whitespace-pre-wrap text-slate-800">
           {json.split("\n").map((line, index) => (
@@ -765,7 +792,12 @@ function ViewVersionSearchDialog({
   }, [requestJson, responseJson]);
 
   return (
-    <Dialog open={open} onClose={onClose} title={t("dataCatalog.docLookup.search.title", { viewRef: formatViewRef(view) })} wide>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={t("dataCatalog.docLookup.search.title", { viewRef: formatViewRef(view) })}
+      wide
+    >
       <form onSubmit={onSubmit} className="flex h-full min-h-0 flex-col gap-3">
         <p className="text-xs text-slate-500">{t("dataCatalog.docLookup.search.description")}</p>
         <div className="flex flex-wrap gap-2">
@@ -774,7 +806,9 @@ function ViewVersionSearchDialog({
             disabled={loading}
             className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
           >
-            {loading ? t("dataCatalog.docLookup.search.running") : t("dataCatalog.docLookup.search.run")}
+            {loading
+              ? t("dataCatalog.docLookup.search.running")
+              : t("dataCatalog.docLookup.search.run")}
           </button>
           <button
             type="button"
@@ -793,9 +827,7 @@ function ViewVersionSearchDialog({
             {t("dataCatalog.docLookup.search.sortKeys")}
           </button>
         </div>
-        {parseError !== null ? (
-          <p className="text-sm text-red-700">{parseError}</p>
-        ) : null}
+        {parseError !== null ? <p className="text-sm text-red-700">{parseError}</p> : null}
         {apiError !== null ? (
           <ApiError message={apiError} api="POST /models/instances/search" />
         ) : null}
@@ -821,7 +853,9 @@ function ViewVersionSearchDialog({
               {t("dataCatalog.docLookup.search.responseLabel")}
             </div>
             {loading ? (
-              <p className="text-sm text-slate-500">{t("dataCatalog.docLookup.search.runningSearch")}</p>
+              <p className="text-sm text-slate-500">
+                {t("dataCatalog.docLookup.search.runningSearch")}
+              </p>
             ) : responseJson !== null ? (
               <pre className="min-h-64 flex-1 overflow-auto rounded-md border border-slate-200 bg-slate-100 p-3 font-mono text-xs whitespace-pre-wrap text-slate-800">
                 {responseJson}
@@ -900,7 +934,9 @@ function EmptyViewDefinitionRow({
     <div
       className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2.5 py-1 text-xs ${theme.panelBorder} ${theme.headerBg}`}
     >
-      <span className={`font-mono font-medium ${theme.headerText}`}>{definition.viewExternalId}</span>
+      <span className={`font-mono font-medium ${theme.headerText}`}>
+        {definition.viewExternalId}
+      </span>
       {category === "legacy" ? (
         <span className="rounded bg-stone-200 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stone-700">
           {t("dataCatalog.docLookup.category.badge.legacy")}
@@ -1168,127 +1204,129 @@ function ViewVersionPanel({
             ? "border-amber-300 bg-amber-50/40"
             : `${theme.versionPanelBorder} ${theme.versionPanelBg}`
         }`}
-        defaultOpen={isPropertyEmpty ? false : isLatest}
+        open={!isPropertyEmpty && isLatest}
       >
-      <summary
-        className={`cursor-pointer ${isPropertyEmpty ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}`}
-      >
-        {isPropertyEmpty ? (
-          <>
-            <span className="font-mono font-medium text-slate-900">{entry.view.version}</span>
-            <span className="ml-2 text-slate-500">{t("dataCatalog.docLookup.noPropertiesShort")}</span>
-          </>
-        ) : (
-          <>
-        <span className="font-mono font-medium text-slate-900">{entry.view.version}</span>
-        <span className="ml-2 text-xs text-slate-500">{formatViewRef(entry.view)}</span>
-        <span className="ml-2 text-xs text-slate-500">
-          {t("dataCatalog.docLookup.lastSaved", {
-            time: formatTimestamp(entry.viewLastUpdatedTime),
-          })}
-        </span>
-        {hasMultipleVersions && isLatest ? (
-          <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-            {t("dataCatalog.docLookup.badge.latest")}
-          </span>
-        ) : null}
-        {hasMultipleVersions && dataDiffers ? (
-          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
-            {entry.changesFromPrevious.length === 1
-              ? t("dataCatalog.docLookup.storedChangeOne", {
-                  count: entry.changesFromPrevious.length,
-                  version: entry.previousVersion ?? "",
-                })
-              : t("dataCatalog.docLookup.storedChangeMany", {
-                  count: entry.changesFromPrevious.length,
-                  version: entry.previousVersion ?? "",
-                })}
-          </span>
-        ) : hasMultipleVersions && !isOldest ? (
-          <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">
-            {t("dataCatalog.docLookup.sameStoredDataAs", {
-              version: entry.previousVersion ?? "",
-            })}
-          </span>
-        ) : hasMultipleVersions && isOldest ? (
-          <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-            {t("dataCatalog.docLookup.oldestVersion")}
-          </span>
-        ) : null}
-        {hasMultipleVersions && definition.allVersionsIdentical && isLatest ? (
-          <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">
-            {t("dataCatalog.docLookup.identicalAcrossVersions", {
-              count: definition.versions.length,
-            })}
-          </span>
-        ) : null}
-          </>
-        )}
-        <button
-          type="button"
-          className={`${PANEL_TOOL_ICON_BUTTON_CLASS} ml-1 align-middle`}
-          title={t("dataCatalog.docLookup.searchApiTitle")}
-          aria-label={t("dataCatalog.docLookup.searchApiTitle")}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            setSearchOpen(true);
-          }}
+        <summary
+          className={`cursor-pointer ${isPropertyEmpty ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}`}
         >
-          <MagnifyingGlassIcon className="h-3.5 w-3.5" />
-        </button>
-      </summary>
-      <div
-        className={`flex flex-col gap-3 border-t border-slate-200 ${isPropertyEmpty ? "px-2 py-2" : "px-3 py-3"}`}
-      >
-        {entry.retrieveError !== null ? (
-          <ApiError message={entry.retrieveError} api="POST /models/instances/byids" />
-        ) : (
-          <>
-            {hasDiffHistory ? (
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  className="w-fit cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  onClick={() => setShowDiff((open) => !open)}
-                >
-                  {showDiff
-                    ? t("dataCatalog.docLookup.hideChangesFrom", {
+          {isPropertyEmpty ? (
+            <>
+              <span className="font-mono font-medium text-slate-900">{entry.view.version}</span>
+              <span className="ml-2 text-slate-500">
+                {t("dataCatalog.docLookup.noPropertiesShort")}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="font-mono font-medium text-slate-900">{entry.view.version}</span>
+              <span className="ml-2 text-xs text-slate-500">{formatViewRef(entry.view)}</span>
+              <span className="ml-2 text-xs text-slate-500">
+                {t("dataCatalog.docLookup.lastSaved", {
+                  time: formatTimestamp(entry.viewLastUpdatedTime),
+                })}
+              </span>
+              {hasMultipleVersions && isLatest ? (
+                <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
+                  {t("dataCatalog.docLookup.badge.latest")}
+                </span>
+              ) : null}
+              {hasMultipleVersions && dataDiffers ? (
+                <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                  {entry.changesFromPrevious.length === 1
+                    ? t("dataCatalog.docLookup.storedChangeOne", {
+                        count: entry.changesFromPrevious.length,
                         version: entry.previousVersion ?? "",
                       })
-                    : entry.changesFromPrevious.length === 1
-                      ? t("dataCatalog.docLookup.showChangesFromOne", {
-                          count: entry.changesFromPrevious.length,
+                    : t("dataCatalog.docLookup.storedChangeMany", {
+                        count: entry.changesFromPrevious.length,
+                        version: entry.previousVersion ?? "",
+                      })}
+                </span>
+              ) : hasMultipleVersions && !isOldest ? (
+                <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">
+                  {t("dataCatalog.docLookup.sameStoredDataAs", {
+                    version: entry.previousVersion ?? "",
+                  })}
+                </span>
+              ) : hasMultipleVersions && isOldest ? (
+                <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
+                  {t("dataCatalog.docLookup.oldestVersion")}
+                </span>
+              ) : null}
+              {hasMultipleVersions && definition.allVersionsIdentical && isLatest ? (
+                <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800">
+                  {t("dataCatalog.docLookup.identicalAcrossVersions", {
+                    count: definition.versions.length,
+                  })}
+                </span>
+              ) : null}
+            </>
+          )}
+          <button
+            type="button"
+            className={`${PANEL_TOOL_ICON_BUTTON_CLASS} ml-1 align-middle`}
+            title={t("dataCatalog.docLookup.searchApiTitle")}
+            aria-label={t("dataCatalog.docLookup.searchApiTitle")}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setSearchOpen(true);
+            }}
+          >
+            <MagnifyingGlassIcon className="h-3.5 w-3.5" />
+          </button>
+        </summary>
+        <div
+          className={`flex flex-col gap-3 border-t border-slate-200 ${isPropertyEmpty ? "px-2 py-2" : "px-3 py-3"}`}
+        >
+          {entry.retrieveError !== null ? (
+            <ApiError message={entry.retrieveError} api="POST /models/instances/byids" />
+          ) : (
+            <>
+              {hasDiffHistory ? (
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    className="w-fit cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    onClick={() => setShowDiff((open) => !open)}
+                  >
+                    {showDiff
+                      ? t("dataCatalog.docLookup.hideChangesFrom", {
                           version: entry.previousVersion ?? "",
                         })
-                      : t("dataCatalog.docLookup.showChangesFromMany", {
-                          count: entry.changesFromPrevious.length,
-                          version: entry.previousVersion ?? "",
-                        })}
-                </button>
-                {showDiff ? (
-                  <PropertyChangesTable
-                    changes={entry.changesFromPrevious}
-                    baselineLabel={t("dataCatalog.docLookup.baselinePrevious", {
-                      version: entry.previousVersion ?? "",
-                    })}
-                    valueLabel={t("dataCatalog.docLookup.baselineThis", {
-                      version: entry.view.version,
-                    })}
-                  />
-                ) : null}
-              </div>
-            ) : null}
-            <PropertiesBlock
-              properties={entry.properties}
-              propertyKey={entry.propertyKey}
-              changedPaths={showDiff ? changedPaths : []}
-              viewExternalId={definition.viewExternalId}
-              category={category}
-            />
-          </>
-        )}
-      </div>
+                      : entry.changesFromPrevious.length === 1
+                        ? t("dataCatalog.docLookup.showChangesFromOne", {
+                            count: entry.changesFromPrevious.length,
+                            version: entry.previousVersion ?? "",
+                          })
+                        : t("dataCatalog.docLookup.showChangesFromMany", {
+                            count: entry.changesFromPrevious.length,
+                            version: entry.previousVersion ?? "",
+                          })}
+                  </button>
+                  {showDiff ? (
+                    <PropertyChangesTable
+                      changes={entry.changesFromPrevious}
+                      baselineLabel={t("dataCatalog.docLookup.baselinePrevious", {
+                        version: entry.previousVersion ?? "",
+                      })}
+                      valueLabel={t("dataCatalog.docLookup.baselineThis", {
+                        version: entry.view.version,
+                      })}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              <PropertiesBlock
+                properties={entry.properties}
+                propertyKey={entry.propertyKey}
+                changedPaths={showDiff ? changedPaths : []}
+                viewExternalId={definition.viewExternalId}
+                category={category}
+              />
+            </>
+          )}
+        </div>
       </details>
 
       <ViewVersionSearchDialog
@@ -1323,8 +1361,7 @@ function HighlightedDefaultViewPanel({
         </p>
         <p className="mt-0.5 font-mono text-sm text-violet-950">{formatViewRef(defaultView)}</p>
         <p className="mt-0.5 text-xs text-violet-800">
-          {t("dataCatalog.docLookup.instance")}{" "}
-          <span className="font-mono">{node.space}</span> /{" "}
+          {t("dataCatalog.docLookup.instance")} <span className="font-mono">{node.space}</span> /{" "}
           <span className="font-mono">{node.externalId}</span>
         </p>
       </div>
@@ -1348,7 +1385,11 @@ function NodeUsageCard({
   const viewDefinitionsBySpace = useMemo(() => {
     const groups = new Map<string, DocLookupViewDefinitionData[]>();
     for (const definition of entry.viewDefinitions) {
-      if (omitDefinitionKey !== null && omitDefinitionKey !== undefined && definitionKey(definition) === omitDefinitionKey) {
+      if (
+        omitDefinitionKey !== null &&
+        omitDefinitionKey !== undefined &&
+        definitionKey(definition) === omitDefinitionKey
+      ) {
         continue;
       }
       const existing = groups.get(definition.viewSpace) ?? [];
@@ -1362,7 +1403,9 @@ function NodeUsageCard({
     <Card className="overflow-hidden border-slate-200 shadow-sm">
       <CardHeader className="border-b border-slate-100 bg-slate-50/80 pb-4">
         <CardTitle className="text-base font-semibold text-slate-900">
-          <span className="font-mono text-sm text-slate-500">{t("dataCatalog.docLookup.spaceLabel")}</span>{" "}
+          <span className="font-mono text-sm text-slate-500">
+            {t("dataCatalog.docLookup.spaceLabel")}
+          </span>{" "}
           <span className="font-mono">{entry.node.space}</span>
         </CardTitle>
         <CardDescription className="text-sm text-slate-600">
@@ -1430,7 +1473,9 @@ function NodeUsageCard({
           </p>
 
           {entry.viewDefinitions.length === 0 && entry.inspectError === null ? (
-            <p className="mt-3 text-sm text-slate-500">{t("dataCatalog.docLookup.noViewsForInstance")}</p>
+            <p className="mt-3 text-sm text-slate-500">
+              {t("dataCatalog.docLookup.noViewsForInstance")}
+            </p>
           ) : null}
 
           {viewDefinitionsBySpace.length > 0 ? (
@@ -1441,26 +1486,26 @@ function NodeUsageCard({
                 const spaceLegend = categoryLabels[category];
 
                 return (
-                <div key={viewSpace}>
-                  <div
-                    className={`mb-2 flex flex-wrap items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${spaceLegend.swatch}`}
-                  >
-                    <span className={`font-medium ${theme.headerText}`}>
-                      {t("dataCatalog.docLookup.viewSpace")}{" "}
-                      <span className="font-mono">{viewSpace}</span>
-                    </span>
-                    <span className={`${theme.spaceLabel} opacity-80`}>{spaceLegend.label}</span>
+                  <div key={viewSpace}>
+                    <div
+                      className={`mb-2 flex flex-wrap items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${spaceLegend.swatch}`}
+                    >
+                      <span className={`font-medium ${theme.headerText}`}>
+                        {t("dataCatalog.docLookup.viewSpace")}{" "}
+                        <span className="font-mono">{viewSpace}</span>
+                      </span>
+                      <span className={`${theme.spaceLabel} opacity-80`}>{spaceLegend.label}</span>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      {definitions.map((definition) => (
+                        <ViewDefinitionPanel
+                          key={`${definition.viewSpace}:${definition.viewExternalId}`}
+                          definition={definition}
+                          node={entry.node}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-3">
-                    {definitions.map((definition) => (
-                      <ViewDefinitionPanel
-                        key={`${definition.viewSpace}:${definition.viewExternalId}`}
-                        definition={definition}
-                        node={entry.node}
-                      />
-                    ))}
-                  </div>
-                </div>
                 );
               })}
             </div>
@@ -1510,7 +1555,11 @@ export function DocLookupResult({
       setStatus("loading");
       setError(null);
       setResult(null);
-      setProgress({ phase: t("dataCatalog.docLookup.progress.searchingNodes"), current: 0, total: 0 });
+      setProgress({
+        phase: t("dataCatalog.docLookup.progress.searchingNodes"),
+        current: 0,
+        total: 0,
+      });
 
       try {
         const lookupResult = await lookupExternalIdInDms(sdk, trimmedId, {
@@ -1531,7 +1580,11 @@ export function DocLookupResult({
         }
       } catch (lookupError) {
         if (!cancelled) {
-          setError(lookupError instanceof Error ? lookupError.message : t("dataCatalog.docLookup.lookupFailed"));
+          setError(
+            lookupError instanceof Error
+              ? lookupError.message
+              : t("dataCatalog.docLookup.lookupFailed")
+          );
           setStatus("error");
           setProgress(null);
         }

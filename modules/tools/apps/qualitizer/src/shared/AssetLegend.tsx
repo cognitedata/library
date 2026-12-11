@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
 import type { CogniteClient } from "@cognite/sdk";
-import { hierarchy, tree, type HierarchyPointLink, type HierarchyPointNode } from "d3-hierarchy";
+import { type HierarchyPointLink, type HierarchyPointNode, hierarchy, tree } from "d3-hierarchy";
 import { linkVertical } from "d3-shape";
-import { useAppSdk } from "@/shared/auth";
+import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
 import { formatResourceDisplayLabel } from "@/shared/format-resource-display-label";
 import {
   buildViewInheritanceTree,
@@ -74,10 +74,10 @@ function layoutInheritanceTree(root: ViewInheritanceNode) {
     .nodeSize([NODE_WIDTH + SIBLING_GAP, NODE_HEIGHT + LEVEL_GAP])
     .separation((left, right) => (left.parent === right.parent ? 1 : 1.15));
 
-  layout(hierarchyRoot);
+  const pointRoot = layout(hierarchyRoot);
 
-  const nodes = hierarchyRoot.descendants();
-  const links = hierarchyRoot.links();
+  const nodes = pointRoot.descendants();
+  const links = pointRoot.links();
 
   const xs = nodes.map((node) => node.x);
   const ys = nodes.map((node) => node.y);
@@ -104,7 +104,10 @@ function ViewInheritanceDiagram({ tree }: { tree: ViewInheritanceTree }) {
 
   const linkPath = useMemo(
     () =>
-      linkVertical<HierarchyPointNode<ViewInheritanceNode>, HierarchyPointLink<ViewInheritanceNode>>()
+      linkVertical<
+        HierarchyPointLink<ViewInheritanceNode>,
+        HierarchyPointNode<ViewInheritanceNode>
+      >()
         .x((point) => point.x + laidOut.offsetX)
         .y((point) => point.y + laidOut.offsetY),
     [laidOut.offsetX, laidOut.offsetY]
@@ -138,7 +141,10 @@ function ViewInheritanceDiagram({ tree }: { tree: ViewInheritanceTree }) {
             const badge = nodeStatusBadge(node);
 
             return (
-              <g key={node.id} transform={`translate(${x - NODE_WIDTH / 2},${y - NODE_HEIGHT / 2})`}>
+              <g
+                key={node.id}
+                transform={`translate(${x - NODE_WIDTH / 2},${y - NODE_HEIGHT / 2})`}
+              >
                 <rect
                   width={NODE_WIDTH}
                   height={NODE_HEIGHT}
@@ -253,8 +259,7 @@ export function AssetLegend({ view, className, title, framed = true }: AssetLege
   const [tree, setTree] = useState<ViewInheritanceTree | null>(null);
 
   const viewKey = `${view.space}/${view.externalId}/${view.version}`;
-  const heading =
-    title ?? `Asset legend · ${formatResourceDisplayLabel(null, view.externalId)}`;
+  const heading = title ?? `Asset legend · ${formatResourceDisplayLabel(null, view.externalId)}`;
 
   useEffect(() => {
     let cancelled = false;

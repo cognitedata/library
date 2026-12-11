@@ -68,7 +68,9 @@ export function DatasetFilterProvider({ children }: { children: React.ReactNode 
           cursor = response.data?.nextCursor ?? undefined;
         } while (cursor);
         if (cancelled) return;
-        items.sort((a, b) => (a.name ?? a.externalId ?? "").localeCompare(b.name ?? b.externalId ?? ""));
+        items.sort((a, b) =>
+          (a.name ?? a.externalId ?? "").localeCompare(b.name ?? b.externalId ?? "")
+        );
         setDatasets(items);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load datasets");
@@ -87,7 +89,8 @@ export function DatasetFilterProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const value = useMemo<DatasetFilterContextValue>(() => {
-    const selected = selectedDatasetId == null ? null : datasets.find((d) => d.id === selectedDatasetId) ?? null;
+    const selected =
+      selectedDatasetId == null ? null : (datasets.find((d) => d.id === selectedDatasetId) ?? null);
     return {
       datasets,
       isLoading,

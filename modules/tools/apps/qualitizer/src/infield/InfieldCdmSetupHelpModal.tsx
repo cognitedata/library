@@ -20,7 +20,9 @@ export function InfieldCdmSetupHelpModal({ open, onClose }: InfieldCdmSetupHelpM
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">{t("infield.cdmSetup.help.title")}</h3>
+            <h3 className="text-lg font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.title")}
+            </h3>
             <p className="text-sm text-slate-500">{t("infield.cdmSetup.help.subtitle")}</p>
           </div>
           <button
@@ -34,7 +36,9 @@ export function InfieldCdmSetupHelpModal({ open, onClose }: InfieldCdmSetupHelpM
 
         <div className="mt-4 space-y-3 text-sm text-slate-700">
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-900">{t("infield.cdmSetup.help.sectionPurpose")}</div>
+            <div className="text-sm font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.sectionPurpose")}
+            </div>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>{t("infield.cdmSetup.help.purpose.one")}</li>
               <li>{t("infield.cdmSetup.help.purpose.two")}</li>
@@ -43,7 +47,9 @@ export function InfieldCdmSetupHelpModal({ open, onClose }: InfieldCdmSetupHelpM
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-900">{t("infield.cdmSetup.help.sectionConfig")}</div>
+            <div className="text-sm font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.sectionConfig")}
+            </div>
             <p className="mt-2">{t("infield.cdmSetup.help.config.intro")}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>{t("infield.cdmSetup.help.config.rule1")}</li>
@@ -54,7 +60,9 @@ export function InfieldCdmSetupHelpModal({ open, onClose }: InfieldCdmSetupHelpM
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-900">{t("infield.cdmSetup.help.sectionColumns")}</div>
+            <div className="text-sm font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.sectionColumns")}
+            </div>
             <p className="mt-2">{t("infield.cdmSetup.help.columns.intro")}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>{t("infield.cdmSetup.help.columns.asset")}</li>
@@ -66,7 +74,9 @@ export function InfieldCdmSetupHelpModal({ open, onClose }: InfieldCdmSetupHelpM
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-900">{t("infield.cdmSetup.help.sectionStatus")}</div>
+            <div className="text-sm font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.sectionStatus")}
+            </div>
             <ul className="mt-3 space-y-2">
               <li className="flex items-start gap-2">
                 <span className="mt-0.5 shrink-0 font-medium text-emerald-700">
@@ -96,17 +106,23 @@ export function InfieldCdmSetupHelpModal({ open, onClose }: InfieldCdmSetupHelpM
           </div>
 
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-950">
-            <div className="text-sm font-semibold">{t("infield.cdmSetup.help.sectionAssetWarning")}</div>
+            <div className="text-sm font-semibold">
+              {t("infield.cdmSetup.help.sectionAssetWarning")}
+            </div>
             <p className="mt-2">{t("infield.cdmSetup.help.assetWarning")}</p>
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-900">{t("infield.cdmSetup.help.sectionIssues")}</div>
+            <div className="text-sm font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.sectionIssues")}
+            </div>
             <p className="mt-2">{t("infield.cdmSetup.help.issues")}</p>
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm font-semibold text-slate-900">{t("infield.cdmSetup.help.sectionInteractions")}</div>
+            <div className="text-sm font-semibold text-slate-900">
+              {t("infield.cdmSetup.help.sectionInteractions")}
+            </div>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>{t("infield.cdmSetup.help.interactions.filter")}</li>
               <li>{t("infield.cdmSetup.help.interactions.location")}</li>

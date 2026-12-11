@@ -31,7 +31,13 @@ function load(): TimeRangeValue {
       }
       return DEFAULT;
     }
-    if (parsed.kind === "1h" || parsed.kind === "6h" || parsed.kind === "12h" || parsed.kind === "24h" || parsed.kind === "7d") {
+    if (
+      parsed.kind === "1h" ||
+      parsed.kind === "6h" ||
+      parsed.kind === "12h" ||
+      parsed.kind === "24h" ||
+      parsed.kind === "7d"
+    ) {
       return { kind: parsed.kind };
     }
     return DEFAULT;
@@ -48,7 +54,10 @@ function save(value: TimeRangeValue) {
   }
 }
 
-export function resolveRange(value: TimeRangeValue, now = Date.now()): { startMs: number; endMs: number } {
+export function resolveRange(
+  value: TimeRangeValue,
+  now = Date.now()
+): { startMs: number; endMs: number } {
   if (value.kind === "custom") {
     return { startMs: value.startMs, endMs: value.endMs };
   }

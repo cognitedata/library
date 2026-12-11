@@ -1,6 +1,6 @@
 import { LRUCache } from "lru-cache";
-import type { DmsCatalogCacheStatRow } from "@/shared/dms-catalog-cache";
 import { isAppCachingEnabled } from "@/shared/app-caching-flag";
+import type { DmsCatalogCacheStatRow } from "@/shared/dms-catalog-cache";
 
 /** Mirrors `ResolvedView` in `asset-types` for cached payloads (shared layer must not import internal). */
 export type CachedResolvedView = {

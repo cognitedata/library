@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/shared/i18n";
 
 type LoaderProps = {
@@ -128,9 +128,7 @@ export function Loader({ open, onClose, title, progressDetails }: LoaderProps) {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h3 className="text-lg font-semibold text-slate-900">{resolvedTitle}</h3>
-            <p className="text-sm text-slate-500">
-              {t("shared.loader.description")}
-            </p>
+            <p className="text-sm text-slate-500">{t("shared.loader.description")}</p>
           </div>
           <div className="flex flex-col items-end gap-2">
             <button

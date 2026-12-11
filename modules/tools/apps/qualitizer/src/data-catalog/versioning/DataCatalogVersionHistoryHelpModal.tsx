@@ -29,7 +29,9 @@ export function DataCatalogVersionHistoryHelpModal({
             <h3 className="text-lg font-semibold text-slate-900">
               {t("dataCatalog.versionHistory.help.title")}
             </h3>
-            <p className="text-sm text-slate-500">{t("dataCatalog.versionHistory.help.subtitle")}</p>
+            <p className="text-sm text-slate-500">
+              {t("dataCatalog.versionHistory.help.subtitle")}
+            </p>
           </div>
           <button
             type="button"

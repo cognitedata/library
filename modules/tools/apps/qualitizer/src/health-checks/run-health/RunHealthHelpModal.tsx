@@ -39,8 +39,8 @@ export function RunHealthHelpModal({ open, onClose }: RunHealthHelpModalProps) {
                 transformations, and functions in the selected time range.
               </li>
               <li>
-                Uptime is calculated as successful runs divided by successful + failed runs in
-                the time window.
+                Uptime is calculated as successful runs divided by successful + failed runs in the
+                time window.
               </li>
               <li>
                 Resources with no runs are shown as <span className="font-mono">N/A</span> and
@@ -56,15 +56,13 @@ export function RunHealthHelpModal({ open, onClose }: RunHealthHelpModalProps) {
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>
-                If a resource has a known dataset and it does not match the selected dataset, it
-                is excluded.
+                If a resource has a known dataset and it does not match the selected dataset, it is
+                excluded.
               </li>
               <li>
                 If a resource has no dataset reference, it is kept (unknown dataset is included).
               </li>
-              <li>
-                Function filtering uses the function file&apos;s dataset when available.
-              </li>
+              <li>Function filtering uses the function file&apos;s dataset when available.</li>
             </ul>
           </div>
         </div>

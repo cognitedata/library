@@ -1,9 +1,8 @@
 import path from "node:path";
-import react from "@vitejs/plugin-react";
+import { fusionOpenPlugin, manifestCspPlugin, mkcertPlugin } from "@cognite/app-sdk/vite";
 import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
-
-import { fusionOpenPlugin } from "@cognite/dune/vite";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -12,8 +11,10 @@ export default defineConfig(({ mode }) => {
   return {
     base: "./",
     plugins: [
+      // manifestCspPlugin() must stay first: its middleware sets the CSP header before any HTML.
+      ...(isStandalone ? [] : [manifestCspPlugin()]),
       react(),
-      ...(isStandalone ? [] : [fusionOpenPlugin()]),
+      ...(isStandalone ? [] : [mkcertPlugin(), fusionOpenPlugin()]),
       tailwindcss(),
     ],
     envPrefix: ["VITE_"],
@@ -42,4 +43,3 @@ export default defineConfig(({ mode }) => {
     },
   };
 });
-

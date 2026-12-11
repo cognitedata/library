@@ -11,8 +11,7 @@ export const DEFERRED_MIGRATION_SITE_CODES = new Set(["CLK", "FRA"]);
 
 const DEFERRED_MIGRATION_ASSET_PREFIXES = ["CL-", "FM-"];
 
-const LINEAGE_SKIP_LABELS =
-  "equipment-class-characteristics,bom-items,bom-header";
+const LINEAGE_SKIP_LABELS = "equipment-class-characteristics,bom-items,bom-header";
 
 export type MigrationWaveFilter = WaveLabel;
 
@@ -95,7 +94,9 @@ export function isDeferredMigrationLocation(location: LegacyConfigLocation): boo
   return siteCode !== null && DEFERRED_MIGRATION_SITE_CODES.has(siteCode);
 }
 
-export function filterMigrationScriptLocations(locations: LegacyConfigLocation[]): LegacyConfigLocation[] {
+export function filterMigrationScriptLocations(
+  locations: LegacyConfigLocation[]
+): LegacyConfigLocation[] {
   return locations.filter((location) => !isDeferredMigrationLocation(location));
 }
 

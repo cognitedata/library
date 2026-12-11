@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader } from "@/shared/Loader";
 import { useAppSdk } from "@/shared/auth";
 import { useAppData } from "@/shared/data-cache";
+import { Loader } from "@/shared/Loader";
 import { ModelingHealthPanel } from "./ModelingHealthPanel";
-import type {
-  ContainerSummary,
-  LoadState,
-  SpaceSummary,
-  ViewDetail,
-} from "./types";
+import type { ContainerSummary, LoadState, SpaceSummary, ViewDetail } from "./types";
 
 type Props = { onBack: () => void };
 
@@ -114,9 +109,7 @@ export function DataModelChecks({ onBack }: Props) {
         }
       } catch (error) {
         if (!cancelled) {
-          setSpacesError(
-            error instanceof Error ? error.message : "Failed to load spaces"
-          );
+          setSpacesError(error instanceof Error ? error.message : "Failed to load spaces");
           setSpacesStatus("error");
         }
       }
@@ -135,9 +128,7 @@ export function DataModelChecks({ onBack }: Props) {
         }
       } catch (error) {
         if (!cancelled) {
-          setContainersError(
-            error instanceof Error ? error.message : "Failed to load containers"
-          );
+          setContainersError(error instanceof Error ? error.message : "Failed to load containers");
           setContainersStatus("error");
         }
       }
@@ -164,15 +155,8 @@ export function DataModelChecks({ onBack }: Props) {
   const unusedViews = useMemo(
     () =>
       views
-        .filter(
-          (v) =>
-            !usedViewKeys.has(
-              `${v.space}:${v.externalId}:${v.version ?? "latest"}`
-            )
-        )
-        .sort((a, b) =>
-          (a.name ?? a.externalId).localeCompare(b.name ?? b.externalId)
-        ),
+        .filter((v) => !usedViewKeys.has(`${v.space}:${v.externalId}:${v.version ?? "latest"}`))
+        .sort((a, b) => (a.name ?? a.externalId).localeCompare(b.name ?? b.externalId)),
     [views, usedViewKeys]
   );
 
@@ -183,9 +167,7 @@ export function DataModelChecks({ onBack }: Props) {
           const props = Object.values(v.properties ?? {});
           return props.length === 0 || props.every((p) => !p.container);
         })
-        .sort((a, b) =>
-          (a.name ?? a.externalId).localeCompare(b.name ?? b.externalId)
-        ),
+        .sort((a, b) => (a.name ?? a.externalId).localeCompare(b.name ?? b.externalId)),
     [viewDetails]
   );
 
@@ -204,12 +186,8 @@ export function DataModelChecks({ onBack }: Props) {
   const unusedContainers = useMemo(
     () =>
       containers
-        .filter(
-          (c) => !usedContainerKeys.has(`${c.space}:${c.externalId}`)
-        )
-        .sort((a, b) =>
-          (a.name ?? a.externalId).localeCompare(b.name ?? b.externalId)
-        ),
+        .filter((c) => !usedContainerKeys.has(`${c.space}:${c.externalId}`))
+        .sort((a, b) => (a.name ?? a.externalId).localeCompare(b.name ?? b.externalId)),
     [containers, usedContainerKeys]
   );
 
@@ -228,10 +206,7 @@ export function DataModelChecks({ onBack }: Props) {
     const percent = safeTotal > 0 ? Math.min(100, (value / safeTotal) * 100) : 0;
     return (
       <div className="mt-2 h-2 w-full rounded-full bg-slate-100">
-        <div
-          className="h-2 rounded-full bg-slate-900"
-          style={{ width: `${percent}%` }}
-        />
+        <div className="h-2 rounded-full bg-slate-900" style={{ width: `${percent}%` }} />
       </div>
     );
   };
@@ -240,9 +215,7 @@ export function DataModelChecks({ onBack }: Props) {
     <section className="flex flex-col gap-4">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-2xl font-semibold text-slate-900">
-            Data Model Checks
-          </h2>
+          <h2 className="text-2xl font-semibold text-slate-900">Data Model Checks</h2>
           <p className="text-sm text-slate-500">
             Unused views, containers, spaces, and views without backing containers
           </p>

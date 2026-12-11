@@ -29,12 +29,8 @@ export function isOlderThanSixMonths(value?: number): boolean {
   return value < Date.now() - sixMonthsMs;
 }
 
-export function normalizeCapability(
-  capability: Record<string, unknown>
-): NormalizedCapability {
-  const entries = Object.entries(capability).filter(
-    ([key]) => key !== "projectUrlNames"
-  );
+export function normalizeCapability(capability: Record<string, unknown>): NormalizedCapability {
+  const entries = Object.entries(capability).filter(([key]) => key !== "projectUrlNames");
   if (entries.length === 0) return { name: "Unknown" };
   const [name, value] = entries[0];
   const normalized = value as NormalizedCapability;
@@ -47,9 +43,7 @@ export function extractScopeEntries(
   const entries: Array<{ type: string; items: string[] }> = [];
   if (!scope) return entries;
 
-  const datasetScope = scope["datasetScope"] as
-    | { ids?: number[] }
-    | undefined;
+  const datasetScope = scope["datasetScope"] as { ids?: number[] } | undefined;
   if (datasetScope?.ids?.length) {
     entries.push({
       type: "datasetScope.ids",
@@ -65,9 +59,7 @@ export function extractScopeEntries(
     });
   }
 
-  const spaceIdScope = scope["spaceIdScope"] as
-    | { spaceIds?: string[] }
-    | undefined;
+  const spaceIdScope = scope["spaceIdScope"] as { spaceIds?: string[] } | undefined;
   if (spaceIdScope?.spaceIds?.length) {
     entries.push({
       type: "spaceIdScope.spaceIds",
@@ -75,18 +67,13 @@ export function extractScopeEntries(
     });
   }
 
-  const tableScope = scope["tableScope"] as
-    | { dbsToTables?: Record<string, string[]> }
-    | undefined;
+  const tableScope = scope["tableScope"] as { dbsToTables?: Record<string, string[]> } | undefined;
   if (tableScope?.dbsToTables) {
-    const tableKeys = Object.entries(tableScope.dbsToTables).flatMap(
-      ([db, tables]) => {
-        if (Array.isArray(tables))
-          return tables.map((table) => `${db}.${table}`);
-        if (typeof tables === "string") return [`${db}.${tables}`];
-        return [];
-      }
-    );
+    const tableKeys = Object.entries(tableScope.dbsToTables).flatMap(([db, tables]) => {
+      if (Array.isArray(tables)) return tables.map((table) => `${db}.${table}`);
+      if (typeof tables === "string") return [`${db}.${tables}`];
+      return [];
+    });
     if (tableKeys.length > 0) {
       entries.push({ type: "tableScope.dbsToTables", items: tableKeys.sort() });
     }
@@ -99,10 +86,8 @@ export function parsePythonVersion(runtime?: string) {
   const match = runtime.match(/py(\d{2,3})/i);
   if (!match) return null;
   const raw = match[1];
-  if (raw.length === 2)
-    return { major: Number(raw[0]), minor: Number(raw[1]) };
-  if (raw.length === 3)
-    return { major: Number(raw[0]), minor: Number(raw.slice(1)) };
+  if (raw.length === 2) return { major: Number(raw[0]), minor: Number(raw[1]) };
+  if (raw.length === 3) return { major: Number(raw[0]), minor: Number(raw.slice(1)) };
   return null;
 }
 
@@ -154,9 +139,7 @@ export function computePermissionsHealthOverviewStats(
   };
 }
 
-export function computePermissionScopeDrift(
-  groups: GroupSummary[]
-): Array<{
+export function computePermissionScopeDrift(groups: GroupSummary[]): Array<{
   id: string;
   summary: string;
   scopeType: string;
@@ -206,14 +189,11 @@ export function computePermissionScopeDrift(
   };
 
   for (const [capabilityKey, entries] of byCapability.entries()) {
-    const groupedByType = entries.reduce<Record<string, typeof entries>>(
-      (acc, entry) => {
-        acc[entry.scopeType] = acc[entry.scopeType] ?? [];
-        acc[entry.scopeType].push(entry);
-        return acc;
-      },
-      {}
-    );
+    const groupedByType = entries.reduce<Record<string, typeof entries>>((acc, entry) => {
+      acc[entry.scopeType] = acc[entry.scopeType] ?? [];
+      acc[entry.scopeType].push(entry);
+      return acc;
+    }, {});
 
     for (const [scopeType, scopeEntries] of Object.entries(groupedByType)) {
       for (let i = 0; i < scopeEntries.length; i += 1) {
@@ -335,7 +315,8 @@ export function classifyCompliantGroups(
         capabilityCount: capCount,
         reason: "no_scope_entries",
         label: "No comparable scope entries",
-        details: "Capabilities have no dataset, space, table, or ID scoping that could be compared.",
+        details:
+          "Capabilities have no dataset, space, table, or ID scoping that could be compared.",
       });
       continue;
     }

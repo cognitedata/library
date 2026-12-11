@@ -45,28 +45,29 @@ export function SchedulingHealthPanel({
             {(() => {
               const counts = {
                 function: schedules.filter((schedule) => schedule.type === "function").length,
-                transformation: schedules.filter(
-                  (schedule) => schedule.type === "transformation"
-                ).length,
+                transformation: schedules.filter((schedule) => schedule.type === "transformation")
+                  .length,
                 workflow: schedules.filter((schedule) => schedule.type === "workflow").length,
               };
               return (
                 <div className="rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700">
-                  <div>{t("healthChecks.scheduling.counts.function", { count: counts.function })}</div>
+                  <div>
+                    {t("healthChecks.scheduling.counts.function", { count: counts.function })}
+                  </div>
                   <div>
                     {t("healthChecks.scheduling.counts.transformation", {
                       count: counts.transformation,
                     })}
                   </div>
-                  <div>{t("healthChecks.scheduling.counts.workflow", { count: counts.workflow })}</div>
+                  <div>
+                    {t("healthChecks.scheduling.counts.workflow", { count: counts.workflow })}
+                  </div>
                 </div>
               );
             })()}
             <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
               <div className="font-medium">{t("healthChecks.scheduling.offsetExample.title")}</div>
-              <div className="mt-1 text-xs">
-                {t("healthChecks.scheduling.offsetExample.body")}
-              </div>
+              <div className="mt-1 text-xs">{t("healthChecks.scheduling.offsetExample.body")}</div>
             </div>
             {overlaps.length > 0 ? (
               <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -78,7 +79,10 @@ export function SchedulingHealthPanel({
                 </p>
                 <div className="mt-3 space-y-3 text-xs text-amber-900">
                   {overlaps.map((overlap) => (
-                    <div key={overlap.key} className="rounded-md border border-amber-200 bg-white p-3">
+                    <div
+                      key={overlap.key}
+                      className="rounded-md border border-amber-200 bg-white p-3"
+                    >
                       <div className="text-xs font-semibold text-amber-900">
                         {t("healthChecks.scheduling.overlaps.cron", { cron: overlap.key })}
                       </div>
@@ -95,9 +99,7 @@ export function SchedulingHealthPanel({
                           <div className="font-semibold">
                             {t("healthChecks.scheduling.overlaps.offsetTitle")}
                           </div>
-                          <div className="mt-1">
-                            {overlap.exampleOffsets.join(", ")}
-                          </div>
+                          <div className="mt-1">{overlap.exampleOffsets.join(", ")}</div>
                         </div>
                       ) : null}
                     </div>
