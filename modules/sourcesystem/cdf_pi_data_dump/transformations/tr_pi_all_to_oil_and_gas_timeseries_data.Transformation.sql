@@ -7,7 +7,6 @@ SELECT
   cast(facility as string) as facility,
   cast(assetDescription as string) as assetDescription,
   CASE WHEN lower(isString) = 'true' THEN 'string' ELSE 'numeric' END as `type`,
-  CASE WHEN lower(isString) = 'true' THEN true ELSE false END as isString,
   CASE WHEN lower(isStep) = 'true' THEN true ELSE false END as isStep,
   cast(pi_tag as string) as pi_tag,
   cast(pi_pointId as string) as pi_pointId,
