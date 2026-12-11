@@ -94,6 +94,8 @@ PROMOTE_FILE_ENTITIES: Final = True
 PROMOTE_TARGET_ENTITIES: Final = True
 DELETE_REJECTED_EDGES: Final = True
 DELETE_SUGGESTED_EDGES: Final = False
+SOFT_DELETE_LIMIT_MARKER: Final = "maximum number of soft deleted instances"
+PROMOTE_CLEANUP_BATCH_SIZE: Final = 1000
 
 DEFAULT_NORMALIZATION_SUBSTITUTIONS: Final = [
     (r"(?<!\d)0+(\d+)", r"\1"),

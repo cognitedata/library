@@ -2,6 +2,7 @@ import abc
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Literal
 
 from cognite.client import CogniteClient
@@ -20,7 +21,9 @@ from cognite.client.data_classes.data_modeling import (
 from cognite.client.data_classes.filters import And, ContainsAny, Equals, Filter, Or
 from cognite.client.exceptions import CogniteAPIError
 from fa_constants import (
+    PROMOTE_CLEANUP_BATCH_SIZE,
     PROMOTE_RAW_FETCH_WORKERS,
+    SOFT_DELETE_LIMIT_MARKER,
     TAG_PROMOTE_ATTEMPTED,
     TAG_SCOPE_WIDE_DETECT,
     TRANSIENT_HTTP_CODES,
@@ -86,12 +89,13 @@ class IPromoteService(abc.ABC):
     """
 
     @abc.abstractmethod
-    def run(self) -> Literal["Done"] | None:
+    def run(self) -> Literal["Done", "Blocked"] | None:
         """
         Main execution method for promoting pattern-mode annotations.
 
         Returns:
-            "Done" if no more candidates need processing, None if processing should continue.
+            "Done" if no more candidates need processing, "Blocked" if CDF refuses deletes,
+            None if processing should continue.
         """
         pass
 
@@ -164,7 +168,7 @@ class GeneralPromoteService(IPromoteService):
         # RAW pattern rows of the current batch, keyed by edge external id
         self._raw_rows: dict[str, dict[str, object]] = {}
 
-    def run(self) -> Literal["Done"] | None:
+    def run(self) -> Literal["Done", "Blocked"] | None:
         """
         Main execution method for promoting pattern-mode annotations.
 
@@ -182,8 +186,8 @@ class GeneralPromoteService(IPromoteService):
             None
 
         Returns:
-            "Done" if no candidates found (processing complete),
-            None if candidates were processed (more batches may exist).
+            "Done" if no candidates found (processing complete), "Blocked" if CDF refused deletes because
+            of the soft-deleted instance limit, None if candidates were processed (more batches may exist).
 
         Raises:
             Exception: Any unexpected errors during processing are logged and re-raised.
@@ -263,8 +267,14 @@ class GeneralPromoteService(IPromoteService):
         edges_to_update: list[EdgeApply] = []
         raw_rows_to_update: list[RowWrite] = []
         edges_to_delete: list[EdgeId] = []
+        # In-place reject updates, applied only when CDF refuses to delete the edge.
+        reject_fallbacks: dict[EdgeId, EdgeApply] = {}
+        # Replacement edges and RAW rows, applied only when the original edge was deleted.
+        replacements: dict[EdgeId, tuple[EdgeApply | None, RowWrite | None]] = {}
+        ambiguous_replacements: set[EdgeId] = set()
         rejected_to_delete: int = 0
         ambiguous_to_delete: int = 0
+        deletes_blocked: bool = False
 
         # Track results for this batch
         batch_promoted: int = 0
@@ -276,8 +286,11 @@ class GeneralPromoteService(IPromoteService):
                 batch_rejected += 1
                 edge_apply, raw_row, _ = self._prepare_edge_update(edge, [])
                 if self.delete_rejected_edges:
-                    edges_to_delete.append(EdgeId(edge.space, edge.external_id))
+                    edge_id = EdgeId(edge.space, edge.external_id)
+                    edges_to_delete.append(edge_id)
                     rejected_to_delete += 1
+                    if edge_apply is not None:
+                        reject_fallbacks[edge_id] = edge_apply
                 elif edge_apply is not None:
                     edges_to_update.append(edge_apply)
                 if raw_row is not None:
@@ -334,16 +347,23 @@ class GeneralPromoteService(IPromoteService):
                                 batch_rejected += 1
                             else:
                                 batch_ambiguous += 1
-                            if edge_apply is not None:
-                                edges_to_update.append(edge_apply)
-                            if raw_row is not None:
-                                raw_rows_to_update.append(raw_row)
-                            if original_to_delete is not None:
+                            if original_to_delete is None:
+                                if edge_apply is not None:
+                                    edges_to_update.append(edge_apply)
+                                if raw_row is not None:
+                                    raw_rows_to_update.append(raw_row)
+                            elif is_rejected:
                                 edges_to_delete.append(original_to_delete)
-                                if is_rejected:
-                                    rejected_to_delete += 1
-                                else:
-                                    ambiguous_to_delete += 1
+                                rejected_to_delete += 1
+                                if edge_apply is not None:
+                                    reject_fallbacks[original_to_delete] = edge_apply
+                                if raw_row is not None:
+                                    raw_rows_to_update.append(raw_row)
+                            else:
+                                edges_to_delete.append(original_to_delete)
+                                ambiguous_to_delete += 1
+                                replacements[original_to_delete] = (edge_apply, raw_row)
+                                ambiguous_replacements.add(original_to_delete)
                             continue
 
                         if len(found_entities) == 1 and not is_self_reference:
@@ -356,26 +376,28 @@ class GeneralPromoteService(IPromoteService):
                         edge_apply, raw_row, edge_to_relocate = self._prepare_edge_update(edge, found_entities)
 
                         if should_delete:
-                            edges_to_delete.append(EdgeId(edge.space, edge.external_id))
+                            edge_id = EdgeId(edge.space, edge.external_id)
+                            edges_to_delete.append(edge_id)
                             rejected_to_delete += 1
+                            if edge_apply is not None:
+                                reject_fallbacks[edge_id] = edge_apply
                             if raw_row is not None:
                                 raw_rows_to_update.append(raw_row)
+                        elif edge_to_relocate is not None:
+                            edges_to_delete.append(edge_to_relocate)
+                            replacements[edge_to_relocate] = (edge_apply, raw_row)
                         else:
-                            if edge_to_relocate is not None:
-                                edges_to_delete.append(edge_to_relocate)
                             if edge_apply is not None:
                                 edges_to_update.append(edge_apply)
                             if raw_row is not None:
                                 raw_rows_to_update.append(raw_row)
         finally:
-            # Update tracker with batch results
-            self.tracker.add_edges(promoted=batch_promoted, rejected=batch_rejected, ambiguous=batch_ambiguous)
-
             # Delete before apply: when recreating an edge with the same space/externalId
             # (endNode is immutable in DMS), the old edge must be gone first.
-            try:
-                if edges_to_delete:
+            if edges_to_delete:
+                try:
                     self.client.data_modeling.instances.delete(edges=edges_to_delete)
+                    deleted_external_ids = {edge_id.external_id for edge_id in edges_to_delete}
                     if rejected_to_delete:
                         self.logger.info(
                             f"Sent {rejected_to_delete} rejected edges to the data model for deletion.",
@@ -386,9 +408,51 @@ class GeneralPromoteService(IPromoteService):
                             f"Replaced {ambiguous_to_delete} ambiguous sink edge(s) with Suggested candidate edge(s).",
                             section="END",
                         )
-            except CogniteAPIError as e:
-                self.logger.error("Error deleting edges", error=e, section="BOTH")
-                raise
+                except CogniteAPIError as e:
+                    # Unknown results may already be deleted; deferring them could lose a promotion.
+                    if not self._is_soft_delete_limit(e) or e.unknown:
+                        self.tracker.add_edges(
+                            promoted=batch_promoted, rejected=batch_rejected, ambiguous=batch_ambiguous
+                        )
+                        self.logger.error("Error deleting edges", error=e, section="BOTH")
+                        raise
+                    deletes_blocked = True
+                    # The SDK reports deleted instances by external id only. All candidates come from the
+                    # sink space, so external ids are unique within a batch.
+                    deleted_external_ids = {item for item in e.successful if isinstance(item, str)}
+
+                rejected_in_place = 0
+                deferred = 0
+                for edge_id in edges_to_delete:
+                    if edge_id.external_id in deleted_external_ids:
+                        replacement, raw_row = replacements.get(edge_id, (None, None))
+                        if replacement is not None:
+                            edges_to_update.append(replacement)
+                        if raw_row is not None:
+                            raw_rows_to_update.append(raw_row)
+                    elif edge_id in reject_fallbacks:
+                        edges_to_update.append(reject_fallbacks[edge_id])
+                        rejected_in_place += 1
+                    elif edge_id in replacements:
+                        deferred += 1
+                        # Deferred edges are counted on the run that writes them.
+                        if edge_id in ambiguous_replacements:
+                            batch_ambiguous -= 1
+                        else:
+                            batch_promoted -= 1
+
+                if deletes_blocked:
+                    self.logger.warning(
+                        "CDF refused edge deletes: the project has reached its limit of soft-deleted instances. "
+                        "Soft-deleted instances are purged after a grace period (3 days by default); ask Cognite "
+                        "Support to raise the limit if this persists. Stopping Promote for this run.\n"
+                        f"  ├─ Deleted: {len(deleted_external_ids)}\n"
+                        f"  ├─ Rejected and updated in place: {rejected_in_place}\n"
+                        f"  └─ Deferred to a later run: {deferred}",
+                        section="BOTH",
+                    )
+
+            self.tracker.add_edges(promoted=batch_promoted, rejected=batch_rejected, ambiguous=batch_ambiguous)
 
             try:
                 if edges_to_update:
@@ -422,7 +486,82 @@ class GeneralPromoteService(IPromoteService):
             if not edges_to_update and not edges_to_delete and not raw_rows_to_update:
                 self.logger.info("No edges were updated in this run.", section="END")
 
+        if deletes_blocked:
+            return "Blocked"
         return None  # Continue running if more candidates might exist
+
+    def delete_leftover_rejected_edges(self, deadline: datetime) -> None:
+        """
+        Deletes rejected edges still pointing at the sink node because CDF refused their delete in an earlier run.
+
+        Only runs when rejected edges are deleted; then no Rejected edge should stay on the sink node.
+        Stops without raising at the deadline, on transient errors, or while CDF still refuses deletes
+        because of the soft-deleted instance limit; the next run continues.
+
+        Args:
+            deadline: Time after which no further batch is started.
+
+        Raises:
+            CogniteAPIError: Any other error while listing or deleting the edges.
+        """
+        if not self.delete_rejected_edges:
+            return
+
+        view_id = self.core_annotation_view.as_view_id()
+        leftover_filter: Filter = And(
+            Equals(
+                ["edge", "endNode"], {"space": self.sink_node_ref.space, "externalId": self.sink_node_ref.external_id}
+            ),
+            Equals(self.core_annotation_view.as_property_ref("status"), DiagramAnnotationStatus.REJECTED.value),
+        )
+        debug_file = self.config.debug_file
+        if debug_file:
+            leftover_filter &= Equals(
+                ["edge", "startNode"], {"space": debug_file.space, "externalId": debug_file.external_id}
+            )
+
+        deleted = 0
+        previous_ids: list[EdgeId] = []
+        while datetime.now(UTC) < deadline:
+            try:
+                leftovers: EdgeList = self.client.data_modeling.instances.list(
+                    instance_type="edge",
+                    sources=[view_id],
+                    filter=leftover_filter,
+                    limit=PROMOTE_CLEANUP_BATCH_SIZE,
+                    space=self.sink_node_ref.space,
+                )
+                leftover_ids: list[EdgeId] = leftovers.as_ids() if leftovers else []
+                # A batch identical to the last deleted one means the listing is stale; stop instead of looping.
+                if not leftover_ids or leftover_ids == previous_ids:
+                    break
+                self.client.data_modeling.instances.delete(edges=leftover_ids)
+            except CogniteAPIError as e:
+                if self._is_soft_delete_limit(e):
+                    self.logger.warning(
+                        "CDF still refuses deletes because of the soft-deleted instance limit; "
+                        "leaving rejected edges on the sink node for a later run.",
+                        section="BOTH",
+                    )
+                    break
+                if e.code in TRANSIENT_HTTP_CODES:
+                    self.logger.warning(
+                        f"Transient error while deleting leftover rejected edges; retrying next run: {e}",
+                        section="BOTH",
+                    )
+                    break
+                self.logger.error("Error deleting leftover rejected edges", error=e, section="BOTH")
+                raise
+            deleted += len(leftover_ids)
+            previous_ids = leftover_ids
+
+        if deleted:
+            self.logger.info(f"Deleted {deleted} rejected edge(s) left on the sink node by earlier runs.")
+
+    @staticmethod
+    def _is_soft_delete_limit(error: CogniteAPIError) -> bool:
+        """True when CDF refused a delete because the project holds too many soft-deleted instances."""
+        return error.code == 400 and SOFT_DELETE_LIMIT_MARKER in str(error.message)
 
     def _scope_property_names(self) -> tuple[str, str]:
         """Configured scope property names. Empty string means that level is off."""
@@ -893,7 +1032,7 @@ class GeneralPromoteService(IPromoteService):
 
         Returns:
             EdgeApply, RAW row, and the original edge id to delete before apply. On
-            reject-with-delete, EdgeApply is None and the third value is the edge to delete.
+            reject-with-delete, EdgeApply is the in-place reject update, used only if the delete is refused.
         """
         view_id = self.core_annotation_view.as_view_id()
         edge_props: dict[str, object] = dict((edge.properties or {}).get(view_id, {}) or {})
@@ -919,8 +1058,6 @@ class GeneralPromoteService(IPromoteService):
             )
             edge_apply, raw_row, _ = self._prepare_edge_update(edge, [])
             edge_to_delete = EdgeId(edge.space, edge.external_id) if self.delete_rejected_edges else None
-            if self.delete_rejected_edges:
-                edge_apply = None
             return edge_apply, raw_row, edge_to_delete
 
         primary = candidates[0]

@@ -1091,6 +1091,13 @@ cdf raw rows list raw_file_annotation annotation_documents_tags --limit 10
    - Check for version conflict errors in logs
    - Verify `AnnotationState` view supports versioning
 
+8. **Promote Stops With "limit of soft-deleted instances"**
+   - CDF allows at most 10,000,000 soft-deleted instances per project (all spaces, all jobs) and keeps them for a grace period (3 days by default). Over the limit, every delete is refused, so smaller batches do not help
+   - Promote deletes rejected sink edges and recreates promoted edges (the end node of an edge cannot change), so it needs deletes
+   - When deletes are refused, promote keeps what CDF did delete, updates refused rejected edges in place (`status = Rejected`, tag `PromoteAttempted`), leaves refused promotions on the sink node for a later run, logs a warning, and ends the run
+   - At the start of every promote run, rejected edges still pointing at the sink node are deleted in batches of 1,000 within the run's time budget; if CDF still refuses deletes or the API has a transient error, they stay until a later run
+   - Wait for the grace period to clear, or ask Cognite Support to raise the limit; also check for other jobs in the project that delete many instances
+
 ### Debug Logging
 
 Log level is set per function call, not in the extraction pipeline config. Change
@@ -1187,6 +1194,8 @@ The module is built around abstract interfaces for customization:
 This module is part of the [Cognite library](https://github.com/cognitedata/library) repository and follows the same licensing terms.
 
 ## Changelog
+
+- Promote no longer crashes when CDF refuses deletes because the project holds too many soft-deleted instances: it updates rejected edges in place, defers promotions, and ends the run with a warning. The next promote run deletes the rejected edges left on the sink node.
 
 - `FileAnnotationState`: `linkedFile` no longer has a `source` view, the view no longer implements `CogniteDescribable` / `CogniteSourceable`, the unused `name` property is removed, and `sourceCreatedTime`, `sourceUpdatedTime`, `sourceCreatedUser`, `sourceUpdatedUser` are stored on the `FileAnnotationState` container. Existing deployments must delete the view and data model, or bump `annotationStateVersion`, before redeploying.
 
