@@ -12,7 +12,7 @@ select
   cast(`fluidName` as string) as fluidName,
   cast(`coldSideUpperLimitDesignPressure` as float) as coldSideUpperLimitDesignPressure,
   cast(`hotSideUpperLimitDesignPressure` as float) as hotSideUpperLimitDesignPressure,
-  cast(`shellSideUpperLimitOperatingTemperature` as float) as shellSideUpperLimitOperatingTemperature,
+  cast(`shellSideUpperLimitOperatingTemperature` as float) as shellUpperLimitOperatingTemperature,
   cast(`tubeUpperLimitDesignPressure` as float) as tubeUpperLimitDesignPressure,
   cast(`weightDry` as float) as weightDry,
   cast(`weightOperating` as float) as weightOperating
