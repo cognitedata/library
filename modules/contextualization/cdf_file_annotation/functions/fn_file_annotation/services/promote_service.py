@@ -520,8 +520,7 @@ class GeneralPromoteService(IPromoteService):
                 ["edge", "startNode"], {"space": debug_file.space, "externalId": debug_file.external_id}
             )
 
-        deleted = 0
-        previous_ids: list[EdgeId] = []
+        deleted_ids: set[EdgeId] = set()
         while datetime.now(UTC) < deadline:
             try:
                 leftovers: EdgeList = self.client.data_modeling.instances.list(
@@ -532,8 +531,8 @@ class GeneralPromoteService(IPromoteService):
                     space=self.sink_node_ref.space,
                 )
                 leftover_ids: list[EdgeId] = leftovers.as_ids() if leftovers else []
-                # A batch identical to the last deleted one means the listing is stale; stop instead of looping.
-                if not leftover_ids or leftover_ids == previous_ids:
+                # Listing order is not guaranteed; any edge already deleted means the listing is stale.
+                if not leftover_ids or not deleted_ids.isdisjoint(leftover_ids):
                     break
                 self.client.data_modeling.instances.delete(edges=leftover_ids)
             except CogniteAPIError as e:
@@ -552,11 +551,10 @@ class GeneralPromoteService(IPromoteService):
                     break
                 self.logger.error("Error deleting leftover rejected edges", error=e, section="BOTH")
                 raise
-            deleted += len(leftover_ids)
-            previous_ids = leftover_ids
+            deleted_ids.update(leftover_ids)
 
-        if deleted:
-            self.logger.info(f"Deleted {deleted} rejected edge(s) left on the sink node by earlier runs.")
+        if deleted_ids:
+            self.logger.info(f"Deleted {len(deleted_ids)} rejected edge(s) left on the sink node by earlier runs.")
 
     @staticmethod
     def _is_soft_delete_limit(error: CogniteAPIError) -> bool:

@@ -47,6 +47,16 @@ def test_stops_when_the_listing_returns_the_batch_just_deleted() -> None:
     client.data_modeling.instances.delete.assert_called_once_with(edges=FIRST_IDS)
 
 
+@pytest.mark.parametrize("stale_ids", [FIRST_IDS[::-1], FIRST_IDS[1:], [*SECOND_IDS, FIRST_IDS[0]]])
+def test_stops_when_the_listing_returns_any_edge_already_deleted(stale_ids: list[EdgeId]) -> None:
+    client = MagicMock()
+    client.data_modeling.instances.list.side_effect = [_leftovers(FIRST_IDS), _leftovers(stale_ids), EdgeList([])]
+
+    _service(client).delete_leftover_rejected_edges(_deadline())
+
+    client.data_modeling.instances.delete.assert_called_once_with(edges=FIRST_IDS)
+
+
 def test_does_nothing_after_the_deadline() -> None:
     client = MagicMock()
 
