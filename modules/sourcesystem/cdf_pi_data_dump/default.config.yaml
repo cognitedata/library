@@ -1,5 +1,7 @@
-space: dm_dom_oil_and_gas
+# Shared identifiers — keep in sync with datamodels/cfihos_oil_and_gas_extension
+enterprise_space: dm_dom_oil_and_gas
 instance_space: inst_cfihos_oil_and_gas
-dm_version: v1
-data_model_external_id: OilAndGas_DOM
+enterprise_data_model_external_id: OilAndGas_DOM
+dm_enterprise_version: v1
 dataset_external_id: ds_oil_and_gas_domain_model
+raw_database_pi: raw_timeseries_all_pi

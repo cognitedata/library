@@ -1,9 +1,13 @@
-space: dm_dom_oil_and_gas
+# Shared identifiers — keep in sync with datamodels/cfihos_oil_and_gas_extension
+enterprise_space: dm_dom_oil_and_gas
 instance_space: inst_cfihos_oil_and_gas
-dm_version: v1
-data_model_external_id: OilAndGas_DOM
+enterprise_data_model_external_id: OilAndGas_DOM
+dm_enterprise_version: v1
 dataset_external_id: ds_oil_and_gas_domain_model
-workflow_external_id: wf_diagram_annotation
+raw_database_sharepoint: raw_files_all_sharepoint
+
+# Workflow — default schedule fires only on 29 February (leap years); run manually after deploy.
+workflow_external_id: wf_sharepoint_all_to_oil_and_gas
 workflow_version: v1
 run_workflow_schedule: "0 0 29 2 *"
 client_id: ${IDP_CLIENT_ID}

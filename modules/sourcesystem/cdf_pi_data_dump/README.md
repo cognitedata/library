@@ -14,11 +14,12 @@ correct choice for `dp:foundation`.
 
 ## Module Components
 
-- `raw/timeseries.Table.yaml` — RAW table definition for `cfihos_oil_and_gas.timeseries`.
+- `raw/pi.Database.yaml` — the `raw_timeseries_all_pi` RAW database (`raw_database_pi`).
+- `raw/timeseries.Table.yaml` — RAW table definition for `raw_timeseries_all_pi.timeseries`.
 - `upload_data/RAW/timeseries.Manifest.yaml` + `timeseries.RawRows.csv` — synthetic PI tag rows.
-- `transformations/tr_timeseries_all_to_timeseries_data.Transformation.{yaml,sql}` — populates
+- `transformations/tr_pi_all_to_oil_and_gas_timeseries_data.Transformation.{yaml,sql}` — populates
   `TimeSeriesData` nodes.
-- `transformations/tr_timeseries_all_to_timeseries_equipment_connection.Transformation.{yaml,sql}`
+- `transformations/tr_pi_all_to_oil_and_gas_timeseries_equipment_connection.Transformation.{yaml,sql}`
   — links each time series to its owning `Equipment` node.
 
 ## Deployment
@@ -49,16 +50,17 @@ cdf_pi_new/
 ├── module.toml
 ├── default.config.yaml
 ├── raw/
+│   ├── pi.Database.yaml
 │   └── timeseries.Table.yaml
 ├── upload_data/
 │   └── RAW/
 │       ├── timeseries.Manifest.yaml
 │       └── timeseries.RawRows.csv
 └── transformations/
-    ├── tr_timeseries_all_to_timeseries_data.Transformation.yaml
-    ├── tr_timeseries_all_to_timeseries_data.Transformation.sql
-    ├── tr_timeseries_all_to_timeseries_equipment_connection.Transformation.yaml
-    └── tr_timeseries_all_to_timeseries_equipment_connection.Transformation.sql
+    ├── tr_pi_all_to_oil_and_gas_timeseries_data.Transformation.yaml
+    ├── tr_pi_all_to_oil_and_gas_timeseries_data.Transformation.sql
+    ├── tr_pi_all_to_oil_and_gas_timeseries_equipment_connection.Transformation.yaml
+    └── tr_pi_all_to_oil_and_gas_timeseries_equipment_connection.Transformation.sql
 ```
 
 ## Support
