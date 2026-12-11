@@ -1,14 +1,9 @@
 space: "{{search_space}}"
-externalId: CommonLCIProperties
+externalId: SearchCommonLCIProperties
 name: Common LCI Properties
 description: Search-optimized common lifecycle information properties view. Maps
   to enterprise Tag container fields and is reverse-linked from Tag.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   tag:
     name: Tag
@@ -16,14 +11,14 @@ properties:
     connectionType: single_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Tag
-        version: "{{search_dm_version}}"
+        externalId: SearchTag
+        version: "{{dm_search_version}}"
         type: view
       identifier: CommonLCIProperties
   area:

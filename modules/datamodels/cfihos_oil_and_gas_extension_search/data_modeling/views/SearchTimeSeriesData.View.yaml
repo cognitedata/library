@@ -1,14 +1,9 @@
 space: "{{search_space}}"
-externalId: TimeSeriesData
+externalId: SearchTimeSeriesData
 name: Time Series Data
 description: Search-optimized time series view merging PI and OPC UA properties. Maps
   to enterprise TimeSeriesData and CogniteTimeSeries containers.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   assets:
     name: Tags
@@ -20,8 +15,8 @@ properties:
     containerPropertyIdentifier: assets
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   equipment:
     name: Equipment
@@ -33,8 +28,8 @@ properties:
     containerPropertyIdentifier: equipment
     source:
       space: "{{search_space}}"
-      externalId: Equipment
-      version: "{{search_dm_version}}"
+      externalId: SearchEquipment
+      version: "{{dm_search_version}}"
       type: view
   timeSeriesType:
     name: Time series type
@@ -423,14 +418,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrder
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrder
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrder
+        version: "{{dm_search_version}}"
         type: view
       identifier: timeSeries
   operations:
@@ -439,13 +434,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrderOperation
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrderOperation
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrderOperation
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrderOperation
+        version: "{{dm_search_version}}"
         type: view
       identifier: timeSeries

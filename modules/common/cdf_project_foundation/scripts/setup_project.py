@@ -251,6 +251,8 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
         for prefix in ("", "datamodels.")
         for persona in ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
     ),
+    "variables.modules.cfihos_oil_and_gas_extension_search.sol_consumer_source_id",
+    "variables.modules.datamodels.cfihos_oil_and_gas_extension_search.sol_consumer_source_id",
     # cdf_ingestion's own group source ID (Demo pack) — only ever referenced by its
     # own auth/{user,workflow}.Group.yaml, which remove_redundant_auth_files() deletes
     # once cdf_project_foundation's persona groups are present.
@@ -1195,14 +1197,17 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
 
 # ── Data model auth patching ──────────────────────────────────────────────────
 
+_CFIHOS_SEARCH_AUTH_REFS: tuple[str, ...] = ("{{search_space}}", "{{search_location_filter_external_id}}")
+
 
 def patch_cfihos_auth_for_missing_search(repo_root: Path | None = None) -> list[Path]:
-    """Remove ``{{search_space}}`` from cfihos auth files when the search module is absent.
+    """Remove search-module references from cfihos auth files when the search module is absent.
 
     The ``cfihos_oil_and_gas_extension`` auth files include ``{{search_space}}`` in
-    the ``dataModelsAcl`` scope.  When ``cfihos_oil_and_gas_extension_search`` is not
-    installed that variable is undefined, which causes Toolkit to fail.  This function
-    strips the offending list item from every auth YAML under the extension's auth/
+    the ``dataModelsAcl`` scope and ``{{search_location_filter_external_id}}`` in the
+    ``locationFiltersAcl`` scope.  When ``cfihos_oil_and_gas_extension_search`` is not
+    installed the search space and location filter do not exist.  This function
+    strips those list items from every auth YAML under the extension's auth/
     directory when the search module directory does not exist.
 
     Returns the list of files actually modified.
@@ -1219,13 +1224,16 @@ def patch_cfihos_auth_for_missing_search(repo_root: Path | None = None) -> list[
     patched: list[Path] = []
     for auth_file in sorted(cfihos_auth_dir.glob("*.yaml")):
         original = auth_file.read_text(encoding="utf-8")
-        # Remove any line that contains only the {{search_space}} list item.
-        new_lines = [line for line in original.splitlines(keepends=True) if "{{search_space}}" not in line]
+        new_lines = [
+            line
+            for line in original.splitlines(keepends=True)
+            if not any(ref in line for ref in _CFIHOS_SEARCH_AUTH_REFS)
+        ]
         if len(new_lines) < len(original.splitlines()):
             auth_file.write_text("".join(new_lines), encoding="utf-8")
             patched.append(auth_file)
             rel_auth_file = auth_file.relative_to(data_models_dir.parent)
-            _ok(t("Removed {{search_space}} from: {auth_file}").format(auth_file=rel_auth_file))
+            _ok(t("Removed search module references from: {auth_file}").format(auth_file=rel_auth_file))
     return patched
 
 
