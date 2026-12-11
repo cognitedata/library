@@ -82,6 +82,7 @@ TOOLS_REDUNDANT_AUTH: dict[str, tuple[str, ...]] = {
         "auth/ingestion.Group.yaml",
         "auth/operator.Group.yaml",
     ),
+    "datamodels/cfihos_oil_and_gas_extension_search": ("auth/sol_consumer.Group.yaml",),
     # cdf_ingestion's own auth (Demo pack only) is redundant
     "common/cdf_ingestion": (
         "auth/user.Group.yaml",
