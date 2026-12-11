@@ -74,11 +74,13 @@ CONTEXTUALIZATION_REDUNDANT_AUTH: dict[str, tuple[str, ...]] = {
 # Maps module path (relative to modules/) → auth file(s) relative to the module root.
 TOOLS_REDUNDANT_AUTH: dict[str, tuple[str, ...]] = {
     "tools/apps/qualitizer": ("auth/apps.qualitizer.Group.yaml",),
-    # CFIHOS DM ships its own owner/read auth groups, which are redundant when
+    # CFIHOS DM ships its own persona auth groups, which are redundant when
     # cdf_project_foundation persona groups are deployed.
     "datamodels/cfihos_oil_and_gas_extension": (
-        "auth/gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
-        "auth/gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
+        "auth/admin.Group.yaml",
+        "auth/dom_producer.Group.yaml",
+        "auth/ingestion.Group.yaml",
+        "auth/operator.Group.yaml",
     ),
     # cdf_ingestion's own auth (Demo pack only) is redundant
     "common/cdf_ingestion": (
