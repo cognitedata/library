@@ -24,6 +24,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "scripts"
+CFIHOS_AUTH_FILES = ("admin.Group.yaml", "dom_producer.Group.yaml", "ingestion.Group.yaml", "operator.Group.yaml")
 
 # Make scripts importable without installing them.
 if str(SCRIPTS_DIR) not in sys.path:
@@ -1327,13 +1328,10 @@ class TestRemoveRedundantAuthFiles:
     def test_removes_cfihos_auth_groups(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
-        for name in (
-            "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
-            "gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
-        ):
+        for name in CFIHOS_AUTH_FILES:
             self._make_auth_file(tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth" / name)
         removed = remove_redundant_auth_files(tmp_path)
-        assert len(removed) == 2
+        assert len(removed) == 4
 
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
@@ -1362,10 +1360,7 @@ class TestRemoveRedundantAuthFiles:
         from setup_project import remove_redundant_auth_files
 
         auth_dir = tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth"
-        for name in (
-            "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
-            "gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
-        ):
+        for name in CFIHOS_AUTH_FILES:
             self._make_auth_file(auth_dir / name)
         remove_redundant_auth_files(tmp_path)
         assert not auth_dir.exists()
@@ -1374,8 +1369,8 @@ class TestRemoveRedundantAuthFiles:
         from setup_project import remove_redundant_auth_files
 
         auth_dir = tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth"
-        self._make_auth_file(auth_dir / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml")
-        self._make_auth_file(auth_dir / "gp_cdf_read_cfihos_oil_gas_data_model.group.yaml")
+        for name in CFIHOS_AUTH_FILES:
+            self._make_auth_file(auth_dir / name)
         self._make_auth_file(auth_dir / "other.group.yaml")  # unrelated file stays
         remove_redundant_auth_files(tmp_path)
         assert auth_dir.exists()
@@ -3063,6 +3058,10 @@ class TestStaleKeyRemoval:
                 cfihos_oil_and_gas_extension:
                   owner_source_id: abc123
                   read_source_id: xyz789
+                  admin_source_id: a1
+                  dom_producer_source_id: d1
+                  ingestion_source_id: i1
+                  operator_source_id: o1
                   instance_space: inst_cfihos_oil_and_gas
                   environment: dev
         """)
@@ -3070,8 +3069,8 @@ class TestStaleKeyRemoval:
         overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "", [])
         _write_config_update(p, "acme-dev", overlay)
         content = p.read_text()
-        assert "owner_source_id" not in content
-        assert "read_source_id" not in content
+        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator"):
+            assert f"{key}_source_id" not in content
 
     def test_cdf_ingestion_group_source_id_in_stale_keys(self) -> None:
         from setup_project import _STALE_CTX_KEYS

@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
-externalId: "{{data_model_external_id}}"
-name: Oil And Gas Domain Model
+externalId: "{{enterprise_data_model_external_id}}"
+name: "{{enterprise_data_model_name}}"
 description: >
   The Oil And Gas Domain Model provides a unified asset hierarchy by merging data from Aveva (LCI),
   SAP (Maintenance & Integrity), and OPC UA (SAS) sources into a single tag-centric structure.
