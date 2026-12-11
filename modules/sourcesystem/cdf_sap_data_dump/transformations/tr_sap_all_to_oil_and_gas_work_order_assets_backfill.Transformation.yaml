@@ -1,0 +1,14 @@
+externalId: tr_sap_all_to_oil_and_gas_work_order_assets_backfill
+dataSetExternalId: '{{ dataset_external_id }}'
+name: Oil and gas work order assets backfill from SAP
+destination:
+  type: instances
+  dataModel:
+    space: '{{ enterprise_space }}'
+    externalId: '{{ enterprise_data_model_external_id }}'
+    destinationType: WorkOrder
+    version: '{{ dm_enterprise_version }}'
+  instanceSpace: '{{ instance_space }}'
+ignoreNullFields: true
+isPublic: true
+conflictMode: upsert
