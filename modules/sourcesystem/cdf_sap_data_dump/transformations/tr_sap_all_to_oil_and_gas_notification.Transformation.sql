@@ -4,11 +4,11 @@ SELECT
   cast(description as string) as description,
   cast(mainWorkCenter as string) as mainWorkCenter,
   cast(detectionMethodCode as string) as detectionMethodCode,
-  cast(detectionMethodDesc as string) as detectionMethodDesc,
+  cast(detectionMethodDesc as string) as detectionMethodCodeDesc,
   cast(failureModeCode as string) as failureModeCode,
-  cast(failureModeDesc as string) as failureModeDesc,
+  cast(failureModeDesc as string) as failureModeCodeDesc,
   cast(failureEffectCode as string) as failureEffectCode,
-  cast(failureEffectDesc as string) as failureEffectDesc,
+  cast(failureEffectDesc as string) as failureEffectCodeDesc,
   CASE
     WHEN systemStatusCode IS NULL OR trim(cast(systemStatusCode as string)) = '' THEN NULL
     ELSE array(cast(systemStatusCode AS STRING))
