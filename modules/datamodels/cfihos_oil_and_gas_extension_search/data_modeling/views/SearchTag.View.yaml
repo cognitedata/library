@@ -1,16 +1,11 @@
 space: "{{search_space}}"
-externalId: Tag
+externalId: SearchTag
 name: Tag
 description: Search-optimized tag view. Maps to enterprise Tag containers and hosts
   reverse relations for search/AI navigation. Exposes CogniteAsset hierarchy
   properties (parent, root, path, children) self-referencing this view so search-side
   traversal stays within the search model.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   # ------------------------------------------------------------------
   # Custom properties — mapped to enterprise Tag container
@@ -227,8 +222,8 @@ properties:
     description: The parent of the asset.
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   root:
     name: Root
@@ -241,8 +236,8 @@ properties:
       hierarchy.
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   path:
     name: Path
@@ -256,8 +251,8 @@ properties:
       a parent.
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   pathLastUpdatedTime:
     name: Path last updated time
@@ -300,14 +295,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Tag
-        version: "{{search_dm_version}}"
+        externalId: SearchTag
+        version: "{{dm_search_version}}"
         type: view
       identifier: parent
 
@@ -324,8 +319,8 @@ properties:
     description: Direct relation to functional location properties
     source:
       space: "{{search_space}}"
-      externalId: FunctionalLocationProperties
-      version: "{{search_dm_version}}"
+      externalId: SearchFunctionalLocationProperties
+      version: "{{dm_search_version}}"
       type: view
   CommonLCIProperties:
     name: Common LCI Properties
@@ -337,8 +332,8 @@ properties:
     description: Direct relation to common lifecycle information properties
     source:
       space: "{{search_space}}"
-      externalId: CommonLCIProperties
-      version: "{{search_dm_version}}"
+      externalId: SearchCommonLCIProperties
+      version: "{{dm_search_version}}"
       type: view
 
   # ------------------------------------------------------------------
@@ -449,14 +444,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Files
-      version: "{{search_dm_version}}"
+      externalId: SearchFiles
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Files
-        version: "{{search_dm_version}}"
+        externalId: SearchFiles
+        version: "{{dm_search_version}}"
         type: view
       identifier: assets
   equipment:
@@ -465,14 +460,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Equipment
-      version: "{{search_dm_version}}"
+      externalId: SearchEquipment
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Equipment
-        version: "{{search_dm_version}}"
+        externalId: SearchEquipment
+        version: "{{dm_search_version}}"
         type: view
       identifier: asset
   timeSeries:
@@ -481,14 +476,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: TimeSeriesData
-      version: "{{search_dm_version}}"
+      externalId: SearchTimeSeriesData
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: TimeSeriesData
-        version: "{{search_dm_version}}"
+        externalId: SearchTimeSeriesData
+        version: "{{dm_search_version}}"
         type: view
       identifier: assets
   failureModes:
@@ -497,14 +492,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: FailureMode
-      version: "{{search_dm_version}}"
+      externalId: SearchFailureMode
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: FailureMode
-        version: "{{search_dm_version}}"
+        externalId: SearchFailureMode
+        version: "{{dm_search_version}}"
         type: view
       identifier: assets
   primaryWorkOrder:
@@ -513,14 +508,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrder
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrder
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrder
+        version: "{{dm_search_version}}"
         type: view
       identifier: mainAsset
   workOrders:
@@ -529,14 +524,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrder
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrder
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrder
+        version: "{{dm_search_version}}"
         type: view
       identifier: assets
   notifications:
@@ -545,14 +540,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Notification
-      version: "{{search_dm_version}}"
+      externalId: SearchNotification
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Notification
-        version: "{{search_dm_version}}"
+        externalId: SearchNotification
+        version: "{{dm_search_version}}"
         type: view
       identifier: assets
   workOrderOperations:
@@ -561,13 +556,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrderOperation
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrderOperation
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrderOperation
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrderOperation
+        version: "{{dm_search_version}}"
         type: view
       identifier: mainAsset

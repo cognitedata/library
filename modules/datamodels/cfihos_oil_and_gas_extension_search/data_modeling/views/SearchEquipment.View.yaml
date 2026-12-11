@@ -1,15 +1,10 @@
 space: "{{search_space}}"
-externalId: Equipment
+externalId: SearchEquipment
 name: Equipment
 description: Search-optimized equipment view. Maps to enterprise Equipment and CogniteEquipment
   containers without implementing CogniteAsset/CogniteEquipment to keep the search
   model decoupled from CDM hierarchy semantics.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   asset:
     name: Tag
@@ -21,8 +16,8 @@ properties:
     containerPropertyIdentifier: asset
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   files:
     name: Files
@@ -34,8 +29,8 @@ properties:
     containerPropertyIdentifier: files
     source:
       space: "{{search_space}}"
-      externalId: Files
-      version: "{{search_dm_version}}"
+      externalId: SearchFiles
+      version: "{{dm_search_version}}"
       type: view
   model:
     name: Model
@@ -152,14 +147,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrder
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrder
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrder
+        version: "{{dm_search_version}}"
         type: view
       identifier: equipment
   operations:
@@ -168,14 +163,14 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrderOperation
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrderOperation
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrderOperation
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrderOperation
+        version: "{{dm_search_version}}"
         type: view
       identifier: equipment
   timeSeries:
@@ -184,13 +179,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: TimeSeriesData
-      version: "{{search_dm_version}}"
+      externalId: SearchTimeSeriesData
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: TimeSeriesData
-        version: "{{search_dm_version}}"
+        externalId: SearchTimeSeriesData
+        version: "{{dm_search_version}}"
         type: view
       identifier: equipment

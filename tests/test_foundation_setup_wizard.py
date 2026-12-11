@@ -1333,6 +1333,20 @@ class TestRemoveRedundantAuthFiles:
         removed = remove_redundant_auth_files(tmp_path)
         assert len(removed) == 4
 
+    def test_removes_cfihos_search_auth_group(self, tmp_path: Path) -> None:
+        from setup_project import remove_redundant_auth_files
+
+        auth = (
+            tmp_path
+            / "modules"
+            / "datamodels"
+            / "cfihos_oil_and_gas_extension_search"
+            / "auth"
+            / "sol_consumer.Group.yaml"
+        )
+        self._make_auth_file(auth)
+        assert remove_redundant_auth_files(tmp_path) == [auth]
+
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
@@ -1488,6 +1502,18 @@ class TestPatchCfihosAuthForMissingSearch:
         content = f.read_text()
         assert "{{search_space}}" not in content
         assert "{{space}}" in content  # unrelated line preserved
+
+    def test_removes_search_location_filter_when_search_module_absent(self, tmp_path: Path) -> None:
+        from setup_project import patch_cfihos_auth_for_missing_search
+
+        f = self._cfihos_auth_dir(tmp_path) / "admin.Group.yaml"
+        f.write_text(
+            'ids:\n  - "{{enterprise_location_filter_external_id}}"\n  - "{{search_location_filter_external_id}}"\n'
+        )
+        patch_cfihos_auth_for_missing_search(tmp_path)
+        content = f.read_text()
+        assert "{{search_location_filter_external_id}}" not in content
+        assert "{{enterprise_location_filter_external_id}}" in content
 
     def test_leaves_file_unchanged_when_search_module_present(self, tmp_path: Path) -> None:
         from setup_project import patch_cfihos_auth_for_missing_search
@@ -3064,12 +3090,15 @@ class TestStaleKeyRemoval:
                   operator_source_id: o1
                   instance_space: inst_cfihos_oil_and_gas
                   environment: dev
+                cfihos_oil_and_gas_extension_search:
+                  sol_consumer_source_id: s1
+                  instance_space: inst_cfihos_oil_and_gas
         """)
         )
         overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "", [])
         _write_config_update(p, "acme-dev", overlay)
         content = p.read_text()
-        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator"):
+        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator", "sol_consumer"):
             assert f"{key}_source_id" not in content
 
     def test_cdf_ingestion_group_source_id_in_stale_keys(self) -> None:

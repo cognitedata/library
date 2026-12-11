@@ -1,7 +1,7 @@
 name: "{{admin_group_name}}"
 sourceId: "{{admin_source_id}}"
 capabilities:
-  # setup_project.py drops the search_space line below when the search module is not installed
+  # setup_project.py drops the search_space and search location filter lines when the search module is not installed
   - dataModelsAcl:
       actions: [READ, WRITE]
       scope:
@@ -34,3 +34,4 @@ capabilities:
         idScope:
           ids:
             - "{{enterprise_location_filter_external_id}}"
+            - "{{search_location_filter_external_id}}"
