@@ -1,2 +1,2 @@
-- dbName: cfihos_oil_and_gas
+- dbName: "{{ raw_database_sap }}"
   tableName: tool

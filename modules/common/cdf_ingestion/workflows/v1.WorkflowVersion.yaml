@@ -3,9 +3,9 @@ version: v1
 workflowDefinition:
   tasks:
     # Contextualization tasks (the corresponding population tasks are covered by the
-    # CFIHOS wave tasks below — tr_tag_all_to_tag, tr_equipment_all_to_equipment,
-    # tr_work_order_all_to_work_order, tr_work_order_operation_all_to_work_order_operation,
-    # and tr_work_order_operation_all_to_work_order_operation_connection are each invoked
+    # CFIHOS wave tasks below — tr_sap_all_to_oil_and_gas_tag, tr_sap_all_to_oil_and_gas_equipment,
+    # tr_sap_all_to_oil_and_gas_work_order, tr_sap_all_to_oil_and_gas_work_order_operation,
+    # and tr_sap_all_to_oil_and_gas_work_order_operation_connection are each invoked
     # exactly once, by their CFIHOS wave task, to avoid two tasks racing to run the same
     # transformation concurrently).
     - externalId: {{ maintenanceOrderToAssetTransformationExternalId }}

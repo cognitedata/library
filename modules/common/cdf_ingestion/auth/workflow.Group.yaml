@@ -41,7 +41,9 @@ capabilities:
       scope:
         tableScope:
           dbsToTables:
-            {{ rawDatabase }}: []
+            {{ rawDatabaseSap }}: []
+            {{ rawDatabasePi }}: []
+            {{ rawDatabaseSharepoint }}: []
   - dataModelInstancesAcl:
       actions:
         - READ

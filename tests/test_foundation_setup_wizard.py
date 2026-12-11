@@ -1899,15 +1899,15 @@ class TestRemoveRedundantDiagramAnnotation:
         "raw/diagram_annotation.Table.yaml",
         "upload_data/diagram_annotation.Manifest.yaml",
         "upload_data/diagram_annotation.RawRows.csv",
-        "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.yaml",
-        "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.sql",
-        "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.yaml",
-        "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.sql",
-        "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.yaml",
-        "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.sql",
-        "workflows/wf_diagram_annotation.Workflow.yaml",
-        "workflows/wf_diagram_annotation.WorkflowVersion.yaml",
-        "workflows/wf_diagram_annotation.WorkflowTrigger.yaml",
+        "transformations/tr_sharepoint_all_to_oil_and_gas_cognite_diagram_annotation.Transformation.yaml",
+        "transformations/tr_sharepoint_all_to_oil_and_gas_cognite_diagram_annotation.Transformation.sql",
+        "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.yaml",
+        "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.sql",
+        "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.yaml",
+        "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.sql",
+        "workflows/wf_sharepoint_all_to_oil_and_gas.Workflow.yaml",
+        "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowVersion.yaml",
+        "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowTrigger.yaml",
     )
 
     _WORKFLOW_YAML: str = """\
@@ -1984,11 +1984,11 @@ class TestRemoveRedundantDiagramAnnotation:
         """
 
     _CONFIG_YAML: str = """\
-        fileTransformationExternalId: tr_file_all_to_file
-        diagramAnnotationTransformationExternalId: tr_diagram_annotation_all_to_cognite_diagram_annotation
-        fileTagConnectionTransformationExternalId: tr_diagram_annotation_all_to_file_tag_connection
-        fileEquipmentConnectionTransformationExternalId: tr_diagram_annotation_all_to_file_equipment_connection
-        timeseriesTransformationExternalId: tr_timeseries_all_to_timeseries_data
+        fileTransformationExternalId: tr_sharepoint_all_to_oil_and_gas_file
+        diagramAnnotationTransformationExternalId: tr_sharepoint_all_to_oil_and_gas_cognite_diagram_annotation
+        fileTagConnectionTransformationExternalId: tr_sharepoint_all_to_oil_and_gas_file_tag_connection
+        fileEquipmentConnectionTransformationExternalId: tr_sharepoint_all_to_oil_and_gas_file_equipment_connection
+        timeseriesTransformationExternalId: tr_pi_all_to_oil_and_gas_timeseries_data
         """
 
     def _make_sharepoint_data_dump(self, tmp_path: Path) -> Path:
@@ -1998,7 +1998,7 @@ class TestRemoveRedundantDiagramAnnotation:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text("example")
         # Non-diagram-annotation file that must never be touched.
-        keep = module_dir / "transformations" / "tr_file_all_to_file.Transformation.yaml"
+        keep = module_dir / "transformations" / "tr_sharepoint_all_to_oil_and_gas_file.Transformation.yaml"
         keep.parent.mkdir(parents=True, exist_ok=True)
         keep.write_text("example")
         return module_dir
@@ -2048,7 +2048,7 @@ class TestRemoveRedundantDiagramAnnotation:
         module_dir = self._make_sharepoint_data_dump(tmp_path)
         self._make_file_annotation(tmp_path)
         remove_redundant_diagram_annotation(tmp_path)
-        assert (module_dir / "transformations" / "tr_file_all_to_file.Transformation.yaml").exists()
+        assert (module_dir / "transformations" / "tr_sharepoint_all_to_oil_and_gas_file.Transformation.yaml").exists()
 
     def test_removes_ingestion_workflow_tasks(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_diagram_annotation
@@ -2071,7 +2071,7 @@ class TestRemoveRedundantDiagramAnnotation:
         assert "diagramAnnotationTransformationExternalId" not in config_text
         assert "fileTagConnectionTransformationExternalId" not in config_text
         assert "fileEquipmentConnectionTransformationExternalId" not in config_text
-        assert "fileTransformationExternalId: tr_file_all_to_file" in config_text
+        assert "fileTransformationExternalId: tr_sharepoint_all_to_oil_and_gas_file" in config_text
         assert "timeseriesTransformationExternalId" in config_text
 
     def test_workflow_yaml_stays_parseable_after_removal(self, tmp_path: Path) -> None:
