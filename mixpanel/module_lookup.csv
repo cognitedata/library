@@ -35,6 +35,7 @@ dp:models:isa_manufacturing_extension,ISA 88/95 Manufacturing Data Model templat
 dp:models:isa_manufacturing_extension_search,ISA 88/95 Manufacturing Search Data Model template
 dp:models:qs_enterprise_dm,Quick Start Enterprise Data Model
 dp:models:rmdm,Reliability Maintenance Data Model
+dp:sourcesystem:cdf_isa_data_dump,ISA Manufacturing Source System (sample data)
 dp:sourcesystem:cdf_oid_sync,Open Industrial Data Sync
 dp:sourcesystem:cdf_pi,OSIsoft/AVEVA PI Data Source
 dp:sourcesystem:cdf_pi_data_dump,PI Source System (CFIHOS)

@@ -1,16 +1,16 @@
-space: "{{search_space}}"
-externalId: Phase
+space: "{{ search_space }}"
+externalId: SearchPhase
 name: Phase
 description: The lowest level of procedural element in the procedural control model.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   phaseId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseId
-    name: Phase id
+    name: Phase ID
     description: >
       Unique identifier for the phase entity, conforming to ISA-88 procedural element standards.
       A phase represents the lowest level procedural element that performs a specific processing
@@ -19,7 +19,7 @@ properties:
       recipe execution, and detailed process analysis. [ISA-88]
   phaseName:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseName
@@ -32,7 +32,7 @@ properties:
       used in control system displays, batch records, and operational documentation. [ISA-88]
   phaseClass:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseClass
@@ -47,7 +47,7 @@ properties:
       consistency. [ISA-88]
   operation:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: operation
@@ -59,13 +59,13 @@ properties:
       resource allocation. This relationship is essential for understanding how phases contribute
       to operation execution and batch execution within specific operations. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: Operation
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchOperation
+      version: "{{ dm_search_version }}"
       type: view
   equipmentModule:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: equipmentModule
@@ -78,13 +78,13 @@ properties:
       links procedural control (ISA-88) to physical equipment (ISA-88 Equipment Model) and is
       essential for understanding equipment requirements for phase execution. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: EquipmentModule
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchEquipmentModule
+      version: "{{ dm_search_version }}"
       type: view
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: batch
@@ -96,13 +96,13 @@ properties:
       is essential for understanding how phases contribute to batch execution and enables
       phase-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: Batch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchBatch
+      version: "{{ dm_search_version }}"
       type: view
   sequenceNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: sequenceNumber
@@ -115,7 +115,7 @@ properties:
       numbers indicate earlier execution order. [ISA-88]
   phaseState:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: phaseState
@@ -129,33 +129,30 @@ properties:
       manufacturing system. [ISA-88]
   timeSeries:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Phase
       type: container
     containerPropertyIdentifier: timeSeries
     name: Time series
     description: >
-      Time series for the phase, typically describing the phase's purpose or time period (e.g., "100%", "50%", "25%"). The time series follows ISA-88 naming conventions and should be
-      descriptive enough for process engineers and operators to identify the time series's purpose.
-      This time series is often used in control system displays, batch records, and operational
-      documentation. [ISA-88]
+      Time series that record process data while this phase runs. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: ISATimeSeries
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchISATimeSeries
+      version: "{{ dm_search_version }}"
       type: view
   # Reverse relationships
-  process_parameters:
+  processParameters:
     source:
-      space: "{{search_space}}"
-      externalId: ProcessParameter
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchProcessParameter
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: ProcessParameter
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchProcessParameter
+        version: "{{ dm_search_version }}"
         type: view
       identifier: phases
     name: Process parameters

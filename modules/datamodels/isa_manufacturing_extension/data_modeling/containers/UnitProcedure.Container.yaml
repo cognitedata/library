@@ -1,0 +1,81 @@
+space: {{ enterprise_space }}
+externalId: UnitProcedure
+name: Unit procedure
+description: A strategy for carrying out a contiguous process within a unit. It consists of
+  contiguous operations and the algorithm necessary for the initiation, organization, and control
+  of those operations.
+usedFor: node
+properties:
+  unitProcedureId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: unitProcedureId
+    description: "Unique identifier for the unit procedure entity, conforming to ISA-88 procedural element standards."
+  unitProcedureName:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: unitProcedureName
+    description: "Human-readable name for the unit procedure, typically describing the processing task or function for a specific unit (e.g., \"Reaction Unit Procedure\", \"Distillation Unit Procedure\", \"Transfer Unit Procedure\")."
+  procedure:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: procedure
+    description: "Reference to the Procedure entity that contains this unit procedure, establishing the ISA-88 hierarchical relationship where procedures contain unit procedures."
+  unit:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unit
+    description: "Reference to the Unit entity that this unit procedure is executed on, establishing the ISA-88 relationship between unit procedures and equipment units."
+  sequenceNumber:
+    type:
+      list: false
+      type: int32
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: sequenceNumber
+    description: "Numeric value indicating the order or sequence in which this unit procedure should be executed within the procedure, following ISA-88 unit procedure sequencing standards."
+indexes:
+  unitProcedureIdIndex:
+    properties:
+    - unitProcedureId
+    cursorable: true
+    indexType: btree
+  unitProcedureNameIndex:
+    properties:
+    - unitProcedureName
+    cursorable: true
+    indexType: btree
+  sequenceNumberIndex:
+    properties:
+    - sequenceNumber
+    cursorable: true
+    indexType: btree
+  procedureIndex:
+    properties:
+    - procedure
+    cursorable: true
+    indexType: btree
+  unitIndex:
+    properties:
+    - unit
+    cursorable: true
+    indexType: btree

@@ -1,15 +1,10 @@
-space: "{{search_space}}"
-externalId: ISATimeSeries
-name: ISA Time Series
+space: "{{ search_space }}"
+externalId: SearchISATimeSeries
+name: ISA time series
 description: Search-optimized time series view. Maps to CogniteTimeSeries containers
   without implementing CogniteTimeSeries to keep the search model decoupled from CDM
   time series semantics.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   assets:
     name: Assets
@@ -20,9 +15,9 @@ properties:
       type: container
     containerPropertyIdentifier: assets
     source:
-      space: "{{search_space}}"
-      externalId: ISAAsset
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchISAAsset
+      version: "{{ dm_search_version }}"
       type: view
   equipment:
     name: Equipment
@@ -33,10 +28,26 @@ properties:
       type: container
     containerPropertyIdentifier: equipment
     source:
-      space: "{{search_space}}"
-      externalId: Equipment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchEquipment
+      version: "{{ dm_search_version }}"
       type: view
+  isStep:
+    name: Is step
+    description: Whether the time series is step-interpolated. Search and Charts use it with type to classify the series.
+    container:
+      space: cdf_cdm
+      externalId: CogniteTimeSeries
+      type: container
+    containerPropertyIdentifier: isStep
+  type:
+    name: Type
+    description: Value type of the time series, numeric or string.
+    container:
+      space: cdf_cdm
+      externalId: CogniteTimeSeries
+      type: container
+    containerPropertyIdentifier: type
   name:
     name: Name
     description: Name of the time series.
@@ -70,7 +81,7 @@ properties:
       type: container
     containerPropertyIdentifier: aliases
   sourceId:
-    name: Source Id
+    name: Source ID
     description: Identifier from the source system.
     container:
       space: cdf_cdm
@@ -95,31 +106,31 @@ properties:
     description: Work orders related to this time series.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
-      externalId: WorkOrder
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchWorkOrder
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: WorkOrder
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchWorkOrder
+        version: "{{ dm_search_version }}"
         type: view
       identifier: timeSeries
-  productSegment:
+  productSegments:
     name: Product segments
     description: Product segments related to this time series.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
-      externalId: ProductSegment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchProductSegment
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: ProductSegment
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchProductSegment
+        version: "{{ dm_search_version }}"
         type: view
       identifier: timeSeries
   phases:
@@ -127,14 +138,14 @@ properties:
     description: Phases related to this time series.
     connectionType: multi_reverse_direct_relation
     source:
-      space: "{{search_space}}"
-      externalId: Phase
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchPhase
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: Phase
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchPhase
+        version: "{{ dm_search_version }}"
         type: view
       identifier: timeSeries

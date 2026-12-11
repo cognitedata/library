@@ -1,21 +1,48 @@
-space: "{{search_space}}"
-externalId: QualityResult
-name: QualityResult
+space: "{{ search_space }}"
+externalId: SearchQualityResult
+name: Quality result
 description: Quality test results and analytical data for materials and batches
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  name:
+    name: Name
+    description: "CONTRACT: Display name from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   qualityResultId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: qualityResultId
-    name: Quality Result ID
+    name: Quality result ID
     description: >
       Unique identifier for the quality result entity, conforming to ISA-95 Level 3 quality
       management standards. A quality result represents quality test results and analytical data
@@ -25,11 +52,11 @@ properties:
       regulatory compliance, and quality assurance processes. [ISA-95 Level 3]
   testName:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testName
-    name: Test Name
+    name: Test name
     description: >
       Human-readable name for the quality test, typically describing the test type or measurement
       (e.g., "pH Test", "Viscosity Test", "Purity Test", "Microbial Count"). The testName follows
@@ -38,11 +65,11 @@ properties:
       records, and regulatory documentation. [ISA-95 Level 3]
   testMethod:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testMethod
-    name: Test Method
+    name: Test method
     description: >
       Reference to the standard test method or procedure used to perform the quality test, enabling
       test method traceability and compliance verification. The testMethod may reference
@@ -51,7 +78,7 @@ properties:
       testMethod should align with quality management system documentation. [ISA-95 Level 3]
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: batch
@@ -63,17 +90,17 @@ properties:
       batch release decisions. This relationship is essential for batch quality tracking and
       regulatory compliance in batch manufacturing. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: Batch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchBatch
+      version: "{{ dm_search_version }}"
       type: view
   materialLot:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: materialLot
-    name: Material Lot
+    name: Material lot
     description: >
       Reference to the MaterialLot entity that this quality result is associated with, establishing
       the relationship between quality results and material lots. The materialLot relationship
@@ -81,17 +108,17 @@ properties:
       analysis and material release decisions. This relationship is essential for material quality
       tracking and regulatory compliance. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: MaterialLot
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchMaterialLot
+      version: "{{ dm_search_version }}"
       type: view
   resultValue:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: resultValue
-    name: Result Value
+    name: Result value
     description: >
       Numeric value of the quality test result, expressed in the unit of measure specified by
       unitOfMeasure. The resultValue represents the actual measured or calculated test result.
@@ -100,11 +127,11 @@ properties:
       and specificationMax to determine compliance with quality specifications. [ISA-95 Level 3]
   resultText:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: resultText
-    name: Result Text
+    name: Result text
     description: >
       Textual value of the quality test result, used for non-numeric test results or discrete
       outcomes (e.g., "Pass", "Fail", "Acceptable", "Unacceptable", "Within Specification").
@@ -113,11 +140,11 @@ properties:
       is essential for qualitative test results and pass/fail determinations. [ISA-95 Level 3]
   unitOfMeasure:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: unitOfMeasure
-    name: Unit of Measure
+    name: Unit of measure
     description: >
       The unit of measure for the resultValue, conforming to standard unit of measure conventions
       (e.g., "pH", "cP", "%", "CFU/mL"). The unitOfMeasure provides the dimensional context for
@@ -126,11 +153,11 @@ properties:
       SI units) to ensure consistency and interoperability. [ISA-95 Level 3]
   specificationMin:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: specificationMin
-    name: Specification Min
+    name: Specification min
     description: >
       The minimum acceptable value for the quality test result, expressed as a numeric value in
       the specified unitOfMeasure. The specificationMin represents the lower bound of the
@@ -139,11 +166,11 @@ properties:
       out-of-specification conditions and may trigger quality holds or rejection. [ISA-95 Level 3]
   specificationMax:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: specificationMax
-    name: Specification Max
+    name: Specification max
     description: >
       The maximum acceptable value for the quality test result, expressed as a numeric value in
       the specified unitOfMeasure. The specificationMax represents the upper bound of the
@@ -152,11 +179,11 @@ properties:
       out-of-specification conditions and may trigger quality holds or rejection. [ISA-95 Level 3]
   testDate:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: testDate
-    name: Test Date
+    name: Test date
     description: >
       Date when the quality test was performed, enabling temporal analysis of quality data and
       test result traceability. The testDate is critical for quality record keeping, regulatory
@@ -164,7 +191,7 @@ properties:
       and supports temporal queries for quality data analysis. [ISA-95 Level 3]
   analyst:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: analyst
@@ -176,13 +203,13 @@ properties:
       quality assurance. This relationship is essential for quality record keeping and regulatory
       compliance. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: Personnel
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchPersonnel
+      version: "{{ dm_search_version }}"
       type: view
   status:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: QualityResult
       type: container
     containerPropertyIdentifier: status

@@ -1,19 +1,38 @@
-space: "{{search_space}}"
-externalId: Recipe
+space: "{{ search_space }}"
+externalId: SearchRecipe
 name: Recipe
 description: The necessary set of information that uniquely defines the production requirements
   for a specific product. There are four types of recipes defined in this standard - general, site,
   master, and control.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   recipeId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Recipe
       type: container
     containerPropertyIdentifier: recipeId
@@ -31,7 +50,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Recipe Name
+    name: Recipe name
     description: >
       Human-readable name for the recipe, typically describing the product or process (e.g.,
       "Product A Production Recipe", "Cleaning Recipe", "Quality Check Recipe"). The recipeName
@@ -40,11 +59,11 @@ properties:
       system displays, batch records, and operational documentation. [ISA-88]
   recipeVersion:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Recipe
       type: container
     containerPropertyIdentifier: recipeVersion
-    name: Recipe Version
+    name: Recipe version
     description: >
       Version identifier for the recipe, enabling recipe version control and change management.
       The recipeVersion follows ISA-88 recipe versioning conventions and may include version
@@ -54,11 +73,11 @@ properties:
       [ISA-88]
   recipeType:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Recipe
       type: container
     containerPropertyIdentifier: recipeType
-    name: Recipe Type
+    name: Recipe type
     description: >
       Classification of the recipe according to its type or purpose, following ISA-88 recipe
       classifications. Common recipe types include master recipes, control recipes, general recipes,
@@ -67,11 +86,11 @@ properties:
       standardized recipe type taxonomies for consistency. [ISA-88]
   createdDate:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Recipe
       type: container
     containerPropertyIdentifier: createdDate
-    name: Created Date
+    name: Created date
     description: >
       Date when the recipe was created or first defined, enabling temporal analysis of recipe
       development and recipe lifecycle tracking. The createdDate is critical for recipe version
@@ -79,7 +98,7 @@ properties:
       recipe modifications and supports temporal queries for recipe data analysis. [ISA-88]
   status:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Recipe
       type: container
     containerPropertyIdentifier: status
@@ -94,15 +113,15 @@ properties:
   # Reverse relationships
   procedures:
     source:
-      space: "{{search_space}}"
-      externalId: Procedure
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchProcedure
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: Procedure
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchProcedure
+        version: "{{ dm_search_version }}"
         type: view
       identifier: recipe
     name: Procedures
@@ -116,15 +135,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   batches:
     source:
-      space: "{{search_space}}"
-      externalId: Batch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchBatch
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: Batch
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchBatch
+        version: "{{ dm_search_version }}"
         type: view
       identifier: recipe
     name: Batches
@@ -137,15 +156,15 @@ properties:
     connectionType: multi_reverse_direct_relation
   materials:
     source:
-      space: "{{search_space}}"
-      externalId: Material
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchMaterial
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: Material
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchMaterial
+        version: "{{ dm_search_version }}"
         type: view
       identifier: recipe
     name: Materials

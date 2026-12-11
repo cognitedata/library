@@ -1,2 +1,0 @@
-- dbName: {{ rawDatabase }}
-  tableName: isa_product_definition

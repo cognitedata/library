@@ -374,16 +374,16 @@ class TestBuildFoundationVars:
 
     def test_dataset_always_present(self) -> None:
         """dataset always includes the variant's own DM-extension dataset (e.g.
-        ds_isa_manufacturing), folded in alongside any source-system datasets. An
+        ds_manufacturing_all), folded in alongside any source-system datasets. An
         empty dataset list renders as an empty idScope/datasetScope, which CDF's API
         rejects as an invalid capability — this must never happen for a variant that
         ships its own dataset."""
         from setup_project import build_foundation_vars
 
-        assert build_foundation_vars("isa_manufacturing_extension", "dev", "")["dataset"] == ["ds_isa_manufacturing"]
+        assert build_foundation_vars("isa_manufacturing_extension", "dev", "")["dataset"] == ["ds_manufacturing_all"]
         assert build_foundation_vars("isa_manufacturing_extension", "dev", "", ["ds_pi"])["dataset"] == [
             "ds_pi",
-            "ds_isa_manufacturing",
+            "ds_manufacturing_all",
         ]
 
     def test_cfihos_variant(self) -> None:
@@ -589,6 +589,20 @@ class TestBuildOverlay:
         overlay = build_overlay("isa_manufacturing_extension", "dev", "oslo", [], repo_root=tmp_path)
         mods = overlay["variables"]["modules"]
         assert mods["isa_manufacturing_extension_search"]["instance_space"] == "inst_oslo_isa_manufacturing"
+
+    def test_isa_data_dump_instance_space_derived_from_site(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        (tmp_path / "modules" / "sourcesystem" / "cdf_isa_data_dump").mkdir(parents=True)
+        overlay = build_overlay("isa_manufacturing_extension", "dev", "oslo", [], repo_root=tmp_path)
+        mods = overlay["variables"]["modules"]
+        assert mods["cdf_isa_data_dump"] == {"instance_space": "inst_oslo_isa_manufacturing"}
+
+    def test_isa_data_dump_absent_when_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("isa_manufacturing_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "cdf_isa_data_dump" not in overlay["variables"]["modules"]
 
     def test_cfihos_search_module_absent_when_not_installed(self, tmp_path: Path) -> None:
         from setup_project import build_overlay
@@ -1557,6 +1571,16 @@ class TestPatchDataDumpUploadDataSpaces:
         patched = patch_data_dump_upload_data_spaces("cfihos_oil_and_gas_extension", "oslo", tmp_path)
         assert patched == [manifest]
         assert "space: inst_oslo_cfihos_oil_and_gas" in manifest.read_text()
+
+    def test_patches_isa_data_dump_space_to_resolved_site(self, tmp_path: Path) -> None:
+        from setup_project import patch_data_dump_upload_data_spaces
+
+        manifest = self._manifest(
+            tmp_path, "cdf_isa_data_dump", "isa_file_content.Manifest.yaml", "inst_isa_manufacturing"
+        )
+        patched = patch_data_dump_upload_data_spaces("isa_manufacturing_extension", "oslo", tmp_path)
+        assert patched == [manifest]
+        assert "space: inst_oslo_isa_manufacturing" in manifest.read_text()
 
     def test_prefixes_file_directory_with_org_dir(self, tmp_path: Path) -> None:
         from setup_project import patch_data_dump_upload_data_spaces

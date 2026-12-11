@@ -1,18 +1,18 @@
-space: "{{search_space}}"
-externalId: UnitProcedure
-name: UnitProcedure
+space: "{{ search_space }}"
+externalId: SearchUnitProcedure
+name: Unit procedure
 description: A strategy for carrying out a contiguous process within a unit. It consists of
   contiguous operations and the algorithm necessary for the initiation, organization, and control
   of those operations.
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
   unitProcedureId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: UnitProcedure
       type: container
     containerPropertyIdentifier: unitProcedureId
-    name: Unit Procedure ID
+    name: Unit procedure ID
     description: >
       Unique identifier for the unit procedure entity, conforming to ISA-88 procedural element
       standards. A unit procedure represents a procedural element that defines operations for
@@ -21,11 +21,11 @@ properties:
       for unit-procedure-level batch tracking, recipe execution, and process analysis. [ISA-88]
   unitProcedureName:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: UnitProcedure
       type: container
     containerPropertyIdentifier: unitProcedureName
-    name: Unit Procedure Name
+    name: Unit procedure name
     description: >
       Human-readable name for the unit procedure, typically describing the processing task or
       function for a specific unit (e.g., "Reaction Unit Procedure", "Distillation Unit Procedure",
@@ -35,7 +35,7 @@ properties:
       batch records, and operational documentation. [ISA-88]
   procedure:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: UnitProcedure
       type: container
     containerPropertyIdentifier: procedure
@@ -48,13 +48,13 @@ properties:
       unit procedures contribute to procedure execution and enables unit-procedure-level recipe
       data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: Procedure
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchProcedure
+      version: "{{ dm_search_version }}"
       type: view
   unit:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: UnitProcedure
       type: container
     containerPropertyIdentifier: unit
@@ -66,17 +66,17 @@ properties:
       and resource allocation. This relationship is essential for understanding how unit procedures
       utilize specific units and enables unit utilization analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: Unit
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchUnit
+      version: "{{ dm_search_version }}"
       type: view
   sequenceNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: UnitProcedure
       type: container
     containerPropertyIdentifier: sequenceNumber
-    name: Sequence Number
+    name: Sequence number
     description: >
       Numeric value indicating the order or sequence in which this unit procedure should be executed
       within the procedure, following ISA-88 unit procedure sequencing standards. The sequenceNumber
@@ -86,15 +86,15 @@ properties:
   # Reverse relationships
   operations:
     source:
-      space: "{{search_space}}"
-      externalId: Operation
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchOperation
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: Operation
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchOperation
+        version: "{{ dm_search_version }}"
         type: view
       identifier: unitProcedure
     name: Operations

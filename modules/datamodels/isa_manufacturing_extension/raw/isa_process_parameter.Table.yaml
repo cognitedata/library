@@ -1,2 +1,0 @@
-- dbName: {{ rawDatabase }}
-  tableName: isa_process_parameter

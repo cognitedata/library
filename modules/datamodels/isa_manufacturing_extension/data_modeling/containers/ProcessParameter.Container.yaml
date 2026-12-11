@@ -1,0 +1,98 @@
+space: {{ enterprise_space }}
+externalId: ProcessParameter
+name: Process parameter
+description: Information that is needed to manufacture a material but does not fall into the
+  classification of process input or process output. Examples of process parameter information
+  are temperature, pressure, and time.
+usedFor: node
+properties:
+  processParameterId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: processParameterId
+    description: "Unique identifier for the process parameter entity, conforming to ISA-88 recipe parameter standards."
+  unitOfMeasure:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unitOfMeasure
+    description: "The unit of measure for the process parameter value, conforming to standard unit of measure conventions (e.g., \"°C\", \"bar\", \"L/min\", \"pH\", \"rpm\")."
+  targetValue:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: targetValue
+    description: "The target or setpoint value for the process parameter, expressed as a numeric value in the specified unitOfMeasure."
+  minValue:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: minValue
+    description: "The minimum acceptable value for the process parameter, expressed as a numeric value in the specified unitOfMeasure."
+  maxValue:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: maxValue
+    description: "The maximum acceptable value for the process parameter, expressed as a numeric value in the specified unitOfMeasure."
+  phases:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: phases
+    description: "Collection of Phase entities that this process parameter is associated with."
+  productSegment:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: productSegment
+    description: "Reference to the ProductSegment entities that are associated with this process parameter, establishing the relationship between process parameters and product segments."
+indexes:
+  processParameterIdIndex:
+    properties:
+    - processParameterId
+    cursorable: true
+    indexType: btree
+  phasesIndex:
+    properties:
+    - phases
+    cursorable: false
+    indexType: btree
+  productSegmentIndex:
+    properties:
+    - productSegment
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

@@ -1,0 +1,9 @@
+kind: CogniteFileContent
+type: CogniteFileTemplate
+fileDirectory: modules/sourcesystem/cdf_isa_data_dump/upload_data/data
+guessMimeType: false
+template:
+  space: inst_isa_manufacturing
+  externalId: isa_manufacturing_file_$FILENAME
+  name: $FILENAME
+  mimeType: application/pdf

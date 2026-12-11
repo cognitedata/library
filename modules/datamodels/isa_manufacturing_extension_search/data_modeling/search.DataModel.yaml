@@ -1,0 +1,114 @@
+space: "{{ search_space }}"
+externalId: "{{ search_data_model_external_id }}"
+name: "{{ search_data_model_name }}"
+description: >
+  Search-optimized solution data model for ISA Manufacturing domain. Maps to enterprise
+  containers in the isa_manufacturing_extension module without inheriting enterprise
+  views, so this model can evolve independently. Reverse direct relations live here
+  rather than on the enterprise model.
+version: "{{ dm_search_version }}"
+views:
+- space: "{{ search_space }}"
+  externalId: SearchISAAsset
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchArea
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchBatch
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchControlModule
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchEnterprise
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchEquipment
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchEquipmentModule
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchProcessParameter
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchOperation
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchPhase
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchProcedure
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchProcessCell
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchQualityResult
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchRecipe
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchSite
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchUnit
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchUnitProcedure
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchWorkOrder
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchProductRequest
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchProductDefinition
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchProductSegment
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchMaterial
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchMaterialLot
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchPersonnel
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchISAFile
+  version: "{{ dm_search_version }}"
+  type: view
+- space: "{{ search_space }}"
+  externalId: SearchISATimeSeries
+  version: "{{ dm_search_version }}"
+  type: view

@@ -1,0 +1,110 @@
+space: {{ enterprise_space }}
+externalId: Recipe
+name: Recipe
+description: The necessary set of information that uniquely defines the production requirements
+  for a specific product. There are four types of recipes defined in this standard - general, site,
+  master, and control.
+usedFor: node
+properties:
+  recipeId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: recipeId
+    description: "Unique identifier for the recipe entity, conforming to ISA-88 recipe management standards."
+  recipeVersion:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: recipeVersion
+    description: "Version identifier for the recipe, enabling recipe version control and change management."
+  recipeType:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: recipeType
+    description: "Classification of the recipe according to its type or purpose, following ISA-88 recipe classifications."
+  material:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: material
+    description: "The material this recipe produces."
+  createdDate:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: createdDate
+    description: "Date when the recipe was created or first defined, enabling temporal analysis of recipe development and recipe lifecycle tracking."
+  status:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: status
+    description: "Current status of the recipe according to ISA-88 recipe lifecycle."
+indexes:
+  recipeIdIndex:
+    properties:
+    - recipeId
+    cursorable: true
+    indexType: btree
+  recipeVersionIndex:
+    properties:
+    - recipeVersion
+    cursorable: true
+    indexType: btree
+  recipeTypeIndex:
+    properties:
+    - recipeType
+    cursorable: true
+    indexType: btree
+  statusIndex:
+    properties:
+    - status
+    cursorable: true
+    indexType: btree
+  materialIndex:
+    properties:
+    - material
+    cursorable: true
+    indexType: btree
+  createdDateIndex:
+    properties:
+    - createdDate
+    cursorable: true
+    indexType: btree
+  statusRecipeTypeIndex:
+    properties:
+    - status
+    - recipeType
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

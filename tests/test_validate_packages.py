@@ -135,10 +135,10 @@ def test_find_raw_database_gaps_accepts_matching_database_yaml_in_same_module(tm
 
 
 def test_find_raw_database_gaps_handles_list_shaped_table_files(tmp_path: Path) -> None:
-    raw_dir = tmp_path / "datamodels" / "isa_manufacturing_extension" / "raw"
+    raw_dir = tmp_path / "sourcesystem" / "cdf_isa_data_dump" / "raw"
     raw_dir.mkdir(parents=True)
-    (raw_dir / "isa_asset.Table.yaml").write_text("- dbName: {{ rawDatabase }}\n  tableName: isa_asset\n")
-    (raw_dir / "isa_all_manufacturing.Database.yaml").write_text("dbName: {{ rawDatabase }}\n")
+    (raw_dir / "isa_asset.Table.yaml").write_text("- dbName: {{ raw_database_isa }}\n  tableName: isa_asset\n")
+    (raw_dir / "isa.Database.yaml").write_text("dbName: {{ raw_database_isa }}\n")
 
     assert find_raw_database_gaps(str(tmp_path)) == []
 

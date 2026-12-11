@@ -1,0 +1,4 @@
+externalId: {{ workflow_external_id }}
+description: Loads ISA-95/ISA-88 sample RAW rows into ISA_Manufacturing_DOM — asset tree first, then typed overlays
+dataSetExternalId: {{ dataset_external_id }}
+maxConcurrentExecutions: 1

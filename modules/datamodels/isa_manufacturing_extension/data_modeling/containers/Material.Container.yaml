@@ -1,0 +1,74 @@
+space: {{ enterprise_space }}
+externalId: Material
+name: Material
+description: Master material definition used in manufacturing
+usedFor: node
+properties:
+  materialId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: materialId
+    description: "Unique identifier for the material master entity, conforming to ISA-95 Level 3 material master data standards."
+  materialClass:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: materialClass
+    description: "Classification or categorization of the material according to its type, function, or processing characteristics."
+  recipe:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: recipe
+    description: "Reference to the Recipe entity that produces this material as a finished product or intermediate."
+  batch:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: batch
+    description: "Reference to the Batch entity that this material is part of, establishing the relationship between materials and batch execution."
+indexes:
+  materialIdIndex:
+    properties:
+    - materialId
+    cursorable: true
+    indexType: btree
+  materialClassIndex:
+    properties:
+    - materialClass
+    cursorable: true
+    indexType: btree
+  recipeIndex:
+    properties:
+    - recipe
+    cursorable: false
+    indexType: btree
+  batchIndex:
+    properties:
+    - batch
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
