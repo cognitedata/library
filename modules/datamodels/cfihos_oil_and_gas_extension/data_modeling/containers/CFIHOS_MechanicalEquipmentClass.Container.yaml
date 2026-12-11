@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: CFIHOS_MechanicalEquipmentClass
 description: An equipment class that contains classes that normally are the responsibility
   of a department for mechanical engineering.
@@ -847,7 +847,7 @@ properties:
 constraints:
   sp_ops_domain_model_Tag:
     require:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
       type: container
     constraintType: requires

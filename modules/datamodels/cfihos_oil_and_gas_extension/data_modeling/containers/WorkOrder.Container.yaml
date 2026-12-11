@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: WorkOrder
 name: WorkOrder
 description: WorkOrder container aligned with CogniteMaintenanceOrder standard

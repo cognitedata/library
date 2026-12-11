@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: FailureMode
 name: Failure Mode
 description: The manner in which failure occurs. Failure modes are used with one or
@@ -8,19 +8,19 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: "{{dm_version}}"
+version: "{{dm_enterprise_version}}"
 properties:
   notifications:
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Notification
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
     through:
       source:
-        space: "{{space}}"
+        space: "{{enterprise_space}}"
         externalId: Notification
-        version: "{{dm_version}}"
+        version: "{{dm_enterprise_version}}"
         type: view
       identifier: failureMode
     name: Notifications
@@ -30,18 +30,18 @@ properties:
     name: Tags
     description: A list of tags the failure mode is related to.
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: assets
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   code:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: code
@@ -57,7 +57,7 @@ properties:
     description: Text based labels for generic use, limited to 1000
   mainAssets:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: mainAssets
@@ -65,7 +65,7 @@ properties:
     description: Main asset identifiers associated with this failure mode
   facilities:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: facilities
@@ -73,7 +73,7 @@ properties:
     description: Facility codes where this failure mode has been observed
   standard:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: standard
@@ -81,7 +81,7 @@ properties:
     description: Standard the failure mode is defined in (e.g. ISO 14224)
   additionalProperties:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: additionalProperties

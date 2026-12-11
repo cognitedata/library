@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: Notification
 name: Notification
 description: SAP notification aligned with CogniteNotification standard

@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: Files
 name: Files
 description: A unified view for documents and revision files. Implements the CogniteFile
@@ -8,19 +8,19 @@ implements:
     externalId: CogniteFile
     version: v1
     type: view
-version: "{{dm_version}}"
+version: "{{dm_enterprise_version}}"
 properties:
   equipment:
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
     through:
       source:
-        space: "{{space}}"
+        space: "{{enterprise_space}}"
         externalId: Equipment
-        version: "{{dm_version}}"
+        version: "{{dm_enterprise_version}}"
         type: view
       identifier: files
     name: Equipment
@@ -35,9 +35,9 @@ properties:
     name: Tags
     description: A list of tags the file is related to.
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   labels:
     name: Labels
@@ -51,7 +51,7 @@ properties:
     name: mainAsset
     description: Main asset reference
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: mainAsset
@@ -59,7 +59,7 @@ properties:
     name: area
     description: Area code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: area
@@ -67,7 +67,7 @@ properties:
     name: facility
     description: Facility code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: facility
@@ -75,7 +75,7 @@ properties:
     name: system
     description: System code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: system
@@ -83,7 +83,7 @@ properties:
     name: documentTypeCode
     description: Document type code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentTypeCode
@@ -91,7 +91,7 @@ properties:
     name: documentClassId
     description: Document class identifier
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentClassId
@@ -99,7 +99,7 @@ properties:
     name: documentClassName
     description: Document class name
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentClassName
@@ -107,7 +107,7 @@ properties:
     name: documentNumber
     description: Document number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentNumber
@@ -115,7 +115,7 @@ properties:
     name: disciplineCode
     description: Discipline code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: disciplineCode
@@ -123,7 +123,7 @@ properties:
     name: disciplineCodeDesc
     description: Discipline code description
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: disciplineCodeDesc
@@ -131,7 +131,7 @@ properties:
     name: documentHasMarkup
     description: Whether the document has markup
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentHasMarkup
@@ -139,7 +139,7 @@ properties:
     name: documentSource
     description: Source of the document
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentSource
@@ -147,7 +147,7 @@ properties:
     name: documentStorage
     description: Storage location of the document
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentStorage
@@ -155,7 +155,7 @@ properties:
     name: documentTitle
     description: Title of the document
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentTitle
@@ -163,7 +163,7 @@ properties:
     name: equipmentPackage
     description: Equipment package reference
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: equipmentPackage
@@ -171,7 +171,7 @@ properties:
     name: issueDate
     description: Issue date
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: issueDate
@@ -179,7 +179,7 @@ properties:
     name: originatingContractor
     description: Originating contractor
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: originatingContractor
@@ -187,7 +187,7 @@ properties:
     name: project
     description: Project reference
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: project
@@ -195,7 +195,7 @@ properties:
     name: purchaseOrderNumber
     description: Purchase order number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: purchaseOrderNumber
@@ -203,7 +203,7 @@ properties:
     name: remarks
     description: Remarks
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: remarks
@@ -211,7 +211,7 @@ properties:
     name: useProjectStatus
     description: Use project status
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: useProjectStatus
@@ -219,7 +219,7 @@ properties:
     name: vendorDocumentNumber
     description: Vendor document number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: vendorDocumentNumber
@@ -227,7 +227,7 @@ properties:
     name: workflowStatus
     description: Workflow status
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: workflowStatus
@@ -235,7 +235,7 @@ properties:
     name: workingSetId
     description: Working set identifier
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: workingSetId
@@ -243,7 +243,7 @@ properties:
     name: referenceDocumentNumber
     description: Reference to another document
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: referenceDocumentNumber
@@ -251,7 +251,7 @@ properties:
     name: supersededByDocument
     description: Document that supersedes this one
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: supersededByDocument
@@ -259,7 +259,7 @@ properties:
     name: currentRevision
     description: Current revision
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: currentRevision
@@ -267,7 +267,7 @@ properties:
     name: revisionFiles
     description: List of revision files
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: revisionFiles
@@ -275,7 +275,7 @@ properties:
     name: site
     description: Site code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: site
@@ -283,7 +283,7 @@ properties:
     name: documentRevision
     description: Document revision code
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentRevision
@@ -291,7 +291,7 @@ properties:
     name: documentRevisionRemark
     description: Document revision remark
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: documentRevisionRemark
@@ -299,7 +299,7 @@ properties:
     name: createSvgFile
     description: Create SVG file flag
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: createSvgFile
@@ -307,7 +307,7 @@ properties:
     name: updatedDate
     description: Updated date
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: updatedDate
@@ -315,7 +315,7 @@ properties:
     name: annotatedDate
     description: Annotated date
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: annotatedDate
@@ -323,7 +323,7 @@ properties:
     name: extension
     description: File extension
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: extension
@@ -331,7 +331,7 @@ properties:
     name: state
     description: File state
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: state
@@ -339,7 +339,7 @@ properties:
     name: subject
     description: Subject
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: subject
@@ -347,7 +347,7 @@ properties:
     name: additionalProperties
     description: Additional properties as JSON
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: additionalProperties
