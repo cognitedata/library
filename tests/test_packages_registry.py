@@ -85,3 +85,18 @@ def test_mixpanel_lookup_names_the_context_quality_modules_and_drops_the_removed
     assert lookup["dp:context_quality:dashboard"] == "Contextualization Quality Dashboard App"
     removed = {"dp:contextualization:cdf_p_and_id_annotation", "dp:dashboards:context_quality"}
     assert removed.isdisjoint(lookup)
+
+
+def test_root_cause_analysis_is_its_own_pack() -> None:
+    package = PACKAGES["root_cause_analysis"]
+    module = load_module_spec(MODULES / "tools" / "apps" / "root_cause_analysis" / "module.toml")
+
+    assert package.id == "dp:root_cause_analysis"
+    assert package.can_cherry_pick is False
+    assert package.modules == ["tools/apps/root_cause_analysis"]
+    assert "tools/apps/root_cause_analysis" not in PACKAGES["tools"].modules
+    assert (module.title, module.id, module.package_id) == (
+        "Root Cause Analysis Application",
+        "dp:root_cause_analysis:root_cause_analysis",
+        "dp:root_cause_analysis",
+    )

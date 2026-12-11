@@ -1,0 +1,121 @@
+space: inst_rca_app_config
+externalId: rca_config
+sources:
+  - source:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      version: "{{ rca_config_version }}"
+      type: view
+    properties:
+      schemaVersion: 1
+      name: "Root Cause Analysis"
+      description: "Guides root cause analysis of an asset with AI agents that gather operational evidence and draft the report."
+      dataModel:
+        views:
+          asset:
+            space: "{{ rca_asset_view_space }}"
+            externalId: "{{ rca_asset_view_external_id }}"
+            version: "{{ rca_asset_view_version }}"
+          equipment:
+            space: "{{ rca_equipment_view_space }}"
+            externalId: "{{ rca_equipment_view_external_id }}"
+            version: "{{ rca_equipment_view_version }}"
+          file:
+            space: "{{ rca_file_view_space }}"
+            externalId: "{{ rca_file_view_external_id }}"
+            version: "{{ rca_file_view_version }}"
+          fileCategory:
+            space: "{{ rca_file_category_view_space }}"
+            externalId: "{{ rca_file_category_view_external_id }}"
+            version: "{{ rca_file_category_view_version }}"
+          timeSeries:
+            space: "{{ rca_time_series_view_space }}"
+            externalId: "{{ rca_time_series_view_external_id }}"
+            version: "{{ rca_time_series_view_version }}"
+          notification:
+            space: "{{ rca_notification_view_space }}"
+            externalId: "{{ rca_notification_view_external_id }}"
+            version: "{{ rca_notification_view_version }}"
+          workOrder:
+            space: "{{ rca_work_order_view_space }}"
+            externalId: "{{ rca_work_order_view_external_id }}"
+            version: "{{ rca_work_order_view_version }}"
+          diagramAnnotation:
+            space: "{{ rca_diagram_annotation_view_space }}"
+            externalId: "{{ rca_diagram_annotation_view_external_id }}"
+            version: "{{ rca_diagram_annotation_view_version }}"
+      viewMappings: {"asset":{"nameProperties":["name"],"descriptionProperty":"description","sourceIdProperty":"sourceId","isoClassProperties":["classDescription","equipClass"],"canvasDisplayProperties":["name","description","parent","root","path","pathLastUpdatedTime"],"previewDisplayProperties":null,"search":{"searchProperties":["name","description"],"displayNameProperties":["name"],"descriptionProperty":"description"},"intakeSelection":{"displayLabelProperties":["name"],"detailProperty":"externalId"}},"equipment":{"nameProperties":["name"],"descriptionProperty":"description","sourceIdProperty":"sourceId","canvasDisplayProperties":["name","description","path"],"previewDisplayProperties":null},"file":{"nameProperties":["name"],"descriptionProperty":"description","categoryProperty":"category","canvasDisplayProperties":["name","description","assets","mimeType","uploadedTime"]},"fileCategory":{"categoryCodeProperty":"code","categoryNameProperties":["name"]},"timeSeries":{"nameProperties":["name"],"descriptionProperty":"description","canvasDisplayProperties":["name","description","type","isStep","assets"]},"notification":{"nameProperties":["name","title"],"descriptionProperty":"description","timelineDateProperties":["sourceCreatedTime","startTime","scheduledStartTime"],"canvasDisplayProperties":["name","description","asset","startTime","endTime","scheduledStartTime"],"instancePreview":{"priorityProperties":["name","description","startTime","endTime","scheduledStartTime","asset"],"titleProperty":"name"},"assetRelations":[{"property":"asset","cardinality":"single","refSource":"primaryAsset"}],"intake":{"dateProperties":["startTime","endTime","scheduledStartTime"]},"intakeSelection":{"displayLabelProperties":["name","description"],"detailProperty":"externalId"}},"workOrder":{"nameProperties":["name","title"],"descriptionProperty":"description","timelineDateProperties":["sourceCreatedTime","startTime","scheduledStartTime"],"canvasDisplayProperties":["name","description","assets","startTime","endTime","scheduledStartTime"],"instancePreview":{"priorityProperties":["name","description","startTime","endTime","scheduledStartTime","assets"],"titleProperty":"name"},"assetRelations":[{"property":"assets","cardinality":"list","refSource":"primaryAsset"}]}}
+      agents:
+        dataRetrievalExternalId: "{{ rca_data_retrieval_agent_external_id }}"
+        rcaAnalysisExternalId: "{{ rca_analysis_agent_external_id }}"
+        resourceServerUri: "{{ rca_agent_resource_server_uri }}"
+        agentsApiVersion: "{{ rca_agents_api_version }}"
+        chatApiVersion: "{{ rca_agents_chat_api_version }}"
+        maxMessagesPerTurn: {{ rca_agents_max_messages_per_turn }}
+      canvas:
+        schemaSpace: cdf_industrial_canvas
+        instanceSpace: "{{ rca_canvas_instance_space }}"
+        canvasView:
+          space: cdf_industrial_canvas
+          externalId: Canvas
+          version: "{{ rca_canvas_view_version }}"
+        instanceView:
+          space: cdf_industrial_canvas
+          externalId: FdmInstanceContainerReference
+          version: "{{ rca_canvas_child_view_version }}"
+        annotationView:
+          space: cdf_industrial_canvas
+          externalId: CanvasAnnotation
+          version: "{{ rca_canvas_child_view_version }}"
+      solutionTag:
+        view:
+          space: cdf_apps_shared
+          externalId: CogniteSolutionTag
+          version: "{{ rca_solution_tag_view_version }}"
+        instanceSpace: "{{ rca_solution_tag_instance_space }}"
+        externalId: rca-troubleshooting-rca
+        name: RCA
+      fusion:
+        hostSuffix: ".fusion.cognite.com"
+        searchWorkspace: industrial-tools
+        canvasWorkspace: industrial-tools
+        fallbackOrganization: "{{ rca_fusion_fallback_organization }}"
+      cluster: {"apiHostSuffix":"cognitedata.com"}
+      llm: {"canvasLayout":{"maxCompletionTokens":20000,"temperature":0},"timeSeriesSelection":{"maxCompletionTokens":4000,"temperature":0},"defaults":{"maxCompletionTokens":20000,"temperature":1}}
+      conventions: {"relatedEntityIdPrefixes":["FLOC-","EQ-","EQTAG-","CXR-"],"incidentFileCategoryCodes":["INC","INCIDENT"],"incidentFileCategoryNamePattern":"incident"}
+      limits:
+        canvasMaxSupplementaryTimeSeries: {{ rca_limits_canvas_max_supplementary_time_series }}
+        notificationSearchLimit: {{ rca_limits_notification_search_limit }}
+        intakeAssetResultLimit: {{ rca_limits_intake_asset_result_limit }}
+        assetNotificationsMax: {{ rca_limits_asset_notifications_max }}
+        instanceRetrieveBatchSize: {{ rca_limits_instance_retrieve_batch_size }}
+        upsertBatchSize: {{ rca_limits_upsert_batch_size }}
+        deleteBatchSize: {{ rca_limits_delete_batch_size }}
+        datapointsLimit: {{ rca_limits_datapoints_limit }}
+        annotationQueryLimit: {{ rca_limits_annotation_query_limit }}
+        maxPromptReportChars: {{ rca_limits_max_prompt_report_chars }}
+        canvasListPageSize: {{ rca_limits_canvas_list_page_size }}
+        canvasListMaxPages: {{ rca_limits_canvas_list_max_pages }}
+        annotationMaxRecords: {{ rca_limits_annotation_max_records }}
+        timeSeriesPreviewDays: {{ rca_limits_time_series_preview_days }}
+        searchDebounceMs: {{ rca_limits_search_debounce_ms }}
+        searchMinQueryLength: {{ rca_limits_search_min_query_length }}
+        searchStaleTimeMs: {{ rca_limits_search_stale_time_ms }}
+        agentResultStaleTimeMs: {{ rca_limits_agent_result_stale_time_ms }}
+        detailsStaleTimeMs: {{ rca_limits_details_stale_time_ms }}
+      prompts:
+        rcaAnalysis: "Perform a Root Cause Analysis for CogniteAsset <<assetSpace>>/<<assetExternalId>>.\n<<assetNameLine>>\n<<startingNotificationBlock>>\n<<problemBlock>>\nYou have server tools to query time series datapoints and read document content.\nUse them for the most relevant evidence before writing the report.\nConsider maintenance notifications and work orders when explaining symptoms and planned work.\n=== ISO 14224 CAUSE MAP NAVIGATION (REQUIRED) ===\nYou MUST call the `navigate_cause_map` client tool to walk the ISO 14224 hierarchy.\nThe UI updates live as you evaluate each level.\nCall navigate_cause_map at each level IN ORDER:\nLEVEL 1 — Equipment Class (parent_path: [])\n<<equipmentClassInstruction>>\nLEVEL 2 — Failure Mode (parent_path: [equipment_class_key])\nLEVEL 3 — Failure Mechanism (parent_path: [equipment_class, failure_mode])\nLEVEL 4 — Root Cause Category (parent_path: [equipment_class, failure_mode, mechanism])\nFor EACH navigate_cause_map call: evaluate ALL siblings with relevant true/false and a brief reason;\nset selected_key to the best match.\n=== 5-WHY ROOT CAUSE ANALYSIS (REQUIRED) ===\nAfter cause map navigation, perform a structured 5-Why analysis for each plausible root cause.\nWalk from the reported symptom to systemic root cause. Each \"why\" MUST cite supporting evidence.\nIf evidence is insufficient for a step, state that explicitly in Missing Data.\nFor EACH root cause analysis, include a markdown table with exactly these columns:\n| Why? | Response | Data | Missing Data |\n| ----- | ----- | ----- | ----- |\n| 1. Why … | Answer to why 1 | cdf-source-ref links to cited evidence (or problem statement text when no corpus item applies) | Data gaps that would clarify this step |\n| 2. Why … | Answer to why 2 | … | … |\n| 3. Why … | … | … | … |\n| 4. Why … | … | … | … |\n| 5. Why … | Root cause statement | … | … |\nInclude at least 5 rows (more if the causal chain requires it). After each table, briefly explain\nwhy this root cause is preferred or alternate, and note any data gaps.\n<<sourceReferencing>>\n=== OUTPUT FORMAT (markdown only) ===\nProduce the full RCA report with these sections (use ## headers):\n## RCA Evidence Summary\n### 1. Incident Summary\n- Asset, reported symptom (from problem statement), investigation date\n### 2. Root Cause Analyses\n[5-whys table(s) as specified above, one per plausible root cause]\n### 3. Evidence Summary\n#### 3.1 Time Series Findings\n#### 3.2 Document / File Findings\n#### 3.3 Maintenance Notifications\n#### 3.4 Work Orders\n### 4. ISO 14224 Classification\n- Failure mode, mechanism, and root cause category from the cause map walk\n### 5. Recommendations\n- Immediate/corrective, short-term/preventive, and long-term/systemic actions in a markdown table\n<<profileBlock>>\n<<relatedAssetsSection>>\n<<evidenceSections>>\nReturn ONLY the markdown report — no JSON wrapper."
+        rcaAnalysisEquipmentClassSuggested: "Suggested class: <<classLabel>> (<<classKey>>).\nSelect <<classKey>> unless evidence strongly contradicts."
+        rcaAnalysisEquipmentClassUnknown: "Determine equipment class from asset name, description, and problem statement.\nSelect exactly one: cause_map_HE, cause_map_VE, cause_map_CO, or cause_map_PU."
+        rcaAnalysisSourceReferencing: "=== SOURCE REFERENCING (IMPORTANT) ===\nWhen your report text references any timeseries, file, work order, notification, asset, or equipment\nfrom the evidence lists below, you MUST use this markdown link format so the UI can render\nauditable source badges:\n<<sourceRefLinkExamples>>\n  - Assets: [Display Name](https://cdf-source-ref/asset/<space>/<externalId>)\n  - Equipment: [Display Name](https://cdf-source-ref/equipment/<space>/<externalId>)\n\nUse the exact space and externalId from the evidence sections below. Prefer asset for functional\nlocations and CogniteAsset instances. In the shipped Cognite Core mapping, equipment-like children\nare also CogniteAsset instances and use the equipment URL segment. If unsure, either segment\nis acceptable — the UI resolves the configured view.\n\nThe primary investigation asset and related assets in the RELATED ASSETS section are linkable.\nEvery mention of a cited data source must use cdf-source-ref links.\n\nIn 5-why tables, use cdf-source-ref links in the Data column when citing evidence.\n"
+        evidenceRetrieval: "Primary asset space: <<assetSpace>>\nPrimary asset external ID: <<assetExternalId>>\n<<problemDescriptionLine>>\nRetrieve evidence for this asset using the Query tool only.\nBucket every instance by its Cognite view:\n<<bucketLines>>\nNever place time series, assets, or equipment in files. Omit instances whose view does not match.\nReturn JSON only with <<jsonKeys>> arrays."
+        canvasLayout: "You are structuring an industrial canvas layout for a root-cause analysis investigation.\nRead the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):\n<<jsonSchema>>\n\nExtraction rules (from the report text):\n- Find each independent RCA pathway (e.g. \"Possible Root Cause 1\", \"4.1 Possible Root Cause …\").\n- For each pathway, extract rootCauseStatement, stickyNote summary, and the full 5-why chain as steps.\n- Each step must include question, answer, and fdmRefs for evidence cited in that step.\n- Evidence may appear as cdf-source-ref links (https://cdf-source-ref/<type>/<space>/<externalId>) or prose IDs that match the catalog.\n- Put evidence on the step where it is cited in the report — do not merge refs across steps.\n\nLayout rules (for the JSON output):\n- One entry in rcas per pathway only — do NOT create an RCA for primary asset / FLOC context.\n- groupNumber: sequential starting at 1 in report order; title from the pathway heading.\n- steps: one object per 5-why step, stepNumber 1–5 in order, with that step's question and answer verbatim from the report.\n- fdmRefs on each step: only catalog-backed resources cited as evidence for that step.\n- Never invent space or externalId values — use only the data catalog below.\n- textOnlyEvidence on a step: short bullets for evidence mentioned in that step with no matching catalog entry.\n\n=== RCA REPORT ===\n<<rcaText>>\n\n=== DATA CATALOG (only valid refs) ===\n<<catalogText>>"
+        timeSeriesSelection: "You are selecting time series for the primary-asset context section of an industrial root-cause analysis canvas.\nRead the RCA report below and respond with ONLY a single JSON object matching this schema (no markdown prose):\n<<jsonSchema>>\n\nSelection rules:\n- Select at most <<maxSelections>> entries.\n- Use only space/externalId pairs from the candidate list — never invent IDs.\n- Prefer sensors cited or implied in the RCA report.\n- Prefer units and names aligned with the failure mode and symptoms described in the report.\n- Be lenient in your selection of time series.  If in doubt about selecting a time series, select it, \n  but do not exceed <<maxSelections>> time series.\n\n=== RCA REPORT ===\n<<rcaText>>\n\n=== CANDIDATE TIME SERIES (select from these only, <<candidateCount>> total) ===\n<<candidatesJson>>"
+        canvasLayoutJsonSchema: "{\n  \"rcas\": [\n    {\n      \"groupNumber\": 1,\n      \"title\": \"Possible Root Cause title from report\",\n      \"rootCauseStatement\": \"One to two sentence problem description plus a one or two sentence root cause statement\",\n      \"stickyNote\": { \"text\": \"Root cause statement + concise 5-whys summary\" },\n      \"steps\": [\n        {\n          \"stepNumber\": 1,\n          \"question\": \"Why did [symptom or prior answer] occur?\",\n          \"answer\": \"Answer from the report\",\n          \"fdmRefs\": [\n            {\n              \"resourceType\": \"asset|timeseries|file|workorder\",\n              \"space\": \"from catalog only\",\n              \"externalId\": \"from catalog only\",\n              \"label\": \"optional display label\"\n            }\n          ],\n          \"textOnlyEvidence\": [\"optional bullets with no CDF ref for this step\"],\n          \"missingData\": [\"optional list of data that is missing and how it would be relevant\"]\n        }\n      ]\n    }\n  ]\n}"
+        timeSeriesSelectionJsonSchema: "{\n  \"selectedTimeSeries\": [\n    {\n      \"space\": \"from list only\",\n      \"externalId\": \"from list only\",\n      \"reason\": \"optional short rationale\"\n    }\n  ]\n}"
+        jsonOnlySystem: "You output valid JSON only. No commentary outside the JSON object."
+        jsonRetry: "Your previous response was invalid. Return ONLY corrected JSON matching the schema."
+        navigateCauseMapToolDescription: "Navigate the ISO 14224 cause map hierarchy. Call once per level (Equipment Class → Failure Mode → Failure Mechanism → Root Cause Category). For each level, evaluate EVERY item, marking relevance with a short reason. The UI animates evaluations live. Returns items at the next level."
+        askAtlasContextPrefix: "You are an AI assistant helping the user understand and discuss the following Root Cause Analysis (RCA) report. Answer questions about the report concisely and accurately. Reference specific sections when relevant.\n\n--- RCA REPORT ---"
+        askAtlasContextSuffix: "--- END RCA REPORT ---"
+        askAtlasSeedMessage: "I've opened the RCA report for this investigation. Read the current RCA draft resource for the full report, and then wait for my questions."

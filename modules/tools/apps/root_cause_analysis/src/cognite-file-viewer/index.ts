@@ -1,0 +1,1 @@
+export { CogniteFileViewer } from "./CogniteFileViewer";

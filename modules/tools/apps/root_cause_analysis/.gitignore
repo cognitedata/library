@@ -1,0 +1,48 @@
+# Dependencies
+node_modules
+app.json.*
+
+# Build output
+dist
+coverage
+reviews
+qa
+.cognite-bundles
+.vite
+.pnpm-store
+.specify
+specs
+plans
+
+# Environment variables
+.env
+.*.env
+.env.local
+
+# Environment variables for specific environments
+.env-*
+
+# Agent / assistant tooling (local only)
+.agents/
+.claude
+.cursor/
+.gemini/
+skills-lock.json
+components.json
+knip.json
+graphify-out
+
+# Editor directories
+.vscode
+.idea
+
+# Logs & caches
+*.log
+.cache/
+
+# Local archives / exports
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db

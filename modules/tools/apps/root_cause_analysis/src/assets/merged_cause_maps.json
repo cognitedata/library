@@ -1,0 +1,826 @@
+{
+	"causeBlocks": {
+		"b0": {
+			"Design-related causes": [
+				"General",
+				"Improper capacity",
+				"Improper material"
+			],
+			"Fabrication/installation-related causes": [
+				"General",
+				"Fabrication failure",
+				"Installation failure"
+			],
+			"Failure related to operation/maintenance": [
+				"General",
+				"Off-design service",
+				"Operating error",
+				"Maintenance error",
+				"Expected wear and tear"
+			],
+			"Failure related to management": [
+				"General",
+				"Documentation error",
+				"Management error"
+			]
+		},
+		"b1": {
+			"Design-related causes": [
+				"General",
+				"Improper capacity",
+				"Improper material"
+			],
+			"Fabrication/installation-related causes": [
+				"General",
+				"Fabrication failure",
+				"Installation failure"
+			],
+			"Failure related to operation/maintenance": [
+				"General",
+				"Off-design service",
+				"Operating error",
+				"Maintenance error",
+				"Expected wear and tear"
+			]
+		},
+		"b2": {
+			"Design-related causes": [
+				"General",
+				"Improper capacity",
+				"Improper material"
+			],
+			"Fabrication/installation-related causes": [
+				"Fabrication failure",
+				"Improper material",
+				"Installation failure"
+			],
+			"Failure related to operation/maintenance": [
+				"Expected wear and tear",
+				"Installation failure",
+				"Maintenance error",
+				"Off-design service",
+				"Operating error"
+			],
+			"Failure related to management": [
+				"Documentation error",
+				"Expected wear and tear",
+				"Management error"
+			]
+		},
+		"b3": {
+			"Failure related to management": [
+				"Documentation error",
+				"Expected wear and tear",
+				"Management error"
+			],
+			"Design-related causes": [
+				"Improper capacity",
+				"Improper material",
+				"Management error"
+			],
+			"Fabrication/installation-related causes": [
+				"Fabrication failure",
+				"Improper material",
+				"Installation failure"
+			],
+			"Failure related to operation/maintenance": [
+				"Expected wear and tear",
+				"Installation failure",
+				"Maintenance error",
+				"Off-design service",
+				"Operating error"
+			]
+		},
+		"b4": {},
+		"b5": {
+			"Design-related causes": [
+				"General",
+				"Improper capacity",
+				"Improper material"
+			],
+			"Fabrication/installation-related causes": [
+				"General",
+				"Fabrication failure",
+				"Installation failure"
+			],
+			"Failure related to operation/maintenance": [
+				"General",
+				"Off-design service",
+				"Operating error",
+				"Maintenance error",
+				"Expected wear and tear"
+			],
+			"Failure related to management": [
+				"General",
+				"Documentation error",
+				"Management error"
+			],
+			"Miscellaneous": [
+				"Miscellaneous - general",
+				"No cause found",
+				"Common cause",
+				"Combined causes",
+				"Other unit/ cascading failure",
+				"Other",
+				"Unknown"
+			]
+		},
+		"b6": {
+			"Design-related causes": ["Improper capacity", "Improper material"],
+			"Fabrication/installation-related causes": [
+				"Fabrication failure",
+				"Installation failure"
+			],
+			"Failure related to operation/maintenance": [
+				"Off-design service",
+				"Operating error",
+				"Maintenance error",
+				"Expected wear and tear"
+			],
+			"Failure related to management": [
+				"Documentation error",
+				"Management error"
+			]
+		}
+	},
+	"maps": {
+		"cause_map_HE": {
+			"AIR": {
+				"Failure Rate": 3.45,
+				"Breakage": [0.42, "b0"],
+				"Control failure": [1.68, "b0"],
+				"Corrosion": [0.42, "b0"],
+				"Faulty signal/indication/alarm": [null, "b1"],
+				"Instrument failure - general": [null, "b1"],
+				"Leakage": [0.42, "b0"],
+				"Looseness": [0.42, "b0"],
+				"Misc. external influences": [0.42, "b0"],
+				"No signal/indication/alarm": [2.1, "b0"],
+				"Out of adjustment": [null, "b1"],
+				"Software failure": [0.42, "b0"],
+				"Wear": [0.42, "b0"]
+			},
+			"ELP": {
+				"Failure Rate": 0.75,
+				"Leakage": [1.68, "b0"],
+				"Looseness": [1.68, "b0"],
+				"Material failure - general": [null, "b0"],
+				"Mechanical Failure - general": [1.26, "b0"]
+			},
+			"ELU": {
+				"Failure Rate": 0.73,
+				"Erosion": [0.42, "b0"],
+				"Leakage": [1.68, "b0"],
+				"Looseness": [1.68, "b0"],
+				"Material failure - general": [null, "b0"],
+				"Mechanical Failure - general": [1.26, "b0"]
+			},
+			"IHT": {
+				"Failure Rate": 0.42,
+				"Blockage/plugged": [null, "b0"],
+				"Control failure": [0.84, "b0"],
+				"Faulty signal/indication/alarm": [0.42, "b0"],
+				"Wear": [1.26, "b0"]
+			},
+			"INL": {
+				"Failure Rate": 0.74,
+				"Blockage/plugged": [0.42, "b0"],
+				"Breakage": [1.68, "b0"],
+				"Burst": [0.42, "b0"],
+				"Corrosion": [null, "b0"],
+				"Leakage": [1.26, "b0"],
+				"Material failure - general": [2.94, "b0"],
+				"Unknown": [0.84, "b0"]
+			},
+			"PDE": {
+				"Failure Rate": 0.68,
+				"Blockage/plugged": [0.84, "b0"],
+				"Control failure": [2.1, "b0"],
+				"Out of adjustment": [1.26, "b0"]
+			},
+			"PLU": {
+				"Failure Rate": 0.25,
+				"Blockage/plugged": [3.78, "b0"],
+				"Sticking": [0.84, "b0"]
+			},
+			"SER": {
+				"Failure Rate": 2.19,
+				"Blockage/plugged": [0.42, "b0"],
+				"Breakage": [0.84, "b0"],
+				"External influence - general": [0.84, "b0"],
+				"Material failure - general": [0.84, "b0"],
+				"Mechanical Failure - general": [1.68, "b0"],
+				"Misc. external influences": [0.84, "b0"],
+				"Other": [0.42, "b0"],
+				"Overheating": [0.42, "b0"],
+				"Unknown": [1.26, "b0"]
+			},
+			"STD": {
+				"Failure Rate": 0.42,
+				"Corrosion": [null, "b0"],
+				"Material failure - general": [0.84, "b0"],
+				"Wear": [0.42, "b0"]
+			}
+		},
+		"cause_map_VE": {
+			"AIR": {
+				"Failure Rate": 5.15,
+				"General-Mechanical failure": [0.31, "b2"],
+				"Looseness-Mechanical Failure": [0.31, "b2"],
+				"Sticking-Mechanical Failure": [0.15, "b2"],
+				"General-Instrument failure": [1.99, "b2"],
+				"Control failure-Instrument Failure": [0.92, "b2"],
+				"No signal /indication/alarm-Instrument Failure": [3.36, "b2"],
+				"Faulty signal/indication/alarm-Instrument Failure": [22.48, "b2"],
+				"Out of adjustment-Instrument Failure": [7.65, "b2"],
+				"Software error": [0.15, "b2"],
+				"General-Electrical Failure": [0.31, "b2"],
+				"No power/voltage": [3.36, "b2"],
+				"Faulty power/voltage-Electrical Failure": [22.48, "b2"],
+				"Blockage/plugged-External influence": [1.53, "b2"],
+				"Miscellaneous external influences": [0.31, "b2"]
+			},
+			"ELP": {
+				"Failure Rate": 1.06,
+				"General-Mechanical failure": [1.07, "b2"],
+				"Leakage-Mechanical Failure": [0.76, "b2"],
+				"Looseness-Mechanical Failure": [2.6, "b2"],
+				"General-Material Failure": [1.07, "b2"],
+				"Corrosion-Material failure": [0.15, "b2"],
+				"Breakage-Material Failure": [0.15, "b2"]
+			},
+			"ELU": {
+				"Failure Rate": 0.75,
+				"General-Mechanical Failure": [0.15, "b2"],
+				"Looseness-Mechanical Failure": [0.92, "b2"]
+			},
+			"OTH": {
+				"Failure Rate": 0.62,
+				"General-Mechanical Failure": [0.46, "b2"],
+				"Leakage-Mechanical Failure": ["b2"],
+				"General-Material Failure": [1.53, "b2"],
+				"Corrosion-Material failure": [0.46, "b2"],
+				"Control failure-Instrument Failure": [1.07, "b2"],
+				"Out of adjustment-Instrument Failure": [1.53, "b2"]
+			},
+			"PDE": {
+				"Failure Rate": 3.03,
+				"General-Mechanical Failure": [0.31, "b3"],
+				"Sticking-Mechanical Failure": [0.46, "b2"],
+				"General-Instrument Failure": [0.61, "b2"],
+				"Control failure-Instrument Failure": [3.52, "b2"],
+				"Faulty signal/indication/alarm-Instrument Failure": [0.46, "b2"],
+				"Out of adjustment-Instrument Failure": [1.68, "b2"],
+				"Faulty power/voltage-Electrical Failure": [0.46, "b2"]
+			},
+			"PLU": {
+				"Failure Rate": 1.81,
+				"Blockage/plugged-External influence": [2.29, "b2"]
+			},
+			"SER": {
+				"Failure Rate": 2.27,
+				"General-Mechanical Failure": [0.46, "b2"],
+				"Leakage-Mechanical Failure": [0.46, "b2"],
+				"Sticking-Mechanical Failure": [0.31, "b2"],
+				"General-Material Failure": [0.76, "b2"],
+				"Corrosion-Material failure": [3.06, "b2"],
+				"Wear-Mechanical failure": [1.22, "b2"],
+				"General-Instrument Failure": [0.31, "b2"],
+				"Out of adjustment-Instrument Failure": [0.92, "b2"],
+				"General-Electrical Failure": [0.31, "b2"],
+				"Open circuit-Electrical failure": [0.31, "b2"]
+			},
+			"STD": {
+				"Failure Rate": 2.16,
+				"General-Mechanical Failure": [0.61, "b2"],
+				"Leakage-Mechanical Failure": [0.15, "b2"],
+				"Vibration-Mechanical failure": [0.15, "b2"],
+				"Looseness-Mechanical Failure": [0.15, "b2"],
+				"Corrosion-Material failure": [2.6, "b2"],
+				"Wear-Mechanical failure": [0.46, "b2"],
+				"Breakage": [0.31, "b2"],
+				"Fatigue-Material failure": [0.31, "b2"]
+			},
+			"UNK": {
+				"Failure Rate": 0.12
+			}
+		},
+		"cause_map_CO": {
+			"AIR": {
+				"Failure Rate": 3.33,
+				"General": [0.19, "b4"],
+				"Leakage": [0.05, "b4"],
+				"Clearance /alignment failure": [0.05, "b4"],
+				"Deformation": [0.05, "b4"],
+				"Looseness": [0.09, "b4"],
+				"Sticking": [0.05, "b4"],
+				"Wear": [0.09, "b4"],
+				"Breakage": [0.09, "b4"],
+				"Control failure": [0.84, "b5"],
+				"No signal /indication/alarm": [3.31, "b5"],
+				"Faulty signal/indication/alarm": [12.41, "b5"],
+				"Out of adjustment": [2.57, "b5"],
+				"Software error": [0.23, "b4"],
+				"No power/voltage": [0.05, "b4"],
+				"Faulty power/voltage": [12.41, "b5"],
+				"Blockage/plugged": [0.05, "b4"]
+			},
+			"BRD": {
+				"Failure Rate": 2.1,
+				"General": [0.19, "b4"],
+				"Clearance /alignment failure": [0.05, "b4"],
+				"Deformation": [0.05, "b4"],
+				"Sticking": [0.05, "b4"],
+				"Unknown": [0.14, "b4"]
+			},
+			"ELP": {
+				"Failure Rate": 3.06,
+				"General": [0.23, "b4"],
+				"Leakage": [1.21, "b5"],
+				"Clearance /alignment failure": [0.05, "b4"],
+				"Deformation": [0.28, "b4"],
+				"Looseness": [0.42, "b5"],
+				"Corrosion": [0.05, "b4"],
+				"Wear": [1.54, "b5"],
+				"Breakage": [0.05, "b4"],
+				"Faulty signal/indication/alarm": [0.05, "b4"],
+				"Out of adjustment": [0.05, "b5"],
+				"Unknown": [1.26, "b4"]
+			},
+			"ELU": {
+				"Failure Rate": 4.14,
+				"General": [0.14, "b4"],
+				"Leakage": [0.14, "b4"],
+				"Vibration": [0.14, "b4"],
+				"Clearance /alignment failure": [0.14, "b4"],
+				"Deformation": [0.14, "b4"],
+				"Looseness": [0.14, "b4"],
+				"Sticking": [0.14, "b4"],
+				"Cavitation": [0.14, "b4"],
+				"Corrosion": [0.14, "b4"],
+				"Erosion": [0.14, "b4"],
+				"Wear": [0.14, "b4"],
+				"Breakage": [0.14, "b4"],
+				"Fatigue": [0.14, "b4"],
+				"Overheating": [0.14, "b4"],
+				"Burst": [0.14, "b4"],
+				"Control failure": [0.14, "b4"],
+				"No signal /indication/alarm": [0.14, "b4"],
+				"Faulty signal/indication/alarm": [0.14, "b4"],
+				"Out of adjustment": [0.14, "b5"],
+				"Software error": [0.14, "b4"],
+				"Common cause/Common mode failure": [0.14, "b4"],
+				"Short circuiting": [0.14, "b4"],
+				"Open circuit": [0.14, "b4"],
+				"No power/voltage": [0.14, "b4"],
+				"Faulty power/voltage": [0.14, "b4"],
+				"Earth/isolation fault": [0.14, "b4"],
+				"Blockage/plugged": [0.14, "b4"],
+				"Contamination": [0.14, "b4"],
+				"Miscellaneous external influences": [0.14, "b4"],
+				"No cause found": [0.14, "b4"],
+				"Combined causes": [0.14, "b4"],
+				"Other": [0.14, "b4"],
+				"Unknown": [0.14, "b4"]
+			},
+			"ERO": {
+				"Failure Rate": 2.75,
+				"General": [0.28, "b4"],
+				"Leakage": [0.05, "b4"],
+				"Vibration": [0.14, "b4"],
+				"Clearance /alignment failure": [0.05, "b4"],
+				"Sticking": [0.14, "b4"],
+				"Burst": [0.05, "b4"],
+				"Control failure": [0.42, "b5"],
+				"Faulty signal/indication/alarm": [0.14, "b4"],
+				"Out of adjustment": [0.23, "b5"],
+				"Open circuit": [0.05, "b4"],
+				"Blockage/plugged": [0.14, "b4"],
+				"Unknown": [0.09, "b4"]
+			},
+			"FTS": {
+				"Failure Rate": 9.02,
+				"General": [0.33, "b4"],
+				"Leakage": [0.09, "b4"],
+				"Vibration": [0.05, "b4"],
+				"Looseness": [0.05, "b4"],
+				"Sticking": [0.05, "b4"],
+				"Burst": [0.05, "b4"],
+				"Control failure": [0.09, "b4"],
+				"Faulty signal/indication/alarm": [0.19, "b5"],
+				"Faulty power/voltage": [0.14, "b4"],
+				"Contamination": [0.05, "b4"],
+				"Miscellaneous external influences": [0.05, "b4"],
+				"Unknown": [0.65, "b4"]
+			},
+			"HIO": {
+				"Failure Rate": 0.85,
+				"General": [0.09, "b4"],
+				"Wear": [0.05, "b4"],
+				"Overheating": [0.19, "b5"],
+				"Unknown": [0.05, "b4"]
+			},
+			"INL": {
+				"Failure Rate": 1.5,
+				"General": [0.37, "b4"],
+				"Leakage": [0.56, "b5"],
+				"Looseness": [0.05, "b4"],
+				"Sticking": [0.09, "b4"],
+				"Wear": [0.56, "b5"],
+				"Breakage": [0.19, "b4"],
+				"Faulty signal/indication/alarm": [0.05, "b4"],
+				"Out of adjustment": [0.05, "b4"],
+				"Contamination": [0.19, "b5"],
+				"Unknown": [1.49, "b4"]
+			},
+			"LOO": {
+				"Failure Rate": 0.44,
+				"General": [0.19, "b4"],
+				"Leakage": [0.28, "b5"],
+				"Sticking": [0.05, "b4"],
+				"Wear": [0.14, "b5"],
+				"Out of adjustment": [0.05, "b5"],
+				"Contamination": [0.28, "b5"],
+				"Unknown": [0.28, "b4"]
+			},
+			"NOI": {
+				"Failure Rate": 1.72,
+				"General": [0.51, "b4"],
+				"Vibration": [0.19, "b5"],
+				"Deformation": [0.05, "b4"],
+				"Looseness": [0.05, "b4"],
+				"Wear": [0.19, "b5"],
+				"Breakage": [0.14, "b4"],
+				"Unknown": [0.09, "b4"]
+			},
+			"OHE": {
+				"Failure Rate": 2.56,
+				"Leakage": [0.05, "b4"],
+				"Clearance /alignment failure": [0.05, "b5"],
+				"General": [0.05, "b4"],
+				"Wear": [0.05, "b4"],
+				"Overheating": [0.42, "b5"],
+				"Control failure": [0.09, "b4"],
+				"Out of adjustment": [0.05, "b4"],
+				"Faulty power/voltage": [0.05, "b4"],
+				"Earth/isolation fault": [0.05, "b4"],
+				"Blockage/plugged": [0.28, "b5"],
+				"No cause found": [0.05, "b4"],
+				"Combined causes": [0.14, "b4"],
+				"Unknown": [0.09, "b4"]
+			},
+			"OTH": {
+				"Failure Rate": 4.57
+			},
+			"PDE": {
+				"Failure Rate": 8.34,
+				"General": [0.98, "b4"],
+				"Leakage": [0.05, "b4"],
+				"Vibration": [0.05, "b4"],
+				"Clearance /alignment failure": [0.09, "b4"],
+				"Sticking": [0.05, "b4"],
+				"Wear": [0.28, "b5"],
+				"Overheating": [0.05, "b4"],
+				"Control failure": [1.35, "b5"],
+				"Faulty signal/indication/alarm": [0.37, "b5"],
+				"Out of adjustment": [0.79, "b5"],
+				"Software error": [0.05, "b4"],
+				"Open circuit": [0.05, "b4"],
+				"Faulty power/voltage": [0.05, "b4"],
+				"Blockage/plugged": [2.75, "b5"],
+				"Contamination": [0.23, "b5"],
+				"Miscellaneous external influences": [0.19, "b4"],
+				"No cause found": [0.05, "b4"],
+				"Combined causes": [0.05, "b4"],
+				"Other": [0.14, "b4"],
+				"Unknown": [0.09, "b4"]
+			},
+			"PLU": {
+				"Failure Rate": 1.51,
+				"General": [0.14, "b4"],
+				"Clearance /alignment failure": [0.05, "b4"],
+				"Software error": [0.05, "b5"],
+				"Short circuiting": [0, "b4"],
+				"Blockage/plugged": [0.61, "b5"],
+				"Miscellaneous external influences": [0.05, "b4"]
+			},
+			"SER": {
+				"Failure Rate": 0.32,
+				"General": [0.84, "b4"],
+				"Leakage": [0.75, "b5"],
+				"Vibration": [0.09, "b4"],
+				"Clearance /alignment failure": [0.09, "b4"],
+				"Looseness": [0.56, "b5"],
+				"Sticking": [0.23, "b4"],
+				"Corrosion": [0.28, "b5"],
+				"Wear": [0.65, "b5"],
+				"Breakage": [0.28, "b5"],
+				"Control failure": [0.19, "b4"],
+				"No signal /indication/alarm": [0.09, "b4"],
+				"Faulty signal/indication/alarm": [0.23, "b5"],
+				"Out of adjustment": [0.65, "b5"],
+				"Software error": [0.09, "b4"],
+				"Short circuiting": [0.09, "b4"],
+				"No power/voltage": [0.09, "b4"],
+				"Faulty power/voltage": [0.19, "b4"],
+				"Earth/isolation fault": [0.09, "b4"],
+				"Contamination": [0.37, "b5"],
+				"Miscellaneous external influences": [0.47, "b4"]
+			},
+			"STD": {
+				"Failure Rate": 0.39,
+				"General": [0.37, "b4"],
+				"Deformation": [0.05, "b4"],
+				"Corrosion": [0.05, "b5"],
+				"Breakage": [0.05, "b5"],
+				"Contamination": [0.05, "b5"]
+			},
+			"STP": {
+				"Failure Rate": 0.78,
+				"Control failure": [0.05, "b5"],
+				"No signal /indication/alarm": [0.09, "b5"],
+				"Software error": [0.05, "b4"],
+				"General": [0.05, "b4"],
+				"Faulty power/voltage": [0.05, "b4"],
+				"Blockage/plugged": [0.09, "b5"]
+			},
+			"UNK": {
+				"Failure Rate": 0.8
+			},
+			"UST": {
+				"Failure Rate": 20.59,
+				"General": [0.47, "b4"],
+				"Leakage": [0.05, "b4"],
+				"Vibration": [0.09, "b5"],
+				"Sticking": [0.05, "b4"],
+				"Wear": [0.05, "b4"],
+				"Overheating": [0.05, "b4"],
+				"Burst": [0.09, "b5"],
+				"Control failure": [0.47, "b5"],
+				"No signal /indication/alarm": [0.05, "b4"],
+				"Out of adjustment": [0.09, "b5"],
+				"Software error": [0.05, "b4"],
+				"Open circuit": [0.05, "b4"],
+				"No power/voltage": [0, "b4"],
+				"Faulty power/voltage": [0.23, "b4"],
+				"Contamination": [0.09, "b5"],
+				"Miscellaneous external influences": [0.05, "b4"],
+				"No cause found": [0.05, "b4"],
+				"Unknown": [0.23, "b4"]
+			},
+			"VIB": {
+				"Failure Rate": 9.68,
+				"General": [0.65, "b4"],
+				"Leakage": [0.33, "b4"],
+				"Vibration": [2.01, "b5"],
+				"Clearance /alignment failure": [0.37, "b5"],
+				"Deformation": [0.51, "b5"],
+				"Looseness": [0.19, "b5"],
+				"Wear": [0.23, "b5"],
+				"Breakage": [0.05, "b4"],
+				"Control failure": [0.05, "b5"],
+				"Software error": [0.05, "b4"],
+				"Faulty power/voltage": [0.05, "b4"],
+				"Blockage/plugged": [0.05, "b5"],
+				"Miscellaneous external influences": [0.05, "b4"]
+			}
+		},
+		"cause_map_PU": {
+			"AIR": {
+				"Failure Rate": 9.13,
+				"General": [0.05, "b6"],
+				"Leakage": [0.16, "b6"],
+				"Vibration": [0.27, "b6"],
+				"Deformation": [0.05, "b6"],
+				"Looseness": [0.16, "b6"],
+				"Corrosion": [0.05, "b6"],
+				"Wear": [0.05, "b6"],
+				"Fatigue": [0.05, "b6"],
+				"Control failure": [0.65, "b6"],
+				"No signal /indication/alarm": [2.93, "b6"],
+				"Faulty signal/indication/alarm": [12.21, "b6"],
+				"Out of adjustment": [2.22, "b6"],
+				"Software error": [0.05, "b6"],
+				"Short circuiting": [0.11, "b6"],
+				"Open circuit": [0.22, "b6"],
+				"No power/voltage": [2.93, "b6"],
+				"Faulty power/voltage": [0.11, "b6"],
+				"Earth/isolation fault": [0.05, "b6"],
+				"Blockage/plugged": [0.6, "b6"],
+				"Contamination": [0.22, "b6"],
+				"Miscellaneous external influences": [0.16, "b6"]
+			},
+			"BRD": {
+				"Failure Rate": 3.22,
+				"Leakage": [0.11, "b6"],
+				"Vibration": [0.27, "b6"],
+				"Clearance /alignment failure": [0.05, "b6"],
+				"Looseness": [0.11, "b6"],
+				"Erosion": [0.38, "b6"],
+				"Wear": [0.43, "b6"],
+				"Breakage": [0.11, "b6"],
+				"Overheating": [0.05, "b6"],
+				"No signal /indication/alarm": [0.05, "b6"],
+				"Blockage/plugged": [0.05, "b6"]
+			},
+			"ELP": {
+				"Failure Rate": 10.66,
+				"Leakage": [9.28, "b6"],
+				"Vibration": [0.11, "b6"],
+				"Clearance /alignment failure": [0.16, "b6"],
+				"Looseness": [0.54, "b6"],
+				"Cavitation": [0.05, "b6"],
+				"Corrosion": [0.16, "b6"],
+				"Erosion": [0.6, "b6"],
+				"Wear": [1.57, "b6"],
+				"Fatigue": [0.05, "b6"],
+				"Blockage/plugged": [0.05, "b6"],
+				"Miscellaneous external influences": [0.05, "b6"]
+			},
+			"ELU": {
+				"Failure Rate": 4.04,
+				"Leakage": [5.48, "b6"],
+				"Vibration": [0.16, "b6"],
+				"Clearance /alignment failure": [0.05, "b6"],
+				"Deformation": [0.11, "b6"],
+				"Looseness": [0.54, "b6"],
+				"Cavitation": [0.11, "b6"],
+				"Corrosion": [0.33, "b6"],
+				"Erosion": [0.05, "b6"],
+				"Wear": [2.44, "b6"],
+				"Breakage": [0.22, "b6"],
+				"Fatigue": [0.11, "b6"],
+				"Out of adjustment": [0.05, "b6"],
+				"Blockage/plugged": [0.11, "b6"]
+			},
+			"ERO": {
+				"Failure Rate": 0.74,
+				"Leakage": [0.11, "b6"],
+				"Corrosion": [0.05, "b6"],
+				"Breakage": [0.16, "b6"],
+				"Control failure": [0.16, "b6"],
+				"Faulty signal/indication/alarm": [0.05, "b6"],
+				"Out of adjustment": [0.27, "b6"],
+				"Faulty power/voltage": [0.05, "b6"]
+			},
+			"FTS": {
+				"Failure Rate": 2.5,
+				"Leakage": [0.11, "b6"],
+				"Vibration": [0.11, "b6"],
+				"Looseness": [0.05, "b6"],
+				"Sticking": [0.16, "b6"],
+				"Corrosion": [0.11, "b6"],
+				"Control failure": [0.16, "b6"],
+				"Faulty signal/indication/alarm": [0.16, "b6"],
+				"Common cause/Common mode failure": [0.05, "b6"],
+				"Blockage/plugged": [0.05, "b6"]
+			},
+			"HIO": {
+				"Failure Rate": 0.25,
+				"Leakage": [0.05, "b6"],
+				"Vibration": [0.05, "b6"],
+				"Wear": [0.05, "b6"],
+				"Control failure": [0.11, "b6"],
+				"Blockage/plugged": [0.11, "b6"]
+			},
+			"INL": {
+				"Failure Rate": 1.35,
+				"Leakage": [2.01, "b6"],
+				"Vibration": [0.05, "b6"],
+				"Looseness": [0.05, "b6"],
+				"General": [0.05, "b6"],
+				"Corrosion": [0.11, "b6"],
+				"Wear": [0.05, "b6"],
+				"Burst": [0.05, "b6"],
+				"Blockage/plugged": [0.05, "b6"],
+				"Contamination": [0.22, "b6"]
+			},
+			"LOO": {
+				"Failure Rate": 1.35,
+				"General - Mechanical failure": [0.16, "b6"],
+				"Vibration": [0.05, "b6"],
+				"Clearance/alignment failure": [0.05, "b6"],
+				"Looseness": [0.05, "b6"],
+				"General - Material failure": [0.05, "b6"],
+				"Erosion": [0.11, "b6"],
+				"Wear": [0.05, "b6"],
+				"Breakage": [0.05, "b6"],
+				"Blockage/plugged": [0.65, "b6"]
+			},
+			"NOI": {
+				"Failure Rate": 0.48,
+				"General": [0.22, "b6"],
+				"Vibration": [0.16, "b6"],
+				"Looseness": [0.05, "b6"],
+				"Wear": [0.16, "b6"],
+				"Breakage": [0.05, "b6"],
+				"Out of adjustment": [0.05, "b6"],
+				"Blockage/plugged": [0.05, "b6"]
+			},
+			"OHE": {
+				"Failure Rate": 1.17,
+				"General": [0.05, "b6"],
+				"Leakage": [0.11, "b6"],
+				"Clearance/alignment failure": [0.16, "b6"],
+				"Corrosion": [0.05, "b6"],
+				"Wear": [0.05, "b6"],
+				"Overheating": [0.38, "b6"],
+				"Out of adjustment": [0.05, "b6"],
+				"Blockage/plugged": [0.11, "b6"]
+			},
+			"PDE": {
+				"Failure Rate": 2.07,
+				"General - Mechanical failure": [0.05, "b6"],
+				"Leakage": [0.05, "b6"],
+				"Vibration": [0.05, "b6"],
+				"Clearance/alignment failure": [0.05, "b6"],
+				"Deformation": [0.05, "b6"],
+				"General - Material failure": [0.05, "b6"],
+				"Corrosion": [0.11, "b6"],
+				"Wear": [0.49, "b6"],
+				"Control failure": [0.27, "b6"],
+				"Faulty signal/indication/alarm": [0.22, "b6"],
+				"Out of adjustment": [0.27, "b6"],
+				"General - Electrical failure": [0.05, "b6"],
+				"Blockage/plugged": [0.71, "b6"],
+				"Contamination": [0.19, "b6"]
+			},
+			"PLU": {
+				"Failure Rate": 1.41,
+				"Clearance/alignment failure": [0.05, "b6"],
+				"Corrosion": [0.05, "b6"],
+				"Wear": [0.05, "b6"],
+				"Blockage/plugged": [1.47, "b6"],
+				"Contamination": [0.05, "b6"]
+			},
+			"SER": {
+				"Failure Rate": 0.11,
+				"General - Mechanical failure": [0.49, "b6"],
+				"Vibration": [0.05, "b6"],
+				"Clearance/alignment failure": [0.16, "b6"],
+				"Deformation": [0.16, "b6"],
+				"Looseness": [0.22, "b6"],
+				"Sticking": [0.16, "b6"],
+				"General - Material failure": [0.16, "b6"],
+				"Corrosion": [0.76, "b6"],
+				"Erosion": [0.05, "b6"],
+				"Wear": [0.49, "b6"],
+				"Breakage": [0.38, "b6"],
+				"No signal/indication/alarm": [0.05, "b6"],
+				"Faulty signal/indication/alarm": [0.11, "b6"],
+				"General - Electrical failure": [0.49, "b6"],
+				"No power/voltage": [0.05, "b6"],
+				"Earth/isolation fault": [0.05, "b6"],
+				"Blockage/plugged": [2.33, "b6"],
+				"Contamination": [0.6, "b6"],
+				"Miscellaneous external influences": [0.33, "b6"]
+			},
+			"STD": {
+				"Failure Rate": 0.75,
+				"General - Mechanical failure": [0.54, "b6"],
+				"Deformation": [0.05, "b6"],
+				"General - Material failure": [0.11, "b6"],
+				"Corrosion": [0.27, "b6"],
+				"Wear": [0.11, "b6"],
+				"Breakage": [0.05, "b6"],
+				"Burst": [0.05, "b6"],
+				"Miscellaneous external influences": [0.05, "b6"]
+			},
+			"UST": {
+				"Failure Rate": 3.8,
+				"General - Mechanical failure": [0.05, "b6"],
+				"Vibration": [0.11, "b6"],
+				"Clearance/alignment failure": [0.05, "b6"],
+				"Sticking": [0.05, "b6"],
+				"General - Material failure": [0.05, "b6"],
+				"Wear": [0.05, "b6"],
+				"Fatigue": [0.05, "b6"],
+				"Overheating": [0.05, "b6"],
+				"Control failure": [0.22, "b6"],
+				"No signal/indication/alarm": [0.05, "b6"],
+				"Faulty signal/indication/alarm": [0.98, "b6"],
+				"Out of adjustment": [0.16, "b6"],
+				"Software error": [0.05, "b6"],
+				"General - Electrical failure": [0.11, "b6"],
+				"Blockage/plugged": [0.05, "b6"],
+				"Miscellaneous external influences": [0.05, "b6"]
+			},
+			"VIB": {
+				"Failure Rate": 3.8,
+				"General - Mechanical failure": [0.43, "b6"],
+				"Leakage": [0.05, "b6"],
+				"Vibration": [1.47, "b6"],
+				"Clearance/alignment failure": [0.98, "b6"],
+				"Looseness": [0.27, "b6"],
+				"Sticking": [0.11, "b6"],
+				"General - Material failure": [0.11, "b6"],
+				"Corrosion": [0.11, "b6"],
+				"Wear": [0.6, "b6"],
+				"Breakage": [0.11, "b6"],
+				"Burst": [0.11, "b6"],
+				"Out of adjustment": [0.33, "b6"],
+				"Blockage/plugged": [0.11, "b6"]
+			}
+		}
+	}
+}

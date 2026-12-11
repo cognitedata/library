@@ -1,0 +1,104 @@
+space: dm_sol_rca_app
+externalId: RCAConfig
+name: RCA config
+description: Stores one Root Cause Analysis config node per CDF project. Each section is one JSON object.
+usedFor: node
+properties:
+  schemaVersion:
+    name: Schema version
+    description: Content shape version of this config node. Starts at 1. The app rejects a version it does not support.
+    nullable: false
+    type:
+      list: false
+      type: int32
+  name:
+    name: Name
+    description: Human-readable label for this config node, shown in Fusion.
+    nullable: true
+    type:
+      list: false
+      type: text
+  description:
+    name: Description
+    description: Short explanation of this config node, shown in Fusion.
+    nullable: true
+    type:
+      list: false
+      type: text
+  dataModel:
+    name: Data model
+    description: View references the app reads (asset, equipment, file, fileCategory, timeSeries, notification, workOrder, and diagramAnnotation).
+    nullable: false
+    type:
+      list: false
+      type: json
+  viewMappings:
+    name: View mappings
+    description: Per view, property names for display labels, descriptions, canvas cards, previews, asset relations, intake search, and intake selection.
+    nullable: false
+    type:
+      list: false
+      type: json
+  agents:
+    name: Agents
+    description: External ids of the data retrieval and RCA analysis agents, API versions, message cap, and the Ask Atlas resource server uri.
+    nullable: false
+    type:
+      list: false
+      type: json
+  canvas:
+    name: Canvas
+    description: Industrial Canvas schema space, instance space, and canvas, item, and annotation views.
+    nullable: false
+    type:
+      list: false
+      type: json
+  solutionTag:
+    name: Solution tag
+    description: View, instance space, external id, and name of the solution tag attached to canvases the app creates.
+    nullable: false
+    type:
+      list: false
+      type: json
+  fusion:
+    name: Fusion
+    description: Fusion host suffix, search and canvas workspaces, and optional fallback organization when the app is not opened from Fusion.
+    nullable: false
+    type:
+      list: false
+      type: json
+  cluster:
+    name: Cluster
+    description: API host suffix used to derive the cluster id from the session base URL.
+    nullable: true
+    type:
+      list: false
+      type: json
+  llm:
+    name: LLM
+    description: Optional model override and per-task token/temperature parameters for chat completions.
+    nullable: true
+    type:
+      list: false
+      type: json
+  conventions:
+    name: Conventions
+    description: Customer naming heuristics such as related-entity id prefixes and incident file-category codes and name pattern.
+    nullable: true
+    type:
+      list: false
+      type: json
+  limits:
+    name: Limits
+    description: Record caps, search limits, batch sizes, page limits, stale times, and preview windows.
+    nullable: false
+    type:
+      list: false
+      type: json
+  prompts:
+    name: Prompts
+    description: Instruction text, JSON schemas, and tool descriptions for the LLM prompts. Placeholders are filled at runtime.
+    nullable: true
+    type:
+      list: false
+      type: json

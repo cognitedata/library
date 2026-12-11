@@ -52,7 +52,8 @@ modules/
 │       ├── operations_summarizer/   # dp:operations_summarizer
 │       ├── qualitizer/
 │       ├── work_package_generator/  # dp:work_package_generator
-│       └── context_quality_dashboard/ # Contextualization Quality Dashboard app (dp:context_quality)
+│       ├── context_quality_dashboard/ # Contextualization Quality Dashboard app (dp:context_quality)
+│       └── root_cause_analysis/       # Root Cause Analysis Flows app (dp:root_cause_analysis)
 │
 └── custom/
     └── my_module/               # Empty template (see custom/README.md)
@@ -79,6 +80,7 @@ These are the packs exposed in the Toolkit menu (from `packages.toml`):
 | `dp:operations_summarizer` | Operations Summarizer | `tools/apps/operations_summarizer` |
 | `dp:work_package_generator` | Work Package Generator | `tools/apps/work_package_generator` |
 | `tool` | Tools and Accelerators | `tools/apps/qualitizer` |
+| `dp:root_cause_analysis` | Root Cause Analysis | `tools/apps/root_cause_analysis` |
 | `dp:emptymodule` | Empty Module | `custom/my_module` |
 
 Some modules appear in more than one pack (for example `contextualization/cdf_file_annotation` is in `dp:foundation`, `dp:quickstart`, and `dp:contextualization`). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how `package_id` relates to multi-pack membership.
