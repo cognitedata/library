@@ -1,0 +1,14 @@
+externalId: tr_sap_all_to_oil_and_gas_instrument_equipment
+name: Oil and gas instrument equipment from SAP
+destination:
+  dataModel:
+    space: '{{ enterprise_space }}'
+    externalId: '{{ enterprise_data_model_external_id }}'
+    version: '{{ dm_enterprise_version }}'
+    destinationType: InstrumentEquipment
+  instanceSpace: '{{ instance_space }}'
+  type: instances
+dataSetExternalId: '{{ dataset_external_id }}'
+ignoreNullFields: true
+isPublic: true
+conflictMode: upsert

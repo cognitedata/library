@@ -8,18 +8,19 @@ the `Files` view and CFIHOS diagram-annotation edges of the CFIHOS Oil & Gas dom
 records instead of the SharePoint-style sample data.
 
 > **Diagram-annotation cleanup:** the `diagram_annotation.*` RAW data, its 3 transformation
-> pairs, and the standalone `wf_diagram_annotation.*` workflow work on their own — this module
+> pairs, and the standalone `wf_sharepoint_all_to_oil_and_gas.*` workflow work on their own — this module
 > doesn't require `contextualization/cdf_file_annotation` to produce annotation edges. But
 > `dp:quickstart` installs both, and running both together would write competing
 > `CogniteDiagramAnnotation` edges. `common/cdf_project_foundation`'s setup wizard
 > (`setup_project.py`) detects this and automatically removes the diagram-annotation files
 > from your project (and the matching tasks from `common/cdf_ingestion`'s workflow) the first
 > time it runs — nothing is removed from the library module itself, and a project using only
-> this module keeps the synthetic pipeline unchanged. `tr_file_all_to_file` (populates `Files`)
+> this module keeps the synthetic pipeline unchanged. `tr_sharepoint_all_to_oil_and_gas_file` (populates `Files`)
 > is never removed by either path.
 
 ## Module Components
 
+- `raw/sharepoint.Database.yaml` — the `raw_files_all_sharepoint` RAW database (`raw_database_sharepoint`).
 - `raw/file.Table.yaml`, `diagram_annotation.Table.yaml` — RAW table definitions.
 - `upload_data/RAW/` — matching manifests, synthetic CSV rows, and a `resources/` folder used by
   the file manifest.
@@ -73,6 +74,7 @@ cdf_sharepoint_data_dump/
 ├── module.toml
 ├── default.config.yaml
 ├── raw/
+│   ├── sharepoint.Database.yaml
 │   ├── file.Table.yaml
 │   └── diagram_annotation.Table.yaml
 ├── upload_data/
@@ -82,8 +84,10 @@ cdf_sharepoint_data_dump/
 │       ├── diagram_annotation.Manifest.yaml
 │       ├── diagram_annotation.RawRows.csv
 │       └── resources/
-└── transformations/
-    └── <4 tr_*.Transformation.{yaml,sql} pairs>
+├── transformations/
+│   └── <4 tr_sharepoint_all_to_oil_and_gas_*.Transformation.{yaml,sql} pairs>
+└── workflows/
+    └── wf_sharepoint_all_to_oil_and_gas.{Workflow,WorkflowVersion,WorkflowTrigger}.yaml
 ```
 
 ## Support
