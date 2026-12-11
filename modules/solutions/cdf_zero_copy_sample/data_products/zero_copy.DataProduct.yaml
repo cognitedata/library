@@ -1,0 +1,27 @@
+externalId: {{ dataProductExternalId }}
+name: Zero Copy Core
+description: Core views synced to Iceberg tables via CDF Workflows and Data Modeling triggers.
+schemaSpace: {{ dataProductSchemaSpace }}
+isGoverned: false
+tags:
+  - zero-copy
+  - iceberg
+instanceScope:
+  - source:
+      type: view
+      space: {{ schemaSpace }}
+      externalId: {{ viewAssetExternalId }}
+    read:
+      - {{ instanceSpace }}
+  - source:
+      type: view
+      space: {{ schemaSpace }}
+      externalId: {{ viewEquipmentExternalId }}
+    read:
+      - {{ instanceSpace }}
+  - source:
+      type: view
+      space: {{ schemaSpace }}
+      externalId: {{ viewTimeSeriesExternalId }}
+    read:
+      - {{ instanceSpace }}

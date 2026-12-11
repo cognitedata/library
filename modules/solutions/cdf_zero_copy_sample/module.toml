@@ -1,0 +1,7 @@
+[module]
+title = "Zero Copy Sync Sample"
+id = "dp:zero_copy_sync:cdf_zero_copy_sample"
+package_id = "dp:zero_copy_sync"
+description = "Data Product (defaulting to Cognite Core views) with parameterized Iceberg zero-copy sync workflow and per-view noBackfill data modeling triggers."
+is_selected_by_default = true
+tags = ["zero-copy", "iceberg", "dataproducts", "workflows"]
