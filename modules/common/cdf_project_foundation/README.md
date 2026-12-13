@@ -364,7 +364,7 @@ interactively.
 2. Prompts for which environments to set up (all three, dev only, dev+prod, or custom).
 3. Asks for the CDF project name for each selected environment (pre-filled on re-run).
 4. Asks for an required site / location name — used as access-group suffix and source system location.
-5. Prompts for source system integration owner and data owner contacts (shared or per-module).
+5. Prompts for source system integration owner, data owner and operational owner contacts (shared or per-module).
    - For the CFIHOS data model: prompts for **data model owner** name and email (renamed from "integration owner" to reflect its purpose).
 6. Prompts for group source IDs (Entra ID object IDs) and writes them to `.env`.
 7. Asks for the Streamlit ApplicationOwner email if `cdf_file_annotation` is installed.

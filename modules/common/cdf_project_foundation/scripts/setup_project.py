@@ -398,6 +398,7 @@ def resolve_sourcesystem_variables(
     integration_owners: dict[str, tuple[str, str]] | None = None,
     data_owners: dict[str, tuple[str, str]] | None = None,
     extractor_group_source_ids: dict[str, str] | None = None,
+    operational_owners: dict[str, tuple[str, str]] | None = None,
 ) -> dict[str, dict[str, str]]:
     result: dict[str, dict[str, str]] = {}
     for module in installed_modules:
@@ -421,6 +422,13 @@ def resolve_sourcesystem_variables(
             if email:
                 vars_["data_owner_email"] = email
             vars_["data_owner_send_notification"] = "true" if email else "false"
+        if operational_owners and module in operational_owners:
+            name, email = operational_owners[module]
+            if name:
+                vars_["operational_owner_name"] = name
+            if email:
+                vars_["operational_owner_email"] = email
+            vars_["operational_owner_send_notification"] = "true" if email else "false"
         if extractor_group_source_ids and module in extractor_group_source_ids:
             env_var = extractor_group_source_ids[module]
             vars_["extractor_group_source_id"] = f"${{{env_var}}}"
@@ -468,6 +476,7 @@ def build_overlay(
     repo_root: Path | None = None,
     previous_site: str = "",
     ingestion_instance_spaces: list[str] | None = None,
+    operational_owners: dict[str, tuple[str, str]] | None = None,
 ) -> dict:
     """Full ``variables.modules`` overlay dict to merge into a config file.
 
@@ -512,7 +521,13 @@ def build_overlay(
     if installed_ss:
         modules_vars.update(
             resolve_sourcesystem_variables(
-                installed_ss, env, site, integration_owners, data_owners, extractor_group_source_ids
+                installed_ss,
+                env,
+                site,
+                integration_owners,
+                data_owners,
+                extractor_group_source_ids,
+                operational_owners,
             )
         )
     # instanceSpaces for consumer group: project-level DM space + one per installed extractor.
@@ -1253,6 +1268,7 @@ def _read_existing_values(
         "app_owner": "",
         "integration_owners": {},
         "data_owners": {},
+        "operational_owners": {},
         "ingestion_instance_spaces": [],
         "cfihos_admin_user": "",
         "cfihos_integration_owner_name": "",
@@ -1341,6 +1357,11 @@ def _read_existing_values(
                     mv.get("data_owner_name", ""),
                     mv.get("data_owner_email", ""),
                 )
+            if mv.get("operational_owner_name") or mv.get("operational_owner_email"):
+                existing["operational_owners"][module] = (
+                    mv.get("operational_owner_name", ""),
+                    mv.get("operational_owner_email", ""),
+                )
     return existing
 
 
@@ -1379,17 +1400,19 @@ def _prompt_source_system_ownership(
     installed_ss: list[str],
     existing_integration: dict[str, tuple[str, str]] | None = None,
     existing_data: dict[str, tuple[str, str]] | None = None,
-) -> tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str]]]:
-    """Prompt for integration and data owner details for installed source systems.
+    existing_operational: dict[str, tuple[str, str]] | None = None,
+) -> tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str]], dict[str, tuple[str, str]]]:
+    """Prompt for integration, data and operational owner details for installed source systems.
 
-    Pre-fills prompts from *existing_integration* / *existing_data* on re-runs.
-    Returns (integration_owners, data_owners) — each a dict of module → (name, email).
+    Pre-fills prompts from *existing_integration* / *existing_data* / *existing_operational* on re-runs.
+    Returns (integration_owners, data_owners, operational_owners) — each a dict of module → (name, email).
     """
     if not installed_ss:
-        return {}, {}
+        return {}, {}, {}
 
     ei = existing_integration or {}
     ed = existing_data or {}
+    eo = existing_operational or {}
 
     _section(t("Source System Ownership"))
     _hint(t("Installed: {modules}").format(modules=", ".join(_module_label(m) for m in installed_ss)))
@@ -1430,7 +1453,25 @@ def _prompt_source_system_ownership(
             _warn_if_no_email(f"{t('Data owner').lower()} ({_module_label(m)})", email)
             data_owners[m] = (name, email)
 
-    return integration_owners, data_owners
+    # ── Operational owner ─────────────────────────────────────────────────────
+    print()
+    operational_owners: dict[str, tuple[str, str]] = {}
+    shared_ops_default = _all_same(eo) if eo else True
+    if prompt_yes_no(t("Same operational owner for all source systems?"), default=shared_ops_default):
+        first = next(iter(eo.values()), ("", "")) if eo else ("", "")
+        name, email = _prompt_owner(f"  {t('Operational owner')}", *first)
+        _warn_if_no_email(t("Operational owner").lower(), email)
+        for m in installed_ss:
+            operational_owners[m] = (name, email)
+    else:
+        for m in installed_ss:
+            print(f"\n  {_module_label(m)}")
+            dn, de = eo.get(m, ("", ""))
+            name, email = _prompt_owner(f"    {t('Operational owner')}", dn, de)
+            _warn_if_no_email(f"{t('Operational owner').lower()} ({_module_label(m)})", email)
+            operational_owners[m] = (name, email)
+
+    return integration_owners, data_owners, operational_owners
 
 
 def _cleanup_file_annotation_module(repo_root: Path | None = None) -> None:
@@ -1820,6 +1861,7 @@ def _write_wizard_configs(
     app_owner: str,
     integration_owners: dict[str, tuple[str, str]],
     data_owners: dict[str, tuple[str, str]],
+    operational_owners: dict[str, tuple[str, str]],
     existing: dict,
     cfihos_admin_user: str,
     cfihos_integration_owner_name: str,
@@ -1847,6 +1889,7 @@ def _write_wizard_configs(
             repo_root=repo_root,
             previous_site=existing["site"],
             ingestion_instance_spaces=existing["ingestion_instance_spaces"],
+            operational_owners=operational_owners,
         )
         if write_config(path, env, project_names[env], overlay):
             changed_count += 1
@@ -1980,10 +2023,11 @@ def _run_wizard(
     project_names = _prompt_project_names(selected_envs, existing["project_names"])
     site = _prompt_site(existing["site"])
 
-    integration_owners, data_owners = _prompt_source_system_ownership(
+    integration_owners, data_owners, operational_owners = _prompt_source_system_ownership(
         installed_ss,
         existing_integration=existing["integration_owners"] or None,
         existing_data=existing["data_owners"] or None,
+        existing_operational=existing["operational_owners"] or None,
     )
 
     cfihos_admin_user = ""
@@ -2017,6 +2061,7 @@ def _run_wizard(
         app_owner=app_owner,
         integration_owners=integration_owners,
         data_owners=data_owners,
+        operational_owners=operational_owners,
         existing=existing,
         cfihos_admin_user=cfihos_admin_user,
         cfihos_integration_owner_name=cfihos_integration_owner_name,

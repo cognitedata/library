@@ -989,6 +989,48 @@ class TestSourceSystemSendNotification:
         assert result["cdf_pi_extractor"]["data_owner_send_notification"] == "true"
 
 
+class TestOperationalOwner:
+    """The operational owner is a third source-system contact, written like the other two."""
+
+    def test_operational_owner_variables_written(self) -> None:
+        from setup_project import resolve_sourcesystem_variables
+
+        result = resolve_sourcesystem_variables(
+            ["cdf_pi_extractor"],
+            "dev",
+            "oslo",
+            operational_owners={"cdf_pi_extractor": ("Ops Team", "ops@example.com")},
+        )
+        assert result["cdf_pi_extractor"]["operational_owner_name"] == "Ops Team"
+        assert result["cdf_pi_extractor"]["operational_owner_email"] == "ops@example.com"
+        assert result["cdf_pi_extractor"]["operational_owner_send_notification"] == "true"
+
+    def test_operational_owner_notification_false_without_email(self) -> None:
+        from setup_project import resolve_sourcesystem_variables
+
+        result = resolve_sourcesystem_variables(
+            ["cdf_pi_extractor"], "dev", "oslo", operational_owners={"cdf_pi_extractor": ("Ops Team", "")}
+        )
+        assert result["cdf_pi_extractor"]["operational_owner_send_notification"] == "false"
+        assert "operational_owner_email" not in result["cdf_pi_extractor"]
+
+    def test_operational_owner_not_written_when_not_passed(self) -> None:
+        from setup_project import resolve_sourcesystem_variables
+
+        result = resolve_sourcesystem_variables(["cdf_pi_extractor"], "dev", "oslo")
+        assert "operational_owner_send_notification" not in result["cdf_pi_extractor"]
+
+    def test_operational_owner_read_back_on_rerun(self, tmp_path: Path) -> None:
+        from setup_project import _read_existing_values
+
+        (tmp_path / "config.dev.yaml").write_text(
+            "variables:\n  modules:\n    cdf_pi_extractor:\n"
+            "      operational_owner_name: Ops Team\n      operational_owner_email: ops@example.com\n"
+        )
+        existing = _read_existing_values(tmp_path, ("dev",), ["cdf_pi_extractor"])
+        assert existing["operational_owners"] == {"cdf_pi_extractor": ("Ops Team", "ops@example.com")}
+
+
 class TestExtractorDataSetResources:
     """The DataSet resource must resolve from {{dataset}} — the same variable the
     extraction pipeline and the producer group already scope themselves to. A
