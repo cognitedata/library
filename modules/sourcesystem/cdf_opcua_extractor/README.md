@@ -81,6 +81,9 @@ variables:
 
       data_owner_name: "Data Owner"                           # Business contact for the data
       data_owner_email: "data.owner@example.com"
+
+      operational_owner_name: "Operational Owner"             # Monitors the pipeline and acts on alerts
+      operational_owner_email: "operational.owner@example.com"
 ```
 
 ## Environment Variables

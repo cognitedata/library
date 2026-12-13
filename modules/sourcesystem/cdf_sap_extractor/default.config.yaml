@@ -38,6 +38,12 @@ data_owner_name: ""
 data_owner_email: ""
 data_owner_send_notification: false
 
+# Operational owner (monitors the pipeline and acts on alerts)
+# Populated by setup_project.py wizard.
+operational_owner_name: ""
+operational_owner_email: ""
+operational_owner_send_notification: false
+
 # Extractor group source ID — one scoped producer group per extractor.
 extractor_group_source_id: ""
 

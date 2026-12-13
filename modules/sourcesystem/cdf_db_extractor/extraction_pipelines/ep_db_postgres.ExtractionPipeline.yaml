@@ -12,10 +12,10 @@ contacts:
     email: {{integration_owner_email}}
     role: Owner
     sendNotification: {{integration_owner_send_notification}}
-  - name: Cognite Support
-    email: support@cognite.com
+  - name: {{operational_owner_name}}
+    email: {{operational_owner_email}}
     role: Operational Owner
-    sendNotification: true
+    sendNotification: {{operational_owner_send_notification}}
   - name: {{data_owner_name}}
     email: {{data_owner_email}}
     role: Data Owner
