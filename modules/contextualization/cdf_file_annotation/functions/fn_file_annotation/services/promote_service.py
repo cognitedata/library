@@ -23,7 +23,6 @@ from cognite.client.exceptions import CogniteAPIError
 from fa_constants import (
     PROMOTE_CLEANUP_BATCH_SIZE,
     PROMOTE_RAW_FETCH_WORKERS,
-    SOFT_DELETE_LIMIT_MARKER,
     TAG_PROMOTE_ATTEMPTED,
     TAG_SCOPE_WIDE_DETECT,
     TRANSIENT_HTTP_CODES,
@@ -33,6 +32,7 @@ from services.entity_search_service import EntitySearchService
 from services.logger_service import CogniteFunctionLogger
 from services.promote_cache_service import CachedEntityInfo, CacheService
 from utils.data_structures import DiagramAnnotationStatus, PromoteTracker, add_unique_tags
+from utils.soft_delete_limit import is_soft_delete_limit
 
 
 @dataclass
@@ -410,7 +410,7 @@ class GeneralPromoteService(IPromoteService):
                         )
                 except CogniteAPIError as e:
                     # Unknown results may already be deleted; deferring them could lose a promotion.
-                    if not self._is_soft_delete_limit(e) or e.unknown:
+                    if not is_soft_delete_limit(e) or e.unknown:
                         self.tracker.add_edges(
                             promoted=batch_promoted, rejected=batch_rejected, ambiguous=batch_ambiguous
                         )
@@ -536,7 +536,7 @@ class GeneralPromoteService(IPromoteService):
                     break
                 self.client.data_modeling.instances.delete(edges=leftover_ids)
             except CogniteAPIError as e:
-                if self._is_soft_delete_limit(e):
+                if is_soft_delete_limit(e):
                     self.logger.warning(
                         "CDF still refuses deletes because of the soft-deleted instance limit; "
                         "leaving rejected edges on the sink node for a later run.",
@@ -555,11 +555,6 @@ class GeneralPromoteService(IPromoteService):
 
         if deleted_ids:
             self.logger.info(f"Deleted {len(deleted_ids)} rejected edge(s) left on the sink node by earlier runs.")
-
-    @staticmethod
-    def _is_soft_delete_limit(error: CogniteAPIError) -> bool:
-        """True when CDF refused a delete because the project holds too many soft-deleted instances."""
-        return error.code == 400 and SOFT_DELETE_LIMIT_MARKER in str(error.message)
 
     def _scope_property_names(self) -> tuple[str, str]:
         """Configured scope property names. Empty string means that level is off."""
