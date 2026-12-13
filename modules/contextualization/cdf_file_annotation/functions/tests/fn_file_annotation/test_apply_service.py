@@ -4,9 +4,11 @@ import json
 import sys
 from pathlib import Path
 from typing import cast
-from unittest.mock import MagicMock
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
+from cognite.client import ClientConfig, CogniteClient
+from cognite.client.credentials import Token
 from cognite.client.data_classes.data_modeling import EdgeApply, EdgeId, NodeId, ViewId
 from cognite.client.exceptions import CogniteAPIError
 
@@ -507,6 +509,32 @@ def test_only_raw_rows_of_edges_cdf_deleted_are_removed() -> None:
     client.data_modeling.instances.delete.assert_called_once()
     logged = " ".join(str(call.args[0]) for call in logger.info.call_args_list)
     assert "Deleted 1 doc, 0 tag, and 0 pattern annotations. Kept 2 old annotations" in logged
+
+
+def test_the_sdk_reports_deleted_edges_by_external_id_when_cdf_refuses_some() -> None:
+    """Runs the real SDK delete, one edge per request, so a refused request leaves the others deleted."""
+    client = CogniteClient(
+        ClientConfig(
+            client_name="test", project="test", credentials=Token("token"), base_url="https://api.cognitedata.com"
+        )
+    )
+    instances = client.data_modeling.instances
+
+    def post(url_path: str, json: dict[str, list[dict[str, str]]], **kwargs: object) -> MagicMock:
+        if json["items"][0]["externalId"] == "old-tag":
+            raise CogniteAPIError(SOFT_DELETE_LIMIT_MESSAGE, code=400)
+        return MagicMock()
+
+    with (
+        patch.object(instances, "_DELETE_LIMIT", 1, create=True),
+        patch.object(instances, "_post", side_effect=post),
+        patch.object(instances, "query", side_effect=[_query_result([OLD_DOC, OLD_TAG]), _query_result([])]),
+        patch.object(client.raw.rows, "delete") as raw_delete,
+    ):
+        counts = GeneralApplyService(client, _config(), MagicMock())._delete_annotations_for_file(FILE_ID)
+
+    raw_delete.assert_called_once_with(db_name=ANY, table_name="annotation_documents_docs", key=["old-doc"])
+    assert counts == {"doc": 1, "tag": 0, "pattern": 0, "kept": 1}
 
 
 def test_later_files_skip_deletes_after_cdf_refused_one() -> None:
