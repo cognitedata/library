@@ -21,10 +21,12 @@ from cognite.client.data_classes.data_modeling import (
 )
 from cognite.client.data_classes.data_modeling.query import EdgeResultSetExpression, Query, Select
 from cognite.client.data_classes.filters import And, Equals, HasData, In
+from cognite.client.exceptions import CogniteAPIError
 from fa_constants import FUNCTION_EXTERNAL_ID, QUERY_PAGE_SIZE
 from services.config_service import Config
 from services.logger_service import CogniteFunctionLogger
 from utils.data_structures import DiagramAnnotationStatus
+from utils.soft_delete_limit import is_soft_delete_limit
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,7 @@ class GeneralApplyService(IApplyService):
             space=config.finalize_function.apply_service.sink_node.space,
             external_id=config.finalize_function.apply_service.sink_node.external_id,
         )
+        self._deletes_refused: bool = False
 
     def process_and_apply_annotations_for_file(
         self,
@@ -106,6 +109,9 @@ class GeneralApplyService(IApplyService):
         Processes diagram detection results (regular and pattern mode), removes old annotations if needed,
         creates annotation edges in the data model, writes annotation data to RAW tables,
         and updates the file node's tag status.
+
+        When CDF refuses the clean because the project holds too many soft-deleted instances, the old
+        annotations it did not delete are kept and the new ones are still applied.
 
         The function uses spatial deduplication to prevent creating duplicate annotations when the same
         region is detected by both regular and pattern modes. Only annotations from regular mode that
@@ -129,11 +135,14 @@ class GeneralApplyService(IApplyService):
 
         if clean_old:
             deleted_counts = self._delete_annotations_for_file(file_id)
-            self.logger.info(
+            message = (
                 f"\t- Deleted {deleted_counts['doc']} doc, "
                 f"{deleted_counts['tag']} tag, and "
                 f"{deleted_counts['pattern']} pattern annotations."
             )
+            if deleted_counts["kept"]:
+                message += f" Kept {deleted_counts['kept']} old annotations CDF did not delete."
+            self.logger.info(message)
 
         has_regular = bool(regular_item and regular_item.get("annotations"))
         has_pattern = bool(pattern_item and pattern_item.get("annotations"))
@@ -225,29 +234,31 @@ class GeneralApplyService(IApplyService):
         Removes existing annotations created by this function for a file from both data model and RAW tables.
 
         Deletes annotation edges (doc-to-doc, doc-to-tag, and pattern annotations) and their
-        corresponding RAW table entries to prepare for fresh annotations.
+        corresponding RAW table entries to prepare for fresh annotations. Edges CDF refuses to delete
+        because of the soft-deleted instance limit are kept, together with their RAW rows.
 
         Args:
             file_id: NodeId of the file whose annotations should be deleted.
 
         Returns:
-            Dictionary with counts of deleted annotations: {"doc": int, "tag": int, "pattern": int}.
+            Counts of deleted annotations and of old annotations kept:
+            {"doc": int, "tag": int, "pattern": int, "kept": int}.
         """
 
-        counts = {"doc": 0, "tag": 0, "pattern": 0}
+        counts = {"doc": 0, "tag": 0, "pattern": 0, "kept": 0}
         std_edges = self._list_annotations_for_file(
             file_id, file_id.space
         )  # NOTE: Regular diagram detect annotations are stored in the file's instance space
         if std_edges:
-            edge_ids, doc_keys, tag_keys = [], [], []
+            deleted = self._delete_edges(std_edges)
+            doc_keys, tag_keys = [], []
             for edge in std_edges:
-                edge_ids.append(edge.as_id())
-                if edge.type.external_id == self.file_annotation_type:
+                if edge.external_id not in deleted:
+                    counts["kept"] += 1
+                elif edge.type.external_id == self.file_annotation_type:
                     doc_keys.append(edge.external_id)
                 else:
                     tag_keys.append(edge.external_id)
-            if edge_ids:
-                self.client.data_modeling.instances.delete(edges=edge_ids)
             if doc_keys:
                 self.client.raw.rows.delete(
                     db_name=self.raw_db,
@@ -266,10 +277,8 @@ class GeneralApplyService(IApplyService):
             file_id, self.sink_node_ref.space
         )  # NOTE: Annotations produced from pattern mode are stored in the same instance space as the sink node
         if pattern_edges:
-            edge_ids = [edge.as_id() for edge in pattern_edges]
-            row_keys = [edge.external_id for edge in pattern_edges]
-            if edge_ids:
-                self.client.data_modeling.instances.delete(edges=edge_ids)
+            deleted = self._delete_edges(pattern_edges)
+            row_keys = [edge.external_id for edge in pattern_edges if edge.external_id in deleted]
             if row_keys:
                 self.client.raw.rows.delete(
                     db_name=self.raw_db,
@@ -277,7 +286,44 @@ class GeneralApplyService(IApplyService):
                     key=row_keys,
                 )
             counts["pattern"] = len(row_keys)
+            counts["kept"] += len(pattern_edges) - len(row_keys)
         return counts
+
+    def _delete_edges(self, edges: list[Edge]) -> set[str]:
+        """
+        Deletes annotation edges of one instance space.
+
+        Once CDF refuses a delete because of the soft-deleted instance limit, deletes are skipped for the rest
+        of the function call: the limit only clears as soft-deleted instances are purged after their grace period.
+
+        Args:
+            edges: Edges to delete, all in the same instance space.
+
+        Returns:
+            External ids of the edges CDF deleted.
+
+        Raises:
+            CogniteAPIError: Any other delete error, or the limit error with results CDF did not report.
+        """
+        if self._deletes_refused:
+            return set()
+        try:
+            self.client.data_modeling.instances.delete(edges=[edge.as_id() for edge in edges])
+        except CogniteAPIError as e:
+            # Unknown results may already be deleted; keeping their RAW rows could leave them out of step.
+            if not is_soft_delete_limit(e) or e.unknown:
+                raise
+            self._deletes_refused = True
+            self.logger.warning(
+                "CDF refused annotation deletes: the project has reached its limit of soft-deleted instances. "
+                "Old annotations are kept and new ones are applied on top; deletes are skipped for the rest of "
+                "this function call. Soft-deleted instances are purged after a grace period (3 days by default); ask "
+                "Cognite Support to raise the limit if this persists.",
+                section="BOTH",
+            )
+            # The SDK reports deleted instances by external id only; all edges share one space.
+            return {item for item in e.successful if isinstance(item, str)}
+        return {edge.external_id for edge in edges}
 
     def _list_annotations_for_file(self, node_id: NodeId, edge_instance_space: str) -> list[Edge]:
         """

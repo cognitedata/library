@@ -7,7 +7,8 @@ from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
-from cognite.client.data_classes.data_modeling import EdgeApply, NodeId, ViewId
+from cognite.client.data_classes.data_modeling import EdgeApply, EdgeId, NodeId, ViewId
+from cognite.client.exceptions import CogniteAPIError
 
 sys.path.append(str(Path(__file__).parent))
 
@@ -400,3 +401,141 @@ def test_existing_annotations_are_read_from_every_space_with_their_properties() 
     assert kwargs.get("space") is None
     dumped = json.dumps(kwargs["filter"].dump())
     assert FILE_ID.external_id in dumped
+
+
+SOFT_DELETE_LIMIT_MESSAGE = (
+    "Exceeded maximum number of soft deleted instances per project. "
+    "The maximum number of soft deleted instances for your project is 10000000."
+)
+SINK_SPACE = _config().finalize_function.apply_service.sink_node.space
+
+
+def _own_edge(space: str, external_id: str, annotation_type: str) -> MagicMock:
+    """An annotation edge this function created earlier, shaped like an instances.query result."""
+    edge = MagicMock()
+    edge.external_id = external_id
+    edge.type.external_id = annotation_type
+    edge.as_id.return_value = EdgeId(space, external_id)
+    return edge
+
+
+OLD_DOC = _own_edge(FILE_ID.space, "old-doc", "diagrams.FileLink")
+OLD_TAG = _own_edge(FILE_ID.space, "old-tag", "diagrams.AssetLink")
+OLD_PATTERN = _own_edge(SINK_SPACE, "pattern:old", "diagrams.AssetLink")
+
+
+def _query_result(edges: list[MagicMock]) -> MagicMock:
+    result = MagicMock()
+    result.__getitem__.return_value = edges
+    result.cursors.get.return_value = None
+    return result
+
+
+def _client_with_old_annotations(files: int = 1) -> MagicMock:
+    """Each file has old regular edges in its own space and an old pattern edge in the sink space."""
+    client = MagicMock()
+    client.data_modeling.instances.list.return_value = []
+    client.data_modeling.instances.query.side_effect = [
+        _query_result(edges) for _ in range(files) for edges in ([OLD_DOC, OLD_TAG], [OLD_PATTERN])
+    ]
+    return client
+
+
+def _clean_and_apply(service: GeneralApplyService) -> tuple[str, str]:
+    file_node = MagicMock()
+    file_node.as_id.return_value = FILE_ID
+    file_node.properties = {FILE_VIEW_ID: {}}
+    return service.process_and_apply_annotations_for_file(
+        file_node, {"annotations": [_detection(LINKED_FILE, 1.0)]}, None, clean_old=True
+    )
+
+
+def _deleted_raw_keys(client: MagicMock) -> dict[str, list[str]]:
+    return {call.kwargs["table_name"]: call.kwargs["key"] for call in client.raw.rows.delete.call_args_list}
+
+
+def test_old_annotations_and_their_raw_rows_are_deleted_before_applying() -> None:
+    client = _client_with_old_annotations()
+
+    _clean_and_apply(GeneralApplyService(client, _config(), MagicMock()))
+
+    queried_spaces = [
+        next(
+            f["equals"]["value"]
+            for f in call.args[0].with_["edges"].filter.dump()["and"]
+            if f.get("equals", {}).get("property") == ["edge", "space"]
+        )
+        for call in client.data_modeling.instances.query.call_args_list
+    ]
+    assert queried_spaces == [FILE_ID.space, SINK_SPACE]
+    deleted_edges = [call.kwargs["edges"] for call in client.data_modeling.instances.delete.call_args_list]
+    assert deleted_edges == [[OLD_DOC.as_id(), OLD_TAG.as_id()], [OLD_PATTERN.as_id()]]
+    assert _deleted_raw_keys(client) == {
+        "annotation_documents_docs": ["old-doc"],
+        "annotation_documents_tags": ["old-tag"],
+        "annotation_documents_patterns": ["pattern:old"],
+    }
+
+
+def test_refused_deletes_keep_old_annotations_and_still_apply_new_ones() -> None:
+    client = _client_with_old_annotations()
+    client.data_modeling.instances.delete.side_effect = CogniteAPIError(SOFT_DELETE_LIMIT_MESSAGE, code=400)
+    logger = MagicMock()
+
+    _clean_and_apply(GeneralApplyService(client, _config(), logger))
+
+    client.raw.rows.delete.assert_not_called()
+    applied = client.data_modeling.instances.apply.call_args.kwargs["edges"]
+    assert _status_by_end_node(applied) == {"file_PH-ME-P-0152-001.pdf": "Approved"}
+    assert _doc_doc_rows(client)
+    logger.warning.assert_called_once()
+    logged = " ".join(str(call.args[0]) for call in logger.info.call_args_list)
+    assert "Kept 3 old annotations" in logged
+
+
+def test_only_raw_rows_of_edges_cdf_deleted_are_removed() -> None:
+    client = _client_with_old_annotations()
+    client.data_modeling.instances.delete.side_effect = CogniteAPIError(
+        SOFT_DELETE_LIMIT_MESSAGE, code=400, successful=["old-doc"], failed=["old-tag"]
+    )
+    logger = MagicMock()
+
+    _clean_and_apply(GeneralApplyService(client, _config(), logger))
+
+    assert _deleted_raw_keys(client) == {"annotation_documents_docs": ["old-doc"]}
+    # The pattern edge is not sent for deletion once CDF refused the first delete.
+    client.data_modeling.instances.delete.assert_called_once()
+    logged = " ".join(str(call.args[0]) for call in logger.info.call_args_list)
+    assert "Deleted 1 doc, 0 tag, and 0 pattern annotations. Kept 2 old annotations" in logged
+
+
+def test_later_files_skip_deletes_after_cdf_refused_one() -> None:
+    client = _client_with_old_annotations(files=2)
+    client.data_modeling.instances.delete.side_effect = CogniteAPIError(SOFT_DELETE_LIMIT_MESSAGE, code=400)
+    logger = MagicMock()
+    service = GeneralApplyService(client, _config(), logger)
+
+    _clean_and_apply(service)
+    _clean_and_apply(service)
+
+    client.data_modeling.instances.delete.assert_called_once()
+    assert client.data_modeling.instances.apply.call_count == 2
+    logger.warning.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        CogniteAPIError("Invalid edge", code=400),
+        CogniteAPIError(SOFT_DELETE_LIMIT_MESSAGE, code=400, unknown=["old-doc"]),
+    ],
+    ids=["other-error", "limit-with-unknown-results"],
+)
+def test_other_delete_errors_are_raised(error: CogniteAPIError) -> None:
+    client = _client_with_old_annotations()
+    client.data_modeling.instances.delete.side_effect = error
+
+    with pytest.raises(CogniteAPIError):
+        _clean_and_apply(GeneralApplyService(client, _config(), MagicMock()))
+
+    client.data_modeling.instances.apply.assert_not_called()
