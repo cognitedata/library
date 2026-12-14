@@ -71,6 +71,10 @@ variables:
 
       data_owner_name: "Data Owner"                          # Business contact for the data
       data_owner_email: "data.owner@example.com"
+
+      operational_owner_name: "Operational Owner"            # Monitors the pipeline and acts on alerts
+      operational_owner_email: "operational.owner@example.com"
+      operational_owner_send_notification: true              # Set false to disable alerts to this contact
 ```
 
 ## Environment Variables
