@@ -132,7 +132,9 @@ ingestionClientId: ${INGESTION_CLIENT_ID}
 ingestionClientSecret: ${INGESTION_CLIENT_SECRET}
 
 # Data Sources
-rawDatabase: cfihos_oil_and_gas
+rawDatabaseSap: raw_asset_all_sap
+rawDatabasePi: raw_timeseries_all_pi
+rawDatabaseSharepoint: raw_files_all_sharepoint
 
 # Schema Spaces
 schemaSpace: sp_enterprise_process_industry
@@ -190,7 +192,9 @@ variables:
       groupSourceId: your-azure-ad-group-source-id  # UPDATE REQUIRED
       ingestionClientId: ${INGESTION_CLIENT_ID}
       ingestionClientSecret: ${INGESTION_CLIENT_SECRET}
-      rawDatabase: cfihos_oil_and_gas
+      rawDatabaseSap: raw_asset_all_sap
+      rawDatabasePi: raw_timeseries_all_pi
+      rawDatabaseSharepoint: raw_files_all_sharepoint
       schemaSpace: sp_enterprise_process_industry
       schemaSpace2: cdf_cdm
       schemaSpace3: cdf_idm

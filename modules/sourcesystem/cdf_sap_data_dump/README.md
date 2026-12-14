@@ -14,9 +14,10 @@ tag hierarchy, all 19 CFIHOS equipment-class overlays, and the work order / oper
 notification / failure-mode pipeline, instead of the Workmate/SAP-style sample data those modules
 ship.
 
-This module owns the `cfihos_oil_and_gas` RAW database definition
-(`raw/cfihos_oil_and_gas.Database.yaml`) — the single physical database shared with its
-`cdf_pi_data_dump` and `cdf_sharepoint_data_dump` siblings.
+This module owns the `raw_asset_all_sap` RAW database (`raw_database_sap`). Its siblings own
+`raw_timeseries_all_pi` (`cdf_pi_data_dump`) and `raw_files_all_sharepoint`
+(`cdf_sharepoint_data_dump`); the work order operation connection transformation also reads the
+PI `timeseries` table through `raw_database_pi`.
 
 Use this module when deploying `dp:quickstart` against the `cfihos_oil_and_gas_extension` data
 model. It is not a replacement for `cdf_sap_assets`/`cdf_sap_events` in other deployment packs —
@@ -24,7 +25,7 @@ those remain the correct choice for `dp:foundation`.
 
 ## Module Components
 
-- `raw/cfihos_oil_and_gas.Database.yaml` — the shared CFIHOS RAW database definition.
+- `raw/sap.Database.yaml` — the SAP RAW database definition.
 - `raw/*.Table.yaml` — RAW table definitions for `tag`, `functional_location`, `equipment`, the 19
   equipment-class tables, and `work_order`, `work_order_operation`, `notification`,
   `failure_mode`.
@@ -62,7 +63,7 @@ cdf_sap_data_dump/
 ├── module.toml
 ├── default.config.yaml
 ├── raw/
-│   ├── cfihos_oil_and_gas.Database.yaml
+│   ├── sap.Database.yaml
 │   ├── tag.Table.yaml
 │   ├── functional_location.Table.yaml
 │   ├── equipment.Table.yaml

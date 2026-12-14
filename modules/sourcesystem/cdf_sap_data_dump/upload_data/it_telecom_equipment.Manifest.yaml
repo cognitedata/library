@@ -1,6 +1,6 @@
 kind: RawRows
 type: rawTable
 table:
-  dbName: cfihos_oil_and_gas
+  dbName: "{{ raw_database_sap }}"
   tableName: it_telecom_equipment
 key: key

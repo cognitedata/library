@@ -27,7 +27,9 @@ capabilities:
       scope:
         tableScope:
           dbsToTables:
-            "{{raw_database}}": []
+            "{{raw_database_sap}}": []
+            "{{raw_database_pi}}": []
+            "{{raw_database_sharepoint}}": []
   - transformationsAcl:
       actions:
         - READ
