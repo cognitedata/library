@@ -1,6 +1,6 @@
 space: "{{search_space}}"
 externalId: SearchWorkOrderOperation
-name: Work Order Operation
+name: Work order operation
 description: Search-optimized work order operation view. Maps to enterprise WorkOrderOperation
   and CDM/IDM activity containers.
 version: "{{dm_search_version}}"
@@ -179,14 +179,14 @@ properties:
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: totalCapacity
-  totalCapacity_UOM:
+  totalCapacityUom:
     name: Total Capacity UOM
     description: Unit of measure for total capacity
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: totalCapacity_UOM
+    containerPropertyIdentifier: totalCapacityUom
   capacity:
     name: Capacity
     description: Capacity value for the operation
@@ -203,22 +203,22 @@ properties:
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operatingTime
-  operatingTime_UOM:
+  operatingTimeUom:
     name: Operating Time UOM
     description: Unit of measure for operating time
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: operatingTime_UOM
-  plannedWork_UOM:
+    containerPropertyIdentifier: operatingTimeUom
+  plannedWorkUom:
     name: Planned Work UOM
     description: Unit of measure for planned work
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: plannedWork_UOM
+    containerPropertyIdentifier: plannedWorkUom
   plannedPersons:
     name: Planned Persons
     description: Number of persons planned for the operation
@@ -235,22 +235,22 @@ properties:
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: duration
-  duration_UOM:
+  durationUom:
     name: Duration UOM
     description: Unit of measure for duration
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: duration_UOM
-  actualWork_UOM:
+    containerPropertyIdentifier: durationUom
+  actualWorkUom:
     name: Actual Work UOM
     description: Unit of measure for actual work
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: actualWork_UOM
+    containerPropertyIdentifier: actualWorkUom
   criticalWork:
     name: Critical Work
     description: Indicates if the operation involves critical work

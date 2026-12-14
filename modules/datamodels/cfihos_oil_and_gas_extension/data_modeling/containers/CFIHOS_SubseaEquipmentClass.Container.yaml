@@ -139,7 +139,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length_UOM
+    name: lengthUom
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -178,7 +178,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter_UOM
+    name: nominalDiameterUom
     description: Nominal diameter UOM, length.
   CFIHOS_10000249:
     type:
@@ -219,7 +219,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPoint_UOM
+    name: setPointUom
     description: Set point UOM, group setpoint.
   CFIHOS_40000112:
     type:
@@ -249,7 +249,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperature_UOM
+    name: traceTemperatureUom
     description: Trace temperature UOM, temperature.
   CFIHOS_40000528:
     type:
@@ -268,7 +268,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: voltageLevel_UOM
+    name: voltageLevelUom
     description: Voltage level UOM, electrical - voltage.
   CFIHOS_40000494:
     type:
@@ -287,7 +287,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry_UOM
+    name: weightDryUom
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -306,7 +306,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating_UOM
+    name: weightOperatingUom
     description: Weight (operating) UOM, mass.
   CFIHOS_40000132:
     type:
@@ -346,7 +346,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature_UOM
+    name: lowerLimitDesignTemperatureUom
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_40000512:
     type:
@@ -366,7 +366,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingPressure_UOM
+    name: normalOperatingPressureUom
     description: Normal operating pressure UOM, pressure.
   CFIHOS_40000535:
     type:
@@ -386,7 +386,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure_UOM
+    name: upperLimitDesignPressureUom
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -406,7 +406,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature_UOM
+    name: upperLimitDesignTemperatureUom
     description: Upper limit design temperature UOM, temperature.
   additionalProperties:
     type:

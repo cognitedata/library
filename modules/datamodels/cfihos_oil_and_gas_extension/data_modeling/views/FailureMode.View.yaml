@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: FailureMode
-name: Failure Mode
+name: Failure mode
 description: The manner in which failure occurs. Failure modes are used with one or
   more equipment classes.
 implements:

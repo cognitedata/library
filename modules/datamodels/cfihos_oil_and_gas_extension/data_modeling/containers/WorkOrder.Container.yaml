@@ -130,12 +130,12 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCodeDesc
-  SPNPriority:
+  spnPriority:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: SPNPriority
+    name: spnPriority
   scheduledStartDateTime:
     type:
       list: false
@@ -214,13 +214,13 @@ properties:
       type: text
     autoIncrement: false
     name: ssdCode
-  SPNCategory:
+  spnCategory:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: SPNCategory
+    name: spnCategory
   newDueDateCounter:
     type:
       list: false
@@ -307,10 +307,10 @@ indexes:
       - maintActivityType
     bySpace: false
     cursorable: false
-  SPNPriority:
+  spnPriority:
     indexType: btree
     properties:
-      - SPNPriority
+      - spnPriority
     bySpace: false
     cursorable: true
   order:

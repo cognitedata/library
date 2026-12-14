@@ -104,7 +104,7 @@ cdf_common/
 
 ```yaml
 # Dataset Configuration
-dataset: ingestion                          # Dataset external ID
+dataset: ds_ingestion_all                   # Dataset external ID
 
 # Space Configuration
 instanceSpace: springfield_instances        # Space for data instances
@@ -177,7 +177,7 @@ Update your `config.<env>.yaml` under the module variables section:
 variables:
   modules:
     cdf_common:
-      dataset: ingestion
+      dataset: ds_ingestion_all
       instanceSpace: your_instances
       functionSpace: your_functions
       annotationSpace: your_instances
@@ -299,4 +299,5 @@ This module is part of the [Cognite library](https://github.com/cognitedata/libr
 
 ## Changelog
 
+- **Breaking (AT-239):** default `dataset` `ingestion` → `ds_ingestion_all`, shared with `cdf_ingestion`.
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.

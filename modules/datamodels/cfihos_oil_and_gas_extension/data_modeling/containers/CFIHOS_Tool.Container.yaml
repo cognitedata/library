@@ -43,7 +43,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature_UOM
+    name: lowerLimitDesignTemperatureUom
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_40000320:
     type:
@@ -74,7 +74,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure_UOM
+    name: upperLimitDesignPressureUom
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -94,7 +94,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature_UOM
+    name: upperLimitDesignTemperatureUom
     description: Upper limit design temperature UOM, temperature.
   additionalProperties:
     type:

@@ -5,7 +5,7 @@ SELECT
   CASE
     WHEN flp.externalId IS NULL OR trim(cast(flp.externalId as string)) = '' THEN NULL
     ELSE node_reference('{{ instance_space }}', cast(flp.externalId as string))
-  END as FunctionalLocationProperties
+  END as functionalLocationProperties
 FROM cdf_nodes('{{ enterprise_space }}', 'Tag', '{{ dm_enterprise_version }}') t
 LEFT JOIN cdf_nodes('{{ enterprise_space }}', 'FunctionalLocationProperties', '{{ dm_enterprise_version }}') flp
   ON flp.space = '{{ instance_space }}'

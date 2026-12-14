@@ -49,31 +49,31 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-  pi_archiving:
+  piArchiving:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_archiving
-  pi_compDev:
+    name: piArchiving
+  piCompDev:
     type:
       list: false
       type: float32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDev
-  pi_compDevPercent:
+    name: piCompDev
+  piCompDevPercent:
     type:
       list: false
       type: float32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDevPercent
-  pi_compDevPercent_UOM:
+    name: piCompDevPercent
+  piCompDevPercentUom:
     type:
       list: false
       collation: ucs_basic
@@ -81,8 +81,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDevPercent_UOM
-  pi_compDev_UOM:
+    name: piCompDevPercentUom
+  piCompDevUom:
     type:
       list: false
       collation: ucs_basic
@@ -90,16 +90,16 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDev_UOM
-  pi_compMax:
+    name: piCompDevUom
+  piCompMax:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMax
-  pi_compMax_UOM:
+    name: piCompMax
+  piCompMaxUom:
     type:
       list: false
       collation: ucs_basic
@@ -107,16 +107,16 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMax_UOM
-  pi_compMin:
+    name: piCompMaxUom
+  piCompMin:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMin
-  pi_compMin_UOM:
+    name: piCompMin
+  piCompMinUom:
     type:
       list: false
       collation: ucs_basic
@@ -124,16 +124,16 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMin_UOM
-  pi_compressing:
+    name: piCompMinUom
+  piCompressing:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compressing
-  pi_digitalSet:
+    name: piCompressing
+  piDigitalSet:
     type:
       list: false
       collation: ucs_basic
@@ -141,8 +141,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_digitalSet
-  pi_exDesc:
+    name: piDigitalSet
+  piExDesc:
     type:
       list: false
       collation: ucs_basic
@@ -150,24 +150,24 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_exDesc
-  pi_excDev:
+    name: piExDesc
+  piExcDev:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDev
-  pi_excDevPercent:
+    name: piExcDev
+  piExcDevPercent:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDevPercent
-  pi_excDevPercent_UOM:
+    name: piExcDevPercent
+  piExcDevPercentUom:
     type:
       list: false
       collation: ucs_basic
@@ -175,8 +175,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDevPercent_UOM
-  pi_excDev_UOM:
+    name: piExcDevPercentUom
+  piExcDevUom:
     type:
       list: false
       collation: ucs_basic
@@ -184,16 +184,16 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDev_UOM
-  pi_excMax:
+    name: piExcDevUom
+  piExcMax:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMax
-  pi_excMax_UOM:
+    name: piExcMax
+  piExcMaxUom:
     type:
       list: false
       collation: ucs_basic
@@ -201,16 +201,16 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMax_UOM
-  pi_excMin:
+    name: piExcMaxUom
+  piExcMin:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMin
-  pi_excMin_UOM:
+    name: piExcMin
+  piExcMinUom:
     type:
       list: false
       collation: ucs_basic
@@ -218,8 +218,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMin_UOM
-  pi_pointId:
+    name: piExcMinUom
+  piPointId:
     type:
       list: false
       collation: ucs_basic
@@ -227,8 +227,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_pointId
-  pi_pointSource:
+    name: piPointId
+  piPointSource:
     type:
       list: false
       collation: ucs_basic
@@ -236,8 +236,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_pointSource
-  pi_pointType:
+    name: piPointSource
+  piPointType:
     type:
       list: false
       collation: ucs_basic
@@ -245,8 +245,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_pointType
-  pi_ptClassId:
+    name: piPointType
+  piPtClassId:
     type:
       list: false
       collation: ucs_basic
@@ -254,8 +254,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_ptClassId
-  pi_ptClassName:
+    name: piPtClassId
+  piPtClassName:
     type:
       list: false
       collation: ucs_basic
@@ -263,8 +263,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_ptClassName
-  pi_ptClassRev:
+    name: piPtClassName
+  piPtClassRev:
     type:
       list: false
       collation: ucs_basic
@@ -272,8 +272,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_ptClassRev
-  pi_recNo:
+    name: piPtClassRev
+  piRecNo:
     type:
       list: false
       collation: ucs_basic
@@ -281,16 +281,16 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_recNo
-  pi_shutdown:
+    name: piRecNo
+  piShutdown:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_shutdown
-  pi_sourceTag:
+    name: piShutdown
+  piSourceTag:
     type:
       list: false
       collation: ucs_basic
@@ -298,8 +298,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_sourceTag
-  pi_tag:
+    name: piSourceTag
+  piTag:
     type:
       list: false
       collation: ucs_basic
@@ -307,8 +307,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_tag
-  pi_typicalValue:
+    name: piTag
+  piTypicalValue:
     type:
       list: false
       collation: ucs_basic
@@ -316,8 +316,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_typicalValue
-  opcua_definition:
+    name: piTypicalValue
+  opcuaDefinition:
     type:
       list: false
       collation: ucs_basic
@@ -325,8 +325,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_definition
-  opcua_euRange:
+    name: opcuaDefinition
+  opcuaEuRange:
     type:
       list: false
       collation: ucs_basic
@@ -334,8 +334,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_euRange
-  opcua_terminal:
+    name: opcuaEuRange
+  opcuaTerminal:
     type:
       list: false
       collation: ucs_basic
@@ -343,8 +343,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_terminal
-  opcua_typeDefinition:
+    name: opcuaTerminal
+  opcuaTypeDefinition:
     type:
       list: false
       collation: ucs_basic
@@ -352,8 +352,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_typeDefinition
-  opcua_dataType:
+    name: opcuaTypeDefinition
+  opcuaDataType:
     type:
       list: false
       collation: ucs_basic
@@ -361,7 +361,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_dataType
+    name: opcuaDataType
 constraints:
   cdf_cdm_CogniteTimeSeries:
     require:
@@ -382,33 +382,33 @@ indexes:
       - timeSeriesType
     bySpace: false
     cursorable: false
-  pi_sourceTag:
+  piSourceTag:
     indexType: btree
     properties:
-      - pi_sourceTag
+      - piSourceTag
     bySpace: false
     cursorable: true
-  pi_pointSource:
+  piPointSource:
     indexType: btree
     properties:
-      - pi_pointSource
+      - piPointSource
     bySpace: false
     cursorable: false
-  pi_pointType:
+  piPointType:
     indexType: btree
     properties:
-      - pi_pointType
+      - piPointType
     bySpace: false
     cursorable: false
-  pi_tag:
+  piTag:
     indexType: btree
     properties:
-      - pi_tag
+      - piTag
     bySpace: false
     cursorable: false
-  opcua_dataType:
+  opcuaDataType:
     indexType: btree
     properties:
-      - opcua_dataType
+      - opcuaDataType
     bySpace: false
     cursorable: false

@@ -8,11 +8,11 @@ SELECT
   cast(assetDescription as string) as assetDescription,
   CASE WHEN lower(isString) = 'true' THEN 'string' ELSE 'numeric' END as `type`,
   CASE WHEN lower(isStep) = 'true' THEN true ELSE false END as isStep,
-  cast(pi_tag as string) as pi_tag,
-  cast(pi_pointId as string) as pi_pointId,
-  cast(pi_sourceTag as string) as pi_sourceTag,
-  cast(pi_pointSource as string) as pi_pointSource,
-  CASE WHEN pi_archiving IS NOT NULL AND pi_archiving != '' THEN cast(pi_archiving as int) ELSE NULL END as pi_archiving,
+  cast(pi_tag as string) as piTag,
+  cast(pi_pointId as string) as piPointId,
+  cast(pi_sourceTag as string) as piSourceTag,
+  cast(pi_pointSource as string) as piPointSource,
+  CASE WHEN pi_archiving IS NOT NULL AND pi_archiving != '' THEN cast(pi_archiving as int) ELSE NULL END as piArchiving,
   CASE
     WHEN asset_externalId IS NULL OR asset_externalId = '' THEN NULL
     ELSE array(node_reference('{{ instance_space }}', cast(asset_externalId as string)))

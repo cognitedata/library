@@ -74,7 +74,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: crossSectionalArea_UOM
+    name: crossSectionalAreaUom
     description: Cross sectional area UOM, area.
   CFIHOS_10000177:
     type:
@@ -103,7 +103,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: efficiency_UOM
+    name: efficiencyUom
     description: Efficiency UOM, dimensionless ratios.
   CFIHOS_10000031:
     type:
@@ -197,7 +197,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length_UOM
+    name: lengthUom
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -236,7 +236,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter_UOM
+    name: nominalDiameterUom
     description: Nominal diameter UOM, length.
   CFIHOS_40000292:
     type:
@@ -256,7 +256,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOutputPower_UOM
+    name: normalOutputPowerUom
     description: Normal output power UOM, power.
   CFIHOS_10000249:
     type:
@@ -297,7 +297,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingPowerConsumption_UOM
+    name: normalOperatingPowerConsumptionUom
     description: Normal operating power consumption UOM, power.
   CFIHOS_40000329:
     type:
@@ -317,7 +317,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedPowerFactorLagging_UOM
+    name: ratedPowerFactorLaggingUom
     description: Rated power factor (lagging) UOM, ratio.
   CFIHOS_40000523:
     type:
@@ -337,7 +337,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedOutputPower_UOM
+    name: ratedOutputPowerUom
     description: Rated output power UOM, power.
   CFIHOS_40000521:
     type:
@@ -356,7 +356,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedCurrent_UOM
+    name: ratedCurrentUom
     description: Rated current UOM, electrical - current.
   CFIHOS_40000579:
     type:
@@ -406,7 +406,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointHigh_UOM
+    name: setPointHighUom
     description: Set point high UOM, group setpoint.
   CFIHOS_40000583:
     type:
@@ -425,7 +425,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointLow_UOM
+    name: setPointLowUom
     description: Set point low UOM, group setpoint.
   CFIHOS_40000581_UOM:
     type:
@@ -435,7 +435,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPoint_UOM
+    name: setPointUom
     description: Set point UOM, group setpoint.
   CFIHOS_40000371:
     type:
@@ -485,7 +485,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testPressure_UOM
+    name: testPressureUom
     description: Test pressure UOM, pressure.
   CFIHOS_40000211:
     type:
@@ -504,7 +504,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperature_UOM
+    name: traceTemperatureUom
     description: Trace temperature UOM, temperature.
   CFIHOS_40000479:
     type:
@@ -534,7 +534,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedVoltage_UOM
+    name: ratedVoltageUom
     description: Rated voltage UOM, electrical tension / voltage.
   CFIHOS_40000494:
     type:
@@ -553,7 +553,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry_UOM
+    name: weightDryUom
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -572,7 +572,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating_UOM
+    name: weightOperatingUom
     description: Weight (operating) UOM, mass.
   CFIHOS_40000503:
     type:
@@ -592,7 +592,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature_UOM
+    name: lowerLimitDesignTemperatureUom
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_40000504:
     type:
@@ -612,7 +612,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingTemperature_UOM
+    name: lowerLimitOperatingTemperatureUom
     description: Lower limit operating temperature UOM, temperature.
   CFIHOS_40000177:
     type:
@@ -642,7 +642,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure_UOM
+    name: upperLimitDesignPressureUom
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -662,7 +662,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature_UOM
+    name: upperLimitDesignTemperatureUom
     description: Upper limit design temperature UOM, temperature.
   CFIHOS_40000538:
     type:
@@ -682,7 +682,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingTemperature_UOM
+    name: upperLimitOperatingTemperatureUom
     description: Upper limit operating temperature UOM, temperature.
   additionalProperties:
     type:

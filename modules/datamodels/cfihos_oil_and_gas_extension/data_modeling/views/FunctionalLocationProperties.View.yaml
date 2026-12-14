@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: FunctionalLocationProperties
-name: Functional Location Properties
+name: Functional location properties
 description: A hierarchical location in the plant structure representing where equipment is installed and maintained.
  Common source for FunctionalLocationProperties are sources as SAP, IFS, etc.
 implements:
@@ -25,7 +25,7 @@ properties:
         externalId: Tag
         version: '{{dm_enterprise_version}}'
         type: view
-      identifier: FunctionalLocationProperties
+      identifier: functionalLocationProperties
   area:
     name: Area
     container:

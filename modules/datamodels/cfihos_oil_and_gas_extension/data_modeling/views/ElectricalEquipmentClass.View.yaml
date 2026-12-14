@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: ElectricalEquipmentClass
-name: Electrical Equipment Class
+name: Electrical equipment class
 description: An equipment class that contains classes of artefacts which is electrical
   equipment.
 implements:
@@ -102,7 +102,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000032
     description: A cross section of the cable installed
-  crossSectionalArea_UOM:
+  crossSectionalAreaUom:
     name: Cross Sectional Area UOM
     container:
       space: '{{enterprise_space}}'
@@ -126,7 +126,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000495
     description: the ratio of the output to the input of any system
-  efficiency_UOM:
+  efficiencyUom:
     name: Efficiency UOM
     container:
       space: '{{enterprise_space}}'
@@ -201,7 +201,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
     description: Length
-  length_UOM:
+  lengthUom:
     name: Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -233,7 +233,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
-  nominalDiameter_UOM:
+  nominalDiameterUom:
     name: Nominal Diameter UOM
     container:
       space: '{{enterprise_space}}'
@@ -249,7 +249,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000292
     description: Nominal Power
-  nominalPower_UOM:
+  nominalPowerUom:
     name: Nominal Power UOM
     container:
       space: '{{enterprise_space}}'
@@ -284,7 +284,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
-  powerConsumption_UOM:
+  powerConsumptionUom:
     name: Power Consumption UOM
     container:
       space: '{{enterprise_space}}'
@@ -300,7 +300,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000329
     description: The equipments electrical load Power Factor (Cos)
-  powerFactorCos_UOM:
+  powerFactorCosUom:
     name: Power Factor Cos UOM
     container:
       space: '{{enterprise_space}}'
@@ -316,7 +316,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
     description: The rating of the power produced by an item
-  powerOutputRated_UOM:
+  powerOutputRatedUom:
     name: Power Output Rated UOM
     container:
       space: '{{enterprise_space}}'
@@ -332,7 +332,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000521
     description: Rated current
-  ratedCurrent_UOM:
+  ratedCurrentUom:
     name: Rated Current UOM
     container:
       space: '{{enterprise_space}}'
@@ -374,7 +374,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000582
     description: The trip or alarm High set point
-  setPointHigh_UOM:
+  setPointHighUom:
     name: Set Point High UOM
     container:
       space: '{{enterprise_space}}'
@@ -390,7 +390,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000583
     description: The trip or alarm Low set point
-  setPointLow_UOM:
+  setPointLowUom:
     name: Set Point Low UOM
     container:
       space: '{{enterprise_space}}'
@@ -398,7 +398,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000583_UOM
     description: Set point low UOM, group setpoint.
-  setPoint_UOM:
+  setPointUom:
     name: Set Point UOM
     container:
       space: '{{enterprise_space}}'
@@ -439,7 +439,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000532
     description: The pressure to which a line is tested
-  testPressure_UOM:
+  testPressureUom:
     name: Test Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -455,7 +455,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
-  traceTemperature_UOM:
+  traceTemperatureUom:
     name: Trace Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -479,7 +479,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000528
     description: The voltage level of a cable
-  voltageLevel_UOM:
+  voltageLevelUom:
     name: Voltage Level UOM
     container:
       space: '{{enterprise_space}}'
@@ -495,7 +495,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
-  weightDry_UOM:
+  weightDryUom:
     name: Weight Dry UOM
     container:
       space: '{{enterprise_space}}'
@@ -511,7 +511,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
-  weightOperating_UOM:
+  weightOperatingUom:
     name: Weight Operating UOM
     container:
       space: '{{enterprise_space}}'
@@ -564,7 +564,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503
     description: The lowest temperature at which a functional or physical object is
       designed.
-  lowerLimitDesignTemperature_UOM:
+  lowerLimitDesignTemperatureUom:
     name: Lower Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -581,7 +581,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000504
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
-  lowerLimitOperatingTemperature_UOM:
+  lowerLimitOperatingTemperatureUom:
     name: Lower Limit Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -597,7 +597,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000602
     description: A power consumption at normal working conditions.
-  normalOperatingPowerConsumption_UOM:
+  normalOperatingPowerConsumptionUom:
     name: Normal Operating Power Consumption UOM
     container:
       space: '{{enterprise_space}}'
@@ -614,7 +614,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000292
     description: The power which is the power a functional or physical object deliver
       normally.
-  normalOutputPower_UOM:
+  normalOutputPowerUom:
     name: Normal Output Power UOM
     container:
       space: '{{enterprise_space}}'
@@ -631,7 +631,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000523
     description: A power that is the power a motor has been designed to deliver under
       specified conditions.
-  ratedOutputPower_UOM:
+  ratedOutputPowerUom:
     name: Rated Output Power UOM
     container:
       space: '{{enterprise_space}}'
@@ -648,7 +648,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000329
     description: Dimensionless number between 0 and 1. Cos F = P/S. Where P = upper
       limit power consumption and S = apparent Power.
-  ratedPowerFactorLagging_UOM:
+  ratedPowerFactorLaggingUom:
     name: Rated Power Factor Lagging UOM
     container:
       space: '{{enterprise_space}}'
@@ -665,7 +665,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528
     description: A voltage that is the voltage between lines at the terminals of the
       machine at rated output
-  ratedVoltage_UOM:
+  ratedVoltageUom:
     name: Rated Voltage UOM
     container:
       space: '{{enterprise_space}}'
@@ -690,7 +690,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The highest pressure at which a functional or physical object is
       designed for.
-  upperLimitDesignPressure_UOM:
+  upperLimitDesignPressureUom:
     name: Upper Limit Design Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -707,7 +707,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536
     description: The highest temperature at which a functional or physical object
       is designed.
-  upperLimitDesignTemperature_UOM:
+  upperLimitDesignTemperatureUom:
     name: Upper Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -724,7 +724,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000538
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
-  upperLimitOperatingTemperature_UOM:
+  upperLimitOperatingTemperatureUom:
     name: Upper Limit Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'

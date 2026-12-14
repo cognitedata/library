@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: MaintenanceAndIntegrity
-name: Maintenance and Integrity
+name: Maintenance and integrity
 description: Maintenance and integrity properties for tagged equipment, including criticality
   ratings, barrier management, RCM analysis, and organizational assignments.
 implements:

@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: WorkOrder
-name: Work Order
+name: Work order
 description: A formal request or directive to perform maintenance tasks. Maps SAP work
   orders to the Cognite Maintenance Order standard.
 implements:
@@ -279,14 +279,14 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
-  SPNPriority:
-    name: SPNPriority
+  spnPriority:
+    name: spnPriority
     description: SPN priority score for maintenance scheduling
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: SPNPriority
+    containerPropertyIdentifier: spnPriority
   scheduledStartDateTime:
     name: scheduledStartDateTime
     description: Scheduled start date and time for the order
@@ -367,14 +367,14 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: ssdCode
-  SPNCategory:
-    name: SPNCategory
+  spnCategory:
+    name: spnCategory
     description: SPN category classification
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: SPNCategory
+    containerPropertyIdentifier: spnCategory
   newDueDateCounter:
     name: newDueDateCounter
     description: Number of times the due date has been changed

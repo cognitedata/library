@@ -1,5 +1,8 @@
-workflow: ingestion
-dataset: ingestion
+workflow: wf_all_ingestion
+dataset: ds_ingestion_all
+# Access groups — persona-led; environment token only here (override per config.<env>.yaml)
+workflowGroupName: producer_ingestion_pp_dev
+userGroupName: producer_ingestion_wf_dev
 # Update GROUP_SOURCE_ID to your group source ID
 groupSourceId: ${GROUP_SOURCE_ID}
 # Update INGESTION_CLIENT_ID and INGESTION_CLIENT_SECRET to your ingestion client ID and secret
