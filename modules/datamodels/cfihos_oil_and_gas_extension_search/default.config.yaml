@@ -2,21 +2,28 @@
 #
 # This module is the *solution* layer that consumes containers owned by the
 # enterprise module `cfihos_oil_and_gas_extension`. Search views map to those
-# enterprise containers (no `implements:` against enterprise views) so the
-# search model can evolve independently of the enterprise model.
+# enterprise containers (no `implements:`) so the search model can evolve
+# independently of the enterprise model.
 #
-# Versioning policy: bump `search_dm_version` here independently of the
-# enterprise `dm_version`. See `cdf-enterprise-vs-solution.md` §9.
+# Versioning policy: bump `dm_search_version` here independently of the
+# enterprise `dm_enterprise_version`. See `cdf-enterprise-vs-solution.md` §9.
 
-# Enterprise module references (read-only from this solution's perspective)
+# Enterprise module reference (read-only from this solution's perspective)
 enterprise_space: "dm_dom_oil_and_gas"        # Space owning the enterprise containers
-enterprise_dm_version: v1                      # Enterprise view version (used only for direct-relation source views in CDM/IDM)
 
 # Search solution spaces
 search_space: "dm_sol_oil_and_gas_search"     # Space for the search solution model and its Search* views
-instance_space: "inst_cfihos_oil_and_gas"                # Shared instance space (must match enterprise instance_space)
+instance_space: "inst_cfihos_oil_and_gas"     # Shared instance space (must match enterprise instance_space)
 
 # Search solution data model
-search_dm_version: v1
-search_data_model_external_id: dm_oil_and_gas_domain_model_search
-search_data_model_name: "Oil and Gas Domain Model Search"
+search_data_model_external_id: OilAndGasSearch_SOL
+search_data_model_name: Oil and gas search SOL
+dm_search_version: v1
+
+search_location_filter_external_id: loc_oil_and_gas_search_all
+search_location_filter_name: Oil and gas search all locations
+
+# SOL consumer only. Schema admin is admin_oil_and_gas_all_* in the enterprise module.
+# Additive to foundation consumer_all_* — do not replace it.
+sol_consumer_group_name: consumer_oil_and_gas_sol_dev
+sol_consumer_source_id: ${SOL_CONSUMER_GROUP_SOURCE_ID}

@@ -1,14 +1,9 @@
 space: "{{search_space}}"
-externalId: MaintenanceAndIntegrity
+externalId: SearchMaintenanceAndIntegrity
 name: Maintenance and Integrity
 description: Search-optimized maintenance and integrity view. Maps to enterprise
   MaintenanceAndIntegrity and Tag containers.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   area:
     name: Area
