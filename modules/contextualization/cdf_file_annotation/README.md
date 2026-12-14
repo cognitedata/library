@@ -1098,6 +1098,12 @@ cdf raw rows list raw_file_annotation annotation_documents_tags --limit 10
    - At the start of every promote run, rejected edges still pointing at the sink node are deleted in batches of 1,000 within the run's time budget; if CDF still refuses deletes or the API has a transient error, they stay until a later run
    - Wait for the grace period to clear, or ask Cognite Support to raise the limit; also check for other jobs in the project that delete many instances
 
+9. **Finalize Logs "CDF refused annotation deletes"**
+   - Same soft-deleted instance limit as above. With `cleanOldAnnotations`, finalize deletes a file's old annotations (and their RAW rows) on its first pass
+   - When deletes are refused, finalize keeps the old annotations CDF did not delete, still applies the new ones, logs a warning, and skips deletes for the rest of the function call; the file is annotated as normal and the log line `Kept N old annotations CDF did not delete` shows what stayed
+   - A detection found again at the same position updates its old edge in place (properties it does not write stay, such as `tags` on regular edges); a detection whose box moved gets a new edge next to the old one
+   - Old annotations that were not detected again stay on the file, with their RAW rows
+
 ### Debug Logging
 
 Log level is set per function call, not in the extraction pipeline config. Change
@@ -1194,6 +1200,8 @@ The module is built around abstract interfaces for customization:
 This module is part of the [Cognite library](https://github.com/cognitedata/library) repository and follows the same licensing terms.
 
 ## Changelog
+
+- Finalize no longer fails files when CDF refuses deletes because the project holds too many soft-deleted instances: it keeps the old annotations it cannot delete, applies the new ones, and logs a warning.
 
 - Promote no longer crashes when CDF refuses deletes because the project holds too many soft-deleted instances: it updates rejected edges in place, defers promotions, and ends the run with a warning. The next promote run deletes the rejected edges left on the sink node.
 
