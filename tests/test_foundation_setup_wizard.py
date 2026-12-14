@@ -1515,6 +1515,14 @@ class TestPatchCfihosAuthForMissingSearch:
         assert "{{search_location_filter_external_id}}" not in content
         assert "{{enterprise_location_filter_external_id}}" in content
 
+    def test_removes_search_refs_with_spaces_inside_braces(self, tmp_path: Path) -> None:
+        from setup_project import patch_cfihos_auth_for_missing_search
+
+        f = self._cfihos_auth_dir(tmp_path) / "owner.group.yaml"
+        f.write_text('  - {{ space }}\n  - {{ search_space }}\n  - "{{  search_location_filter_external_id }}"\n')
+        patch_cfihos_auth_for_missing_search(tmp_path)
+        assert f.read_text() == "  - {{ space }}\n"
+
     def test_leaves_file_unchanged_when_search_module_present(self, tmp_path: Path) -> None:
         from setup_project import patch_cfihos_auth_for_missing_search
 
