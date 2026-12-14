@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: MiscellaneousEquipment
-name: Miscellaneous Equipment
+name: Miscellaneous equipment
 description: An equipment class that contains classes that not covered by any other
   parent class.
 implements:
@@ -153,7 +153,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
     description: Length
-  length_UOM:
+  lengthUom:
     name: Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -185,7 +185,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
-  nominalDiameter_UOM:
+  nominalDiameterUom:
     name: Nominal Diameter UOM
     container:
       space: '{{enterprise_space}}'
@@ -201,7 +201,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000292
     description: Nominal Power
-  nominalPower_UOM:
+  nominalPowerUom:
     name: Nominal Power UOM
     container:
       space: '{{enterprise_space}}'
@@ -236,7 +236,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
-  powerConsumption_UOM:
+  powerConsumptionUom:
     name: Power Consumption UOM
     container:
       space: '{{enterprise_space}}'
@@ -252,7 +252,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000329
     description: The equipments electrical load Power Factor (Cos)
-  powerFactorCos_UOM:
+  powerFactorCosUom:
     name: Power Factor Cos UOM
     container:
       space: '{{enterprise_space}}'
@@ -268,7 +268,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
     description: The rating of the power produced by an item
-  powerOutputRated_UOM:
+  powerOutputRatedUom:
     name: Power Output Rated UOM
     container:
       space: '{{enterprise_space}}'
@@ -284,7 +284,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000521
     description: Rated current
-  ratedCurrent_UOM:
+  ratedCurrentUom:
     name: Rated Current UOM
     container:
       space: '{{enterprise_space}}'
@@ -309,7 +309,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000581
     description: The level at which an instrument is set - eg PSVs, bursting discs,
       regulators, etc
-  setPoint_UOM:
+  setPointUom:
     name: Set Point UOM
     container:
       space: '{{enterprise_space}}'
@@ -342,7 +342,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000532
     description: The pressure to which a line is tested
-  testPressure_UOM:
+  testPressureUom:
     name: Test Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -358,7 +358,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
-  traceTemperature_UOM:
+  traceTemperatureUom:
     name: Trace Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -374,7 +374,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000528
     description: The voltage level of a cable
-  voltageLevel_UOM:
+  voltageLevelUom:
     name: Voltage Level UOM
     container:
       space: '{{enterprise_space}}'
@@ -390,7 +390,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
-  weightDry_UOM:
+  weightDryUom:
     name: Weight Dry UOM
     container:
       space: '{{enterprise_space}}'
@@ -406,7 +406,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
-  weightOperating_UOM:
+  weightOperatingUom:
     name: Weight Operating UOM
     container:
       space: '{{enterprise_space}}'

@@ -137,7 +137,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length_UOM
+    name: lengthUom
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -208,7 +208,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry_UOM
+    name: weightDryUom
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -227,7 +227,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating_UOM
+    name: weightOperatingUom
     description: Weight (operating) UOM, mass.
   CFIHOS_40000503:
     type:
@@ -247,7 +247,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature_UOM
+    name: lowerLimitDesignTemperatureUom
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_40000535:
     type:
@@ -267,7 +267,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure_UOM
+    name: upperLimitDesignPressureUom
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -287,7 +287,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature_UOM
+    name: upperLimitDesignTemperatureUom
     description: Upper limit design temperature UOM, temperature.
   additionalProperties:
     type:

@@ -1,4 +1,4 @@
-name: gp_{{ workflow }}
+name: {{ workflowGroupName }}
 sourceId: {{ groupSourceId }}
 metadata:
   origin: cognite-toolkit

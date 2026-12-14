@@ -5,7 +5,7 @@ SELECT
   CASE
     WHEN clp.externalId IS NULL OR trim(cast(clp.externalId as string)) = '' THEN NULL
     ELSE node_reference('{{ instance_space }}', cast(clp.externalId as string))
-  END as CommonLCIProperties
+  END as commonLciProperties
 FROM cdf_nodes('{{ enterprise_space }}', 'Tag', '{{ dm_enterprise_version }}') t
 LEFT JOIN cdf_nodes('{{ enterprise_space }}', 'CommonLCIProperties', '{{ dm_enterprise_version }}') clp
   ON clp.space = '{{ instance_space }}'

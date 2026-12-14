@@ -471,7 +471,7 @@ workflowDefinition:
           externalId: {{ tagFunctionalLocationPropertiesConnectionTransformationExternalId }}
           concurrencyPolicy: fail
       name: 'Tag to functional location properties connection'
-      description: Connect Tag.FunctionalLocationProperties to FunctionalLocationProperties nodes by externalId
+      description: Connect Tag.functionalLocationProperties to FunctionalLocationProperties nodes by externalId
       retries: 3
       timeout: 3600
       onFailure: 'skipTask'
@@ -486,7 +486,7 @@ workflowDefinition:
           externalId: {{ equipmentToAssetTransformationExternalId }}
           concurrencyPolicy: fail
       name: 'Tag to common LCI properties connection'
-      description: Connect Tag.CommonLCIProperties to CommonLCIProperties nodes by externalId
+      description: Connect Tag.commonLciProperties to CommonLCIProperties nodes by externalId
       retries: 3
       timeout: 3600
       onFailure: 'skipTask'

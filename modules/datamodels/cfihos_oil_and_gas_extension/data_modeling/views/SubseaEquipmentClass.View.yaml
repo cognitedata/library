@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: SubseaEquipmentClass
-name: Subsea Equipment Class
+name: Subsea equipment class
 description: An equipment class whose members are used in conjunction with subsea or
   subaquatic installations and/or operations.
 implements:
@@ -153,7 +153,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
     description: Length
-  length_UOM:
+  lengthUom:
     name: Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -185,7 +185,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
-  nominalDiameter_UOM:
+  nominalDiameterUom:
     name: Nominal Diameter UOM
     container:
       space: '{{enterprise_space}}'
@@ -219,7 +219,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000581
     description: The level at which an instrument is set - eg PSVs, bursting discs,
       regulators, etc
-  setPoint_UOM:
+  setPointUom:
     name: Set Point UOM
     container:
       space: '{{enterprise_space}}'
@@ -244,7 +244,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
-  traceTemperature_UOM:
+  traceTemperatureUom:
     name: Trace Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -260,7 +260,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000528
     description: The voltage level of a cable
-  voltageLevel_UOM:
+  voltageLevelUom:
     name: Voltage Level UOM
     container:
       space: '{{enterprise_space}}'
@@ -276,7 +276,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
-  weightDry_UOM:
+  weightDryUom:
     name: Weight Dry UOM
     container:
       space: '{{enterprise_space}}'
@@ -292,7 +292,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
-  weightOperating_UOM:
+  weightOperatingUom:
     name: Weight Operating UOM
     container:
       space: '{{enterprise_space}}'
@@ -325,7 +325,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503
     description: The lowest temperature at which a functional or physical object is
       designed.
-  lowerLimitDesignTemperature_UOM:
+  lowerLimitDesignTemperatureUom:
     name: Lower Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -342,7 +342,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000512
     description: A pressure at which a functional or physical object is expected to
       operate normally.
-  normalOperatingPressure_UOM:
+  normalOperatingPressureUom:
     name: Normal Operating Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -359,7 +359,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The highest pressure at which a functional or physical object is
       designed for.
-  upperLimitDesignPressure_UOM:
+  upperLimitDesignPressureUom:
     name: Upper Limit Design Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -376,7 +376,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536
     description: The highest temperature at which a functional or physical object
       is designed.
-  upperLimitDesignTemperature_UOM:
+  upperLimitDesignTemperatureUom:
     name: Upper Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'

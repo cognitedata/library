@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: WorkOrderOperation
-name: Work Order Operation
+name: Work order operation
 description: A specific part of the work included in a maintenance order. Maps SAP work
   order operations to the Cognite Operation standard.
 implements:
@@ -192,14 +192,14 @@ properties:
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: totalCapacity
-  totalCapacity_UOM:
-    name: totalCapacity_UOM
+  totalCapacityUom:
+    name: totalCapacityUom
     description: Unit of measure for total capacity
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: totalCapacity_UOM
+    containerPropertyIdentifier: totalCapacityUom
   capacity:
     name: capacity
     description: Capacity value for the operation
@@ -216,22 +216,22 @@ properties:
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operatingTime
-  operatingTime_UOM:
-    name: operatingTime_UOM
+  operatingTimeUom:
+    name: operatingTimeUom
     description: Unit of measure for operating time
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: operatingTime_UOM
-  plannedWork_UOM:
-    name: plannedWork_UOM
+    containerPropertyIdentifier: operatingTimeUom
+  plannedWorkUom:
+    name: plannedWorkUom
     description: Unit of measure for planned work
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: plannedWork_UOM
+    containerPropertyIdentifier: plannedWorkUom
   plannedPersons:
     name: plannedPersons
     description: Number of persons planned for the operation
@@ -248,22 +248,22 @@ properties:
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: duration
-  duration_UOM:
-    name: duration_UOM
+  durationUom:
+    name: durationUom
     description: Unit of measure for duration
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: duration_UOM
-  actualWork_UOM:
-    name: actualWork_UOM
+    containerPropertyIdentifier: durationUom
+  actualWorkUom:
+    name: actualWorkUom
     description: Unit of measure for actual work
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: actualWork_UOM
+    containerPropertyIdentifier: actualWorkUom
   criticalWork:
     name: criticalWork
     description: Indicates if the operation involves critical work

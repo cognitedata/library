@@ -126,7 +126,7 @@ package_id = "dp:contextualization"
 
 ```yaml
 # Example: modules/common/cdf_common/default.config.yaml
-dataset: ingestion
+dataset: ds_ingestion_all
 schemaSpace: cdf_cdm
 annotationSpace: springfield_instances
 ```

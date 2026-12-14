@@ -4,7 +4,7 @@ usedFor: record
 name: AlarmRecord
 description: Alarm record properties including source node, severity, and state information.
 properties:
-  SourceNode:
+  sourceNode:
     type:
       list: false
       collation: ucs_basic
@@ -12,7 +12,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: SourceNode
+    name: sourceNode
   subConditionName:
     type:
       list: false
@@ -49,7 +49,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: type
-  ProcessSection:
+  processSection:
     type:
       list: false
       collation: ucs_basic
@@ -57,7 +57,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ProcessSection
+    name: processSection
   qualityText:
     type:
       list: false
@@ -76,15 +76,15 @@ properties:
     nullable: true
     autoIncrement: false
     name: actorId
-  PriorityLevel:
+  priorityLevel:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: PriorityLevel
-  Class:
+    name: priorityLevel
+  class:
     type:
       list: false
       collation: ucs_basic
@@ -92,7 +92,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: Class
+    name: class
   changeMask:
     type:
       list: false
@@ -111,7 +111,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventCategoryName
-  Emitter:
+  emitter:
     type:
       list: false
       collation: ucs_basic
@@ -119,7 +119,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: Emitter
+    name: emitter
   contextAlgorithm:
     type:
       list: false
@@ -146,14 +146,14 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventType
-  ShelfExpireTime:
+  shelfExpireTime:
     type:
       list: false
       type: timestamp
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ShelfExpireTime
+    name: shelfExpireTime
   eventCategory:
     type:
       list: false
@@ -163,7 +163,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventCategory
-  SourceName:
+  sourceName:
     type:
       list: false
       collation: ucs_basic
@@ -171,7 +171,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: SourceName
+    name: sourceName
   contextAgent:
     type:
       list: false
@@ -189,15 +189,15 @@ properties:
     nullable: true
     autoIncrement: false
     name: contextConfidenceScore
-  Shelved:
+  shelved:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: Shelved
-  ShelvingMode:
+    name: shelved
+  shelvingMode:
     type:
       list: false
       collation: ucs_basic
@@ -205,15 +205,15 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ShelvingMode
-  Hidden:
+    name: shelvingMode
+  hidden:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: Hidden
+    name: hidden
   newState:
     type:
       list: false
@@ -248,7 +248,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: activeTime
-  ShelvingReason:
+  shelvingReason:
     type:
       list: false
       collation: ucs_basic
@@ -256,8 +256,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ShelvingReason
-  AlarmState:
+    name: shelvingReason
+  alarmState:
     type:
       list: false
       collation: ucs_basic
@@ -265,8 +265,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: AlarmState
-  AlarmChange:
+    name: alarmState
+  alarmChange:
     type:
       list: false
       collation: ucs_basic
@@ -274,7 +274,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: AlarmChange
+    name: alarmChange
   newStateText:
     type:
       list: false
@@ -309,14 +309,14 @@ properties:
     nullable: true
     autoIncrement: false
     name: quality
-  BlockedRepetitive:
+  blockedRepetitive:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: BlockedRepetitive
+    name: blockedRepetitive
   conditionName:
     type:
       list: false
@@ -326,7 +326,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: conditionName
-  ObjectDescription:
+  objectDescription:
     type:
       list: false
       collation: ucs_basic
@@ -334,7 +334,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ObjectDescription
+    name: objectDescription
   ackRequired:
     type:
       list: false
