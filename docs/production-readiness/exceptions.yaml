@@ -1,0 +1,31 @@
+# GVD production readiness -- exception and deviation register.
+# Append-only: never delete an entry; close a resolved exception with status: closed.
+# reviewed_by / reviewed_on stay blank until the SA Lead has reviewed the entry.
+# The Solution Architect fills them in. Never fill them in for someone else.
+# Both blank is valid; filling only one of the two is an error.
+# added_hard_gates: extra hard-gate checklist items for this project (item, reason).
+# exceptions: hard-gate items not met (item, reason, workaround, owner, target_date,
+#   status open|closed, reviewed_by, reviewed_on).
+# deviations: agreed SOP departures, no workaround or date (item, reason, optional status
+#   open|closed, reviewed_by, reviewed_on).
+# covers (optional on any entry): audit finding(s) or rule(s) the entry covers.
+added_hard_gates: []
+exceptions: []
+deviations:
+  - item: CFIHOS property identifiers kept as CFIHOS codes (Naming conventions)
+    reason: >-
+      18 CFIHOS_* containers plus Tag carry about 1,000 properties named with CFIHOS codes
+      (e.g. CFIHOS_40000111, camelCase name approvalAuthority). The codes come from the CFIHOS
+      standard and the generator, so they are kept rather than renamed.
+    covers: NC-04
+    reviewed_by:
+    reviewed_on:
+  - item: SharePoint file instance IDs keep the file_ prefix (Naming conventions)
+    reason: >-
+      tr_sharepoint_all_to_oil_and_gas_file and the cdf_sharepoint_data_dump sample data
+      (myFileMedata.Manifest.yaml, diagram_annotation.RawRows.csv, about 545 references) build file
+      instance IDs as file_<file name>. File IDs may follow the source system, and the prefix keeps
+      file nodes apart from tag and equipment nodes in the shared instance space, so it is kept.
+    covers: NC-06
+    reviewed_by:
+    reviewed_on:
