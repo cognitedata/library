@@ -11,6 +11,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: failureMode
+    description: Failure mode reference
   detectionMethodCode:
     type:
       list: false
@@ -18,6 +19,7 @@ properties:
       type: text
     autoIncrement: false
     name: detectionMethodCode
+    description: Detection method code
   systemStatusCode:
     type:
       list: true
@@ -25,6 +27,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCode
+    description: System status codes
   systemStatusCodeDesc:
     type:
       list: true
@@ -32,6 +35,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCodeDesc
+    description: System status code descriptions
   notificationPriorityType:
     type:
       list: false
@@ -39,6 +43,7 @@ properties:
       type: text
     autoIncrement: false
     name: notificationPriorityType
+    description: Notification priority type
   mainWorkCenter:
     type:
       list: false
@@ -46,6 +51,7 @@ properties:
       type: text
     autoIncrement: false
     name: mainWorkCenter
+    description: Main work center
   plannerGroup:
     type:
       list: false
@@ -53,6 +59,7 @@ properties:
       type: text
     autoIncrement: false
     name: plannerGroup
+    description: Planner group
   detectionMethodCodeDesc:
     type:
       list: false
@@ -60,6 +67,7 @@ properties:
       type: text
     autoIncrement: false
     name: detectionMethodCodeDesc
+    description: Detection method code description
   failureModeCode:
     type:
       list: false
@@ -67,6 +75,7 @@ properties:
       type: text
     autoIncrement: false
     name: failureModeCode
+    description: Failure mode code
   failureModeCodeDesc:
     type:
       list: false
@@ -74,6 +83,7 @@ properties:
       type: text
     autoIncrement: false
     name: failureModeCodeDesc
+    description: Failure mode code description
   failureEffectCode:
     type:
       list: false
@@ -81,6 +91,7 @@ properties:
       type: text
     autoIncrement: false
     name: failureEffectCode
+    description: Failure effect code
   failureEffectCodeDesc:
     type:
       list: false
@@ -88,6 +99,7 @@ properties:
       type: text
     autoIncrement: false
     name: failureEffectCodeDesc
+    description: Failure effect code description
   catalogType:
     type:
       list: false
@@ -95,6 +107,7 @@ properties:
       type: text
     autoIncrement: false
     name: catalogType
+    description: Catalog type
   catalogGroup:
     type:
       list: false
@@ -102,18 +115,21 @@ properties:
       type: text
     autoIncrement: false
     name: catalogGroup
+    description: Catalog group
   newDueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: newDueDate
+    description: Revised due date
   dueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: dueDate
+    description: Due date for the notification
   locationId:
     type:
       list: false
@@ -121,12 +137,14 @@ properties:
       type: text
     autoIncrement: false
     name: locationId
+    description: Location identifier
   mainWorkCenterID:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: mainWorkCenterID
+    description: Main work center ID
   mainWctrDiscipline:
     type:
       list: false
@@ -134,6 +152,7 @@ properties:
       type: text
     autoIncrement: false
     name: mainWctrDiscipline
+    description: Main work center discipline
   maintPlant:
     type:
       list: false
@@ -142,6 +161,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: maintPlant
+    description: Maintenance plant
   objectNo:
     type:
       list: false
@@ -149,6 +169,7 @@ properties:
       type: text
     autoIncrement: false
     name: objectNo
+    description: Object number
   notificationTypeDesc:
     type:
       list: false
@@ -156,6 +177,7 @@ properties:
       type: text
     autoIncrement: false
     name: notificationTypeDesc
+    description: Notification type description
   additionalProperties:
     type:
       list: false
@@ -164,6 +186,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: additionalProperties
+    description: Additional properties stored as JSON
 constraints:
   activityPresent:
     constraintType: requires

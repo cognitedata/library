@@ -295,7 +295,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPointId
     name: PI Point ID
-    description: PI point numeric identifier
+    description: PI point identifier
   piPointSource:
     container:
       space: "{{enterprise_space}}"

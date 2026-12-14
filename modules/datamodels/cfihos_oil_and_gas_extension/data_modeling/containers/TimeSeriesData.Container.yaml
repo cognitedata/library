@@ -11,6 +11,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Name of the asset the time series is related to.
   assetDescription:
     type:
       list: false
@@ -19,6 +20,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the asset linked to the time series
   facility:
     type:
       list: false
@@ -27,6 +29,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Facility code where the time series originates
   timeSeriesType:
     type:
       type: enum
@@ -49,6 +52,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Additional properties stored as JSON
   piArchiving:
     type:
       list: false
@@ -57,6 +61,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piArchiving
+    description: PI archiving enabled flag.
   piCompDev:
     type:
       list: false
@@ -65,6 +70,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompDev
+    description: PI compression deviation threshold
   piCompDevPercent:
     type:
       list: false
@@ -73,6 +79,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompDevPercent
+    description: PI compression deviation as percentage
   piCompDevPercentUom:
     type:
       list: false
@@ -82,6 +89,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompDevPercentUom
+    description: Unit of measure for compression deviation percentage
   piCompDevUom:
     type:
       list: false
@@ -91,6 +99,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompDevUom
+    description: Unit of measure for compression deviation
   piCompMax:
     type:
       list: false
@@ -99,6 +108,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompMax
+    description: PI maximum compression time in seconds
   piCompMaxUom:
     type:
       list: false
@@ -108,6 +118,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompMaxUom
+    description: Unit of measure for maximum compression time
   piCompMin:
     type:
       list: false
@@ -116,6 +127,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompMin
+    description: PI minimum compression time in seconds
   piCompMinUom:
     type:
       list: false
@@ -125,6 +137,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompMinUom
+    description: Unit of measure for minimum compression time
   piCompressing:
     type:
       list: false
@@ -133,6 +146,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompressing
+    description: PI compression enabled flag.
   piDigitalSet:
     type:
       list: false
@@ -142,6 +156,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piDigitalSet
+    description: PI digital state set name for discrete tags
   piExDesc:
     type:
       list: false
@@ -151,6 +166,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExDesc
+    description: PI extended descriptor text
   piExcDev:
     type:
       list: false
@@ -159,6 +175,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcDev
+    description: PI exception deviation threshold
   piExcDevPercent:
     type:
       list: false
@@ -167,6 +184,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcDevPercent
+    description: PI exception deviation as percentage
   piExcDevPercentUom:
     type:
       list: false
@@ -176,6 +194,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcDevPercentUom
+    description: Unit of measure for exception deviation percentage
   piExcDevUom:
     type:
       list: false
@@ -185,6 +204,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcDevUom
+    description: Unit of measure for exception deviation
   piExcMax:
     type:
       list: false
@@ -193,6 +213,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcMax
+    description: PI maximum exception time in seconds
   piExcMaxUom:
     type:
       list: false
@@ -202,6 +223,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcMaxUom
+    description: Unit of measure for maximum exception time
   piExcMin:
     type:
       list: false
@@ -210,6 +232,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcMin
+    description: PI minimum exception time in seconds
   piExcMinUom:
     type:
       list: false
@@ -219,6 +242,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcMinUom
+    description: Unit of measure for minimum exception time
   piPointId:
     type:
       list: false
@@ -228,6 +252,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piPointId
+    description: PI point identifier
   piPointSource:
     type:
       list: false
@@ -237,6 +262,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piPointSource
+    description: PI point source character identifying the data collector
   piPointType:
     type:
       list: false
@@ -246,6 +272,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piPointType
+    description: PI point type (e.g. float32, digital, string)
   piPtClassId:
     type:
       list: false
@@ -255,6 +282,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piPtClassId
+    description: PI point class identifier
   piPtClassName:
     type:
       list: false
@@ -264,6 +292,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piPtClassName
+    description: PI point class name
   piPtClassRev:
     type:
       list: false
@@ -273,6 +302,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piPtClassRev
+    description: PI point class revision number
   piRecNo:
     type:
       list: false
@@ -282,6 +312,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piRecNo
+    description: PI record number
   piShutdown:
     type:
       list: false
@@ -290,6 +321,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piShutdown
+    description: PI shutdown flag.
   piSourceTag:
     type:
       list: false
@@ -299,6 +331,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piSourceTag
+    description: Original source tag name from PI
   piTag:
     type:
       list: false
@@ -308,6 +341,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piTag
+    description: PI tag name
   piTypicalValue:
     type:
       list: false
@@ -317,6 +351,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piTypicalValue
+    description: Typical expected value for the tag
   opcuaDefinition:
     type:
       list: false
@@ -326,6 +361,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: opcuaDefinition
+    description: OPC UA node definition
   opcuaEuRange:
     type:
       list: false
@@ -335,6 +371,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: opcuaEuRange
+    description: OPC UA engineering unit range (low-high)
   opcuaTerminal:
     type:
       list: false
@@ -344,6 +381,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: opcuaTerminal
+    description: OPC UA terminal identifier
   opcuaTypeDefinition:
     type:
       list: false
@@ -353,6 +391,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: opcuaTypeDefinition
+    description: OPC UA type definition node
   opcuaDataType:
     type:
       list: false
@@ -362,6 +401,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: opcuaDataType
+    description: OPC UA data type (e.g. Double, Float, Boolean)
 constraints:
   cdf_cdm_CogniteTimeSeries:
     require:

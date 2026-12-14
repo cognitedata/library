@@ -13,6 +13,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: sourceNode
+    description: Node ID of the source object that raised the alarm (for example OPC UA SourceNode)
   subConditionName:
     type:
       list: false
@@ -22,6 +23,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: subConditionName
+    description: Name of the active sub-condition, for alarms with several sub-states
   id:
     type:
       list: false
@@ -31,6 +33,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: id
+    description: Unique identifier of the alarm event (for example OPC UA EventId)
   version:
     type:
       list: false
@@ -40,6 +43,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: version
+    description: Version of the alarm event, used to tell updates to the same event apart
   type:
     type:
       list: false
@@ -49,6 +53,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: type
+    description: Alarm type, for example limit, discrete or off-normal
   processSection:
     type:
       list: false
@@ -58,6 +63,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: processSection
+    description: Process section or area of the plant the alarm belongs to
   qualityText:
     type:
       list: false
@@ -67,6 +73,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: qualityText
+    description: Text form of the quality code
   actorId:
     type:
       list: false
@@ -76,6 +83,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: actorId
+    description: Identifier of the user or system that acted on the alarm, such as an operator acknowledging it
   priorityLevel:
     type:
       list: false
@@ -84,6 +92,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: priorityLevel
+    description: Priority level of the alarm in the alarm system
   class:
     type:
       list: false
@@ -93,6 +102,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: class
+    description: Alarm class, for example process, safety or system
   changeMask:
     type:
       list: false
@@ -102,6 +112,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: changeMask
+    description: Code for what changed in this event (state, acknowledgement, shelving and so on)
   eventCategoryName:
     type:
       list: false
@@ -111,6 +122,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventCategoryName
+    description: Name of the event category
   emitter:
     type:
       list: false
@@ -120,6 +132,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: emitter
+    description: System or extractor that emitted the alarm event
   contextAlgorithm:
     type:
       list: false
@@ -129,6 +142,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: contextAlgorithm
+    description: Algorithm used to link the alarm to a tag
   time:
     type:
       list: false
@@ -137,6 +151,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: time
+    description: Time the alarm event occurred at the source
   eventType:
     type:
       list: false
@@ -146,6 +161,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventType
+    description: Event type of the alarm (for example OPC UA EventType)
   shelfExpireTime:
     type:
       list: false
@@ -154,6 +170,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: shelfExpireTime
+    description: Time the alarm shelving expires and the alarm is shown again
   eventCategory:
     type:
       list: false
@@ -163,6 +180,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventCategory
+    description: Code of the event category
   sourceName:
     type:
       list: false
@@ -172,6 +190,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: sourceName
+    description: Name of the source object that raised the alarm (for example OPC UA SourceName)
   contextAgent:
     type:
       list: false
@@ -181,6 +200,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: contextAgent
+    description: Agent or service that linked the alarm to a tag
   contextConfidenceScore:
     type:
       list: false
@@ -189,6 +209,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: contextConfidenceScore
+    description: Confidence score of the link between the alarm and the tag
   shelved:
     type:
       list: false
@@ -197,6 +218,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: shelved
+    description: True if an operator has shelved (temporarily suppressed) the alarm
   shelvingMode:
     type:
       list: false
@@ -206,6 +228,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: shelvingMode
+    description: Shelving mode, for example one-shot or timed
   hidden:
     type:
       list: false
@@ -214,6 +237,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: hidden
+    description: True if the alarm is hidden from the operator display
   newState:
     type:
       list: false
@@ -223,6 +247,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: newState
+    description: Code of the alarm state after this event
   severity:
     type:
       list: false
@@ -231,6 +256,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: severity
+    description: Severity of the alarm; 1 (lowest) to 1000 (highest) when the source follows OPC
   message:
     type:
       list: false
@@ -240,6 +266,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: message
+    description: Alarm message shown to the operator
   activeTime:
     type:
       list: false
@@ -248,6 +275,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: activeTime
+    description: Time the alarm became active
   shelvingReason:
     type:
       list: false
@@ -257,6 +285,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: shelvingReason
+    description: Reason the operator gave for shelving the alarm
   alarmState:
     type:
       list: false
@@ -266,6 +295,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: alarmState
+    description: Current alarm state, for example active, acknowledged or cleared
   alarmChange:
     type:
       list: false
@@ -275,6 +305,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: alarmChange
+    description: Description of the alarm state change in this event
   newStateText:
     type:
       list: false
@@ -284,6 +315,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: newStateText
+    description: Text form of the alarm state after this event
   changeMaskText:
     type:
       list: false
@@ -293,6 +325,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: changeMaskText
+    description: Text form of the change mask
   eventCounter:
     type:
       list: false
@@ -301,6 +334,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: eventCounter
+    description: Sequence number of the event from the alarm source
   quality:
     type:
       list: false
@@ -309,6 +343,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: quality
+    description: Quality code of the value that raised the alarm, as reported by the source
   blockedRepetitive:
     type:
       list: false
@@ -317,6 +352,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: blockedRepetitive
+    description: True if the alarm is blocked because it repeats too often (chattering)
   conditionName:
     type:
       list: false
@@ -326,6 +362,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: conditionName
+    description: Name of the alarm condition (for example OPC UA ConditionName)
   objectDescription:
     type:
       list: false
@@ -335,6 +372,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: objectDescription
+    description: Description of the source object that raised the alarm
   ackRequired:
     type:
       list: false
@@ -343,6 +381,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: ackRequired
+    description: True if the operator must acknowledge the alarm
   tag:
     type:
       list: false
@@ -351,3 +390,4 @@ properties:
     nullable: true
     autoIncrement: false
     name: tag
+    description: Tag the alarm is linked to

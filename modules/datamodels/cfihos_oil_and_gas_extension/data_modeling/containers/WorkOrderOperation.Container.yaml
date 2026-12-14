@@ -12,12 +12,14 @@ properties:
     nullable: true
     autoIncrement: false
     name: functionalLocation
+    description: The functional location the operation is related to.
   routingNo:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: routingNo
+    description: SAP routing number
   operation:
     type:
       list: false
@@ -25,12 +27,14 @@ properties:
       type: text
     autoIncrement: false
     name: operation
+    description: SAP operation identifier
   operationCounter:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: operationCounter
+    description: SAP operation counter
   opWctrPlant:
     type:
       list: false
@@ -38,6 +42,7 @@ properties:
       type: text
     autoIncrement: false
     name: opWctrPlant
+    description: Plant of the operation work center
   opWctr:
     type:
       list: false
@@ -45,6 +50,7 @@ properties:
       type: text
     autoIncrement: false
     name: opWctr
+    description: Operation work center
   wctrDesc:
     type:
       list: false
@@ -52,6 +58,7 @@ properties:
       type: text
     autoIncrement: false
     name: wctrDesc
+    description: Work center description
   wctrDiscipline:
     type:
       list: false
@@ -59,6 +66,7 @@ properties:
       type: text
     autoIncrement: false
     name: wctrDiscipline
+    description: Discipline of the work center (e.g. mechanical, electrical)
   longText:
     type:
       list: false
@@ -66,12 +74,14 @@ properties:
       type: text
     autoIncrement: false
     name: longText
+    description: Detailed operation description text
   totalCapacity:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: totalCapacity
+    description: Total capacity required for the operation
   totalCapacityUom:
     type:
       list: false
@@ -79,18 +89,21 @@ properties:
       type: text
     autoIncrement: false
     name: totalCapacityUom
+    description: Unit of measure for total capacity
   capacity:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: capacity
+    description: Capacity value for the operation
   operatingTime:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: operatingTime
+    description: Operating time for the operation
   operatingTimeUom:
     type:
       list: false
@@ -98,12 +111,14 @@ properties:
       type: text
     autoIncrement: false
     name: operatingTimeUom
+    description: Unit of measure for operating time
   plannedWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: plannedWork
+    description: Planned work hours
   plannedWorkUom:
     type:
       list: false
@@ -111,18 +126,21 @@ properties:
       type: text
     autoIncrement: false
     name: plannedWorkUom
+    description: Unit of measure for planned work
   plannedPersons:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: plannedPersons
+    description: Number of persons planned for the operation
   duration:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: duration
+    description: Planned duration of the operation
   durationUom:
     type:
       list: false
@@ -130,12 +148,14 @@ properties:
       type: text
     autoIncrement: false
     name: durationUom
+    description: Unit of measure for duration
   actualWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: actualWork
+    description: Actual work hours
   actualWorkUom:
     type:
       list: false
@@ -143,6 +163,7 @@ properties:
       type: text
     autoIncrement: false
     name: actualWorkUom
+    description: Unit of measure for actual work
   criticalWork:
     type:
       list: false
@@ -150,6 +171,7 @@ properties:
       type: text
     autoIncrement: false
     name: criticalWork
+    description: Indicates if the operation involves critical work
   remoteFirst:
     type:
       list: false
@@ -157,6 +179,7 @@ properties:
       type: text
     autoIncrement: false
     name: remoteFirst
+    description: Indicates if remote preparation is required before on-site work
   workAboveSeas:
     type:
       list: false
@@ -164,6 +187,7 @@ properties:
       type: text
     autoIncrement: false
     name: workAboveSeas
+    description: Indicates if the operation involves work above sea level
   ssdCode:
     type:
       list: false
@@ -171,6 +195,7 @@ properties:
       type: text
     autoIncrement: false
     name: ssdCode
+    description: Safe Shutdown code for the operation
   operationalConsequence:
     type:
       list: false
@@ -178,6 +203,7 @@ properties:
       type: text
     autoIncrement: false
     name: operationalConsequence
+    description: Operational consequence classification for the operation
   systemCondition:
     type:
       list: false
@@ -185,6 +211,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemCondition
+    description: System condition code required for the operation
   barrierCharacteristic:
     type:
       list: false
@@ -192,30 +219,35 @@ properties:
       type: text
     autoIncrement: false
     name: barrierCharacteristic
+    description: Safety barrier characteristic for the operation
   earliestStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: earliestStartDateTime
+    description: Earliest possible start date and time
   earliestEndDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: earliestEndDateTime
+    description: Earliest possible end date and time
   actualStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: actualStartDateTime
+    description: Actual start date and time of the operation
   actualEndDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: actualEndDateTime
+    description: Actual end date and time of the operation
   mustStartOn:
     type:
       list: false
@@ -223,6 +255,7 @@ properties:
       type: text
     autoIncrement: false
     name: mustStartOn
+    description: Mandatory start constraint for scheduling
   mustEndOn:
     type:
       list: false
@@ -230,6 +263,7 @@ properties:
       type: text
     autoIncrement: false
     name: mustEndOn
+    description: Mandatory end constraint for scheduling
   subOperation:
     type:
       list: false
@@ -237,24 +271,28 @@ properties:
       type: text
     autoIncrement: false
     name: subOperation
+    description: Sub-operation identifier within the operation
   wctrID:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: wctrID
+    description: Work center numeric identifier
   forecastWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: forecastWork
+    description: Forecasted work hours for the operation
   remainingWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: remainingWork
+    description: Remaining work hours
   systemStatusCode:
     type:
       list: true
@@ -262,6 +300,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCode
+    description: SAP system status codes (e.g. REL, TECO, CLSD)
   systemStatusCodeDesc:
     type:
       list: true
@@ -269,6 +308,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCodeDesc
+    description: Human-readable descriptions of the system status codes
   userStatusCode:
     type:
       list: true
@@ -276,6 +316,7 @@ properties:
       type: text
     autoIncrement: false
     name: userStatusCode
+    description: User-defined status codes
   userStatusCodeDesc:
     type:
       list: true
@@ -283,6 +324,7 @@ properties:
       type: text
     autoIncrement: false
     name: userStatusCodeDesc
+    description: Human-readable descriptions of the user status codes
   operationDesc:
     type:
       list: false
@@ -290,6 +332,7 @@ properties:
       type: text
     autoIncrement: false
     name: operationDesc
+    description: Short description of the operation
   objectNo:
     type:
       list: false
@@ -297,6 +340,7 @@ properties:
       type: text
     autoIncrement: false
     name: objectNo
+    description: SAP object number
 constraints:
   activityPresent:
     constraintType: requires
