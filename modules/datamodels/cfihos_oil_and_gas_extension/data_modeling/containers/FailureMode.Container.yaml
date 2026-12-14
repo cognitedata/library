@@ -9,6 +9,7 @@ properties:
       type: direct
     autoIncrement: false
     name: assets
+    description: A list of tags the failure mode is related to.
   code:
     type:
       list: false
@@ -28,6 +29,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: mainAssets
+    description: Main asset identifiers associated with this failure mode
   facilities:
     type:
       list: true
@@ -37,6 +39,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: facilities
+    description: Facility codes where this failure mode has been observed
   standard:
     type:
       list: false
@@ -46,6 +49,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: standard
+    description: Standard the failure mode is defined in (e.g. ISO 14224)
   additionalProperties:
     type:
       list: false
@@ -54,6 +58,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: additionalProperties
+    description: Additional properties stored as JSON
 constraints:
   describablePresent:
     constraintType: requires

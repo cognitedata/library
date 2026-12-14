@@ -11,12 +11,14 @@ properties:
       type: text
     autoIncrement: false
     name: order
+    description: SAP work order number (maps to name/sourceId)
   routingNo:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: routingNo
+    description: SAP routing number
   locationId:
     type:
       list: false
@@ -24,24 +26,28 @@ properties:
       type: text
     autoIncrement: false
     name: locationId
+    description: Location identifier
   objectListNo:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: objectListNo
+    description: SAP object list number
   dueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: dueDate
+    description: Due date for the work order
   newDueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: newDueDate
+    description: Revised due date after rescheduling
   resourceType:
     type:
       list: false
@@ -49,6 +55,7 @@ properties:
       type: text
     autoIncrement: false
     name: resourceType
+    description: Resource type code for work assignment
   mainWctr:
     type:
       list: false
@@ -56,6 +63,7 @@ properties:
       type: text
     autoIncrement: false
     name: mainWctr
+    description: Main work center responsible for the order
   headerNotification:
     type:
       list: false
@@ -63,6 +71,7 @@ properties:
       type: text
     autoIncrement: false
     name: headerNotification
+    description: SAP header notification number linked to this order
   mainOrder:
     type:
       list: false
@@ -70,24 +79,28 @@ properties:
       type: text
     autoIncrement: false
     name: mainOrder
+    description: Parent order number if this is a sub-order
   totalPlannedWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: totalPlannedWork
+    description: Total planned work hours across all operations
   totalActualWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: totalActualWork
+    description: Total actual work hours recorded across all operations
   remainingWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: remainingWork
+    description: Remaining work hours across all operations
   planningPlant:
     type:
       list: false
@@ -95,6 +108,7 @@ properties:
       type: text
     autoIncrement: false
     name: planningPlant
+    description: Planning plant
   maintPlant:
     type:
       list: false
@@ -102,6 +116,7 @@ properties:
       type: text
     autoIncrement: false
     name: maintPlant
+    description: Maintenance plant
   maintActivityType:
     type:
       list: false
@@ -109,6 +124,7 @@ properties:
       type: text
     autoIncrement: false
     name: maintActivityType
+    description: SAP maintenance activity type code (e.g. PM01, PM02)
   typeDescription:
     type:
       list: false
@@ -116,6 +132,7 @@ properties:
       type: text
     autoIncrement: false
     name: typeDescription
+    description: Human-readable description of the maintenance activity type
   systemStatusCode:
     type:
       list: true
@@ -123,6 +140,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCode
+    description: SAP system status codes (e.g. REL, TECO, CLSD)
   systemStatusCodeDesc:
     type:
       list: true
@@ -130,42 +148,49 @@ properties:
       type: text
     autoIncrement: false
     name: systemStatusCodeDesc
+    description: Human-readable descriptions of the system status codes
   spnPriority:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: spnPriority
+    description: SPN priority score for maintenance scheduling
   scheduledStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: scheduledStartDateTime
+    description: Scheduled start date and time for the order
   scheduledFinishDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: scheduledFinishDateTime
+    description: Scheduled finish date and time for the order
   actualOrderStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: actualOrderStartDateTime
+    description: Actual start date and time of the order
   actualOrderFinishDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: actualOrderFinishDateTime
+    description: Actual finish date and time of the order
   createdDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: createdDateTime
+    description: Date and time the work order was created in SAP
   plannerGroup:
     type:
       list: false
@@ -173,6 +198,7 @@ properties:
       type: text
     autoIncrement: false
     name: plannerGroup
+    description: Planner group
   plannerGroupDesc:
     type:
       list: false
@@ -180,12 +206,14 @@ properties:
       type: text
     autoIncrement: false
     name: plannerGroupDesc
+    description: Human-readable description of the planner group
   reschedulingCounter:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: reschedulingCounter
+    description: Number of times the order has been rescheduled
   revision:
     type:
       list: false
@@ -193,6 +221,7 @@ properties:
       type: text
     autoIncrement: false
     name: revision
+    description: Revision level
   systemCondition:
     type:
       list: false
@@ -200,6 +229,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemCondition
+    description: System condition code for the work order
   systemConditionDesc:
     type:
       list: false
@@ -207,6 +237,7 @@ properties:
       type: text
     autoIncrement: false
     name: systemConditionDesc
+    description: Human-readable description of the system condition
   ssdCode:
     type:
       list: false
@@ -214,6 +245,7 @@ properties:
       type: text
     autoIncrement: false
     name: ssdCode
+    description: Safe Shutdown code for the work order
   spnCategory:
     type:
       list: false
@@ -221,24 +253,28 @@ properties:
       type: text
     autoIncrement: false
     name: spnCategory
+    description: SPN category classification
   newDueDateCounter:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: newDueDateCounter
+    description: Number of times the due date has been changed
   actualDueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: actualDueDate
+    description: Actual due date after all rescheduling
   wctrID:
     type:
       list: false
       type: int32
     autoIncrement: false
     name: wctrID
+    description: Work center numeric identifier
   objectNo:
     type:
       list: false
@@ -246,6 +282,7 @@ properties:
       type: text
     autoIncrement: false
     name: objectNo
+    description: SAP object number
   maintenanceProcessingPhase:
     type:
       list: false
@@ -253,6 +290,7 @@ properties:
       type: text
     autoIncrement: false
     name: maintenanceProcessingPhase
+    description: Current processing phase of the maintenance order
   priorityType:
     type:
       list: false
@@ -260,6 +298,7 @@ properties:
       type: text
     autoIncrement: false
     name: priorityType
+    description: Priority type classification code
   userStatusCode:
     type:
       list: true
@@ -267,6 +306,7 @@ properties:
       type: text
     autoIncrement: false
     name: userStatusCode
+    description: User-defined status codes
   userStatusCodeDesc:
     type:
       list: true
@@ -274,12 +314,14 @@ properties:
       type: text
     autoIncrement: false
     name: userStatusCodeDesc
+    description: Human-readable descriptions of the user status codes
   totalRemainingWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: totalRemainingWork
+    description: Total remaining work hours for the order
   notSystemStatus:
     type:
       list: true
@@ -287,6 +329,7 @@ properties:
       type: text
     autoIncrement: false
     name: notSystemStatus
+    description: System status codes for the work order
 constraints:
   activityPresent:
     constraintType: requires

@@ -11,6 +11,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: tagNumber
+    description: Tag number identifier (e.g. equipment or functional location tag)
   CFIHOS_10000001:
     type:
       list: false
@@ -20,6 +21,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: area
+    description: Physical location on the facility where the equipment is installed
   classId:
     type:
       list: false
@@ -29,6 +31,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: classId
+    description: CFIHOS equipment class identifier
   className:
     type:
       list: false
@@ -38,6 +41,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: className
+    description: CFIHOS equipment class name
   CFIHOS_10000005:
     type:
       list: false
@@ -47,6 +51,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: facility
+    description: The facility code of a tagged object
   CFIHOS_10000178:
     type:
       list: false
@@ -56,6 +61,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: parentTag
+    description: The main Tag number of a system that child Tags are related
   CFIHOS_10000084:
     type:
       list: false
@@ -65,6 +71,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: project
+    description: Project code associated with the tag
   CFIHOS_10000157:
     type:
       list: false
@@ -74,6 +81,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: system
+    description: System code as per the used standard
   CFIHOS_10000153:
     type:
       list: false
@@ -83,6 +91,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: tagDiscipline
+    description: Engineering discipline of the tag (e.g. mechanical, electrical, instrument)
   CFIHOS_10000182:
     type:
       list: false
@@ -92,6 +101,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: fromTag
+    description: Source tag for connection or flow direction
   CFIHOS_10000184:
     type:
       list: false
@@ -101,6 +111,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: toTag
+    description: Destination tag for connection or flow direction
   CFIHOS_10000179:
     type:
       list: false
@@ -110,6 +121,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: originatingContractor
+    description: Contractor responsible for originating the tag data
   updatedDate:
     type:
       list: false
@@ -119,6 +131,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: updatedDate
+    description: Date when the tag information was last updated
   CFIHOS_10000169:
     type:
       list: false
@@ -128,6 +141,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: dateInstalled
+    description: Date when the equipment was installed
   useProjectStatus:
     type:
       list: false
@@ -137,6 +151,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: useProjectStatus
+    description: Project status flag for the tag
   CFIHOS_10000128:
     type:
       list: false
@@ -146,6 +161,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: purchaseOrderNo
+    description: Purchase order number for the equipment
   CFIHOS_10000025:
     type:
       list: false
@@ -155,6 +171,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: avevaTagStatus
+    description: AVEVA tag status indicator
   classViewExtId:
     type:
       list: false
@@ -164,6 +181,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: classViewExtId
+    description: External ID of the class-specific view for this tag (e.g., CFIHOS_Pump, CFIHOS_Valve)
   commonLciProperties:
     type:
       list: false
@@ -172,6 +190,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: commonLciProperties
+    description: Direct relation to common lifecycle information properties
   functionalLocationProperties:
     type:
       list: false
@@ -180,6 +199,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: functionalLocationProperties
+    description: Direct relation to functional location properties
   classSpecific:
     type:
       list: false
@@ -188,6 +208,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: classSpecificProperties
+    description: Direct relation to class-specific equipment properties
   foundInSources:
     type:
       list: true
@@ -197,6 +218,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: foundInSources
+    description: List of data sources where this tag was found
   missingParent:
     type:
       list: false
@@ -205,6 +227,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: missingParent
+    description: Indicates if the parent tag reference is unresolved
   validNamingConvention:
     type:
       list: false
@@ -213,6 +236,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: validNamingConvention
+    description: Indicates if the tag follows the naming convention
   cfihosTagClassCode:
     type:
       list: false
@@ -222,6 +246,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: cfihosTagClassCode
+    description: CFIHOS tag classification code
   additionalProperties:
     type:
       list: false
@@ -230,6 +255,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: additionalProperties
+    description: Additional properties stored as JSON
 constraints:
   cdf_cdm_CogniteAsset:
     require:

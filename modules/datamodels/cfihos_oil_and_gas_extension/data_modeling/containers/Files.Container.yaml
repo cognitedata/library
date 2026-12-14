@@ -11,6 +11,7 @@ properties:
       type: text
     autoIncrement: false
     name: mainAsset
+    description: Main asset reference
   area:
     type:
       list: false
@@ -18,6 +19,7 @@ properties:
       type: text
     autoIncrement: false
     name: area
+    description: Area code
   facility:
     type:
       list: false
@@ -25,6 +27,7 @@ properties:
       type: text
     autoIncrement: false
     name: facility
+    description: Facility code
   system:
     type:
       list: false
@@ -32,6 +35,7 @@ properties:
       type: text
     autoIncrement: false
     name: system
+    description: System code
   documentTypeCode:
     type:
       list: false
@@ -39,6 +43,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentTypeCode
+    description: Document type code
   documentClassId:
     type:
       list: false
@@ -46,6 +51,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentClassId
+    description: Document class identifier
   documentClassName:
     type:
       list: false
@@ -53,6 +59,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentClassName
+    description: Document class name
   documentNumber:
     type:
       list: false
@@ -60,6 +67,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentNumber
+    description: Document number
   disciplineCode:
     type:
       list: false
@@ -67,6 +75,7 @@ properties:
       type: text
     autoIncrement: false
     name: disciplineCode
+    description: Discipline code
   disciplineCodeDesc:
     type:
       list: false
@@ -74,12 +83,14 @@ properties:
       type: text
     autoIncrement: false
     name: disciplineCodeDesc
+    description: Discipline code description
   documentHasMarkup:
     type:
       list: false
       type: boolean
     autoIncrement: false
     name: documentHasMarkup
+    description: Whether the document has markup
   documentSource:
     type:
       list: false
@@ -87,6 +98,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentSource
+    description: Source of the document
   documentStorage:
     type:
       list: false
@@ -94,6 +106,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentStorage
+    description: Storage location of the document
   documentTitle:
     type:
       list: false
@@ -101,6 +114,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentTitle
+    description: Title of the document
   equipmentPackage:
     type:
       list: false
@@ -108,12 +122,14 @@ properties:
       type: text
     autoIncrement: false
     name: equipmentPackage
+    description: Equipment package reference
   issueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
     name: issueDate
+    description: Issue date
   originatingContractor:
     type:
       list: false
@@ -121,6 +137,7 @@ properties:
       type: text
     autoIncrement: false
     name: originatingContractor
+    description: Originating contractor
   project:
     type:
       list: false
@@ -128,6 +145,7 @@ properties:
       type: text
     autoIncrement: false
     name: project
+    description: Project reference
   purchaseOrderNumber:
     type:
       list: false
@@ -135,6 +153,7 @@ properties:
       type: text
     autoIncrement: false
     name: purchaseOrderNumber
+    description: Purchase order number
   remarks:
     type:
       list: false
@@ -142,6 +161,7 @@ properties:
       type: text
     autoIncrement: false
     name: remarks
+    description: Remarks
   useProjectStatus:
     type:
       list: false
@@ -149,6 +169,7 @@ properties:
       type: text
     autoIncrement: false
     name: useProjectStatus
+    description: Use project status
   vendorDocumentNumber:
     type:
       list: false
@@ -156,6 +177,7 @@ properties:
       type: text
     autoIncrement: false
     name: vendorDocumentNumber
+    description: Vendor document number
   workflowStatus:
     type:
       list: false
@@ -163,6 +185,7 @@ properties:
       type: text
     autoIncrement: false
     name: workflowStatus
+    description: Workflow status
   workingSetId:
     type:
       list: false
@@ -170,6 +193,7 @@ properties:
       type: text
     autoIncrement: false
     name: workingSetId
+    description: Working set identifier
   referenceDocumentNumber:
     type:
       list: false
@@ -177,6 +201,7 @@ properties:
       type: text
     autoIncrement: false
     name: referenceDocumentNumber
+    description: Reference to another document
   supersededByDocument:
     type:
       list: false
@@ -184,12 +209,14 @@ properties:
       type: text
     autoIncrement: false
     name: supersededByDocument
+    description: Document that supersedes this one
   currentRevision:
     type:
       list: false
       type: boolean
     autoIncrement: false
     name: currentRevision
+    description: Current revision
   revisionFiles:
     type:
       list: false
@@ -197,6 +224,7 @@ properties:
       type: text
     autoIncrement: false
     name: revisionFiles
+    description: List of revision files
   site:
     type:
       list: false
@@ -204,6 +232,7 @@ properties:
       type: text
     autoIncrement: false
     name: site
+    description: Site code
   documentRevision:
     type:
       list: false
@@ -211,6 +240,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentRevision
+    description: Document revision code
   documentRevisionRemark:
     type:
       list: false
@@ -218,6 +248,7 @@ properties:
       type: text
     autoIncrement: false
     name: documentRevisionRemark
+    description: Document revision remark
   createSvgFile:
     type:
       list: false
@@ -225,6 +256,7 @@ properties:
       type: text
     autoIncrement: false
     name: createSvgFile
+    description: Create SVG file flag
   updatedDate:
     type:
       list: false
@@ -232,6 +264,7 @@ properties:
       type: text
     autoIncrement: false
     name: updatedDate
+    description: Updated date
   annotatedDate:
     type:
       list: false
@@ -239,6 +272,7 @@ properties:
       type: text
     autoIncrement: false
     name: annotatedDate
+    description: Annotated date
   extension:
     type:
       list: false
@@ -246,6 +280,7 @@ properties:
       type: text
     autoIncrement: false
     name: extension
+    description: File extension
   state:
     type:
       list: false
@@ -253,6 +288,7 @@ properties:
       type: text
     autoIncrement: false
     name: state
+    description: File state
   subject:
     type:
       list: false
@@ -260,12 +296,14 @@ properties:
       type: text
     autoIncrement: false
     name: subject
+    description: Subject
   additionalProperties:
     type:
       list: false
       type: json
     autoIncrement: false
     name: additionalProperties
+    description: Additional properties as JSON
 constraints:
   filePresent:
     constraintType: requires

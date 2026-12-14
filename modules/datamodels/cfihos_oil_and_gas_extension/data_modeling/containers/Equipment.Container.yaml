@@ -13,6 +13,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: class
+    description: Equipment class classification.
   type:
     type:
       list: false
@@ -22,6 +23,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: type
+    description: Equipment type classification.
   model:
     type:
       list: false
@@ -31,6 +33,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: model
+    description: Equipment model designation or part number from the manufacturer.
   code:
     type:
       list: false
@@ -40,6 +43,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: code
+    description: A unique identifier for the type of equipment.
   equipmentClass:
     type:
       list: false
@@ -49,6 +53,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: equipmentClass
+    description: Class of equipment.
   standard:
     type:
       list: false
@@ -58,6 +63,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: standard
+    description: Standard identifier this equipment is sourced from, such as ISO14224.
   standardReference:
     type:
       list: false
@@ -67,6 +73,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: standardReference
+    description: Reference to the source of the equipment specification.
 constraints:
   requiresCogniteEquipment:
     constraintType: requires
