@@ -1,0 +1,43 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleGroupConfig
+name: Blueprint Rule Group Config
+description: Container for blueprint-specific rule group configuration (enabled state, display order)
+usedFor: node
+properties:
+  blueprint:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: DigitalBlueprint
+    nullable: true
+    description: Reference to the blueprint this configuration applies to (nullable required by CDF for direct relations; app always sets it)
+  ruleGroup:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRuleGroup
+    nullable: true
+    description: Reference to the rule group being configured (nullable required by CDF for direct relations; app always sets it)
+  enabled:
+    type:
+      type: boolean
+    nullable: true
+    description: Whether this rule group is enabled for the blueprint
+  displayOrder:
+    type:
+      type: int32
+    nullable: true
+    description: Display order for rule group priority (lower numbers = higher priority)
+indexes:
+  byBlueprint:
+    properties:
+      - blueprint
+    indexType: btree
+  byRuleGroup:
+    properties:
+      - ruleGroup
+    indexType: btree

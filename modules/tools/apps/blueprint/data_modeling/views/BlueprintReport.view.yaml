@@ -1,0 +1,48 @@
+externalId: BlueprintReport
+version: v3
+space: sp_blueprint_datamodel
+name: Blueprint Report
+description: A saved blueprint analysis report. Implements CogniteFile to inherit file properties (name, mimeType, sourceId, uploadedTime) and adds blueprint-specific metadata for querying and organizing reports per blueprint.
+implements:
+  - type: view
+    space: cdf_cdm
+    externalId: CogniteFile
+    version: v1
+properties:
+  blueprint:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintReport
+    containerPropertyIdentifier: blueprint
+    name: Blueprint
+    description: The DigitalBlueprint this report analyzes
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+      version: v3
+  blueprintName:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintReport
+    containerPropertyIdentifier: blueprintName
+    name: Blueprint Name
+    description: Denormalized snapshot of the blueprint title
+  savedByEmail:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintReport
+    containerPropertyIdentifier: savedByEmail
+    name: Saved By Email
+    description: Email of the user who saved the report
+  comparisonMetrics:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintReport
+    containerPropertyIdentifier: comparisonMetrics
+    name: Comparison Metrics
+    description: Optional JSON metrics for report comparison and analysis

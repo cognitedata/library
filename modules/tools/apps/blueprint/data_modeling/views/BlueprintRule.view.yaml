@@ -1,0 +1,93 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRule
+version: v2
+name: Blueprint Rule
+description: View for blueprint-specific rules
+properties:
+  name:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: name
+    name: Name
+    description: Name of the rule
+  expression:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: expression
+    name: Expression
+    description: Rule expression/condition
+  priority:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: priority
+    name: Priority
+    description: Priority of the rule
+  createdBy:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: createdBy
+    name: Created By
+    description: External ID of the user who created this rule
+  ruleSet:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: ruleSet
+    name: Rule Set
+    description: Parent rule set (legacy, for migration)
+  ruleGroup:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: ruleGroup
+    name: Rule Group
+    description: Parent rule group (replaces ruleSet)
+    source:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroup
+      version: v1
+      type: view
+  ruleType:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: ruleType
+    name: Rule Type
+    description: single or gradient
+  gradient:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: gradient
+    name: Gradient
+    description: Gradient definition for gradient rules
+  output:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: output
+    name: Output
+    description: Styling output when the rule matches (legacy, for migration)
+  outputTyped:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: outputTyped
+    name: Output Typed
+    description: Typed rule output properties (replaces JSON output)
+    source:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+      version: v1
+      type: view
+  metadata:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRule
+    containerPropertyIdentifier: metadata
+    name: Metadata
+    description: Enriched metadata from spreadsheet import (basis, documentReference, description, component, units)

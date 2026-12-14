@@ -1,0 +1,83 @@
+externalId: DigitalBlueprint
+version: v3
+space: sp_blueprint_datamodel
+name: Digital Blueprint
+description: A digital blueprint combining P&ID documents, shapes, smart tags, and conditional styling rules into an interactive industrial canvas. Implements CogniteDescribable for standard metadata and Creatable for user tracking and visibility control.
+implements:
+  - type: view
+    externalId: CogniteDescribable
+    space: cdf_cdm
+    version: v1
+  - type: view
+    externalId: Creatable
+    space: cdf_apps_shared
+    version: v1
+properties:
+  lastOpened:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+    containerPropertyIdentifier: lastOpened
+    name: Last Opened
+    description: Timestamp when the blueprint was last opened by any user
+  smartTags:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+    containerPropertyIdentifier: smartTags
+    name: Smart Tags
+    description: List of smart tags (interactive time series/asset links) on this blueprint
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+      version: v1
+  backgroundFiles:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+    containerPropertyIdentifier: backgroundFiles
+    name: Background Files
+    description: List of background files (PDFs/images) positioned on the canvas
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+      version: v1
+  shapes:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+    containerPropertyIdentifier: shapes
+    name: Shapes
+    description: List of canvas shapes (rectangles, circles, lines, etc.) drawn on the blueprint
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+      version: v3
+  accessRights:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+    containerPropertyIdentifier: accessRights
+    name: Access Rights
+    description: Per-user access permissions beyond the global visibility setting
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: AccessRight
+      version: v1
+  shapeRuleSets:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+    containerPropertyIdentifier: shapeRuleSets
+    name: Shape Rule Sets
+    description: JSON map of shapeId → ruleSetId[] — which rule sets are applied to which shapes

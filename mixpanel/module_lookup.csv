@@ -1,6 +1,7 @@
 moduleId,module name
 dp:atlas_ai:ai_extractor,AI Property Extractor Function
 dp:atlas_ai:ootb_agents,OOTB AI Agents
+dp:blueprint:blueprint,Blueprint Application
 dp:cdm_maintain:cdf_maintain_config_base,Maintain Config Base
 dp:cdm_maintain:cdf_maintain_location,Maintain Location
 dp:cdm_maintain:cdf_maintain_solution_model,Maintain Solution Model

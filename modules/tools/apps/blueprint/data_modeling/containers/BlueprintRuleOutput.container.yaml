@@ -1,0 +1,53 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleOutput
+name: Blueprint Rule Output
+description: Container for blueprint rule visual output properties (typed, not JSON)
+usedFor: node
+properties:
+  fill:
+    type:
+      type: text
+    nullable: true
+    description: Fill color (CSS color string)
+  stroke:
+    type:
+      type: text
+    nullable: true
+    description: Stroke color (CSS color string)
+  strokeWidth:
+    type:
+      type: float64
+    nullable: true
+    description: Stroke width in pixels
+  text:
+    type:
+      type: text
+    nullable: true
+    description: Text content to display
+  gradient:
+    type:
+      type: text
+    nullable: true
+    description: Gradient CSS string for gradient rules
+  colorScale:
+    type:
+      type: text
+      list: true
+    nullable: true
+    description: Color scale array for gradient mappings
+  colorDomain:
+    type:
+      type: float64
+      list: true
+    nullable: true
+    description: Domain values for color scale mapping
+  gradientMin:
+    type:
+      type: float64
+    nullable: true
+    description: Minimum value for gradient scale
+  gradientMax:
+    type:
+      type: float64
+    nullable: true
+    description: Maximum value for gradient scale

@@ -1,0 +1,82 @@
+externalId: BackgroundFile
+space: sp_blueprint_datamodel
+name: Background File
+description: A reference to a CogniteFile FDM instance (PDF or image) positioned on the blueprint canvas. FDM-only -- no legacy Files API IDs.
+usedFor: node
+properties:
+  fileExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: ExternalId of the CogniteFile FDM instance
+  instanceSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: DMS space where the CogniteFile instance lives (e.g. cdf_cdm, sp_blueprint_datamodel)
+  fileType:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Type of file (PDF or IMAGE)
+  viewSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Space of the view used to access the file (typically cdf_cdm)
+  viewExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: View externalId (typically CogniteFile)
+  viewVersion:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: View version (typically v1)
+  x:
+    type:
+      type: float64
+    nullable: false
+    description: X coordinate on the canvas
+  y:
+    type:
+      type: float64
+    nullable: false
+    description: Y coordinate on the canvas
+  width:
+    type:
+      type: float64
+    nullable: false
+    description: Width of the file container on the canvas
+  height:
+    type:
+      type: float64
+    nullable: false
+    description: Height of the file container on the canvas
+  pageNumber:
+    type:
+      type: int32
+    nullable: true
+    description: Current page number for multi-page PDFs (defaults to 1 if null). Enables restoring the viewed page when blueprint is reopened.
+indexes:
+  fileExternalIdIndex:
+    properties:
+      - fileExternalId
+    indexType: btree
+  instanceSpaceIndex:
+    properties:
+      - instanceSpace
+    indexType: btree

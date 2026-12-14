@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+coverage/
+
+# Flows bundle artifacts
+.cognite-bundles/
+app.zip
+
+# Environment and secrets
+.env
+.env.local
+.cdf-login/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local scripts and scratch files
+.local/
+*.log
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Only npm is used
+pnpm-lock.yaml

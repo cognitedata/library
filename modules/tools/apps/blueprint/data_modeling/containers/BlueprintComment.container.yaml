@@ -1,0 +1,107 @@
+externalId: BlueprintComment
+space: sp_blueprint_datamodel
+name: Blueprint Comment
+description: Threaded comment anchored to a canvas shape (Konva shape id) within a blueprint.
+usedFor: node
+properties:
+  blueprint:
+    type:
+      type: direct
+    nullable: true
+    description: The DigitalBlueprint this comment belongs to
+  shape:
+    type:
+      type: direct
+    nullable: true
+    description: The CanvasShape this comment is anchored to (Konva shape id as externalId)
+  parentComment:
+    type:
+      type: direct
+    nullable: true
+    description: Parent BlueprintComment for replies; null for root comments
+  text:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Comment body (may include @mentions as plain text)
+  authorEmail:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Author email at post time
+  createdAt:
+    type:
+      type: timestamp
+    nullable: false
+    description: Creation time (UTC)
+  mentionedEmails:
+    type:
+      type: text
+      list: true
+    nullable: true
+    description: Emails mentioned with @ in this comment
+  resolved:
+    type:
+      type: boolean
+    nullable: false
+    defaultValue: false
+    description: When true on a root comment, thread is treated as resolved for badge counts
+  linkedResourceExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: External id of the asset or time series the commented shape was linked to; kept so comments stay findable after the shape or blueprint is deleted
+  linkedResourceSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Instance space of the linked asset or time series
+  linkedResourceType:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: "Kind of linked resource: asset or timeseries"
+  blueprintName:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Snapshot of the blueprint title, so archived comments stay identifiable after the blueprint is deleted
+  sheetFile:
+    type:
+      type: direct
+    nullable: true
+    description: The file (sheet) the commented shape was on
+  archivedAt:
+    type:
+      type: timestamp
+    nullable: true
+    description: Set when the blueprint was permanently deleted; the comment is kept for recovery outside the app
+indexes:
+  blueprintIndex:
+    properties:
+      - blueprint
+    indexType: btree
+  shapeIndex:
+    properties:
+      - shape
+    indexType: btree
+  createdAtIndex:
+    properties:
+      - createdAt
+    indexType: btree
+  linkedResourceIndex:
+    properties:
+      - linkedResourceExternalId
+    indexType: btree

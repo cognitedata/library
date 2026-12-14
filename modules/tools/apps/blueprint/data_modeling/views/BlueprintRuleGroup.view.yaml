@@ -1,0 +1,34 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleGroup
+version: v1
+name: Blueprint Rule Group
+description: View for blueprint rule groups (formerly rule sets)
+properties:
+  name:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroup
+    containerPropertyIdentifier: name
+    name: Name
+    description: Name of the rule group
+  createdBy:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroup
+    containerPropertyIdentifier: createdBy
+    name: Created By
+    description: External ID of the user who created this rule group
+  isGlobal:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroup
+    containerPropertyIdentifier: isGlobal
+    name: Is Global
+    description: Whether this rule group is globally available across blueprints
+  tags:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroup
+    containerPropertyIdentifier: tags
+    name: Tags
+    description: Tags for categorizing and searching rule groups

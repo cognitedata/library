@@ -1,0 +1,80 @@
+externalId: BlueprintComment
+version: v3
+space: sp_blueprint_datamodel
+name: Blueprint Comment
+description: User comments and replies on blueprint canvas shapes.
+properties:
+  blueprint:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: blueprint
+    name: Blueprint
+    description: The DigitalBlueprint this comment belongs to
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+      version: v3
+  shape:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: shape
+    name: Shape
+    description: The CanvasShape this comment is anchored to
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+      version: v3
+  parentComment:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: parentComment
+    name: Parent Comment
+    description: Parent BlueprintComment for replies
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+      version: v3
+  text:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: text
+    name: Text
+  authorEmail:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: authorEmail
+    name: Author Email
+  createdAt:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: createdAt
+    name: Created At
+  mentionedEmails:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: mentionedEmails
+    name: Mentioned Emails
+  resolved:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintComment
+    containerPropertyIdentifier: resolved
+    name: Resolved

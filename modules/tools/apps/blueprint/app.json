@@ -1,0 +1,71 @@
+{
+  "name": "Blueprint",
+  "description": "Blueprint application",
+  "externalId": "blueprint",
+  "versionTag": "1.4.0",
+  "infra": "appsApi",
+  "deployments": [
+    {
+      "org": "<your-org>",
+      "project": "<your-cdf-project>",
+      "baseUrl": "https://api.cognitedata.com",
+      "published": false,
+      "deployClientId": "${IDP_CLIENT_ID}",
+      "deploySecretName": "IDP_CLIENT_SECRET",
+      "tenantId": "${IDP_TENANT_ID}",
+      "idpType": "entra_id"
+    }
+  ],
+  "application": {
+    "agentExternalId": "blueprint-agent",
+    "defaultAgentIds": ["blueprint-agent"],
+    "blueprintAgentId": "blueprint-agent"
+  },
+  "agentConfig": {
+    "name": "Blueprint Agent",
+    "description": "Underlying agent for Blueprint AI functionalities",
+    "model": "azure/gpt-5.5",
+    "runtimeVersion": "2.0.0",
+    "labels": ["published"],
+    "queryTool": {
+      "name": "Query",
+      "description": "Run flexible queries against your data model and scope.",
+      "enterpriseDataModel": {
+        "space": "cdf_cdm",
+        "externalId": "CogniteCore",
+        "version": "v1"
+      },
+      "extraViewExternalIds": [],
+      "additionalInstanceSpaces": []
+    }
+  },
+  "dataModelSettings": {
+    "Asset": {
+      "space": "cdf_cdm",
+      "externalId": "CogniteAsset",
+      "version": "v1"
+    },
+    "Time Series": {
+      "space": "cdf_cdm",
+      "externalId": "CogniteTimeSeries",
+      "version": "v1"
+    },
+    "File": {
+      "space": "cdf_cdm",
+      "externalId": "CogniteFile",
+      "version": "v1"
+    }
+  },
+  "projectOverrides": {},
+  "accessControl": {
+    "superuserGroupIds": ["blueprint-superusers"],
+    "editorGroupIds": ["blueprint-editors"]
+  },
+  "customerConfig": {
+    "vocabularyFile": "customer/vocabulary.md",
+    "reportTemplateFile": "customer/report-template.md",
+    "reportRiskSections": [],
+    "hiddenTimeSeriesPrefixes": [],
+    "rulesImportSheetNames": []
+  }
+}

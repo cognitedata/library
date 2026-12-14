@@ -1,0 +1,29 @@
+externalId: BlueprintSheetCopy
+space: sp_blueprint_datamodel
+name: Blueprint Sheet Copy
+description: A saved copy of one version of a document (sheet) used on blueprints, so a sheet keeps working when its source file is revised or removed. Implements CogniteFile; the copied content lives in the Files API. One copy per source file version, shared by every blueprint that uses it.
+usedFor: node
+properties:
+  sourceFile:
+    type:
+      type: direct
+    # CDF requires direct relations to be nullable; the app sets this on every copy.
+    nullable: true
+    description: The source file instance this copy was made from
+  sourceVersion:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Version marker of the source when it was copied (revision and upload time)
+  sourceUploadedTime:
+    type:
+      type: timestamp
+    nullable: true
+    description: Upload time of the source file content when it was copied
+indexes:
+  sourceFileIndex:
+    properties:
+      - sourceFile
+    indexType: btree

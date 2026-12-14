@@ -1,0 +1,55 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleBinding
+name: Blueprint Rule Binding
+description: Container for blueprint rule property bindings (extracted from embedded JSON)
+usedFor: node
+properties:
+  rule:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRule
+    nullable: true
+    description: Reference to the parent blueprint rule (nullable required by CDF for direct relations; app always sets it)
+  viewSpace:
+    type:
+      type: text
+    nullable: false
+    description: Space of the view being bound to
+  viewExternalId:
+    type:
+      type: text
+    nullable: false
+    description: External ID of the view being bound to
+  viewVersion:
+    type:
+      type: text
+    nullable: false
+    description: Version of the view being bound to
+  property:
+    type:
+      type: text
+    nullable: false
+    description: Property name within the view
+  extractor:
+    type:
+      type: text
+    nullable: false
+    description: How to extract the value (NAME/CURRENT_VALUE/TIMESTAMP/METADATA)
+  subExtractor:
+    type:
+      type: text
+    nullable: true
+    description: Sub-extractor for METADATA key extraction
+  sortOrder:
+    type:
+      type: int32
+    nullable: true
+    description: Sort order for multiple bindings on the same rule
+indexes:
+  byRule:
+    properties:
+      - rule
+    indexType: btree

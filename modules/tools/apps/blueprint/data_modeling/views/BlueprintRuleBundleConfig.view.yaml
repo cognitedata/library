@@ -1,0 +1,34 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleBundleConfig
+version: v1
+name: Blueprint Rule Bundle Config
+description: View for per-blueprint rule bundle configuration
+properties:
+  blueprint:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundleConfig
+    containerPropertyIdentifier: blueprint
+    name: Blueprint
+    description: Blueprint this config applies to
+  ruleBundle:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundleConfig
+    containerPropertyIdentifier: ruleBundle
+    name: Rule Bundle
+    description: Rule bundle being configured
+  enabled:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundleConfig
+    containerPropertyIdentifier: enabled
+    name: Enabled
+    description: Whether the bundle is enabled for this blueprint
+  displayOrder:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundleConfig
+    containerPropertyIdentifier: displayOrder
+    name: Display Order
+    description: Display order for bundles

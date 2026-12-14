@@ -1,0 +1,62 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleBinding
+version: v1
+name: Blueprint Rule Binding
+description: View for blueprint rule property bindings (extracted from embedded JSON)
+properties:
+  rule:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: rule
+    name: Rule
+    description: Reference to the parent blueprint rule
+  viewSpace:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: viewSpace
+    name: View Space
+    description: Space of the view being bound to
+  viewExternalId:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: viewExternalId
+    name: View External ID
+    description: External ID of the view being bound to
+  viewVersion:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: viewVersion
+    name: View Version
+    description: Version of the view being bound to
+  property:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: property
+    name: Property
+    description: Property name within the view
+  extractor:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: extractor
+    name: Extractor
+    description: How to extract the value (NAME/CURRENT_VALUE/TIMESTAMP/METADATA)
+  subExtractor:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: subExtractor
+    name: Sub Extractor
+    description: Sub-extractor for METADATA key extraction
+  sortOrder:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBinding
+    containerPropertyIdentifier: sortOrder
+    name: Sort Order
+    description: Sort order for multiple bindings on the same rule

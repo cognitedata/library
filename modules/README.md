@@ -48,6 +48,7 @@ modules/
 │
 ├── tools/
 │   └── apps/
+│       ├── blueprint/               # dp:blueprint
 │       ├── operations_summarizer/   # dp:operations_summarizer
 │       ├── qualitizer/
 │       ├── work_package_generator/  # dp:work_package_generator
@@ -75,6 +76,7 @@ These are the packs exposed in the Toolkit menu (from `packages.toml`):
 | `dp:atlas_ai` | Atlas AI Deployment Pack | `solutions/cdf_ai_extractor` |
 | `dp:cdm_maintain` | CDM Maintain | `solutions/cdm_maintain/*` |
 | `dp:infield` | Infield | `solutions/cdf_infield/cdf_infield_location` |
+| `dp:blueprint` | Blueprint | `tools/apps/blueprint` |
 | `dp:operations_summarizer` | Operations Summarizer | `tools/apps/operations_summarizer` |
 | `dp:work_package_generator` | Work Package Generator | `tools/apps/work_package_generator` |
 | `tool` | Tools and Accelerators | `tools/apps/qualitizer` |

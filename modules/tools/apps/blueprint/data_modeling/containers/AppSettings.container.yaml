@@ -1,0 +1,97 @@
+externalId: AppSettings
+space: sp_blueprint_datamodel
+name: App Settings
+description: Singleton configuration for the Blueprint app — which DMS views to use for resource lookups and access control group names.
+usedFor: node
+properties:
+  assetViewSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Space of the DMS view to use for Asset lookups (e.g. cdf_cdm)
+  assetViewExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: ExternalId of the DMS view to use for Asset lookups (e.g. CogniteAsset)
+  assetViewVersion:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Version of the DMS view to use for Asset lookups (e.g. v1)
+  timeSeriesViewSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Space of the DMS view to use for TimeSeries lookups (e.g. cdf_cdm)
+  timeSeriesViewExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: ExternalId of the DMS view to use for TimeSeries lookups (e.g. CogniteTimeSeries)
+  timeSeriesViewVersion:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Version of the DMS view to use for TimeSeries lookups (e.g. v1)
+  fileViewSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Space of the DMS view to use for File lookups (e.g. cdf_cdm)
+  fileViewExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: ExternalId of the DMS view to use for File lookups (e.g. CogniteFile)
+  fileViewVersion:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Version of the DMS view to use for File lookups (e.g. v1)
+  superuserGroupIds:
+    type:
+      type: text
+      list: true
+      collation: ucs_basic
+    nullable: true
+    description: CDF group names (or sourceIds/numeric IDs) whose members are granted Superuser role
+  editorGroupIds:
+    type:
+      type: text
+      list: true
+      collation: ucs_basic
+    nullable: true
+    description: CDF group names (or sourceIds/numeric IDs) whose members are granted Editor role
+  fileInspectorFields:
+    type:
+      type: text
+      list: true
+      collation: ucs_basic
+    nullable: true
+    description: Property keys to show in the file inspector sidebar
+  assetCardFields:
+    type:
+      type: text
+      list: true
+      collation: ucs_basic
+    nullable: true
+    description: Property keys from the configured Asset view shown on pinned asset cards

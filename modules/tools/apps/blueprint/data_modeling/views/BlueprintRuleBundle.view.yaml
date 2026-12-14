@@ -1,0 +1,48 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleBundle
+version: v1
+name: Blueprint Rule Bundle
+description: View for blueprint rule bundles
+properties:
+  name:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundle
+    containerPropertyIdentifier: name
+    name: Name
+    description: Name of the rule bundle
+  description:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundle
+    containerPropertyIdentifier: description
+    name: Description
+    description: Description of the bundle
+  createdBy:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundle
+    containerPropertyIdentifier: createdBy
+    name: Created By
+    description: External ID of the user who created this bundle
+  isGlobal:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundle
+    containerPropertyIdentifier: isGlobal
+    name: Is Global
+    description: Whether this bundle is globally reusable
+  tags:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundle
+    containerPropertyIdentifier: tags
+    name: Tags
+    description: Tags for categorizing bundles
+  bulkApply:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleBundle
+    containerPropertyIdentifier: bulkApply
+    name: Bulk Apply
+    description: When true, bundle toggle cascades to member groups

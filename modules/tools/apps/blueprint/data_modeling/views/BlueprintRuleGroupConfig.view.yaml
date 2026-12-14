@@ -1,0 +1,34 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleGroupConfig
+version: v1
+name: Blueprint Rule Group Config
+description: View for blueprint-specific rule group configuration (enabled state, display order)
+properties:
+  blueprint:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroupConfig
+    containerPropertyIdentifier: blueprint
+    name: Blueprint
+    description: Reference to the blueprint this configuration applies to
+  ruleGroup:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroupConfig
+    containerPropertyIdentifier: ruleGroup
+    name: Rule Group
+    description: Reference to the rule group being configured
+  enabled:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroupConfig
+    containerPropertyIdentifier: enabled
+    name: Enabled
+    description: Whether this rule group is enabled for the blueprint
+  displayOrder:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleGroupConfig
+    containerPropertyIdentifier: displayOrder
+    name: Display Order
+    description: Display order for rule group priority (lower numbers = higher priority)

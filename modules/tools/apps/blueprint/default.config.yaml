@@ -1,0 +1,29 @@
+# Defaults merged into the Toolkit project config for this module.
+#
+# Do not rename the fixed identifiers the app looks up by name:
+# sp_blueprint_datamodel, BlueprintAppDataModel, blueprint-agent,
+# blueprint-editors, blueprint-superusers.
+
+blueprint_space: sp_blueprint_datamodel
+blueprint_app_name: Blueprint
+blueprint_app_external_id: blueprint
+
+blueprint_agent_external_id: blueprint-agent
+blueprint_agent_name: Blueprint Agent
+blueprint_agent_description: Underlying agent for Blueprint AI functionalities
+blueprint_agent_model: azure/gpt-5.5
+blueprint_agent_runtime_version: 2.0.0
+
+blueprint_enterprise_space: cdf_cdm
+blueprint_enterprise_dm_space: cdf_cdm
+blueprint_enterprise_dm_external_id: CogniteCore
+blueprint_enterprise_dm_version: v1
+blueprint_asset_view: CogniteAsset
+blueprint_timeseries_view: CogniteTimeSeries
+blueprint_file_view: CogniteFile
+blueprint_relation_views: ''
+
+blueprint_editors_group: blueprint-editors
+blueprint_superusers_group: blueprint-superusers
+blueprint_editors_source_id: <blueprint_editors_source_id>
+blueprint_superusers_source_id: <blueprint_superusers_source_id>

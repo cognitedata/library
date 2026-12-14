@@ -1,0 +1,16 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleSet
+name: Blueprint Rule Set
+description: Container for blueprint-specific rule sets
+usedFor: node
+properties:
+  name:
+    type:
+      type: text
+    nullable: true
+    description: Name of the rule set
+  createdBy:
+    type:
+      type: text
+    nullable: true
+    description: External ID of the user who created this rule set

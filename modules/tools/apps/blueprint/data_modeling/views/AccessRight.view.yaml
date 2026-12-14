@@ -1,0 +1,27 @@
+externalId: AccessRight
+version: v1
+space: sp_blueprint_datamodel
+name: Access Right
+description: A per-user access permission for a blueprint, beyond the global visibility setting inherited from Creatable.
+properties:
+  user:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: AccessRight
+    containerPropertyIdentifier: user
+    name: User
+    description: Direct relation to BlueprintUser representing the user with this access
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: BlueprintUser
+      version: v1
+  accessLevel:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: AccessRight
+    containerPropertyIdentifier: accessLevel
+    name: Access Level
+    description: Access level granted to this user (NONE, READ, WRITE)

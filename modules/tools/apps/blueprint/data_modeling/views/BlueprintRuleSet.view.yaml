@@ -1,0 +1,20 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleSet
+version: v1
+name: Blueprint Rule Set
+description: View for blueprint-specific rule sets
+properties:
+  name:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleSet
+    containerPropertyIdentifier: name
+    name: Name
+    description: Name of the rule set
+  createdBy:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleSet
+    containerPropertyIdentifier: createdBy
+    name: Created By
+    description: External ID of the user who created this rule set

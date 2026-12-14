@@ -1,0 +1,94 @@
+externalId: BackgroundFile
+version: v1
+space: sp_blueprint_datamodel
+name: Background File
+description: A reference to a CogniteFile FDM instance (PDF or image) positioned on the blueprint canvas. FDM-only -- no legacy Files API IDs. Stores full FDM reference for Canvas FdmInstanceContainerReference compatibility.
+properties:
+  fileExternalId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: fileExternalId
+    name: File External ID
+    description: ExternalId of the CogniteFile FDM instance
+  instanceSpace:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: instanceSpace
+    name: Instance Space
+    description: DMS space where the CogniteFile instance lives (e.g. cdf_cdm, sp_blueprint_datamodel)
+  fileType:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: fileType
+    name: File Type
+    description: Type of file (PDF or IMAGE)
+  viewSpace:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: viewSpace
+    name: View Space
+    description: Space of the view used to access the file (typically cdf_cdm)
+  viewExternalId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: viewExternalId
+    name: View External ID
+    description: View externalId (typically CogniteFile)
+  viewVersion:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: viewVersion
+    name: View Version
+    description: View version (typically v1)
+  x:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: x
+    name: X Position
+    description: X coordinate on the canvas
+  y:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: y
+    name: Y Position
+    description: Y coordinate on the canvas
+  width:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: width
+    name: Width
+    description: Width of the file container on the canvas
+  height:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: height
+    name: Height
+    description: Height of the file container on the canvas
+  pageNumber:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+    containerPropertyIdentifier: pageNumber
+    name: Page Number
+    description: Current page number for multi-page PDFs (defaults to 1 if null)

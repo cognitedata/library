@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Cognite Data Fusion Application" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="CDF Application" />
+    <title>Blueprint</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Code+Pro:wght@500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root">
+      <!--
+        Static, framework-independent placeholder. Rendered immediately from raw HTML/CSS
+        (no Tailwind/JS dependency) so the app is never a blank white screen while the module
+        graph downloads/parses. React's createRoot().render() replaces this entirely on mount.
+      -->
+      <div
+        id="__blueprint_boot_placeholder"
+        style="display:flex;height:100vh;align-items:center;justify-content:center;font-family:Inter,system-ui,-apple-system,sans-serif;color:#6b7280;font-size:14px;"
+      >
+        Loading Blueprint…
+      </div>
+    </div>
+    <!--
+      Bootstrap watchdog (Layer 0 of the never-blank design, see public/boot-watchdog.js). Must
+      be a same-origin EXTERNAL script, not inline: app-hosting's CSP only allow-lists a small,
+      fixed set of inline-script hashes, so a new inline <script> here is silently blocked
+      ("script-src ... hash required") and never runs — confirmed live: an earlier inline
+      version of this watchdog was blocked by exactly that CSP rule. An external file under
+      `script-src 'self'` needs no hash.
+    -->
+    <script src="/boot-watchdog.js"></script>
+    <script src="/browser-polyfills.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,142 @@
+# Blueprint Application
+
+## Overview
+
+Blueprint is a Cognite Fusion custom application that turns P&IDs and engineering diagrams into live interactive workspaces with rule-based status colouring, time series overlays, comments, reports, and an Atlas AI agent (`blueprint-agent`).
+
+### Key capabilities
+
+- **Live blueprint canvas**: lay out P&ID and engineering diagram sheets, link shapes and annotations to CDF assets and time series, pan/zoom, undo/redo, arrange, lock, and review diagram annotation or file-version updates in the **Updates** tab.
+- **Rule evaluation & Rule Library**: evaluate asset, time series, and relation rules against live CDF data, colour shapes by severity, and manage blueprint-local or shared library rule groups and bundles.
+- **Reports & comments**: generate structured risk/status reports and collaborate via sheet- and item-linked comment threads.
+- **Atlas AI integration**: connects to `blueprint-agent` (runtime `2.0.0`) in Fusion's Atlas sidebar with open-blueprint actions (`evaluate_rule_group`, `query_rule_group_intersection`, `get_timeseries_values`, `get_blueprint_asset_groups`, `get_comment_threads`, `show_on_blueprint`, `save_as_report`).
+
+### Roles
+
+| CDF Group / Role | Blueprint Role | Typical Use |
+|------------------|----------------|-------------|
+| *(no matching group)* | Viewer | Monitor shared blueprints, rule evaluation, reports, and Atlas; cannot create or persist edits |
+| `{{ blueprint_editors_group }}` (`blueprint-editors`) | Editor | Create and edit blueprints (with blueprint-level `WRITE`), shapes, blueprint-local rules, comments, and reports; import from the global rule library |
+| `{{ blueprint_superusers_group }}` (`blueprint-superusers`) | Superuser | Everything editors can do, plus implicit `WRITE` on all blueprints, global rule library administration, spreadsheet import, and Settings access-control configuration |
+
+Role priority at login is superuser → editor → viewer (default).
+
+---
+
+## Module Components
+
+This module (`dp:blueprint:blueprint`, pack `dp:blueprint`) bundles the CDF Toolkit resources and the Flows React/TypeScript application:
+
+| Resource | Path | Description |
+|----------|------|-------------|
+| Data model & space | `data_modeling/` | Space `sp_blueprint_datamodel`, `BlueprintAppDataModel` v10, containers, views, and edge types |
+| Access groups | `auth/blueprint.Group.yaml` | `blueprint-editors` and `blueprint-superusers` CDF groups with DMS, asset, time series, and file capabilities |
+| AI agent | `agents/blueprint-agent.Agent.yaml` | `blueprint-agent` (runtime `2.0.0`) with instructions, Query tool, and Query Time Series Datapoints tool |
+| Default config | `default.config.yaml` | Toolkit variables for space, agent id/model/runtime, group names, enterprise data model, and Entra source IDs |
+| Flows web app | `src/`, `app.json`, `package.json` | React + Vite + TypeScript Flows application |
+
+### Fixed identifiers
+
+Do not rename the following identifiers without a coordinated app and data-migration update:
+
+- **Space**: `sp_blueprint_datamodel` (hard-coded in `src/utils/cdf/blueprint-views.ts`).
+- **View versions**: `BlueprintComment.view.yaml` must stay at `v3` and `AppSettings.view.yaml` must stay at `v2` (new fields go in `BlueprintComment.v4.view.yaml` and `AppSettings.v3.view.yaml`). Guarded by `scripts/lib/toolkit-views.test.mjs`.
+- **Drift guard**: `src/config/toolkit-drift.test.ts` keeps `app.json` (`accessControl`, `application.agentExternalId`) aligned with `default.config.yaml`, `auth/blueprint.Group.yaml`, `agents/blueprint-agent.Agent.yaml`, and `data_modeling/sp_blueprint_datamodel.space.yaml`.
+
+---
+
+## Deployment
+
+### Prerequisites
+
+- **Cognite Toolkit (`cdf`)** with `agents = true` enabled under `[alpha_flags]` in your project's `cdf.toml`.
+- **Node.js** `>=22.13.0` (matching `package.json` `engines`) and **npm** `>=11.10.0`.
+- Entra ID group object IDs if linking `blueprint-editors` / `blueprint-superusers` via `sourceId`.
+
+### 1. Add and deploy Toolkit resources
+
+From your Cognite Toolkit project root:
+
+```bash
+cdf modules add
+# Select the "Blueprint" (dp:blueprint) pack
+```
+
+Review and set the variables in your `config.<env>.yaml` (merged from `default.config.yaml`), including `blueprint_editors_source_id`, `blueprint_superusers_source_id`, and your enterprise data model (`blueprint_enterprise_dm_space`, `blueprint_enterprise_dm_external_id`, `blueprint_enterprise_dm_version`).
+
+Build and deploy the data model, access groups, and AI agent:
+
+```bash
+cdf build --env=<env>
+cdf deploy --env=<env>
+```
+
+### 2. Configure and deploy the Flows app
+
+From `modules/tools/apps/blueprint/`:
+
+1. Copy `env.example` to `.env` and fill in `CDF_PROJECT`, `CDF_CLUSTER`, and Entra ID credentials (never commit `.env`).
+2. Update `app.json` `deployments[]` with your Fusion org, CDF project, cluster `baseUrl`, and `tenantId` (or use `projectOverrides` for multi-project settings and `customerConfig` for `customer/vocabulary.md` / `customer/report-template.md`).
+3. Install dependencies and deploy:
+
+```bash
+npm ci
+npm run deploy -- --project <your-cdf-project>
+```
+
+4. Sign, publish, and activate the uploaded draft in Cognite Fusion (Apps administration).
+
+### Verification checklist
+
+- `sp_blueprint_datamodel` and `BlueprintAppDataModel` v10 exist in CDF Data Modeling.
+- `blueprint-editors` and `blueprint-superusers` groups exist in CDF IAM and grant read/write on `sp_blueprint_datamodel` instances.
+- `blueprint-agent` exists in CDF Agents; opening a blueprint in Fusion displays the **Atlas** button.
+- Creating, editing, and saving a blueprint persists shapes and rule groups across reload.
+
+---
+
+## Module Structure
+
+```text
+modules/tools/apps/blueprint/
+├── module.toml                      # Module manifest (dp:blueprint:blueprint)
+├── default.config.yaml              # Toolkit variables merged into config.<env>.yaml
+├── data_modeling/                   # sp_blueprint_datamodel space, containers, views, data model v10
+├── auth/
+│   └── blueprint.Group.yaml         # Editor and superuser CDF groups
+├── agents/
+│   └── blueprint-agent.Agent.yaml   # Atlas AI agent definition
+├── customer/                        # Customer vocabulary and report template markdown
+├── scripts/                         # App deploy CLI (app-cli.mjs) and guard tests
+├── src/                             # React/TypeScript application and tests
+├── app.json                         # Runtime and deployment configuration
+├── env.example                      # Environment variable template for local/app deploy
+├── package.json                     # Dependencies and npm scripts
+├── README.md                        # This file
+├── SPEC.md                          # User-visible behaviour specification
+├── PRD.md                           # Product requirements
+├── App-Brief.md                     # Flows app brief
+└── CODEBASE.md                      # Architecture, module map, and gotchas
+```
+
+---
+
+## Support
+
+### Development conventions
+
+See [CODEBASE.md](./CODEBASE.md) for the folder map, module map, and known gotchas. Key Blueprint rules:
+
+- **Save guards**: a save must never delete what it could not read. Do not weaken the save guards described in [CODEBASE.md](./CODEBASE.md).
+- **View versioning**: `BlueprintComment.view.yaml` stays at `v3` and `AppSettings.view.yaml` stays at `v2`; new fields go in `v4` / `v3`.
+- **Customer config**: per-customer behaviour belongs in `app.json` (`customerConfig`, `projectOverrides`), never hard-coded.
+
+### Version history
+
+- **1.4.0**: Undo/redo with named steps, arrange/nudge/cut, drawing tools, Updates tab for annotation and file-version diffs, sheet copies (`BlueprintSheetCopy`), Recently deleted, Duplicate blueprint, per-blueprint URLs, linked drawings, Atlas sidebar integration (`blueprint-agent` runtime `2.0.0`), per-user rule switches, save status/retry guards, and `BlueprintAppDataModel` v10.
+
+### Known limitations & troubleshooting
+
+- **Atlas button / Reports hidden**: `blueprint-agent` must be deployed in CDF and Atlas enabled on the project; otherwise AI entry points stay hidden.
+- **Permission errors on save**: verify the user belongs to `blueprint-editors` or `blueprint-superusers` and has blueprint-level `WRITE` access.
+- **Documentation**: [SPEC.md](./SPEC.md) · [PRD.md](./PRD.md) · [App-Brief.md](./App-Brief.md) · [CODEBASE.md](./CODEBASE.md)

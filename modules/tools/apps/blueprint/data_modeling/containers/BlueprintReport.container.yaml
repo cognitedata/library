@@ -1,0 +1,36 @@
+externalId: BlueprintReport
+space: sp_blueprint_datamodel
+name: Blueprint Report
+description: A saved blueprint analysis report stored as a CDF File with DMS metadata. Implements CogniteFile to link to the actual markdown file in the Files API. The blueprint direct relation enables querying all reports for a given blueprint.
+usedFor: node
+properties:
+  blueprint:
+    type:
+      type: direct
+    # CDF requires direct relations to be nullable; the app still sets this on every save.
+    nullable: true
+    description: The DigitalBlueprint this report analyzes
+  blueprintName:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Denormalized snapshot of the blueprint title (for display in lists without requiring a join)
+  savedByEmail:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Email of the user who saved the report
+  comparisonMetrics:
+    type:
+      type: json
+    nullable: true
+    description: Optional JSON object with metrics for comparison (evaluationWindowHours, uniqueAssetCount, etc.)
+indexes:
+  blueprintIndex:
+    properties:
+      - blueprint
+    indexType: btree
