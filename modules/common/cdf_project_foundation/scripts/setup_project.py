@@ -1197,7 +1197,7 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
 
 # ── Data model auth patching ──────────────────────────────────────────────────
 
-_CFIHOS_SEARCH_AUTH_REFS: tuple[str, ...] = ("{{search_space}}", "{{search_location_filter_external_id}}")
+_CFIHOS_SEARCH_AUTH_RE = re.compile(r"\{\{\s*(search_space|search_location_filter_external_id)\s*\}\}")
 
 
 def patch_cfihos_auth_for_missing_search(repo_root: Path | None = None) -> list[Path]:
@@ -1224,11 +1224,7 @@ def patch_cfihos_auth_for_missing_search(repo_root: Path | None = None) -> list[
     patched: list[Path] = []
     for auth_file in sorted(cfihos_auth_dir.glob("*.yaml")):
         original = auth_file.read_text(encoding="utf-8")
-        new_lines = [
-            line
-            for line in original.splitlines(keepends=True)
-            if not any(ref in line for ref in _CFIHOS_SEARCH_AUTH_REFS)
-        ]
+        new_lines = [line for line in original.splitlines(keepends=True) if not _CFIHOS_SEARCH_AUTH_RE.search(line)]
         if len(new_lines) < len(original.splitlines()):
             auth_file.write_text("".join(new_lines), encoding="utf-8")
             patched.append(auth_file)
