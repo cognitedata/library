@@ -3,7 +3,7 @@ SELECT
   t.parent as parent,
   t.type as type,
   to_json(named_struct(
-    'commonLCIProperties',
+    'commonLciProperties',
     CASE WHEN clp.externalId IS NULL THEN NULL ELSE struct(clp.*) END,
     'functionalLocationProperties',
     CASE WHEN flp.externalId IS NULL THEN NULL ELSE struct(flp.*) END,

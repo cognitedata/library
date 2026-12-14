@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: PipingAndPipelineEquipment
-name: Piping and Pipeline Equipment
+name: Piping and pipeline equipment
 description: A physical object used in or in connection with a piping system.
 implements:
 - space: cdf_cdm
@@ -95,7 +95,7 @@ properties:
     description: 'The length over which the pressure-loss calculation has been carried
       out (ref. BAR_LOSS_CALC). Typical if the pressure-loss calculation has been
       done pr. 100 m, then the value here shall be 100. Unit: meter [m].'
-  calculationLength_UOM:
+  calculationLengthUom:
     name: Calculation Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -120,7 +120,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000491
     description: A code indicating the thickness of material allowed to be removed
       through corrosion without compromising the design safety of the equipment item
-  corrosionAllowance_UOM:
+  corrosionAllowanceUom:
     name: Corrosion Allowance UOM
     container:
       space: '{{enterprise_space}}'
@@ -136,7 +136,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000259
     description: The mass per unit volume of a gas
-  densityGas_UOM:
+  densityGasUom:
     name: Density Gas UOM
     container:
       space: '{{enterprise_space}}'
@@ -152,7 +152,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000273
     description: The mass per unit volume of a liquid
-  densityLiquid_UOM:
+  densityLiquidUom:
     name: Density Liquid UOM
     container:
       space: '{{enterprise_space}}'
@@ -168,7 +168,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000546
     description: Density Medium
-  densityMedium_UOM:
+  densityMediumUom:
     name: Density Medium UOM
     container:
       space: '{{enterprise_space}}'
@@ -192,7 +192,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
     description: The operating pressure the equipment is designed to withstand
-  designPressureMax_UOM:
+  designPressureMaxUom:
     name: Design Pressure Max UOM
     container:
       space: '{{enterprise_space}}'
@@ -208,7 +208,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
     description: The maximum temperature which the equipment is designed to withstand
-  designTemperatureMax_UOM:
+  designTemperatureMaxUom:
     name: Design Temperature Max UOM
     container:
       space: '{{enterprise_space}}'
@@ -224,7 +224,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
     description: The minimum temperature which the equipment is designed to withstand
-  designTemperatureMin_UOM:
+  designTemperatureMinUom:
     name: Design Temperature Min UOM
     container:
       space: '{{enterprise_space}}'
@@ -240,7 +240,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000495
     description: the ratio of the output to the input of any system
-  efficiency_UOM:
+  efficiencyUom:
     name: Efficiency UOM
     container:
       space: '{{enterprise_space}}'
@@ -282,7 +282,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000289
     description: Flow Temperature
-  flowTemperature_UOM:
+  flowTemperatureUom:
     name: Flow Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -341,7 +341,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000499
     description: The thickness of insulation installed on equipment and lines for
       Heat Conservation or Personal Protection
-  insulationThickness_UOM:
+  insulationThicknessUom:
     name: Insulation Thickness UOM
     container:
       space: '{{enterprise_space}}'
@@ -365,7 +365,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
     description: Length
-  length_UOM:
+  lengthUom:
     name: Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -406,7 +406,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000457
     description: rhov2 is a measure of the fluids momentum and is used in calculating
       stresses and loadings on vessel nozzles
-  momentumRhov2_UOM:
+  momentumRhov2Uom:
     name: Momentum Rhov2 UOM
     container:
       space: '{{enterprise_space}}'
@@ -430,7 +430,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
-  nominalDiameter_UOM:
+  nominalDiameterUom:
     name: Nominal Diameter UOM
     container:
       space: '{{enterprise_space}}'
@@ -446,7 +446,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000292
     description: Nominal Power
-  nominalPower_UOM:
+  nominalPowerUom:
     name: Nominal Power UOM
     container:
       space: '{{enterprise_space}}'
@@ -462,7 +462,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000512
     description: Operatin pressure normal
-  operatingPressureNormal_UOM:
+  operatingPressureNormalUom:
     name: Operating Pressure Normal UOM
     container:
       space: '{{enterprise_space}}'
@@ -478,7 +478,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000538
     description: Maximum temperature the item should by exposed to under normal operation
-  operatingTemperatureMax_UOM:
+  operatingTemperatureMaxUom:
     name: Operating Temperature Max UOM
     container:
       space: '{{enterprise_space}}'
@@ -494,7 +494,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000504
     description: Minimum temperature the item should by exposed to under normal operation
-  operatingTemperatureMin_UOM:
+  operatingTemperatureMinUom:
     name: Operating Temperature Min UOM
     container:
       space: '{{enterprise_space}}'
@@ -544,7 +544,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
     description: The rating of the power produced by an item
-  powerOutputRated_UOM:
+  powerOutputRatedUom:
     name: Power Output Rated UOM
     container:
       space: '{{enterprise_space}}'
@@ -561,7 +561,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000513
     description: 'Allowed pressure-loss in the line over the length stated in CALC_LENGTH.
       Unit: Bar gauge [BarG].'
-  pressureLoss_UOM:
+  pressureLossUom:
     name: Pressure Loss UOM
     container:
       space: '{{enterprise_space}}'
@@ -603,7 +603,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000582
     description: The trip or alarm High set point
-  setPointHigh_UOM:
+  setPointHighUom:
     name: Set Point High UOM
     container:
       space: '{{enterprise_space}}'
@@ -619,7 +619,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000583
     description: The trip or alarm Low set point
-  setPointLow_UOM:
+  setPointLowUom:
     name: Set Point Low UOM
     container:
       space: '{{enterprise_space}}'
@@ -627,7 +627,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000583_UOM
     description: Set point low UOM, group setpoint.
-  setPoint_UOM:
+  setPointUom:
     name: Set Point UOM
     container:
       space: '{{enterprise_space}}'
@@ -677,7 +677,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000532
     description: The pressure to which a line is tested
-  testPressure_UOM:
+  testPressureUom:
     name: Test Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -693,7 +693,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
-  traceTemperature_UOM:
+  traceTemperatureUom:
     name: Trace Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -725,7 +725,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000510
     description: The speed at which something travels
-  velocity_UOM:
+  velocityUom:
     name: Velocity UOM
     container:
       space: '{{enterprise_space}}'
@@ -741,7 +741,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000260
     description: The "thickness" of a gas or its ability to flow
-  viscosityGas_UOM:
+  viscosityGasUom:
     name: Viscosity Gas UOM
     container:
       space: '{{enterprise_space}}'
@@ -757,7 +757,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000274
     description: The "thickness" of a liquid or its ability to flow
-  viscosityLiquid_UOM:
+  viscosityLiquidUom:
     name: Viscosity Liquid UOM
     container:
       space: '{{enterprise_space}}'
@@ -773,7 +773,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000540
     description: Wall Thickness
-  wallThickness_UOM:
+  wallThicknessUom:
     name: Wall Thickness UOM
     container:
       space: '{{enterprise_space}}'
@@ -789,7 +789,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
-  weightDry_UOM:
+  weightDryUom:
     name: Weight Dry UOM
     container:
       space: '{{enterprise_space}}'
@@ -805,7 +805,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
-  weightOperating_UOM:
+  weightOperatingUom:
     name: Weight Operating UOM
     container:
       space: '{{enterprise_space}}'
@@ -821,7 +821,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: A weight of an object excluding any operating or process fluids.
-  dryWeight_UOM:
+  dryWeightUom:
     name: Dry Weight UOM
     container:
       space: '{{enterprise_space}}'
@@ -873,7 +873,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503
     description: The lowest temperature at which a functional or physical object is
       designed.
-  lowerLimitDesignTemperature_UOM:
+  lowerLimitDesignTemperatureUom:
     name: Lower Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -890,7 +890,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature which is the lowest heat tracing temperature at which
       a functional or physical object is expected to operate.
-  lowerLimitOperatingHeatTracingTemperature_UOM:
+  lowerLimitOperatingHeatTracingTemperatureUom:
     name: Lower Limit Operating Heat Tracing Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -907,7 +907,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000504
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
-  lowerLimitOperatingTemperature_UOM:
+  lowerLimitOperatingTemperatureUom:
     name: Lower Limit Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -933,7 +933,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000512
     description: A pressure at which a functional or physical object is expected to
       operate normally.
-  normalOperatingPressure_UOM:
+  normalOperatingPressureUom:
     name: Normal Operating Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -977,7 +977,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The highest pressure at which a functional or physical object is
       designed for.
-  upperLimitDesignPressure_UOM:
+  upperLimitDesignPressureUom:
     name: Upper Limit Design Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -994,7 +994,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536
     description: The highest temperature at which a functional or physical object
       is designed.
-  upperLimitDesignTemperature_UOM:
+  upperLimitDesignTemperatureUom:
     name: Upper Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -1011,7 +1011,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000538
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
-  upperLimitOperatingTemperature_UOM:
+  upperLimitOperatingTemperatureUom:
     name: Upper Limit Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'

@@ -164,22 +164,22 @@ properties:
     nullable: true
     autoIncrement: false
     name: classViewExtId
-  CommonLCIProperties:
+  commonLciProperties:
     type:
       list: false
       type: direct
     immutable: false
     nullable: true
     autoIncrement: false
-    name: CommonLCIProperties
-  FunctionalLocationProperties:
+    name: commonLciProperties
+  functionalLocationProperties:
     type:
       list: false
       type: direct
     immutable: false
     nullable: true
     autoIncrement: false
-    name: FunctionalLocationProperties
+    name: functionalLocationProperties
   classSpecific:
     type:
       list: false
@@ -248,16 +248,16 @@ indexes:
     - CFIHOS_10000005
     indexType: btree
     cursorable: true
-  FunctionalLocationProperties:
+  functionalLocationProperties:
     indexType: btree
     properties:
-      - FunctionalLocationProperties
+      - functionalLocationProperties
     bySpace: false
     cursorable: true
-  CommonLCIProperties:
+  commonLciProperties:
     indexType: btree
     properties:
-      - CommonLCIProperties
+      - commonLciProperties
     bySpace: false
     cursorable: true
   classSpecific:

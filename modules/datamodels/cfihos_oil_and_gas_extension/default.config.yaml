@@ -1,6 +1,6 @@
 # Dataset configuration
 dataset_external_id: ds_oil_and_gas_domain_model       # CDF dataset external ID for all resources in this module
-dataset_name: "Oil and Gas Domain Model"                # Display name for the dataset in CDF
+dataset_name: "Oil and gas domain model"                # Display name for the dataset in CDF
 write_protected: false                                  # Whether the dataset is write-protected
 governed: false                                         # Whether the dataset is governed (access control via data policies)
 admin_user: "admin.user@firm.com"                       # Admin user email (used in dataset metadata)
@@ -29,9 +29,9 @@ enterprise_space: "dm_dom_oil_and_gas"                  # Primary space for all 
 instance_space: "inst_cfihos_oil_and_gas"               # Space where node/edge instances are stored (shared with the search solution module)
 search_space: dm_sol_oil_and_gas_search                 # Search solution schema space (owned by cfihos_oil_and_gas_extension_search)
 
-# Data model identifiers (enterprise model only — search has its own search_dm_version)
+# Data model identifiers (enterprise model only — search has its own dm_search_version)
 enterprise_data_model_external_id: OilAndGas_DOM
-enterprise_data_model_name: Oil and Gas DOM
+enterprise_data_model_name: Oil and gas DOM
 dm_enterprise_version: v1
 
 # Location filter

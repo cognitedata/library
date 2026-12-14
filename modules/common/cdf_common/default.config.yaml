@@ -1,4 +1,4 @@
-dataset: ingestion
+dataset: ds_ingestion_all
 instanceSpace: inst_cfihos_oil_and_gas
 directRelationJob: ctx_files_direct_relation_write
 rawSourceDatabase: ingestion

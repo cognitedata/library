@@ -4,7 +4,7 @@ A tag-centric **enterprise** data model for oil and gas operations that merges d
 
 > **Companion search solution module:** [`cfihos_oil_and_gas_extension_search`](../cfihos_oil_and_gas_extension_search/README.md) provides a search-optimized solution model that **maps to** the enterprise containers defined here without `implements:`-ing the enterprise views. The two modules version independently and live in separate spaces (`dm_dom_oil_and_gas` vs. `dm_sol_oil_and_gas_search`), so views can share externalIds (e.g. `Tag`, `Equipment`, `WorkOrder`) without collision. See `.cursor/skills/cognite-data-modeling/references/cdf-enterprise-vs-solution.md` for the layering rationale.
 
-The model favors **simplicity and denormalization** over strict normalization. Rather than forcing users to join across many small tables, related properties are flattened into fewer, wider views. Time series data from PI and OPC UA is merged into a single `TimeSeriesData` view with prefixed properties (`pi_*`, `opcua_*`), and document data that would normally span document, revision, and file entities is flattened into a single `Files` view. This makes the data immediately accessible to AI tools, search engines, dashboards, and developers — a single query returns everything you need about an entity without complex joins.
+The model favors **simplicity and denormalization** over strict normalization. Rather than forcing users to join across many small tables, related properties are flattened into fewer, wider views. Time series data from PI and OPC UA is merged into a single `TimeSeriesData` view with prefixed properties (`pi*`, `opcua*`, e.g. `piTag`, `opcuaDataType`), and document data that would normally span document, revision, and file entities is flattened into a single `Files` view. This makes the data immediately accessible to AI tools, search engines, dashboards, and developers — a single query returns everything you need about an entity without complex joins.
 
 ## What this model provides
 
@@ -83,7 +83,7 @@ Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 
 ### Denormalization over joins
 
-PI and OPC UA properties are merged into `TimeSeriesData` with `pi_` and `opcua_` prefixes rather than requiring joins through separate PI and OPCUA views. This means a single query on `TimeSeriesData` returns source tag, point type, data type, engineering units — everything needed to understand a time series without additional lookups.
+PI and OPC UA properties are merged into `TimeSeriesData` with `pi` and `opcua` prefixes (`piPointType`, `opcuaDataType`) rather than requiring joins through separate PI and OPCUA views. This means a single query on `TimeSeriesData` returns source tag, point type, data type, engineering units — everything needed to understand a time series without additional lookups.
 
 ### Single CogniteAsset
 
@@ -245,7 +245,7 @@ modules
    cdf data upload dir modules/sourcesystem/cdf_pi_data_dump/upload_data --cdf-project <project>
    ```
    Prepend your organization directory name if `modules/` sits under one.
-3. Trigger `ingestion` workflow through CDF UI
+3. Trigger `wf_all_ingestion` workflow through CDF UI
 4. Verify: `Tag`, `Equipment`, and `Files` instances appear in `dm_dom_oil_and_gas`, and annotated
    files show populated `assets` relations once the diagram-annotation transformations complete.
 
@@ -304,6 +304,7 @@ When deprecating an enterprise view, mark it in the view `description` with `[DE
 
 - **Breaking (AT-239):** data model `dm_oil_and_gas_domain_model` → `OilAndGas_DOM`; location filter `cfihos_og_edm_location_filter` → `loc_oil_and_gas_all`; groups `gp_cdf_owner_*` / `gp_cdf_read_*` → persona groups `admin_oil_and_gas_all_dev`, `producer_oil_and_gas_{dom,pp,wf}_dev`. Config keys `data_model_external_id` / `data_model_name` → `enterprise_data_model_external_id` / `enterprise_data_model_name`; `owner_source_id` / `read_source_id` → `{admin,dom_producer,ingestion,operator}_source_id`.
 - **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
+- **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, data model and data set display names use sentence case. Existing deployments: run `cdf clean` first — bumping `dm_enterprise_version` only versions the views, and the old container properties stay next to the new ones, so data must be re-ingested.
 
 - Toolkit 0.9: `cdf data upload dir` examples pass `--cdf-project <project>`; the Neat reference is replaced by the built-in `cdf build` rules; Toolkit >= 0.9 required for the sample-data upload.
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.

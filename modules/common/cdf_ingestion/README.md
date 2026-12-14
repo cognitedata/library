@@ -61,8 +61,8 @@ cdf_ingestion/
 
 | Resource | Description |
 |----------|-------------|
-| `user.Group` | Permissions for users to run the workflow manually |
-| `workflow.Group` | Service account permissions for automated workflow execution |
+| `user.Group` | Permissions for users to run the workflow manually (`userGroupName`, default `producer_ingestion_wf_dev`) |
+| `workflow.Group` | Service account permissions for automated workflow execution (`workflowGroupName`, default `producer_ingestion_pp_dev`) |
 
 **Capabilities Included:**
 - 📊 Transformations (read/write)
@@ -121,8 +121,12 @@ Runs after population with appropriate dependencies:
 
 ```yaml
 # Workflow Identity
-workflow: ingestion
-dataset: ingestion
+workflow: wf_all_ingestion
+dataset: ds_ingestion_all
+
+# Access groups (persona-led; environment token only here)
+workflowGroupName: producer_ingestion_pp_dev
+userGroupName: producer_ingestion_wf_dev
 
 # Authentication (UPDATE REQUIRED)
 groupSourceId: ${GROUP_SOURCE_ID}              # Your IdP group source ID
@@ -187,8 +191,10 @@ Update your `config.<env>.yaml` under the module variables section:
 variables:
   modules:
     cdf_ingestion:
-      workflow: ingestion
-      dataset: ingestion
+      workflow: wf_all_ingestion
+      dataset: ds_ingestion_all
+      workflowGroupName: producer_ingestion_pp_test
+      userGroupName: producer_ingestion_wf_test
       groupSourceId: your-azure-ad-group-source-id  # UPDATE REQUIRED
       ingestionClientId: ${INGESTION_CLIENT_ID}
       ingestionClientSecret: ${INGESTION_CLIENT_SECRET}
@@ -224,13 +230,13 @@ cdf workflows deploy
 
 ```bash
 # Trigger workflow manually
-cdf workflows trigger ingestion
+cdf workflows trigger wf_all_ingestion
 
 # Monitor execution
-cdf workflows status ingestion
+cdf workflows status wf_all_ingestion
 
 # View logs
-cdf workflows logs ingestion
+cdf workflows logs wf_all_ingestion
 ```
 
 ## 📊 Data Flow
@@ -311,10 +317,10 @@ Monitor workflow execution in real-time:
 
 ```bash
 # Check workflow status
-cdf workflows status ingestion
+cdf workflows status wf_all_ingestion
 
 # View detailed task status
-cdf workflows executions list ingestion
+cdf workflows executions list wf_all_ingestion
 
 # Check specific transformation logs
 cdf transformations logs <transformation-external-id>
@@ -334,4 +340,5 @@ This module is part of the [Cognite library](https://github.com/cognitedata/libr
 
 ## Changelog
 
+- **Breaking (AT-239):** workflow `ingestion` → `wf_all_ingestion`, data set `ingestion` → `ds_ingestion_all` (also the `cdf_common` default), groups `gp_ingestion` / `gp_user_ingestion` → `producer_ingestion_pp_dev` / `producer_ingestion_wf_dev` via the new `workflowGroupName` / `userGroupName` variables; trigger `ingestion` → `{{ workflow }}_trigger`. In existing projects, delete the old `ingestion` trigger and workflow after deploying.
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.

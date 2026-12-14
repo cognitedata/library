@@ -75,7 +75,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure_UOM
+    name: upperLimitDesignPressureUom
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -95,7 +95,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature_UOM
+    name: upperLimitDesignTemperatureUom
     description: Upper limit design temperature UOM, temperature.
   CFIHOS_40000503:
     type:
@@ -115,7 +115,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature_UOM
+    name: lowerLimitDesignTemperatureUom
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_10000031:
     type:
@@ -188,7 +188,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length_UOM
+    name: lengthUom
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -227,7 +227,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter_UOM
+    name: nominalDiameterUom
     description: Nominal diameter UOM, length.
   CFIHOS_40000292:
     type:
@@ -246,7 +246,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPower_UOM
+    name: nominalPowerUom
     description: Nominal power UOM, power/heat loss/heat gain.
   CFIHOS_40000512:
     type:
@@ -265,7 +265,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: operatingPressureNormal_UOM
+    name: operatingPressureNormalUom
     description: Operating pressure normal UOM, true.
   CFIHOS_10000249:
     type:
@@ -307,7 +307,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerConsumption_UOM
+    name: powerConsumptionUom
     description: Power consumption UOM, true.
   CFIHOS_40000523:
     type:
@@ -326,7 +326,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerOutputRated_UOM
+    name: powerOutputRatedUom
     description: Power output rated UOM, true.
   CFIHOS_10000163:
     type:
@@ -356,7 +356,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPoint_UOM
+    name: setPointUom
     description: Set point UOM, group setpoint.
   CFIHOS_40000112:
     type:
@@ -386,7 +386,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperature_UOM
+    name: traceTemperatureUom
     description: Trace temperature UOM, temperature.
   CFIHOS_40000494:
     type:
@@ -405,7 +405,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry_UOM
+    name: weightDryUom
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -424,7 +424,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating_UOM
+    name: weightOperatingUom
     description: Weight (operating) UOM, mass.
   CFIHOS_40000066:
     type:
@@ -452,7 +452,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: density_UOM
+    name: densityUom
     description: Density UOM, density.
   CFIHOS_40000487:
     type:
@@ -521,7 +521,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignPressure_UOM
+    name: lowerLimitDesignPressureUom
     description: Lower limit design pressure UOM, true.
   CFIHOS_40000207:
     type:
@@ -541,7 +541,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingDischargePressure_UOM
+    name: lowerLimitOperatingDischargePressureUom
     description: Lower limit operating discharge pressure UOM, true.
   CFIHOS_40000556:
     type:
@@ -561,7 +561,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingPressure_UOM
+    name: lowerLimitOperatingPressureUom
     description: Lower limit operating pressure UOM, true.
   CFIHOS_40000219:
     type:
@@ -581,7 +581,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingSuctionPressure_UOM
+    name: lowerLimitOperatingSuctionPressureUom
     description: Lower limit operating suction pressure UOM, true.
   CFIHOS_40000504:
     type:
@@ -601,7 +601,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingTemperature_UOM
+    name: lowerLimitOperatingTemperatureUom
     description: Lower limit operating temperature UOM, temperature.
   CFIHOS_40000505:
     type:
@@ -621,7 +621,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingVolumeFlowRate_UOM
+    name: lowerLimitOperatingVolumeFlowRateUom
     description: Lower limit operating volume flow rate UOM, true.
   CFIHOS_40000254:
     type:
@@ -641,7 +641,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingDifferentialPressure_UOM
+    name: normalOperatingDifferentialPressureUom
     description: Normal operating differential pressure UOM, true.
   CFIHOS_40000272:
     type:
@@ -661,7 +661,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingInletTemperature_UOM
+    name: normalOperatingInletTemperatureUom
     description: Normal operating inlet temperature UOM, true.
   CFIHOS_40000274:
     type:
@@ -681,7 +681,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingLiquidDynamicViscosity_UOM
+    name: normalOperatingLiquidDynamicViscosityUom
     description: Normal operating liquid dynamic viscosity UOM, dynamic viscosity.
   CFIHOS_40000514:
     type:
@@ -701,7 +701,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingTemperature_UOM
+    name: normalOperatingTemperatureUom
     description: Normal operating temperature UOM, true.
   CFIHOS_40000558:
     type:
@@ -721,7 +721,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingVolumeFlowRate_UOM
+    name: normalOperatingVolumeFlowRateUom
     description: Normal operating volume flow rate UOM, true.
   CFIHOS_40000293:
     type:
@@ -741,7 +741,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalVolumeFlowRate_UOM
+    name: normalVolumeFlowRateUom
     description: Normal volume flow rate UOM, true.
   CFIHOS_40000309:
     type:
@@ -814,7 +814,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedVolumeFlowRate_UOM
+    name: ratedVolumeFlowRateUom
     description: Rated volume flow rate UOM, true.
   CFIHOS_40000412:
     type:
@@ -844,7 +844,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testPressure_UOM
+    name: testPressureUom
     description: Test pressure UOM, pressure.
   CFIHOS_40000177:
     type:
@@ -874,7 +874,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingDifferentialPressure_UOM
+    name: upperLimitOperatingDifferentialPressureUom
     description: Upper limit operating differential pressure UOM, true.
   CFIHOS_40000462:
     type:
@@ -894,7 +894,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingDischargePressure_UOM
+    name: upperLimitOperatingDischargePressureUom
     description: Upper limit operating discharge pressure UOM, true.
   CFIHOS_40000537:
     type:
@@ -914,7 +914,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingPressure_UOM
+    name: upperLimitOperatingPressureUom
     description: Upper limit operating pressure UOM, true.
   CFIHOS_40000476:
     type:
@@ -934,7 +934,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingSuctionPressure_UOM
+    name: upperLimitOperatingSuctionPressureUom
     description: Upper limit operating suction pressure UOM, true.
   CFIHOS_40000538:
     type:
@@ -954,7 +954,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingTemperature_UOM
+    name: upperLimitOperatingTemperatureUom
     description: Upper limit operating temperature UOM, temperature.
   CFIHOS_40000577:
     type:
@@ -974,7 +974,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingVolumeFlowRate_UOM
+    name: upperLimitOperatingVolumeFlowRateUom
     description: Upper limit operating volume flow rate UOM, true.
   additionalProperties:
     type:

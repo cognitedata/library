@@ -72,13 +72,13 @@ properties:
       type: float64
     autoIncrement: false
     name: totalCapacity
-  totalCapacity_UOM:
+  totalCapacityUom:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: totalCapacity_UOM
+    name: totalCapacityUom
   capacity:
     type:
       list: false
@@ -91,26 +91,26 @@ properties:
       type: float64
     autoIncrement: false
     name: operatingTime
-  operatingTime_UOM:
+  operatingTimeUom:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: operatingTime_UOM
+    name: operatingTimeUom
   plannedWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: plannedWork
-  plannedWork_UOM:
+  plannedWorkUom:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: plannedWork_UOM
+    name: plannedWorkUom
   plannedPersons:
     type:
       list: false
@@ -123,26 +123,26 @@ properties:
       type: float64
     autoIncrement: false
     name: duration
-  duration_UOM:
+  durationUom:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: duration_UOM
+    name: durationUom
   actualWork:
     type:
       list: false
       type: float64
     autoIncrement: false
     name: actualWork
-  actualWork_UOM:
+  actualWorkUom:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: actualWork_UOM
+    name: actualWorkUom
   criticalWork:
     type:
       list: false

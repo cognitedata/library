@@ -1,4 +1,4 @@
-externalId: ingestion
+externalId: {{ workflow }}_trigger
 triggerRule:
   triggerType: schedule
   cronExpression: "{{ runWorkflowSchedule }}"

@@ -22,26 +22,26 @@ properties:
       externalId: Cognite3DObject
       version: v1
       type: view
-  FunctionalLocationProperties:
+  functionalLocationProperties:
     name: Functional Location Properties
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
       type: container
-    containerPropertyIdentifier: FunctionalLocationProperties
+    containerPropertyIdentifier: functionalLocationProperties
     description: Direct relation to functional location properties
     source:
       space: '{{enterprise_space}}'
       externalId: FunctionalLocationProperties
       version: '{{dm_enterprise_version}}'
       type: view
-  CommonLCIProperties:
-    name: Common LCIProperties
+  commonLciProperties:
+    name: Common LCI Properties
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
       type: container
-    containerPropertyIdentifier: CommonLCIProperties
+    containerPropertyIdentifier: commonLciProperties
     description: Direct relation to common lifecycle information properties
     source:
       space: '{{enterprise_space}}'

@@ -1,6 +1,6 @@
 space: "{{search_space}}"
 externalId: SearchCommonLCIProperties
-name: Common LCI Properties
+name: Common LCI properties
 description: Search-optimized common lifecycle information properties view. Maps
   to enterprise Tag container fields and is reverse-linked from Tag.
 version: "{{dm_search_version}}"
@@ -20,7 +20,7 @@ properties:
         externalId: SearchTag
         version: "{{dm_search_version}}"
         type: view
-      identifier: CommonLCIProperties
+      identifier: commonLciProperties
   area:
     name: Area
     description: Physical location on the facility where the equipment is installed

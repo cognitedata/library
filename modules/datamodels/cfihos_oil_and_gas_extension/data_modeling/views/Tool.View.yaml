@@ -77,7 +77,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503
     description: The lowest temperature at which a functional or physical object is
       designed.
-  lowerLimitDesignTemperature_UOM:
+  lowerLimitDesignTemperatureUom:
     name: Lower Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -103,7 +103,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The highest pressure at which a functional or physical object is
       designed for.
-  upperLimitDesignPressure_UOM:
+  upperLimitDesignPressureUom:
     name: Upper Limit Design Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -120,7 +120,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536
     description: The highest temperature at which a functional or physical object
       is designed.
-  upperLimitDesignTemperature_UOM:
+  upperLimitDesignTemperatureUom:
     name: Upper Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
