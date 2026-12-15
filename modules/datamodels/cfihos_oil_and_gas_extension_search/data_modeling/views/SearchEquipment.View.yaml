@@ -65,7 +65,7 @@ properties:
       type: container
     containerPropertyIdentifier: code
   equipmentClass:
-    name: Equipment Class
+    name: Equipment class
     description: Class of equipment.
     container:
       space: "{{enterprise_space}}"
@@ -81,7 +81,7 @@ properties:
       type: container
     containerPropertyIdentifier: standard
   standardReference:
-    name: Standard Reference
+    name: Standard reference
     description: Reference to the source of the equipment specification.
     container:
       space: "{{enterprise_space}}"
@@ -121,7 +121,7 @@ properties:
     containerPropertyIdentifier: aliases
     description: Alternative names for the node
   sourceId:
-    name: Source Id
+    name: Source ID
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -142,7 +142,7 @@ properties:
       version: v1
       type: view
   activities:
-    name: Work Orders
+    name: Work orders
     description: An automatically updated list of work orders related to the equipment.
     connectionType: multi_reverse_direct_relation
     source:

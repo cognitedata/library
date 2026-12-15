@@ -35,7 +35,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
@@ -51,7 +51,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000157
     description: System code as per the used standard
   approvalAuthority:
-    name: Approval Authority
+    name: Approval authority
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -60,7 +60,7 @@ properties:
     description: The name of the nationally accredited approval body that has issued
       the examination certificate for the physical object.
   atexCategory:
-    name: ATEX Category
+    name: ATEX category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -69,7 +69,7 @@ properties:
     description: Specifies in which category the physical object is divided in accordance
       with the directive 94/9/EC.
   atexExplosiveAtmosphere:
-    name: ATEX Explosive Atmosphere
+    name: ATEX explosive atmosphere
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -78,7 +78,7 @@ properties:
     description: Specifies in which explosive atmosphere the physical object is divided
       in accordance with the directive 94/9/EC.
   atexGroup:
-    name: ATEX Group
+    name: ATEX group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -95,7 +95,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000177
     description: Functional description of the tag
   designPressureMax:
-    name: Design Pressure Max
+    name: Design pressure max
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -103,7 +103,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The operating pressure the equipment is designed to withstand
   designPressureMaxUom:
-    name: Design Pressure Max UOM
+    name: Design pressure max UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -127,7 +127,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000495_UOM
     description: Efficiency UOM, dimensionless ratios.
   equipmentIdentifier:
-    name: Equipment Identifier
+    name: Equipment identifier
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -135,7 +135,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000031
     description: Equipment Identifier
   exCertificateNumber:
-    name: Ex Certificate Number
+    name: Ex certificate number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -144,7 +144,7 @@ properties:
     description: The examination certificate number for the physical object issued
       by a notified body.
   explosionProtection:
-    name: Explosion Protection
+    name: Explosion protection
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -153,7 +153,7 @@ properties:
     description: Specifies the identification of electrical equipment's explosion
       protection and type of ignition protection in accordance to a known standard.
   gasGroup:
-    name: Gas Group
+    name: Gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -162,7 +162,7 @@ properties:
     description: Specifies the gas group classification of the physical object in
       accordance to a known standard.
   hazardousAreaClassificationArea:
-    name: Hazardous Area Classification Area
+    name: Hazardous area classification area
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -170,7 +170,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000113
     description: Hazardous area zone of the area where the equipment is installed.
   ipRating:
-    name: Ip Rating
+    name: IP rating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -202,7 +202,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000158
     description: The original equipment manufacturer of a tagged item
   modelNumber:
-    name: Model Number
+    name: Model number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -210,7 +210,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000159
     description: Model identification of the item
   nominalDiameter:
-    name: Nominal Diameter
+    name: Nominal diameter
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -218,7 +218,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
   nominalDiameterUom:
-    name: Nominal Diameter UOM
+    name: Nominal diameter UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -226,7 +226,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000509_UOM
     description: Nominal diameter UOM, length.
   nominalPower:
-    name: Nominal Power
+    name: Nominal power
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -234,7 +234,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000292
     description: Nominal Power
   nominalPowerUom:
-    name: Nominal Power UOM
+    name: Nominal power UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -242,7 +242,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000292_UOM
     description: Nominal power UOM, power/heat loss/heat gain.
   partNumber:
-    name: Part Number
+    name: Part number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -251,7 +251,7 @@ properties:
     description: Part number for basic model, the part number shall not show the configured
       equipment (NEW IN REVISION 2)
   pedCategory:
-    name: Ped Category
+    name: PED category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -260,7 +260,7 @@ properties:
     description: PED category. Applicable for installations that require conformity
       with Pressure Equipment Directive
   powerConsumption:
-    name: Power Consumption
+    name: Power consumption
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -269,7 +269,7 @@ properties:
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
   powerConsumptionUom:
-    name: Power Consumption UOM
+    name: Power consumption UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -277,7 +277,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602_UOM
     description: Power consumption UOM, group powercon.
   powerFactorCos:
-    name: Power Factor Cos
+    name: Power factor cos
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -285,7 +285,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000329
     description: The equipments electrical load Power Factor (Cos)
   powerFactorCosUom:
-    name: Power Factor Cos UOM
+    name: Power factor cos UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -293,7 +293,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000329_UOM
     description: Power factor (cos) UOM, dimensionless ratios.
   ratedCurrent:
-    name: Rated Current
+    name: Rated current
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -301,7 +301,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000521
     description: Rated current
   ratedCurrentUom:
-    name: Rated Current UOM
+    name: Rated current UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -309,7 +309,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000521_UOM
     description: Rated current UOM, electrical - current.
   serialNumber:
-    name: Serial Number
+    name: Serial number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -317,7 +317,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000163
     description: Serial number of the item
   temperatureClass:
-    name: Temperature Class
+    name: Temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -326,7 +326,7 @@ properties:
     description: Specifies the temperature classification of the physical object in
       accordance to a known standard.
   traceTemperature:
-    name: Trace Temperature
+    name: Trace temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -334,7 +334,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
   traceTemperatureUom:
-    name: Trace Temperature UOM
+    name: Trace temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -342,7 +342,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211_UOM
     description: Trace temperature UOM, temperature.
   valveType:
-    name: Valve Type
+    name: Valve type
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -350,7 +350,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000479
     description: Valve type associated with the heat exchanger (e.g. control, isolation)
   voltageLevel:
-    name: Voltage Level
+    name: Voltage level
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -358,7 +358,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528
     description: The voltage level of a cable
   voltageLevelUom:
-    name: Voltage Level UOM
+    name: Voltage level UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -366,7 +366,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528_UOM
     description: Voltage level UOM, electrical - voltage.
   weightDry:
-    name: Weight Dry
+    name: Weight dry
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -374,7 +374,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
   weightDryUom:
-    name: Weight Dry UOM
+    name: Weight dry UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -382,7 +382,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494_UOM
     description: Weight (dry) UOM, mass.
   weightOperating:
-    name: Weight Operating
+    name: Weight operating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -390,7 +390,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
   weightOperatingUom:
-    name: Weight Operating UOM
+    name: Weight operating UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -398,7 +398,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516_UOM
     description: Weight (operating) UOM, mass.
   coldSideFluidName:
-    name: Cold Side Fluid Name
+    name: Cold side fluid name
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -406,7 +406,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000046
     description: The name of the product in liquid or gas phase.
   coldSideUpperLimitDesignPressure:
-    name: Cold Side Upper Limit Design Pressure
+    name: Cold side upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -415,7 +415,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   coldSideUpperLimitDesignPressureUom:
-    name: Cold Side Upper Limit Design Pressure UOM
+    name: Cold side upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -423,7 +423,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000056_UOM
     description: Cold side upper limit design pressure UOM, true.
   coldSideUpperLimitOperatingTemperature:
-    name: Cold Side Upper Limit Operating Temperature
+    name: Cold side upper limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -432,7 +432,7 @@ properties:
     description: The temperature which is the highest temperature at which a functional
       or physical object is expected to operate.
   coldSideUpperLimitOperatingTemperatureUom:
-    name: Cold Side Upper Limit Operating Temperature UOM
+    name: Cold side upper limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -440,7 +440,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000057_UOM
     description: Cold side upper limit operating temperature UOM, true.
   explosionProtectionGasGroup:
-    name: Explosion Protection Gas Group
+    name: Explosion protection gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -449,7 +449,7 @@ properties:
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   explosionProtectionTemperatureClass:
-    name: Explosion Protection Temperature Class
+    name: Explosion protection temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -458,7 +458,7 @@ properties:
     description: Specify the temperature classification of the physical object in
       accordance with CENELEC EN50014
   explosionProtectionZone:
-    name: Explosion Protection Zone
+    name: Explosion protection zone
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -467,7 +467,7 @@ properties:
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   fluidName:
-    name: Fluid Name
+    name: Fluid name
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -475,7 +475,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000132
     description: The name of the product in liquid or gas phase.
   hotSideFluidName:
-    name: Hot Side Fluid Name
+    name: Hot side fluid name
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -483,7 +483,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000159
     description: The name of the product in liquid or gas phase.
   hotSideUpperLimitDesignPressure:
-    name: Hot Side Upper Limit Design Pressure
+    name: Hot side upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -492,7 +492,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   hotSideUpperLimitDesignPressureUom:
-    name: Hot Side Upper Limit Design Pressure UOM
+    name: Hot side upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -500,7 +500,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000167_UOM
     description: Hot side upper limit design pressure UOM, true.
   hotSideUpperLimitOperatingInletTemperature:
-    name: Hot Side Upper Limit Operating Inlet Temperature
+    name: Hot side upper limit operating inlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -509,7 +509,7 @@ properties:
     description: Is a temperature that occurs during operation or under which an object
       is supposed to operate.
   hotSideUpperLimitOperatingInletTemperatureUom:
-    name: Hot Side Upper Limit Operating Inlet Temperature UOM
+    name: Hot side upper limit operating inlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -517,7 +517,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000168_UOM
     description: Hot side upper limit operating inlet temperature UOM, true.
   hotSideUpperLimitOperatingOutletTemperature:
-    name: Hot Side Upper Limit Operating Outlet Temperature
+    name: Hot side upper limit operating outlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -526,7 +526,7 @@ properties:
     description: Is a temperature that occurs during operation or under which an object
       is supposed to operate.
   hotSideUpperLimitOperatingOutletTemperatureUom:
-    name: Hot Side Upper Limit Operating Outlet Temperature UOM
+    name: Hot side upper limit operating outlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -534,7 +534,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000170_UOM
     description: Hot side upper limit operating outlet temperature UOM, true.
   hotSideUpperLimitOperatingTemperature:
-    name: Hot Side Upper Limit Operating Temperature
+    name: Hot side upper limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -543,7 +543,7 @@ properties:
     description: The temperature which is the highest temperature at which a functional
       or physical object is expected to operate.
   hotSideUpperLimitOperatingTemperatureUom:
-    name: Hot Side Upper Limit Operating Temperature UOM
+    name: Hot side upper limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -551,7 +551,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000169_UOM
     description: Hot side upper limit operating temperature UOM, true.
   pressureEquipmentCategory:
-    name: Pressure Equipment Category
+    name: Pressure equipment category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -560,7 +560,7 @@ properties:
     description: The pressure equipment category according to the pressure equipment
       directive 97/23/EC.
   shellSideUpperLimitOperatingInletTemperature:
-    name: Shell Side Upper Limit Operating Inlet Temperature
+    name: Shell side upper limit operating inlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -569,7 +569,7 @@ properties:
     description: Is a temperature that occurs during operation or under which an object
       is supposed to operate.
   shellSideUpperLimitOperatingInletTemperatureUom:
-    name: Shell Side Upper Limit Operating Inlet Temperature UOM
+    name: Shell side upper limit operating inlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -577,7 +577,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000364_UOM
     description: Shell side upper limit operating inlet temperature UOM, true.
   shellSideUpperLimitOperatingOutletTemperature:
-    name: Shell Side Upper Limit Operating Outlet Temperature
+    name: Shell side upper limit operating outlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -586,7 +586,7 @@ properties:
     description: Is a temperature that occurs during operation or under which an object
       is supposed to operate.
   shellSideUpperLimitOperatingOutletTemperatureUom:
-    name: Shell Side Upper Limit Operating Outlet Temperature UOM
+    name: Shell side upper limit operating outlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -594,7 +594,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000365_UOM
     description: Shell side upper limit operating outlet temperature UOM, true.
   shellUpperLimitDesignPressure:
-    name: Shell Upper Limit Design Pressure
+    name: Shell upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -603,7 +603,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   shellUpperLimitDesignPressureUom:
-    name: Shell Upper Limit Design Pressure UOM
+    name: Shell upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -611,7 +611,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000367_UOM
     description: Shell upper limit design pressure UOM, true.
   shellUpperLimitOperatingTemperature:
-    name: Shell Upper Limit Operating Temperature
+    name: Shell upper limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -620,7 +620,7 @@ properties:
     description: The temperature which is the highest temperature at which a functional
       or physical object is expected to operate.
   shellUpperLimitOperatingTemperatureUom:
-    name: Shell Upper Limit Operating Temperature UOM
+    name: Shell upper limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -628,7 +628,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000368_UOM
     description: Shell upper limit operating temperature UOM, true.
   tubeUpperLimitDesignPressure:
-    name: Tube Upper Limit Design Pressure
+    name: Tube upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -637,7 +637,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   tubeUpperLimitDesignPressureUom:
-    name: Tube Upper Limit Design Pressure UOM
+    name: Tube upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger
@@ -645,7 +645,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000442_UOM
     description: Tube upper limit design pressure UOM, true.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_HeatExchanger

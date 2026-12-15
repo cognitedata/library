@@ -76,7 +76,7 @@ properties:
       version: "{{dm_enterprise_version}}"
       type: view
   functionalLocation:
-    name: Functional Location
+    name: Functional location
     description: The functional location the operation is related to.
     container:
       space: "{{enterprise_space}}"
@@ -97,7 +97,7 @@ properties:
     containerPropertyIdentifier: tags
     description: Text based labels for generic use, limited to 1000
   routingNo:
-    name: routingNo
+    name: Routing no
     description: SAP routing number
     container:
       space: "{{enterprise_space}}"
@@ -105,7 +105,7 @@ properties:
       type: container
     containerPropertyIdentifier: routingNo
   operationCounter:
-    name: operationCounter
+    name: Operation counter
     description: SAP operation counter
     container:
       space: "{{enterprise_space}}"
@@ -113,7 +113,7 @@ properties:
       type: container
     containerPropertyIdentifier: operationCounter
   opWctr:
-    name: opWctr
+    name: Op wctr
     description: Operation work center
     container:
       space: "{{enterprise_space}}"
@@ -121,7 +121,7 @@ properties:
       type: container
     containerPropertyIdentifier: opWctr
   plannedWork:
-    name: plannedWork
+    name: Planned work
     description: Planned work hours
     container:
       space: "{{enterprise_space}}"
@@ -129,7 +129,7 @@ properties:
       type: container
     containerPropertyIdentifier: plannedWork
   actualWork:
-    name: actualWork
+    name: Actual work
     description: Actual work hours
     container:
       space: "{{enterprise_space}}"
@@ -137,7 +137,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualWork
   remainingWork:
-    name: remainingWork
+    name: Remaining work
     description: Remaining work hours
     container:
       space: "{{enterprise_space}}"
@@ -145,7 +145,7 @@ properties:
       type: container
     containerPropertyIdentifier: remainingWork
   operation:
-    name: operation
+    name: Operation
     description: SAP operation identifier
     container:
       space: "{{enterprise_space}}"
@@ -153,7 +153,7 @@ properties:
       type: container
     containerPropertyIdentifier: operation
   opWctrPlant:
-    name: opWctrPlant
+    name: Op wctr plant
     description: Plant of the operation work center
     container:
       space: "{{enterprise_space}}"
@@ -161,7 +161,7 @@ properties:
       type: container
     containerPropertyIdentifier: opWctrPlant
   wctrDesc:
-    name: wctrDesc
+    name: Wctr desc
     description: Work center description
     container:
       space: "{{enterprise_space}}"
@@ -169,7 +169,7 @@ properties:
       type: container
     containerPropertyIdentifier: wctrDesc
   wctrDiscipline:
-    name: wctrDiscipline
+    name: Wctr discipline
     description: Discipline of the work center (e.g. mechanical, electrical)
     container:
       space: "{{enterprise_space}}"
@@ -177,7 +177,7 @@ properties:
       type: container
     containerPropertyIdentifier: wctrDiscipline
   longText:
-    name: longText
+    name: Long text
     description: Detailed operation description text
     container:
       space: "{{enterprise_space}}"
@@ -185,7 +185,7 @@ properties:
       type: container
     containerPropertyIdentifier: longText
   totalCapacity:
-    name: totalCapacity
+    name: Total capacity
     description: Total capacity required for the operation
     container:
       space: "{{enterprise_space}}"
@@ -193,7 +193,7 @@ properties:
       type: container
     containerPropertyIdentifier: totalCapacity
   totalCapacityUom:
-    name: totalCapacityUom
+    name: Total capacity UOM
     description: Unit of measure for total capacity
     container:
       space: "{{enterprise_space}}"
@@ -201,7 +201,7 @@ properties:
       type: container
     containerPropertyIdentifier: totalCapacityUom
   capacity:
-    name: capacity
+    name: Capacity
     description: Capacity value for the operation
     container:
       space: "{{enterprise_space}}"
@@ -209,7 +209,7 @@ properties:
       type: container
     containerPropertyIdentifier: capacity
   operatingTime:
-    name: operatingTime
+    name: Operating time
     description: Operating time for the operation
     container:
       space: "{{enterprise_space}}"
@@ -217,7 +217,7 @@ properties:
       type: container
     containerPropertyIdentifier: operatingTime
   operatingTimeUom:
-    name: operatingTimeUom
+    name: Operating time UOM
     description: Unit of measure for operating time
     container:
       space: "{{enterprise_space}}"
@@ -225,7 +225,7 @@ properties:
       type: container
     containerPropertyIdentifier: operatingTimeUom
   plannedWorkUom:
-    name: plannedWorkUom
+    name: Planned work UOM
     description: Unit of measure for planned work
     container:
       space: "{{enterprise_space}}"
@@ -233,7 +233,7 @@ properties:
       type: container
     containerPropertyIdentifier: plannedWorkUom
   plannedPersons:
-    name: plannedPersons
+    name: Planned persons
     description: Number of persons planned for the operation
     container:
       space: "{{enterprise_space}}"
@@ -241,7 +241,7 @@ properties:
       type: container
     containerPropertyIdentifier: plannedPersons
   duration:
-    name: duration
+    name: Duration
     description: Planned duration of the operation
     container:
       space: "{{enterprise_space}}"
@@ -249,7 +249,7 @@ properties:
       type: container
     containerPropertyIdentifier: duration
   durationUom:
-    name: durationUom
+    name: Duration UOM
     description: Unit of measure for duration
     container:
       space: "{{enterprise_space}}"
@@ -257,7 +257,7 @@ properties:
       type: container
     containerPropertyIdentifier: durationUom
   actualWorkUom:
-    name: actualWorkUom
+    name: Actual work UOM
     description: Unit of measure for actual work
     container:
       space: "{{enterprise_space}}"
@@ -265,7 +265,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualWorkUom
   criticalWork:
-    name: criticalWork
+    name: Critical work
     description: Indicates if the operation involves critical work
     container:
       space: "{{enterprise_space}}"
@@ -273,7 +273,7 @@ properties:
       type: container
     containerPropertyIdentifier: criticalWork
   remoteFirst:
-    name: remoteFirst
+    name: Remote first
     description: Indicates if remote preparation is required before on-site work
     container:
       space: "{{enterprise_space}}"
@@ -281,7 +281,7 @@ properties:
       type: container
     containerPropertyIdentifier: remoteFirst
   workAboveSeas:
-    name: workAboveSeas
+    name: Work above seas
     description: Indicates if the operation involves work over the sea, such as overboard work offshore
     container:
       space: "{{enterprise_space}}"
@@ -289,7 +289,7 @@ properties:
       type: container
     containerPropertyIdentifier: workAboveSeas
   ssdCode:
-    name: ssdCode
+    name: SSD code
     description: Safe Shutdown code for the operation
     container:
       space: "{{enterprise_space}}"
@@ -297,7 +297,7 @@ properties:
       type: container
     containerPropertyIdentifier: ssdCode
   operationalConsequence:
-    name: operationalConsequence
+    name: Operational consequence
     description: Operational consequence classification for the operation
     container:
       space: "{{enterprise_space}}"
@@ -305,7 +305,7 @@ properties:
       type: container
     containerPropertyIdentifier: operationalConsequence
   systemCondition:
-    name: systemCondition
+    name: System condition
     description: System condition code required for the operation
     container:
       space: "{{enterprise_space}}"
@@ -313,7 +313,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemCondition
   barrierCharacteristic:
-    name: barrierCharacteristic
+    name: Barrier characteristic
     description: Safety barrier characteristic for the operation
     container:
       space: "{{enterprise_space}}"
@@ -321,7 +321,7 @@ properties:
       type: container
     containerPropertyIdentifier: barrierCharacteristic
   earliestStartDateTime:
-    name: earliestStartDateTime
+    name: Earliest start date time
     description: Earliest possible start date and time
     container:
       space: "{{enterprise_space}}"
@@ -329,7 +329,7 @@ properties:
       type: container
     containerPropertyIdentifier: earliestStartDateTime
   earliestEndDateTime:
-    name: earliestEndDateTime
+    name: Earliest end date time
     description: Earliest possible end date and time
     container:
       space: "{{enterprise_space}}"
@@ -337,7 +337,7 @@ properties:
       type: container
     containerPropertyIdentifier: earliestEndDateTime
   actualStartDateTime:
-    name: actualStartDateTime
+    name: Actual start date time
     description: Actual start date and time of the operation
     container:
       space: "{{enterprise_space}}"
@@ -345,7 +345,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualStartDateTime
   actualEndDateTime:
-    name: actualEndDateTime
+    name: Actual end date time
     description: Actual end date and time of the operation
     container:
       space: "{{enterprise_space}}"
@@ -353,7 +353,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualEndDateTime
   mustStartOn:
-    name: mustStartOn
+    name: Must start on
     description: Mandatory start constraint for scheduling
     container:
       space: "{{enterprise_space}}"
@@ -361,7 +361,7 @@ properties:
       type: container
     containerPropertyIdentifier: mustStartOn
   mustEndOn:
-    name: mustEndOn
+    name: Must end on
     description: Mandatory end constraint for scheduling
     container:
       space: "{{enterprise_space}}"
@@ -369,7 +369,7 @@ properties:
       type: container
     containerPropertyIdentifier: mustEndOn
   subOperation:
-    name: subOperation
+    name: Sub operation
     description: Sub-operation identifier within the operation
     container:
       space: "{{enterprise_space}}"
@@ -377,7 +377,7 @@ properties:
       type: container
     containerPropertyIdentifier: subOperation
   wctrID:
-    name: wctrID
+    name: Wctr ID
     description: Work center numeric identifier
     container:
       space: "{{enterprise_space}}"
@@ -385,7 +385,7 @@ properties:
       type: container
     containerPropertyIdentifier: wctrID
   forecastWork:
-    name: forecastWork
+    name: Forecast work
     description: Forecasted work hours for the operation
     container:
       space: "{{enterprise_space}}"
@@ -393,7 +393,7 @@ properties:
       type: container
     containerPropertyIdentifier: forecastWork
   systemStatusCode:
-    name: systemStatusCode
+    name: System status code
     description: SAP system status codes (e.g. REL, TECO, CLSD)
     container:
       space: "{{enterprise_space}}"
@@ -401,7 +401,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemStatusCode
   systemStatusCodeDesc:
-    name: systemStatusCodeDesc
+    name: System status code desc
     description: Human-readable descriptions of the system status codes
     container:
       space: "{{enterprise_space}}"
@@ -409,7 +409,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
   userStatusCode:
-    name: userStatusCode
+    name: User status code
     description: User-defined status codes
     container:
       space: "{{enterprise_space}}"
@@ -417,7 +417,7 @@ properties:
       type: container
     containerPropertyIdentifier: userStatusCode
   userStatusCodeDesc:
-    name: userStatusCodeDesc
+    name: User status code desc
     description: Human-readable descriptions of the user status codes
     container:
       space: "{{enterprise_space}}"
@@ -425,7 +425,7 @@ properties:
       type: container
     containerPropertyIdentifier: userStatusCodeDesc
   operationDesc:
-    name: operationDesc
+    name: Operation desc
     description: Short description of the operation
     container:
       space: "{{enterprise_space}}"
@@ -433,7 +433,7 @@ properties:
       type: container
     containerPropertyIdentifier: operationDesc
   objectNo:
-    name: objectNo
+    name: Object no
     description: SAP object number
     container:
       space: "{{enterprise_space}}"
@@ -481,7 +481,7 @@ properties:
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
   sourceContext:
-    name: Source Context
+    name: Source context
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -502,7 +502,7 @@ properties:
       version: v1
       type: view
   sourceCreatedTime:
-    name: Source Created Time
+    name: Source created time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -510,7 +510,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedTime
     description: When the instance was created in the source system
   sourceUpdatedTime:
-    name: Source Updated Time
+    name: Source updated time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -518,7 +518,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedTime
     description: When the instance was last updated in the source system
   sourceCreatedUser:
-    name: Source Created User
+    name: Source created user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -526,7 +526,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedUser
     description: User identifier from the source system on who created the source data
   sourceUpdatedUser:
-    name: Source Updated User
+    name: Source updated user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -534,7 +534,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedUser
     description: User identifier from the source system on who last updated the source data
   startTime:
-    name: Start Time
+    name: Start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -542,7 +542,7 @@ properties:
     containerPropertyIdentifier: startTime
     description: The actual start time of the activity
   endTime:
-    name: End Time
+    name: End time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -550,7 +550,7 @@ properties:
     containerPropertyIdentifier: endTime
     description: The actual end time of the activity
   scheduledStartTime:
-    name: Scheduled Start Time
+    name: Scheduled start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -558,7 +558,7 @@ properties:
     containerPropertyIdentifier: scheduledStartTime
     description: The planned start time of the activity
   scheduledEndTime:
-    name: Scheduled End Time
+    name: Scheduled end time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable

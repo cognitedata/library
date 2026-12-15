@@ -37,7 +37,7 @@ properties:
       version: "{{dm_enterprise_version}}"
       type: view
   failureMode:
-    name: failureMode
+    name: Failure mode
     description: Failure mode reference
     container:
       space: "{{enterprise_space}}"
@@ -58,7 +58,7 @@ properties:
     containerPropertyIdentifier: tags
     description: Text based labels for generic use, limited to 1000
   mainWorkCenter:
-    name: mainWorkCenter
+    name: Main work center
     description: Main work center
     container:
       space: "{{enterprise_space}}"
@@ -66,7 +66,7 @@ properties:
       type: container
     containerPropertyIdentifier: mainWorkCenter
   detectionMethodCode:
-    name: detectionMethodCode
+    name: Detection method code
     description: Detection method code
     container:
       space: "{{enterprise_space}}"
@@ -74,7 +74,7 @@ properties:
       type: container
     containerPropertyIdentifier: detectionMethodCode
   detectionMethodCodeDesc:
-    name: detectionMethodCodeDesc
+    name: Detection method code desc
     description: Detection method code description
     container:
       space: "{{enterprise_space}}"
@@ -82,7 +82,7 @@ properties:
       type: container
     containerPropertyIdentifier: detectionMethodCodeDesc
   systemStatusCode:
-    name: systemStatusCode
+    name: System status code
     description: System status codes
     container:
       space: "{{enterprise_space}}"
@@ -90,7 +90,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemStatusCode
   systemStatusCodeDesc:
-    name: systemStatusCodeDesc
+    name: System status code desc
     description: System status code descriptions
     container:
       space: "{{enterprise_space}}"
@@ -98,7 +98,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
   notificationPriorityType:
-    name: notificationPriorityType
+    name: Notification priority type
     description: Notification priority type
     container:
       space: "{{enterprise_space}}"
@@ -106,7 +106,7 @@ properties:
       type: container
     containerPropertyIdentifier: notificationPriorityType
   plannerGroup:
-    name: plannerGroup
+    name: Planner group
     description: Planner group
     container:
       space: "{{enterprise_space}}"
@@ -114,7 +114,7 @@ properties:
       type: container
     containerPropertyIdentifier: plannerGroup
   failureModeCode:
-    name: failureModeCode
+    name: Failure mode code
     description: Failure mode code
     container:
       space: "{{enterprise_space}}"
@@ -122,7 +122,7 @@ properties:
       type: container
     containerPropertyIdentifier: failureModeCode
   failureModeCodeDesc:
-    name: failureModeCodeDesc
+    name: Failure mode code desc
     description: Failure mode code description
     container:
       space: "{{enterprise_space}}"
@@ -130,7 +130,7 @@ properties:
       type: container
     containerPropertyIdentifier: failureModeCodeDesc
   failureEffectCode:
-    name: failureEffectCode
+    name: Failure effect code
     description: Failure effect code
     container:
       space: "{{enterprise_space}}"
@@ -138,7 +138,7 @@ properties:
       type: container
     containerPropertyIdentifier: failureEffectCode
   failureEffectCodeDesc:
-    name: failureEffectCodeDesc
+    name: Failure effect code desc
     description: Failure effect code description
     container:
       space: "{{enterprise_space}}"
@@ -146,7 +146,7 @@ properties:
       type: container
     containerPropertyIdentifier: failureEffectCodeDesc
   catalogType:
-    name: catalogType
+    name: Catalog type
     description: Catalog type
     container:
       space: "{{enterprise_space}}"
@@ -154,7 +154,7 @@ properties:
       type: container
     containerPropertyIdentifier: catalogType
   catalogGroup:
-    name: catalogGroup
+    name: Catalog group
     description: Catalog group
     container:
       space: "{{enterprise_space}}"
@@ -162,7 +162,7 @@ properties:
       type: container
     containerPropertyIdentifier: catalogGroup
   newDueDate:
-    name: newDueDate
+    name: New due date
     description: Revised due date
     container:
       space: "{{enterprise_space}}"
@@ -170,7 +170,7 @@ properties:
       type: container
     containerPropertyIdentifier: newDueDate
   dueDate:
-    name: dueDate
+    name: Due date
     description: Due date for the notification
     container:
       space: "{{enterprise_space}}"
@@ -178,7 +178,7 @@ properties:
       type: container
     containerPropertyIdentifier: dueDate
   locationId:
-    name: locationId
+    name: Location ID
     description: Location identifier
     container:
       space: "{{enterprise_space}}"
@@ -186,7 +186,7 @@ properties:
       type: container
     containerPropertyIdentifier: locationId
   mainWorkCenterID:
-    name: mainWorkCenterID
+    name: Main work center ID
     description: Main work center ID
     container:
       space: "{{enterprise_space}}"
@@ -194,7 +194,7 @@ properties:
       type: container
     containerPropertyIdentifier: mainWorkCenterID
   mainWctrDiscipline:
-    name: mainWctrDiscipline
+    name: Main wctr discipline
     description: Main work center discipline
     container:
       space: "{{enterprise_space}}"
@@ -202,7 +202,7 @@ properties:
       type: container
     containerPropertyIdentifier: mainWctrDiscipline
   maintPlant:
-    name: maintPlant
+    name: Maint plant
     description: Maintenance plant
     container:
       space: "{{enterprise_space}}"
@@ -210,7 +210,7 @@ properties:
       type: container
     containerPropertyIdentifier: maintPlant
   objectNo:
-    name: objectNo
+    name: Object no
     description: Object number
     container:
       space: "{{enterprise_space}}"
@@ -218,7 +218,7 @@ properties:
       type: container
     containerPropertyIdentifier: objectNo
   notificationTypeDesc:
-    name: notificationTypeDesc
+    name: Notification type desc
     description: Notification type description
     container:
       space: "{{enterprise_space}}"
@@ -226,7 +226,7 @@ properties:
       type: container
     containerPropertyIdentifier: notificationTypeDesc
   additionalProperties:
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties stored as JSON
     container:
       space: "{{enterprise_space}}"
@@ -274,7 +274,7 @@ properties:
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
   sourceContext:
-    name: Source Context
+    name: Source context
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -295,7 +295,7 @@ properties:
       version: v1
       type: view
   sourceCreatedTime:
-    name: Source Created Time
+    name: Source created time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -303,7 +303,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedTime
     description: When the instance was created in the source system
   sourceUpdatedTime:
-    name: Source Updated Time
+    name: Source updated time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -311,7 +311,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedTime
     description: When the instance was last updated in the source system
   sourceCreatedUser:
-    name: Source Created User
+    name: Source created user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -319,7 +319,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedUser
     description: User identifier from the source system on who created the source data
   sourceUpdatedUser:
-    name: Source Updated User
+    name: Source updated user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -327,7 +327,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedUser
     description: User identifier from the source system on who last updated the source data
   startTime:
-    name: Start Time
+    name: Start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -335,7 +335,7 @@ properties:
     containerPropertyIdentifier: startTime
     description: The actual start time of the activity
   endTime:
-    name: End Time
+    name: End time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -343,7 +343,7 @@ properties:
     containerPropertyIdentifier: endTime
     description: The actual end time of the activity
   scheduledStartTime:
-    name: Scheduled Start Time
+    name: Scheduled start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -351,7 +351,7 @@ properties:
     containerPropertyIdentifier: scheduledStartTime
     description: The planned start time of the activity
   scheduledEndTime:
-    name: Scheduled End Time
+    name: Scheduled end time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable

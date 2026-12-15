@@ -12,7 +12,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: class
+    name: Class
     description: Equipment class classification.
   type:
     type:
@@ -22,7 +22,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: type
+    name: Type
     description: Equipment type classification.
   model:
     type:
@@ -32,7 +32,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: model
+    name: Model
     description: Equipment model designation or part number from the manufacturer.
   code:
     type:
@@ -42,7 +42,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: code
+    name: Code
     description: A unique identifier for the type of equipment.
   equipmentClass:
     type:
@@ -52,7 +52,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: equipmentClass
+    name: Equipment class
     description: Class of equipment.
   standard:
     type:
@@ -62,7 +62,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: standard
+    name: Standard
     description: Standard identifier this equipment is sourced from, such as ISO14224.
   standardReference:
     type:
@@ -72,7 +72,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: standardReference
+    name: Standard reference
     description: Reference to the source of the equipment specification.
 constraints:
   equipmentPresent:

@@ -28,7 +28,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
@@ -52,7 +52,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000157
     description: System code as per the used standard
   approvalAuthority:
-    name: Approval Authority
+    name: Approval authority
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -61,7 +61,7 @@ properties:
     description: The name of the nationally accredited approval body that has issued
       the examination certificate for the physical object.
   atexCategory:
-    name: ATEX Category
+    name: ATEX category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -70,7 +70,7 @@ properties:
     description: Specifies in which category the physical object is divided in accordance
       with the directive 94/9/EC.
   atexExplosiveAtmosphere:
-    name: ATEX Explosive Atmosphere
+    name: ATEX explosive atmosphere
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -79,7 +79,7 @@ properties:
     description: Specifies in which explosive atmosphere the physical object is divided
       in accordance with the directive 94/9/EC.
   atexGroup:
-    name: ATEX Group
+    name: ATEX group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -96,7 +96,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000177
     description: Functional description of the tag
   designPressureMax:
-    name: Design Pressure Max
+    name: Design pressure max
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -104,7 +104,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The operating pressure the equipment is designed to withstand
   designPressureMaxUom:
-    name: Design Pressure Max UOM
+    name: Design pressure max UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -112,7 +112,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535_UOM
     description: Design pressure max UOM, true.
   designTemperatureMax:
-    name: Design Temperature Max
+    name: Design temperature max
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -120,7 +120,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536
     description: The maximum temperature which the equipment is designed to withstand
   designTemperatureMaxUom:
-    name: Design Temperature Max UOM
+    name: Design temperature max UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -128,7 +128,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536_UOM
     description: Design temperature max UOM, true.
   designTemperatureMin:
-    name: Design Temperature Min
+    name: Design temperature min
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -136,7 +136,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503
     description: The minimum temperature which the equipment is designed to withstand
   designTemperatureMinUom:
-    name: Design Temperature Min UOM
+    name: Design temperature min UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -144,7 +144,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503_UOM
     description: Design temperature min UOM, true.
   equipmentIdentifier:
-    name: Equipment Identifier
+    name: Equipment identifier
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -152,7 +152,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000031
     description: Equipment Identifier
   exCertificateNumber:
-    name: Ex Certificate Number
+    name: Ex certificate number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -161,7 +161,7 @@ properties:
     description: The examination certificate number for the physical object issued
       by a notified body.
   explosionProtection:
-    name: Explosion Protection
+    name: Explosion protection
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -170,7 +170,7 @@ properties:
     description: Specifies the identification of electrical equipment's explosion
       protection and type of ignition protection in accordance to a known standard.
   gasGroup:
-    name: Gas Group
+    name: Gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -179,7 +179,7 @@ properties:
     description: Specifies the gas group classification of the physical object in
       accordance to a known standard.
   hazardousAreaClassificationArea:
-    name: Hazardous Area Classification Area
+    name: Hazardous area classification area
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -187,7 +187,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000113
     description: Hazardous area zone of the area where the equipment is installed.
   ipRating:
-    name: Ip Rating
+    name: IP rating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -219,7 +219,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000158
     description: The original equipment manufacturer of a tagged item
   modelNumber:
-    name: Model Number
+    name: Model number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -227,7 +227,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000159
     description: Model identification of the item
   partNumber:
-    name: Part Number
+    name: Part number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -236,7 +236,7 @@ properties:
     description: Part number for basic model, the part number shall not show the configured
       equipment (NEW IN REVISION 2)
   powerConsumption:
-    name: Power Consumption
+    name: Power consumption
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -245,7 +245,7 @@ properties:
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
   powerConsumptionUom:
-    name: Power Consumption UOM
+    name: Power consumption UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -253,7 +253,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602_UOM
     description: Power consumption UOM, true.
   powerOutputRated:
-    name: Power Output Rated
+    name: Power output rated
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -261,7 +261,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000523
     description: The rating of the power produced by an item
   powerOutputRatedUom:
-    name: Power Output Rated UOM
+    name: Power output rated UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -269,7 +269,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000523_UOM
     description: Power output rated UOM, true.
   serialNumber:
-    name: Serial Number
+    name: Serial number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -277,7 +277,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000163
     description: Serial number of the item
   temperatureClass:
-    name: Temperature Class
+    name: Temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -286,7 +286,7 @@ properties:
     description: Specifies the temperature classification of the physical object in
       accordance to a known standard.
   weightDry:
-    name: Weight Dry
+    name: Weight dry
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -294,7 +294,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
   weightDryUom:
-    name: Weight Dry UOM
+    name: Weight dry UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -302,7 +302,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494_UOM
     description: Weight (dry) UOM, mass.
   weightOperating:
-    name: Weight Operating
+    name: Weight operating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -310,7 +310,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
   weightOperatingUom:
-    name: Weight Operating UOM
+    name: Weight operating UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -318,7 +318,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516_UOM
     description: Weight (operating) UOM, mass.
   compressibilityFactorZAtInlet:
-    name: Compressibility Factor ZAt Inlet
+    name: Compressibility factor Z at inlet
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -326,7 +326,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000060
     description: The compressibility (Z) factor for the process medium at inlet conditions
   compressibilityFactorZAtInletUom:
-    name: Compressibility Factor ZAt Inlet UOM
+    name: Compressibility factor Z at inlet UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -334,7 +334,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000060_UOM
     description: Compressibility factor z at inlet UOM, volume proportion.
   corrosiveAgents:
-    name: Corrosive Agents
+    name: Corrosive agents
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -342,7 +342,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000064
     description: Specify which corrosive agents are present in the process fluid.
   corrosiveGas:
-    name: Corrosive Gas
+    name: Corrosive gas
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -350,7 +350,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000065
     description: Specify if the gas is corrosive.
   designSpecification:
-    name: Design Specification
+    name: Design specification
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -358,7 +358,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000487
     description: A specification according to which an item is intended to be designed
   directionOfRotation:
-    name: Direction Of Rotation
+    name: Direction of rotation
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -366,7 +366,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000075
     description: Specify the direction of rotation of the functional or physical object.
   explosionProtectionGasGroup:
-    name: Explosion Protection Gas Group
+    name: Explosion protection gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -375,7 +375,7 @@ properties:
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   explosionProtectionTemperatureClass:
-    name: Explosion Protection Temperature Class
+    name: Explosion protection temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -384,7 +384,7 @@ properties:
     description: Specify the temperature classification of the physical object in
       accordance with CENELEC EN50014
   explosionProtectionZone:
-    name: Explosion Protection Zone
+    name: Explosion protection zone
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -393,7 +393,7 @@ properties:
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   fluidName:
-    name: Fluid Name
+    name: Fluid name
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -401,7 +401,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000132
     description: The name of the product in liquid or gas phase.
   lowerLimitDesignOutletTemperature:
-    name: Lower Limit Design Outlet Temperature
+    name: Lower limit design outlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -410,7 +410,7 @@ properties:
     description: The temperature which is the lowest temperature a functional or physical
       object is designed at its outlet connection
   lowerLimitDesignOutletTemperatureUom:
-    name: Lower Limit Design Outlet Temperature UOM
+    name: Lower limit design outlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -418,7 +418,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000550_UOM
     description: Lower limit design outlet temperature UOM, true.
   lowerLimitOperatingSuctionPressure:
-    name: Lower Limit Operating Suction Pressure
+    name: Lower limit operating suction pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -427,7 +427,7 @@ properties:
     description: The suction pressure which is the lowest pressure at  which a functional
       or physical object is expected to operate.
   lowerLimitOperatingSuctionPressureUom:
-    name: Lower Limit Operating Suction Pressure UOM
+    name: Lower limit operating suction pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -435,7 +435,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000219_UOM
     description: Lower limit operating suction pressure UOM, true.
   lowerLimitOperatingTemperature:
-    name: Lower Limit Operating Temperature
+    name: Lower limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -444,7 +444,7 @@ properties:
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
   lowerLimitOperatingTemperatureUom:
-    name: Lower Limit Operating Temperature UOM
+    name: Lower limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -452,7 +452,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000504_UOM
     description: Lower limit operating temperature UOM, temperature.
   lowerLimitOperatingVolumeFlowRate:
-    name: Lower Limit Operating Volume Flow Rate
+    name: Lower limit operating volume flow rate
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -461,7 +461,7 @@ properties:
     description: A volume flow rate that is the lowest volume flow rate at which a
       functional or physical object is expected to operate.
   lowerLimitOperatingVolumeFlowRateUom:
-    name: Lower Limit Operating Volume Flow Rate UOM
+    name: Lower limit operating volume flow rate UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -469,7 +469,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000505_UOM
     description: Lower limit operating volume flow rate UOM, true.
   normalOperatingCoolingWaterPressure:
-    name: Normal Operating Cooling Water Pressure
+    name: Normal operating cooling water pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -478,7 +478,7 @@ properties:
     description: The pressure at which a functional or physical objects cooling water
       is expected to operate.
   normalOperatingCoolingWaterPressureUom:
-    name: Normal Operating Cooling Water Pressure UOM
+    name: Normal operating cooling water pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -486,7 +486,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000253_UOM
     description: Normal operating cooling water pressure UOM, true.
   normalOperatingDynamicViscosity:
-    name: Normal Operating Dynamic Viscosity
+    name: Normal operating dynamic viscosity
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -495,7 +495,7 @@ properties:
     description: The dynamic viscosity at which a functional or physical object is
       expected to operate normally.
   normalOperatingDynamicViscosityUom:
-    name: Normal Operating Dynamic Viscosity UOM
+    name: Normal operating dynamic viscosity UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -503,7 +503,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000255_UOM
     description: Normal operating dynamic viscosity UOM, true.
   normalOperatingInletPressure:
-    name: Normal Operating Inlet Pressure
+    name: Normal operating inlet pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -512,7 +512,7 @@ properties:
     description: An inlet pressure at which a functional or physical object is expected
       to operate normally.
   normalOperatingInletPressureUom:
-    name: Normal Operating Inlet Pressure UOM
+    name: Normal operating inlet pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -520,7 +520,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000511_UOM
     description: Normal operating inlet pressure UOM, true.
   normalOperatingInletTemperature:
-    name: Normal Operating Inlet Temperature
+    name: Normal operating inlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -529,7 +529,7 @@ properties:
     description: The temperature at which a functional or physical object is expected
       to operate normally at its inlet connection.
   normalOperatingInletTemperatureUom:
-    name: Normal Operating Inlet Temperature UOM
+    name: Normal operating inlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -537,7 +537,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000272_UOM
     description: Normal operating inlet temperature UOM, true.
   normalOperatingMassFlowRate:
-    name: Normal Operating Mass Flow Rate
+    name: Normal operating mass flow rate
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -546,7 +546,7 @@ properties:
     description: The mass flow rate at which a functional or physical object is expected
       to operate normally.
   normalOperatingMassFlowRateUom:
-    name: Normal Operating Mass Flow Rate UOM
+    name: Normal operating mass flow rate UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -554,7 +554,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000275_UOM
     description: Normal operating mass flow rate UOM, true.
   normalOperatingOutletPressure:
-    name: Normal Operating Outlet Pressure
+    name: Normal operating outlet pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -563,7 +563,7 @@ properties:
     description: The pressure at which a functional or physical object is expected
       to operate normally at its outlet connection.
   normalOperatingOutletPressureUom:
-    name: Normal Operating Outlet Pressure UOM
+    name: Normal operating outlet pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -571,7 +571,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000278_UOM
     description: Normal operating outlet pressure UOM, true.
   normalOperatingVolumeFlowRateAtNormalOperatingPressureAndNormalOperatingTemperature:
-    name: Normal Operating Volume Flow Rate At Normal Operating Pressure And Normal Operating Temperature
+    name: Normal operating volume flow rate at normal operating pressure and normal operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -581,7 +581,7 @@ properties:
       expected to operate normally. The volume flow rate is calculated at normal operating
       pressure and normal operating temperature.
   normalOperatingVolumeFlowRateAtNormalOperatingPressureAndNormalOperatingTemperatureUom:
-    name: Normal Operating Volume Flow Rate At Normal Operating Pressure And Normal Operating Temperature UOM
+    name: Normal operating volume flow rate at normal operating pressure and normal operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -590,7 +590,7 @@ properties:
     description: Normal operating volume flow rate (at normal operating pressure and
       normal operating temperature) UOM, volume flow rate.
   operationContinuousIntermittent:
-    name: Operation Continuous Intermittent
+    name: Operation continuous intermittent
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -599,7 +599,7 @@ properties:
     description: Specifies if the equipment is working continuously or in an intermittent
       way.
   testMedium:
-    name: Test Medium
+    name: Test medium
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -607,7 +607,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000412
     description: The medium used for testing purpose.
   testPressure:
-    name: Test Pressure
+    name: Test pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -616,7 +616,7 @@ properties:
     description: A pressure to which an object should be subjected to test for leakage
       and structural integrity.
   testPressureUom:
-    name: Test Pressure UOM
+    name: Test pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -624,7 +624,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000532_UOM
     description: Test pressure UOM, pressure.
   thermalInsulationClass:
-    name: Thermal Insulation Class
+    name: Thermal insulation class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -632,7 +632,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000177
     description: The class of electrical insulation used by a  physical object.
   upperLimitAllowableSpeed:
-    name: Upper Limit Allowable Speed
+    name: Upper limit allowable speed
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -640,7 +640,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000453
     description: The speed which is the highest allowed.
   upperLimitAllowableSpeedUom:
-    name: Upper Limit Allowable Speed UOM
+    name: Upper limit allowable speed UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -648,7 +648,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000453_UOM
     description: Upper limit allowable speed UOM, true.
   upperLimitCoolingWaterInletTemperature:
-    name: Upper Limit Cooling Water Inlet Temperature
+    name: Upper limit cooling water inlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -657,7 +657,7 @@ properties:
     description: The temperature which is the highest cooling water temperature at
       which a functional or physical object is expected to operate at its inlet connection.
   upperLimitCoolingWaterInletTemperatureUom:
-    name: Upper Limit Cooling Water Inlet Temperature UOM
+    name: Upper limit cooling water inlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -665,7 +665,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000455_UOM
     description: Upper limit cooling water inlet temperature UOM, true.
   upperLimitCoolingWaterOutletTemperature:
-    name: Upper Limit Cooling Water Outlet Temperature
+    name: Upper limit cooling water outlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -674,7 +674,7 @@ properties:
     description: The temperature which is the highest cooling water temperature at
       which a functional or physical object is expected to operate at its outlet connection.
   upperLimitCoolingWaterOutletTemperatureUom:
-    name: Upper Limit Cooling Water Outlet Temperature UOM
+    name: Upper limit cooling water outlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -682,7 +682,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000456_UOM
     description: Upper limit cooling water outlet temperature UOM, true.
   upperLimitDesignOutletTemperature:
-    name: Upper Limit Design Outlet Temperature
+    name: Upper limit design outlet temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -691,7 +691,7 @@ properties:
     description: The temperature which is the highest temperature a functional or
       physical object is designed at its outlet connection
   upperLimitDesignOutletTemperatureUom:
-    name: Upper Limit Design Outlet Temperature UOM
+    name: Upper limit design outlet temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -699,7 +699,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000572_UOM
     description: Upper limit design outlet temperature UOM, true.
   upperLimitDesignVolumeFlowRate:
-    name: Upper Limit Design Volume Flow Rate
+    name: Upper limit design volume flow rate
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -708,7 +708,7 @@ properties:
     description: A volume flow rate that is the highest volume flow rate at which
       a functional or physical object is designed to operate.
   upperLimitDesignVolumeFlowRateUom:
-    name: Upper Limit Design Volume Flow Rate UOM
+    name: Upper limit design volume flow rate UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -716,7 +716,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000573_UOM
     description: Upper limit design volume flow rate UOM, true.
   upperLimitOperatingInletPressure:
-    name: Upper Limit Operating Inlet Pressure
+    name: Upper limit operating inlet pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -725,7 +725,7 @@ properties:
     description: The pressure which is the highest pressure at which a functional
       or physical object is expected to operate at its inlet connection.
   upperLimitOperatingInletPressureUom:
-    name: Upper Limit Operating Inlet Pressure UOM
+    name: Upper limit operating inlet pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -733,7 +733,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000466_UOM
     description: Upper limit operating inlet pressure UOM, true.
   upperLimitOperatingOutletPressure:
-    name: Upper Limit Operating Outlet Pressure
+    name: Upper limit operating outlet pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -742,7 +742,7 @@ properties:
     description: The pressure which is the highest pressure at which a functional
       or physical object is expected to operate at its outlet connection.
   upperLimitOperatingOutletPressureUom:
-    name: Upper Limit Operating Outlet Pressure UOM
+    name: Upper limit operating outlet pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -750,7 +750,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000575_UOM
     description: Upper limit operating outlet pressure UOM, true.
   upperLimitOperatingTemperature:
-    name: Upper Limit Operating Temperature
+    name: Upper limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -759,7 +759,7 @@ properties:
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
   upperLimitOperatingTemperatureUom:
-    name: Upper Limit Operating Temperature UOM
+    name: Upper limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
@@ -767,7 +767,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000538_UOM
     description: Upper limit operating temperature UOM, temperature.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
