@@ -1,6 +1,8 @@
 """CFIHOS enterprise containers: every property has a description (DM-03), every direct relation an index (DM-05),
-and every requires constraint is named after its target: externalId without "Cognite", first letter lowercase, + "Present"."""
+every requires constraint is named after its target: externalId without "Cognite", first letter lowercase, + "Present",
+and display names are sentence case (NC-09)."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -65,3 +67,10 @@ def test_requires_constraints_are_named_after_their_target(container_file: Path)
             misnamed.append(f"{identifier} -> {expected}")
 
     assert misnamed == []
+
+
+@pytest.mark.parametrize("container_file", CONTAINER_FILES, ids=lambda path: path.name)
+def test_container_display_name_is_not_an_identifier(container_file: Path) -> None:
+    container = yaml.safe_load(container_file.read_text(encoding="utf-8"))
+
+    assert not re.fullmatch(r"[A-Z][a-z0-9]+([A-Z][a-z0-9]*)+", container.get("name") or "")
