@@ -19,8 +19,8 @@ deviations:
       unit-of-measure companions. The codes come from the CFIHOS standard and the generator, so
       they are kept rather than renamed.
     covers: NC-04
-    reviewed_by:
-    reviewed_on:
+    reviewed_by: Jan Inge Bergseth
+    reviewed_on: 2026-12-15
   - item: SharePoint file instance IDs keep the file_ prefix (Naming conventions)
     reason: >-
       tr_sharepoint_all_to_oil_and_gas_file and the cdf_sharepoint_data_dump sample data
@@ -28,5 +28,5 @@ deviations:
       instance IDs as file_<file name>. File IDs may follow the source system, and the prefix keeps
       file nodes apart from tag and equipment nodes in the shared instance space, so it is kept.
     covers: NC-06
-    reviewed_by:
-    reviewed_on:
+    reviewed_by: Jan Inge Bergseth
+    reviewed_on: 2026-12-15
