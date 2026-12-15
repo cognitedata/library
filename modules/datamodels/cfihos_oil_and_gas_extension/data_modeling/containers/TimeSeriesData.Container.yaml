@@ -43,7 +43,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: timeSeriesType
+    name: Time series type
     description: Type of the time series.
   additionalProperties:
     type:
@@ -60,7 +60,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piArchiving
+    name: PI archiving
     description: PI archiving enabled flag.
   piCompDev:
     type:
@@ -69,7 +69,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompDev
+    name: PI comp dev
     description: PI compression deviation threshold
   piCompDevPercent:
     type:
@@ -78,7 +78,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompDevPercent
+    name: PI comp dev percent
     description: PI compression deviation as percentage
   piCompDevPercentUom:
     type:
@@ -88,7 +88,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompDevPercentUom
+    name: PI comp dev percent UOM
     description: Unit of measure for compression deviation percentage
   piCompDevUom:
     type:
@@ -98,7 +98,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompDevUom
+    name: PI comp dev UOM
     description: Unit of measure for compression deviation
   piCompMax:
     type:
@@ -107,7 +107,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompMax
+    name: PI comp max
     description: PI maximum compression time, in the unit given by piCompMaxUom
   piCompMaxUom:
     type:
@@ -117,7 +117,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompMaxUom
+    name: PI comp max UOM
     description: Unit of measure for maximum compression time
   piCompMin:
     type:
@@ -126,7 +126,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompMin
+    name: PI comp min
     description: PI minimum compression time, in the unit given by piCompMinUom
   piCompMinUom:
     type:
@@ -136,7 +136,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompMinUom
+    name: PI comp min UOM
     description: Unit of measure for minimum compression time
   piCompressing:
     type:
@@ -145,7 +145,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piCompressing
+    name: PI compressing
     description: PI compression enabled flag.
   piDigitalSet:
     type:
@@ -155,7 +155,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piDigitalSet
+    name: PI digital set
     description: PI digital state set name for discrete tags
   piExDesc:
     type:
@@ -165,7 +165,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExDesc
+    name: PI ex desc
     description: PI extended descriptor text
   piExcDev:
     type:
@@ -174,7 +174,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcDev
+    name: PI exc dev
     description: PI exception deviation threshold
   piExcDevPercent:
     type:
@@ -183,7 +183,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcDevPercent
+    name: PI exc dev percent
     description: PI exception deviation as percentage
   piExcDevPercentUom:
     type:
@@ -193,7 +193,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcDevPercentUom
+    name: PI exc dev percent UOM
     description: Unit of measure for exception deviation percentage
   piExcDevUom:
     type:
@@ -203,7 +203,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcDevUom
+    name: PI exc dev UOM
     description: Unit of measure for exception deviation
   piExcMax:
     type:
@@ -212,7 +212,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcMax
+    name: PI exc max
     description: PI maximum exception time, in the unit given by piExcMaxUom
   piExcMaxUom:
     type:
@@ -222,7 +222,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcMaxUom
+    name: PI exc max UOM
     description: Unit of measure for maximum exception time
   piExcMin:
     type:
@@ -231,7 +231,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcMin
+    name: PI exc min
     description: PI minimum exception time, in the unit given by piExcMinUom
   piExcMinUom:
     type:
@@ -241,7 +241,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piExcMinUom
+    name: PI exc min UOM
     description: Unit of measure for minimum exception time
   piPointId:
     type:
@@ -251,7 +251,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piPointId
+    name: PI point ID
     description: PI point identifier
   piPointSource:
     type:
@@ -261,7 +261,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piPointSource
+    name: PI point source
     description: PI point source character identifying the data collector
   piPointType:
     type:
@@ -271,7 +271,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piPointType
+    name: PI point type
     description: PI point type (e.g. float32, digital, string)
   piPtClassId:
     type:
@@ -281,7 +281,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piPtClassId
+    name: PI pt class ID
     description: PI point class identifier
   piPtClassName:
     type:
@@ -291,7 +291,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piPtClassName
+    name: PI pt class name
     description: PI point class name
   piPtClassRev:
     type:
@@ -301,7 +301,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piPtClassRev
+    name: PI pt class rev
     description: PI point class revision number
   piRecNo:
     type:
@@ -311,7 +311,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piRecNo
+    name: PI rec no
     description: PI record number
   piShutdown:
     type:
@@ -320,7 +320,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piShutdown
+    name: PI shutdown
     description: PI shutdown flag.
   piSourceTag:
     type:
@@ -330,7 +330,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piSourceTag
+    name: PI source tag
     description: Original source tag name from PI
   piTag:
     type:
@@ -340,7 +340,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piTag
+    name: PI tag
     description: PI tag name
   piTypicalValue:
     type:
@@ -350,7 +350,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: piTypicalValue
+    name: PI typical value
     description: Typical expected value for the tag
   opcuaDefinition:
     type:
@@ -360,7 +360,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcuaDefinition
+    name: OPC UA definition
     description: OPC UA node definition
   opcuaEuRange:
     type:
@@ -370,7 +370,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcuaEuRange
+    name: OPC UA EU range
     description: OPC UA engineering unit range (low-high)
   opcuaTerminal:
     type:
@@ -380,7 +380,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcuaTerminal
+    name: OPC UA terminal
     description: OPC UA terminal identifier
   opcuaTypeDefinition:
     type:
@@ -390,7 +390,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcuaTypeDefinition
+    name: OPC UA type definition
     description: OPC UA type definition node
   opcuaDataType:
     type:
@@ -400,7 +400,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcuaDataType
+    name: OPC UA data type
     description: OPC UA data type (e.g. Double, Float, Boolean)
 constraints:
   timeSeriesPresent:

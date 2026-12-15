@@ -91,7 +91,7 @@ properties:
     containerPropertyIdentifier: tags
     description: Text based labels for generic use, limited to 1000
   order:
-    name: order
+    name: Order
     description: SAP work order number (maps to name/sourceId)
     container:
       space: "{{enterprise_space}}"
@@ -99,7 +99,7 @@ properties:
       type: container
     containerPropertyIdentifier: order
   routingNo:
-    name: routingNo
+    name: Routing no
     description: SAP routing number
     container:
       space: "{{enterprise_space}}"
@@ -107,7 +107,7 @@ properties:
       type: container
     containerPropertyIdentifier: routingNo
   dueDate:
-    name: dueDate
+    name: Due date
     description: Due date for the work order
     container:
       space: "{{enterprise_space}}"
@@ -115,7 +115,7 @@ properties:
       type: container
     containerPropertyIdentifier: dueDate
   notSystemStatus:
-    name: notSystemStatus
+    name: Not system status
     description: SAP system status codes the work order must not have (status exclusion filter)
     container:
       space: "{{enterprise_space}}"
@@ -123,7 +123,7 @@ properties:
       type: container
     containerPropertyIdentifier: notSystemStatus
   locationId:
-    name: locationId
+    name: Location ID
     description: Location identifier
     container:
       space: "{{enterprise_space}}"
@@ -131,7 +131,7 @@ properties:
       type: container
     containerPropertyIdentifier: locationId
   planningPlant:
-    name: planningPlant
+    name: Planning plant
     description: Planning plant
     container:
       space: "{{enterprise_space}}"
@@ -139,7 +139,7 @@ properties:
       type: container
     containerPropertyIdentifier: planningPlant
   maintPlant:
-    name: maintPlant
+    name: Maint plant
     description: Maintenance plant
     container:
       space: "{{enterprise_space}}"
@@ -147,7 +147,7 @@ properties:
       type: container
     containerPropertyIdentifier: maintPlant
   plannerGroup:
-    name: plannerGroup
+    name: Planner group
     description: Planner group
     container:
       space: "{{enterprise_space}}"
@@ -155,7 +155,7 @@ properties:
       type: container
     containerPropertyIdentifier: plannerGroup
   revision:
-    name: revision
+    name: Revision
     description: Revision level
     container:
       space: "{{enterprise_space}}"
@@ -176,7 +176,7 @@ properties:
       version: "{{dm_enterprise_version}}"
       type: view
   objectListNo:
-    name: objectListNo
+    name: Object list no
     description: SAP object list number
     container:
       space: "{{enterprise_space}}"
@@ -184,7 +184,7 @@ properties:
       type: container
     containerPropertyIdentifier: objectListNo
   newDueDate:
-    name: newDueDate
+    name: New due date
     description: Revised due date after rescheduling
     container:
       space: "{{enterprise_space}}"
@@ -192,7 +192,7 @@ properties:
       type: container
     containerPropertyIdentifier: newDueDate
   resourceType:
-    name: resourceType
+    name: Resource type
     description: Resource type code for work assignment
     container:
       space: "{{enterprise_space}}"
@@ -200,7 +200,7 @@ properties:
       type: container
     containerPropertyIdentifier: resourceType
   mainWctr:
-    name: mainWctr
+    name: Main wctr
     description: Main work center responsible for the order
     container:
       space: "{{enterprise_space}}"
@@ -208,7 +208,7 @@ properties:
       type: container
     containerPropertyIdentifier: mainWctr
   headerNotification:
-    name: headerNotification
+    name: Header notification
     description: SAP header notification number linked to this order
     container:
       space: "{{enterprise_space}}"
@@ -216,7 +216,7 @@ properties:
       type: container
     containerPropertyIdentifier: headerNotification
   mainOrder:
-    name: mainOrder
+    name: Main order
     description: Parent order number if this is a sub-order
     container:
       space: "{{enterprise_space}}"
@@ -224,7 +224,7 @@ properties:
       type: container
     containerPropertyIdentifier: mainOrder
   totalPlannedWork:
-    name: totalPlannedWork
+    name: Total planned work
     description: Total planned work hours across all operations
     container:
       space: "{{enterprise_space}}"
@@ -232,7 +232,7 @@ properties:
       type: container
     containerPropertyIdentifier: totalPlannedWork
   totalActualWork:
-    name: totalActualWork
+    name: Total actual work
     description: Total actual work hours recorded across all operations
     container:
       space: "{{enterprise_space}}"
@@ -240,7 +240,7 @@ properties:
       type: container
     containerPropertyIdentifier: totalActualWork
   remainingWork:
-    name: remainingWork
+    name: Remaining work
     description: Remaining work hours across all operations
     container:
       space: "{{enterprise_space}}"
@@ -248,7 +248,7 @@ properties:
       type: container
     containerPropertyIdentifier: remainingWork
   maintActivityType:
-    name: maintActivityType
+    name: Maint activity type
     description: SAP maintenance activity type code (e.g. PM01, PM02)
     container:
       space: "{{enterprise_space}}"
@@ -256,7 +256,7 @@ properties:
       type: container
     containerPropertyIdentifier: maintActivityType
   typeDescription:
-    name: typeDescription
+    name: Type description
     description: Human-readable description of the maintenance activity type
     container:
       space: "{{enterprise_space}}"
@@ -264,7 +264,7 @@ properties:
       type: container
     containerPropertyIdentifier: typeDescription
   systemStatusCode:
-    name: systemStatusCode
+    name: System status code
     description: SAP system status codes (e.g. REL, TECO, CLSD)
     container:
       space: "{{enterprise_space}}"
@@ -272,7 +272,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemStatusCode
   systemStatusCodeDesc:
-    name: systemStatusCodeDesc
+    name: System status code desc
     description: Human-readable descriptions of the system status codes
     container:
       space: "{{enterprise_space}}"
@@ -280,7 +280,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
   spnPriority:
-    name: spnPriority
+    name: SPN priority
     description: SPN priority score for maintenance scheduling
     container:
       space: "{{enterprise_space}}"
@@ -288,7 +288,7 @@ properties:
       type: container
     containerPropertyIdentifier: spnPriority
   scheduledStartDateTime:
-    name: scheduledStartDateTime
+    name: Scheduled start date time
     description: Scheduled start date and time for the order
     container:
       space: "{{enterprise_space}}"
@@ -296,7 +296,7 @@ properties:
       type: container
     containerPropertyIdentifier: scheduledStartDateTime
   scheduledFinishDateTime:
-    name: scheduledFinishDateTime
+    name: Scheduled finish date time
     description: Scheduled finish date and time for the order
     container:
       space: "{{enterprise_space}}"
@@ -304,7 +304,7 @@ properties:
       type: container
     containerPropertyIdentifier: scheduledFinishDateTime
   actualOrderStartDateTime:
-    name: actualOrderStartDateTime
+    name: Actual order start date time
     description: Actual start date and time of the order
     container:
       space: "{{enterprise_space}}"
@@ -312,7 +312,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualOrderStartDateTime
   actualOrderFinishDateTime:
-    name: actualOrderFinishDateTime
+    name: Actual order finish date time
     description: Actual finish date and time of the order
     container:
       space: "{{enterprise_space}}"
@@ -320,7 +320,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualOrderFinishDateTime
   createdDateTime:
-    name: createdDateTime
+    name: Created date time
     description: Date and time the work order was created in SAP
     container:
       space: "{{enterprise_space}}"
@@ -328,7 +328,7 @@ properties:
       type: container
     containerPropertyIdentifier: createdDateTime
   plannerGroupDesc:
-    name: plannerGroupDesc
+    name: Planner group desc
     description: Human-readable description of the planner group
     container:
       space: "{{enterprise_space}}"
@@ -336,7 +336,7 @@ properties:
       type: container
     containerPropertyIdentifier: plannerGroupDesc
   reschedulingCounter:
-    name: reschedulingCounter
+    name: Rescheduling counter
     description: Number of times the order has been rescheduled
     container:
       space: "{{enterprise_space}}"
@@ -344,7 +344,7 @@ properties:
       type: container
     containerPropertyIdentifier: reschedulingCounter
   systemCondition:
-    name: systemCondition
+    name: System condition
     description: System condition code for the work order
     container:
       space: "{{enterprise_space}}"
@@ -352,7 +352,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemCondition
   systemConditionDesc:
-    name: systemConditionDesc
+    name: System condition desc
     description: Human-readable description of the system condition
     container:
       space: "{{enterprise_space}}"
@@ -360,7 +360,7 @@ properties:
       type: container
     containerPropertyIdentifier: systemConditionDesc
   ssdCode:
-    name: ssdCode
+    name: SSD code
     description: Safe Shutdown code for the work order
     container:
       space: "{{enterprise_space}}"
@@ -368,7 +368,7 @@ properties:
       type: container
     containerPropertyIdentifier: ssdCode
   spnCategory:
-    name: spnCategory
+    name: SPN category
     description: SPN category classification
     container:
       space: "{{enterprise_space}}"
@@ -376,7 +376,7 @@ properties:
       type: container
     containerPropertyIdentifier: spnCategory
   newDueDateCounter:
-    name: newDueDateCounter
+    name: New due date counter
     description: Number of times the due date has been changed
     container:
       space: "{{enterprise_space}}"
@@ -384,7 +384,7 @@ properties:
       type: container
     containerPropertyIdentifier: newDueDateCounter
   actualDueDate:
-    name: actualDueDate
+    name: Actual due date
     description: Actual due date after all rescheduling
     container:
       space: "{{enterprise_space}}"
@@ -392,7 +392,7 @@ properties:
       type: container
     containerPropertyIdentifier: actualDueDate
   wctrID:
-    name: wctrID
+    name: Wctr ID
     description: Work center numeric identifier
     container:
       space: "{{enterprise_space}}"
@@ -400,7 +400,7 @@ properties:
       type: container
     containerPropertyIdentifier: wctrID
   objectNo:
-    name: objectNo
+    name: Object no
     description: SAP object number
     container:
       space: "{{enterprise_space}}"
@@ -408,7 +408,7 @@ properties:
       type: container
     containerPropertyIdentifier: objectNo
   maintenanceProcessingPhase:
-    name: maintenanceProcessingPhase
+    name: Maintenance processing phase
     description: Current processing phase of the maintenance order
     container:
       space: "{{enterprise_space}}"
@@ -416,7 +416,7 @@ properties:
       type: container
     containerPropertyIdentifier: maintenanceProcessingPhase
   priorityType:
-    name: priorityType
+    name: Priority type
     description: Priority type classification code
     container:
       space: "{{enterprise_space}}"
@@ -424,7 +424,7 @@ properties:
       type: container
     containerPropertyIdentifier: priorityType
   userStatusCode:
-    name: userStatusCode
+    name: User status code
     description: User-defined status codes
     container:
       space: "{{enterprise_space}}"
@@ -432,7 +432,7 @@ properties:
       type: container
     containerPropertyIdentifier: userStatusCode
   userStatusCodeDesc:
-    name: userStatusCodeDesc
+    name: User status code desc
     description: Human-readable descriptions of the user status codes
     container:
       space: "{{enterprise_space}}"
@@ -440,7 +440,7 @@ properties:
       type: container
     containerPropertyIdentifier: userStatusCodeDesc
   totalRemainingWork:
-    name: totalRemainingWork
+    name: Total remaining work
     description: Total remaining work hours for the order
     container:
       space: "{{enterprise_space}}"
@@ -488,7 +488,7 @@ properties:
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
   sourceContext:
-    name: Source Context
+    name: Source context
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -509,7 +509,7 @@ properties:
       version: v1
       type: view
   sourceCreatedTime:
-    name: Source Created Time
+    name: Source created time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -517,7 +517,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedTime
     description: When the instance was created in the source system
   sourceUpdatedTime:
-    name: Source Updated Time
+    name: Source updated time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -525,7 +525,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedTime
     description: When the instance was last updated in the source system
   sourceCreatedUser:
-    name: Source Created User
+    name: Source created user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -533,7 +533,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedUser
     description: User identifier from the source system on who created the source data
   sourceUpdatedUser:
-    name: Source Updated User
+    name: Source updated user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -541,7 +541,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedUser
     description: User identifier from the source system on who last updated the source data
   startTime:
-    name: Start Time
+    name: Start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -549,7 +549,7 @@ properties:
     containerPropertyIdentifier: startTime
     description: The actual start time of the activity
   endTime:
-    name: End Time
+    name: End time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -557,7 +557,7 @@ properties:
     containerPropertyIdentifier: endTime
     description: The actual end time of the activity
   scheduledStartTime:
-    name: Scheduled Start Time
+    name: Scheduled start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -565,7 +565,7 @@ properties:
     containerPropertyIdentifier: scheduledStartTime
     description: The planned start time of the activity
   scheduledEndTime:
-    name: Scheduled End Time
+    name: Scheduled end time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable

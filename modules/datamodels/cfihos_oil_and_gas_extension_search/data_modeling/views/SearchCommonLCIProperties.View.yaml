@@ -38,7 +38,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     description: The main Tag number of a system that child Tags are related
     container:
       space: "{{enterprise_space}}"
@@ -54,7 +54,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
   originatingContractor:
-    name: Originating Contractor
+    name: Originating contractor
     description: Contractor responsible for originating the tag data
     container:
       space: "{{enterprise_space}}"
@@ -62,7 +62,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000179
   updatedDate:
-    name: Updated Date
+    name: Updated date
     description: Date when the tag information was last updated
     container:
       space: "{{enterprise_space}}"
@@ -70,7 +70,7 @@ properties:
       type: container
     containerPropertyIdentifier: updatedDate
   dateInstalled:
-    name: Date Installed
+    name: Date installed
     description: Date when the equipment was installed
     container:
       space: "{{enterprise_space}}"
@@ -78,7 +78,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000169
   useProjectStatus:
-    name: Use Project Status
+    name: Use project status
     description: Project status flag for the tag
     container:
       space: "{{enterprise_space}}"
@@ -86,7 +86,7 @@ properties:
       type: container
     containerPropertyIdentifier: useProjectStatus
   purchaseOrderNo:
-    name: Purchase Order No
+    name: Purchase order no
     description: Purchase order number for the equipment
     container:
       space: "{{enterprise_space}}"
@@ -94,7 +94,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000128
   avevaTagStatus:
-    name: Aveva Tag Status
+    name: AVEVA tag status
     description: AVEVA tag status indicator
     container:
       space: "{{enterprise_space}}"
@@ -102,7 +102,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000025
   cfihosTagClassCode:
-    name: Cfihos Tag Class Code
+    name: CFIHOS tag class code
     description: CFIHOS tag classification code
     container:
       space: "{{enterprise_space}}"
@@ -110,7 +110,7 @@ properties:
       type: container
     containerPropertyIdentifier: cfihosTagClassCode
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     description: Additional properties stored as JSON
     container:
       space: "{{enterprise_space}}"

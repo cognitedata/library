@@ -8,6 +8,7 @@ from cognite.client.data_classes.data_modeling import (
     Text,
 )
 
+from cfihos_utils.display_name import display_name
 from classes.cfihos import CfihosClass
 
 DATATYPE_MAP = {
@@ -30,13 +31,13 @@ def create_cfihos_container(
 
     properties = {
         prop.clean_id: ContainerProperty(
-            type=DATATYPE_MAP[prop.dtype](), name=prop.clean_name, description=prop.description
+            type=DATATYPE_MAP[prop.dtype](), name=display_name(prop.clean_name), description=prop.description
         )
         for prop in class_.sorted_properties  # can be edited based on presence
     }
     properties["additionalProperties"] = ContainerProperty(
         type=Json(),
-        name="additionalProperties",
+        name="Additional properties",
         description=f"Additional properties for the CFIHOS class {class_.name}",
     )
     container = ContainerApply(

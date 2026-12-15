@@ -35,7 +35,7 @@ properties:
         version: "{{dm_enterprise_version}}"
         type: view
       identifier: equipment
-    name: Work Orders
+    name: Work orders
     description: An automatically updated list of work orders related to the equipment.
     connectionType: multi_reverse_direct_relation
   operations:
@@ -68,7 +68,7 @@ properties:
         version: "{{dm_enterprise_version}}"
         type: view
       identifier: equipment
-    name: Time Series
+    name: Time series
     description: Time series associated with this equipment.
     connectionType: multi_reverse_direct_relation
   files:
@@ -77,7 +77,7 @@ properties:
       externalId: CogniteEquipment
       type: container
     containerPropertyIdentifier: files
-    name: files
+    name: Files
     description: Document files associated with this equipment.
     source:
       space: "{{enterprise_space}}"
@@ -98,7 +98,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: model
-    name: model
+    name: Model
     description: Equipment model designation or part number from the manufacturer.
   class:
     container:
@@ -106,7 +106,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: class
-    name: class
+    name: Class
     description: Equipment class classification.
   type:
     container:
@@ -114,7 +114,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: type
-    name: type
+    name: Type
     description: Equipment type classification.
   code:
     container:
@@ -122,7 +122,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: code
-    name: code
+    name: Code
     description: A unique identifier for the type of equipment.
   equipmentClass:
     container:
@@ -130,7 +130,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: equipmentClass
-    name: equipmentClass
+    name: Equipment class
     description: Class of equipment.
   standard:
     container:
@@ -138,7 +138,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: standard
-    name: standard
+    name: Standard
     description: Standard identifier this equipment is sourced from, such as ISO14224.
   standardReference:
     container:
@@ -146,7 +146,7 @@ properties:
       externalId: Equipment
       type: container
     containerPropertyIdentifier: standardReference
-    name: standardReference
+    name: Standard reference
     description: Reference to the source of the equipment specification.
   name:
     name: Name
@@ -189,7 +189,7 @@ properties:
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
   sourceContext:
-    name: Source Context
+    name: Source context
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -210,7 +210,7 @@ properties:
       version: v1
       type: view
   sourceCreatedTime:
-    name: Source Created Time
+    name: Source created time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -218,7 +218,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedTime
     description: When the instance was created in the source system
   sourceUpdatedTime:
-    name: Source Updated Time
+    name: Source updated time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -226,7 +226,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedTime
     description: When the instance was last updated in the source system
   sourceCreatedUser:
-    name: Source Created User
+    name: Source created user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -234,7 +234,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedUser
     description: User identifier from the source system on who created the source data
   sourceUpdatedUser:
-    name: Source Updated User
+    name: Source updated user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable

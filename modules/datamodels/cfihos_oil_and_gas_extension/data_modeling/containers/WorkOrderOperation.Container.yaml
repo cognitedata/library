@@ -11,14 +11,14 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: functionalLocation
+    name: Functional location
     description: The functional location the operation is related to.
   routingNo:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: routingNo
+    name: Routing no
     description: SAP routing number
   operation:
     type:
@@ -26,14 +26,14 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: operation
+    name: Operation
     description: SAP operation identifier
   operationCounter:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: operationCounter
+    name: Operation counter
     description: SAP operation counter
   opWctrPlant:
     type:
@@ -41,7 +41,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: opWctrPlant
+    name: Op wctr plant
     description: Plant of the operation work center
   opWctr:
     type:
@@ -49,7 +49,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: opWctr
+    name: Op wctr
     description: Operation work center
   wctrDesc:
     type:
@@ -57,7 +57,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: wctrDesc
+    name: Wctr desc
     description: Work center description
   wctrDiscipline:
     type:
@@ -65,7 +65,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: wctrDiscipline
+    name: Wctr discipline
     description: Discipline of the work center (e.g. mechanical, electrical)
   longText:
     type:
@@ -73,14 +73,14 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: longText
+    name: Long text
     description: Detailed operation description text
   totalCapacity:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: totalCapacity
+    name: Total capacity
     description: Total capacity required for the operation
   totalCapacityUom:
     type:
@@ -88,21 +88,21 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: totalCapacityUom
+    name: Total capacity UOM
     description: Unit of measure for total capacity
   capacity:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: capacity
+    name: Capacity
     description: Capacity value for the operation
   operatingTime:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: operatingTime
+    name: Operating time
     description: Operating time for the operation
   operatingTimeUom:
     type:
@@ -110,14 +110,14 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: operatingTimeUom
+    name: Operating time UOM
     description: Unit of measure for operating time
   plannedWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: plannedWork
+    name: Planned work
     description: Planned work hours
   plannedWorkUom:
     type:
@@ -125,21 +125,21 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: plannedWorkUom
+    name: Planned work UOM
     description: Unit of measure for planned work
   plannedPersons:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: plannedPersons
+    name: Planned persons
     description: Number of persons planned for the operation
   duration:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: duration
+    name: Duration
     description: Planned duration of the operation
   durationUom:
     type:
@@ -147,14 +147,14 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: durationUom
+    name: Duration UOM
     description: Unit of measure for duration
   actualWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: actualWork
+    name: Actual work
     description: Actual work hours
   actualWorkUom:
     type:
@@ -162,7 +162,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: actualWorkUom
+    name: Actual work UOM
     description: Unit of measure for actual work
   criticalWork:
     type:
@@ -170,7 +170,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: criticalWork
+    name: Critical work
     description: Indicates if the operation involves critical work
   remoteFirst:
     type:
@@ -178,7 +178,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: remoteFirst
+    name: Remote first
     description: Indicates if remote preparation is required before on-site work
   workAboveSeas:
     type:
@@ -186,7 +186,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: workAboveSeas
+    name: Work above seas
     description: Indicates if the operation involves work over the sea, such as overboard work offshore
   ssdCode:
     type:
@@ -194,7 +194,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: ssdCode
+    name: SSD code
     description: Safe Shutdown code for the operation
   operationalConsequence:
     type:
@@ -202,7 +202,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: operationalConsequence
+    name: Operational consequence
     description: Operational consequence classification for the operation
   systemCondition:
     type:
@@ -210,7 +210,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemCondition
+    name: System condition
     description: System condition code required for the operation
   barrierCharacteristic:
     type:
@@ -218,35 +218,35 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: barrierCharacteristic
+    name: Barrier characteristic
     description: Safety barrier characteristic for the operation
   earliestStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: earliestStartDateTime
+    name: Earliest start date time
     description: Earliest possible start date and time
   earliestEndDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: earliestEndDateTime
+    name: Earliest end date time
     description: Earliest possible end date and time
   actualStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: actualStartDateTime
+    name: Actual start date time
     description: Actual start date and time of the operation
   actualEndDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: actualEndDateTime
+    name: Actual end date time
     description: Actual end date and time of the operation
   mustStartOn:
     type:
@@ -254,7 +254,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mustStartOn
+    name: Must start on
     description: Mandatory start constraint for scheduling
   mustEndOn:
     type:
@@ -262,7 +262,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mustEndOn
+    name: Must end on
     description: Mandatory end constraint for scheduling
   subOperation:
     type:
@@ -270,28 +270,28 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: subOperation
+    name: Sub operation
     description: Sub-operation identifier within the operation
   wctrID:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: wctrID
+    name: Wctr ID
     description: Work center numeric identifier
   forecastWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: forecastWork
+    name: Forecast work
     description: Forecasted work hours for the operation
   remainingWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: remainingWork
+    name: Remaining work
     description: Remaining work hours
   systemStatusCode:
     type:
@@ -299,7 +299,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemStatusCode
+    name: System status code
     description: SAP system status codes (e.g. REL, TECO, CLSD)
   systemStatusCodeDesc:
     type:
@@ -307,7 +307,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemStatusCodeDesc
+    name: System status code desc
     description: Human-readable descriptions of the system status codes
   userStatusCode:
     type:
@@ -315,7 +315,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: userStatusCode
+    name: User status code
     description: User-defined status codes
   userStatusCodeDesc:
     type:
@@ -323,7 +323,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: userStatusCodeDesc
+    name: User status code desc
     description: Human-readable descriptions of the user status codes
   operationDesc:
     type:
@@ -331,7 +331,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: operationDesc
+    name: Operation desc
     description: Short description of the operation
   objectNo:
     type:
@@ -339,7 +339,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: objectNo
+    name: Object no
     description: SAP object number
 constraints:
   activityPresent:

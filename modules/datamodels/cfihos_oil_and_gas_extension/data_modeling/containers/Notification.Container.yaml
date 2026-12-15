@@ -10,7 +10,7 @@ properties:
       type: direct
     nullable: true
     autoIncrement: false
-    name: failureMode
+    name: Failure mode
     description: Failure mode reference
   detectionMethodCode:
     type:
@@ -18,7 +18,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: detectionMethodCode
+    name: Detection method code
     description: Detection method code
   systemStatusCode:
     type:
@@ -26,7 +26,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemStatusCode
+    name: System status code
     description: System status codes
   systemStatusCodeDesc:
     type:
@@ -34,7 +34,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemStatusCodeDesc
+    name: System status code desc
     description: System status code descriptions
   notificationPriorityType:
     type:
@@ -42,7 +42,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: notificationPriorityType
+    name: Notification priority type
     description: Notification priority type
   mainWorkCenter:
     type:
@@ -50,7 +50,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mainWorkCenter
+    name: Main work center
     description: Main work center
   plannerGroup:
     type:
@@ -58,7 +58,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: plannerGroup
+    name: Planner group
     description: Planner group
   detectionMethodCodeDesc:
     type:
@@ -66,7 +66,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: detectionMethodCodeDesc
+    name: Detection method code desc
     description: Detection method code description
   failureModeCode:
     type:
@@ -74,7 +74,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: failureModeCode
+    name: Failure mode code
     description: Failure mode code
   failureModeCodeDesc:
     type:
@@ -82,7 +82,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: failureModeCodeDesc
+    name: Failure mode code desc
     description: Failure mode code description
   failureEffectCode:
     type:
@@ -90,7 +90,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: failureEffectCode
+    name: Failure effect code
     description: Failure effect code
   failureEffectCodeDesc:
     type:
@@ -98,7 +98,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: failureEffectCodeDesc
+    name: Failure effect code desc
     description: Failure effect code description
   catalogType:
     type:
@@ -106,7 +106,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: catalogType
+    name: Catalog type
     description: Catalog type
   catalogGroup:
     type:
@@ -114,21 +114,21 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: catalogGroup
+    name: Catalog group
     description: Catalog group
   newDueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: newDueDate
+    name: New due date
     description: Revised due date
   dueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: dueDate
+    name: Due date
     description: Due date for the notification
   locationId:
     type:
@@ -136,14 +136,14 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: locationId
+    name: Location ID
     description: Location identifier
   mainWorkCenterID:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: mainWorkCenterID
+    name: Main work center ID
     description: Main work center ID
   mainWctrDiscipline:
     type:
@@ -151,7 +151,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mainWctrDiscipline
+    name: Main wctr discipline
     description: Main work center discipline
   maintPlant:
     type:
@@ -160,7 +160,7 @@ properties:
       type: text
     nullable: true
     autoIncrement: false
-    name: maintPlant
+    name: Maint plant
     description: Maintenance plant
   objectNo:
     type:
@@ -168,7 +168,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: objectNo
+    name: Object no
     description: Object number
   notificationTypeDesc:
     type:
@@ -176,7 +176,7 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: notificationTypeDesc
+    name: Notification type desc
     description: Notification type description
   additionalProperties:
     type:
@@ -185,7 +185,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties stored as JSON
 constraints:
   activityPresent:
