@@ -81,7 +81,7 @@ properties:
     description: Document files associated with this equipment.
     source:
       space: "{{enterprise_space}}"
-      externalId: Files
+      externalId: File
       version: "{{dm_enterprise_version}}"
       type: view
   labels:

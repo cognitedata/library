@@ -50,7 +50,7 @@ cfihos_oil_and_gas_extension_search/
 │       ├── SearchTag.View.yaml
 │       ├── SearchEquipment.View.yaml
 │       ├── SearchTimeSeriesData.View.yaml
-│       ├── SearchFiles.View.yaml
+│       ├── SearchFile.View.yaml
 │       ├── SearchWorkOrder.View.yaml
 │       ├── SearchWorkOrderOperation.View.yaml
 │       ├── SearchNotification.View.yaml

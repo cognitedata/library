@@ -14,7 +14,7 @@ export const CFIHOS_OIL_AND_GAS_TEMPLATE_VIEW_EXTERNAL_IDS = [
   "DrillingEquipment",
   "ElectricalEquipmentClass",
   "Enclosure",
-  "Files",
+  "File",
   "FunctionalLocationProperties",
   "HealthSafetyAndEnvironmentEquipmentClass",
   "HeatExchanger",
@@ -44,8 +44,13 @@ const TEMPLATE_LOWER = new Set(
   CFIHOS_OIL_AND_GAS_TEMPLATE_VIEW_EXTERNAL_IDS.map((id) => id.toLowerCase())
 );
 
+// Installs made before the File view was renamed still have "Files".
+const LEGACY_VIEW_ALIASES: Record<string, string> = { files: "file" };
+
 function countTemplateViewOverlap(viewExternalIds: string[]): number {
-  const present = new Set(viewExternalIds.map((id) => id.toLowerCase()));
+  const present = new Set(
+    viewExternalIds.map((id) => LEGACY_VIEW_ALIASES[id.toLowerCase()] ?? id.toLowerCase())
+  );
   let n = 0;
   for (const id of TEMPLATE_LOWER) {
     if (present.has(id)) n++;
