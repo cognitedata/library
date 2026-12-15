@@ -10,7 +10,7 @@ SELECT
     )
   END as files
 FROM cdf_nodes('{{ enterprise_space }}', 'Equipment', '{{ dm_enterprise_version }}') eq
-LEFT JOIN cdf_nodes('{{ enterprise_space }}', 'Files', '{{ dm_enterprise_version }}') f
+LEFT JOIN cdf_nodes('{{ enterprise_space }}', 'File', '{{ dm_enterprise_version }}') f
   ON f.space = '{{ instance_space }}'
   AND eq.space = '{{ instance_space }}'
   AND eq.asset IS NOT NULL

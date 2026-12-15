@@ -193,7 +193,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "fileInstanceSpace": None,
             "assetViewExternalId": "Tag",
             "timeseriesViewExternalId": "TimeSeriesData",
-            "fileViewExternalId": "Files",
+            "fileViewExternalId": "File",
             "targetViewExternalId": "Tag",
             "entityViewExternalId": "TimeSeriesData",
             "targetViewSearchProperty": "name",
@@ -205,7 +205,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
         "cdf_file_annotation": {
             "fileSchemaSpace": "dm_dom_oil_and_gas",
             "fileInstanceSpace": None,
-            "fileExternalId": "Files",
+            "fileExternalId": "File",
             "targetEntitySchemaSpace": "dm_dom_oil_and_gas",
             "targetEntityInstanceSpace": None,
             "targetEntityExternalId": "Tag",

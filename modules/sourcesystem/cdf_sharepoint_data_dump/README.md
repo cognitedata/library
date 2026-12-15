@@ -3,7 +3,7 @@
 ## Overview
 
 This module provides CFIHOS-shaped synthetic document data and the transformations that populate
-the `Files` view and CFIHOS diagram-annotation edges of the CFIHOS Oil & Gas domain model
+the `File` view and CFIHOS diagram-annotation edges of the CFIHOS Oil & Gas domain model
 (`cfihos_oil_and_gas_extension`). It ships CFIHOS-shaped file metadata and P&ID diagram annotation 
 records instead of the SharePoint-style sample data.
 
@@ -15,7 +15,7 @@ records instead of the SharePoint-style sample data.
 > (`setup_project.py`) detects this and automatically removes the diagram-annotation files
 > from your project (and the matching tasks from `common/cdf_ingestion`'s workflow) the first
 > time it runs — nothing is removed from the library module itself, and a project using only
-> this module keeps the synthetic pipeline unchanged. `tr_sharepoint_all_to_oil_and_gas_file` (populates `Files`)
+> this module keeps the synthetic pipeline unchanged. `tr_sharepoint_all_to_oil_and_gas_file` (populates `File`)
 > is never removed by either path.
 
 ## Module Components
@@ -24,7 +24,7 @@ records instead of the SharePoint-style sample data.
 - `raw/file.Table.yaml`, `diagram_annotation.Table.yaml` — RAW table definitions.
 - `upload_data/RAW/` — matching manifests, synthetic CSV rows, and a `resources/` folder used by
   the file manifest.
-- `transformations/` — 4 transformations: `Files` population, `CogniteDiagramAnnotation`
+- `transformations/` — 4 transformations: `File` population, `CogniteDiagramAnnotation`
   population (written to the base `cdf_cdm`/`CogniteCore` space), and the diagram-annotation
   connections that link annotated files to `Equipment` (owned by `cdf_sap_data_dump`) and `Tag`
   nodes.
