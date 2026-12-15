@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: WorkOrderOperation
-name: WorkOrderOperation
+name: Work order operation
 description: SAP work order operation aligned with CogniteOperation standard
 usedFor: node
 properties:

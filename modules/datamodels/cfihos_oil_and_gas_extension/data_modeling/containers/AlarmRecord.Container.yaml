@@ -1,7 +1,7 @@
 space: "{{enterprise_space}}"
 externalId: AlarmRecord
 usedFor: record
-name: AlarmRecord
+name: Alarm record
 description: Alarm record properties including source node, severity, and state information.
 properties:
   sourceNode:
