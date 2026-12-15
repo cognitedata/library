@@ -67,6 +67,12 @@ constraints:
       externalId: CogniteDescribable
       type: container
 indexes:
+  assets:
+    indexType: btree
+    properties:
+      - assets
+    bySpace: false
+    cursorable: false
   code:
     indexType: btree
     properties:
