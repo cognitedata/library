@@ -396,13 +396,13 @@ class TestBuildFoundationVars:
 
     def test_cfihos_variant_dataset_includes_dm_dataset(self) -> None:
         """Demo DP always uses this variant — cfihos_oil_and_gas_extension's own
-        ds_oil_and_gas_domain_model dataset (which every Demo DP data-dump module's
+        ds_oil_and_gas_all dataset (which every Demo DP data-dump module's
         transformations/RAW tables are tagged with) must be in the persona groups'
         dataset scope, or producer/consumer/admin have no access to those resources."""
         from setup_project import build_foundation_vars
 
         vars_ = build_foundation_vars("cfihos_oil_and_gas_extension", "dev", "")
-        assert vars_["dataset"] == ["ds_oil_and_gas_domain_model"]
+        assert vars_["dataset"] == ["ds_oil_and_gas_all"]
 
     def test_cdm_variant_dataset_has_no_dm_extension_dataset(self) -> None:
         """cdm ships no DM extension module, so there is no extra dataset to fold in —
@@ -415,8 +415,8 @@ class TestBuildFoundationVars:
     def test_datasets_for_variant_does_not_duplicate(self) -> None:
         from setup_project import datasets_for_variant
 
-        result = datasets_for_variant("cfihos_oil_and_gas_extension", ["ds_oil_and_gas_domain_model", "ds_pi"])
-        assert result == ["ds_oil_and_gas_domain_model", "ds_pi"]
+        result = datasets_for_variant("cfihos_oil_and_gas_extension", ["ds_oil_and_gas_all", "ds_pi"])
+        assert result == ["ds_oil_and_gas_all", "ds_pi"]
 
     def test_cdm_variant_contains_required_keys(self) -> None:
         from setup_project import build_foundation_vars
@@ -861,7 +861,7 @@ class TestModuleDataset:
             repo_root=tmp_path,
         )
         pf = overlay["variables"]["modules"]["cdf_project_foundation"]
-        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_domain_model"]
+        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_all"]
 
     def test_wizard_path_keeps_foundation_custom_dataset(self, tmp_path: Path) -> None:
         """The wizard reads via _read_existing_values then writes via build_overlay.
@@ -902,7 +902,7 @@ class TestModuleDataset:
         assert pf["dataset"] == ["ds_pi_oslo", "ds_files_archive"]
 
     def test_wizard_path_does_not_duplicate_variant_dataset(self, tmp_path: Path) -> None:
-        """ds_oil_and_gas_domain_model is already on the foundation list and is
+        """ds_oil_and_gas_all is already on the foundation list and is
         also folded in by datasets_for_variant — the round-trip must not double it."""
         from setup_project import _read_existing_values, build_overlay
 
@@ -914,7 +914,7 @@ class TestModuleDataset:
                         "modules": {
                             "cdf_project_foundation": {
                                 "site": "oslo",
-                                "dataset": ["ds_custom_ingestion", "ds_oil_and_gas_domain_model"],
+                                "dataset": ["ds_custom_ingestion", "ds_oil_and_gas_all"],
                             },
                         }
                     },
@@ -933,7 +933,7 @@ class TestModuleDataset:
             repo_root=tmp_path,
         )
         pf = overlay["variables"]["modules"]["cdf_project_foundation"]
-        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_domain_model"]
+        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_all"]
 
 
 class TestSourceSystemSendNotification:
