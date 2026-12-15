@@ -1,3 +1,4 @@
+import { getLimits } from "@/app-config";
 import type { CogniteClient, NodeOrEdgeCreate, PropertyValueGroupV3 } from "@cognite/sdk";
 
 import { assertCDFNode, extractInstanceProps } from "@/utils/cdf";
@@ -11,8 +12,6 @@ import {
   tier1NeedsBackfill,
   tier1PropertiesForUpsert,
 } from "./canvasShapeFilterFields";
-
-const UPSERT_BATCH = 200;
 
 export type BackfillCanvasShapeTier1Result = {
   scanned: number;
@@ -170,7 +169,7 @@ export async function backfillCanvasShapeTier1ForBlueprint(
         },
       ],
     });
-    if (pending.length >= UPSERT_BATCH) {
+    if (pending.length >= getLimits().upsertBatchSize) {
       await flush();
     }
   }

@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import type { BlueprintDefinition } from "@/Blueprint/typings";
 import { TEST_WORK_ORDER_VIEW } from "@/__test-utils__/genericDmFixtures";
 import {
@@ -173,7 +173,7 @@ describe("handleGetBlueprintContext", () => {
     const result = handleGetBlueprintContext(
       blueprintWithShapes(),
       [{ shapeKey: "shape-a", output: [{ id: "g1", fill: "#ef4444" }], errors: [] }],
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -508,7 +508,7 @@ describe("buildBlueprintRichPreamble", () => {
     const text = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       undefined,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write",
       "asset"
     );
@@ -522,7 +522,7 @@ describe("buildBlueprintRichPreamble", () => {
     const text = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       [{ shapeKey: "shape-a", output: [{ id: "g1", fill: "#ef4444" }], errors: [] }],
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "report",
       "both"
     );
@@ -533,7 +533,7 @@ describe("buildBlueprintRichPreamble", () => {
     const text = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       undefined,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write",
       "timeseries"
     );
@@ -549,7 +549,7 @@ describe("buildBlueprintRichPreamble", () => {
       ruleGroups: blueprintWithShapes().ruleGroups,
       ornateShapes: blueprintWithShapes().ornateShapes,
     });
-    const text = buildBlueprintRichPreamble(bp, undefined, APP_SETTINGS_DEFAULTS, "default");
+    const text = buildBlueprintRichPreamble(bp, undefined, getAppSettingsFromNode(), "default");
     expect(text).toContain('Blueprint externalId (CanvasShape.blueprint filter): "bp-ext-1"');
     expect(text).toContain("Terminology:");
     expect(text).toContain("WO = Work order linked to an asset");
@@ -580,7 +580,7 @@ describe("buildBlueprintRichPreamble", () => {
       ),
       ornateShapes: [assetShape("shape-a", "asset-1", "Pump A")],
     });
-    const text = buildBlueprintRichPreamble(hugeBp, undefined, APP_SETTINGS_DEFAULTS, "default");
+    const text = buildBlueprintRichPreamble(hugeBp, undefined, getAppSettingsFromNode(), "default");
     expect(text.length).toBeLessThanOrEqual(12_000);
     expect(text).toContain("…[truncated]");
   });
@@ -588,7 +588,9 @@ describe("buildBlueprintRichPreamble", () => {
 
 describe("handler null guards and optional args", () => {
   it("handleGetBlueprintContext rejects missing blueprint", () => {
-    expect(handleGetBlueprintContext(undefined, undefined, APP_SETTINGS_DEFAULTS).ok).toBe(false);
+    expect(handleGetBlueprintContext(undefined, undefined, getAppSettingsFromNode()).ok).toBe(
+      false
+    );
   });
 
   it("handleGetCanvasScopedResourceIds rejects missing blueprint", () => {
@@ -970,7 +972,7 @@ describe("dispatchBlueprintClientTool handler routes", () => {
       {
         blueprint: bp,
         evaluation: [],
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
       }
     );
@@ -978,7 +980,7 @@ describe("dispatchBlueprintClientTool handler routes", () => {
   });
 
   it("routes get_blueprint_context and get_rule_evaluation_summary", async () => {
-    const ctx = { blueprint: bp, evaluation: [], appDmConfig: APP_SETTINGS_DEFAULTS, sdk };
+    const ctx = { blueprint: bp, evaluation: [], appDmConfig: getAppSettingsFromNode(), sdk };
     expect((await dispatchBlueprintClientTool("get_blueprint_context", {}, ctx))?.ok).toBe(true);
     expect((await dispatchBlueprintClientTool("get_rule_evaluation_summary", {}, ctx))?.ok).toBe(
       true
@@ -995,7 +997,7 @@ describe("dispatchBlueprintClientTool handler routes", () => {
     const ctx = {
       blueprint: bundleBp,
       evaluation: [],
-      appDmConfig: APP_SETTINGS_DEFAULTS,
+      appDmConfig: getAppSettingsFromNode(),
       sdk,
     };
     expect(

@@ -1,106 +1,74 @@
-import { describe, expect, it, vi } from "vitest";
+import { installTestAppConfig } from "@/__mocks__/app-config";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
-  APP_SETTINGS_DEFAULTS,
   type AppSettings,
   RULE_DATA_SOURCE_VIEW_KEYS,
   diagramAnnotationTriplet,
   findViewByExternalId,
-  loadBundledAppJson,
-  mergeAppJsonDataModelSettings,
-  mergeBundledAndDmsDataModelSettings,
+  getAppSettingsFromNode,
+  resolveAssetCardFields,
+  resolveFileInspectorFields,
+  resolveTimeSeriesCardFields,
+  resolvedAppView,
 } from "./app-settings.service";
 
-// loadBundledAppJson reads the bundled app.json; this fixture stands in for it so the test does
-// not depend on the real projects and view versions listed there.
-vi.mock("../../../app.json", () => ({
-  default: {
-    dataModelSettings: {
-      Asset: { space: "sp_enterprise_model", externalId: "Asset", version: "v1.0.0" },
-      "Time Series": { space: "cdf_cdm", externalId: "CogniteTimeSeries", version: "v1" },
-      File: { space: "sp_enterprise_model", externalId: "DocumentFile", version: "v1.0.0" },
-    },
-    projectOverrides: {
-      "acme-dev": {
-        dataModelSettings: { Asset: { version: "v1.0.2" }, File: { version: "v1.0.2" } },
-      },
-    },
-  },
-}));
-
 describe("app-settings.service", () => {
-  it("RULE_DATA_SOURCE_VIEW_KEYS excludes File (inspector-only)", () => {
-    expect(RULE_DATA_SOURCE_VIEW_KEYS).toEqual(["Asset", "Time Series"]);
-    expect(RULE_DATA_SOURCE_VIEW_KEYS).not.toContain("File");
+  beforeEach(() => {
+    installTestAppConfig();
   });
 
-  it("findViewByExternalId returns a view from settings when present", () => {
+  it("excludes File from RULE_DATA_SOURCE_VIEW_KEYS", () => {
+    expect(RULE_DATA_SOURCE_VIEW_KEYS).toEqual(["Asset", "Time Series"]);
+  });
+
+  it("builds AppSettings from the installed config node", () => {
+    const settings = getAppSettingsFromNode();
+    expect(settings.Asset?.externalId).toBe("CogniteAsset");
+    expect(settings["Time Series"]?.externalId).toBe("CogniteTimeSeries");
+    expect(settings.File?.externalId).toBe("CogniteFile");
+  });
+
+  it("findViewByExternalId returns a view from settings or falls back to the node", () => {
     const settings: AppSettings = {
-      ...APP_SETTINGS_DEFAULTS,
+      ...getAppSettingsFromNode(),
       Asset: { space: "s", externalId: "MyAsset", version: "v2" },
     };
-    expect(findViewByExternalId(settings, "MyAsset")?.version).toBe("v2");
+    expect(findViewByExternalId(settings, "MyAsset")?.space).toBe("s");
+    expect(findViewByExternalId({}, "CogniteAsset")?.externalId).toBe("CogniteAsset");
   });
 
-  it("findViewByExternalId falls back to APP_SETTINGS_DEFAULTS", () => {
-    const settings: AppSettings = { ...APP_SETTINGS_DEFAULTS };
-    const fromDefaults = findViewByExternalId(settings, "CogniteAsset");
-    expect(fromDefaults?.externalId).toBe("CogniteAsset");
-  });
-
-  it("findViewByExternalId returns undefined for unknown id with no default match", () => {
-    const settings: AppSettings = {
-      Asset: { space: "s", externalId: "OnlyThis", version: "v1" },
-    };
-    expect(findViewByExternalId(settings, "Nope")).toBeUndefined();
-  });
-
-  it("diagramAnnotationTriplet uses explicit settings and falls back to defaults for missing keys", () => {
+  it("diagramAnnotationTriplet fills missing keys from the node", () => {
     const partial: AppSettings = {
-      Asset: { space: "a", externalId: "A", version: "1" },
+      Asset: { space: "s", externalId: "A", version: "v1" },
     };
     const t = diagramAnnotationTriplet(partial);
     expect(t.assetView.externalId).toBe("A");
-    expect(t.timeSeriesView).toEqual(APP_SETTINGS_DEFAULTS["Time Series"]);
-    expect(t.fileView).toEqual(APP_SETTINGS_DEFAULTS.File);
+    expect(t.timeSeriesView.externalId).toBe("CogniteTimeSeries");
+    expect(t.fileView.externalId).toBe("CogniteFile");
   });
 
-  it("mergeAppJsonDataModelSettings does not inherit default version when app.json omits it", () => {
-    const merged = mergeAppJsonDataModelSettings({
-      Asset: { space: "sp_custom", externalId: "CustomAsset" },
+  it("resolvedAppView returns pinned version from settings or node", () => {
+    expect(resolvedAppView({}, "Asset")).toEqual({
+      space: "cdf_cdm",
+      externalId: "CogniteAsset",
+      version: "v1",
     });
-    expect(merged.Asset).toEqual({ space: "sp_custom", externalId: "CustomAsset" });
-    expect(merged["Time Series"]).toEqual(APP_SETTINGS_DEFAULTS["Time Series"]);
   });
 
-  it("mergeAppJsonDataModelSettings preserves pinned version from app.json", () => {
-    const merged = mergeAppJsonDataModelSettings({
-      Asset: { space: "sp_custom", externalId: "CustomAsset", version: "v3.2" },
-    });
-    expect(merged.Asset?.version).toBe("v3.2");
-  });
-
-  it("mergeBundledAndDmsDataModelSettings keeps bundled view triplets over DMS", () => {
-    const bundled: AppSettings = {
-      ...APP_SETTINGS_DEFAULTS,
-      Asset: { space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" },
-    };
-    const fromDms: AppSettings = {
-      ...APP_SETTINGS_DEFAULTS,
-      Asset: { space: "sp_enterprise", externalId: "Asset", version: "v1" },
-      fileInspectorFields: ["name", "description"],
-    };
-    const merged = mergeBundledAndDmsDataModelSettings(bundled, fromDms);
-    expect(merged.Asset).toEqual({ space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" });
-    expect(merged.fileInspectorFields).toEqual(["name", "description"]);
-  });
-
-  it("loadBundledAppJson applies the overrides of the project the app runs in", async () => {
-    const dev = await loadBundledAppJson("acme-dev");
-    const prod = await loadBundledAppJson("acme-prod");
-    expect(dev.dataModelSettings.Asset?.version).toBe("v1.0.2");
-    expect(dev.dataModelSettings.File?.version).toBe("v1.0.2");
-    expect(prod.dataModelSettings.Asset?.version).toBe("v1.0.0");
-    expect(prod.dataModelSettings.File?.version).toBe("v1.0.0");
-    expect(dev.dataModelSettings["Time Series"]).toEqual(prod.dataModelSettings["Time Series"]);
+  it("resolves field lists from settings or falls back to the node fields", () => {
+    expect(resolveFileInspectorFields({})).toEqual([
+      "name",
+      "description",
+      "source",
+      "uploadedTime",
+    ]);
+    expect(resolveAssetCardFields({})).toEqual([
+      "description",
+      "type",
+      "assetClass",
+      "tags",
+      "parent",
+    ]);
+    expect(resolveTimeSeriesCardFields()).toEqual(["description", "unit", "type"]);
   });
 });

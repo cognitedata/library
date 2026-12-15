@@ -1,7 +1,7 @@
 import type { PropertyBinding } from "@/Blueprint/typings";
 import { cdmTimeSeriesToLegacy, retrieveTimeSeries } from "@/utils/cdf/cdm-helpers";
 import type { CogniteTimeSeriesInstance } from "@/utils/cdf/cdm-types";
-import { COGNITE_DESCRIBABLE_VIEW } from "@/utils/cdf/cdm-views";
+import { getCdmSpace, getCogniteDescribableView } from "@/utils/cdf/cdm-views";
 import { runWithPool } from "@/utils/cdf/dms-concurrency";
 import type { ViewReference } from "@/utils/cdf/index";
 import type { CogniteClient, Datapoints, Timeseries } from "@cognite/sdk";
@@ -323,7 +323,7 @@ export async function fetchBindingValues(
   for (const inst of tsInstances) {
     if (!inst.externalId) continue;
     tsByKey.set(
-      instanceKey({ space: inst.space?.trim() || "cdf_cdm", externalId: inst.externalId }),
+      instanceKey({ space: inst.space?.trim() || getCdmSpace(), externalId: inst.externalId }),
       inst
     );
   }
@@ -351,8 +351,8 @@ export async function fetchBindingValues(
   const names =
     nameTargets.length > 0 && needsNames
       ? (
-          await readViewValuesBulk(client, [COGNITE_DESCRIBABLE_VIEW], nameTargets, nameFailures)
-        ).get(viewKey(COGNITE_DESCRIBABLE_VIEW))
+          await readViewValuesBulk(client, [getCogniteDescribableView()], nameTargets, nameFailures)
+        ).get(viewKey(getCogniteDescribableView()))
       : undefined;
 
   const dataFor = (target: InstanceRef | undefined): ReferencedNodeData | undefined => {

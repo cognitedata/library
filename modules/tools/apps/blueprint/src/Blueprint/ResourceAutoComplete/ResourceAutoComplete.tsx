@@ -8,7 +8,8 @@ import {
   matchesQueryLocally,
   orderMatches,
 } from "@/Blueprint/ResourceAutoComplete/link-search-order";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
+import { getLimits } from "@/app-config";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import {
   cdmAssetToLegacy,
@@ -167,7 +168,6 @@ const usageGroup = (mark: UsageMark): UsageGroup =>
   mark === "sheet" ? 0 : mark === "blueprint" ? 1 : 2;
 
 /** CDF relevance order is kept as the tiebreak; this is how many hits one search asks for. */
-const SEARCH_LIMIT = 100;
 /** Most used resources fetched by id for one search, so a huge blueprint cannot flood the request. */
 const MAX_USED_LOOKUPS = 300;
 
@@ -203,10 +203,10 @@ export const ResourceAutoComplete: FC<ResourceAutoCompleteProps> = ({
   const client = useCogniteSdk();
   const { config } = useAppConfig();
   const timeSeriesView = useMemo(
-    () => config["Time Series"] ?? APP_SETTINGS_DEFAULTS["Time Series"],
+    () => config["Time Series"] ?? getAppSettingsFromNode()["Time Series"],
     [config]
   );
-  const assetView = useMemo(() => config.Asset ?? APP_SETTINGS_DEFAULTS.Asset, [config]);
+  const assetView = useMemo(() => config.Asset ?? getAppSettingsFromNode().Asset, [config]);
   const [inputValue, setInputValue] = useState<string>(defaultValue || "");
   const [options, setOptions] = useState<OptionType[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -287,8 +287,8 @@ export const ResourceAutoComplete: FC<ResourceAutoCompleteProps> = ({
         const view = isAsset ? assetView : timeSeriesView;
         if (!view) return;
         const hits: FoundInstance[] = isAsset
-          ? await searchAssets(client, input, { limit: SEARCH_LIMIT }, view)
-          : await searchTimeSeries(client, input, { limit: SEARCH_LIMIT }, view);
+          ? await searchAssets(client, input, { limit: getLimits().searchResultLimit }, view)
+          : await searchTimeSeries(client, input, { limit: getLimits().searchResultLimit }, view);
         if (currentSearchId !== searchIdRef.current) return;
         const usedMatches = await loadUsedMatches(input, hits);
         if (currentSearchId !== searchIdRef.current) return;

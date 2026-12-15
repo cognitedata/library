@@ -1,7 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { Storage as HappyDomStorage } from "happy-dom";
 import { vi } from "vitest";
+import { installTestAppConfig } from "./src/__mocks__/app-config";
 import { createMockCogniteClient } from "./src/test-utils/mockClient";
+
+installTestAppConfig();
 
 // pdfjs-dist 6.2+ reads the global `Iterator`, which Node only provides from version 22.
 if (typeof Iterator === "undefined") {

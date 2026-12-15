@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS, resolvedAppView } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode, resolvedAppView } from "@/Blueprint/service/app-settings.service";
 import type { PinnedTimeSeriesCard } from "@/Blueprint/state";
 import type { PropertyBinding } from "@/Blueprint/typings";
 import { CARD_SECTION_KEYS, RULE_DETAIL_KEYS } from "@/Blueprint/utils/card-field-groups";
@@ -46,12 +46,12 @@ const unitCatalogState = vi.hoisted(() => ({ catalog: new Map<string, string>() 
 
 const tsFieldStorageKey = buildViewCardFieldStorageKey(
   "timeseries-card-fields",
-  resolvedAppView(APP_SETTINGS_DEFAULTS, "Time Series")
+  resolvedAppView(getAppSettingsFromNode(), "Time Series")
 );
 
 // Consumed via a direct hook import; stubbed to provide default app config without mounting AppConfigContext.
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: APP_SETTINGS_DEFAULTS }),
+  useAppConfig: () => ({ config: getAppSettingsFromNode() }),
 }));
 
 // Consumed via a direct hook import; stubbed so the catalog is deterministic without CDF.

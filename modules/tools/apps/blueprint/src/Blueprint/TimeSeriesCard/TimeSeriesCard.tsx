@@ -45,7 +45,7 @@ import { useTimeSeriesCardFieldStorageKey } from "@/Blueprint/hooks/useBuiltInCa
 import { useCardFieldPreferences } from "@/Blueprint/hooks/useCardFieldPreferences";
 import { useRelationPropertiesQuery } from "@/Blueprint/hooks/useQuery/useRelationPropertiesQuery";
 import {
-  DEFAULT_TIMESERIES_CARD_FIELDS,
+  resolveTimeSeriesCardFields,
   resolvedAppView,
 } from "@/Blueprint/service/app-settings.service";
 import {
@@ -287,7 +287,7 @@ export const TimeSeriesCard = ({
   const { visibleFields, toggleField, isToggleBlocked, showPicker, setShowPicker } =
     useCardFieldPreferences({
       storageKey: fieldStorageKey,
-      defaultFields: DEFAULT_TIMESERIES_CARD_FIELDS,
+      defaultFields: resolveTimeSeriesCardFields(),
       availableKeys: availableFieldKeys,
       availableLoaded: !viewPropsQuery.isLoading && !detailQuery.isLoading,
       builtInFields: TIMESERIES_CARD_BUILT_IN_FIELDS,

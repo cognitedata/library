@@ -23,12 +23,6 @@ export interface IBlueprintDMSServiceStatic {
   deleteGlobalRuleBundle(client: CogniteClient, bundleId: string): Promise<void>;
   fetchGlobalRuleGroupFull(client: CogniteClient, groupId: string): Promise<RuleGroup | null>;
   fetchBundleMemberGroupIds(client: CogniteClient, bundleId: string): Promise<string[]>;
-  loadAppConfig(client: CogniteClient): Promise<{
-    accessControl: AccessControlSettings;
-    dataModelSettings: AppSettings | null;
-    fileInspectorFieldsFromDms?: string[];
-    assetCardFieldsFromDms?: string[];
-  } | null>;
   saveAppConfig(
     client: CogniteClient,
     accessControl: AccessControlSettings,

@@ -31,26 +31,18 @@ vi.mock("@cognite/app-sdk/react", () => ({
   useCogniteSdk: vi.fn(),
 }));
 
-// Static service import used during boot; stubbed to avoid live CDF settings fetching.
-vi.mock("@/Blueprint/service/app-settings.service", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/Blueprint/service/app-settings.service")>();
+// Stub AppConfigGate so navigation tests render immediately with the test fixture config.
+vi.mock("@/app-config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/app-config")>();
   return {
     ...actual,
-    AppSettingsService: {
-      ...actual.AppSettingsService,
-      load: vi.fn().mockResolvedValue({
-        dataModelSettings: actual.APP_SETTINGS_DEFAULTS,
-        application: {},
-        accessControl: { superuserGroupIds: [], editorGroupIds: [] },
-      }),
-    },
+    AppConfigGate: ({ children }: { children: React.ReactNode }) => children,
   };
 });
 
 // Static service class initialized on boot; stubbed to avoid DMS network calls.
 vi.mock("@/Blueprint/service/blueprint-dms.service", () => ({
   default: class MockBlueprintDMSService {
-    static loadAppConfig = vi.fn().mockResolvedValue(null);
     static ensureBlueprintUser = vi.fn().mockResolvedValue("");
     constructor(_c: unknown, _u: unknown) {
       void _c;

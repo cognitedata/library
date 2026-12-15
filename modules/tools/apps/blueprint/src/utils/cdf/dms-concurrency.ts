@@ -2,6 +2,7 @@
  * Shared DMS throttling: retry transient errors, cap concurrent leaf calls, pool fan-out work.
  */
 
+import { getLimits } from "@/app-config";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("dms-concurrency");
@@ -49,7 +50,7 @@ export function isRetryableDmsError(e: unknown): boolean {
 
 /** Exponential backoff with full jitter in [base, 2×base), capped at 8000ms after jitter. */
 export function dmsRetryBackoffDelayMs(attempt: number): number {
-  const baseDelayMs = 400 * 2 ** (attempt - 1);
+  const baseDelayMs = getLimits().dmsRetryBaseMs * 2 ** (attempt - 1);
   const jitteredDelayMs = baseDelayMs + Math.random() * baseDelayMs;
   return Math.min(8000, jitteredDelayMs);
 }
@@ -57,7 +58,7 @@ export function dmsRetryBackoffDelayMs(attempt: number): number {
 export async function withDmsRetry<T>(
   label: string,
   fn: () => Promise<T>,
-  maxAttempts = 5
+  maxAttempts = getLimits().dmsRetryMax
 ): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -127,14 +128,21 @@ function createAsyncSemaphore(maxConcurrent: number) {
  * backoff is the 429 backstop; kept the bump modest (3, not 4+) to avoid sustained 429s now that
  * comment + relation fetches also route through this semaphore.
  */
-const dmsLeafSemaphore = createAsyncSemaphore(3);
+let dmsLeafSemaphore: { run: <T>(fn: () => Promise<T>) => Promise<T> } | undefined;
+
+function getDmsLeafSemaphore() {
+  if (!dmsLeafSemaphore) {
+    dmsLeafSemaphore = createAsyncSemaphore(getLimits().dmsLeafConcurrency);
+  }
+  return dmsLeafSemaphore;
+}
 
 export async function withDmsLeafRetry<T>(
   label: string,
   fn: () => Promise<T>,
-  maxAttempts = 5
+  maxAttempts = getLimits().dmsRetryMax
 ): Promise<T> {
-  return withDmsRetry(label, () => dmsLeafSemaphore.run(fn), maxAttempts);
+  return withDmsRetry(label, () => getDmsLeafSemaphore().run(fn), maxAttempts);
 }
 
 export async function runWithPool<T, R>(

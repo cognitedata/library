@@ -37,7 +37,7 @@ import {
 import { calculateNonOverlappingPosition } from "@/Blueprint/utils/position-calculator";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { BLUEPRINT_SPACE } from "@/utils/cdf/blueprint-views";
-import { COGNITE_FILE_VIEW } from "@/utils/cdf/cdm-views";
+import { getCogniteFileView } from "@/utils/cdf/cdm-views";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("useBlueprint");
@@ -150,9 +150,9 @@ const useBlueprint = (
 
         // Extract instance metadata from FileInfo.metadata or fall back to defaults
         const instanceSpace = file.metadata?.instanceSpace || BLUEPRINT_SPACE;
-        const viewSpace = file.metadata?.viewSpace || COGNITE_FILE_VIEW.space;
-        const viewExternalId = file.metadata?.viewExternalId || COGNITE_FILE_VIEW.externalId;
-        const viewVersion = file.metadata?.viewVersion || COGNITE_FILE_VIEW.version;
+        const viewSpace = file.metadata?.viewSpace || getCogniteFileView().space;
+        const viewExternalId = file.metadata?.viewExternalId || getCogniteFileView().externalId;
+        const viewVersion = file.metadata?.viewVersion || getCogniteFileView().version;
 
         // Calculate a non-overlapping position for the new file
         // Get current shapes directly from the canvas to ensure we have the most up-to-date state

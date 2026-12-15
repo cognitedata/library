@@ -1,7 +1,7 @@
 import { RuleGroupScopeEditor } from "@/Blueprint/components/RuleGroupScopeEditor/RuleGroupScopeEditor";
 import type { RuleGroupScopeDraft } from "@/Blueprint/components/RuleGroupScopeEditor/scope-draft";
 import { useScopeCanvas } from "@/Blueprint/components/RuleGroupScopeEditor/useScopeCanvas";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import type { RuleGroup } from "@/Blueprint/typings";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
 import { renderWithProviders, screen } from "@/test-utils/renderWithProviders";
@@ -38,7 +38,7 @@ vi.mock("@cognite/app-sdk/react", () => ({
   useCogniteSdk: () => createMockCogniteClient({ project: "p" }),
 }));
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: APP_SETTINGS_DEFAULTS }),
+  useAppConfig: () => ({ config: getAppSettingsFromNode() }),
 }));
 vi.mock("@/Blueprint/providers/BlueprintContextProvider", () => ({
   useBlueprintContext: () => ({ ornateViewer: viewer }),

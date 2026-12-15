@@ -11,19 +11,12 @@ vi.mock("@cognite/app-sdk/react", () => ({
   useCogniteSdk: vi.fn(),
 }));
 
-// Static service import; stubbed to supply deterministic test application settings.
-vi.mock("@/Blueprint/service/app-settings.service", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/Blueprint/service/app-settings.service")>();
+// Stub AppConfigGate so shell tests render immediately with the test fixture config.
+vi.mock("@/app-config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/app-config")>();
   return {
     ...actual,
-    AppSettingsService: {
-      ...actual.AppSettingsService,
-      load: vi.fn().mockResolvedValue({
-        dataModelSettings: actual.APP_SETTINGS_DEFAULTS,
-        application: { agentExternalId: "blueprint-agent" },
-        accessControl: { superuserGroupIds: [], editorGroupIds: [] },
-      }),
-    },
+    AppConfigGate: ({ children }: { children: React.ReactNode }) => children,
   };
 });
 

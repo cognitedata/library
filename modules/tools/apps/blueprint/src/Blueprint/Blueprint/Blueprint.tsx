@@ -13,6 +13,7 @@ import type {
   PropertyBinding,
   RuleOutput,
 } from "@/Blueprint/typings";
+import { getLimits } from "@/app-config";
 import type { CogniteOrnate, ToolNodeStyle, ToolType } from "@/ornate";
 import { Rect } from "@/ornate";
 import { VIEW_ONLY_REASON } from "@/ornate/actions/availability";
@@ -78,6 +79,7 @@ import {
   pickTsFirstAppliedRuleOutput,
 } from "@/Blueprint/utils/rule-thresholds";
 import { useIsBlockingSurfaceOpen } from "@/utils/blocking-surfaces";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { resolveTimeSeriesUnitLabel } from "@/utils/cdf/unit-label";
 import { LAYERS } from "@/utils/layers";
 import { createLogger } from "@/utils/logger";
@@ -223,7 +225,6 @@ export type BlueprintProps = {
   }) => void;
 };
 
-const CANVAS_UPDATE_BATCH_SIZE = 200;
 /** Bump canvasApplyJobIdRef when user opens Navigator sections — cancels in-flight offscreen rule paint. */
 const NAVIGATOR_SECTION_OPEN_EVENT = "navigator-section-open";
 
@@ -386,7 +387,7 @@ const Blueprint = ({
       });
 
       newShape.shape.setAttr("coreTimeseriesExternalId", timeSeries.externalId);
-      newShape.shape.setAttr("coreTimeseriesSpace", timeSeries.space ?? "cdf_cdm");
+      newShape.shape.setAttr("coreTimeseriesSpace", timeSeries.space ?? getCdmSpace());
       newShape.shape.setAttr("coreTimeseriesName", tsName || timeSeries.externalId);
       newShape.shape.setAttr(
         "coreTimeseriesUnit",
@@ -1040,9 +1041,9 @@ const Blueprint = ({
             ? (globalThis as typeof globalThis & { scheduler?: { yield?: () => Promise<void> } })
                 .scheduler
             : undefined;
-        for (let i = 0; i < keys.length; i += CANVAS_UPDATE_BATCH_SIZE) {
+        for (let i = 0; i < keys.length; i += getLimits().canvasUpdateBatchSize) {
           if (canvasApplyJobIdRef.current !== jobId) return;
-          const chunk = keys.slice(i, i + CANVAS_UPDATE_BATCH_SIZE);
+          const chunk = keys.slice(i, i + getLimits().canvasUpdateBatchSize);
           if (!applyChunk(chunk)) return;
           // scheduler.yield() yields sooner than setTimeout(0) when user input is pending
           if (typeof _sched?.yield === "function") {

@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS, type AppSettings } from "@/Blueprint/service/app-settings.service";
+import { type AppSettings, getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import type {
   BlueprintComment,
   BlueprintDefinition,
@@ -22,7 +22,7 @@ export function makeUser(overrides: Partial<User> = {}): User {
 }
 
 export function makeAppSettings(overrides: Partial<AppSettings> = {}): AppSettings {
-  return { ...APP_SETTINGS_DEFAULTS, ...overrides } as AppSettings;
+  return { ...getAppSettingsFromNode(), ...overrides } as AppSettings;
 }
 
 export function makeRuleOutput(overrides: Partial<RuleOutput> = {}): RuleOutput {

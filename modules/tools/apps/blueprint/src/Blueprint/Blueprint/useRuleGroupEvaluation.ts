@@ -2,7 +2,7 @@ import {
   readLatestThroughCache,
   useTimeSeriesLatestReadings,
 } from "@/Blueprint/hooks/useQuery/timeSeriesLatestCache";
-import { APP_SETTINGS_DEFAULTS, resolvedAppView } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode, resolvedAppView } from "@/Blueprint/service/app-settings.service";
 import type {
   BlueprintDefinition,
   PropertyBinding,
@@ -481,9 +481,9 @@ export const useRuleGroupEvaluation = (
       const bp = blueprintRef.current ?? blueprint;
       if (!bp) return;
 
-      const assetViewCfg = resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "Asset");
-      const tsViewCfg = resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "Time Series");
-      const fileViewCfg = resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "File");
+      const assetViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Asset");
+      const tsViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Time Series");
+      const fileViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "File");
 
       const shapeLinkedRefByShapeKey = new Map<
         string,
@@ -717,9 +717,9 @@ export const useRuleGroupEvaluation = (
 
     // request→start is logged in runPass("fetch") in the eval useEffect, not here.
     log.debug("Rule eval fetch starting");
-    const assetViewCfg = resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "Asset");
-    const tsViewCfg = resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "Time Series");
-    const fileViewCfg = resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "File");
+    const assetViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Asset");
+    const tsViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Time Series");
+    const fileViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "File");
 
     /** Linked DMS instance (space + externalId) per shape — required for correct instances.retrieve. */
     const shapeLinkedRefByShapeKey = new Map<
@@ -1006,7 +1006,7 @@ export const useRuleGroupEvaluation = (
   }, [queryResult.data?.datapointSources]);
   const latestReadings = useTimeSeriesLatestReadings(
     latestSeriesRefs,
-    resolvedAppView(appDmConfig ?? APP_SETTINGS_DEFAULTS, "Time Series")
+    resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Time Series")
   );
   useEffect(() => {
     if (latestReadings.readings.size === 0) return;

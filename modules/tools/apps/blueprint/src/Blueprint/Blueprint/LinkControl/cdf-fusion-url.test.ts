@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,7 +9,7 @@ import {
 
 describe("resolveCdfFusionViews", () => {
   it("falls back to defaults when config views are missing", () => {
-    const views = resolveCdfFusionViews({} as typeof APP_SETTINGS_DEFAULTS);
+    const views = resolveCdfFusionViews({});
     expect(views.asset.externalId).toBe("CogniteAsset");
     expect(views.ts.externalId).toBe("CogniteTimeSeries");
     expect(views.file.externalId).toBe("CogniteFile");
@@ -17,7 +17,7 @@ describe("resolveCdfFusionViews", () => {
 });
 
 describe("fusionUrlForCdfResource", () => {
-  const views = resolveCdfFusionViews(APP_SETTINGS_DEFAULTS);
+  const views = resolveCdfFusionViews(getAppSettingsFromNode());
 
   it("builds asset fusion URLs", () => {
     const url = fusionUrlForCdfResource(

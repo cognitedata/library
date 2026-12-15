@@ -1,5 +1,5 @@
 import { ServiceContext } from "@/Blueprint/providers/ServiceProvider";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { BlueprintDMSService } from "@/Blueprint/service/blueprint-dms.service";
 import { activeBlueprintAnnotationLabelsAtom, activeBlueprintAtom } from "@/Blueprint/state";
 import { AppConfigContext } from "@/contexts/app-config-context";
@@ -80,7 +80,7 @@ vi.mock("@cognite/app-sdk/react", () => ({
 
 // Consumed via a direct hook import; stubbed to provide default app settings without AppConfigContext.
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: APP_SETTINGS_DEFAULTS }),
+  useAppConfig: () => ({ config: getAppSettingsFromNode() }),
 }));
 
 const { mockCalculatePosition } = vi.hoisted(() => ({

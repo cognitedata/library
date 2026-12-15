@@ -1,5 +1,5 @@
 import {
-  APP_SETTINGS_DEFAULTS,
+  getAppSettingsFromNode,
   getResourceViewFromAppSettings,
 } from "@/Blueprint/service/app-settings.service";
 import {
@@ -76,7 +76,7 @@ export function useShapeResourceDescription(options: {
       try {
         if (resourceType === "asset") {
           const assetView =
-            getResourceViewFromAppSettings(config, "Asset") ?? APP_SETTINGS_DEFAULTS.Asset!;
+            getResourceViewFromAppSettings(config, "Asset") ?? getAppSettingsFromNode().Asset!;
           const instance = await retrieveAsset(
             sdk,
             externalId.trim(),
@@ -91,7 +91,7 @@ export function useShapeResourceDescription(options: {
         } else {
           const tsView =
             getResourceViewFromAppSettings(config, "Time Series") ??
-            APP_SETTINGS_DEFAULTS["Time Series"]!;
+            getAppSettingsFromNode()["Time Series"]!;
           const instance = await retrieveTimeSeries_single(sdk, externalId.trim(), {
             instanceSpace,
             view: tsView,

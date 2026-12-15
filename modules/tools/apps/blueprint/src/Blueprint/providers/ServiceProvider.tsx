@@ -1,13 +1,13 @@
 import { DEV_ROLE_OVERRIDE_KEY } from "@/Blueprint/hooks/getEditAccess";
 import type { User } from "@/Blueprint/typings";
-import { CDF_USER_VIEW, SHARED_SPACE } from "@/utils/cdf/shared-views";
+import { getAppConfig } from "@/app-config";
+import { getCdfUserView, getSharedSpace } from "@/utils/cdf/shared-views";
 import { createLogger } from "@/utils/logger";
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import type { CogniteClient } from "@cognite/sdk";
 import type { FC } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { resolveAccessControl } from "../service/access-control";
-import { type AccessControlSettings, AppSettingsService } from "../service/app-settings.service";
+import type { AccessControlSettings } from "../service/app-settings.service";
 import BlueprintDMSService from "../service/blueprint-dms.service";
 import BlueprintService from "../service/blueprint.service";
 import { ServiceContext, type ServiceContextType } from "./service-context";
@@ -110,15 +110,11 @@ export const ServiceProvider: FC<ServiceProviderProps> = ({ mockClient, children
             const groupIds: string[] = payload?.ext?.ext_group_ids || [];
 
             if (email) {
-              // Load access control settings: try DMS AppConfig first, fall back to bundled app.json
-              const appSettings = await AppSettingsService.load(client.project);
-              let accessControl = appSettings.accessControl;
-              try {
-                const dmsConfig = await BlueprintDMSService.loadAppConfig(client);
-                accessControl = resolveAccessControl(appSettings.accessControl, dmsConfig);
-              } catch {
-                // DMS unavailable or view not deployed yet — use app.json config
-              }
+              const nodeAccessControl = getAppConfig().accessControl;
+              const accessControl: AccessControlSettings = {
+                superuserGroupIds: [...nodeAccessControl.superuserGroupIds],
+                editorGroupIds: [...nodeAccessControl.editorGroupIds],
+              };
 
               // Fetch group memberships to resolve names and source IDs (IdP group names)
               let userGroupNames: string[] = [];
@@ -263,16 +259,16 @@ async function ensureUserNode(
         {
           source: {
             type: "view",
-            space: CDF_USER_VIEW.space,
-            externalId: CDF_USER_VIEW.externalId,
-            version: CDF_USER_VIEW.version,
+            space: getCdfUserView().space,
+            externalId: getCdfUserView().externalId,
+            version: getCdfUserView().version,
           },
         },
       ],
       items: [
         {
           externalId: userExternalId,
-          space: SHARED_SPACE,
+          space: getSharedSpace(),
           instanceType: "node",
         },
       ],

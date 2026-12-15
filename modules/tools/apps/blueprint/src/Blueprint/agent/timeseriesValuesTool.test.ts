@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import type { BlueprintDefinition } from "@/Blueprint/typings";
 import { makeBlueprintDefinition, makeRule, makeRuleGroup } from "@/test-utils/factories";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
@@ -182,7 +182,7 @@ async function run(
   bp: BlueprintDefinition,
   args: Record<string, unknown> = {}
 ): Promise<{ ok: boolean; items: unknown[]; text: string }> {
-  const result = await handleGetBlueprintTimeseriesValues(args, bp, sdk, APP_SETTINGS_DEFAULTS);
+  const result = await handleGetBlueprintTimeseriesValues(args, bp, sdk, getAppSettingsFromNode());
   const parsed = result.ok ? (JSON.parse(result.text ?? "{}") as { items: unknown[] }) : undefined;
   return { ok: result.ok, items: parsed?.items ?? [], text: result.text ?? "" };
 }

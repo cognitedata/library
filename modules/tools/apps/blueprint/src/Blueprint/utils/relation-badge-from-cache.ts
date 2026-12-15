@@ -35,6 +35,7 @@ import {
 } from "@/Blueprint/utils/rule-shape-keys";
 import { isRuleGroupEffectivelyOff } from "@/Blueprint/utils/rule-toggle-utils";
 import { flattenOrnateExport } from "@/ornate";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import type Konva from "konva";
 
 type RelationCacheEntry = {
@@ -214,7 +215,7 @@ export function resolveAssetRefForShapeKeyFromBlueprint(
     const assetExt = attrs.coreAssetExternalId;
     if (assetExt && String(assetExt).trim()) {
       return {
-        space: String(attrs.coreAssetSpace || "cdf_cdm"),
+        space: String(attrs.coreAssetSpace || getCdmSpace()),
         externalId: String(assetExt),
       };
     }
@@ -429,7 +430,7 @@ export function resolveAssetRefFromKonvaNode(
   const assetExt = attrs?.coreAssetExternalId;
   if (assetExt && String(assetExt).trim()) {
     return {
-      space: String(attrs?.coreAssetSpace || "cdf_cdm"),
+      space: String(attrs?.coreAssetSpace || getCdmSpace()),
       externalId: String(assetExt),
     };
   }

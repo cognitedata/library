@@ -89,9 +89,27 @@ npm run deploy -- --project <your-cdf-project>
 ### Verification checklist
 
 - `sp_blueprint_datamodel` and `BlueprintAppDataModel` v10 exist in CDF Data Modeling.
-- `blueprint-editors` and `blueprint-superusers` groups exist in CDF IAM and grant read/write on `sp_blueprint_datamodel` instances.
+- `dm_sol_blueprint_app` (`BlueprintConfig_SOL` / `BlueprintConfig`) and `inst_blueprint_app_config` (`blueprint_config`) exist in CDF Data Modeling.
+- `blueprint-editors` and `blueprint-superusers` groups exist in CDF IAM and grant `dataModels:read` on `dm_sol_blueprint_app`, `dataModelInstances:read` on `inst_blueprint_app_config`, and read/write on `sp_blueprint_datamodel` instances.
 - `blueprint-agent` exists in CDF Agents; opening a blueprint in Fusion displays the **Atlas** button.
 - Creating, editing, and saving a blueprint persists shapes and rule groups across reload.
+
+### Configuration (`blueprint_config` node)
+
+All project-specific runtime configuration lives on a single Toolkit-deployed CDF node:
+
+- **Schema space:** `dm_sol_blueprint_app` (`BlueprintConfig` container/view, `BlueprintConfig_SOL` data model)
+- **Instance space:** `inst_blueprint_app_config` (`blueprint_config` node)
+
+Override values in `config.<env>.yaml` using the variables declared in `default.config.yaml` (view triplets, `blueprint_agent_*`, `blueprint_editors_group` / `blueprint_superusers_group`, `blueprint_fusion_*`, and `blueprint_limits_*`), then run `cdf deploy`. Note that `cdf deploy` overwrites the `blueprint_config` node; one config node per CDF project is supported.
+
+### Migration from `app.json` and the Settings page
+
+Existing Blueprint deployments upgrading to the config-node model will see a setup screen until `blueprint_config` is deployed:
+
+1. Copy your previous `dataModelSettings` view triplets, `accessControl` group IDs (from `app.json` or the legacy DMS `AppSettings` node), and `customerConfig` values (vocabulary, report template, risk sections, hidden time series prefixes, rules import sheet names) into `config.<env>.yaml` and `data_modeling/blueprint_config.Node.yaml`.
+2. Deploy the updated Toolkit module (`cdf deploy`) so `dm_sol_blueprint_app`, `inst_blueprint_app_config`, and `blueprint_config` exist and the groups have read access to them.
+3. Reload the app. The **Settings** page now displays access control groups and view mappings read-only.
 
 ---
 
@@ -101,15 +119,14 @@ npm run deploy -- --project <your-cdf-project>
 modules/tools/apps/blueprint/
 ├── module.toml                      # Module manifest (dp:blueprint:blueprint)
 ├── default.config.yaml              # Toolkit variables merged into config.<env>.yaml
-├── data_modeling/                   # sp_blueprint_datamodel space, containers, views, data model v10
+├── data_modeling/                   # sp_blueprint_datamodel v10 + BlueprintConfig schema & node
 ├── auth/
 │   └── blueprint.Group.yaml         # Editor and superuser CDF groups
 ├── agents/
 │   └── blueprint-agent.Agent.yaml   # Atlas AI agent definition
-├── customer/                        # Customer vocabulary and report template markdown
 ├── scripts/                         # App deploy CLI (app-cli.mjs) and guard tests
 ├── src/                             # React/TypeScript application and tests
-├── app.json                         # Runtime and deployment configuration
+├── app.json                         # App identity and deploy configuration
 ├── env.example                      # Environment variable template for local/app deploy
 ├── package.json                     # Dependencies and npm scripts
 ├── README.md                        # This file
@@ -129,7 +146,7 @@ See [CODEBASE.md](./CODEBASE.md) for the folder map, module map, and known gotch
 
 - **Save guards**: a save must never delete what it could not read. Do not weaken the save guards described in [CODEBASE.md](./CODEBASE.md).
 - **View versioning**: `BlueprintComment.view.yaml` stays at `v3` and `AppSettings.view.yaml` stays at `v2`; new fields go in `v4` / `v3`.
-- **Customer config**: per-customer behaviour belongs in `app.json` (`customerConfig`, `projectOverrides`), never hard-coded.
+- **Customer config**: per-customer behaviour belongs on the `blueprint_config` node (`customer` section), never hard-coded.
 
 ### Version history
 
@@ -137,6 +154,7 @@ See [CODEBASE.md](./CODEBASE.md) for the folder map, module map, and known gotch
 
 ### Known limitations & troubleshooting
 
+- **Setup screen on startup**: `blueprint_config` is missing, unreadable, or invalid. Deploy the Toolkit module and confirm the user's group has `dataModels:read` on `dm_sol_blueprint_app` and `dataModelInstances:read` on `inst_blueprint_app_config`.
 - **Atlas button / Reports hidden**: `blueprint-agent` must be deployed in CDF and Atlas enabled on the project; otherwise AI entry points stay hidden.
 - **Permission errors on save**: verify the user belongs to `blueprint-editors` or `blueprint-superusers` and has blueprint-level `WRITE` access.
 - **Documentation**: [SPEC.md](./SPEC.md) · [PRD.md](./PRD.md) · [App-Brief.md](./App-Brief.md) · [CODEBASE.md](./CODEBASE.md)

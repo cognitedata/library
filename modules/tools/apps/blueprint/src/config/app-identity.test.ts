@@ -34,10 +34,9 @@ describe("appIdentity", () => {
     });
   });
 
-  it("is the project's own name and id where app.json overrides them", () => {
+  it("reads currentAppIdentity from the installed config node", () => {
     expect(appIdentity(appJson, "acme-plant")).toEqual(PLANT);
-    expect(currentAppIdentity("acme-plant")).toEqual(PLANT);
-    expect(currentAppIdentity("unlisted-project")).toEqual(DEFAULT_APP_IDENTITY);
+    expect(currentAppIdentity()).toEqual(DEFAULT_APP_IDENTITY);
   });
 
   it("every override in app.json that names the app resolves to it", () => {

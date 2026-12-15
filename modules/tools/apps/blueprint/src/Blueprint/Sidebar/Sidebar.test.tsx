@@ -1,5 +1,5 @@
 import { canvasRuleGroupResultsAtom, latestRuleEvaluationAtom } from "@/Blueprint/Blueprint/state";
-import { APP_SETTINGS_DEFAULTS, resolvedAppView } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode, resolvedAppView } from "@/Blueprint/service/app-settings.service";
 import { activeBlueprintAtom, pendingRuleGraphSnapshotRef } from "@/Blueprint/state";
 import type { BlueprintUpdates } from "@/Blueprint/updates/useBlueprintUpdates";
 import { RULE_DETAIL_KEYS } from "@/Blueprint/utils/card-field-groups";
@@ -480,7 +480,7 @@ describe("Sidebar", () => {
   describe("asset alert rule details", () => {
     const assetCardFieldStorageKey = buildViewCardFieldStorageKey(
       "asset-card-fields",
-      resolvedAppView(APP_SETTINGS_DEFAULTS, "Asset")
+      resolvedAppView(getAppSettingsFromNode(), "Asset")
     );
 
     beforeEach(() => {
@@ -519,7 +519,7 @@ describe("Sidebar", () => {
       writeStoredCardFieldChoices(
         buildViewCardFieldStorageKey(
           "timeseries-card-fields",
-          resolvedAppView(APP_SETTINGS_DEFAULTS, "Time Series")
+          resolvedAppView(getAppSettingsFromNode(), "Time Series")
         ),
         { [RULE_DETAIL_KEYS.basis]: true, [RULE_DETAIL_KEYS.component]: false }
       );
@@ -661,7 +661,7 @@ describe("Sidebar", () => {
   describe("time series alert rule details", () => {
     const tsCardFieldStorageKey = buildViewCardFieldStorageKey(
       "timeseries-card-fields",
-      resolvedAppView(APP_SETTINGS_DEFAULTS, "Time Series")
+      resolvedAppView(getAppSettingsFromNode(), "Time Series")
     );
 
     beforeEach(() => {

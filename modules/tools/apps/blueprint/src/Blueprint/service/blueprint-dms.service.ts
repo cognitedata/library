@@ -1,3 +1,4 @@
+import { getLimits } from "@/app-config";
 /**
  * Blueprint DMS Service
  *
@@ -10,10 +11,6 @@
 
 import type { IBlueprintDMSServiceStatic } from "@/Blueprint/service/IBlueprintDMSService";
 import type { AccessControlSettings, AppSettings } from "@/Blueprint/service/app-settings.service";
-import {
-  resolveAssetCardFields,
-  resolveFileInspectorFields,
-} from "@/Blueprint/service/app-settings.service";
 import type {
   AccessRight,
   AccessRightType,
@@ -114,7 +111,7 @@ import {
   SHAPE_HAS_RULE_GROUP_EDGE,
   SMART_TAG_VIEW,
 } from "@/utils/cdf/blueprint-views";
-import { CDM_SPACE } from "@/utils/cdf/cdm-views";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import {
   deleteInstancesResilient,
   getHttpStatus,
@@ -128,7 +125,6 @@ import { createLogger } from "@/utils/logger";
 import { perfSpan, timed } from "@/utils/perf";
 import type { CogniteClient } from "@cognite/sdk";
 import { v4 as uuid } from "uuid";
-import { resolveAppSettingsView } from "./app-settings-view";
 import {
   type BackfillCanvasShapeTier1Result,
   backfillCanvasShapeTier1ForBlueprint,
@@ -248,7 +244,6 @@ interface OrnateExportShape {
 const log = createLogger("blueprint-dms");
 
 /** CDF hard limit on `DigitalBlueprint.shapes` direct-relation list length */
-const DIGITAL_BLUEPRINT_SHAPES_LIST_MAX = 2000;
 
 export type AccessRightsWithUserData = Array<AccessRightInstance & { userData?: CDFUserInstance }>;
 
@@ -7743,7 +7738,7 @@ export class BlueprintDMSService {
                 "externalId" in tag.timeSeriesReference
                   ? tag.timeSeriesReference.externalId
                   : String(tag.timeSeriesReference.id),
-              linkedResourceSpace: tag.linkedResourceSpace || CDM_SPACE,
+              linkedResourceSpace: tag.linkedResourceSpace || getCdmSpace(),
               linkedResourceType: "TIMESERIES",
               linkedResourceViewSpace: tag.linkedResourceViewSpace,
               linkedResourceViewExternalId: tag.linkedResourceViewExternalId,
@@ -7811,9 +7806,9 @@ export class BlueprintDMSService {
             },
             properties: {
               fileExternalId: file.fileExternalId,
-              instanceSpace: CDM_SPACE,
+              instanceSpace: getCdmSpace(),
               fileType: "IMAGE",
-              viewSpace: CDM_SPACE,
+              viewSpace: getCdmSpace(),
               viewExternalId: "CogniteFile",
               viewVersion: "v1",
               x: file.x,
@@ -8072,8 +8067,8 @@ export class BlueprintDMSService {
             smartTags: smartTagRefs,
             backgroundFiles: backgroundFileRefs,
             shapes:
-              shapeRefs.length > DIGITAL_BLUEPRINT_SHAPES_LIST_MAX
-                ? shapeRefs.slice(0, DIGITAL_BLUEPRINT_SHAPES_LIST_MAX)
+              shapeRefs.length > getLimits().shapesListMax
+                ? shapeRefs.slice(0, getLimits().shapesListMax)
                 : shapeRefs,
             ...(accessDegraded ? {} : { accessRights: accessRightRefs }),
             shapeRuleSets: null,
@@ -10939,142 +10934,6 @@ export class BlueprintDMSService {
       if (c) comments.push(c);
     }
     return comments;
-  }
-
-  /**
-   * Load the AppConfig singleton from DMS.
-   * Returns null if the node does not exist yet (triggers app.json fallback in ServiceProvider).
-   */
-  static async loadAppConfig(client: CogniteClient): Promise<{
-    accessControl: AccessControlSettings;
-    dataModelSettings: AppSettings | null;
-    /** When view triplets are incomplete, field prefs may still be present on the node */
-    fileInspectorFieldsFromDms?: string[];
-    assetCardFieldsFromDms?: string[];
-  } | null> {
-    const project = client?.project;
-    if (project === undefined || project === null || String(project).trim() === "") {
-      if (import.meta.env.DEV) {
-        log.warn(
-          "[BlueprintDMSService] loadAppConfig skipped: CogniteClient has no CDF project id (configure project / open from Fusion). Using app.json fallback."
-        );
-      }
-      return null;
-    }
-
-    try {
-      // v3 adds the file inspector and asset card field lists; with v2 they come from app.json.
-      const settingsView = await resolveAppSettingsView(client);
-      const response = await client.instances.retrieve({
-        sources: [
-          {
-            source: {
-              type: "view" as const,
-              space: settingsView.space,
-              externalId: settingsView.externalId,
-              version: settingsView.version,
-            },
-          },
-        ],
-        items: [
-          {
-            externalId: APP_SETTINGS_INSTANCE_EXTERNAL_ID,
-            space: BLUEPRINT_SPACE,
-            instanceType: "node",
-          },
-        ],
-      });
-
-      const node = response.items?.[0];
-      if (!node) return null;
-
-      const props = extractInstanceProps<{
-        superuserGroupIds?: string[];
-        editorGroupIds?: string[];
-        assetViewSpace?: string;
-        assetViewExternalId?: string;
-        assetViewVersion?: string;
-        timeSeriesViewSpace?: string;
-        timeSeriesViewExternalId?: string;
-        timeSeriesViewVersion?: string;
-        fileViewSpace?: string;
-        fileViewExternalId?: string;
-        fileViewVersion?: string;
-        fileInspectorFields?: string[];
-        assetCardFields?: string[];
-      }>(assertCDFNode(node), settingsView);
-
-      const parsedFileInspectorFields =
-        Array.isArray(props.fileInspectorFields) && props.fileInspectorFields.length > 0
-          ? props.fileInspectorFields.map(String).filter(Boolean)
-          : undefined;
-
-      const resolvedFileInspectorFields = resolveFileInspectorFields({
-        fileInspectorFields: parsedFileInspectorFields,
-      });
-
-      const parsedAssetCardFields =
-        Array.isArray(props.assetCardFields) && props.assetCardFields.length > 0
-          ? props.assetCardFields.map(String).filter(Boolean)
-          : undefined;
-
-      const resolvedAssetCardFields = resolveAssetCardFields({
-        assetCardFields: parsedAssetCardFields,
-      });
-
-      // Only return dataModelSettings if all three resource views are stored
-      let dataModelSettings: AppSettings | null = null;
-      if (
-        props.assetViewSpace &&
-        props.assetViewExternalId &&
-        props.assetViewVersion &&
-        props.timeSeriesViewSpace &&
-        props.timeSeriesViewExternalId &&
-        props.timeSeriesViewVersion &&
-        props.fileViewSpace &&
-        props.fileViewExternalId &&
-        props.fileViewVersion
-      ) {
-        dataModelSettings = {
-          Asset: {
-            space: props.assetViewSpace,
-            externalId: props.assetViewExternalId,
-            version: props.assetViewVersion,
-          },
-          "Time Series": {
-            space: props.timeSeriesViewSpace,
-            externalId: props.timeSeriesViewExternalId,
-            version: props.timeSeriesViewVersion,
-          },
-          File: {
-            space: props.fileViewSpace,
-            externalId: props.fileViewExternalId,
-            version: props.fileViewVersion,
-          },
-          // Only lists the node really holds. The resolved defaults here would win the merge over
-          // app.json's own lists (mergeBundledAndDmsDataModelSettings applies any non-empty DMS list).
-          fileInspectorFields: parsedFileInspectorFields ? resolvedFileInspectorFields : undefined,
-          assetCardFields: parsedAssetCardFields ? resolvedAssetCardFields : undefined,
-        };
-      }
-
-      return {
-        accessControl: {
-          superuserGroupIds: props.superuserGroupIds ?? [],
-          editorGroupIds: props.editorGroupIds ?? [],
-        },
-        dataModelSettings,
-        fileInspectorFieldsFromDms:
-          dataModelSettings == null && parsedFileInspectorFields
-            ? resolvedFileInspectorFields
-            : undefined,
-        assetCardFieldsFromDms:
-          dataModelSettings == null && parsedAssetCardFields ? resolvedAssetCardFields : undefined,
-      };
-    } catch {
-      // Node not found or view not deployed yet — caller falls back to app.json
-      return null;
-    }
   }
 
   /**

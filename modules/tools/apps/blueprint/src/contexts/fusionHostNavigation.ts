@@ -1,3 +1,4 @@
+import { getAppConfig } from "@/app-config";
 import type { Page } from "@/contexts/NavigationContext";
 
 export type FusionNavigationState = {
@@ -27,9 +28,11 @@ export function extractClusterFromBaseUrl(baseUrl: string): string {
 export function parseFusionHostFromUrl(urlString: string): Partial<FusionShareUrlConfig> | null {
   try {
     const url = new URL(urlString);
-    if (!url.hostname.endsWith(".fusion.cognite.com")) return null;
+    const hostSuffix = getAppConfig().fusion.hostSuffix;
+    if (!url.hostname.endsWith(hostSuffix)) return null;
 
-    const subdomain = url.hostname.match(/^([^.]+)\.fusion\.cognite\.com$/)?.[1];
+    const prefix = url.hostname.slice(0, -hostSuffix.length);
+    const subdomain = prefix && !prefix.includes(".") ? prefix : undefined;
     const project = url.pathname.match(/^\/([^/]+)/)?.[1];
     const workspace = url.searchParams.get("workspace")?.trim() || undefined;
     const cluster = url.searchParams.get("cluster")?.trim() || undefined;

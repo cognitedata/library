@@ -6,7 +6,7 @@ import {
   blueprintContextDefaultValue,
 } from "@/Blueprint/providers/BlueprintContextProvider";
 import type { ServiceContextType } from "@/Blueprint/providers/ServiceProvider";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { activeBlueprintAtom } from "@/Blueprint/state";
 import { LOCKED_REASON } from "@/ornate/lock/frozen";
 import { CogniteOrnate } from "@/ornate/ornate";
@@ -543,6 +543,6 @@ describe("ShapeLinkPanel", () => {
     const region = await openPopup(user);
     await user.click(within(region).getByRole("button", { name: "Link to asset…" }));
     await user.click(within(region).getByRole("button", { name: "Pick ASSET" }));
-    expect(other.attrs.coreAssetSpace).toBe(APP_SETTINGS_DEFAULTS.Asset?.space);
+    expect(other.attrs.coreAssetSpace).toBe(getAppSettingsFromNode().Asset?.space);
   });
 });

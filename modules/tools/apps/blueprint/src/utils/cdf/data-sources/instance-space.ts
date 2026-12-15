@@ -1,3 +1,4 @@
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { runWithPool, withDmsLeafRetry } from "@/utils/cdf/dms-concurrency";
 import type { ViewReference } from "@/utils/cdf/index";
 import { createLogger } from "@/utils/logger";
@@ -89,7 +90,7 @@ export function isPlaceholderInstanceSpace(
   viewSpaces: ReadonlySet<string>
 ): boolean {
   const trimmed = space?.trim() ?? "";
-  return !trimmed || trimmed === "cdf_cdm" || viewSpaces.has(trimmed);
+  return !trimmed || trimmed === getCdmSpace() || viewSpaces.has(trimmed);
 }
 
 /**
@@ -120,7 +121,7 @@ export function chooseInstanceSpace(
   if (stored && !isPlaceholderInstanceSpace(stored, viewSpaces)) {
     return { space: stored, ambiguous: false };
   }
-  return { space: "cdf_cdm", ambiguous: false };
+  return { space: getCdmSpace(), ambiguous: false };
 }
 
 export type LinkedInstance = { externalId: string; storedSpace?: string };

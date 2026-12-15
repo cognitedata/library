@@ -1,3 +1,4 @@
+import { getLimits } from "@/app-config";
 /**
  * Blueprint Report Service
  *
@@ -90,7 +91,6 @@ export async function saveReport(
 }
 
 /** Reports asked for per page (the DMS maximum). */
-const REPORTS_PAGE_SIZE = 1000;
 /** Stop paging after this many reports (and log): a guard against a runaway listing. */
 const REPORTS_LIST_CAP = 5000;
 
@@ -159,7 +159,7 @@ export async function listReports(
           },
         ],
         filter,
-        limit: REPORTS_PAGE_SIZE,
+        limit: getLimits().reportsPageSize,
         ...(pageCursor ? { cursor: pageCursor } : {}),
       })
     );

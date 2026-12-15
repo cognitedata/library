@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import type { BlueprintDefinition } from "@/Blueprint/typings";
 import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/__test-utils__/genericDmFixtures";
 import {
@@ -616,7 +616,7 @@ describe("handleGetBlueprintTimeseriesValues CDF branches", () => {
       { nameFilter: "nonexistent-tag" },
       bp,
       createMockCogniteClient(),
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { items: unknown[] };
@@ -637,7 +637,7 @@ describe("handleGetBlueprintTimeseriesValues CDF branches", () => {
       { includePrevious: true },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -658,7 +658,7 @@ describe("handleGetBlueprintTimeseriesValues CDF branches", () => {
       { lookbackHours: 24 },
       noAssignBp,
       createMockCogniteClient(),
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -677,7 +677,7 @@ describe("handleGetBlueprintTimeseriesValues CDF branches", () => {
       { lookbackHours: 24 },
       timeseriesGroupBlueprint([highValueRule()]),
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(result.text).toContain("Failed to fetch timeseries values");
@@ -689,7 +689,7 @@ describe("handleGetBlueprintTimeseriesValues CDF branches", () => {
     retrieveTimeSeries.mockRejectedValue(new Error("CDF down"));
     const sdk = createMockCogniteClient();
     vi.mocked(sdk.datapoints.retrieveLatest).mockRejectedValue(new Error("CDF down"));
-    const result = await handleGetBlueprintTimeseriesValues({}, bp, sdk, APP_SETTINGS_DEFAULTS);
+    const result = await handleGetBlueprintTimeseriesValues({}, bp, sdk, getAppSettingsFromNode());
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
       items: Array<{ externalId: string; current: { value: unknown; timestamp: unknown } }>;
@@ -849,7 +849,7 @@ describe("dispatchBlueprintClientTool remaining routes", () => {
   const ctx = () => ({
     blueprint,
     evaluation: undefined,
-    appDmConfig: APP_SETTINGS_DEFAULTS,
+    appDmConfig: getAppSettingsFromNode(),
     sdk,
   });
 
@@ -1005,7 +1005,7 @@ describe("handler null blueprint guards", () => {
       false
     );
     expect(
-      (await handleGetBlueprintTimeseriesValues({}, undefined, sdk, APP_SETTINGS_DEFAULTS)).ok
+      (await handleGetBlueprintTimeseriesValues({}, undefined, sdk, getAppSettingsFromNode())).ok
     ).toBe(false);
     expect((await handleGetBlueprintReportData(undefined, [], sdk)).ok).toBe(false);
   });
@@ -1045,7 +1045,7 @@ describe("buildBlueprintRichPreamble write both target", () => {
     const text = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       undefined,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write",
       "both"
     );
@@ -1281,7 +1281,7 @@ describe("additional null guards and CDF edge cases", () => {
       {},
       unstampedBp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(result.text).toContain("initializing");
@@ -1303,7 +1303,7 @@ describe("additional null guards and CDF edge cases", () => {
       { limit: 999 },
       bigBp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { limitApplied?: number };
@@ -1320,7 +1320,7 @@ describe("additional null guards and CDF edge cases", () => {
           errors: [],
         },
       ],
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     expect(result.text).toContain("Risk Group");
@@ -1330,7 +1330,7 @@ describe("additional null guards and CDF edge cases", () => {
     const ctx = {
       blueprint: bp,
       evaluation: undefined,
-      appDmConfig: APP_SETTINGS_DEFAULTS,
+      appDmConfig: getAppSettingsFromNode(),
       sdk,
     };
     expect((await dispatchBlueprintClientTool("get_blueprint_context", {}, ctx))?.ok).toBe(true);
@@ -1550,7 +1550,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24, ruleGroupName: "Risk Group" },
       twoGroups,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -1660,7 +1660,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       timeseriesGroupBlueprint([highValueRule()]),
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -1749,7 +1749,13 @@ describe("additional null guards and CDF edge cases", () => {
   });
 
   it("buildBlueprintRichPreamble includes asset-target write guidance", () => {
-    const text = buildBlueprintRichPreamble(bp, undefined, APP_SETTINGS_DEFAULTS, "write", "asset");
+    const text = buildBlueprintRichPreamble(
+      bp,
+      undefined,
+      getAppSettingsFromNode(),
+      "write",
+      "asset"
+    );
     expect(text).toContain("scoped to Asset");
   });
 
@@ -1757,7 +1763,7 @@ describe("additional null guards and CDF edge cases", () => {
     const text = buildBlueprintRichPreamble(
       bp,
       undefined,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write",
       "timeseries"
     );
@@ -1772,7 +1778,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24, ruleGroupName: "Nonexistent Group" },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -1831,7 +1837,7 @@ describe("additional null guards and CDF edge cases", () => {
   });
 
   it("handleGetBlueprintContext without evaluation still returns catalog", () => {
-    const result = handleGetBlueprintContext(bp, undefined, APP_SETTINGS_DEFAULTS);
+    const result = handleGetBlueprintContext(bp, undefined, getAppSettingsFromNode());
     expect(result.ok).toBe(true);
     expect(result.text).toContain("Risk Group");
   });
@@ -1888,7 +1894,7 @@ describe("additional null guards and CDF edge cases", () => {
       { nameFilter: "ts-1" },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { items: Array<{ externalId: string }> };
@@ -2105,7 +2111,7 @@ describe("additional null guards and CDF edge cases", () => {
       { limit: 0 },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { returnedCount?: number };
@@ -2190,7 +2196,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2221,7 +2227,7 @@ describe("additional null guards and CDF edge cases", () => {
   });
 
   it("buildBlueprintRichPreamble works for default read intent", () => {
-    const text = buildBlueprintRichPreamble(bp, undefined, APP_SETTINGS_DEFAULTS, "default");
+    const text = buildBlueprintRichPreamble(bp, undefined, getAppSettingsFromNode(), "default");
     expect(text).toContain("[Blueprint Context]");
     expect(text).toContain("asset-linked");
   });
@@ -2251,7 +2257,7 @@ describe("additional null guards and CDF edge cases", () => {
       {
         blueprint: bp,
         evaluation: undefined,
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
       }
     );
@@ -2278,7 +2284,7 @@ describe("additional null guards and CDF edge cases", () => {
       {
         blueprint: bp,
         evaluation: [],
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
         getOpenCommentRootsByShapeId: () => comments(),
         getCommentResourceLabel: () => "Pump A",
@@ -2299,7 +2305,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24, summaryOnly: true },
       timeseriesGroupBlueprint([highValueRule()]),
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2350,7 +2356,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24, violationsOnly: true },
       greenOnlyBp,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     // The green rule fired on the point, but a green fill is not a violation.
     expect(client.datapoints.retrieve).toHaveBeenCalled();
@@ -2376,7 +2382,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       timeseriesGroupBlueprint([highValueRule()]),
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2401,7 +2407,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       timeseriesGroupBlueprint([highValueRule()]),
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2447,7 +2453,7 @@ describe("additional null guards and CDF edge cases", () => {
       {
         blueprint: bp,
         evaluation: undefined,
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
         getLiveOrnateExport: () => liveOrnate,
       }
@@ -2559,7 +2565,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       staticBp,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     expect(client.instances.retrieve).toHaveBeenCalledWith(
@@ -2585,7 +2591,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24, summaryOnly: true, violationsOnly: true },
       timeseriesGroupBlueprint([highValueRule()]),
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2679,7 +2685,7 @@ describe("additional null guards and CDF edge cases", () => {
       { nameFilter: "ti-100" },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2713,7 +2719,7 @@ describe("additional null guards and CDF edge cases", () => {
       {
         blueprint: bp,
         evaluation: [],
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
       }
     );
@@ -2818,7 +2824,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       staticBp,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -2848,7 +2854,7 @@ describe("additional null guards and CDF edge cases", () => {
         })
       ),
     });
-    const text = buildBlueprintRichPreamble(hugeBp, undefined, APP_SETTINGS_DEFAULTS, "default");
+    const text = buildBlueprintRichPreamble(hugeBp, undefined, getAppSettingsFromNode(), "default");
     expect(text).toContain("[End Context]");
     expect(text.length).toBeLessThanOrEqual(120_000);
   });
@@ -2951,7 +2957,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 99999, datapointLimit: 5000 },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -3000,7 +3006,7 @@ describe("additional null guards and CDF edge cases", () => {
           errors: [],
         },
       ],
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write"
     );
     expect(text).toContain("fills:");
@@ -3044,7 +3050,7 @@ describe("additional null guards and CDF edge cases", () => {
           errors: [],
         },
       ],
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write"
     );
     expect(text).toContain("…[truncated]");
@@ -3244,7 +3250,7 @@ describe("additional null guards and CDF edge cases", () => {
   });
 
   it("buildBlueprintRichPreamble write intent without evaluation notes missing snapshot", () => {
-    const text = buildBlueprintRichPreamble(bp, undefined, APP_SETTINGS_DEFAULTS, "write");
+    const text = buildBlueprintRichPreamble(bp, undefined, getAppSettingsFromNode(), "write");
     expect(text).toContain("(no evaluation snapshot yet)");
     expect(text).toContain("Rule detail");
   });
@@ -3280,13 +3286,13 @@ describe("additional null guards and CDF edge cases", () => {
 
   it("buildBlueprintRichPreamble write skeleton shows (none) for empty blueprint", () => {
     const emptyBp = makeBlueprintDefinition({ ruleGroups: [], ruleBundles: [] });
-    const text = buildBlueprintRichPreamble(emptyBp, undefined, APP_SETTINGS_DEFAULTS, "write");
+    const text = buildBlueprintRichPreamble(emptyBp, undefined, getAppSettingsFromNode(), "write");
     expect(text).toContain("Bundles & groups (skeleton):");
     expect(text).toContain("(none)");
   });
 
   it("buildBlueprintRichPreamble includes terminology block from customer vocabulary", () => {
-    const text = buildBlueprintRichPreamble(bp, undefined, APP_SETTINGS_DEFAULTS, "write");
+    const text = buildBlueprintRichPreamble(bp, undefined, getAppSettingsFromNode(), "write");
     expect(text).toContain("Terminology:");
     expect(text).toContain("WO = Work order");
   });
@@ -3304,7 +3310,7 @@ describe("additional null guards and CDF edge cases", () => {
           errors: [],
         },
       ],
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write"
     );
     expect(text).toContain("Live evaluation summary:");
@@ -3347,7 +3353,7 @@ describe("additional null guards and CDF edge cases", () => {
       output: [{ id: g.id, fill: "#ef4444", expression: longExpr }],
       errors: [] as string[],
     }));
-    const text = buildBlueprintRichPreamble(omitBp, evaluation, APP_SETTINGS_DEFAULTS, "write");
+    const text = buildBlueprintRichPreamble(omitBp, evaluation, getAppSettingsFromNode(), "write");
     expect(text).toContain("groups omitted");
   });
 
@@ -3393,7 +3399,7 @@ describe("additional null guards and CDF edge cases", () => {
       { lookbackHours: 24 },
       tsBp,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -3801,7 +3807,7 @@ describe("branch coverage gap fills", () => {
       ruleGroups: blueprintWithShapes().ruleGroups,
       ornateShapes: blueprintWithShapes().ornateShapes,
     });
-    const text = buildBlueprintRichPreamble(bp, undefined, APP_SETTINGS_DEFAULTS, "default");
+    const text = buildBlueprintRichPreamble(bp, undefined, getAppSettingsFromNode(), "default");
     expect(text).toContain("bp-ext-42");
     expect(text).toContain("Rule group catalog");
     expect(text).toContain("DM views:");
@@ -3811,7 +3817,7 @@ describe("branch coverage gap fills", () => {
     const text = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       undefined,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write",
       "both"
     );
@@ -3853,7 +3859,7 @@ describe("branch coverage gap fills", () => {
       { includePrevious: true },
       bp,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     // The previous value is read by the same node, before the current reading.
@@ -3892,7 +3898,7 @@ describe("branch coverage gap fills", () => {
       {},
       makeBlueprintDefinition({ ornateShapes: [] }),
       sdk,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       liveOrnate
     );
     expect(result.ok).toBe(true);
@@ -3906,7 +3912,7 @@ describe("branch coverage gap fills", () => {
     const ctx = {
       blueprint: blueprintWithShapes(),
       evaluation: undefined,
-      appDmConfig: APP_SETTINGS_DEFAULTS,
+      appDmConfig: getAppSettingsFromNode(),
       sdk,
     };
     expect(await dispatchBlueprintClientTool("unknown_tool", {}, ctx)).toBeNull();
@@ -4055,7 +4061,7 @@ describe("branch coverage gap fills", () => {
       { nameFilter: "nonexistent-tag" },
       blueprintWithShapes(),
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { items: unknown[] };
@@ -4066,7 +4072,7 @@ describe("branch coverage gap fills", () => {
     const text = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       undefined,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "default"
     );
     expect(text).toContain("Rule group catalog");
@@ -4237,7 +4243,7 @@ describe("branch coverage gap fills", () => {
     const ctx = {
       blueprint: bp,
       evaluation: [],
-      appDmConfig: APP_SETTINGS_DEFAULTS,
+      appDmConfig: getAppSettingsFromNode(),
       sdk,
     };
     const update = await dispatchBlueprintClientTool(
@@ -4270,7 +4276,7 @@ describe("branch coverage gap fills", () => {
         },
       ],
     });
-    const result = handleGetBlueprintContext(bp, [], APP_SETTINGS_DEFAULTS);
+    const result = handleGetBlueprintContext(bp, [], getAppSettingsFromNode());
     const payload = JSON.parse(result.text ?? "{}") as {
       ungroupedRuleGroupNames: string[];
       ruleBundles: Array<{ memberGroupNames: string[] }>;
@@ -4463,7 +4469,7 @@ describe("prefetch and timeseries branch batch", () => {
     const bp = makeBlueprintDefinition({
       ornateShapes: [{ className: "Rect", attrs: { id: "unstamped" }, children: [] }],
     });
-    const result = await handleGetBlueprintTimeseriesValues({}, bp, sdk, APP_SETTINGS_DEFAULTS);
+    const result = await handleGetBlueprintTimeseriesValues({}, bp, sdk, getAppSettingsFromNode());
     expect(result.ok).toBe(false);
     expect(result.text).toContain("initializing");
   });
@@ -4486,7 +4492,7 @@ describe("prefetch and timeseries branch batch", () => {
         },
       ],
     });
-    const result = await handleGetBlueprintTimeseriesValues({}, bp, sdk, APP_SETTINGS_DEFAULTS);
+    const result = await handleGetBlueprintTimeseriesValues({}, bp, sdk, getAppSettingsFromNode());
     expect(result.ok).toBe(true);
     expect(retrieveTimeSeries).toHaveBeenCalledWith(
       sdk,
@@ -4505,7 +4511,7 @@ describe("prefetch and timeseries branch batch", () => {
       { lookbackHours: 24, ruleGroupName: "Missing Group" },
       bp,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -4531,7 +4537,7 @@ describe("prefetch and timeseries branch batch", () => {
       { lookbackHours: 24, violationsOnly: true, summaryOnly: true },
       bp,
       client,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -4581,7 +4587,7 @@ describe("prefetch and timeseries branch batch", () => {
       {
         blueprint: bp,
         evaluation: [],
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
       }
     );
@@ -4709,7 +4715,7 @@ describe("prefetch and timeseries branch batch", () => {
       ],
       shapeRuleGroups: { "shape-a": ["g1"] },
     });
-    const result = handleGetBlueprintContext(bp, [], APP_SETTINGS_DEFAULTS);
+    const result = handleGetBlueprintContext(bp, [], getAppSettingsFromNode());
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
       ruleBundles?: Array<{ name: string; bulkApply?: boolean; memberGroupNames?: string[] }>;
@@ -4845,7 +4851,7 @@ describe("prefetch and timeseries branch batch", () => {
   });
 
   it("handleGetBlueprintContext rejects undefined blueprint", () => {
-    expect(handleGetBlueprintContext(undefined, [], APP_SETTINGS_DEFAULTS).ok).toBe(false);
+    expect(handleGetBlueprintContext(undefined, [], getAppSettingsFromNode()).ok).toBe(false);
   });
 
   it("handleGetCanvasScopedResourceIds rejects undefined blueprint", () => {
@@ -4938,7 +4944,7 @@ describe("prefetch and timeseries branch batch", () => {
     const preamble = buildBlueprintRichPreamble(
       blueprintWithShapes(),
       [],
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       "write",
       "timeseries"
     );
@@ -5026,7 +5032,7 @@ describe("prefetch and timeseries branch batch", () => {
     const ctx = {
       blueprint: blueprintWithShapes(),
       evaluation: [],
-      appDmConfig: APP_SETTINGS_DEFAULTS,
+      appDmConfig: getAppSettingsFromNode(),
       sdk,
     };
 
@@ -5091,7 +5097,7 @@ describe("prefetch and timeseries branch batch", () => {
       {},
       blueprintWithShapes(),
       sdk,
-      APP_SETTINGS_DEFAULTS,
+      getAppSettingsFromNode(),
       liveOrnate
     );
     expect(result.ok).toBe(true);

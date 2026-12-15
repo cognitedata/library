@@ -1,5 +1,6 @@
 import { getFileFromCDF } from "@/ornate/shapes/file-url/cdf";
 import { sheetCopyView } from "@/ornate/shapes/file-url/sheet-copy-view";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { uploadCogniteFileContent, upsertCogniteFileNode } from "@/utils/cdf/cognite-file-node";
 import { getHttpStatus, withDmsLeafRetry } from "@/utils/cdf/dms-concurrency";
 import type { InstanceReference } from "@/utils/cdf/instance-reference";
@@ -19,7 +20,7 @@ function laterRevision(candidate: string, current: string) {
 }
 const fileView = {
   type: "view",
-  space: "cdf_cdm",
+  space: getCdmSpace(),
   externalId: "CogniteFile",
   version: "v1",
 } as const;

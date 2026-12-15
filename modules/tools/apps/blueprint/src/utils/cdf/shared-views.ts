@@ -1,115 +1,71 @@
 /**
- * Shared Infrastructure View References
+ * Shared Infrastructure View Accessors
  *
- * View definitions from cdf_apps_shared space for reusable components:
- * - User profiles (CDF_User)
- * - User-created content tracking (Creatable)
- * - Rule engine (CogniteRuleSet, CogniteRule, CogniteRuleOutput)
- * - Resource attributes (CogniteResourceAttribute)
- * - Rule target assignments (CogniteAssignedRuleTarget)
+ * View references are read from the installed Blueprint config node (`dataModel.views`).
+ * Platform edge-type constants remain in code.
  */
-
+import { getAppConfig } from "@/app-config";
 import type { ViewReference } from "./index";
 
-/**
- * The space containing shared Cognite app infrastructure
- */
-export const SHARED_SPACE = "cdf_apps_shared";
+function toViewRef(triplet: {
+  space: string;
+  externalId: string;
+  version?: string;
+}): ViewReference {
+  return {
+    space: triplet.space,
+    externalId: triplet.externalId,
+    version: triplet.version ?? "v1",
+  };
+}
+
+export function getSharedSpace(): string {
+  return getAppConfig().dataModel.views.cdfUser.space;
+}
+
+export function getCdfUserView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.cdfUser);
+}
+
+export function getCreatableView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.creatable);
+}
+
+export function getCogniteRuleSetView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.ruleSet);
+}
+
+export function getCogniteRuleView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.rule);
+}
+
+export function getCogniteRuleOutputView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.ruleOutput);
+}
+
+export function getCogniteResourceAttributeView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.resourceAttribute);
+}
+
+export function getCogniteAssignedRuleTargetView(): ViewReference {
+  return toViewRef(getAppConfig().dataModel.views.assignedRuleTarget);
+}
 
 /**
- * Current version of the shared views
+ * Platform edge type references (kept in code per plan §4 Group D1).
  */
-export const SHARED_VERSION = "v1";
+export function getReferencesCogniteRule() {
+  return { space: getSharedSpace(), externalId: "referencesCogniteRule" };
+}
 
-/**
- * View reference for CDF_User
- * User profile proxy node with email, name, and preferences
- */
-export const CDF_USER_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "CDF_User",
-  version: SHARED_VERSION,
-};
+export function getReferencesCogniteRuleOutput() {
+  return { space: getSharedSpace(), externalId: "referencesCogniteRuleOutput" };
+}
 
-/**
- * View reference for Creatable
- * Mixin for user-created content with visibility, createdBy, updatedBy, isArchived
- */
-export const CREATABLE_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "Creatable",
-  version: SHARED_VERSION,
-};
+export function getReferencesCogniteRuleSet() {
+  return { space: getSharedSpace(), externalId: "referencesCogniteRuleSet" };
+}
 
-/**
- * View reference for CogniteRuleSet
- * Named, prioritized bundle of rules
- */
-export const COGNITE_RULE_SET_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "CogniteRuleSet",
-  version: SHARED_VERSION,
-};
-
-/**
- * View reference for CogniteRule
- * Individual rule with expression and priority
- */
-export const COGNITE_RULE_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "CogniteRule",
-  version: SHARED_VERSION,
-};
-
-/**
- * View reference for CogniteRuleOutput
- * Rule output styling (fill, outline, text)
- */
-export const COGNITE_RULE_OUTPUT_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "CogniteRuleOutput",
-  version: SHARED_VERSION,
-};
-
-/**
- * View reference for CogniteResourceAttribute
- * Resource data binding for rule evaluation
- */
-export const COGNITE_RESOURCE_ATTRIBUTE_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "CogniteResourceAttribute",
-  version: SHARED_VERSION,
-};
-
-/**
- * View reference for CogniteAssignedRuleTarget
- * Assigns rule sets and attributes to a target entity
- */
-export const COGNITE_ASSIGNED_RULE_TARGET_VIEW: ViewReference = {
-  space: SHARED_SPACE,
-  externalId: "CogniteAssignedRuleTarget",
-  version: SHARED_VERSION,
-};
-
-/**
- * Edge type references from cdf_apps_shared
- */
-export const REFERENCES_COGNITE_RULE = {
-  space: SHARED_SPACE,
-  externalId: "referencesCogniteRule",
-};
-
-export const REFERENCES_COGNITE_RULE_OUTPUT = {
-  space: SHARED_SPACE,
-  externalId: "referencesCogniteRuleOutput",
-};
-
-export const REFERENCES_COGNITE_RULE_SET = {
-  space: SHARED_SPACE,
-  externalId: "referencesCogniteRuleSet",
-};
-
-export const REFERENCES_COGNITE_RESOURCE_ATTRIBUTE = {
-  space: SHARED_SPACE,
-  externalId: "referencesCogniteResourceAttribute",
-};
+export function getReferencesCogniteResourceAttribute() {
+  return { space: getSharedSpace(), externalId: "referencesCogniteResourceAttribute" };
+}

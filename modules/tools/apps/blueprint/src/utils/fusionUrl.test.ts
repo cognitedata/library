@@ -1,3 +1,4 @@
+import { installTestAppConfig } from "@/__mocks__/app-config";
 import { setRuntimeProject } from "@/config/deployment";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import appConfig from "../../app.json";
@@ -243,7 +244,11 @@ describe("fusionUrl generators", () => {
         { subdomain: "acme", project, cluster: "az-eastus-1.cognitedata.com" },
         { isDevelopmentHost: false }
       );
+    installTestAppConfig({
+      app: { name: "Plant app", externalId: "plant-app", description: "Plant app" },
+    });
     expect(link("acme-plant")).toContain("/acme-plant/custom-apps/app/plant-app?");
+    installTestAppConfig();
     expect(link("another-project")).toContain("/another-project/custom-apps/app/blueprint?");
   });
 

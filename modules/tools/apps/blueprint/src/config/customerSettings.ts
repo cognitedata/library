@@ -11,7 +11,7 @@
  *   - `rulesImportSheetNames`: worksheet names the Rule Library import picks first (case-insensitive).
  *     Without them it starts on the workbook's first sheet.
  */
-import bundledAppJson from "../../app.json";
+import { getAppConfig } from "@/app-config";
 
 export type ReportRiskSection = Readonly<{
   /** Stable key for the section. */
@@ -78,23 +78,14 @@ export function parseRulesImportSheetNames(raw: unknown): string[] {
   });
 }
 
-const customerConfig = (bundledAppJson as { customerConfig?: Record<string, unknown> })
-  .customerConfig;
-
-const reportRiskSections = parseReportRiskSections(customerConfig?.reportRiskSections);
-const hiddenTimeSeriesPrefixes = parseHiddenTimeSeriesPrefixes(
-  customerConfig?.hiddenTimeSeriesPrefixes
-);
-const rulesImportSheetNames = parseRulesImportSheetNames(customerConfig?.rulesImportSheetNames);
-
 export function getReportRiskSections(): readonly ReportRiskSection[] {
-  return reportRiskSections;
+  return parseReportRiskSections(getAppConfig().customer.reportRiskSections);
 }
 
 export function getHiddenTimeSeriesPrefixes(): readonly string[] {
-  return hiddenTimeSeriesPrefixes;
+  return parseHiddenTimeSeriesPrefixes(getAppConfig().customer.hiddenTimeSeriesPrefixes);
 }
 
 export function getRulesImportSheetNames(): readonly string[] {
-  return rulesImportSheetNames;
+  return parseRulesImportSheetNames(getAppConfig().customer.rulesImportSheetNames);
 }

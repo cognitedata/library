@@ -2,8 +2,8 @@ import type { PreambleIntent, PreambleTargetHint } from "@/Blueprint/agent/bluep
 import type { BlueprintActionPreviewSpec } from "@/Blueprint/agent/blueprintAgentTypes";
 import { handleGetBlueprintTimeseriesValues } from "@/Blueprint/agent/timeseriesValuesTool";
 import {
-  APP_SETTINGS_DEFAULTS,
   APP_SETTINGS_VIEW_KEYS,
+  getAppSettingsFromNode,
   getResourceViewFromAppSettings,
   resolvedAppView,
 } from "@/Blueprint/service/app-settings.service";
@@ -26,6 +26,7 @@ import {
   categorizeViewProperty,
   isRuleSelectableViewProperty,
 } from "@/Blueprint/utils/view-property-category";
+import { getLimits } from "@/app-config";
 import { getCustomerVocabulary } from "@/config/loadCustomerConfig";
 import type { ToolExecutionResult } from "@/services/atlas-agent/toolHandlers";
 import { loadBindingViewIndex } from "@/utils/cdf/data-sources/catalog";
@@ -97,8 +98,6 @@ type EvalRow = {
   errors: string[];
 };
 
-const RESOURCE_RETRIEVE_CHUNK = 100;
-
 /** Max open comment root rows in report payload (token budget). */
 const REPORT_COMMENT_THREADS_CAP = 30;
 
@@ -127,7 +126,7 @@ function parseAssignResourceExternalIds(v: unknown): string[] {
 export async function prefetchReportDisplayNames(
   blueprint: BlueprintDefinition | undefined,
   sdk: CogniteClient,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<{ ts: Map<string, string>; assets: Map<string, string> }> {
   if (!blueprint?.ornateShapes) {
     return { ts: new Map(), assets: new Map() };
@@ -175,8 +174,8 @@ async function fetchTimeseriesDisplayNames(
   }
   for (const [space, externalIds] of bySpace) {
     const unique = [...new Set(externalIds.filter(Boolean))];
-    for (let i = 0; i < unique.length; i += RESOURCE_RETRIEVE_CHUNK) {
-      const chunk = unique.slice(i, i + RESOURCE_RETRIEVE_CHUNK);
+    for (let i = 0; i < unique.length; i += getLimits().resourceRetrieveChunk) {
+      const chunk = unique.slice(i, i + getLimits().resourceRetrieveChunk);
       try {
         const instances = await retrieveTimeSeries(sdk, chunk, space, tsView);
         for (const row of instances) {
@@ -218,8 +217,8 @@ async function fetchAssetDisplayNames(
   }
   for (const [space, externalIds] of bySpace) {
     const unique = [...new Set(externalIds.filter(Boolean))];
-    for (let i = 0; i < unique.length; i += RESOURCE_RETRIEVE_CHUNK) {
-      const chunk = unique.slice(i, i + RESOURCE_RETRIEVE_CHUNK);
+    for (let i = 0; i < unique.length; i += getLimits().resourceRetrieveChunk) {
+      const chunk = unique.slice(i, i + getLimits().resourceRetrieveChunk);
       try {
         const instances = await retrieveAssets(sdk, chunk, space, assetView);
         for (const row of instances) {
@@ -1285,7 +1284,7 @@ export async function handleGetBlueprintReportData(
   },
   displayNameCache?: { ts: Map<string, string>; assets: Map<string, string> } | null,
   liveOrnate?: OrnateExport,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<ToolExecutionResult> {
   if (!blueprint) {
     return { ok: false, text: "No blueprint loaded." };
@@ -2153,8 +2152,6 @@ export function handleGetCommentThreads(
   };
 }
 
-const PREAMBLE_MAX_CHARS = 12_000;
-
 /** True if any rule in the group binds a property on this DMS view (externalId). */
 function ruleGroupUsesView(g: RuleGroup, viewExternalId: string): boolean {
   if (!viewExternalId) return true;
@@ -2209,7 +2206,7 @@ export async function handleEvaluateRelationRuleGroup(
   blueprint: BlueprintDefinition | undefined,
   sdk: CogniteClient,
   liveOrnate?: OrnateExport,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<ToolExecutionResult> {
   if (!blueprint) return { ok: false, text: "No blueprint loaded." };
 
@@ -2234,7 +2231,7 @@ export async function handleEvaluateRuleGroup(
   blueprint: BlueprintDefinition | undefined,
   sdk: CogniteClient,
   liveOrnate?: OrnateExport,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<ToolExecutionResult> {
   if (!blueprint) return { ok: false, text: "No blueprint loaded." };
 
@@ -2297,7 +2294,7 @@ export async function handleQueryRuleGroupIntersection(
   blueprint: BlueprintDefinition | undefined,
   sdk: CogniteClient,
   liveOrnate?: OrnateExport,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<ToolExecutionResult> {
   if (!blueprint) return { ok: false, text: "No blueprint loaded." };
 
@@ -2544,7 +2541,7 @@ export async function handleQueryRuleGroupIntersection(
  *    (`targetHint` asset/timeseries), only groups that include at least one binding on that view appear; bundles list
  *    only those members (pure off-view bundles omitted).
  * 6. **Rule detail (tier 3)** — Groups sorted by evaluation relevance (or alphabetically if no eval); per rule:
- *    expression, default fill, compact bindings. Emitted under a **character budget** (`PREAMBLE_MAX_CHARS` minus base +
+ *    expression, default fill, compact bindings. Emitted under a **character budget** (`getLimits().preambleMaxChars` minus base +
  *    reserved tail); omitted groups get a one-line notice to call `get_blueprint_context`.
  * 7. **Live evaluation summary** — Write intent only: per-fill counts from canvas eval (orientation).
  *    Default/report (chat): client-first — evaluate_rule_group / query_rule_group_intersection (catalog names); server tools for scope or non-rule-group properties only.
@@ -2776,7 +2773,7 @@ export function buildBlueprintRichPreamble(
       (summaryParsed.byFill && Object.keys(summaryParsed.byFill).length > 0
         ? JSON.stringify(summaryParsed.byFill).length + 400
         : 200);
-    let tier3Budget = Math.max(0, PREAMBLE_MAX_CHARS - baseLen - reservedTail);
+    let tier3Budget = Math.max(0, getLimits().preambleMaxChars - baseLen - reservedTail);
 
     const tier3Parts: string[] = [];
     tier3Parts.push("Rule detail (expressions + bindings, highest-impact groups first):");
@@ -2849,8 +2846,8 @@ export function buildBlueprintRichPreamble(
 
   out.push("[End Context]");
   let text = out.join("\n");
-  if (text.length > PREAMBLE_MAX_CHARS) {
-    text = `${text.slice(0, PREAMBLE_MAX_CHARS - 80)}\n…[truncated]\n[End Context]`;
+  if (text.length > getLimits().preambleMaxChars) {
+    text = `${text.slice(0, getLimits().preambleMaxChars - 80)}\n…[truncated]\n[End Context]`;
   }
   return text;
 }

@@ -1,5 +1,5 @@
 import { BLUEPRINT_SPACE } from "./blueprint-views";
-import { COGNITE_FILE_VIEW } from "./cdm-views";
+import { getCogniteFileView } from "./cdm-views";
 import { migrateFileReference, migrateOrnateShapesFileReferences } from "./migration-helpers";
 
 describe("migration-helpers", () => {
@@ -8,7 +8,7 @@ describe("migration-helpers", () => {
       const ref = {
         externalId: "file-1",
         space: "cdf_cdm",
-        view: COGNITE_FILE_VIEW,
+        view: getCogniteFileView(),
         id: "1",
         resourceType: "file" as const,
       };
@@ -21,9 +21,9 @@ describe("migration-helpers", () => {
         externalId: "legacy-file",
         space: BLUEPRINT_SPACE,
         view: {
-          space: COGNITE_FILE_VIEW.space,
-          externalId: COGNITE_FILE_VIEW.externalId,
-          version: COGNITE_FILE_VIEW.version,
+          space: getCogniteFileView().space,
+          externalId: getCogniteFileView().externalId,
+          version: getCogniteFileView().version,
         },
         id: undefined,
         resourceType: "file",

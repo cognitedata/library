@@ -1,4 +1,6 @@
+import { getLimits } from "@/app-config";
 import { retrieveTimeSeries } from "@/utils/cdf/cdm-helpers";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { type InstanceRef, instanceKey } from "@/utils/cdf/data-sources/read-values";
 import {
   type LatestFailures,
@@ -25,7 +27,6 @@ const log = createLogger("ts-latest");
 export const TS_LATEST_REFRESH_MS = 30_000;
 const TS_LATEST_STALE_MS = TS_LATEST_REFRESH_MS - 5_000;
 const BATCH_WINDOW_MS = 10;
-const BATCH_MAX = 500;
 
 export function timeSeriesLatestQueryKey(ref: InstanceRef) {
   return ["ts-latest", ref.space, ref.externalId] as const;
@@ -58,7 +59,7 @@ class LatestLoader {
   load(ref: TimeSeriesRef): Promise<LatestReading | null> {
     return new Promise((resolve, reject) => {
       this.queue.push({ ref, resolve, reject });
-      if (this.queue.length >= BATCH_MAX) this.flush();
+      if (this.queue.length >= getLimits().tsLatestBatchMax) this.flush();
       else this.timer ??= setTimeout(() => this.flush(), BATCH_WINDOW_MS);
     });
   }
@@ -135,7 +136,7 @@ class LatestLoader {
     ).flat();
     const withIds = nodes.flatMap((node) =>
       typeof node.id === "number" && node.externalId
-        ? [{ space: node.space?.trim() || "cdf_cdm", externalId: node.externalId, id: node.id }]
+        ? [{ space: node.space?.trim() || getCdmSpace(), externalId: node.externalId, id: node.id }]
         : []
     );
     return { withIds, lookupFailed };

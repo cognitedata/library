@@ -1,12 +1,10 @@
 import { useServiceContext } from "@/Blueprint/providers/ServiceProvider";
-import type { IAppSettingsService } from "@/Blueprint/service/IAppSettingsService";
-import { resolveAccessControl } from "@/Blueprint/service/access-control";
-import {
-  APP_SETTINGS_DEFAULTS,
-  AppSettingsService,
-  mergeBundledAndDmsDataModelSettings,
+import type {
+  AccessControlSettings,
+  AppSettings,
+  ApplicationSettings,
 } from "@/Blueprint/service/app-settings.service";
-import { currentAppIdentity } from "@/config/app-identity";
+import { type AppConfig, getAppConfig } from "@/app-config";
 import { setRuntimeProject } from "@/config/deployment";
 import { createLogger } from "@/utils/logger";
 import { type ReactNode, useEffect, useState } from "react";
@@ -20,20 +18,38 @@ export type { AppConfigContextType } from "./app-config-context";
 // eslint-disable-next-line react-refresh/only-export-components
 export { useAppConfig } from "./app-config-context";
 
-export function AppConfigProvider({
-  children,
-  settingsLoader,
-}: {
-  children: ReactNode;
-  settingsLoader?: IAppSettingsService;
-}) {
-  const { client, dmsService } = useServiceContext();
-  const [config, setConfig] = useState(APP_SETTINGS_DEFAULTS);
-  const [application, setApplication] = useState({});
-  const [accessControl, setAccessControl] = useState({
-    superuserGroupIds: [] as string[],
-    editorGroupIds: [] as string[],
-  });
+function buildAppSettingsFromNode(node: AppConfig): AppSettings {
+  return {
+    Asset: { ...node.dataModel.views.asset },
+    "Time Series": { ...node.dataModel.views.timeSeries },
+    File: { ...node.dataModel.views.file },
+    fileInspectorFields: [...node.fields.fileInspectorFields],
+    assetCardFields: [...node.fields.assetCardFields],
+  };
+}
+
+function buildApplicationFromNode(node: AppConfig): ApplicationSettings {
+  const agentId = node.agent.externalId.trim();
+  return agentId ? { agentExternalId: agentId } : {};
+}
+
+function buildAccessControlFromNode(node: AppConfig): AccessControlSettings {
+  return {
+    superuserGroupIds: [...node.accessControl.superuserGroupIds],
+    editorGroupIds: [...node.accessControl.editorGroupIds],
+  };
+}
+
+export function AppConfigProvider({ children }: { children: ReactNode }) {
+  const { client } = useServiceContext();
+  const initialNode = getAppConfig();
+  const [config, setConfig] = useState<AppSettings>(() => buildAppSettingsFromNode(initialNode));
+  const [application, setApplication] = useState<ApplicationSettings>(() =>
+    buildApplicationFromNode(initialNode)
+  );
+  const [accessControl, setAccessControl] = useState<AccessControlSettings>(() =>
+    buildAccessControlFromNode(initialNode)
+  );
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -43,55 +59,24 @@ export function AppConfigProvider({
     async function load() {
       try {
         setRuntimeProject(client.project);
-        // The tab and browser history use the app's name in this project, as Fusion does.
-        document.title = currentAppIdentity(client.project).name;
-        const appJson = await (settingsLoader ?? AppSettingsService).load(client.project);
+        const node = getAppConfig();
+        document.title = node.app.name;
 
-        let dataModelSettings = appJson.dataModelSettings;
-        let accessControl = appJson.accessControl;
-        try {
-          const dmsConfig = await dmsService.loadAppConfig(client);
-          accessControl = resolveAccessControl(appJson.accessControl, dmsConfig);
-          if (dmsConfig?.dataModelSettings) {
-            dataModelSettings = mergeBundledAndDmsDataModelSettings(
-              appJson.dataModelSettings,
-              dmsConfig.dataModelSettings
-            );
-          } else if (
-            dmsConfig?.fileInspectorFieldsFromDms?.length ||
-            dmsConfig?.assetCardFieldsFromDms?.length
-          ) {
-            dataModelSettings = {
-              ...dataModelSettings,
-              ...(dmsConfig.fileInspectorFieldsFromDms?.length
-                ? { fileInspectorFields: dmsConfig.fileInspectorFieldsFromDms }
-                : {}),
-              ...(dmsConfig.assetCardFieldsFromDms?.length
-                ? { assetCardFields: dmsConfig.assetCardFieldsFromDms }
-                : {}),
-            };
-          }
-        } catch {
-          // DMS unavailable or view not deployed — app.json values remain
-        }
-
+        let dataModelSettings = buildAppSettingsFromNode(node);
         try {
           dataModelSettings = await resolveLatestViewVersions(client, dataModelSettings);
         } catch {
-          // View version resolution is best-effort — keep merged settings
+          // View version resolution is best-effort — keep node settings
         }
 
         if (cancelled) return;
         setConfig(dataModelSettings);
-        setApplication(appJson.application);
-        setAccessControl(accessControl);
+        setApplication(buildApplicationFromNode(node));
+        setAccessControl(buildAccessControlFromNode(node));
         setIsLoading(false);
       } catch (error) {
         if (cancelled) return;
-        log.error("[AppConfigProvider] Failed to load config:", error);
-        setConfig(APP_SETTINGS_DEFAULTS);
-        setApplication({});
-        setAccessControl({ superuserGroupIds: [], editorGroupIds: [] });
+        log.error("[AppConfigProvider] Failed to resolve config:", error);
         setIsLoading(false);
       }
     }
@@ -100,7 +85,7 @@ export function AppConfigProvider({
     return () => {
       cancelled = true;
     };
-  }, [client, dmsService, settingsLoader]);
+  }, [client]);
 
   return (
     <AppConfigContext.Provider

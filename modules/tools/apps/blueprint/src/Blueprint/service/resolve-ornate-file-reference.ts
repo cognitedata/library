@@ -1,6 +1,6 @@
 import type { BackgroundFileInstance } from "@/utils/cdf/blueprint-types";
 import { BLUEPRINT_SPACE } from "@/utils/cdf/blueprint-views";
-import { CDM_SPACE, COGNITE_FILE_VIEW } from "@/utils/cdf/cdm-views";
+import { getCdmSpace, getCogniteFileView } from "@/utils/cdf/cdm-views";
 import type { InstanceReference } from "@/utils/cdf/instance-reference";
 import { migrateFileReference } from "@/utils/cdf/migration-helpers";
 
@@ -9,17 +9,17 @@ const BACKGROUND_FILE_BGFILE_MARKER = "_bgfile_";
 function isCogniteFileView(view: unknown): boolean {
   if (!view || typeof view !== "object") return false;
   const extId = (view as { externalId?: unknown }).externalId;
-  return extId === COGNITE_FILE_VIEW.externalId || extId === "CogniteFile";
+  return extId === getCogniteFileView().externalId || extId === "CogniteFile";
 }
 
 function backgroundFileToInstanceReference(bg: BackgroundFileInstance): InstanceReference {
   return {
     externalId: bg.fileExternalId,
-    space: bg.instanceSpace || CDM_SPACE,
+    space: bg.instanceSpace || getCdmSpace(),
     view: {
-      space: bg.viewSpace || COGNITE_FILE_VIEW.space,
-      externalId: bg.viewExternalId || COGNITE_FILE_VIEW.externalId,
-      version: bg.viewVersion || COGNITE_FILE_VIEW.version,
+      space: bg.viewSpace || getCogniteFileView().space,
+      externalId: bg.viewExternalId || getCogniteFileView().externalId,
+      version: bg.viewVersion || getCogniteFileView().version,
     },
     resourceType: "file",
   };
@@ -53,7 +53,7 @@ export function resolveOrnateFileReference(
   if (isCogniteFileView(o.view)) {
     return migrateFileReference({
       externalId,
-      space: space || CDM_SPACE,
+      space: space || getCdmSpace(),
       id: o.id as string | number | undefined,
     });
   }
@@ -67,11 +67,11 @@ export function resolveOrnateFileReference(
     if (parsedFileExtId) {
       return {
         externalId: parsedFileExtId,
-        space: CDM_SPACE,
+        space: getCdmSpace(),
         view: {
-          space: COGNITE_FILE_VIEW.space,
-          externalId: COGNITE_FILE_VIEW.externalId,
-          version: COGNITE_FILE_VIEW.version,
+          space: getCogniteFileView().space,
+          externalId: getCogniteFileView().externalId,
+          version: getCogniteFileView().version,
         },
         resourceType: "file",
       };

@@ -3,7 +3,7 @@ import { CardHeaderBottomRow } from "@/Blueprint/AssetCard/elements";
 import { PinnedShapeCardHeaderActions } from "@/Blueprint/Blueprint/PinnedShapeCardHeaderActions";
 import { MORE_ACTION_ORDER, MoreActionsMenu } from "@/Blueprint/Blueprint/shape-actions";
 import { useDeleteCanvasShapes } from "@/Blueprint/hooks/useDeleteCanvasShapes";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { CogniteOrnate } from "@/ornate/ornate";
 import { mountOrnateContainer } from "@/test-utils/konva-mock";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Direct hook imports, stubbed so the card renders without the provider tree.
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: APP_SETTINGS_DEFAULTS }),
+  useAppConfig: () => ({ config: getAppSettingsFromNode() }),
 }));
 vi.mock("@/Blueprint/hooks/useQuery/useRelationPropertiesQuery", () => ({
   useRelationPropertiesQuery: () => ({

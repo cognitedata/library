@@ -36,6 +36,7 @@ import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useOptionalNavigation } from "@/contexts/NavigationContext";
 import { StyleSelector } from "@/ornate/react/components";
 import { SWATCH_COLORS } from "@/ornate/utils/colors";
+import { getCogniteAssetView } from "@/utils/cdf/cdm-views";
 import { Button, Dropdown, Flex, Input, Menu, Select, Switch, Tooltip } from "@cognite/cogs.js";
 import { IconPencil } from "@tabler/icons-react";
 import Color from "color";
@@ -343,13 +344,16 @@ const GRADIENT_STYLE_DEFAULT = {
   colorDomain: [0, 0.35, 1],
 };
 
-const BINDING_DEFAULT: PropertyBinding = {
-  space: "cdf_cdm",
-  view: "CogniteAsset",
-  version: "v1",
-  property: "",
-  extractor: "NAME",
-};
+function getDefaultBinding(): PropertyBinding {
+  const assetView = getCogniteAssetView();
+  return {
+    space: assetView.space,
+    view: assetView.externalId,
+    version: assetView.version,
+    property: "",
+    extractor: "NAME",
+  };
+}
 
 const BindingRow = styled.div`
   display: grid;
@@ -1226,7 +1230,7 @@ const PropertyBindingsEditor = ({
       <Button
         type="secondary"
         icon="Add"
-        onClick={() => onChange([...normalized, { ...BINDING_DEFAULT }])}
+        onClick={() => onChange([...normalized, { ...getDefaultBinding() }])}
       >
         Add binding
       </Button>

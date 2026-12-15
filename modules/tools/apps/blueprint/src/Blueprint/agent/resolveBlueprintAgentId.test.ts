@@ -1,41 +1,51 @@
-import { describe, expect, it } from "vitest";
+import { installTestAppConfig } from "@/__mocks__/app-config";
+import { beforeEach, describe, expect, it } from "vitest";
 import { resolveBlueprintAgentId } from "./resolveBlueprintAgentId";
 
 describe("resolveBlueprintAgentId", () => {
-  it("returns blueprintAgentId when set", () => {
-    expect(
-      resolveBlueprintAgentId({
-        blueprintAgentId: " blueprint-primary ",
-        agentExternalId: "agent-1",
-        defaultAgentIds: ["other"],
-      })
-    ).toBe("blueprint-primary");
+  beforeEach(() => {
+    installTestAppConfig();
   });
 
-  it("returns agentExternalId when blueprintAgentId missing", () => {
-    expect(
-      resolveBlueprintAgentId({
-        agentExternalId: " agent-1 ",
-        defaultAgentIds: ["other"],
-      })
-    ).toBe("agent-1");
+  it("returns the trimmed agent.externalId from the config node", () => {
+    installTestAppConfig({
+      agent: {
+        externalId: "  custom-agent  ",
+        name: "Custom Agent",
+        description: "",
+        model: "azure/gpt-5.5",
+        runtimeVersion: "2.0.0",
+        queryTool: {
+          name: "Query",
+          description: "",
+          extraViewExternalIds: [],
+          additionalInstanceSpaces: [],
+        },
+      },
+    });
+    expect(resolveBlueprintAgentId()).toBe("custom-agent");
   });
 
-  it("skips blank ids", () => {
-    expect(
-      resolveBlueprintAgentId({
-        blueprintAgentId: "  ",
-        agentExternalId: "",
-        defaultAgentIds: [" legacy-agent "],
-      })
-    ).toBe("legacy-agent");
+  it("returns empty string when agent.externalId is blank on the config node", () => {
+    installTestAppConfig({
+      agent: {
+        externalId: "   ",
+        name: "Custom Agent",
+        description: "",
+        model: "azure/gpt-5.5",
+        runtimeVersion: "2.0.0",
+        queryTool: {
+          name: "Query",
+          description: "",
+          extraViewExternalIds: [],
+          additionalInstanceSpaces: [],
+        },
+      },
+    });
+    expect(resolveBlueprintAgentId()).toBe("");
   });
 
-  it("falls back to defaultAgentIds[0] when agentExternalId missing", () => {
-    expect(resolveBlueprintAgentId({ defaultAgentIds: ["legacy-agent"] })).toBe("legacy-agent");
-  });
-
-  it("returns empty string when neither is set", () => {
-    expect(resolveBlueprintAgentId({})).toBe("");
+  it("uses explicit application.agentExternalId when provided", () => {
+    expect(resolveBlueprintAgentId({ agentExternalId: " explicit-agent " })).toBe("explicit-agent");
   });
 });

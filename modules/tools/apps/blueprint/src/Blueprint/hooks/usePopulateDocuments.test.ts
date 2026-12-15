@@ -10,10 +10,10 @@ import { usePopulateDocuments } from "./usePopulateDocuments";
 
 // Consumed via direct hook import; stubbed to supply default app config without provider setup.
 vi.mock("@/contexts/AppConfigContext", async () => {
-  const { APP_SETTINGS_DEFAULTS } = await import("@/Blueprint/service/app-settings.service");
+  const { getAppSettingsFromNode } = await import("@/Blueprint/service/app-settings.service");
   return {
     useAppConfig: () => ({
-      config: APP_SETTINGS_DEFAULTS,
+      config: getAppSettingsFromNode(),
       application: {},
       accessControl: { superuserGroupIds: [], editorGroupIds: [] },
       isLoading: false,

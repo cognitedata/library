@@ -1,7 +1,4 @@
-import {
-  type AppSettings,
-  mergeBundledAndDmsDataModelSettings,
-} from "@/Blueprint/service/app-settings.service";
+import type { AppSettings } from "@/Blueprint/service/app-settings.service";
 import { getBlueprintUserExternalId } from "@/Blueprint/service/blueprint-dms-helpers";
 import BlueprintDMSService, {
   type BlueprintSaveOptions,
@@ -20,8 +17,6 @@ import type { DirectRelation } from "@/utils/cdf/blueprint-types";
 import {
   ACCESS_RIGHT_VIEW,
   APP_SETTINGS_INSTANCE_EXTERNAL_ID,
-  APP_SETTINGS_VIEW,
-  APP_SETTINGS_VIEW_V3,
   BACKGROUND_FILE_VIEW,
   BLUEPRINT_COMMENT_VIEW,
   BLUEPRINT_HAS_RULE_BUNDLE_EDGE,
@@ -644,38 +639,6 @@ describe("BlueprintDMSService.save dirty filter", () => {
 
     expect(changedCount).toBe(items.length);
     expect(itemsToUpsert).toEqual(items);
-  });
-});
-
-describe("BlueprintDMSService.loadAppConfig", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("returns null when client has no project", async () => {
-    const client = createMockCogniteClient({ project: "" });
-    await expect(BlueprintDMSService.loadAppConfig(client)).resolves.toBeNull();
-  });
-
-  it("returns null when instances.retrieve returns no items", async () => {
-    const retrieve = vi.fn().mockResolvedValue({ items: [] });
-    const client = createMockCogniteClient({
-      project: "my-project",
-      instances: { retrieve } as unknown as CogniteClient["instances"],
-    });
-
-    await expect(BlueprintDMSService.loadAppConfig(client)).resolves.toBeNull();
-    expect(retrieve).toHaveBeenCalled();
-  });
-
-  it("returns null when instances.retrieve throws", async () => {
-    const retrieve = vi.fn().mockRejectedValue(new Error("dms"));
-    const client = createMockCogniteClient({
-      project: "my-project",
-      instances: { retrieve } as unknown as CogniteClient["instances"],
-    });
-
-    await expect(BlueprintDMSService.loadAppConfig(client)).resolves.toBeNull();
   });
 });
 
@@ -1664,64 +1627,6 @@ describe("BlueprintDMSService.delete", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe("BlueprintDMSService.loadAppConfig (success path)", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  function clientWithSettingsNode(view: ViewReference, props: Record<string, unknown>) {
-    const retrieve = vi
-      .fn()
-      .mockResolvedValue({ items: [cdfNode(APP_SETTINGS_INSTANCE_EXTERNAL_ID, view, props)] });
-    const client = createMockCogniteClient({
-      project: "my-project",
-      instances: { retrieve } as unknown as CogniteClient["instances"],
-    });
-    return { client, retrieve };
-  }
-
-  function sourceOf(retrieve: ReturnType<typeof vi.fn>) {
-    return retrieve.mock.calls[0][0].sources[0].source;
-  }
-
-  it("reads AppSettings v3, with the field lists, when v3 is deployed", async () => {
-    const { client, retrieve } = clientWithSettingsNode(APP_SETTINGS_VIEW_V3, {
-      superuserGroupIds: ["group-super"],
-      editorGroupIds: ["group-editor"],
-      fileInspectorFields: ["name", "mimeType"],
-      assetCardFields: ["title"],
-    });
-    vi.mocked(client.views.retrieve).mockResolvedValue({
-      items: [{ ...APP_SETTINGS_VIEW_V3 }],
-    } as never);
-
-    const config = await BlueprintDMSService.loadAppConfig(client);
-
-    expect(sourceOf(retrieve)).toMatchObject({ version: "v3" });
-    expect(config).not.toBeNull();
-    expect(config?.accessControl).toMatchObject({
-      superuserGroupIds: ["group-super"],
-      editorGroupIds: ["group-editor"],
-    });
-    expect(config?.fileInspectorFieldsFromDms).toEqual(["name", "mimeType"]);
-    expect(config?.assetCardFieldsFromDms).toEqual(["title"]);
-  });
-
-  it("reads AppSettings v2 when v3 is not deployed, leaving the field lists to app.json", async () => {
-    const { client, retrieve } = clientWithSettingsNode(APP_SETTINGS_VIEW, {
-      superuserGroupIds: ["group-super"],
-      editorGroupIds: [],
-    });
-
-    const config = await BlueprintDMSService.loadAppConfig(client);
-
-    expect(sourceOf(retrieve)).toMatchObject({ externalId: "AppSettings", version: "v2" });
-    expect(config?.accessControl.superuserGroupIds).toEqual(["group-super"]);
-    expect(config?.fileInspectorFieldsFromDms).toBeUndefined();
-    expect(config?.assetCardFieldsFromDms).toBeUndefined();
   });
 });
 
@@ -2880,108 +2785,6 @@ describe("BlueprintDMSService.saveAppConfig", () => {
     const properties = upsert.mock.calls[0][0].items[0].sources[0].properties;
     expect(properties).not.toHaveProperty("fileInspectorFields");
     expect(properties).not.toHaveProperty("assetCardFields");
-  });
-});
-
-describe("BlueprintDMSService.loadAppConfig (edge cases)", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("returns field prefs without dataModelSettings when view triplets are incomplete", async () => {
-    const appSettingsNode = cdfNode(APP_SETTINGS_INSTANCE_EXTERNAL_ID, APP_SETTINGS_VIEW_V3, {
-      superuserGroupIds: ["su-partial"],
-      editorGroupIds: ["ed-partial"],
-      fileInspectorFields: ["name"],
-      assetCardFields: ["title"],
-    });
-    const retrieve = vi.fn().mockResolvedValue({ items: [appSettingsNode] });
-    const client = createMockCogniteClient({
-      project: "my-project",
-      instances: { retrieve } as unknown as CogniteClient["instances"],
-    });
-    vi.mocked(client.views.retrieve).mockResolvedValue({
-      items: [{ ...APP_SETTINGS_VIEW_V3 }],
-    } as never);
-
-    const config = await BlueprintDMSService.loadAppConfig(client);
-
-    expect(config?.dataModelSettings).toBeNull();
-    expect(config?.fileInspectorFieldsFromDms).toEqual(["name"]);
-    expect(config?.assetCardFieldsFromDms).toEqual(["title"]);
-  });
-
-  it("returns full dataModelSettings when all view triplets are present", async () => {
-    const appSettingsNode = cdfNode(APP_SETTINGS_INSTANCE_EXTERNAL_ID, APP_SETTINGS_VIEW_V3, {
-      superuserGroupIds: [],
-      editorGroupIds: [],
-      assetViewSpace: "sp_dm",
-      assetViewExternalId: "Asset",
-      assetViewVersion: "v1",
-      timeSeriesViewSpace: "sp_dm",
-      timeSeriesViewExternalId: "TimeSeries",
-      timeSeriesViewVersion: "v1",
-      fileViewSpace: "sp_dm",
-      fileViewExternalId: "File",
-      fileViewVersion: "v1",
-      fileInspectorFields: ["name"],
-      assetCardFields: ["title"],
-    });
-    const retrieve = vi.fn().mockResolvedValue({ items: [appSettingsNode] });
-    const client = createMockCogniteClient({
-      project: "my-project",
-      instances: { retrieve } as unknown as CogniteClient["instances"],
-    });
-    vi.mocked(client.views.retrieve).mockResolvedValue({
-      items: [{ ...APP_SETTINGS_VIEW_V3 }],
-    } as never);
-
-    const config = await BlueprintDMSService.loadAppConfig(client);
-
-    expect(config?.dataModelSettings).toMatchObject({
-      Asset: { space: "sp_dm", externalId: "Asset", version: "v1" },
-      "Time Series": { space: "sp_dm", externalId: "TimeSeries", version: "v1" },
-      File: { space: "sp_dm", externalId: "File", version: "v1" },
-      fileInspectorFields: ["name"],
-      assetCardFields: ["title"],
-    });
-    expect(config?.fileInspectorFieldsFromDms).toBeUndefined();
-  });
-
-  it("leaves the field lists to app.json when the node has view triplets but no lists", async () => {
-    // What a Settings save leaves behind: it writes the triplets and never the field lists.
-    const appSettingsNode = cdfNode(APP_SETTINGS_INSTANCE_EXTERNAL_ID, APP_SETTINGS_VIEW_V3, {
-      superuserGroupIds: [],
-      editorGroupIds: [],
-      assetViewSpace: "sp_dm",
-      assetViewExternalId: "Asset",
-      assetViewVersion: "v1",
-      timeSeriesViewSpace: "sp_dm",
-      timeSeriesViewExternalId: "TimeSeries",
-      timeSeriesViewVersion: "v1",
-      fileViewSpace: "sp_dm",
-      fileViewExternalId: "File",
-      fileViewVersion: "v1",
-    });
-    const retrieve = vi.fn().mockResolvedValue({ items: [appSettingsNode] });
-    const client = createMockCogniteClient({
-      project: "my-project",
-      instances: { retrieve } as unknown as CogniteClient["instances"],
-    });
-    vi.mocked(client.views.retrieve).mockResolvedValue({
-      items: [{ ...APP_SETTINGS_VIEW_V3 }],
-    } as never);
-
-    const config = await BlueprintDMSService.loadAppConfig(client);
-
-    expect(config?.dataModelSettings?.fileInspectorFields).toBeUndefined();
-    expect(config?.dataModelSettings?.assetCardFields).toBeUndefined();
-    const merged = mergeBundledAndDmsDataModelSettings(
-      { fileInspectorFields: ["mimeType"], assetCardFields: ["externalId"] },
-      config?.dataModelSettings
-    );
-    expect(merged.fileInspectorFields).toEqual(["mimeType"]);
-    expect(merged.assetCardFields).toEqual(["externalId"]);
   });
 });
 

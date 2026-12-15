@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
 import { renderWithProviders, screen } from "@/test-utils/renderWithProviders";
 import { waitFor } from "@testing-library/react";
@@ -31,7 +31,7 @@ vi.mock("@cognite/app-sdk/react", () => ({
 
 // Consumed via a direct hook import; mocking it avoids building the provider tree.
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: APP_SETTINGS_DEFAULTS }),
+  useAppConfig: () => ({ config: getAppSettingsFromNode() }),
 }));
 
 /**

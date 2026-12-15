@@ -13,8 +13,8 @@ import {
 } from "@/Blueprint/Blueprint/useRuleGroupEvaluation.lib";
 import { resolveShapeMatchDisplayName } from "@/Blueprint/agent/canvasShapeScope";
 import {
-  APP_SETTINGS_DEFAULTS,
   type AppSettings,
+  getAppSettingsFromNode,
   resolvedAppView,
 } from "@/Blueprint/service/app-settings.service";
 import type {
@@ -605,7 +605,7 @@ export async function evaluateOneRuleGroup(
   blueprint: BlueprintDefinition,
   sdk: CogniteClient,
   liveOrnate?: OrnateExport,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<EvaluateOneRuleGroupResult> {
   const ruleGroupName = String(args.ruleGroupName || "").trim();
   if (!ruleGroupName) return { ok: false, text: "ruleGroupName is required." };
@@ -781,7 +781,7 @@ export async function evaluateOneRelationRuleGroup(
   blueprint: BlueprintDefinition,
   sdk: CogniteClient,
   liveOrnate?: OrnateExport,
-  appSettings: AppSettings = APP_SETTINGS_DEFAULTS
+  appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<EvaluateOneRuleGroupResult> {
   const ruleGroupName = String(args.ruleGroupName || "").trim();
   if (!ruleGroupName) return { ok: false, text: "ruleGroupName is required." };

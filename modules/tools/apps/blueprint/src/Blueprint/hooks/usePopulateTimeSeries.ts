@@ -10,10 +10,12 @@ import {
   selectCanonicalByTag,
   timeSeriesTag,
 } from "@/Blueprint/utils/timeSeriesSource";
+import { getLimits } from "@/app-config";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { extractInstanceProps } from "@/utils/cdf";
 import { searchTimeSeries } from "@/utils/cdf/cdm-helpers";
 import type { CogniteTimeSeriesInstance } from "@/utils/cdf/cdm-types";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { instanceKey } from "@/utils/cdf/data-sources/read-values";
 import { readLatestDatapoints } from "@/utils/cdf/data-sources/time-series-latest";
 import { runWithPool, withDmsLeafRetry, withDmsRetry } from "@/utils/cdf/dms-concurrency";
@@ -59,9 +61,6 @@ function isTsOnCanvas(
   return Boolean(tag && canvasTsTags.has(tag));
 }
 
-const UNLINKED_SEARCH_CONCURRENCY = 8;
-const UNLINKED_SEARCH_LIMIT = 100;
-
 async function resolveCanonicalTimeseries(
   sdk: CogniteClient,
   series: CogniteTimeSeriesInstance[],
@@ -79,7 +78,7 @@ async function resolveCanonicalTimeseries(
     });
     // The shared reader: by node, then the series' own classic id; unknown series are skipped.
     const refs = candidates.map((ts) => ({
-      space: ts.space?.trim() || "cdf_cdm",
+      space: ts.space?.trim() || getCdmSpace(),
       externalId: String(ts.externalId).trim(),
       id: typeof ts.id === "number" ? ts.id : undefined,
     }));
@@ -253,7 +252,7 @@ export function usePopulateTimeSeries(
   const { data: assetsWithTs = [], isLoading: isLoadingLinked } = useQuery({
     queryKey: [
       "populate-timeseries",
-      uniqueAssets.map((a) => `${a.assetSpace ?? "cdf_cdm"}:${a.assetExternalId}`).join("|"),
+      uniqueAssets.map((a) => `${a.assetSpace ?? getCdmSpace()}:${a.assetExternalId}`).join("|"),
       `${tsView.space}/${tsView.externalId}/${tsView.version}`,
       [...existingTsExternalIds].sort().join("|"),
     ],
@@ -261,7 +260,7 @@ export function usePopulateTimeSeries(
       if (!sdk || uniqueAssets.length === 0) return [];
 
       const assetReferences = uniqueAssets.map((a) => ({
-        space: a.assetSpace ?? "cdf_cdm",
+        space: a.assetSpace ?? getCdmSpace(),
         externalId: a.assetExternalId,
       }));
 
@@ -305,7 +304,7 @@ export function usePopulateTimeSeries(
         .map((shape) => ({
           shapeId: shape.shapeId,
           assetExternalId: shape.assetExternalId,
-          assetSpace: shape.assetSpace ?? "cdf_cdm",
+          assetSpace: shape.assetSpace ?? getCdmSpace(),
           assetName: shape.assetName ?? shape.assetExternalId,
           timeseries: filterAssetListToCanonical(
             byAsset.get(shape.assetExternalId) ?? [],
@@ -328,17 +327,21 @@ export function usePopulateTimeSeries(
       const uniqueTags = ruleTagsKey ? ruleTagsKey.split("|") : [];
       if (!sdk || uniqueTags.length === 0) return [];
 
-      const perTag = await runWithPool(uniqueTags, UNLINKED_SEARCH_CONCURRENCY, async (tag) => {
-        const needle = tag.toLowerCase();
-        try {
-          const results = await withDmsRetry("populateTimeSeries search", () =>
-            searchTimeSeries(sdk, tag, { limit: UNLINKED_SEARCH_LIMIT }, tsView)
-          );
-          return results.filter((ts) => (ts.name ?? "").toLowerCase().includes(needle));
-        } catch {
-          return [];
+      const perTag = await runWithPool(
+        uniqueTags,
+        getLimits().unlinkedSearchConcurrency,
+        async (tag) => {
+          const needle = tag.toLowerCase();
+          try {
+            const results = await withDmsRetry("populateTimeSeries search", () =>
+              searchTimeSeries(sdk, tag, { limit: getLimits().unlinkedSearchLimit }, tsView)
+            );
+            return results.filter((ts) => (ts.name ?? "").toLowerCase().includes(needle));
+          } catch {
+            return [];
+          }
         }
-      });
+      );
 
       return dedupeTimeSeriesInstances(perTag.flat());
     },

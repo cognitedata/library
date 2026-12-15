@@ -8,6 +8,7 @@ import { useBlueprintAgentStatus } from "@/Blueprint/agent/agent-availability-co
 import { useActiveBlueprintAgent } from "@/Blueprint/agent/host/useActiveBlueprintAgent";
 import { BlueprintOpsProgressToasts } from "@/Blueprint/components/BlueprintOpsProgressToasts/BlueprintOpsProgressToasts";
 import { ServiceProvider } from "@/Blueprint/providers/ServiceProvider";
+import { AppConfigGate } from "@/app-config";
 import { CanvasErrorFallback, ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToastProvider } from "@/components/Toast";
 import { Navigation } from "@/components/layout";
@@ -109,23 +110,25 @@ function App() {
       <ToastProvider>
         <BlueprintOpsProgressToasts />
         <ErrorBoundary>
-          <ServiceProvider>
-            <FeedbackProvider>
-              <CustomerConfigProvider>
-                <AppConfigProvider>
-                  <AgentAvailabilityProvider>
-                    <RecoilRoot>
-                      <NavigationProvider>
-                        <ProfilesProvider>
-                          <AppContent />
-                        </ProfilesProvider>
-                      </NavigationProvider>
-                    </RecoilRoot>
-                  </AgentAvailabilityProvider>
-                </AppConfigProvider>
-              </CustomerConfigProvider>
-            </FeedbackProvider>
-          </ServiceProvider>
+          <AppConfigGate>
+            <ServiceProvider>
+              <FeedbackProvider>
+                <CustomerConfigProvider>
+                  <AppConfigProvider>
+                    <AgentAvailabilityProvider>
+                      <RecoilRoot>
+                        <NavigationProvider>
+                          <ProfilesProvider>
+                            <AppContent />
+                          </ProfilesProvider>
+                        </NavigationProvider>
+                      </RecoilRoot>
+                    </AgentAvailabilityProvider>
+                  </AppConfigProvider>
+                </CustomerConfigProvider>
+              </FeedbackProvider>
+            </ServiceProvider>
+          </AppConfigGate>
         </ErrorBoundary>
       </ToastProvider>
     </CogniteSdkProvider>

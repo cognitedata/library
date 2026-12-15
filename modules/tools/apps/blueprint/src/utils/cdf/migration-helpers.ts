@@ -6,7 +6,7 @@
  */
 
 import { BLUEPRINT_SPACE } from "./blueprint-views";
-import { COGNITE_FILE_VIEW } from "./cdm-views";
+import { getCogniteFileView } from "./cdm-views";
 import type { InstanceReference } from "./instance-reference";
 
 /**
@@ -31,9 +31,9 @@ export function migrateFileReference(
     externalId: legacyRef.externalId,
     space,
     view: {
-      space: COGNITE_FILE_VIEW.space,
-      externalId: COGNITE_FILE_VIEW.externalId,
-      version: COGNITE_FILE_VIEW.version,
+      space: getCogniteFileView().space,
+      externalId: getCogniteFileView().externalId,
+      version: getCogniteFileView().version,
     },
     id: (legacyRef as { id?: string | number }).id as string | undefined,
     resourceType: "file",

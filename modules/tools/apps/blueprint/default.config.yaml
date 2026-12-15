@@ -1,12 +1,15 @@
 # Defaults merged into the Toolkit project config for this module.
 #
 # Do not rename the fixed identifiers the app looks up by name:
-# sp_blueprint_datamodel, BlueprintAppDataModel, blueprint-agent,
-# blueprint-editors, blueprint-superusers.
+# sp_blueprint_datamodel, BlueprintAppDataModel, dm_sol_blueprint_app,
+# inst_blueprint_app_config, BlueprintConfig_SOL, BlueprintConfig,
+# blueprint_config, blueprint-agent, blueprint-editors, blueprint-superusers.
 
 blueprint_space: sp_blueprint_datamodel
+blueprint_config_version: v1
 blueprint_app_name: Blueprint
 blueprint_app_external_id: blueprint
+blueprint_app_description: Blueprint application
 
 blueprint_agent_external_id: blueprint-agent
 blueprint_agent_name: Blueprint Agent
@@ -18,6 +21,8 @@ blueprint_enterprise_space: cdf_cdm
 blueprint_enterprise_dm_space: cdf_cdm
 blueprint_enterprise_dm_external_id: CogniteCore
 blueprint_enterprise_dm_version: v1
+blueprint_cdm_view_version: v1
+blueprint_shared_view_version: v1
 blueprint_asset_view: CogniteAsset
 blueprint_timeseries_view: CogniteTimeSeries
 blueprint_file_view: CogniteFile
@@ -27,3 +32,36 @@ blueprint_editors_group: blueprint-editors
 blueprint_superusers_group: blueprint-superusers
 blueprint_editors_source_id: <blueprint_editors_source_id>
 blueprint_superusers_source_id: <blueprint_superusers_source_id>
+
+blueprint_fusion_host_suffix: .fusion.cognite.com
+blueprint_fusion_default_base_url: https://api.cognitedata.com
+blueprint_fusion_fallback_organization: ''
+
+blueprint_limits_agent_query_default_limit: 10
+blueprint_limits_agent_query_max_limit: 200
+blueprint_limits_canvas_asset_in_batch: 2000
+blueprint_limits_resource_retrieve_chunk: 100
+blueprint_limits_preamble_max_chars: 12000
+blueprint_limits_ts_window_page_size: 10000
+blueprint_limits_ts_window_max_requests: 16
+blueprint_limits_shapes_list_max: 2000
+blueprint_limits_reports_page_size: 1000
+blueprint_limits_canvas_update_batch_size: 200
+blueprint_limits_upsert_batch_size: 200
+blueprint_limits_search_result_limit: 100
+blueprint_limits_unlinked_search_limit: 100
+blueprint_limits_unlinked_search_concurrency: 8
+blueprint_limits_recent_files_limit: 50
+blueprint_limits_max_background_files: 10
+blueprint_limits_query_stale_time_ms: 300000
+blueprint_limits_ts_latest_refresh_ms: 30000
+blueprint_limits_ts_latest_batch_max: 500
+blueprint_limits_relation_contains_any_max: 100
+blueprint_limits_eager_relation_prefetch_max_assets: 50
+blueprint_limits_sheet_copy_concurrency: 2
+blueprint_limits_sheet_copy_max_retries: 30
+blueprint_limits_file_url_cache_ttl_ms: 240000
+blueprint_limits_file_data_cache_max_bytes: 314572800
+blueprint_limits_dms_leaf_concurrency: 3
+blueprint_limits_dms_retry_max: 5
+blueprint_limits_dms_retry_base_ms: 400

@@ -64,3 +64,11 @@ def test_docs_have_no_dangling_links() -> None:
                 dangling.append(f"{doc_name}: {raw_target}")
 
     assert dangling == [], f"Dangling relative Markdown links: {dangling}"
+
+
+def test_readme_documents_config_node_and_migration() -> None:
+    """README documents the blueprint_config node, instance space, and migration from app.json."""
+    readme_text = (BLUEPRINT_DIR / "README.md").read_text(encoding="utf-8")
+    assert "blueprint_config" in readme_text
+    assert "inst_blueprint_app_config" in readme_text
+    assert "Migration from `app.json`" in readme_text

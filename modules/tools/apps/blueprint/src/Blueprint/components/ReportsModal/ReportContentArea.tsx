@@ -84,8 +84,8 @@ export function ReportContentArea({
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
         <p className="m-0 max-w-md text-sm text-muted-foreground">
-          Configure <code className="text-xs">application.agentExternalId</code> in app.json to
-          generate reports.
+          Configure <code className="text-xs">agent.externalId</code> in the{" "}
+          <code className="text-xs">blueprint_config</code> node to generate reports.
         </p>
       </div>
     );

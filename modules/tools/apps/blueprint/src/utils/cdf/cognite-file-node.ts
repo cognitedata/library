@@ -1,3 +1,4 @@
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 /**
  * The one place that writes CogniteFile nodes.
  *
@@ -17,7 +18,7 @@ import type {
 
 export const COGNITE_FILE_SOURCE = {
   type: "view",
-  space: "cdf_cdm",
+  space: getCdmSpace(),
   externalId: "CogniteFile",
   version: "v1",
 } as const;

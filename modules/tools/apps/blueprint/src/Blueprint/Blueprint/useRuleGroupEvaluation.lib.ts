@@ -37,6 +37,7 @@ import {
 } from "@/Blueprint/utils/rule-targeting";
 import { type OrnateShapeObject, flattenOrnateExport } from "@/ornate/ornate";
 import type { ViewReference } from "@/utils/cdf";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import type { DatapointSourcesByShape } from "@/utils/cdf/data-sources/binding-values";
 import { isBindingForResource, scalarBindingsOf } from "@/utils/cdf/data-sources/catalog";
 import { instanceSpaceKey, resolveInstanceSpaces } from "@/utils/cdf/data-sources/instance-space";
@@ -489,7 +490,7 @@ export function linkedRefFromShapeAttrs(
   if (text(attrs.coreTimeseriesExternalId)) {
     return {
       externalId: text(attrs.coreTimeseriesExternalId),
-      space: text(attrs.coreTimeseriesSpace) || views.timeSeriesSpace || "cdf_cdm",
+      space: text(attrs.coreTimeseriesSpace) || views.timeSeriesSpace || getCdmSpace(),
       resourceType: "timeseries",
     };
   }
@@ -503,14 +504,14 @@ export function linkedRefFromShapeAttrs(
   if (text(attrs.coreFileExternalId)) {
     return {
       externalId: text(attrs.coreFileExternalId),
-      space: text(attrs.coreFileSpace) || views.fileSpace || "cdf_cdm",
+      space: text(attrs.coreFileSpace) || views.fileSpace || getCdmSpace(),
       resourceType: "file",
     };
   }
   if (text(attrs.fileReference?.externalId)) {
     return {
       externalId: text(attrs.fileReference?.externalId),
-      space: text(attrs.fileReference?.space) || views.fileSpace || "cdf_cdm",
+      space: text(attrs.fileReference?.space) || views.fileSpace || getCdmSpace(),
       resourceType: "file",
     };
   }
@@ -526,7 +527,7 @@ export function linkedAssetInstanceSpace(
   coreAssetSpace: string | undefined,
   _viewSpace?: string | undefined
 ): string {
-  return coreAssetSpace?.trim() || "cdf_cdm";
+  return coreAssetSpace?.trim() || getCdmSpace();
 }
 
 export const parsePropertyBindings = (
@@ -1073,7 +1074,7 @@ export function applyLinkOverrides(
         space:
           link.resourceType === "asset"
             ? linkedAssetInstanceSpace(link.space, defaults.assetSpace)
-            : link.space || defaults.tsSpace || "cdf_cdm",
+            : link.space || defaults.tsSpace || getCdmSpace(),
         resourceType: link.resourceType,
       });
     }

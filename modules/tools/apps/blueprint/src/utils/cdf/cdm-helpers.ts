@@ -15,7 +15,12 @@ import type {
   CogniteTimeSeriesInstance,
 } from "./cdm-types";
 import { formatCdmFileCategory } from "./cdm-types";
-import { COGNITE_ASSET_VIEW, COGNITE_FILE_VIEW, COGNITE_TIMESERIES_VIEW } from "./cdm-views";
+import {
+  getCdmSpace,
+  getCogniteAssetView,
+  getCogniteFileView,
+  getCogniteTimeSeriesView,
+} from "./cdm-views";
 import { withDmsLeafRetry } from "./dms-concurrency";
 import {
   type FetchInstancesOptions,
@@ -145,7 +150,7 @@ export async function searchAssets(
   options: Partial<FetchInstancesOptions> = {},
   viewOverride?: Partial<ViewReference>
 ): Promise<CogniteAssetInstance[]> {
-  const view = { ...COGNITE_ASSET_VIEW, ...viewOverride };
+  const view = { ...getCogniteAssetView(), ...viewOverride };
   try {
     // Use instances.search for text search
     const response = await sdk.instances.search({
@@ -183,7 +188,7 @@ export async function searchTimeSeries(
   options: Partial<FetchInstancesOptions> = {},
   viewOverride?: Partial<ViewReference>
 ): Promise<CogniteTimeSeriesInstance[]> {
-  const view = { ...COGNITE_TIMESERIES_VIEW, ...viewOverride };
+  const view = { ...getCogniteTimeSeriesView(), ...viewOverride };
   try {
     const response = await sdk.instances.search({
       view: {
@@ -220,7 +225,7 @@ export async function searchFiles(
   options: Partial<FetchInstancesOptions> = {},
   viewOverride?: Partial<ViewReference>
 ): Promise<CogniteFileInstance[]> {
-  const view = { ...COGNITE_FILE_VIEW, ...viewOverride };
+  const view = { ...getCogniteFileView(), ...viewOverride };
   try {
     const response = await sdk.instances.search({
       view: {
@@ -263,14 +268,14 @@ export async function retrieveAssets(
 ): Promise<CogniteAssetInstance[]> {
   if (externalIds.length === 0) return [];
 
-  const view = { ...COGNITE_ASSET_VIEW, ...viewOverride };
+  const view = { ...getCogniteAssetView(), ...viewOverride };
   const chunkSize = 1000;
 
   // IMPORTANT: The view is always in cdf_cdm space (global CDM view)
   // but the instances can be in different spaces
   // If a space is provided, ONLY try that space (don't fall back to hardcoded spaces)
   // If no space is provided, only try cdf_cdm (global space that exists in all environments)
-  const spacesToTry = space ? [space] : ["cdf_cdm"];
+  const spacesToTry = space ? [space] : [getCdmSpace()];
   const allResults: CogniteAssetInstance[] = [];
 
   for (const instanceSpace of spacesToTry) {
@@ -347,14 +352,14 @@ export async function retrieveTimeSeries(
 ): Promise<CogniteTimeSeriesInstance[]> {
   if (externalIds.length === 0) return [];
 
-  const view = { ...COGNITE_TIMESERIES_VIEW, ...viewOverride };
+  const view = { ...getCogniteTimeSeriesView(), ...viewOverride };
   const chunkSize = 1000;
 
   // IMPORTANT: The view is always in cdf_cdm space (global CDM view)
   // but the instances can be in different spaces
   // If a space is provided, ONLY try that space (don't fall back to hardcoded spaces)
   // If no space is provided, only try cdf_cdm (global space that exists in all environments)
-  const spacesToTry = space ? [space] : ["cdf_cdm"];
+  const spacesToTry = space ? [space] : [getCdmSpace()];
   const allResults: CogniteTimeSeriesInstance[] = [];
 
   for (const instanceSpace of spacesToTry) {
@@ -432,7 +437,7 @@ export async function retrieveAsset(
   instanceSpace?: string,
   viewOverride?: Partial<ViewReference>
 ): Promise<CogniteAssetInstance | undefined> {
-  const view = { ...COGNITE_ASSET_VIEW, ...viewOverride };
+  const view = { ...getCogniteAssetView(), ...viewOverride };
   const trimmed = instanceSpace?.trim();
   if (trimmed) {
     const results = await retrieveAssets(sdk, [externalId], trimmed, view);
@@ -447,9 +452,9 @@ export async function retrieveAsset(
   let results = await retrieveAssets(sdk, [externalId]);
   if (results[0]) return results[0];
   const isDefaultCdmView =
-    view.space === COGNITE_ASSET_VIEW.space &&
-    view.externalId === COGNITE_ASSET_VIEW.externalId &&
-    view.version === COGNITE_ASSET_VIEW.version;
+    view.space === getCogniteAssetView().space &&
+    view.externalId === getCogniteAssetView().externalId &&
+    view.version === getCogniteAssetView().version;
   if (isDefaultCdmView) {
     return undefined;
   }
@@ -476,7 +481,7 @@ export async function retrieveTimeSeries_single(
   externalId: string,
   options?: RetrieveTimeSeriesSingleOptions
 ): Promise<CogniteTimeSeriesInstance | undefined> {
-  const view = { ...COGNITE_TIMESERIES_VIEW, ...options?.view };
+  const view = { ...getCogniteTimeSeriesView(), ...options?.view };
   const trimmedSpace = options?.instanceSpace?.trim();
   if (trimmedSpace) {
     const rows = await retrieveTimeSeries(sdk, [externalId], trimmedSpace, view);
@@ -485,9 +490,9 @@ export async function retrieveTimeSeries_single(
   let rows = await retrieveTimeSeries(sdk, [externalId]);
   if (rows[0]) return rows[0];
   const isDefaultCdmView =
-    view.space === COGNITE_TIMESERIES_VIEW.space &&
-    view.externalId === COGNITE_TIMESERIES_VIEW.externalId &&
-    view.version === COGNITE_TIMESERIES_VIEW.version;
+    view.space === getCogniteTimeSeriesView().space &&
+    view.externalId === getCogniteTimeSeriesView().externalId &&
+    view.version === getCogniteTimeSeriesView().version;
   if (isDefaultCdmView) {
     return undefined;
   }
@@ -512,7 +517,7 @@ export async function retrieveFiles(
     return [];
   }
 
-  const view: ViewReference = { ...COGNITE_FILE_VIEW, ...options?.viewOverride };
+  const view: ViewReference = { ...getCogniteFileView(), ...options?.viewOverride };
   const instanceSpace = options?.instanceSpace?.trim() || view.space;
 
   try {

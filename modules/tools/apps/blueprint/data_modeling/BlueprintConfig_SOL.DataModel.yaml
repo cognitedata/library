@@ -1,0 +1,10 @@
+space: dm_sol_blueprint_app
+externalId: BlueprintConfig_SOL
+name: Blueprint config SOL
+description: Solution data model that exposes the Blueprint config view.
+version: "{{ blueprint_config_version }}"
+views:
+  - space: dm_sol_blueprint_app
+    externalId: BlueprintConfig
+    version: "{{ blueprint_config_version }}"
+    type: view

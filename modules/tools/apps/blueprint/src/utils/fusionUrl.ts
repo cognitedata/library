@@ -9,6 +9,7 @@
  * - File (DMS): https://{org}.fusion.cognite.com/{project}/data-management/explorer/…
  */
 
+import { getAppConfig as getBlueprintConfig } from "@/app-config";
 import { currentAppIdentity } from "@/config/app-identity";
 import { type AppDeployment, currentDeployment, getRuntimeProject } from "@/config/deployment";
 import {
@@ -17,6 +18,11 @@ import {
   parseFusionHostFromUrl,
   serializeFusionNavigationState,
 } from "@/contexts/fusionHostNavigation";
+import {
+  getCogniteAssetView,
+  getCogniteFileView,
+  getCogniteTimeSeriesView,
+} from "@/utils/cdf/cdm-views";
 import appConfig from "../../app.json";
 
 // ============================================================================
@@ -45,8 +51,10 @@ interface FileUrlOptions extends FusionUrlOptions {
 // Constants
 // ============================================================================
 
-/** Default Cognite Fusion base domain */
-const FUSION_DOMAIN = "fusion.cognite.com";
+/** Default Cognite Fusion base domain from the config node. */
+function getFusionDomain(): string {
+  return getBlueprintConfig().fusion.hostSuffix.replace(/^\./, "");
+}
 
 /**
  * Extract cluster hostname from baseUrl (e.g., "https://az-eastus-1.cognitedata.com" -> "az-eastus-1.cognitedata.com")
@@ -107,7 +115,7 @@ function getAppConfig() {
 
 /** Fusion host for an org, or the org-less Fusion host when the org is unknown. */
 function fusionHost(subdomain: string | undefined): string {
-  return subdomain ? `${subdomain}.${FUSION_DOMAIN}` : FUSION_DOMAIN;
+  return subdomain ? `${subdomain}.${getFusionDomain()}` : getFusionDomain();
 }
 
 // ============================================================================
@@ -217,7 +225,7 @@ export function generateBlueprintShareUrl(
     ? `/custom-apps/development/${appExternalId}/${port}`
     : `/custom-apps/app/${appExternalId}`;
 
-  const baseUrl = `https://${subdomain}.${FUSION_DOMAIN}/${project}${path}`;
+  const baseUrl = `https://${subdomain}.${getFusionDomain()}/${project}${path}`;
 
   const params = new URLSearchParams();
   if (cluster) params.set("cluster", cluster);
@@ -340,19 +348,19 @@ export function generateDmsFileFusionUrl(
  * generateDmsFileSearchUrl(
  *   "site_a:file:5914965671723912",
  *   "sp_site_a",
- *   "cdf_cdm",
+ *   "sp_dm",
  *   "v1",
  *   "CogniteFile"
  * )
- * // → https://acme.fusion.cognite.com/acme-prod/search/file/cdf_cdm/v1/CogniteFile/sp_site_a/site_a%3Afile%3A5914965671723912?cluster=…
+ * // → https://acme.fusion.cognite.com/acme-prod/search/file/sp_dm/v1/CogniteFile/sp_site_a/site_a%3Afile%3A5914965671723912?cluster=…
  * ```
  */
 export function generateDmsFileSearchUrl(
   externalId: string,
   instanceSpace: string,
-  viewSpace = "cdf_cdm",
-  viewVersion = "v1",
-  viewExternalId = "CogniteFile",
+  viewSpace = getCogniteFileView().space,
+  viewVersion = getCogniteFileView().version,
+  viewExternalId = getCogniteFileView().externalId,
   options: FusionUrlOptions = {}
 ): string {
   const encodedInstanceSpace = encodeURIComponent(instanceSpace);
@@ -385,9 +393,9 @@ export function generateDmsFileSearchUrl(
 export function generateDmsAssetFusionUrl(
   externalId: string,
   instanceSpace: string,
-  viewSpace = "cdf_cdm",
-  viewVersion = "v1",
-  viewExternalId = "CogniteAsset",
+  viewSpace = getCogniteAssetView().space,
+  viewVersion = getCogniteAssetView().version,
+  viewExternalId = getCogniteAssetView().externalId,
   options: FusionUrlOptions = {}
 ): string {
   const encodedInstanceSpace = encodeURIComponent(instanceSpace);
@@ -468,7 +476,7 @@ export function generateTimeseriesFusionUrl(
 export function generateDmsTimeseriesFusionUrl(
   externalId: string,
   instanceSpace: string,
-  viewSpace = "cdf_cdm",
+  viewSpace = getCogniteTimeSeriesView().space,
   viewVersion = "v1",
   viewExternalId = "CogniteTimeSeries",
   options: FusionUrlOptions = {}

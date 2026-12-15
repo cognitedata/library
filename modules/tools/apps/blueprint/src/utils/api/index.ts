@@ -6,6 +6,7 @@
  * - learning/endpoints/handle-agent-action-loops.md
  */
 
+import { getAppConfig } from "@/app-config";
 import type { CogniteClient } from "@cognite/sdk";
 
 // ============================================================================
@@ -28,9 +29,11 @@ import type { CogniteClient } from "@cognite/sdk";
 export const CDF_API_VERSION = "alpha";
 
 /**
- * Default base URL for CDF API
+ * Default base URL for CDF API from the config node.
  */
-export const DEFAULT_CDF_BASE_URL = "https://api.cognitedata.com";
+export function getDefaultCdfBaseUrl(): string {
+  return getAppConfig().fusion.defaultBaseUrl;
+}
 
 /**
  * Maximum messages per agent conversation turn
@@ -71,7 +74,7 @@ export interface ClientConfig {
 export function getClientConfig(client: CogniteClient): ClientConfig {
   const clientWithHelpers = client as CogniteClient & CogniteClientWithHelpers;
   return {
-    baseUrl: clientWithHelpers.getBaseUrl?.() ?? DEFAULT_CDF_BASE_URL,
+    baseUrl: clientWithHelpers.getBaseUrl?.() ?? getDefaultCdfBaseUrl(),
     headers: clientWithHelpers.getDefaultRequestHeaders?.() ?? {},
   };
 }

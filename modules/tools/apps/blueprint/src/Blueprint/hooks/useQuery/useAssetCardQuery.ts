@@ -1,3 +1,4 @@
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -119,7 +120,7 @@ export const useAssetTimeSeriesQuery = (
     queryFn: async (): Promise<CogniteTimeSeriesInstance[]> => {
       const client = requireSdk(sdk);
 
-      const assetSpace = instanceSpace || "cdf_cdm";
+      const assetSpace = instanceSpace || getCdmSpace();
       const merged: CogniteTimeSeriesInstance[] = [];
 
       // Path 1: direct relation links from the asset instance

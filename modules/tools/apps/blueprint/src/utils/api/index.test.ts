@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CDFAPIError,
   CDF_API_VERSION,
-  DEFAULT_CDF_BASE_URL,
   MAX_MESSAGES_PER_TURN,
   buildAgentChatUrl,
   createAuthorizedHeaders,
   createCDFHeaders,
   getAgentAPIBaseUrl,
   getClientConfig,
+  getDefaultCdfBaseUrl,
   handleAPIResponse,
   parseSSELine,
   parseSSEStream,
@@ -18,7 +18,7 @@ import {
 describe("api constants", () => {
   it("exports expected constant values", () => {
     expect(CDF_API_VERSION).toBe("alpha");
-    expect(DEFAULT_CDF_BASE_URL).toBe("https://api.cognitedata.com");
+    expect(getDefaultCdfBaseUrl()).toBe("https://api.cognitedata.com");
     expect(MAX_MESSAGES_PER_TURN).toBe(100);
   });
 });
@@ -39,7 +39,7 @@ describe("getClientConfig", () => {
   it("falls back to defaults when helpers are missing", () => {
     const client = {} as CogniteClient;
     expect(getClientConfig(client)).toEqual({
-      baseUrl: DEFAULT_CDF_BASE_URL,
+      baseUrl: getDefaultCdfBaseUrl(),
       headers: {},
     });
   });

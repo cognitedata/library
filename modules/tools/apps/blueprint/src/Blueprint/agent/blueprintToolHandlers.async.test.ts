@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { pendingRuleGraphSnapshotRef } from "@/Blueprint/state";
 import type { RuleGroup } from "@/Blueprint/typings";
 import type { BlueprintDefinition } from "@/Blueprint/typings";
@@ -321,7 +321,7 @@ describe("handleGetBlueprintTimeseriesValues", () => {
       {},
       bp,
       createMockCogniteClient(),
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { items: unknown[] };
@@ -336,7 +336,7 @@ describe("handleGetBlueprintTimeseriesValues", () => {
       {},
       bp,
       createMockCogniteClient(),
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(result.text).toContain("initializing");
@@ -357,7 +357,7 @@ describe("handleGetBlueprintTimeseriesValues", () => {
       { nameFilter: "ti" },
       blueprintWithResources(),
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as {
@@ -391,7 +391,7 @@ describe("dispatchBlueprintClientTool", () => {
     const ctx = {
       blueprint,
       evaluation: undefined,
-      appDmConfig: APP_SETTINGS_DEFAULTS,
+      appDmConfig: getAppSettingsFromNode(),
       sdk,
     };
 
@@ -427,7 +427,7 @@ describe("dispatchBlueprintClientTool", () => {
       {
         blueprint,
         evaluation: undefined,
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
       }
     );
@@ -448,7 +448,7 @@ describe("dispatchBlueprintClientTool", () => {
       {
         blueprint,
         evaluation: undefined,
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
         getLiveOrnateExport: () => liveOrnate,
       }
@@ -466,7 +466,7 @@ describe("dispatchBlueprintClientTool", () => {
       {
         blueprint,
         evaluation: undefined,
-        appDmConfig: APP_SETTINGS_DEFAULTS,
+        appDmConfig: getAppSettingsFromNode(),
         sdk,
         getOpenCommentRootsByShapeId: () => comments,
         getCommentResourceLabel: () => "Pump",
@@ -587,7 +587,7 @@ describe("handleGetBlueprintTimeseriesValues exceedance mode", () => {
       { lookbackHours: 24 },
       undefined,
       createMockCogniteClient(),
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
   });
@@ -597,7 +597,7 @@ describe("handleGetBlueprintTimeseriesValues exceedance mode", () => {
       { lookbackHours: 24, limit: 50 },
       blueprintWithResources(),
       createMockCogniteClient(),
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     const payload = JSON.parse(result.text ?? "{}") as { type?: string; items?: unknown[] };

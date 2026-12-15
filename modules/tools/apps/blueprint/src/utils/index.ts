@@ -44,7 +44,7 @@ export {
 // API utilities
 export {
   CDF_API_VERSION,
-  DEFAULT_CDF_BASE_URL,
+  getDefaultCdfBaseUrl,
   MAX_MESSAGES_PER_TURN,
   getClientConfig,
   getAgentAPIBaseUrl,

@@ -1,0 +1,94 @@
+space: dm_sol_blueprint_app
+externalId: BlueprintConfig
+name: Blueprint config
+description: Read model for the Blueprint config node. One node per CDF project.
+version: "{{ blueprint_config_version }}"
+properties:
+  schemaVersion:
+    name: Schema version
+    description: Content shape version of this config node. Starts at 1. The app rejects a version it does not support.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: schemaVersion
+  name:
+    name: Name
+    description: Human-readable label for this config node, shown in Fusion.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: Short explanation of this config node, shown in Fusion.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: description
+  app:
+    name: App
+    description: App display name, external id (Atlas URI base), and description.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: app
+  dataModel:
+    name: Data model
+    description: View triplets for CDM and shared views, plus the enterprise data model reference.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: dataModel
+  agent:
+    name: Agent
+    description: External id, name, description, model, runtime version, and Query tool settings for the Blueprint AI agent.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: agent
+  accessControl:
+    name: Access control
+    description: CDF group names or ids that grant superuser and editor roles in the Blueprint app.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: accessControl
+  fields:
+    name: Fields
+    description: Default property lists for the file inspector, asset cards, and time series cards.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: fields
+  customer:
+    name: Customer
+    description: Customer vocabulary, report generation prompt template, risk sections, hidden time series prefixes, and rules import sheet names.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: customer
+  limits:
+    name: Limits
+    description: Data-access page, batch, concurrency, cache TTL, and retry caps.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: limits
+  fusion:
+    name: Fusion
+    description: Fusion host suffix, default CDF API base URL, and optional fallback organization when the host frame is not Fusion.
+    container:
+      space: dm_sol_blueprint_app
+      externalId: BlueprintConfig
+      type: container
+    containerPropertyIdentifier: fusion

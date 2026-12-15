@@ -1,20 +1,21 @@
+import {
+  getCdmSpace,
+  getCogniteAssetView,
+  getCogniteFileView,
+  getCogniteTimeSeriesView,
+} from "@/utils/cdf/cdm-views";
 import type { ViewReference } from "@/utils/cdf/index";
 
 export type ResourceKind = "asset" | "timeseries" | "file";
 
-/** The CDM view each resource kind is built on. */
-export const CDM_BASE_VIEWS: Readonly<Record<ResourceKind, ViewReference>> = {
-  asset: { space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" },
-  timeseries: { space: "cdf_cdm", externalId: "CogniteTimeSeries", version: "v1" },
-  file: { space: "cdf_cdm", externalId: "CogniteFile", version: "v1" },
-};
-
-const KIND_BY_CDM_VIEW = new Map<string, ResourceKind>(
-  (Object.entries(CDM_BASE_VIEWS) as [ResourceKind, ViewReference][]).map(([kind, view]) => [
-    `${view.space}:${view.externalId}`,
-    kind,
-  ])
-);
+/** The CDM view each resource kind is built on, read from the installed config node. */
+export function getCdmBaseViews(): Readonly<Record<ResourceKind, ViewReference>> {
+  return {
+    asset: getCogniteAssetView(),
+    timeseries: getCogniteTimeSeriesView(),
+    file: getCogniteFileView(),
+  };
+}
 
 /**
  * The resource kind a view is, from the view itself and every view it implements (any version).
@@ -23,12 +24,20 @@ const KIND_BY_CDM_VIEW = new Map<string, ResourceKind>(
 export function kindFromViewChain(
   chain: ReadonlyArray<Pick<ViewReference, "space" | "externalId">>
 ): ResourceKind | undefined {
+  const baseViews = getCdmBaseViews();
+  const kindByView = new Map<string, ResourceKind>(
+    (Object.entries(baseViews) as [ResourceKind, ViewReference][]).map(([kind, view]) => [
+      `${view.space}:${view.externalId}`,
+      kind,
+    ])
+  );
   for (const view of chain) {
-    const kind = KIND_BY_CDM_VIEW.get(`${view.space}:${view.externalId}`);
+    const kind = kindByView.get(`${view.space}:${view.externalId}`);
     if (kind) return kind;
   }
   return undefined;
 }
+void getCdmSpace;
 
 /**
  * The name test the app used before views were classified by what they implement. Still used when a

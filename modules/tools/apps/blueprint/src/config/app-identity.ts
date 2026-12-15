@@ -1,14 +1,8 @@
 /**
- * The app's name, id and description for the project it runs in: the base values in app.json,
- * with `projectOverrides.<project>` merged over them ("Blueprint" unless a project sets its own).
- * scripts/lib/app-identity.mjs is its twin for the deploy scripts.
- *
- * Read the identity only through here (Atlas server URIs, share links, the tab title), never
- * `appJson.name` / `appJson.externalId` directly.
+ * Runtime app identity (name, externalId, description) from the installed Blueprint config node.
+ * `appIdentity(json, project)` remains for deploy-time / unit-test inspection of `app.json`.
  */
-import appJson from "../../app.json";
-
-import { getRuntimeProject } from "./deployment";
+import { getAppConfig } from "@/app-config";
 import { applyProjectOverrides } from "./project-overrides";
 
 export type AppIdentity = { name: string; externalId: string; description: string };
@@ -39,7 +33,8 @@ export function appIdentity(json: IdentitySource, project: string | undefined): 
   };
 }
 
-/** The identity for `project`, or for the project the app runs in (base values until known). */
-export function currentAppIdentity(project: string | undefined = getRuntimeProject()): AppIdentity {
-  return appIdentity(appJson as IdentitySource, project);
+/** Runtime app identity from the installed `blueprint_config` node. */
+export function currentAppIdentity(_project?: string): AppIdentity {
+  const { name, externalId, description } = getAppConfig().app;
+  return { name, externalId, description };
 }

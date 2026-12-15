@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS, resolvedAppView } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode, resolvedAppView } from "@/Blueprint/service/app-settings.service";
 import type { BlueprintDefinition, PropertyBinding } from "@/Blueprint/typings";
 import { CARD_SECTION_KEYS } from "@/Blueprint/utils/card-field-groups";
 import {
@@ -24,12 +24,12 @@ const viewPropsQuery = { data: [{ identifier: "description", category: "scalar" 
 
 const assetFieldStorageKey = buildViewCardFieldStorageKey(
   "asset-card-fields",
-  resolvedAppView(APP_SETTINGS_DEFAULTS, "Asset")
+  resolvedAppView(getAppSettingsFromNode(), "Asset")
 );
 
 // Consumed via a direct hook import; mocking it avoids building the full provider tree for this test.
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: APP_SETTINGS_DEFAULTS }),
+  useAppConfig: () => ({ config: getAppSettingsFromNode() }),
 }));
 
 // Consumed via direct hook import; stubbed so the test controls relation view properties.

@@ -1,3 +1,10 @@
+import { getLimits } from "@/app-config";
+import {
+  getCdmSpace,
+  getCogniteAssetView,
+  getCogniteFileView,
+  getCogniteTimeSeriesView,
+} from "@/utils/cdf/cdm-views";
 import { withDmsLeafRetry } from "@/utils/cdf/dms-concurrency";
 import type { InstanceReference } from "@/utils/cdf/instance-reference";
 import { type AnnotationEdge, isAnnotationEdge } from "@/utils/cdf/type-guards";
@@ -11,7 +18,6 @@ import type { OrnateFileAnnotation } from "./types";
 
 const log = createLogger("file-url/cdf");
 
-const FILE_URL_CACHE_TTL_MS = 4 * 60 * 1000;
 const fileUrlCache = new Map<string, { url: string; expiresAt: number }>();
 
 export const FILE_DATA_CACHE_MAX_BYTES_DEFAULT = 300 * 1024 * 1024; // ~300 MB
@@ -93,11 +99,13 @@ export type DiagramAnnotationViewConfig = {
   fileView: { space: string; externalId: string; version: string };
 };
 
-const DEFAULT_DIAGRAM_VIEWS: DiagramAnnotationViewConfig = {
-  assetView: { space: "cdf_cdm", externalId: "CogniteAsset", version: "v1" },
-  timeSeriesView: { space: "cdf_cdm", externalId: "CogniteTimeSeries", version: "v1" },
-  fileView: { space: "cdf_cdm", externalId: "CogniteFile", version: "v1" },
-};
+function getDefaultDiagramViews(): DiagramAnnotationViewConfig {
+  return {
+    assetView: getCogniteAssetView(),
+    timeSeriesView: getCogniteTimeSeriesView(),
+    fileView: getCogniteFileView(),
+  };
+}
 
 type NodeRef = { space: string; externalId: string };
 
@@ -371,7 +379,7 @@ const loadFile =
             downloadUrl = downloadUrlResponse[0].downloadUrl;
             fileUrlCache.set(cacheKey, {
               url: downloadUrl,
-              expiresAt: Date.now() + FILE_URL_CACHE_TTL_MS,
+              expiresAt: Date.now() + getLimits().fileUrlCacheTtlMs,
             });
           }
 
@@ -481,17 +489,21 @@ export type RawCDFBox = {
   yMin: string;
 };
 
-const COGNITE_DIAGRAM_ANNOTATION_VIEW = {
-  type: "view" as const,
-  space: "cdf_cdm",
-  externalId: "CogniteDiagramAnnotation",
-  version: "v1",
-};
+function getCogniteDiagramAnnotationView() {
+  return {
+    type: "view" as const,
+    space: getCdmSpace(),
+    externalId: "CogniteDiagramAnnotation",
+    version: "v1",
+  };
+}
 
 const ANNOTATION_LIST_PAGE_SIZE = 1000;
 const MAX_ANNOTATION_LIST_PAGES = 500;
 
-const ANNOTATION_START_NODE_SPACES = ["cdf_cdm"] as const;
+function getAnnotationStartNodeSpaces(): readonly string[] {
+  return [getCdmSpace()];
+}
 
 /**
  * Build startNode filters for diagram annotation edges.
@@ -510,7 +522,7 @@ function diagramAnnotationStartNodeFilter(fileRef: { space: string; externalId: 
   };
 
   add(fileRef.space, fileRef.externalId);
-  for (const space of ANNOTATION_START_NODE_SPACES) {
+  for (const space of getAnnotationStartNodeSpaces()) {
     add(space, fileRef.externalId);
   }
 
@@ -547,7 +559,7 @@ async function listDiagramAnnotationEdgesForFile(
       () =>
         sdk.instances.list({
           instanceType: "edge",
-          sources: [{ source: COGNITE_DIAGRAM_ANNOTATION_VIEW }],
+          sources: [{ source: getCogniteDiagramAnnotationView() }],
           filter: diagramAnnotationStartNodeFilter(fileRef),
           limit: ANNOTATION_LIST_PAGE_SIZE,
           ...(cursor ? { cursor } : {}),
@@ -774,7 +786,7 @@ export const getAnnotationsFromCDF =
       );
     }
 
-    const views = diagramViews ?? DEFAULT_DIAGRAM_VIEWS;
+    const views = diagramViews ?? getDefaultDiagramViews();
     const cacheKey = fileAnnotationCacheKey(
       { space: fileRef.space, externalId: fileRef.externalId },
       views

@@ -1,9 +1,11 @@
 import { resolvedAppView } from "@/Blueprint/service/app-settings.service";
+import { getLimits } from "@/app-config";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { extractInstanceProps } from "@/utils/cdf";
 import { cdmFileToLegacy, searchFiles } from "@/utils/cdf/cdm-helpers";
 import type { CogniteFileInstance } from "@/utils/cdf/cdm-types";
 import { isPdfFile } from "@/utils/cdf/cdm-types";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { withDmsLeafRetry } from "@/utils/cdf/dms-concurrency";
 import { CACHE_STALE_TIME, useSDK } from "@/utils/react";
 import type { CogniteClient, FileInfo } from "@cognite/sdk";
@@ -23,7 +25,6 @@ export type UsePopulateDocumentsOptions = {
 };
 
 const EMPTY_SET = new Set<string>();
-const RECENT_FILES_LIMIT = 50;
 
 function toLegacyPdfFiles(
   instances: CogniteFileInstance[],
@@ -107,7 +108,7 @@ async function listRecentFileInstances(
         },
         instanceType: "node",
         sort: [{ property: [sortProperty], direction: "descending" }],
-        limit: RECENT_FILES_LIMIT,
+        limit: getLimits().recentFilesLimit,
       } as Parameters<typeof sdk.instances.search>[0])
     );
     return unwrapFileNodes(
@@ -116,7 +117,7 @@ async function listRecentFileInstances(
     );
   } catch {
     const raw = await listFileNodes(sdk, fileView, {
-      limit: RECENT_FILES_LIMIT * 2,
+      limit: getLimits().recentFilesLimit * 2,
       paginateAll: false,
     });
     const instances = unwrapFileNodes(raw, fileView);
@@ -126,7 +127,7 @@ async function listRecentFileInstances(
         const bTime = Date.parse(String(b.uploadedTime ?? 0));
         return bTime - aTime;
       })
-      .slice(0, RECENT_FILES_LIMIT);
+      .slice(0, getLimits().recentFilesLimit);
   }
 }
 
@@ -155,7 +156,7 @@ export function usePopulateDocuments(
   const assetsKey = useMemo(
     () =>
       uniqueAssets
-        .map((a) => `${a.assetSpace ?? "cdf_cdm"}:${a.assetExternalId}`)
+        .map((a) => `${a.assetSpace ?? getCdmSpace()}:${a.assetExternalId}`)
         .sort()
         .join("|"),
     [uniqueAssets]
@@ -169,7 +170,7 @@ export function usePopulateDocuments(
       if (!sdk || uniqueAssets.length === 0) return [];
 
       const assetReferences = uniqueAssets.map((a) => ({
-        space: a.assetSpace ?? "cdf_cdm",
+        space: a.assetSpace ?? getCdmSpace(),
         externalId: a.assetExternalId,
       }));
 

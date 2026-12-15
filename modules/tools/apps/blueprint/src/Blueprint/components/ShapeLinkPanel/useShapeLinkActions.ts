@@ -1,7 +1,7 @@
 import type { Link } from "@/Blueprint/Blueprint/LinkControl/types";
 import { useRuleViewKinds } from "@/Blueprint/hooks/useQuery/useRuleViewKinds";
 import { useUnitCatalog } from "@/Blueprint/hooks/useQuery/useUnitCatalog";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { activeBlueprintAtom } from "@/Blueprint/state";
 import { type ManualLinkKind, linkedDrawingKind } from "@/Blueprint/utils/annotation-targets";
 import { recordWithShapeRuleGroups } from "@/Blueprint/utils/canvas-history-adapter";
@@ -103,7 +103,7 @@ export function useShapeLinkActions(
     const target: ShapeLinkTarget = {
       kind,
       externalId: resource.externalId,
-      space: dmsSpaceOf(resource) || config[view]?.space || APP_SETTINGS_DEFAULTS[view]?.space,
+      space: dmsSpaceOf(resource) || config[view]?.space || getAppSettingsFromNode()[view]?.space,
       name: resource.name || resource.externalId,
       unit: kind === "timeseries" ? resolveTimeSeriesUnitLabel(resource, unitCatalog) : undefined,
     };

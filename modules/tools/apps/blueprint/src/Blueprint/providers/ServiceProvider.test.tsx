@@ -1,5 +1,5 @@
-import { AppSettingsService } from "@/Blueprint/service/app-settings.service";
 import BlueprintDMSService from "@/Blueprint/service/blueprint-dms.service";
+import { installTestAppConfig } from "@/__mocks__/app-config";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
 import * as appSdk from "@cognite/app-sdk/react";
 import type { CogniteClient } from "@cognite/sdk";
@@ -15,7 +15,6 @@ vi.mock("@cognite/app-sdk/react", () => ({
 // Service class instantiated inside provider; stubbed to prevent DMS network calls during boot.
 vi.mock("@/Blueprint/service/blueprint-dms.service", () => ({
   default: class MockBlueprintDMSService {
-    static loadAppConfig = vi.fn().mockResolvedValue(null);
     static ensureBlueprintUser = vi.fn().mockResolvedValue("");
     constructor(_client: unknown, _user: unknown) {
       void _client;
@@ -47,12 +46,9 @@ describe("ServiceProvider", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "debug").mockImplementation(() => {});
-    vi.spyOn(AppSettingsService, "load").mockResolvedValue({
-      dataModelSettings: {},
-      application: {},
+    installTestAppConfig({
       accessControl: { superuserGroupIds: [], editorGroupIds: [] },
     });
-    vi.mocked(BlueprintDMSService.loadAppConfig).mockResolvedValue(null);
     vi.mocked(BlueprintDMSService.ensureBlueprintUser).mockResolvedValue("");
     vi.mocked(appSdk.useCogniteSdk).mockReturnValue(createMockCogniteClient());
   });
@@ -180,9 +176,7 @@ describe("ServiceProvider", () => {
     vi.mocked(mock.groups.list).mockResolvedValue([
       { name: "Blueprint Superusers", id: 1, sourceId: "sg-1" },
     ] as never);
-    vi.spyOn(AppSettingsService, "load").mockResolvedValue({
-      dataModelSettings: {},
-      application: {},
+    installTestAppConfig({
       accessControl: { superuserGroupIds: ["Blueprint Superusers"], editorGroupIds: [] },
     });
     vi.mocked(appSdk.useCogniteSdk).mockReturnValue(mock);
@@ -213,9 +207,7 @@ describe("ServiceProvider", () => {
     vi.mocked(mock.groups.list).mockResolvedValue([
       { name: "Blueprint Editors", id: 2, sourceId: "ed-1" },
     ] as never);
-    vi.spyOn(AppSettingsService, "load").mockResolvedValue({
-      dataModelSettings: {},
-      application: {},
+    installTestAppConfig({
       accessControl: { superuserGroupIds: [], editorGroupIds: ["blueprint-editors"] },
     });
     vi.mocked(appSdk.useCogniteSdk).mockReturnValue(mock);
@@ -245,9 +237,7 @@ describe("ServiceProvider", () => {
         ext: { email: "super@test.com", fuid: "fuid-super", ext_group_ids: ["grp-super"] },
       });
       vi.mocked(mock.authenticate).mockResolvedValue(token);
-      vi.spyOn(AppSettingsService, "load").mockResolvedValue({
-        dataModelSettings: {},
-        application: {},
+      installTestAppConfig({
         accessControl: { superuserGroupIds: ["grp-super"], editorGroupIds: [] },
       });
       vi.mocked(appSdk.useCogniteSdk).mockReturnValue(mock);
@@ -282,14 +272,8 @@ describe("ServiceProvider", () => {
     });
     vi.mocked(mock.authenticate).mockResolvedValue(token);
     vi.mocked(mock.groups.list).mockResolvedValue([]);
-    vi.spyOn(AppSettingsService, "load").mockResolvedValue({
-      dataModelSettings: {},
-      application: {},
-      accessControl: { superuserGroupIds: [], editorGroupIds: [] },
-    });
-    vi.mocked(BlueprintDMSService.loadAppConfig).mockResolvedValue({
+    installTestAppConfig({
       accessControl: { superuserGroupIds: ["dms-grp"], editorGroupIds: [] },
-      dataModelSettings: null,
     });
     vi.mocked(appSdk.useCogniteSdk).mockReturnValue(mock);
 

@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import * as appSettings from "@/Blueprint/service/app-settings.service";
 import { makeBlueprintDefinition, makeCanvasShape } from "@/test-utils/factories";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
@@ -31,7 +31,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: [] },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(result.text).toMatch(/non-empty array/);
@@ -42,7 +42,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk"] },
       undefined,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(result.text).toMatch(/No blueprint loaded/);
@@ -54,7 +54,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk"] },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -77,7 +77,7 @@ describe("queryCanvasAssetProperties", () => {
       ],
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list).mockResolvedValue({
@@ -103,7 +103,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk"], limit: 5 },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -120,7 +120,7 @@ describe("queryCanvasAssetProperties", () => {
     const blueprint = makeBlueprintDefinition({
       ornateShapes: [makeCanvasShape({ attrs: { id: "shape-1", coreAssetExternalId: "asset-1" } })],
     });
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
     vi.mocked(sdk.views.retrieve).mockResolvedValue({
       items: [
@@ -156,7 +156,7 @@ describe("queryCanvasAssetProperties", () => {
       },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -179,7 +179,7 @@ describe("queryCanvasAssetProperties", () => {
     const blueprint = makeBlueprintDefinition({
       ornateShapes: [makeCanvasShape({ attrs: { id: "shape-1", coreAssetExternalId: "asset-1" } })],
     });
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     vi.mocked(sdk.views.retrieve).mockResolvedValue({
       items: [
         {
@@ -195,7 +195,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["name"], filterProperty: "zzz", filterValue: 1 },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(sdk.instances.list).not.toHaveBeenCalled();
@@ -218,7 +218,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk"] },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
     expect(result.ok).toBe(false);
     expect(result.text).toMatch(/Asset view is not configured/);
@@ -236,7 +236,7 @@ describe("queryCanvasAssetProperties", () => {
       ],
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list).mockResolvedValue({
@@ -278,7 +278,7 @@ describe("queryCanvasAssetProperties", () => {
       },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -299,7 +299,7 @@ describe("queryCanvasAssetProperties", () => {
       ],
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list)
@@ -338,7 +338,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk"] },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -357,7 +357,7 @@ describe("queryCanvasAssetProperties", () => {
       ],
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list).mockResolvedValue({
@@ -389,7 +389,7 @@ describe("queryCanvasAssetProperties", () => {
       },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -409,7 +409,7 @@ describe("queryCanvasAssetProperties", () => {
       ),
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list).mockResolvedValue({
@@ -430,7 +430,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk", "criticalRisk", "name"] },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -449,7 +449,7 @@ describe("queryCanvasAssetProperties", () => {
       ],
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list).mockResolvedValue({
@@ -476,7 +476,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["parent", "notes"] },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);
@@ -496,7 +496,7 @@ describe("queryCanvasAssetProperties", () => {
       ],
     });
 
-    const assetView = APP_SETTINGS_DEFAULTS.Asset!;
+    const assetView = getAppSettingsFromNode().Asset!;
     const viewKey = `${assetView.externalId}/${assetView.version}`;
 
     vi.mocked(sdk.instances.list).mockResolvedValue({
@@ -519,7 +519,7 @@ describe("queryCanvasAssetProperties", () => {
       { properties: ["criticalRisk"], filterProperty: "   " },
       blueprint,
       sdk,
-      APP_SETTINGS_DEFAULTS
+      getAppSettingsFromNode()
     );
 
     expect(result.ok).toBe(true);

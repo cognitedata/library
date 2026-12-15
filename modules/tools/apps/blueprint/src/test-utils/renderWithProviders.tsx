@@ -1,7 +1,7 @@
 import type { ServiceContextType } from "@/Blueprint/providers/ServiceProvider";
 import { ServiceContext } from "@/Blueprint/providers/ServiceProvider";
 import type { IBlueprintDMSServiceStatic } from "@/Blueprint/service/IBlueprintDMSService";
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import BlueprintDMSService from "@/Blueprint/service/blueprint-dms.service";
 import type { User } from "@/Blueprint/typings";
 import { AppConfigContext } from "@/contexts/app-config-context";
@@ -21,7 +21,7 @@ import { createMockCogniteClient } from "./mockClient";
 
 /** Production-default config for tests — matches `AppConfigContext.test.tsx` loader shape. */
 export const defaultTestAppConfigValue = {
-  config: APP_SETTINGS_DEFAULTS,
+  config: getAppSettingsFromNode(),
   application: {},
   accessControl: { superuserGroupIds: [] as string[], editorGroupIds: [] as string[] },
   isLoading: false,

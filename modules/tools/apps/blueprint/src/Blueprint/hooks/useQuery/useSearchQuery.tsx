@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS } from "@/Blueprint/service/app-settings.service";
+import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import {
   cdmAssetToLegacy,
@@ -38,9 +38,10 @@ export const useSearchQuery = (query: string) => {
         return { files: [], assets: [], timeseries: [], filesLinkedToAssetByAssetId: {} };
       }
 
-      const fileView = config.File ?? APP_SETTINGS_DEFAULTS.File;
-      const assetView = config.Asset ?? APP_SETTINGS_DEFAULTS.Asset;
-      const timeSeriesView = config["Time Series"] ?? APP_SETTINGS_DEFAULTS["Time Series"];
+      const nodeSettings = getAppSettingsFromNode();
+      const fileView = config.File ?? nodeSettings.File;
+      const assetView = config.Asset ?? nodeSettings.Asset;
+      const timeSeriesView = config["Time Series"] ?? nodeSettings["Time Series"];
       if (!fileView || !assetView || !timeSeriesView) {
         return { files: [], assets: [], timeseries: [], filesLinkedToAssetByAssetId: {} };
       }

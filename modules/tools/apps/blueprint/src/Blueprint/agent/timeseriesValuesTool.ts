@@ -11,8 +11,8 @@ import {
 } from "@/Blueprint/agent/timeseriesExceedanceOutput";
 import { loadUnitCatalog } from "@/Blueprint/hooks/useQuery/useUnitCatalog";
 import {
-  APP_SETTINGS_DEFAULTS,
   type AppSettings,
+  getAppSettingsFromNode,
   resolvedAppView,
 } from "@/Blueprint/service/app-settings.service";
 import type { BlueprintDefinition, PropertyBinding, RuleGroup } from "@/Blueprint/typings";
@@ -25,10 +25,12 @@ import {
   rulesForKind,
   shapeLinkFromAttrs,
 } from "@/Blueprint/utils/rule-targeting";
+import { getLimits } from "@/app-config";
 import { type OrnateExport, flattenOrnateExport } from "@/ornate/ornate";
 import type { ToolExecutionResult } from "@/services/atlas-agent/toolHandlers";
 import { retrieveTimeSeries } from "@/utils/cdf/cdm-helpers";
 import type { CogniteTimeSeriesInstance } from "@/utils/cdf/cdm-types";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { type LinkedShapeRef, fetchBindingValues } from "@/utils/cdf/data-sources/binding-values";
 import { buildDataSourceCatalog } from "@/utils/cdf/data-sources/catalog";
 import { instanceKey } from "@/utils/cdf/data-sources/read-values";
@@ -104,7 +106,7 @@ async function readSeriesNodes(
   for (const inst of read.flat()) {
     if (!inst.externalId) continue;
     out.set(
-      instanceKey({ space: inst.space?.trim() || "cdf_cdm", externalId: inst.externalId }),
+      instanceKey({ space: inst.space?.trim() || getCdmSpace(), externalId: inst.externalId }),
       inst
     );
   }
@@ -126,8 +128,6 @@ const iso = (ms: number | undefined | null): string | null =>
 
 type Point = { timestamp: number; value: string | number };
 
-const WINDOW_PAGE = 10_000;
-const WINDOW_MAX_REQUESTS = 16;
 const EXCEEDANCES_CAP = 50;
 
 function pointsOf(response: unknown): Point[] | undefined {
@@ -172,7 +172,7 @@ export async function readNewestWindowDatapoints(
   let collected = 0;
   let sliceEnd = endMs;
   let sliceMs = Math.max(60_000, Math.ceil((endMs - startMs) / 8));
-  for (let request = 0; request < WINDOW_MAX_REQUESTS; request++) {
+  for (let request = 0; request < getLimits().tsWindowMaxRequests; request++) {
     if (sliceEnd <= startMs || collected >= maxPoints) break;
     const sliceStart = Math.max(startMs, sliceEnd - sliceMs);
     const item = items[itemIndex];
@@ -182,7 +182,7 @@ export async function readNewestWindowDatapoints(
         items: [item],
         start: sliceStart,
         end: sliceEnd,
-        limit: WINDOW_PAGE,
+        limit: getLimits().tsWindowPageSize,
         ignoreUnknownIds: true,
       } as DatapointsMultiQuery)
     );
@@ -193,7 +193,7 @@ export async function readNewestWindowDatapoints(
       continue;
     }
     const rawCount = (response as Array<{ datapoints?: unknown[] }>)[0]?.datapoints?.length ?? 0;
-    if (rawCount >= WINDOW_PAGE && sliceEnd - sliceStart > 1_000) {
+    if (rawCount >= getLimits().tsWindowPageSize && sliceEnd - sliceStart > 1_000) {
       sliceMs = Math.max(1_000, Math.floor((sliceEnd - sliceStart) / 4));
       continue;
     }
@@ -422,7 +422,7 @@ export async function handleGetBlueprintTimeseriesValues(
   liveOrnate?: OrnateExport
 ): Promise<ToolExecutionResult> {
   if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const appSettings = appDmConfig ?? APP_SETTINGS_DEFAULTS;
+  const appSettings = appDmConfig ?? getAppSettingsFromNode();
 
   const nameFilter = text(args.nameFilter).toLowerCase();
   const limit = Math.max(1, Math.min(200, Number(args.limit) || 100));

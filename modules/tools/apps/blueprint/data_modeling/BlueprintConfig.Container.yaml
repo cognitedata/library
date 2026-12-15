@@ -1,0 +1,83 @@
+space: dm_sol_blueprint_app
+externalId: BlueprintConfig
+name: Blueprint config
+description: Stores one Blueprint app config node per CDF project.
+usedFor: node
+properties:
+  schemaVersion:
+    name: Schema version
+    description: Content shape version of this config node. Starts at 1. The app rejects a version it does not support.
+    nullable: false
+    type:
+      list: false
+      type: int32
+  name:
+    name: Name
+    description: Human-readable label for this config node, shown in Fusion.
+    nullable: true
+    type:
+      list: false
+      type: text
+  description:
+    name: Description
+    description: Short explanation of this config node, shown in Fusion.
+    nullable: true
+    type:
+      list: false
+      type: text
+  app:
+    name: App
+    description: App display name, external id (Atlas URI base), and description.
+    nullable: false
+    type:
+      list: false
+      type: json
+  dataModel:
+    name: Data model
+    description: View triplets for CDM and shared views, plus the enterprise data model reference.
+    nullable: false
+    type:
+      list: false
+      type: json
+  agent:
+    name: Agent
+    description: External id, name, description, model, runtime version, and Query tool settings for the Blueprint AI agent.
+    nullable: false
+    type:
+      list: false
+      type: json
+  accessControl:
+    name: Access control
+    description: CDF group names or ids that grant superuser and editor roles in the Blueprint app.
+    nullable: false
+    type:
+      list: false
+      type: json
+  fields:
+    name: Fields
+    description: Default property lists for the file inspector, asset cards, and time series cards.
+    nullable: false
+    type:
+      list: false
+      type: json
+  customer:
+    name: Customer
+    description: Customer vocabulary, report generation prompt template, risk sections, hidden time series prefixes, and rules import sheet names.
+    nullable: false
+    type:
+      list: false
+      type: json
+  limits:
+    name: Limits
+    description: Data-access page, batch, concurrency, cache TTL, and retry caps.
+    nullable: false
+    type:
+      list: false
+      type: json
+  fusion:
+    name: Fusion
+    description: Fusion host suffix, default CDF API base URL, and optional fallback organization when the host frame is not Fusion.
+    nullable: false
+    type:
+      list: false
+      type: json

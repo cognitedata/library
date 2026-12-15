@@ -43,6 +43,7 @@ import type { OrnateShapeConfig } from "@/ornate/shapes";
 import { selectedShapesAtom } from "@/ornate/state";
 import { retrieveFile } from "@/utils/cdf/cdm-helpers";
 import type { CogniteFileInstance } from "@/utils/cdf/cdm-types";
+import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { Button, Flex, Icon, Overline } from "@cognite/cogs.js";
 import type { Node } from "konva/lib/Node";
 import type { Node as KonvaNode } from "konva/lib/Node";
@@ -91,7 +92,7 @@ export const Inspector = ({ onShapeClicked }: InspectorProps) => {
 
   const fileView = useMemo(() => resolvedAppView(config, "File"), [config]);
   const instanceSpace =
-    String(fileRef?.space ?? "").trim() || (fileView.space as string) || "cdf_cdm";
+    String(fileRef?.space ?? "").trim() || (fileView.space as string) || getCdmSpace();
   const fileFieldStorageKey = useMemo(
     () => buildViewCardFieldStorageKey("file-inspector-fields", fileView),
     [fileView]

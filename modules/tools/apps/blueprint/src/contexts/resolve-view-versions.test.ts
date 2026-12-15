@@ -1,4 +1,4 @@
-import { APP_SETTINGS_DEFAULTS, type AppSettings } from "@/Blueprint/service/app-settings.service";
+import { type AppSettings, getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
 import type { CogniteClient } from "@cognite/sdk";
 import { describe, expect, it, vi } from "vitest";
@@ -6,8 +6,8 @@ import { pickLatestVersion, resolveLatestViewVersions } from "./resolve-view-ver
 
 function makeSettings(partial: Partial<AppSettings> = {}): AppSettings {
   return {
-    fileInspectorFields: APP_SETTINGS_DEFAULTS.fileInspectorFields,
-    assetCardFields: APP_SETTINGS_DEFAULTS.assetCardFields,
+    fileInspectorFields: getAppSettingsFromNode().fileInspectorFields,
+    assetCardFields: getAppSettingsFromNode().assetCardFields,
     ...partial,
   };
 }
