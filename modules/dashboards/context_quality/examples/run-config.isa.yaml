@@ -1,7 +1,8 @@
 # Run config file for the ISA Manufacturing data model (module isa_manufacturing_extension, with its defaults:
 # space dm_dom_isa_manufacturing, model ISA_Manufacturing_DOM, version v1). If you changed enterprise_space,
 # enterprise_data_model_external_id or dm_enterprise_version, change the model below to match.
-# The entities live in the instance space inst_isa_manufacturing: add it to metricsSourceSpaces.
+# The entities live in the project's instance spaces (a Foundation project: the list instanceSpaces of cdf_project_foundation
+# in config.<env>.yaml; the module's default is inst_isa_manufacturing): add them to metricsSourceSpaces.
 models:
   - model: dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1
     links:
@@ -23,6 +24,7 @@ models:
       - Unit.processCell
 
 exclusionRules:
+  # A rule covers one measurement: a built-in kind (assets) or the view of a link (ISAAsset, Equipment). Write one for each to cover both
   - label: Test assets
     appliesTo: assets
     field: name

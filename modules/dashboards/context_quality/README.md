@@ -170,12 +170,18 @@ from the one that matches your model and change the rules to your own:
 
 | Data model | Example file | Model | Add to `metricsSourceSpaces` |
 |---|---|---|---|
-| Cognite Core Data Model (Foundation with no data model module selected) | [`run-config.cdm.yaml`](examples/run-config.cdm.yaml) | `cdf_cdm:CogniteCore:v1` | the instance spaces of Step 3 |
-| ISA Manufacturing (`isa_manufacturing_extension`) | [`run-config.isa.yaml`](examples/run-config.isa.yaml) | `dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1` | `inst_isa_manufacturing` |
-| CFIHOS Oil and Gas (`cfihos_oil_and_gas_extension`) | [`run-config.cfihos.yaml`](examples/run-config.cfihos.yaml) | `dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1` | `inst_cfihos_oil_and_gas` |
+| Cognite Core Data Model (Foundation with no data model module selected) | [`run-config.cdm.yaml`](examples/run-config.cdm.yaml) | `cdf_cdm:CogniteCore:v1` | the project's instance spaces (see below) |
+| ISA Manufacturing (`isa_manufacturing_extension`) | [`run-config.isa.yaml`](examples/run-config.isa.yaml) | `dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1` | the project's instance spaces (see below) |
+| CFIHOS Oil and Gas (`cfihos_oil_and_gas_extension`) | [`run-config.cfihos.yaml`](examples/run-config.cfihos.yaml) | `dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1` | the project's instance spaces (see below) |
+
+Which instance spaces to add depends on how the project was set up. A project set up with the Foundation wizard has its
+own names (`inst_{site}_isa_manufacturing`, `inst_{site}_cfihos_oil_and_gas`, `sp_{site}_instances`, and one space per
+extractor), so do not type them: use the list `variables.modules.cdf_project_foundation.instanceSpaces` in
+`config.<env>.yaml`, which the wizard wrote. `inst_isa_manufacturing` and `inst_cfihos_oil_and_gas` are the data model
+modules' defaults, for a project that was not set up with the wizard.
 
 The model line is the module's default. If you changed the model's space, external id or version when you deployed it,
-change it in the file too. The first lines of each example, to show the shape:
+change it in the file too. Excerpts of each example, to show the shape:
 
 ```yaml
 # run-config.cdm.yaml
@@ -226,8 +232,10 @@ exclusionRules:
 > - A link must be a **direct relation**. A property that only lists what points at the view (for example
 >   `Equipment.timeSeries` in ISA and CFIHOS) is a reverse relation and cannot be measured.
 > - A rule can name a view of the file in `appliesTo` (`WorkOrder` above) only when a link of the file names that view.
-> - A rule on a built-in kind (`assets`, `timeSeries`, ...) takes entities out of that kind's own measurement only. It does
->   not change the counts of a link of the file: to exclude from a link, name the view in `appliesTo`.
+> - A rule on a built-in kind (`assets`, `timeSeries`, ...) takes entities out of that kind's own measurement. It changes
+>   the counts of a link only when the link's view is that kind's Core view (`CogniteAsset`, `CogniteEquipment`,
+>   `CogniteTimeSeries`, `CogniteFile`: the CogniteCore example). For any other view, such as ISA's or CFIHOS's, name the
+>   view in `appliesTo`, and write one rule for the kind and one for the view to cover both.
 > - The values in the examples (`TECO`, `NOCO`, the `sim_` prefix, the dates) show the shape. Use your own.
 > - `cdf build` lists the files in `examples/` as "orphan YAML files". They are not deployed; the warning is harmless.
 > - The run reads the model's views as the person who starts it, not as the function's group, which can read only

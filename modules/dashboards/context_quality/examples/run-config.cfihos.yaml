@@ -1,7 +1,8 @@
 # Run config file for the CFIHOS Oil and Gas data model (module cfihos_oil_and_gas_extension, with its defaults:
 # space dm_dom_oil_and_gas, model dm_oil_and_gas_domain_model, version v1). If you changed space,
 # data_model_external_id or dm_version, change the model below to match.
-# The entities live in the instance space inst_cfihos_oil_and_gas: add it to metricsSourceSpaces.
+# The entities live in the project's instance spaces (a Foundation project: the list instanceSpaces of cdf_project_foundation
+# in config.<env>.yaml; the module's default is inst_cfihos_oil_and_gas): add them to metricsSourceSpaces.
 models:
   - model: dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1
     links:
@@ -26,6 +27,7 @@ models:
       - FailureMode.assets
 
 exclusionRules:
+  # A rule covers one measurement: a built-in kind (assets) or the view of a link (Tag, WorkOrder). Write one for each to cover both
   - label: Test tags
     appliesTo: assets
     field: name

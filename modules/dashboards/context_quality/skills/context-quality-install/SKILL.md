@@ -209,7 +209,9 @@ each variable are in `references/backend-config.md`.
 2. `metricsFacilityNames` (optional display names, default `'{}'`) and tiering (default off).
 3. `metricsWorkflowSchedule` (default `"0 4 * * *"`, UTC).
 4. Which data model the project uses: CogniteCore (no data model module selected), ISA Manufacturing or CFIHOS Oil and
-   Gas. For ISA and CFIHOS add the model's instance space to `metricsSourceSpaces` (`references/run-config-examples.md`).
+   Gas. For ISA and CFIHOS add the project's instance spaces to `metricsSourceSpaces`: on a Foundation project, the list
+   `variables.modules.cdf_project_foundation.instanceSpaces` in `config.<env>.yaml`, not a name from the model
+   (`references/run-config-examples.md`).
 
 **Warn:** `metricsStreamTemplate` (default `BasicArchive`) cannot change once the stream exists.
 

@@ -220,18 +220,17 @@ README = MODULE / "README.md"
 SKILL_REFERENCE = MODULE / "skills" / "context-quality-install" / "references" / "run-config-examples.md"
 
 
-def _example_lines() -> set[str]:
-    return {line.strip() for path in _examples() for line in path.read_text().splitlines()}
-
-
 def test_readme_snippets_are_lines_of_the_example_files():
     section = README.read_text().split("### Step 6 (optional)")[1].split("## Module Structure")[0]
     snippets = re.findall(r"```yaml\n(.*?)```", section, flags=re.DOTALL)
     assert len(snippets) == len(_examples())
-    lines = _example_lines()
     for snippet in snippets:
-        for line in snippet.splitlines()[1:]:  # the first line names the file
-            assert line.strip() in lines, f"{line!r} is in the README but in no example file"
+        name, *body = snippet.splitlines()  # the first line is a comment that names the file
+        path = EXAMPLES / name.lstrip("# ").strip()
+        assert path.exists(), f"{name!r} does not name an example file"
+        lines = {line.strip() for line in path.read_text().splitlines()}
+        for line in body:
+            assert line.strip() in lines, f"{line!r} is in the README but not in {path.name}"
 
 
 @pytest.mark.parametrize("document", [README, SKILL_REFERENCE], ids=lambda path: path.name)

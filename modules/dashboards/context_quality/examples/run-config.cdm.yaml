@@ -18,6 +18,7 @@ models:
 
 exclusionRules:
   # A built-in kind: assets, equipment, timeSeries, files, objects3d, workOrders, notifications, annotations
+  # It also covers the links of that kind's Core view (assets: CogniteAsset.parent, .type, .assetClass)
   - label: Test assets
     appliesTo: assets
     field: name
