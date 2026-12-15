@@ -22,7 +22,9 @@ The model favors **simplicity and denormalization** over strict normalization. R
 
 ## Architecture
 
-![Data Model View Relationships](data_model_views.png)
+![CFIHOS oil and gas data model views and relations](data_model_views.svg)
+
+The figure shows the 29 enterprise views, grouped by purpose: the views over the `Tag` node (orange), the 17 CFIHOS equipment classes (teal), SAP work management (violet) and the views that implement a CDM core type (blue). Arrows point from the view that holds the direct relation to its target. A solid arrow has a reverse relation declared on the enterprise target; a dashed arrow has none, and the reverses into `Tag` live on the search model's `SearchTag` view.
 
 Use the architecture figure as a quick orientation:
 - `Tag` is the central asset node and the single `CogniteAsset` implementer in the enterprise model.
@@ -307,6 +309,7 @@ When deprecating an enterprise view, mark it in the view `description` with `[DE
 - **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
 - **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, data model and data set display names use sentence case. Existing deployments: run `cdf clean` first — bumping `dm_enterprise_version` only versions the views, and the old container properties stay next to the new ones, so data must be re-ingested.
 - **Non-breaking (AT-239):** every property in the 12 hand-written enterprise containers has a description, copied from the view property that maps it; `AlarmRecord` (no view) has new descriptions based on OPC alarm and event fields. `FailureMode.assets` has a btree index, like every other direct relation in the enterprise containers. Clearer descriptions for `WorkOrder.notSystemStatus`, `WorkOrderOperation.workAboveSeas`, the four PI compression and exception times and `Files.revisionFiles` (view, container and search view), and the data model description no longer names a past delivery date. Deploys in place with no version bump.
+- **Docs (AT-239):** the architecture diagram is now `data_model_views.svg` (the drawio and PNG are removed), and design principle 6 says when to drop reverse relations if the enterprise model is split into domains.
 
 - Toolkit 0.9: `cdf data upload dir` examples pass `--cdf-project <project>`; the Neat reference is replaced by the built-in `cdf build` rules; Toolkit >= 0.9 required for the sample-data upload.
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.
