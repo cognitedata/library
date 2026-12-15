@@ -329,7 +329,7 @@ properties:
       type: text
     autoIncrement: false
     name: notSystemStatus
-    description: System status codes for the work order
+    description: SAP system status codes the work order must not have (status exclusion filter)
 constraints:
   activityPresent:
     constraintType: requires

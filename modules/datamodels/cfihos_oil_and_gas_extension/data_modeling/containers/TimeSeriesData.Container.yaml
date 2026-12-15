@@ -108,7 +108,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompMax
-    description: PI maximum compression time in seconds
+    description: PI maximum compression time, in the unit given by piCompMaxUom
   piCompMaxUom:
     type:
       list: false
@@ -127,7 +127,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piCompMin
-    description: PI minimum compression time in seconds
+    description: PI minimum compression time, in the unit given by piCompMinUom
   piCompMinUom:
     type:
       list: false
@@ -213,7 +213,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcMax
-    description: PI maximum exception time in seconds
+    description: PI maximum exception time, in the unit given by piExcMaxUom
   piExcMaxUom:
     type:
       list: false
@@ -232,7 +232,7 @@ properties:
     nullable: true
     autoIncrement: false
     name: piExcMin
-    description: PI minimum exception time in seconds
+    description: PI minimum exception time, in the unit given by piExcMinUom
   piExcMinUom:
     type:
       list: false

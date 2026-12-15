@@ -282,7 +282,7 @@ properties:
     containerPropertyIdentifier: remoteFirst
   workAboveSeas:
     name: workAboveSeas
-    description: Indicates if the operation involves work above sea level
+    description: Indicates if the operation involves work over the sea, such as overboard work offshore
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrderOperation

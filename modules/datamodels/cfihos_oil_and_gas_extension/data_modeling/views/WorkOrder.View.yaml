@@ -116,7 +116,7 @@ properties:
     containerPropertyIdentifier: dueDate
   notSystemStatus:
     name: notSystemStatus
-    description: System status codes for the work order
+    description: SAP system status codes the work order must not have (status exclusion filter)
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrder

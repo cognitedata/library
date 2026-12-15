@@ -265,7 +265,7 @@ properties:
     containerPropertyIdentifier: currentRevision
   revisionFiles:
     name: revisionFiles
-    description: List of revision files
+    description: Revision files for the document, as text (may hold a delimited list)
     container:
       space: "{{enterprise_space}}"
       externalId: Files
