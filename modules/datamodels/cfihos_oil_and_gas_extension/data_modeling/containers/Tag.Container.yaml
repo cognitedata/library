@@ -257,7 +257,7 @@ properties:
     name: additionalProperties
     description: Additional properties stored as JSON
 constraints:
-  cdf_cdm_CogniteAsset:
+  assetPresent:
     require:
       space: cdf_cdm
       externalId: CogniteAsset

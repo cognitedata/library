@@ -845,7 +845,7 @@ properties:
     name: additionalProperties
     description: Additional properties for the CFIHOS class mechanical equipment class
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag

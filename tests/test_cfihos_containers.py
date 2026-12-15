@@ -1,4 +1,5 @@
-"""CFIHOS enterprise containers: every property has a description (DM-03), every direct relation an index (DM-05)."""
+"""CFIHOS enterprise containers: every property has a description (DM-03), every direct relation an index (DM-05),
+and every requires constraint is named after its target: externalId without "Cognite", first letter lowercase, + "Present"."""
 
 from pathlib import Path
 
@@ -48,3 +49,19 @@ def test_direct_relations_are_indexed(container_file: Path) -> None:
     ]
 
     assert unindexed == []
+
+
+@pytest.mark.parametrize("container_file", CONTAINER_FILES, ids=lambda path: path.name)
+def test_requires_constraints_are_named_after_their_target(container_file: Path) -> None:
+    container = yaml.safe_load(container_file.read_text(encoding="utf-8"))
+
+    misnamed: list[str] = []
+    for identifier, constraint in (container.get("constraints") or {}).items():
+        if constraint.get("constraintType") != "requires":
+            continue
+        target = constraint["require"]["externalId"].removeprefix("Cognite")
+        expected = f"{target[0].lower()}{target[1:]}Present"
+        if identifier != expected:
+            misnamed.append(f"{identifier} -> {expected}")
+
+    assert misnamed == []

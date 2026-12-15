@@ -523,7 +523,7 @@ properties:
     autoIncrement: false
     description: Overflow properties stored as JSON for rarely-queried fields
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag
