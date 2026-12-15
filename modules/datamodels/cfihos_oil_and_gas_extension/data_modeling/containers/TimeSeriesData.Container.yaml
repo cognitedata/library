@@ -403,7 +403,7 @@ properties:
     name: opcuaDataType
     description: OPC UA data type (e.g. Double, Float, Boolean)
 constraints:
-  cdf_cdm_CogniteTimeSeries:
+  timeSeriesPresent:
     require:
       space: cdf_cdm
       externalId: CogniteTimeSeries

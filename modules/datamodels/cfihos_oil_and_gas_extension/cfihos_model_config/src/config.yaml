@@ -11,7 +11,7 @@ cfihos:
         version: v1
   use_presence: false
   # constraints:  # Optional constraints to apply if you have e.g. a general Tag view/container.
-  #   requireTag:
+  #   tagPresent:
   #     constraintType: requires
   #     require:
   #       space: "{{ enterprise_space }}"

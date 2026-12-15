@@ -523,7 +523,7 @@ properties:
     autoIncrement: false
     description: Additional source-specific attributes stored as JSON for this functional location.
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag

@@ -75,7 +75,7 @@ properties:
     name: standardReference
     description: Reference to the source of the equipment specification.
 constraints:
-  requiresCogniteEquipment:
+  equipmentPresent:
     constraintType: requires
     require:
       space: cdf_cdm

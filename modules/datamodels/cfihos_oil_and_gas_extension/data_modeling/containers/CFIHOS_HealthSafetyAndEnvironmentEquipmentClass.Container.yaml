@@ -436,7 +436,7 @@ properties:
     description: Additional properties for the CFIHOS class health, safety and environment
       equipment class
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag
