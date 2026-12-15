@@ -187,7 +187,7 @@ properties:
       type: text
     autoIncrement: false
     name: workAboveSeas
-    description: Indicates if the operation involves work above sea level
+    description: Indicates if the operation involves work over the sea, such as overboard work offshore
   ssdCode:
     type:
       list: false

@@ -224,7 +224,7 @@ properties:
       type: text
     autoIncrement: false
     name: revisionFiles
-    description: List of revision files
+    description: Revision files for the document, as text (may hold a delimited list)
   site:
     type:
       list: false

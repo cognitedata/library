@@ -113,7 +113,7 @@ properties:
     containerPropertyIdentifier: piCompDevUom
   piCompMax:
     name: PI Compression Max
-    description: PI maximum compression time in seconds
+    description: PI maximum compression time, in the unit given by piCompMaxUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
@@ -129,7 +129,7 @@ properties:
     containerPropertyIdentifier: piCompMaxUom
   piCompMin:
     name: PI Compression Min
-    description: PI minimum compression time in seconds
+    description: PI minimum compression time, in the unit given by piCompMinUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
@@ -201,7 +201,7 @@ properties:
     containerPropertyIdentifier: piExcDevUom
   piExcMax:
     name: PI Exception Max
-    description: PI maximum exception time in seconds
+    description: PI maximum exception time, in the unit given by piExcMaxUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
@@ -217,7 +217,7 @@ properties:
     containerPropertyIdentifier: piExcMaxUom
   piExcMin:
     name: PI Exception Min
-    description: PI minimum exception time in seconds
+    description: PI minimum exception time, in the unit given by piExcMinUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData

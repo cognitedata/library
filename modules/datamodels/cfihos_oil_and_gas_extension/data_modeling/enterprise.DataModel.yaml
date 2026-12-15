@@ -2,13 +2,12 @@ space: "{{enterprise_space}}"
 externalId: "{{enterprise_data_model_external_id}}"
 name: "{{enterprise_data_model_name}}"
 description: >
-  The Oil And Gas Domain Model provides a unified asset hierarchy by merging data from Aveva (LCI),
-  SAP (Maintenance & Integrity), and OPC UA (SAS) sources into a single tag-centric structure.
-  Built on the CFIHOS 2.0 standard with example project Class Library taxonomy integration,
-  it models equipment classes, work orders, notifications, and time series references.
-  Extending the Cognite Data Model (CDM), this foundation enables Atlas AI capabilities
-  and unified data exploration across currently Aveva, OPC UA, SAP, and D2 sources,
-  with new sources to be added in H1 2026.
+  The oil and gas domain model provides a unified asset hierarchy by merging data from Aveva (LCI),
+  SAP (maintenance and integrity) and OPC UA (SAS) sources into a single tag-centric structure.
+  Built on the CFIHOS 2.0 standard with example project class library taxonomy integration,
+  it models equipment classes, work orders, notifications and time series references.
+  It extends the Cognite core data model (CDM), which enables Atlas AI capabilities
+  and unified data exploration across Aveva, OPC UA, SAP and D2 sources.
 version: "{{dm_enterprise_version}}"
 views:
 # CFIHOS extension views ({{enterprise_space}})
