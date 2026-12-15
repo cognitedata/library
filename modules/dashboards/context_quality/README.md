@@ -157,6 +157,83 @@ A run is done when its last task, `finalize`, succeeds. Only then does the dashb
 shown and the previous one stays current. Then deploy the
 [dashboard app](../../tools/apps/context_quality_dashboard/README.md) and give your users the dashboard group.
 
+### Step 6 (optional): Measure your own links and rules
+
+A **run config file** tells a run which links of your data model to measure, and which entities to leave out. You
+upload it on the dashboard's Configuration page, then choose what a run uses in **Run setup**. The daily schedule never
+uses it. The file has two sections: `models` (a `space:externalId:version` model with the `View.property` links to
+count; each must be a direct relation) and `exclusionRules` (see [`REFERENCE.md`](REFERENCE.md#exclusion-rules)). How a
+run uses it is in [`REFERENCE.md`](REFERENCE.md#running-with-a-config-file).
+
+There is one complete example for each data model of the Foundation Deployment Pack in [`examples/`](examples/). Start
+from the one that matches your model and change the rules to your own:
+
+| Data model | Example file | Model | Add to `metricsSourceSpaces` |
+|---|---|---|---|
+| Cognite Core Data Model (Foundation with no data model module selected) | [`run-config.cdm.yaml`](examples/run-config.cdm.yaml) | `cdf_cdm:CogniteCore:v1` | the instance spaces of Step 3 |
+| ISA Manufacturing (`isa_manufacturing_extension`) | [`run-config.isa.yaml`](examples/run-config.isa.yaml) | `dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1` | `inst_isa_manufacturing` |
+| CFIHOS Oil and Gas (`cfihos_oil_and_gas_extension`) | [`run-config.cfihos.yaml`](examples/run-config.cfihos.yaml) | `dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1` | `inst_cfihos_oil_and_gas` |
+
+The model line is the module's default. If you changed the model's space, external id or version when you deployed it,
+change it in the file too. The first lines of each example, to show the shape:
+
+```yaml
+# run-config.cdm.yaml
+models:
+  - model: cdf_cdm:CogniteCore:v1
+    links:
+      - CogniteAsset.parent
+      - CogniteEquipment.equipmentType
+exclusionRules:
+  - label: Test assets
+    appliesTo: assets
+    field: name
+    operator: startsWith
+    value: TEST-
+```
+
+```yaml
+# run-config.isa.yaml
+models:
+  - model: dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1
+    links:
+      - ISAAsset.parent
+      - Equipment.asset
+exclusionRules:
+  - label: Cancelled and draft work orders
+    appliesTo: WorkOrder
+    field: workStatus
+    operator: in
+    value: [Cancelled, Draft]
+```
+
+```yaml
+# run-config.cfihos.yaml
+models:
+  - model: dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1
+    links:
+      - Tag.parent
+      - WorkOrder.mainAsset
+exclusionRules:
+  - label: Completed notifications
+    appliesTo: Notification
+    field: systemStatusCode
+    operator: includes
+    value: NOCO
+```
+
+> **Notes**
+> - A link must be a **direct relation**. A property that only lists what points at the view (for example
+>   `Equipment.timeSeries` in ISA and CFIHOS) is a reverse relation and cannot be measured.
+> - A rule can name a view of the file in `appliesTo` (`WorkOrder` above) only when a link of the file names that view.
+> - A rule on a built-in kind (`assets`, `timeSeries`, ...) takes entities out of that kind's own measurement only. It does
+>   not change the counts of a link of the file: to exclude from a link, name the view in `appliesTo`.
+> - The values in the examples (`TECO`, `NOCO`, the `sim_` prefix, the dates) show the shape. Use your own.
+> - `cdf build` lists the files in `examples/` as "orphan YAML files". They are not deployed; the warning is harmless.
+> - The run reads the model's views as the person who starts it, not as the function's group, which can read only
+>   `cdf_cdm`, `cdf_idm` and the module's schema space. That person needs `dataModelsAcl` read on the model's space
+>   (`dm_dom_isa_manufacturing` or `dm_dom_oil_and_gas`) as well as the access in Step 5.
+
 ## Module Structure
 
 ```
@@ -164,6 +241,7 @@ context_quality/
 ├── auth/                  # function group and dashboard-users group
 ├── data_modeling/         # spaces, container, view
 ├── data_sets/
+├── examples/              # run config files, one for each data model of the Foundation pack
 ├── functions/
 │   ├── context_quality.Function.yaml
 │   └── fn_context_quality_metrics/   # handler.py, cq/, tests

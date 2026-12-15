@@ -10,6 +10,7 @@ Read this file end to end before the first command. Long tables are in the refer
 - `references/backend-config.md` - every backend variable, its default, and when to change it
 - `references/app-config.md` - `app.json` and `.env.local` keys
 - `references/troubleshooting.md` - error -> cause -> action
+- `references/run-config-examples.md` - one example run config file for each data model of the Foundation pack
 - `scripts/preflight.py` - optional read-only check (Toolkit, `record_views`, Node, `.env` names, `app.json`)
 
 Paths are relative to this skill's folder (`<skill-dir>`). The full human instructions are the backend
@@ -207,6 +208,8 @@ each variable are in `references/backend-config.md`.
    Fusion.
 2. `metricsFacilityNames` (optional display names, default `'{}'`) and tiering (default off).
 3. `metricsWorkflowSchedule` (default `"0 4 * * *"`, UTC).
+4. Which data model the project uses: CogniteCore (no data model module selected), ISA Manufacturing or CFIHOS Oil and
+   Gas. For ISA and CFIHOS add the model's instance space to `metricsSourceSpaces` (`references/run-config-examples.md`).
 
 **Warn:** `metricsStreamTemplate` (default `BasicArchive`) cannot change once the stream exists.
 
@@ -275,6 +278,9 @@ the dry run read; if the config changed since, go back to step 5.
 
 From Fusion: **Data management > Data workflows > `wf_context_quality_metrics` > Run** with the input
 `{"extraLinks": [], "scope": "all", "planning": {}}`.
+
+**Optional, after the run succeeded:** if the user wants to measure links of their data model or leave entities out, use
+the example run config file for their model (`references/run-config-examples.md`). Do not offer it before the first run.
 
 **Verify:** the user confirms the last task, `finalize`, succeeded. Only then does the dashboard show the run; a failed
 run is never shown.

@@ -1,0 +1,55 @@
+# Run config file for the Cognite Core Data Model (CogniteCore, space cdf_cdm): the model Foundation uses when no
+# data model extension is selected. Upload it in the dashboard's Run setup dialog.
+#
+# models: the links to measure. Each is View.property and must be a direct relation of a view of the model. The run
+#   counts, per facility, how many instances of the view have it set.
+# exclusionRules: entities to leave out of the measurement. They are added to the deployment's own rules.
+models:
+  - model: cdf_cdm:CogniteCore:v1
+    links:
+      - CogniteAsset.parent
+      - CogniteAsset.type
+      - CogniteAsset.assetClass
+      - CogniteEquipment.asset
+      - CogniteEquipment.equipmentType
+      - CogniteTimeSeries.unit
+      - CogniteFile.category
+      - CogniteActivity.assets
+
+exclusionRules:
+  # A built-in kind: assets, equipment, timeSeries, files, objects3d, workOrders, notifications, annotations
+  - label: Test assets
+    appliesTo: assets
+    field: name
+    operator: startsWith
+    value: TEST-
+  - label: Decommissioned assets
+    appliesTo: assets
+    field: tags
+    operator: includes
+    value: decommissioned
+  - label: Spare equipment
+    appliesTo: equipment
+    field: description
+    operator: contains
+    value: spare
+  - label: Simulated time series
+    appliesTo: timeSeries
+    field: externalId
+    operator: startsWith
+    value: sim_
+  - label: Files before 2015
+    appliesTo: files
+    field: createdTime
+    operator: before
+    value: "2015-01-01"
+  - label: Files without a category
+    appliesTo: files
+    field: category
+    operator: isEmpty
+  # A view of the file, written View or space:model:version/View. Allowed because a link above names CogniteActivity.
+  - label: Activity templates
+    appliesTo: cdf_cdm:CogniteCore:v1/CogniteActivity
+    field: name
+    operator: startsWith
+    value: TEMPLATE

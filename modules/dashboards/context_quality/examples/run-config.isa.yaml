@@ -1,0 +1,55 @@
+# Run config file for the ISA Manufacturing data model (module isa_manufacturing_extension, with its defaults:
+# space dm_dom_isa_manufacturing, model ISA_Manufacturing_DOM, version v1). If you changed enterprise_space,
+# enterprise_data_model_external_id or dm_enterprise_version, change the model below to match.
+# The entities live in the instance space inst_isa_manufacturing: add it to metricsSourceSpaces.
+models:
+  - model: dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1
+    links:
+      # The asset tree
+      - ISAAsset.parent
+      - ISAAsset.type
+      # Equipment and what hangs on it
+      - Equipment.asset
+      - Equipment.unit
+      - ISATimeSeries.assets
+      - ISATimeSeries.equipment
+      - ISAFile.assets
+      - WorkOrder.assets
+      - WorkOrder.equipment
+      # The ISA-95 hierarchy: enterprise, site, area, process cell, unit
+      - Site.enterprise
+      - Area.site
+      - ProcessCell.area
+      - Unit.processCell
+
+exclusionRules:
+  - label: Test assets
+    appliesTo: assets
+    field: name
+    operator: startsWith
+    value: TEST-
+  - label: Test equipment
+    appliesTo: Equipment
+    field: name
+    operator: startsWith
+    value: TEST-
+  - label: Equipment without a manufacturer
+    appliesTo: Equipment
+    field: manufacturer
+    operator: isEmpty
+  - label: Cancelled and draft work orders
+    appliesTo: WorkOrder
+    field: workStatus
+    operator: in
+    value: [Cancelled, Draft]
+  - label: Work orders scheduled to end before 2020
+    appliesTo: WorkOrder
+    field: scheduledEndTime
+    operator: before
+    value: "2020-01-01"
+  # A rule on `timeSeries` (a built-in kind) would not change the counts of ISATimeSeries links: name the view
+  - label: Simulated time series
+    appliesTo: ISATimeSeries
+    field: externalId
+    operator: startsWith
+    value: sim_
