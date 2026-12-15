@@ -27,7 +27,7 @@ The model favors **simplicity and denormalization** over strict normalization. R
 Use the architecture figure as a quick orientation:
 - `Tag` is the central asset node and the single `CogniteAsset` implementer in the enterprise model.
 - Equipment-class, work-management, and context views connect to `Tag` through direct relations.
-- The enterprise `Tag` view holds only the `children` reverse relation (mirroring `CogniteAsset.parent`). All solution-shaped reverse relations (`workOrders`, `notifications`, `timeSeries`, `files`, `equipment`, `failureModes`, `workOrderOperations`, etc.) live in the **search solution module** on its `Tag` view, not here. This keeps the enterprise model decoupled from solution navigation patterns.
+- The enterprise `Tag` view holds only the `children` reverse relation (mirroring `CogniteAsset.parent`). All solution-shaped reverse relations (`workOrders`, `notifications`, `timeSeries`, `files`, `equipment`, `failureModes`, `workOrderOperations`, etc.) live in the **search solution module** on its `SearchTag` view, not here. This keeps the enterprise model decoupled from solution navigation patterns. Other enterprise views keep a few reverse relations to views in the same domain, such as `WorkOrder.operations` and `Equipment.timeSeries` (see principle 6).
 
 ### Why the model is split into enterprise + search
 
@@ -41,10 +41,11 @@ The model is delivered as **two modules** that version independently:
 Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 
 1. **Containers are the durable contract.** Solution views map to enterprise *containers* rather than `implements:`-ing enterprise *views*, so the search model can re-shape and re-version without forcing enterprise consumers to migrate.
-2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `Notification.assets`, `TimeSeriesData.assets`, …) belong to the search model, so the matching reverses (`Tag.workOrders`, `Tag.notifications`, `Tag.timeSeries`, …) live on the search-side `Tag` view — not piled onto this enterprise `Tag` view.
-3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `Tag` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its own `Tag` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
-4. **Same externalIds in different spaces are intentional.** Both modules expose views named `Tag`, `Equipment`, `WorkOrder`, etc. They live in different spaces, so there is no collision; this gives consumers consistent names whether they read the enterprise or search model.
-5. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `search_dm_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `Notification.assets`, `TimeSeriesData.assets`, …) belong to the search model, so the matching reverses (`SearchTag.workOrders`, `SearchTag.notifications`, `SearchTag.timeSeries`, …) live on the search model's `SearchTag` view — not piled onto this enterprise `Tag` view.
+3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `Tag` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its `SearchTag` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
+4. **Search views carry a `Search` prefix.** The search model names its views `SearchTag`, `SearchEquipment`, `SearchWorkOrder` and so on, so a consumer can always tell which model a view belongs to.
+5. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `dm_search_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+6. **No reverse relations between domains.** The enterprise model is one domain today, so the reverse relations between its views (such as `WorkOrder.operations`, `WorkOrder.notifications` and `Equipment.timeSeries`) stay. If you split the enterprise model into several domains (for example asset, maintenance and time series), remove the reverse relations that cross from one domain to another: each domain must be able to change and deploy on its own, and a reverse relation to another domain's view ties the two together. Within one domain reverse relations may stay, but they are not needed — apps and consumers navigate through the search model, which has the full set (such as `SearchTag.workOrders`).
 
 ### CDM extensions (cdf_cdm)
 
@@ -287,7 +288,7 @@ Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` 
 
 - `dm_enterprise_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
 - Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes require a documented migration (export → recreate → re-ingest), not a version bump.
-- The search solution model has its own `search_dm_version` and bumps independently.
+- The search solution model has its own `dm_search_version` and bumps independently.
 
 ## Consumers
 
