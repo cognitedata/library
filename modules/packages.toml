@@ -167,6 +167,15 @@ modules = [
     "common/cdf_dq_runtime",
 ]
 
+[packages.zero_copy_sync]
+id = "dp:zero_copy_sync"
+title = "Zero Copy Sync Sample"
+description = "Data Product (defaulting to Cognite Core views) with parameterized Iceberg zero-copy sync workflow and per-view data modeling triggers."
+canCherryPick = false
+modules = [
+    "solutions/cdf_zero_copy_sample",
+]
+
 [packages.tools]
 id = "tool"
 title = "Tools and Accelerators"

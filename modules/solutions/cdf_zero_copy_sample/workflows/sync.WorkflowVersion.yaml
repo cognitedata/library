@@ -1,0 +1,18 @@
+workflowExternalId: cdf_zero-copy-sync-{{ dataProductExternalId }}-{{ dataProductVersion }}
+version: "1"
+workflowDefinition:
+  description: Parameterized Iceberg sync workflow triggered per view change.
+  tasks:
+    - externalId: sync-view
+      type: icebergSync
+      name: Sync triggered view
+      description: Sync the Data Modeling view passed by the trigger into its Data Product Iceberg table.
+      retries: 3
+      timeout: 3600
+      onFailure: abortWorkflow
+      parameters:
+        icebergSync:
+          dataProductExternalId: {{ dataProductExternalId }}
+          space: "${workflow.input.space}"
+          viewExternalId: "${workflow.input.viewExternalId}"
+          viewVersion: "${workflow.input.viewVersion}"
