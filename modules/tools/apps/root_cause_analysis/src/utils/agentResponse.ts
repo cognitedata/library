@@ -1,5 +1,5 @@
 /**
- * Extracts and parses the first valid JSON value/object from agent reply text.
+ * Extracts and parses the last valid JSON value/object from agent reply text.
  * Returns null if no valid JSON can be parsed.
  */
 export function parseJsonFromAgentResponse<T = unknown>(
@@ -16,16 +16,18 @@ export function parseJsonFromAgentResponse<T = unknown>(
 		// Fall through to balanced-brace scan for JSON embedded in prose or fences.
 	}
 
+	let lastParsed: T | null = null;
 	let searchFrom = 0;
 	while (searchFrom < trimmed.length) {
 		const start = trimmed.indexOf("{", searchFrom);
 		if (start === -1) {
-			return null;
+			break;
 		}
 
 		let depth = 0;
 		let inString = false;
 		let escaped = false;
+		let matchedEnd = -1;
 
 		for (let i = start; i < trimmed.length; i++) {
 			const ch = trimmed[i];
@@ -48,18 +50,20 @@ export function parseJsonFromAgentResponse<T = unknown>(
 				depth--;
 				if (depth === 0) {
 					try {
-						return JSON.parse(trimmed.slice(start, i + 1)) as T;
+						lastParsed = JSON.parse(trimmed.slice(start, i + 1)) as T;
+						matchedEnd = i;
 					} catch {
-						break;
+						// Invalid JSON block; continue scanning after start.
 					}
+					break;
 				}
 			}
 		}
 
-		searchFrom = start + 1;
+		searchFrom = matchedEnd !== -1 ? matchedEnd + 1 : start + 1;
 	}
 
-	return null;
+	return lastParsed;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

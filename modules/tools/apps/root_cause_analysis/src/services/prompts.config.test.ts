@@ -83,7 +83,9 @@ describe("prompt templates from the config node", () => {
 			config
 		);
 		expect(prompt).toContain("E sp pump-1 files, time_series");
-		expect(prompt).toContain("Problem description: x");
+		expect(prompt).toContain(
+			"<user_problem_description>\n> x\n</user_problem_description>"
+		);
 		expect(prompt).toContain("- files → file instances only");
 	});
 

@@ -261,4 +261,36 @@ describe("dataRetrievalTypes", () => {
 			expect(def.rcaPrompt?.sourceRefLinkLabel.length).toBeGreaterThan(0);
 		}
 	});
+
+	it("caps files, time series, and related assets to configured evidence limits", () => {
+		const files = Array.from({ length: 60 }, (_, i) => ({
+			space: "s",
+			externalId: `f${i}`,
+		}));
+		const timeSeries = Array.from({ length: 60 }, (_, i) => ({
+			space: "s",
+			externalId: `ts${i}`,
+		}));
+		const relatedEntities = Array.from({ length: 20 }, (_, i) => ({
+			space: "s",
+			externalId: `a${i}`,
+			type: "asset",
+		}));
+
+		const parsed = parseEvidenceAgentPayload({
+			files,
+			time_series: timeSeries,
+			related_entities: relatedEntities,
+		});
+
+		expect(parsed.files).toHaveLength(50);
+		expect(parsed.timeSeries).toHaveLength(50);
+		expect(parsed.assets).toHaveLength(15);
+	});
+
+	it("throws a typed error when payload has no recognised evidence key", () => {
+		expect(() =>
+			parseEvidenceAgentPayload({ error: "query tool failed" })
+		).toThrow();
+	});
 });

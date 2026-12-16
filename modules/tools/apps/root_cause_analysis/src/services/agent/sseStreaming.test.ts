@@ -144,4 +144,18 @@ describe(parseSSEText.name, () => {
 			SSEStreamLimitError
 		);
 	});
+
+	it("surfaces an SSE error event message instead of no-result error", () => {
+		const text = 'data: {"response":{"type":"error","content":"boom"}}\n';
+
+		expect(() => parseSSEText(text, "agent-1")).toThrow(/boom/);
+	});
+
+	it("accepts data: lines without a space after the colon", () => {
+		const text = 'data:{"response":{"type":"result","messages":[]}}\n';
+
+		const result = parseSSEText(text, "agent-1");
+
+		expect(result.response.type).toBe("result");
+	});
 });

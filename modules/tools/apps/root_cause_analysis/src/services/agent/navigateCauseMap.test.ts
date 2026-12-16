@@ -176,20 +176,18 @@ describe("handleNavigateCauseMap next-level guidance", () => {
 		);
 	});
 
-	it("says the end of the path was reached when the selection has no children", () => {
+	it("rejects an unknown selected_key and does not push a level", () => {
 		const result = handleNavigateCauseMap({
 			level_name: "Equipment Class",
 			selected_key: "not_in_the_map",
 			evaluations: evaluation("not_in_the_map"),
 		});
 
-		expect(result).toEqual({
-			ok: true,
-			text: expect.stringContaining("No further sub-sections found"),
-		});
+		expect(result.ok).toBe(false);
+		expect(getCauseMapSnapshot().levels).toHaveLength(0);
 	});
 
-	it("still records the level when the parent path is unknown", () => {
+	it("rejects an unknown parent_path and does not push a level", () => {
 		const result = handleNavigateCauseMap({
 			level_name: "Failure Mode",
 			parent_path: ["no", "such", "path"],
@@ -197,10 +195,8 @@ describe("handleNavigateCauseMap next-level guidance", () => {
 			evaluations: evaluation("AIR"),
 		});
 
-		expect(result.ok).toBe(true);
-		expect(
-			getCauseMapSnapshot().levels[0]?.evaluations[0]?.failureRate
-		).toBeUndefined();
+		expect(result.ok).toBe(false);
+		expect(getCauseMapSnapshot().levels).toHaveLength(0);
 	});
 
 	it("keeps a failure rate the agent already supplied", () => {

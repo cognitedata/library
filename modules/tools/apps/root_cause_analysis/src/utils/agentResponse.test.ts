@@ -41,6 +41,18 @@ describe(parseJsonFromAgentResponse.name, () => {
 		).toBeNull();
 		expect(parseJsonFromAgentResponse("no json here")).toBeNull();
 	});
+
+	it("picks the last valid JSON object when prose contains an earlier example object", () => {
+		const result = parseJsonFromAgentResponse<{
+			files: Array<{ space: string; externalId: string }>;
+		}>(
+			'Example shape {"note":1}. Result: {"files":[{"space":"s","externalId":"f1"}]}'
+		);
+
+		expect(result).toEqual({
+			files: [{ space: "s", externalId: "f1" }],
+		});
+	});
 });
 
 describe(toError.name, () => {

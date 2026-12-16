@@ -69,9 +69,9 @@ export class SSEStreamLimitError extends Error {
  * Parses a single SSE data line and returns the parsed JSON or null
  */
 function parseSSEDataLine(line: string): unknown | null {
-	if (!line.startsWith("data: ")) return null;
+	if (!line.startsWith("data:")) return null;
 
-	const dataStr = line.slice(6).trim();
+	const dataStr = line.slice(5).trim();
 
 	if (dataStr === "[DONE]") return { done: true };
 
@@ -110,6 +110,14 @@ function processSSEData(
 				callbacks.onChunk?.(String(sseResponse.content));
 			}
 			break;
+
+		case "error": {
+			const message =
+				typeof sseResponse.content === "string" && sseResponse.content.trim()
+					? sseResponse.content.trim()
+					: "Agent streaming API returned an error event";
+			throw new Error(message);
+		}
 
 		case "result":
 			return {

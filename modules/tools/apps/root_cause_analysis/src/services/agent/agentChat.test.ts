@@ -186,6 +186,25 @@ describe(chatWithAgent.name, () => {
 		).rejects.toThrow();
 		expect(post).not.toHaveBeenCalled();
 	});
+
+	it("returns the agent's answer when the first message is empty and the second has text", async () => {
+		const reply = jsonResult({
+			response: {
+				type: "result",
+				messages: [
+					{ role: "agent", content: { type: "text", text: "" } },
+					{ role: "agent", content: { type: "text", text: "the answer" } },
+				],
+			},
+		});
+		const client = createMockCogniteClient({
+			post: vi.fn().mockResolvedValue(reply),
+		});
+
+		const result = await chatWithAgent(client, "agent_rca_analysis", "hi");
+
+		expect(result.text).toBe("the answer");
+	});
 });
 
 describe(chatWithRcaAgent.name, () => {

@@ -92,9 +92,16 @@ async function postAgentChat(
 }
 
 function extractAgentText(raw: InternalAgentResponse): string {
-	const message = raw.response?.messages?.[0];
-	const text = message?.content?.text;
-	return typeof text === "string" ? text : "";
+	const messages = raw.response?.messages ?? [];
+	for (let i = messages.length - 1; i >= 0; i--) {
+		const message = messages[i];
+		if (message?.role !== "agent") continue;
+		const text = message.content?.text;
+		if (typeof text === "string" && text.trim().length > 0) {
+			return text;
+		}
+	}
+	return "";
 }
 
 /**

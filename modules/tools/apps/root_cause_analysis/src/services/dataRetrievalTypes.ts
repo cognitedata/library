@@ -5,6 +5,8 @@
  * checklist in `SPEC.md` §9.2 (Adding an evidence type).
  */
 
+import { resolveAppConfig } from "@/app-config/load";
+import type { AppConfig } from "@/app-config/types";
 import type { InstanceKind } from "@/services/cdfViews";
 import type { FileCategoryInfo } from "@/services/fileCategory";
 import {
@@ -438,14 +440,44 @@ function toRefs(value: unknown): InstanceRef[] {
 	);
 }
 
+export class EvidenceAgentParseError extends Error {
+	constructor(message = "Data retrieval agent returned an unparseable reply") {
+		super(message);
+		this.name = "EvidenceAgentParseError";
+	}
+}
+
+const RECOGNISED_EVIDENCE_JSON_KEYS: readonly string[] = [
+	...DATA_RETRIEVAL_REF_RESOURCE_DEFS.map((def) => def.agentJsonKey),
+	...RELATED_ENTITIES_AGENT_DEF.agentJsonKeys,
+];
+
 export function parseEvidenceAgentPayload(
 	payload: Record<string, unknown>,
-	seed?: { space: string; externalId: string }
+	seed?: { space: string; externalId: string },
+	config?: AppConfig
 ): ParsedEvidence {
+	const hasRecognisedKey = RECOGNISED_EVIDENCE_JSON_KEYS.some(
+		(key) => key in payload
+	);
+	if (!hasRecognisedKey) {
+		throw new EvidenceAgentParseError(
+			"Data retrieval agent reply contained no recognised evidence keys"
+		);
+	}
+
+	const { limits } = resolveAppConfig(config);
 	const result = createEmptyParsedEvidence();
 
 	for (const def of DATA_RETRIEVAL_REF_RESOURCE_DEFS) {
-		result[def.id] = toRefs(payload[def.agentJsonKey]);
+		const refs = toRefs(payload[def.agentJsonKey]);
+		if (def.id === "files") {
+			result[def.id] = refs.slice(0, limits.evidenceMaxFiles);
+		} else if (def.id === "timeSeries") {
+			result[def.id] = refs.slice(0, limits.evidenceMaxTimeSeries);
+		} else {
+			result[def.id] = refs;
+		}
 	}
 
 	const relatedParsed = parseRelatedAssetsFromAgentPayload(payload);
@@ -455,7 +487,7 @@ export function parseEvidenceAgentPayload(
 	result.assets = dedupeByKey(
 		hydrated.map(toEvidenceRelatedAssetRef),
 		instanceKey
-	);
+	).slice(0, limits.evidenceMaxRelated);
 
 	return result;
 }

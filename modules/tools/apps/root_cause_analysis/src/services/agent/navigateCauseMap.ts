@@ -182,6 +182,18 @@ export function handleNavigateCauseMap(args: Record<string, unknown>): {
 
 	const parentNode =
 		parentPath.length > 0 ? lookupCauseMapNode(parentPath) : causeMapRoot;
+	if (!parentNode) {
+		return {
+			ok: false,
+			text: `Unknown parent_path: ${JSON.stringify(parentPath)}`,
+		};
+	}
+	if (!(selectedKey in parentNode)) {
+		return {
+			ok: false,
+			text: `Unknown selected_key "${selectedKey}" under parent_path ${JSON.stringify(parentPath)}`,
+		};
+	}
 
 	const enrichedEvals = evaluations.map((e) => {
 		let failureRate = e.failureRate;
