@@ -18,6 +18,7 @@ CONTAINERS_DIR = (
 )
 CONTAINER_FILES = sorted(CONTAINERS_DIR.glob("*.Container.yaml"))
 VIEW_FILES = sorted(CONTAINERS_DIR.parents[2].glob("cfihos_oil_and_gas_extension*/data_modeling/views/*.View.yaml"))
+SPACE_FILES = sorted(CONTAINERS_DIR.parents[2].glob("cfihos_oil_and_gas_extension*/data_modeling/*.Space.yaml"))
 # Property sets (CommonLCIProperties) and mass nouns (TimeSeries) end in "s" without being plural.
 SINGULAR_ENDINGS = ("Properties", "Series", "ss")
 
@@ -93,6 +94,14 @@ def test_container_has_sentence_case_display_name(container_file: Path) -> None:
 
     assert name[:1].isupper()
     assert not re.fullmatch(r"[A-Z][a-z0-9]+([A-Z][a-z0-9]*)+", name)
+
+
+@pytest.mark.parametrize("space_file", SPACE_FILES, ids=lambda path: path.name)
+def test_space_has_display_name(space_file: Path) -> None:
+    name = yaml.safe_load(space_file.read_text(encoding="utf-8")).get("name") or ""
+
+    assert name[:1].isupper()
+    assert name.endswith((" DM DOM", " DM SOL", " instance space"))
 
 
 @pytest.mark.parametrize("schema_file", CONTAINER_FILES + VIEW_FILES, ids=lambda path: path.name)
