@@ -62,6 +62,8 @@ Sample two-step graph → records query: filter nodes on `Industry_DOM`, then fi
 
 These groups are **additive** to foundation personas (`admin_all_*`, `producer_all_*`, `consumer_all_*`). Do not delete the foundation groups when installing this pack, and do not treat `admin_industry_all_*` as a substitute for `admin_all_*`.
 
+> **In a `dp:foundation` project it is the other way round.** When this model is installed as the Foundation pack's data model, `setup_project.py` deletes this module's `admin` / `dom_producer` / `ingestion` / `operator` groups (and the search module's `sol_consumer` group) and keeps the foundation personas, which carry the same capabilities — `streamsAcl` / `streamRecordsAcl` for the `AlarmEvent` stream, `locationFiltersAcl` for the enterprise and search location filters, `{{ search_space }}` read via the foundation `additionalSchemaSpaces`, and `cdf_cdm_units` instance reads. Note this consolidates five groups into three personas — `producer_*` is broader than `ingestion` and `operator`, so move their Entra ID members there, or keep this module's groups if a service principal needs the narrower scopes. No `*_SOURCE_ID` env vars are then required for the groups above. The additive setup described here applies when the model is deployed **without** `cdf_project_foundation` — i.e. when `setup_project.py` never runs. `dp:industry_quickstart` does include `cdf_project_foundation`, so running the wizard there removes these groups too.
+
 CDM time series and files need **both** `dataModelsAcl` READ on `cdf_cdm` and `dataModelInstancesAcl` READ on `{{ instance_space }}`. `admin`, `dom_producer`, and `sol_consumer` already grant that pair.
 
 Security categories (`sc_*`) apply to classic time series and files only. They do not gate data-modeling instances. Tag and Search access stays space-scoped.
@@ -182,6 +184,8 @@ For `/query` pagination, the `sort` clause must match the cursorable index (e.g.
 cdf modules add
 # select dp:models → industry_domain_extension (and ideally industry_domain_extension_search)
 ```
+
+The module is also offered by **`dp:foundation`** as one of its data model options, alongside `isa_manufacturing_extension` and `cfihos_oil_and_gas_extension` — see [Choosing a data model](../../common/cdf_project_foundation/README.md#choosing-a-data-model). There, the setup wizard resolves `instance_space` (`inst_{site}_industry_domain`) and the persona groups for you; every other variable stays owned by this module.
 
 Override variables under `variables.modules` in `config.<env>.yaml` (see `default.config.yaml`). Deploy enterprise before search and before the sample dumps (see [Sample data](#sample-data)).
 
