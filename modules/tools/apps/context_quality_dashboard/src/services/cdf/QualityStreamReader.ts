@@ -12,6 +12,7 @@ import {
   parseExtraLinkGapRow,
   parseLocationRow,
   parseExtraLinkRow,
+  parseLinkBreakdownRow,
   type ExtraLinkHistoryRow,
   parseRunRow,
   type AggregateRow,
@@ -22,6 +23,7 @@ import {
   type ExtraLinkGapRow,
   type LocationRow,
   type ExtraLinkRow,
+  type LinkBreakdownRow,
   type RunRow,
 } from './metricRows';
 import type { PropertyBag, RecordsClient } from './recordsClient';
@@ -223,6 +225,18 @@ export class QualityStreamReader {
       [{ property: 'facilityId', values: facilityIds }]
     );
     return bags.map(parseExtraLinkGapRow).filter((row): row is ExtraLinkGapRow => row !== null);
+  }
+
+  /** The buckets of the breakdowns one run wrote for a configured metric. */
+  async linkBreakdowns(
+    runId: string,
+    key: { model: string; view: string; property: string }
+  ): Promise<LinkBreakdownRow[]> {
+    const bags = await this.fetchRows(
+      { rowKind: 'linkBreakdown', runId, dimensionId: `${key.model}/${key.view}`, metricId: key.property },
+      []
+    );
+    return bags.map(parseLinkBreakdownRow).filter((row): row is LinkBreakdownRow => row !== null);
   }
 
   async locations(runId: string): Promise<LocationRow[]> {

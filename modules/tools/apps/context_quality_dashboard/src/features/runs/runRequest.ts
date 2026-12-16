@@ -1,6 +1,7 @@
 import type { RunInput } from '../../services/RunService';
 import type { DimensionId, RunExclusionRule } from '../../types';
 import type { RunConfigModel } from '../configuration/runConfigFile';
+import { toPayloadModel, withFileBreakdowns } from '../configuration/runConfigFile';
 
 import { selectedLinksToRunConfigModels } from './configuredGroupRunRequest';
 
@@ -49,7 +50,7 @@ export function toRunInput(
   rules: readonly RunExclusionRule[] = []
 ): RunInput {
   const exclusionRules = requestNeedsConfigFile(request) ? rules.map((rule) => ({ ...rule, ...(Array.isArray(rule.value) ? { value: [...rule.value] } : {}) })) : [];
-  const extraLinks = (models ?? []).map((entry) => ({ model: entry.model, links: [...entry.links] }));
+  const extraLinks = (models ?? []).map((entry) => toPayloadModel(entry));
   if (requestNeedsConfigFile(request) && models === null) {
     throw new Error('This run measures the metrics of the configuration file, and there is none.');
   }
@@ -59,7 +60,7 @@ export function toRunInput(
         throw new Error('Nothing is selected to run.');
       }
       return {
-        extraLinks: groupLinks(request.links),
+        extraLinks: withFileBreakdowns(groupLinks(request.links), models),
         exclusionRules,
         scope: { dimensions: [...request.dimensionIds], configured: request.links.length > 0 },
       };
@@ -77,7 +78,7 @@ export function toRunInput(
         throw new Error('Nothing is selected to run.');
       }
       return {
-        extraLinks: groupLinks(request.links),
+        extraLinks: withFileBreakdowns(groupLinks(request.links), models),
         exclusionRules,
         scope: { dimensions: [], configured: true },
       };

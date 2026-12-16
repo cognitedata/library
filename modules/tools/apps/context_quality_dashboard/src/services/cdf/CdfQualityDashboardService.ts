@@ -28,6 +28,7 @@ import type {
   ConfiguredGroupDto,
   ConfiguredMetricKey,
   ConfiguredMetricTrendPointDto,
+  ConfiguredBreakdownDto,
   ConfiguredDrilldownDto,
   ConfiguredMetricsDto,
   ConfiguredLinkRunDto,
@@ -692,6 +693,39 @@ export class CdfQualityDashboardService implements QualityDashboardService {
       cutAt: cut.length === 0 ? null : (cut[0]?.counts.limit ?? null),
       dropped: cut.reduce((sum, warning) => sum + (warning.counts.dropped ?? 0), 0),
     };
+  }
+
+  async getConfiguredBreakdowns(key: ConfiguredMetricKey, filters: SliceFilters): Promise<ConfiguredBreakdownDto[]> {
+    const link = { model: key.modelId, view: key.view, property: key.property };
+    const run = (await this.reader.currentExtraLinks()).runOf.get(extraLinkKey(link));
+    if (run === undefined) {
+      return [];
+    }
+    const sums = new Map<string, Map<string, { order: number; total: number; linked: number }>>();
+    for (const row of await this.reader.linkBreakdowns(run.runId, link)) {
+      if (!matchesRowSlice(row, filters)) {
+        continue;
+      }
+      const buckets = sums.get(row.by) ?? new Map();
+      const sum = buckets.get(row.label) ?? { order: row.order, total: 0, linked: 0 };
+      sum.total += row.eligibleCount;
+      sum.linked += row.passingCount;
+      sum.order = Math.min(sum.order, row.order);
+      buckets.set(row.label, sum);
+      sums.set(row.by, buckets);
+    }
+    return [...sums].map(([by, buckets]) => ({
+      key,
+      by,
+      buckets: [...buckets]
+        .sort(([, left], [, right]) => left.order - right.order)
+        .map(([label, sum]) => ({
+          label,
+          totalCount: sum.total,
+          linkedCount: sum.linked,
+          coveragePercent: computeValuePercent(sum.linked, sum.total),
+        })),
+    }));
   }
 
   async getConfiguredMetricTrends(

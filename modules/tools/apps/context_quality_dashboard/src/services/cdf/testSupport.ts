@@ -252,3 +252,32 @@ export function exclusionRuleRow(input: RuleRowInput): PropertyBag {
     ruleDefinition: JSON.stringify(definition),
   };
 }
+
+type LinkBreakdownInput = {
+  view: string;
+  property: string;
+  by: string;
+  label: string;
+  order: number;
+  eligible: number;
+  passing: number;
+  facilityId?: string;
+};
+
+export function linkBreakdownRow(input: LinkBreakdownInput): PropertyBag {
+  return {
+    rowKind: 'linkBreakdown',
+    runId: RUN_NEW,
+    runTimestamp: '2026-10-12T06:00:00.000Z',
+    metricId: input.property,
+    dimensionId: `cdf_cdm:CogniteCore:v1/${input.view}`,
+    subKey: input.by,
+    entityId: String(input.order).padStart(3, '0'),
+    entityLabel: input.label,
+    reportingUnitId: input.facilityId ?? 'north',
+    facilityId: input.facilityId ?? 'north',
+    eligibleCount: input.eligible,
+    passingCount: input.passing,
+    issueCount: input.eligible - input.passing,
+  };
+}

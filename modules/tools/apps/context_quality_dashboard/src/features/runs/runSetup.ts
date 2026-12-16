@@ -1,6 +1,7 @@
 import type { RunInput } from '../../services/RunService';
 import type { DimensionId, ExclusionRulesDto, RunConfigurationDto, RunExclusionRule } from '../../types';
 import type { RunConfigModel } from '../configuration/runConfigFile';
+import { toPayloadModel, withFileBreakdowns } from '../configuration/runConfigFile';
 import { ALL_DIMENSION_IDS } from '../dimension/dimensionIds';
 
 import { selectedLinksToRunConfigModels } from './configuredGroupRunRequest';
@@ -164,9 +165,9 @@ function copyRule(rule: RunExclusionRule): RunExclusionRule {
 function modelsToSend(setup: RunSetup, file: SetupFile | null): RunConfigModel[] {
   switch (setup.configured.kind) {
     case 'all':
-      return (file?.models ?? []).map(({ model, links }) => ({ model, links: [...links] }));
+      return (file?.models ?? []).map((entry) => toPayloadModel(entry));
     case 'some':
-      return selectedLinksToRunConfigModels(setup.configured.links);
+      return withFileBreakdowns(selectedLinksToRunConfigModels(setup.configured.links), file?.models ?? null);
     case 'none':
       return [];
   }
