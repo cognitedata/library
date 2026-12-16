@@ -20,6 +20,8 @@ if str(GENERATOR_SRC) not in sys.path:
 from cfihos_utils.container import create_cfihos_container
 from cfihos_utils.display_name import display_name
 from classes.cfihos import CfihosClass, Property
+from cognite.client.data_classes.data_modeling import Constraint, RequiresConstraint
+from main import handle_config
 
 
 def _property(name: str, uom_required: bool = False) -> Property:
@@ -99,6 +101,15 @@ def test_generated_container_property_has_sentence_case_name() -> None:
     assert container.name == "Tool"
     assert container.properties["CFIHOS_40000503"].name == "Lower limit design temperature"
     assert container.properties["additionalProperties"].name == "Additional properties"
+
+
+def test_generator_config_requires_tag_on_cfihos_containers() -> None:
+    constraints = handle_config(GENERATOR_SRC / "config.yaml").cfihos.constraints or {}
+
+    tag_present = Constraint.load(constraints["tagPresent"])
+
+    assert isinstance(tag_present, RequiresConstraint)
+    assert tag_present.require.external_id == "Tag"
 
 
 @pytest.mark.parametrize("schema_file", SCHEMA_FILES, ids=lambda path: path.name)

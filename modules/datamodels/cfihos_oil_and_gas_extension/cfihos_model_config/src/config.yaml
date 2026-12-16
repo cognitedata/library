@@ -10,12 +10,13 @@ cfihos:
         external_id: CogniteDescribable
         version: v1
   use_presence: false
-  # constraints:  # Optional constraints to apply if you have e.g. a general Tag view/container.
-  #   tagPresent:
-  #     constraintType: requires
-  #     require:
-  #       space: "{{ enterprise_space }}"
-  #       externalId: Tag
+  constraints:  # Every CFIHOS container requires the general Tag container.
+    tagPresent:
+      constraintType: requires
+      require:
+        space: "{{ enterprise_space }}"
+        externalId: Tag
+        type: container
   filter:
     include:
       name:
