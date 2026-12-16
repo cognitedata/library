@@ -15,6 +15,8 @@ modules = [
     "datamodels/isa_manufacturing_extension_search",
     "datamodels/cfihos_oil_and_gas_extension",
     "datamodels/cfihos_oil_and_gas_extension_search",
+    "datamodels/industry_domain_extension",
+    "datamodels/industry_domain_extension_search",
     "sourcesystem/cdf_pi_extractor",
     "sourcesystem/cdf_opcua_extractor",
     "sourcesystem/cdf_sap_extractor",
