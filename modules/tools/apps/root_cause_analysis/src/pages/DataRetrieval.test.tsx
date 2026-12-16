@@ -259,4 +259,19 @@ describe("DataRetrieval", () => {
 		expect(mainColumn).not.toContainElement(preview);
 		expect(screen.getByText("Pump 001")).toBeInTheDocument();
 	});
+
+	it("renders a level-1 heading and stacks the action bar below the small breakpoint", async () => {
+		mockInvestigationNavigation();
+		mockRetrieval();
+
+		renderPage();
+
+		expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+		const actionButton = await screen.findByRole("button", {
+			name: /continue to rca analysis/i,
+		});
+		const actionBar = actionButton.closest(".flex-col");
+		expect(actionBar).not.toBeNull();
+		expect(actionBar).toHaveClass("sm:flex-row");
+	});
 });

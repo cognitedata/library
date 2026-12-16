@@ -158,7 +158,7 @@ describe(EvidenceWorkbench.name, () => {
 			screen.getAllByRole("button", { name: /Remove .* from investigation/ })[0]
 		);
 		expect(removeEvidenceItems).toHaveBeenCalledTimes(1);
-		expect(screen.getByRole("button", { name: "Manuals" })).toHaveAttribute(
+		expect(screen.getByRole("button", { name: /Manuals/ })).toHaveAttribute(
 			"aria-expanded",
 			"true"
 		);

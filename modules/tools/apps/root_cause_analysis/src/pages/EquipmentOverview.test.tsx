@@ -258,4 +258,27 @@ describe("EquipmentOverview", () => {
 		);
 		expect(beginDataRetrieval).toHaveBeenCalledWith("run-fresh");
 	});
+
+	it("renders a level-1 heading and stacks the action bar below the small breakpoint", async () => {
+		mockUseNavigation.mockReturnValue(
+			createMockNavigation({
+				activeFlow: "investigation",
+				selectedAsset: BASE_ASSET,
+				problemDescription: "Leak",
+				currentPage: "equipment-overview",
+				activeSessionKey: "cdf_cdm:pump-001|id:abc",
+			})
+		);
+		mockAsset();
+
+		renderPage();
+
+		expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+		const actionButton = await screen.findByRole("button", {
+			name: "Start data retrieval",
+		});
+		const actionBar = actionButton.closest(".flex-col");
+		expect(actionBar).not.toBeNull();
+		expect(actionBar).toHaveClass("sm:flex-row");
+	});
 });

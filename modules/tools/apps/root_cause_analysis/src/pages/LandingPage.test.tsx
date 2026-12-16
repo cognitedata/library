@@ -38,4 +38,11 @@ describe(LandingPage.name, () => {
 		await user.click(screen.getByRole("button", { name: "New Investigation" }));
 		expect(screen.getByText("Start investigation")).toBeInTheDocument();
 	});
+
+	it("uses sequential heading levels without skipping from h1 to h3", () => {
+		render(<LandingPage />, { wrapper });
+		expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
+		expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+	});
 });

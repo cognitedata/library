@@ -42,7 +42,7 @@ function EquipmentClassPanel({
 			title="ISO 14224 equipment class"
 		>
 			<div className="flex flex-wrap items-start gap-3">
-				<div className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600">
+				<div className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
 					{profile?.classLabel ?? isoClassHint ?? "—"}
 				</div>
 				<div className="min-w-0 flex-1">

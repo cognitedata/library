@@ -108,7 +108,7 @@ describe(`${AgentWorkflowBar.name} integration`, () => {
 			screen.getByRole("button", { name: /Report Export/i })
 		).toBeEnabled();
 		expect(screen.getByTestId("workflow-progress")).toHaveStyle({
-			width: "100%",
+			width: "75%",
 		});
 	});
 });

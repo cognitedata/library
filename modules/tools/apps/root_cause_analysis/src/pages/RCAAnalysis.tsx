@@ -49,6 +49,7 @@ function RCAAnalysisContent() {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+			<h1 className="sr-only">RCA Analysis</h1>
 			{!vm.isLoading && !vm.error && vm.rcaText && (
 				<StreamingActionBar
 					text="RCA draft ready for review — proceed to export when satisfied."

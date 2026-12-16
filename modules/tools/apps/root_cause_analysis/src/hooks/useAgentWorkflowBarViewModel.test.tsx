@@ -135,8 +135,8 @@ describe(useAgentWorkflowBarViewModel.name, () => {
 		await waitFor(() => {
 			expect(result.current.maxReachableIndex).toBe(3);
 		});
-		expect(result.current.progressValue).toBe(4);
-		expect(result.current.progressPercent).toBe(100);
+		expect(result.current.progressValue).toBe(3);
+		expect(result.current.progressPercent).toBe(75);
 		expect(result.current.isStepNavigable(3)).toBe(true);
 	});
 

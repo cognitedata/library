@@ -51,10 +51,7 @@ export function FilesByCategoryList({
 				return (
 					<AccordionItem key={row.key} value={row.key}>
 						<div className="flex items-center gap-2">
-							<AccordionTrigger
-								aria-label={row.label}
-								className="min-w-0 flex-1"
-							>
+							<AccordionTrigger className="min-w-0 flex-1">
 								<span className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-(--app-header-background)">
 									{row.label}
 								</span>

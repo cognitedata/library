@@ -70,7 +70,7 @@ function FailureModeTable({ modes }: { modes: ISOFailureMode[] }) {
 								onClick={() => setExpandedCode(isExpanded ? null : fm.code)}
 							>
 								<td className="px-4 py-2.5 align-top">
-									<span className="inline-flex items-center rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-blue-600">
+									<span className="inline-flex items-center rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
 										{fm.abbreviation}
 									</span>
 								</td>

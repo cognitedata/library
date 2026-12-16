@@ -95,8 +95,8 @@ export function useAgentWorkflowBarViewModel(
 		hasEvidence,
 		hasRca
 	);
-	const progressValue = maxReachableIndex + 1;
-	const progressPercent = ((maxReachableIndex + 1) / stepCount) * 100;
+	const progressValue = Math.max(1, currentStepIndex + 1);
+	const progressPercent = (progressValue / stepCount) * 100;
 
 	const isStepNavigable = useCallback(
 		(index: number) =>

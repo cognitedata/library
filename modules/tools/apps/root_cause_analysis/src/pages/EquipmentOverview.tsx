@@ -71,10 +71,11 @@ export function EquipmentOverview() {
 
 	return (
 		<EquipmentOverviewScrollShell className="max-w-6xl gap-4 p-6">
+			<h1 className="sr-only">Equipment Overview</h1>
 			{showDataRetrievalAction && (
 				<StreamingActionBar
 					text={EQUIPMENT_OVERVIEW_INSTRUCTION}
-					className="shrink-0 pb-5"
+					className="shrink-0 flex-col items-start pb-5 sm:flex-row sm:items-center"
 				>
 					<StartDataRetrievalButton />
 				</StreamingActionBar>

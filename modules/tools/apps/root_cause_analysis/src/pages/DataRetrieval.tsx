@@ -68,6 +68,7 @@ function DataRetrievalContent() {
 			className="flex h-full min-h-0 w-full flex-col overflow-hidden"
 			data-testid="data-retrieval-layout"
 		>
+			<h1 className="sr-only">Data Retrieval</h1>
 			<div className="flex min-h-0 flex-1 overflow-hidden">
 				<div
 					className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
@@ -81,7 +82,7 @@ function DataRetrievalContent() {
 							{showRcaAction && (
 								<StreamingActionBar
 									text={DATA_RETRIEVAL_INSTRUCTION}
-									className="shrink-0 pb-5"
+									className="shrink-0 flex-col items-start pb-5 sm:flex-row sm:items-center"
 								>
 									<div className="flex shrink-0 items-center gap-2">
 										<DevAgentConversationButton
