@@ -14,8 +14,8 @@ exceptions: []
 deviations:
   - item: CFIHOS property identifiers kept as CFIHOS codes (Naming conventions)
     reason: >-
-      18 CFIHOS_* containers plus Tag carry about 1,000 properties named with CFIHOS codes
-      (e.g. CFIHOS_40000111, camelCase name approvalAuthority), including the CFIHOS_<code>_UOM
+      17 CFIHOS_* containers plus Tag carry 907 properties named with CFIHOS codes
+      (e.g. CFIHOS_40000111, camelCase name approvalAuthority), including 277 CFIHOS_<code>_UOM
       unit-of-measure companions. The codes come from the CFIHOS standard and the generator, so
       they are kept rather than renamed.
     covers: NC-04
