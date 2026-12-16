@@ -42,6 +42,13 @@ capabilities:
         spaceIdScope:
           spaceIds:
             - cdf_cdm
+            - cdf_cdm_units
+  - locationFiltersAcl:
+      # Location filters are defined by the installed data model module (enterprise and
+      # search filters); their external IDs are module-specific, so the scope is all.
+      actions: [READ]
+      scope:
+        all: {}
   - timeSeriesAcl:
       actions: [READ, WRITE]
       scope:

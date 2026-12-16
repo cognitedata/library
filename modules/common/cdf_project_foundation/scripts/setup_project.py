@@ -904,13 +904,44 @@ def _rmdir_if_empty(directory: Path) -> None:
         directory.rmdir()
 
 
-def remove_redundant_auth_files(repo_root: Path | None = None) -> list[Path]:
+def _auth_entry_applies(module_rel: str, variant: str) -> bool:
+    """True when a TOOLS_REDUNDANT_AUTH entry applies to the resolved variant.
+
+    Entries outside ``datamodels/`` always apply. A data model entry applies only to its
+    own variant — ``datamodels/<variant>`` and its ``_search`` companion.
+
+    Args:
+        module_rel: Module path relative to ``modules/``.
+        variant: The resolved data model variant.
+
+    Returns:
+        Whether the entry's auth files may be removed.
+    """
+    domain, _, module_name = module_rel.partition("/")
+    if domain != "datamodels":
+        return True
+    return module_name == variant or module_name == f"{variant}_search"
+
+
+def remove_redundant_auth_files(variant: str, repo_root: Path | None = None) -> list[Path]:
     """Remove auth group files covered by cdf_project_foundation.
 
     Covers contextualization modules (entity matching, file annotation) and
     tools/apps modules (qualitizer) whose standalone auth becomes redundant
     once the foundation persona groups are deployed. Removes each module's
     ``auth/`` directory too once it is left empty.
+
+    A data model module's groups are only redundant when the foundation personas are
+    configured for *that* model, so an entry under ``datamodels/`` is skipped unless it
+    belongs to ``variant``. Without that gate, a project that cherry-picked two models
+    would lose the unselected model's groups while no persona grants its spaces.
+
+    Args:
+        variant: The resolved data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The auth files removed, in the order they were deleted.
     """
     modules_root = get_pack_root(repo_root) / "modules"
     removed: list[Path] = []
@@ -927,8 +958,10 @@ def remove_redundant_auth_files(repo_root: Path | None = None) -> list[Path]:
                 _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
         _rmdir_if_empty(auth_dir)
 
-    # Tools / apps modules.
+    # Tools / apps / data model modules.
     for module_rel, auth_files in TOOLS_REDUNDANT_AUTH.items():
+        if not _auth_entry_applies(module_rel, variant):
+            continue
         module_dir = modules_root / module_rel
         if not module_dir.is_dir():
             continue
@@ -1099,20 +1132,25 @@ def _migrate_staging_to_test(pack_root: Path) -> bool:
 
 # ── Synthetic data removal ────────────────────────────────────────────────────
 
-_CFIHOS_SYNTHETIC_DIRS: tuple[str, ...] = (
-    "upload_data",
-    "raw",
-    "workflows",
-    "transformations",
-    "cfihos_model_config",
-)
-
-_ISA_SYNTHETIC_DIRS: tuple[str, ...] = (
-    "files",
-    "raw",
-    "transformations",
-    "workflows",
-)
+# Data model modules that ship synthetic sample content, and the directories to delete
+# from them. A variant missing from this map ships none: "cdm" has no module at all, and
+# industry_domain_extension ships only auth/, data_modeling/, data_sets/, locations/ and
+# streams/ — all of them production resources.
+_SYNTHETIC_DIRS_BY_VARIANT: dict[str, tuple[str, ...]] = {
+    "cfihos_oil_and_gas_extension": (
+        "upload_data",
+        "raw",
+        "workflows",
+        "transformations",
+        "cfihos_model_config",
+    ),
+    "isa_manufacturing_extension": (
+        "files",
+        "raw",
+        "transformations",
+        "workflows",
+    ),
+}
 
 # Image/diagram files to remove from DM modules (not needed in production deployments).
 _DM_IMAGE_PATTERNS: tuple[str, ...] = ("*.png", "*.svg", "*.drawio", "*.ipynb")
@@ -1125,11 +1163,17 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
     - ISA: files/, raw/, transformations/, workflows/ + image files (the folders only exist in
       projects installed before the sample data moved to sourcesystem/cdf_isa_data_dump)
 
-    Only touches the extension matching ``variant`` — with ``variant == "cdm"``
-    (no extension selected) this is a no-op, even if a stray ISA/CFIHOS directory
-    happens to be present. Idempotent: does nothing if already cleaned up.
+    Only touches the extension matching ``variant`` — a variant that ships no synthetic
+    content (``cdm``, ``industry_domain_extension``; see ``_SYNTHETIC_DIRS_BY_VARIANT``)
+    is a no-op, even if a stray ISA/CFIHOS directory happens to be present. Idempotent:
+    does nothing if already cleaned up.
 
-    Returns the total number of files removed.
+    Args:
+        variant: The installed data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The total number of files removed.
     """
     data_models_dir = get_data_models_dir(repo_root)
     total = 0
@@ -1151,19 +1195,48 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
                 count += 1
         return count
 
-    if variant == "cfihos_oil_and_gas_extension":
-        cfihos_dir = data_models_dir / "cfihos_oil_and_gas_extension"
-        if cfihos_dir.is_dir():
-            total += _remove_dirs(cfihos_dir, _CFIHOS_SYNTHETIC_DIRS)
-            total += _remove_images(cfihos_dir)
+    synthetic_dirs = _SYNTHETIC_DIRS_BY_VARIANT.get(variant)
+    if synthetic_dirs is None:
+        return 0
 
-    if variant == "isa_manufacturing_extension":
-        isa_dir = data_models_dir / "isa_manufacturing_extension"
-        if isa_dir.is_dir():
-            total += _remove_dirs(isa_dir, _ISA_SYNTHETIC_DIRS)
-            total += _remove_images(isa_dir)
+    module_dir = data_models_dir / variant
+    if module_dir.is_dir():
+        total += _remove_dirs(module_dir, synthetic_dirs)
+        total += _remove_images(module_dir)
 
     return total
+
+
+def variant_has_synthetic_data(variant: str) -> bool:
+    """True when the data model module for ``variant`` ships synthetic sample content.
+
+    Gates both the cleanup (``remove_synthetic_data``) and the prompt offering it, so a
+    variant whose module ships nothing to clean is never asked about.
+
+    Args:
+        variant: The installed data model variant.
+
+    Returns:
+        Whether the variant has synthetic content to remove.
+    """
+    return variant in _SYNTHETIC_DIRS_BY_VARIANT
+
+
+def should_prompt_synthetic_data(pack_kind: Literal["foundation", "demo"], variant: str) -> bool:
+    """True when the wizard should offer to delete the data model's synthetic content.
+
+    The Demo pack needs its synthetic data to function, and a variant whose module ships
+    none ("cdm" has no module at all, industry_domain_extension ships only production
+    resources) gives ``remove_synthetic_data`` nothing to do — neither is worth asking about.
+
+    Args:
+        pack_kind: The resolved deployment pack kind.
+        variant: The installed data model variant.
+
+    Returns:
+        Whether to ask the user about keeping synthetic data.
+    """
+    return pack_kind != "demo" and variant_has_synthetic_data(variant)
 
 
 # ── Diagram-annotation redundancy ───────────────────────────────────────────────
@@ -2042,7 +2115,7 @@ def _finalize_wizard(
                 path.unlink()
                 _ok(t("Deleted  {path.name}  (not in selected environments)").format(path=path))
 
-    removed = remove_redundant_auth_files(repo_root)
+    removed = remove_redundant_auth_files(variant, repo_root)
     patched = patch_cfihos_auth_for_missing_search(repo_root)
     created_cdm_space = restore_cdm_space_file(variant, repo_root)
     _cleanup_file_annotation_module(repo_root)
@@ -2141,10 +2214,7 @@ def _run_wizard(
         site, installed_ss, repo_root
     )
     app_owner = _prompt_app_owner(installed_ctx, existing["app_owner"])
-    # No data model extension installed under "cdm" — nothing for remove_synthetic_data
-    # to clean up. Demo pack needs its synthetic data to function — always keep it,
-    # no need to ask.
-    keep_synthetic = True if variant == "cdm" or pack_kind == "demo" else _prompt_synthetic_data()
+    keep_synthetic = _prompt_synthetic_data() if should_prompt_synthetic_data(pack_kind, variant) else True
 
     env_dirty = _env_values_dirty(env_vals, original_env_vals)
     _show_wizard_review(targets, project_names, env_dirty)

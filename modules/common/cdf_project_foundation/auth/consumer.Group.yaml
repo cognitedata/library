@@ -19,11 +19,30 @@ capabilities:
       scope:
         spaceIdScope:
           spaceIds: ["{{ schemaSpace }}"]
+  - dataModelsAcl:
+      # Search UI consumers resolve the variant's search-solution views from here;
+      # additionalSchemaSpaces is the base CDM/IDM/units list plus that search space.
+      actions: [READ]
+      scope:
+        spaceIdScope:
+          spaceIds: {{ additionalSchemaSpaces }}
   - dataModelInstancesAcl:
       actions: [READ]
       scope:
         spaceIdScope:
           spaceIds: {{ instanceSpaces }}
+  - dataModelInstancesAcl:
+      actions: [READ]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - cdf_cdm_units
+  - locationFiltersAcl:
+      # Location filters are defined by the installed data model module (enterprise and
+      # search filters); their external IDs are module-specific, so the scope is all.
+      actions: [READ]
+      scope:
+        all: {}
   - timeSeriesAcl:
       actions: [READ]
       scope:

@@ -28,6 +28,12 @@ capabilities:
       actions: [READ, WRITE, WRITE_PROPERTIES]
       scope:
         all: {}
+  - locationFiltersAcl:
+      # Location filters are defined by the installed data model module (enterprise and
+      # search filters); their external IDs are module-specific, so the scope is all.
+      actions: [READ, WRITE]
+      scope:
+        all: {}
   - timeSeriesAcl:
       actions: [READ, WRITE]
       scope:
