@@ -16,6 +16,7 @@ from cognite.client.data_classes.filters import Filter
 from cognite.client.exceptions import CogniteAPIError
 
 from cq.batching import CHARSET, CountLeaves, Leaf, SampleId, counter, leaf_filter, split_leaves
+from cq.breakdowns import Breakdown, breakdown_properties
 from cq.discovery import ENTITY_KEYS, count_entities_by_space, discover_facility_spaces
 from cq.exclusion_rules import BUILT_IN_KINDS, FieldType
 from cq.extra_links import ExtraLink, ViewNodes
@@ -771,12 +772,15 @@ def leaf_tools(client: CogniteClient, view: ViewId, space: str, *, edge: bool = 
     return counter(count_one), sample_id
 
 
-def validate_extra_links(client: CogniteClient, links: list[ExtraLink]) -> dict[tuple[str, str], ViewId]:
+def validate_extra_links(
+    client: CogniteClient, links: list[ExtraLink], breakdowns: list[Breakdown] | None = None
+) -> dict[tuple[str, str], ViewId]:
     """(model, view) -> the view, for every view the extra links name.
 
     Each model is looked up once with its views inlined, and every link is checked against it first: the view must be in
     the model and the property must be a direct relation (or a list of them). A wrong name fails the run before any
-    instance is read, and the message names what was found.
+    instance is read, and the message names what was found. A breakdown splits by a property of its view that holds one
+    value: not a relation, not a list.
     """
     view_ids: dict[tuple[str, str], ViewId] = {}
     for model in dict.fromkeys(link["model"] for link in links):
@@ -798,6 +802,13 @@ def validate_extra_links(client: CogniteClient, links: list[ExtraLink]) -> dict[
             if not (isinstance(definition, MappedProperty) and isinstance(definition.type, DirectRelation)):
                 raise ValueError(f"{name} is not a direct relation, so it is not a link")
             view_ids[(model, link["view"])] = view.as_id()
+        for spec in (spec for spec in breakdowns or [] if spec["model"] == model):
+            by = views[spec["view"]].properties.get(spec["by"]) if spec["view"] in views else None
+            name = f"{spec['view']}.{spec['by']}"
+            if by is None:
+                raise ValueError(f"The property {name} to break down by does not exist in {model}")
+            if not isinstance(by, MappedProperty) or isinstance(by.type, DirectRelation) or by.type.is_list:
+                raise ValueError(f"{name} cannot be broken down by: it must hold a single text, number or date")
     return view_ids
 
 
@@ -814,6 +825,7 @@ def load_extra_links(
     spaces: list[str] | None = None,
     flt: Filter | None = None,
     fields: Mapping[str, frozenset[str]] | None = None,
+    breakdowns: list[Breakdown] | None = None,
 ) -> ViewNodes:
     """The nodes of every view the extra links name, from `spaces` (every space when None), narrowed by `flt`.
 
@@ -824,13 +836,19 @@ def load_extra_links(
     spaces that have no Core entity (see extra_links.extra_facility_spaces, which decides which become facilities).
     The links are validated first (`validate_extra_links`).
     """
-    view_ids = validate_extra_links(client, links)
+    view_ids = validate_extra_links(client, links, breakdowns)
+    split_by = breakdown_properties(breakdowns or [])
     nodes: ViewNodes = {}
     for key, view_id in view_ids.items():
         rule_names = (fields or {}).get(f"{key[0]}/{key[1]}") or frozenset()
         # what the counts, the lists and the rules read of a node: its links, its name for the label, and the values
         # the rules name
-        wanted = {link["property"] for link in links if (link["model"], link["view"]) == key} | {"name"} | rule_names
+        wanted = (
+            {link["property"] for link in links if (link["model"], link["view"]) == key}
+            | {"name"}
+            | rule_names
+            | split_by.get(key, set())
+        )
 
         def keep(
             space: str,

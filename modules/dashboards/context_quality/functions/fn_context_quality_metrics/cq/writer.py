@@ -336,6 +336,37 @@ def extra_link_rows(counts: dict[tuple[str, str, str, str], list[int]], facility
     return out
 
 
+def breakdown_rows(
+    counts: dict[tuple[str, str, str, str, str], dict[str, list[int]]], facility_spaces: dict[str, str]
+) -> list[Row]:
+    """One row per bucket of a breakdown. metricId is the link's property, subKey the property split by, entityLabel the
+    bucket and entityId its place in the order of the buckets."""
+    out: list[Row] = []
+    for (model, view, prop, by, space), buckets in counts.items():
+        for index, (label, (elig, passing, issue)) in enumerate(buckets.items()):
+            out.append(
+                (
+                    f"xbrk:{_digest('linkBreakdown', model, view, prop, by, space, label)}",
+                    _clean(
+                        {
+                            "rowKind": "linkBreakdown",
+                            "metricId": prop,
+                            "dimensionId": f"{model}/{view}",
+                            "subKey": by,
+                            "entityId": f"{index:03d}",
+                            "entityLabel": label,
+                            "reportingUnitId": space,
+                            "facilityId": facility_spaces.get(space),
+                            "eligibleCount": elig,
+                            "passingCount": passing,
+                            "issueCount": issue,
+                        }
+                    ),
+                )
+            )
+    return out
+
+
 def extra_link_gap_rows(gaps: list[LinkGap], facility_spaces: dict[str, str], cap: int) -> list[Row]:
     """One row per instance whose link is not set, cut at `cap` per (model, view, property, facility)."""
     out: list[Row] = []

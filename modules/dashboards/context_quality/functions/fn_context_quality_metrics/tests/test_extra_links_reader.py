@@ -18,6 +18,7 @@ from cognite.client.data_classes.data_modeling import (
 )
 from cognite.client.data_classes.data_modeling.instances import Properties
 from cq import reader
+from cq.breakdowns import Breakdown
 from cq.extra_links import ExtraLink
 from cq.reader import load_extra_links
 
@@ -267,3 +268,25 @@ def test_a_slice_read_by_id_hands_keep_to_each_chunk(monkeypatch: pytest.MonkeyP
 
     assert found == [("plant", "a1"), ("plant", "a2")]
     assert len(seen) == 1
+
+
+def split_by(prop_name: str) -> list[Breakdown]:
+    return [{"model": CORE, "view": "CogniteAsset", "property": "type", "by": prop_name, "boundaries": None, "top": 20}]
+
+
+def test_the_property_a_breakdown_splits_by_is_read_with_the_nodes() -> None:
+    client = FakeClient([core()], [asset("plant", "a1", name="North", type={"space": "r", "externalId": "t"})])
+
+    nodes = load_extra_links(client, links("type"), breakdowns=split_by("name"))  # type: ignore[arg-type]
+
+    assert nodes[(CORE, "CogniteAsset")] == [
+        ("plant", "a1", {"type": {"space": "r", "externalId": "t"}, "name": "North"})
+    ]
+
+
+def test_a_breakdown_by_a_missing_relation_or_list_property_is_rejected() -> None:
+    with pytest.raises(ValueError, match=r"CogniteAsset\.nope.*does not exist"):
+        load_extra_links(FakeClient([core()]), links("type"), breakdowns=split_by("nope"))  # type: ignore[arg-type]
+    for bad in ("assets", "tags"):
+        with pytest.raises(ValueError, match=rf"CogniteAsset\.{bad}.*cannot be broken down by"):
+            load_extra_links(FakeClient([core()]), links("type"), breakdowns=split_by(bad))  # type: ignore[arg-type]
