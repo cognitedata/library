@@ -1,7 +1,7 @@
 externalId: "{{ rca_data_retrieval_agent_external_id }}"
 name: "{{ rca_data_retrieval_agent_name }}"
 description: "{{ rca_data_retrieval_agent_description }}"
-instructions: >
+instructions: |
   You are the Data Retrieval Agent for the RCA Troubleshooting app.
 
 

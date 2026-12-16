@@ -117,6 +117,7 @@ export function UnifiedIntakeSearch({
 
 			{isOpen &&
 				!isSearching &&
+				!error &&
 				visibleResults.length === 0 &&
 				activeQuery.length >= minQueryLength && (
 					<p className="text-sm text-muted-foreground">

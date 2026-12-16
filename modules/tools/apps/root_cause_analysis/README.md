@@ -121,11 +121,13 @@ cdf deploy
 - `rca_solution_tag_view_version` (default `v1`), `rca_solution_tag_instance_space` (default `SolutionTagsInstanceSpace`) – Shared solution tag view and instance space
 - `rca_agent_resource_server_uri` – Hosting-app resource server URI (`<uri>://rca-draft`, default `root-cause-analysis`) shared by the app and the RCA analysis agent instructions
 - `rca_fusion_fallback_organization` – Optional Fusion org slug used when the app is not opened on a Fusion hostname; leave `""` when users open the app inside Fusion
-- `rca_limits_*` – Catalog caps, search limits, DMS retrieve/upsert/delete batch sizes (1–1000), annotation query limit (1–10000), datapoints limit, and prompt report character cap
+- `rca_limits_*` – Catalog caps, evidence caps (`evidenceMaxFiles`, `evidenceMaxTimeSeries`, `evidenceMaxRelated`), search limits, DMS retrieve/upsert/delete batch sizes (1–1000), annotation query limit (1–10000), datapoints limit, and prompt report character cap
 - `rca_data_retrieval_agent_external_id`, `_name`, `_description`, `_model` – Identity and model for [`agents/agent_rca_data_retrieval.Agent.yaml`](agents/agent_rca_data_retrieval.Agent.yaml) (default external id `agent_rca_data_retrieval`)
 - `rca_analysis_agent_external_id`, `_name`, `_description`, `_model` – Identity and model for [`agents/agent_rca_analysis.Agent.yaml`](agents/agent_rca_analysis.Agent.yaml) (default external id `agent_rca_analysis`)
 
-`viewMappings`, `cluster`, and `prompts` are one-line JSON literals in [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml). Prompt templates use runtime `{{token}}` placeholders (for example `{{assetSpace}}` and `{{evidenceSections}}`) that the app fills when building prompts. Because [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml) starts with `# rules: ignore[UNRESOLVED-VARIABLE]`, `cdf build` leaves those runtime prompt tokens untouched while substituting every defined `{{ rca_* }}` Toolkit variable.
+`viewMappings`, `cluster`, and `prompts` are one-line JSON literals in [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml). Prompt templates use runtime `<<token>>` placeholders (for example `<<assetSpace>>` and `<<evidenceSections>>`) that the app fills when building prompts, leaving `{{ rca_* }}` exclusively for Cognite Toolkit variables.
+
+> **Upgrade note (`cluster` non-nullable):** `RCAConfig.Container.yaml` marks `cluster` as `nullable: false` to match the runtime schema. If an existing CDF project has a deployed `rca_config` node without a `cluster` property, populate `cluster` (e.g. `{"apiHostSuffix":"cognitedata.com"}`) before deploying the container update.
 
 ### Access
 
@@ -423,7 +425,7 @@ Edit [`data_modeling/rca_config.Node.yaml`](data_modeling/rca_config.Node.yaml) 
 - Industrial Canvas and solution-tag spaces or view versions (`canvas.*`, `solutionTag.*`)
 - Fusion host suffix, workspace slugs, `fusion.fallbackOrganization`, and `cluster` host aliases
 - Record caps, search limits, and DMS batch sizes (`limits.*`)
-- LLM prompt instruction text (`prompts.*`), as long as each template keeps its required `{{token}}` placeholders and adds no unknown placeholders (enforced by [`src/app-config/schema.ts`](src/app-config/schema.ts))
+- LLM prompt instruction text (`prompts.*`), as long as each template keeps its required `<<token>>` placeholders and adds no unknown placeholders (enforced by [`src/app-config/schema.ts`](src/app-config/schema.ts))
 
 When a rebuild **is** required:
 

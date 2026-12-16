@@ -187,4 +187,22 @@ describe(UnifiedIntakeSearch.name, () => {
 
 		expect(screen.queryByText(/no results found for/i)).not.toBeInTheDocument();
 	});
+
+	it("hides 'No results found' when the search errored (F26)", () => {
+		mockUseIntakeEntrySearch.mockReturnValue({
+			results: [],
+			inputQuery: "pump",
+			activeQuery: "pump",
+			minQueryLength: 2,
+			isSearching: false,
+			partialSearchWarning: null,
+			error: new Error("Search failed"),
+			search: mockSearch,
+		});
+
+		render(<UnifiedIntakeSearch enabled onSelectResult={vi.fn()} />);
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Search failed");
+		expect(screen.queryByText(/no results found for/i)).not.toBeInTheDocument();
+	});
 });

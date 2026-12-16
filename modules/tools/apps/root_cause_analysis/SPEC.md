@@ -79,8 +79,8 @@ Startup is a chain of gates. Each blocks the workflow until it passes.
 
 ### 3.2 Workflow bar (`AgentWorkflowBar`)
 
-- **NAV-1** The bar is hidden on landing and shown otherwise, with four chevron steps: Equipment Overview → Data Retrieval → RCA Analysis → Report Export, plus a progress bar and `Step N of 4` for assistive tech.
-- **NAV-2** A step is navigable only if its index ≤ the max reachable index: steps 1 and 2 once a flow is active (starting point selected), step 3 once evidence exists (in memory or stored), step 4 once an RCA exists (in memory or stored). Unreachable steps are disabled.
+- **NAV-1** The bar is hidden on landing and shown otherwise, with four chevron steps: Equipment Overview → Data Retrieval → RCA Analysis → Report Export, plus a progress bar and `Step N of 4` for assistive tech (where `N` is the current step, 1–4).
+- **NAV-2** A step is navigable only if its index ≤ the max reachable index: step 1 once a flow is active (starting point selected), step 2 once evidence exists (in memory or stored) or step 2 is visited, steps 3 and 4 once an RCA exists (in memory or stored) or visited. Unreachable steps are disabled.
 - **NAV-3** Jumping forward MUST first load stored evidence/RCA layers from IndexedDB when memory is empty.
 - **NAV-4** The refresh icon (**New RCA**) MUST open a confirmation ("Start a new RCA?", confirm label "Start New RCA") before discarding the investigation and returning to landing.
 
@@ -131,7 +131,7 @@ While the store is checked the button reads "Checking for saved data…" and is 
 - **INT-1** One unified search input queries assets and notifications. No search runs for fewer than **2** characters; input is debounced **300 ms**.
 - **INT-2** Asset search uses `instances.search` (full text; AND first, then OR fallback) over the configured intake views. Notification search uses prefix match on `externalId` and `name`. Result caps come from `limits.intakeAssetResultLimit` and `limits.notificationSearchLimit`.
 - **INT-3** Results MUST visibly distinguish assets from notifications. Exactly one result auto-selects.
-- **INT-4** Selecting an asset shows an asset chip. Selecting a notification shows a notification chip plus a resolved asset chip when the notification links one, and prefills the problem description from title, description, and due date (status excluded; editable).
+- **INT-4** Selecting an asset shows an asset chip. Selecting a notification shows a notification chip plus a resolved asset chip when the notification links one, and prefills the problem description from title, description, and Start time (status excluded; editable).
 - **INT-5** A notification with no linked asset leaves the asset unresolved and shows a manual asset search.
 - **INT-6** **Start investigation** is disabled until an asset is resolved and the problem description is non-empty. On start, the flow becomes `investigation` and the app opens Equipment Overview.
 - **INT-7** Chips are config-driven (`viewMappings.<view>.intakeSelection` + `VIEW_UI` + `buildIntakeSelectionDisplay`), not per-type components.
@@ -148,7 +148,7 @@ While the store is checked the button reads "Checking for saved data…" and is 
 
 ### 4.4 Step 2 — Data Retrieval
 
-- **DR-1** On entry (fresh mode), the app MUST run the data retrieval agent with a prompt built from `prompts.evidenceRetrieval` (asset ref, bucket list from the registry, JSON keys, optional problem line). Progress feedback is shown. Failure shows an error with **Retry** and keeps session context.
+- **DR-1** On entry (fresh mode), the app MUST run the data retrieval agent with a prompt built from `prompts.evidenceRetrieval` (asset ref, bucket list from the registry, JSON keys, optional fenced problem line). Progress feedback is shown. An agent error reply (no recognised evidence keys), SSE `error` event, or empty reply MUST fail with an error and **Retry** (never silently becoming "no files found") while keeping session context.
 - **DR-2** The agent response is parsed (JSON may be wrapped in markdown) into `ParsedEvidence` via `parseEvidenceAgentPayload`, then **enriched** by DMS retrieval (`enrichEvidence`, batched by `limits.instanceRetrieveBatchSize`).
 - **DR-3** Tabs are registry-driven (`DATA_RETRIEVAL_TAB_KINDS`): Files, Time Series, Notifications, Work Orders, plus related Assets. Each tab shows a count or explicit empty state. Zero results is valid and does not block continuing.
 - **DR-4** Files are grouped by category in accordions that start open and stay open when files are removed. A category toggle includes/excludes all its files at once; partially curated categories show `selected/total`.
@@ -163,7 +163,7 @@ While the store is checked the button reads "Checking for saved data…" and is 
 - **RCA-1** Guards: no active investigation → "Back to intake"; evidence hydrating → "Loading saved evidence…"; no evidence cached → "Go to data retrieval".
 - **RCA-2** Fresh entry MUST call the analysis agent programmatically (not via the PAIA panel) with the prompt from `prompts.rcaAnalysis`, built from the **included** (non-removed) evidence via `RCA_REF_RESOURCE_DEFS`, a related-assets section when `evidence.assets` is non-empty, and the equipment-class instruction.
 - **RCA-3** The chat loop is multi-turn and bounded (`MAX_MESSAGES_PER_TURN`); exceeding it is an error. Streaming progress and status messages are shown while generating.
-- **RCA-4** The agent request registers the `navigate_cause_map` client tool. Each call pushes a level to `causeMapStore` and the **Cause map** sidebar animates levels live. The sidebar is resizable (260–520 px, persisted) and collapsible; the evidence sidebar is resizable (280–560 px, persisted).
+- **RCA-4** The agent request registers the `navigate_cause_map` client tool. Each valid call pushes a level to `causeMapStore` and the **Cause map** sidebar animates levels live; unknown `parent_path` or `selected_key` values are rejected with `ok: false` without pushing to the store. The sidebar is resizable (260–520 px, persisted) and collapsible; the evidence sidebar is resizable (280–560 px, persisted).
 - **RCA-5** The draft is markdown with: executive summary, failure mode hypothesis, evidence review, root cause analyses with a **5-whys table per hypothesis** (columns Why / Response / Data / Missing Data), and recommendations.
 - **RCA-6** `cdf-source-ref` links render as typed badges that open the matching evidence preview. Valid URL forms: `https://cdf-source-ref/<type>/<space>/<externalId>` where `<type>` is a registry `cdfSourceRefType` (file, timeseries, notification, work order) or `asset` / `equipment`. Refs not in the cache are resolved lazily from CDF (`useSourceRefResolver`) and merged into the session evidence.
 - **RCA-7** On success the draft text and committed cause-map levels are saved to the session's RCA layer. Revisiting (workflow bar, reload, or cached entry) MUST show the committed hierarchy and draft **without re-running the agent**. No cause-map data → explicit empty state.
@@ -196,7 +196,7 @@ Both agents are Toolkit resources deployed by this module. External IDs, view re
 - Behavior: a deterministic one-hop crawl. `list_instances` / `retrieve_instances` only, never `search_instances`.
 - Relation filters: list relations (`CogniteFile.assets`, `CogniteTimeSeries.assets`, `CogniteMaintenanceOrder.assets`) use `containsAny`; single relations (`CogniteNotification.asset`, `CogniteAsset.parent`) use `equals`.
 - Output: JSON only, with keys `files`, `time_series`, `notifications`, `work_orders`, and `related_entities` or `related_assets` (the shipped agent YAML emits `related_assets`; the prompt requests `related_entities` and the parser accepts both).
-- Caps and ordering: files 50 (`externalId` asc); time series 50 (`name` asc, then `externalId`); notifications and work orders 50 (`sourceCreatedTime` desc, nulls last, then `externalId`); related entities 15 after merge. Under the cap return everything. Never rank or filter by problem text.
+- Caps and ordering: files `limits.evidenceMaxFiles` (default 50, `externalId` asc); time series `limits.evidenceMaxTimeSeries` (default 50, `name` asc, then `externalId`); notifications and work orders 50 (`sourceCreatedTime` desc, nulls last, then `externalId`); related entities `limits.evidenceMaxRelated` (default 15) after merge. Under the cap return everything. Never rank or filter by problem text. Caps are also enforced in the app when parsing the agent payload.
 - Related entities (always attempted): the primary's **parent** (type `asset`) and the **children** whose `parent` equals the primary (type `equipment`, sorted by `name`). Never the primary itself, siblings, or further hops. Merge order: parent, then children.
 
 ### 5.2 RCA analysis agent (`agent_rca_analysis`)
@@ -265,10 +265,10 @@ These identifiers are literals in `src/app-config/config-location.ts` and in `da
 | `canvas` | `schemaSpace`, `instanceSpace`, view versions |
 | `solutionTag` | View, `instanceSpace`, `externalId` |
 | `fusion` | `hostSuffix`, workspace slugs, `fallbackOrganization` |
-| `cluster` | `apiHostSuffix` |
+| `cluster` | `apiHostSuffix` (non-nullable in `RCAConfig.Container.yaml`) |
 | `llm` | Optional `model`, plus `{ maxCompletionTokens, temperature }` for `canvasLayout`, `timeSeriesSelection`, and `defaults` |
 | `conventions` | `relatedEntityIdPrefixes`, `incidentFileCategoryCodes`, `incidentFileCategoryNamePattern` |
-| `limits` | Search limits, DMS batch sizes (1–1000), `canvasListPageSize`/`canvasListMaxPages`, `annotationQueryLimit`/`annotationMaxRecords`, `datapointsLimit`, `maxPromptReportChars`, `timeSeriesPreviewDays`, search debounce/min-length/stale times, agent/details stale times |
+| `limits` | Evidence caps (`evidenceMaxFiles`, `evidenceMaxTimeSeries`, `evidenceMaxRelated`), search limits, DMS batch sizes (1–1000), `canvasListPageSize`/`canvasListMaxPages`, `annotationQueryLimit`/`annotationMaxRecords`, `datapointsLimit`, `maxPromptReportChars`, `timeSeriesPreviewDays`, search debounce/min-length/stale times, agent/details stale times |
 | `prompts` | Fifteen templates/schemas/descriptions (`rcaAnalysis`, `rcaAnalysisEquipmentClassSuggested`, `rcaAnalysisEquipmentClassUnknown`, `rcaAnalysisSourceReferencing`, `evidenceRetrieval`, `canvasLayout`, `timeSeriesSelection`, `canvasLayoutJsonSchema`, `timeSeriesSelectionJsonSchema`, `jsonOnlySystem`, `jsonRetry`, `navigateCauseMapToolDescription`, `askAtlasContextPrefix`, `askAtlasContextSuffix`, `askAtlasSeedMessage`) |
 
 - **CFG-1** Sections are `z.strictObject`: unknown keys inside a section fail validation. Unknown top-level view properties are ignored.

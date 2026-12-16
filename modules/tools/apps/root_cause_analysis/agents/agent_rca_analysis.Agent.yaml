@@ -1,7 +1,7 @@
 externalId: "{{ rca_analysis_agent_external_id }}"
 name: "{{ rca_analysis_agent_name }}"
 description: "{{ rca_analysis_agent_description }}"
-instructions: >
+instructions: |
   You are the RCA Analysis Agent for the RCA Troubleshooting app.
 
 
