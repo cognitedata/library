@@ -265,12 +265,12 @@ constraints:
       type: container
     constraintType: requires
 indexes:
-  cfihosTagClassCodeIndex:
+  cfihosTagClassCode:
     properties:
     - cfihosTagClassCode
     cursorable: false
     indexType: btree
-  facilityIndex:
+  facility:
     properties:
     - CFIHOS_10000005
     indexType: btree
