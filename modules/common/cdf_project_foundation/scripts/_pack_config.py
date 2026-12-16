@@ -32,6 +32,7 @@ REPO_ROOT = _resolve_repo_root()
 KNOWN_DATA_MODEL_DIRS = (
     "isa_manufacturing_extension",
     "cfihos_oil_and_gas_extension",
+    "industry_domain_extension",
 )
 
 # Fallback variant used when no data model extension is installed — the base
@@ -80,6 +81,16 @@ TOOLS_REDUNDANT_AUTH: dict[str, tuple[str, ...]] = {
         "auth/gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
         "auth/gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
     ),
+    # The industry DM ships its own persona groups (and the search module a consumer
+    # one); cdf_project_foundation's admin/producer/consumer groups cover the same
+    # capabilities, so in a foundation project these are redundant.
+    "datamodels/industry_domain_extension": (
+        "auth/admin.Group.yaml",
+        "auth/dom_producer.Group.yaml",
+        "auth/ingestion.Group.yaml",
+        "auth/operator.Group.yaml",
+    ),
+    "datamodels/industry_domain_extension_search": ("auth/sol_consumer.Group.yaml",),
     # cdf_ingestion's own auth (Demo pack only) is redundant
     "common/cdf_ingestion": (
         "auth/user.Group.yaml",
