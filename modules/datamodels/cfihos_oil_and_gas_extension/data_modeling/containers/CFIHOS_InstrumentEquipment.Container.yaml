@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_InstrumentEquipment
+name: Instrument equipment
 description: A physical object that detects an aspect of something; records, modifies
   and/or displays such an aspect or performs a combination of these activities.
 properties:

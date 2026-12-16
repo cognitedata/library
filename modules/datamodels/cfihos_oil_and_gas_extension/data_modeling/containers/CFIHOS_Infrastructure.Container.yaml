@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Infrastructure
+name: Infrastructure
 description: A basic physical and organizational structure or facilities (e.g. buildings
   and roads) needed for the operation of a site.
 properties:

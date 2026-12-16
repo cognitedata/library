@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Valve
+name: Valve
 description: A fluid regulator used to control (permit, obstruct, regulate or divert)
   a fluid stream.
 

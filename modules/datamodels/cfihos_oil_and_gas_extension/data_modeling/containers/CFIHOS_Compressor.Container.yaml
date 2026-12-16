@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Compressor
+name: Compressor
 description: A physical object that is driven by a prime mover by which energy is
   either constantly or periodically added to an amount of gas in order to increase
   its pressure.

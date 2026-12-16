@@ -73,10 +73,11 @@ def test_requires_constraints_are_named_after_their_target(container_file: Path)
 
 
 @pytest.mark.parametrize("container_file", CONTAINER_FILES, ids=lambda path: path.name)
-def test_container_display_name_is_not_an_identifier(container_file: Path) -> None:
-    container = yaml.safe_load(container_file.read_text(encoding="utf-8"))
+def test_container_has_sentence_case_display_name(container_file: Path) -> None:
+    name = yaml.safe_load(container_file.read_text(encoding="utf-8")).get("name") or ""
 
-    assert not re.fullmatch(r"[A-Z][a-z0-9]+([A-Z][a-z0-9]*)+", container.get("name") or "")
+    assert name[:1].isupper()
+    assert not re.fullmatch(r"[A-Z][a-z0-9]+([A-Z][a-z0-9]*)+", name)
 
 
 @pytest.mark.parametrize("schema_file", CONTAINER_FILES + VIEW_FILES, ids=lambda path: path.name)

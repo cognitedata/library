@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: TimeSeriesData
+name: Time series data
 description: References linking time series to assets, merging PI and OPC UA sources.
 usedFor: node
 properties:

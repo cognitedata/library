@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: FunctionalLocation
+name: Functional location
 description: A hierarchical location in the plant structure where equipment is installed and maintained. FunctionalLocationProperties are typically sourced from ERP or maintenance systems such as SAP or IFS.
 properties:
   flocInspCritCost:

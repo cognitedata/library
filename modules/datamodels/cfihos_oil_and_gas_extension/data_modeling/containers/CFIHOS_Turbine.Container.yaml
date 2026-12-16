@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Turbine
+name: Turbine
 description: A physical object intended to rotate within a fluid and transform energy
   within a fluid into mechanical power.
 

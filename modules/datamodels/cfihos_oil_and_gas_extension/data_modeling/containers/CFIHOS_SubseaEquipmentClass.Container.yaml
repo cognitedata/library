@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_SubseaEquipmentClass
+name: Subsea equipment class
 description: An equipment class whose members are used in conjunction with subsea or
   subaquatic installations and/or operations.
 
