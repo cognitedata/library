@@ -195,6 +195,28 @@ def list_installed_industry_source_system_modules(repo_root: Path | None = None)
     return [module_dir for module_dir in INDUSTRY_SOURCE_SYSTEM_MODULE_DIRS if (sourcesystem_dir / module_dir).is_dir()]
 
 
+def list_installed_data_dump_modules(repo_root: Path | None = None) -> list[str]:
+    """Every installed ``*_data_dump`` module directory under modules/sourcesystem/.
+
+    Discovered by name rather than from ``DEMO_SOURCE_SYSTEM_MODULE_DIRS`` or
+    ``INDUSTRY_SOURCE_SYSTEM_MODULE_DIRS``, which each list one pack's dumps: this one
+    reports every dump installed, whichever pack it came from, so the wizard can name
+    them all. Sorted, so callers print a stable order.
+
+    Args:
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The module directory names, sorted.
+    """
+    sourcesystem_dir = get_sourcesystem_dir(repo_root)
+    if not sourcesystem_dir.is_dir():
+        return []
+    return sorted(
+        path.name for path in sourcesystem_dir.iterdir() if path.is_dir() and path.name.endswith("_data_dump")
+    )
+
+
 def find_env_configs(repo_root: Path | None = None) -> list[Path]:
     """
     Discover config.<env>.yaml files (CDF Toolkit order):

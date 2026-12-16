@@ -165,6 +165,14 @@ cfihos_oil_and_gas_extension/
 
 The `cfihos_model_config/` directory contains a Python tool that generates container and view YAML files from the CFIHOS standard. Use this to create your own CFIHOS equipment class definitions. Python dependencies are managed with [uv](https://docs.astral.sh/uv/) — see [cfihos_model_config/README.md](cfihos_model_config/README.md).
 
+> **Note:** on a **Foundation** project, `common/cdf_project_foundation`'s setup wizard deletes
+> `cfihos_model_config/` and this module's diagram images — a deployment needs the generated
+> YAML, not the generator. Two consequences: the diagrams embedded in this README stop
+> rendering, and `cfihos_model_config/` is a `uv` workspace member (`pyproject.toml`), so in a
+> clone of the library repo `uv sync` fails until it is restored. Run the generator before the
+> wizard, or from a fresh copy of this module. A CFIHOS **Demo** project (`dp:quickstart`)
+> keeps both.
+
 ### How it works
 
 1. Parse CFIHOS tag class data from Excel into JSON using the `src/cfihos.ipynb` notebook (supports CFIHOS 1.5.1 and 2.0)

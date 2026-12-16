@@ -46,6 +46,10 @@ dropped once real extractors are connected.
 
 ![ISA Manufacturing Data Model: views and relations](isa_data_model_views.svg)
 
+> **Note:** `common/cdf_project_foundation`'s setup wizard deletes this diagram from a configured
+> Foundation project — it is development documentation, not a deployable resource — so the image
+> above stops rendering there. The copy in the library repo is unaffected.
+
 The diagram shows all 26 views and every direct relation between them, labelled with the property
 name. A solid arrow has a `multi_reverse_direct_relation` declared back on the target; a dashed arrow
 is one-way. The views are grouped by standard and purpose:
