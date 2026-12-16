@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Pump
+name: Pump
 description: A physical object that adds or removes mechanical energy to a fluid,
   either constantly or periodically.
 properties:

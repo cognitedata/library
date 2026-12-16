@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_DrillingEquipment
+name: Drilling equipment
 description: Equipment intended to enable the drilling of holes, typically in the earth for oil and/or gas production.
 properties:
   CFIHOS_40000111:

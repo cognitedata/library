@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_ItAndTelecomEquipment
+name: IT and telecom equipment
 description: Technology and Infrastructure to manage electronic information handling.
 properties:
   CFIHOS_40000111:

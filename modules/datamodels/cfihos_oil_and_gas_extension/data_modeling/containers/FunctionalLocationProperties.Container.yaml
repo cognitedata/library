@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: FunctionalLocationProperties
+name: Functional location properties
 description: A hierarchical location in the plant structure representing where equipment is installed and maintained.
 properties:
   flocInspCritCost:

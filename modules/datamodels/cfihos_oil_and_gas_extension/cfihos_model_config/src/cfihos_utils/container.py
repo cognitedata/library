@@ -43,6 +43,7 @@ def create_cfihos_container(
     container = ContainerApply(
         space=space,
         external_id=class_.clean_name,
+        name=display_name(class_.name),
         description=f"{class_.description}\n{class_.background}",
         constraints=constraints,
         properties=properties,

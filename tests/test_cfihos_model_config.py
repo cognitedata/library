@@ -96,6 +96,7 @@ def test_generated_container_property_has_sentence_case_name() -> None:
 
     container = create_cfihos_container(class_, "dm_dom_oil_and_gas", None)
 
+    assert container.name == "Tool"
     assert container.properties["CFIHOS_40000503"].name == "Lower limit design temperature"
     assert container.properties["additionalProperties"].name == "Additional properties"
 

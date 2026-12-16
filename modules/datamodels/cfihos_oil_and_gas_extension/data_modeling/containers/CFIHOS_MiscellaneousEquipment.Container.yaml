@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_MiscellaneousEquipment
+name: Miscellaneous equipment
 description: An equipment class that contains classes that not covered by any other
   parent class.
 properties:

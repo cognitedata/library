@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_PipingAndPipelineEquipment
+name: Piping and pipeline equipment
 description: A physical object used in or in connection with a piping system.
 properties:
   CFIHOS_40000111:

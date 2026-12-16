@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_MechanicalEquipmentClass
+name: Mechanical equipment class
 description: An equipment class that contains classes that normally are the responsibility
   of a department for mechanical engineering.
 properties:

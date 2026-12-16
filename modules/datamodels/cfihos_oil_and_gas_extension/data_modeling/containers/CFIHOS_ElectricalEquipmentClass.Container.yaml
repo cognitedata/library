@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_ElectricalEquipmentClass
+name: Electrical equipment class
 description: An equipment class that contains classes of artefacts which is electrical
   equipment.
 properties:

@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_HealthSafetyAndEnvironmentEquipmentClass
+name: "Health, safety and environment equipment class"
 description: An equipment class that contains classes of artefacts intended to be
   used to provide health and safety and to prevent environmental hazards.
 properties:
