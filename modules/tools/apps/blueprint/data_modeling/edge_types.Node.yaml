@@ -1,0 +1,45 @@
+- space: sp_blueprint_datamodel
+  externalId: blueprint.hasRuleSet
+  sources:
+    - source:
+        space: sp_blueprint_datamodel
+        externalId: DigitalBlueprint
+        version: v3
+        type: view
+      properties: {}
+- space: sp_blueprint_datamodel
+  externalId: shape.hasRuleGroup
+  sources:
+    - source:
+        space: sp_blueprint_datamodel
+        externalId: CanvasShape
+        version: v3
+        type: view
+      properties: {}
+- space: sp_blueprint_datamodel
+  externalId: blueprint.hasRuleGroup
+  sources:
+    - source:
+        space: sp_blueprint_datamodel
+        externalId: DigitalBlueprint
+        version: v3
+        type: view
+      properties: {}
+- space: sp_blueprint_datamodel
+  externalId: bundle.hasRuleGroup
+  sources:
+    - source:
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRuleBundle
+        version: v1
+        type: view
+      properties: {}
+- space: sp_blueprint_datamodel
+  externalId: blueprint.hasRuleBundle
+  sources:
+    - source:
+        space: sp_blueprint_datamodel
+        externalId: DigitalBlueprint
+        version: v3
+        type: view
+      properties: {}

@@ -1,0 +1,23 @@
+externalId: AccessRight
+space: sp_blueprint_datamodel
+name: Access Right
+description: A per-user access permission for a blueprint, beyond the global visibility setting inherited from Creatable.
+usedFor: node
+properties:
+  user:
+    type:
+      type: direct
+    nullable: true
+    description: Direct relation to BlueprintUser representing the user with this access
+  accessLevel:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Access level granted to this user (NONE, READ, WRITE)
+indexes:
+  accessLevelIndex:
+    properties:
+      - accessLevel
+    indexType: btree

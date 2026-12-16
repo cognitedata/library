@@ -1,0 +1,237 @@
+externalId: CanvasShape
+version: v3
+space: sp_blueprint_datamodel
+name: Canvas Shape
+description: An individual shape or drawing element on the blueprint canvas. Replaces the monolithic staticGeometry JSON blob to avoid the 40KB size limit and enable per-shape querying. FILE_URL shapes carry a fileReference to a BackgroundFile.
+properties:
+  shapeType:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: shapeType
+    name: Shape Type
+    description: Type of shape (LINE, RECT, CIRCLE, TEXT, PATH, GROUP, FILE_URL, IMAGE, ELLIPSE)
+  className:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: className
+    name: Class Name
+    description: Konva class name (Rect, Circle, Ellipse, Line, Text, Group)
+  x:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: x
+    name: X Position
+    description: X coordinate on the canvas
+  y:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: y
+    name: Y Position
+    description: Y coordinate on the canvas
+  width:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: width
+    name: Width
+    description: Width of the shape
+  height:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: height
+    name: Height
+    description: Height of the shape
+  rotation:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: rotation
+    name: Rotation
+    description: Rotation angle in degrees
+  scaleX:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: scaleX
+    name: Scale X
+    description: Konva scale factor on X axis
+  scaleY:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: scaleY
+    name: Scale Y
+    description: Konva scale factor on Y axis
+  fill:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: fill
+    name: Fill Color
+    description: Fill color (CSS color string)
+  stroke:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: stroke
+    name: Stroke Color
+    description: Stroke color (CSS color string)
+  strokeWidth:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: strokeWidth
+    name: Stroke Width
+    description: Stroke width in pixels
+  text:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: text
+    name: Text
+    description: Text content for TEXT shapes
+  zIndex:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: zIndex
+    name: Z-Index
+    description: Z-index for layering control
+  containerId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: containerId
+    name: Container ID
+    description: ExternalId of the BackgroundFile this shape is overlaid on (null if free-floating)
+  parentShapeId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: parentShapeId
+    name: Parent Shape ID
+    description: ExternalId of the parent GROUP shape for flattened children
+  fileReference:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: fileReference
+    name: File Reference
+    description: For FILE_URL shapes, the BackgroundFile being displayed
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: BackgroundFile
+      version: v1
+  blueprint:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: blueprint
+    name: Blueprint
+    description: The DigitalBlueprint this shape belongs to
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: DigitalBlueprint
+      version: v3
+  defaultFill:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: defaultFill
+    name: Default Fill
+    description: Default fill color before rule evaluation
+  defaultStroke:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: defaultStroke
+    name: Default Stroke
+    description: Default stroke color before rule evaluation
+  defaultText:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: defaultText
+    name: Default Text
+    description: Default text content before rule evaluation
+  shapeConfig:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: shapeConfig
+    name: Shape Config
+    description: Shape-specific ornate rendering config (pathData, radius, points, children, parentFileId, etc.). Filter fields are top-level properties.
+  attributes:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: attributes
+    name: Shape Attributes
+    description: Resource bindings used by blueprint rules on this shape
+    source:
+      type: view
+      space: sp_blueprint_datamodel
+      externalId: CanvasShapeAttribute
+      version: v2
+  pageNumber:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: pageNumber
+    name: Page Number
+    description: Page number this shape belongs to (for multi-page PDFs). Null for non-PDF shapes.
+  coreAssetExternalId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: coreAssetExternalId
+    name: Core Asset External ID
+    description: Linked asset externalId for equipment/risk DMS filters
+  coreTimeseriesExternalId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: coreTimeseriesExternalId
+    name: Core Timeseries External ID
+    description: Linked timeseries externalId for sensor/IOW DMS filters
+  attrsName:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: CanvasShape
+    containerPropertyIdentifier: attrsName
+    name: Attrs Name
+    description: Konva attrs.name (drawing, FILE_URL, etc.) for DMS filters

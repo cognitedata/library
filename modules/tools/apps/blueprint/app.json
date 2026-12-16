@@ -1,0 +1,16 @@
+{
+  "name": "Blueprint",
+  "description": "Blueprint application",
+  "externalId": "blueprint",
+  "versionTag": "1.4.0",
+  "infra": "appsApi",
+  "deployments": [
+    {
+      "org": "ORG",
+      "project": "PROJECT",
+      "baseUrl": "BASE_URL",
+      "deployClientId": "CLIENT_ID",
+      "deploySecretName": "SECRET_NAME"
+    }
+  ]
+}

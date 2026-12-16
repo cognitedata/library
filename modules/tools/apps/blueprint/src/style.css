@@ -1,0 +1,498 @@
+/* External imports must come first */
+@import "../node_modules/@cognite/cogs.js/dist/cogs.css";
+@import "../node_modules/cdf-design-system-alpha/dist/styles.css";
+
+/* Tailwind and animations */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@source "../node_modules/cdf-design-system-alpha";
+@source "./**/*.{tsx,ts,jsx,js}";
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --radius-md: calc(var(--radius) - 2px);
+
+  --radius-lg: var(--radius);
+
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --radius-3xl: calc(var(--radius) + 12px);
+
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --color-background: var(--background);
+
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+
+  --color-border: var(--border);
+
+  --color-input: var(--input);
+
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+
+  --color-chart-2: var(--chart-2);
+
+  --color-chart-3: var(--chart-3);
+
+  --color-chart-4: var(--chart-4);
+
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+
+  --color-sidebar-foreground: var(--sidebar-foreground);
+
+  --color-sidebar-primary: var(--sidebar-primary);
+
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+
+  --color-sidebar-accent: var(--sidebar-accent);
+
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+
+  --color-sidebar-border: var(--sidebar-border);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.625rem;
+
+  /* Blueprint: sidebar width; ornate tool dock positions from this */
+  --blueprint-sidebar-width: 369px;
+
+  --background: oklch(1 0 0);
+
+  --foreground: oklch(0.145 0 0);
+
+  --card: oklch(1 0 0);
+
+  --card-foreground: oklch(0.145 0 0);
+
+  --popover: oklch(1 0 0);
+
+  --popover-foreground: oklch(0.145 0 0);
+
+  --primary: oklch(0.205 0 0);
+
+  --primary-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.97 0 0);
+
+  --secondary-foreground: oklch(0.205 0 0);
+
+  --muted: oklch(0.97 0 0);
+
+  --muted-foreground: oklch(0.556 0 0);
+
+  --accent: oklch(0.97 0 0);
+
+  --accent-foreground: oklch(0.205 0 0);
+
+  --destructive: oklch(0.577 0.245 27.325);
+
+  --border: oklch(0.922 0 0);
+
+  --input: oklch(0.922 0 0);
+
+  --ring: oklch(0.708 0 0);
+
+  --chart-1: oklch(0.646 0.222 41.116);
+
+  --chart-2: oklch(0.6 0.118 184.704);
+
+  --chart-3: oklch(0.398 0.07 227.392);
+
+  --chart-4: oklch(0.828 0.189 84.429);
+
+  --chart-5: oklch(0.769 0.188 70.08);
+
+  --sidebar: oklch(0.985 0 0);
+
+  --sidebar-foreground: oklch(0.145 0 0);
+
+  --sidebar-primary: oklch(0.205 0 0);
+
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+
+  --sidebar-accent: oklch(0.97 0 0);
+
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+
+  --sidebar-border: oklch(0.922 0 0);
+
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+
+  --foreground: oklch(0.985 0 0);
+
+  --card: oklch(0.205 0 0);
+
+  --card-foreground: oklch(0.985 0 0);
+
+  --popover: oklch(0.205 0 0);
+
+  --popover-foreground: oklch(0.985 0 0);
+
+  --primary: oklch(0.922 0 0);
+
+  --primary-foreground: oklch(0.205 0 0);
+
+  --secondary: oklch(0.269 0 0);
+
+  --secondary-foreground: oklch(0.985 0 0);
+
+  --muted: oklch(0.269 0 0);
+
+  --muted-foreground: oklch(0.708 0 0);
+
+  --accent: oklch(0.269 0 0);
+
+  --accent-foreground: oklch(0.985 0 0);
+
+  --destructive: oklch(0.704 0.191 22.216);
+
+  --border: oklch(1 0 0 / 10%);
+
+  --input: oklch(1 0 0 / 15%);
+
+  --ring: oklch(0.556 0 0);
+
+  --chart-1: oklch(0.488 0.243 264.376);
+
+  --chart-2: oklch(0.696 0.17 162.48);
+
+  --chart-3: oklch(0.769 0.188 70.08);
+
+  --chart-4: oklch(0.627 0.265 303.9);
+
+  --chart-5: oklch(0.645 0.246 16.439);
+
+  --sidebar: oklch(0.205 0 0);
+
+  --sidebar-foreground: oklch(0.985 0 0);
+
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+
+  --sidebar-accent: oklch(0.269 0 0);
+
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+
+  --sidebar-border: oklch(1 0 0 / 10%);
+
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+/* Cogs.js overrides for consistency */
+.cogs-button {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Toolbar select variant to match 32px search input height and center layout */
+.cogs-v11.cogs-select.home-toolbar-select .cogs-select__control {
+  min-height: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cogs-v11.cogs-select.home-toolbar-select .cogs-select__value-container {
+  min-width: 0;
+}
+
+.cogs-v11.cogs-select.home-toolbar-select .cogs-select__indicators {
+  padding-right: 8px;
+}
+
+.cogs-v11.cogs-select.home-toolbar-select .cogs-select__dropdown-indicator,
+.cogs-v11.cogs-select.home-toolbar-select .cogs-select__clear-indicator,
+.cogs-v11.cogs-select.home-toolbar-select .cogs-select__loading-indicator {
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.cogs-v11.cogs-select.home-toolbar-select .cogs-icon-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.cogs-v11.cogs-select.home-toolbar-select .cogs-icon {
+  display: block;
+}
+
+/*
+ * Layer scale (src/utils/layers.ts). The cogs modal root is position: static, so its backdrop and
+ * dialog stack on their own: the layer goes on those two classes. Modals 1400, confirm dialogs 1500,
+ * blocking dialogs 4500.
+ */
+body .cogs-v11.cogs-modal-backdrop,
+body .cogs-v11.cogs-modal {
+  z-index: 1400;
+}
+
+body .cogs-v11.cogs-modal-root:has(.blueprint-confirm-dialog) > .cogs-modal-backdrop,
+body .cogs-v11.cogs-modal.blueprint-confirm-dialog {
+  z-index: 1500;
+}
+
+/* Must-answer dialogs above the page loading/error overlays (4000): 4500 (LAYERS.blockingDialog). */
+body .cogs-v11.cogs-modal-root:has(.blueprint-blocking-dialog) > .cogs-modal-backdrop,
+body .cogs-v11.cogs-modal.blueprint-blocking-dialog {
+  z-index: 4500;
+}
+
+/* Drawers and side panels: 1300. */
+body .cogs-v11.cogs-drawer {
+  z-index: 1300;
+}
+
+/* Ensure consistent font weight for labels (document names, shape names) */
+.cogs-label {
+  font-weight: 600;
+}
+
+/* Ensure Body text matches the semibold weight for consistency */
+.cogs-body {
+  font-weight: 600;
+}
+
+/* Fix sidebar styling */
+.cogs-menu {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Ensure consistent heading styles */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Fix input styles */
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* The canvas host is focusable so keyboard shortcuts follow it; the focus ring is just noise */
+.ornate-canvas-host:focus,
+.ornate-canvas-host:focus-visible {
+  outline: none;
+}
+
+/* Every tooltip (cogs and aura) lives in #eos-tooltip-container: wrap long text, never one word per line */
+#eos-tooltip-container .cogs-tooltip__content,
+#eos-tooltip-container .MuiTooltip-tooltip,
+#eos-tooltip-container [data-slot="tooltip-content"] {
+  width: max-content;
+  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* One-line tooltips (tool dock, Show/hide, Undo/Redo) */
+.legacy-tooltip-nowrap .cogs-tooltip__content,
+#eos-tooltip-container .legacy-tooltip-nowrap .cogs-tooltip__content,
+#eos-tooltip-container .legacy-tooltip-nowrap .MuiTooltip-tooltip {
+  max-width: none;
+  white-space: nowrap;
+}
+
+/* A disabled control's tooltip: name on top, reason muted below (tooltipWithReason) */
+.tooltip-with-reason {
+  display: flex;
+  flex-direction: column;
+}
+.tooltip-with-reason__name {
+  font-weight: 500;
+}
+.tooltip-with-reason__reason {
+  opacity: 0.75;
+}
+
+/* Konva container styling */
+.konvajs-content {
+  background: transparent !important;
+}
+
+/* Blueprint report reading view — COGS/Tailwind preflight zero list padding and heading margins */
+.report-markdown-reader {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  color: var(--foreground);
+}
+
+.report-markdown-reader h1 {
+  margin-block: 0 1.25rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.report-markdown-reader h2 {
+  margin-block: 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Section breaks: every ## after the title */
+.report-markdown-reader h1 ~ h2 {
+  margin-block-start: 2rem;
+  padding-block-start: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.report-markdown-reader h1 + h2 {
+  margin-block-start: 1.25rem;
+  padding-block-start: 0;
+  border-top: none;
+}
+
+.report-markdown-reader h3 {
+  margin-block: 1.5rem 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.report-markdown-reader h4 {
+  margin-block: 1.25rem 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.report-markdown-reader p {
+  margin-block: 0 1rem;
+  line-height: 1.625;
+}
+
+/* Risk field labels (Condition:, Engineering Basis:, etc.) */
+.report-markdown-reader p:has(> strong:first-child) {
+  margin-block-start: 1rem;
+  margin-block-end: 0.35rem;
+}
+
+.report-markdown-reader p:has(> strong:only-child) {
+  margin-block-end: 0.5rem;
+}
+
+/* Inside markers keep numbered action items aligned with body text margins */
+.report-markdown-reader ol,
+.report-markdown-reader ul {
+  margin-block: 0.75rem 1.25rem;
+  margin-inline: 0;
+  padding-inline: 0;
+  padding-block: 0;
+  list-style-position: inside;
+}
+
+.report-markdown-reader ol {
+  list-style: decimal inside;
+}
+
+.report-markdown-reader ul {
+  list-style: disc inside;
+}
+
+.report-markdown-reader li {
+  margin-block: 0 0.625rem;
+  line-height: 1.625;
+}
+
+.report-markdown-reader li:last-child {
+  margin-block-end: 0;
+}
+
+.report-markdown-reader strong {
+  font-weight: 600;
+}
+
+/*
+ * Disabled controls keep the normal arrow, never the "not allowed" sign: the control looks
+ * disabled and its reason shows in a quick tooltip (DisabledReasonTooltip, Menu `disabledReason`).
+ * Covers native disabled elements, aria-disabled rows and Cogs' `--disabled` classes (menu rows,
+ * buttons, checkboxes, switches, tabs), and whatever sits inside them. The canvas sets its own
+ * cursor on the stage, which this does not touch.
+ */
+:is(:disabled, [aria-disabled="true"], [class*="--disabled"]),
+:is(:disabled, [aria-disabled="true"], [class*="--disabled"]) * {
+  cursor: default !important;
+}
+
+/*
+ * A busy button keeps its size: its content stays in place, invisible, and a spinner is drawn
+ * centred over it (legacy-button.tsx). The spinner takes the button's own text colour.
+ */
+.cogs-button[data-busy] {
+  position: relative;
+}
+.cogs-button[data-busy] > :not(.legacy-button-spinner):not(.sr-only) {
+  visibility: hidden;
+}
+.legacy-button-spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}

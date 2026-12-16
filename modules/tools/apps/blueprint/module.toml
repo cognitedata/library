@@ -1,0 +1,5 @@
+[module]
+title = "Blueprint Application"
+id = "dp:blueprint:blueprint"
+package_id = "dp:blueprint"
+description = "Flows app that turns P&IDs and engineering diagrams into live blueprints with rule-based status colouring, reports and an Atlas AI agent."

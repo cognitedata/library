@@ -1,0 +1,120 @@
+externalId: SmartTag
+space: sp_blueprint_datamodel
+name: Smart Tag
+description: An interactive tag placed on the blueprint canvas that links to a CDF Asset or TimeSeries and displays live data. Maps to TimeSeriesTag in the application layer.
+usedFor: node
+properties:
+  label:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Display label for the tag
+  linkedResourceExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: ExternalId of the linked resource instance (TimeSeries or Asset)
+  linkedResourceSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: DMS instance space where the resource lives (e.g. cdf_cdm or custom space)
+  linkedResourceType:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: false
+    description: Type of linked resource (ASSET or TIMESERIES)
+  linkedResourceViewSpace:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: View space (e.g. cdf_cdm or custom)
+  linkedResourceViewExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: View externalId (e.g. CogniteTimeSeries, CogniteAsset, or custom)
+  linkedResourceViewVersion:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: View version
+  positionX:
+    type:
+      type: float64
+    nullable: false
+    description: X coordinate of the tag position
+  positionY:
+    type:
+      type: float64
+    nullable: false
+    description: Y coordinate of the tag position
+  pointerX:
+    type:
+      type: float64
+    nullable: false
+    description: X coordinate of the pointer position
+  pointerY:
+    type:
+      type: float64
+    nullable: false
+    description: Y coordinate of the pointer position
+  color:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Color of the tag (CSS color string)
+  sticky:
+    type:
+      type: boolean
+    nullable: true
+    description: Whether the tag stays visible when zoomed out (default false)
+  comment:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: User comment or note on this tag
+  linkUrl:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: External URL link (replaces link JSON)
+  rule:
+    type:
+      type: direct
+    nullable: true
+    description: Direct relation to CogniteRule (supports any Filtrex expression for conditional tag styling)
+  activeRuleOutput:
+    type:
+      type: direct
+    nullable: true
+    description: Direct relation to CogniteRuleOutput (the currently evaluated rule output for display)
+indexes:
+  linkedResourceExternalIdIndex:
+    properties:
+      - linkedResourceExternalId
+    indexType: btree
+  linkedResourceTypeIndex:
+    properties:
+      - linkedResourceType
+    indexType: btree

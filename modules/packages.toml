@@ -194,6 +194,15 @@ modules = [
     "tools/apps/operations_summarizer",
 ]
 
+[packages.blueprint]
+id = "dp:blueprint"
+title = "Blueprint"
+description = "Flows app that turns P&IDs and engineering diagrams into live blueprints with rule-based status colouring, reports and an Atlas AI agent."
+canCherryPick = false
+modules = [
+    "tools/apps/blueprint",
+]
+
 [packages.custom]
 id = "dp:emptymodule"
 title = "Empty Module"

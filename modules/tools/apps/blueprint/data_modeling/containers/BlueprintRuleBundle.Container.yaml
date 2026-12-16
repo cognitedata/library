@@ -1,0 +1,37 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleBundle
+name: Blueprint Rule Bundle
+description: Container for rule bundles (categories grouping multiple rule groups)
+usedFor: node
+properties:
+  name:
+    type:
+      type: text
+    nullable: true
+    description: Name of the rule bundle
+  description:
+    type:
+      type: text
+    nullable: true
+    description: Description of the bundle
+  createdBy:
+    type:
+      type: text
+    nullable: true
+    description: External ID of the user who created this bundle
+  isGlobal:
+    type:
+      type: boolean
+    nullable: true
+    description: Whether this bundle is globally reusable across blueprints
+  tags:
+    type:
+      type: text
+      list: true
+    nullable: true
+    description: Tags for categorizing bundles
+  bulkApply:
+    type:
+      type: boolean
+    nullable: true
+    description: When true, toggling the bundle cascades enable/disable to member groups

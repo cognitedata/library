@@ -1,0 +1,69 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleOutput
+version: v1
+name: Blueprint Rule Output
+description: View for blueprint rule visual output properties (typed, not JSON)
+properties:
+  fill:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: fill
+    name: Fill Color
+    description: Fill color (CSS color string)
+  stroke:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: stroke
+    name: Stroke Color
+    description: Stroke color (CSS color string)
+  strokeWidth:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: strokeWidth
+    name: Stroke Width
+    description: Stroke width in pixels
+  text:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: text
+    name: Text Content
+    description: Text content to display
+  gradient:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: gradient
+    name: Gradient
+    description: Gradient CSS string for gradient rules
+  colorScale:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: colorScale
+    name: Color Scale
+    description: Color scale array for gradient mappings
+  colorDomain:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: colorDomain
+    name: Color Domain
+    description: Domain values for color scale mapping
+  gradientMin:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: gradientMin
+    name: Gradient Min
+    description: Minimum value for gradient scale
+  gradientMax:
+    container:
+      space: sp_blueprint_datamodel
+      externalId: BlueprintRuleOutput
+    containerPropertyIdentifier: gradientMax
+    name: Gradient Max
+    description: Maximum value for gradient scale

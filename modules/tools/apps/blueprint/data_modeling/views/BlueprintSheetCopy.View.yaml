@@ -1,0 +1,40 @@
+externalId: BlueprintSheetCopy
+version: v1
+space: sp_blueprint_datamodel
+name: Blueprint Sheet Copy
+description: A saved copy of one version of a document (sheet). Implements CogniteFile to inherit file properties (name, mimeType, uploadedTime) and records which source file and version it was copied from.
+implements:
+  - type: view
+    space: cdf_cdm
+    externalId: CogniteFile
+    version: v1
+properties:
+  sourceFile:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintSheetCopy
+    containerPropertyIdentifier: sourceFile
+    name: Source File
+    description: The source file instance this copy was made from
+    source:
+      type: view
+      space: cdf_cdm
+      externalId: CogniteFile
+      version: v1
+  sourceVersion:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintSheetCopy
+    containerPropertyIdentifier: sourceVersion
+    name: Source Version
+    description: Version marker of the source when it was copied
+  sourceUploadedTime:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: BlueprintSheetCopy
+    containerPropertyIdentifier: sourceUploadedTime
+    name: Source Uploaded Time
+    description: Upload time of the source file content when it was copied

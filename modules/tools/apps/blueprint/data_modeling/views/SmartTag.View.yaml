@@ -1,0 +1,152 @@
+externalId: SmartTag
+version: v1
+space: sp_blueprint_datamodel
+name: Smart Tag
+description: An interactive tag placed on the blueprint canvas that links to a CDF Asset or TimeSeries and displays live data. Stores a full FDM reference to the linked resource for Canvas compatibility.
+properties:
+  label:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: label
+    name: Label
+    description: Display label for the tag
+  linkedResourceExternalId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkedResourceExternalId
+    name: Linked Resource External ID
+    description: ExternalId of the linked resource instance (TimeSeries or Asset)
+  linkedResourceSpace:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkedResourceSpace
+    name: Linked Resource Space
+    description: DMS instance space where the resource lives (e.g. cdf_cdm or custom space)
+  linkedResourceType:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkedResourceType
+    name: Linked Resource Type
+    description: Type of linked resource (ASSET or TIMESERIES)
+  linkedResourceViewSpace:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkedResourceViewSpace
+    name: Linked Resource View Space
+    description: View space (e.g. cdf_cdm or custom)
+  linkedResourceViewExternalId:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkedResourceViewExternalId
+    name: Linked Resource View External ID
+    description: View externalId (e.g. CogniteTimeSeries, CogniteAsset, or custom)
+  linkedResourceViewVersion:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkedResourceViewVersion
+    name: Linked Resource View Version
+    description: View version
+  positionX:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: positionX
+    name: Position X
+    description: X coordinate of the tag position
+  positionY:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: positionY
+    name: Position Y
+    description: Y coordinate of the tag position
+  pointerX:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: pointerX
+    name: Pointer X
+    description: X coordinate of the pointer position
+  pointerY:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: pointerY
+    name: Pointer Y
+    description: Y coordinate of the pointer position
+  color:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: color
+    name: Color
+    description: Color of the tag (CSS color string)
+  sticky:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: sticky
+    name: Sticky
+    description: Whether the tag stays visible when zoomed out
+  comment:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: comment
+    name: Comment
+    description: User comment or note on this tag
+  linkUrl:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: linkUrl
+    name: Link URL
+    description: External URL link (replaces link JSON)
+  rule:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: rule
+    name: Rule
+    description: Direct relation to CogniteRule (supports any Filtrex expression for conditional tag styling)
+    source:
+      type: view
+      space: cdf_apps_shared
+      externalId: CogniteRule
+      version: v1
+  activeRuleOutput:
+    container:
+      type: container
+      space: sp_blueprint_datamodel
+      externalId: SmartTag
+    containerPropertyIdentifier: activeRuleOutput
+    name: Active Rule Output
+    description: Direct relation to CogniteRuleOutput (the currently evaluated rule output for display)
+    source:
+      type: view
+      space: cdf_apps_shared
+      externalId: CogniteRuleOutput
+      version: v1

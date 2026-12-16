@@ -1,0 +1,3 @@
+space: sp_blueprint_datamodel
+name: Blueprint Data Model
+description: Space for the Digital Blueprint application data model, including blueprints, shapes, smart tags, and conditional styling rules. Reuses cdf_apps_shared infrastructure for user profiles, rule bundles, and access control.

@@ -1,0 +1,99 @@
+externalId: BlueprintAppDataModel
+name: Blueprint Application Data Model
+version: v10
+space: sp_blueprint_datamodel
+description: Data model for the Digital Blueprint application, combining P&ID documents, interactive shapes, smart tags, and conditional styling rules. Reuses cdf_apps_shared infrastructure for user profiles, rule bundles, and access control.
+views:
+  # Custom blueprint views (sp_blueprint_datamodel v1)
+  - type: view
+    externalId: DigitalBlueprint
+    space: sp_blueprint_datamodel
+    version: v3
+  - type: view
+    externalId: BackgroundFile
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: CanvasShape
+    space: sp_blueprint_datamodel
+    version: v3
+  - type: view
+    externalId: CanvasShapeAttribute
+    space: sp_blueprint_datamodel
+    version: v2
+  - type: view
+    externalId: SmartTag
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: AccessRight
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintUser
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: AppSettings
+    space: sp_blueprint_datamodel
+    version: v3
+  - type: view
+    externalId: BlueprintRuleSet
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintRule
+    space: sp_blueprint_datamodel
+    version: v2
+  - type: view
+    externalId: BlueprintRuleGroup
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintRuleOutput
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintRuleBinding
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintRuleGroupConfig
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintRuleBundle
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintRuleBundleConfig
+    space: sp_blueprint_datamodel
+    version: v1
+  - type: view
+    externalId: BlueprintReport
+    space: sp_blueprint_datamodel
+    version: v3
+  - type: view
+    externalId: BlueprintComment
+    space: sp_blueprint_datamodel
+    version: v4
+  - type: view
+    externalId: BlueprintSheetCopy
+    space: sp_blueprint_datamodel
+    version: v1
+
+  # Shared views from cdf_apps_shared (v1)
+  - type: view
+    externalId: CDF_User
+    space: cdf_apps_shared
+    version: v1
+  - type: view
+    externalId: Creatable
+    space: cdf_apps_shared
+    version: v1
+  
+  # Shared views from cdf_cdm (v1)
+  - type: view
+    externalId: CogniteDescribable
+    space: cdf_cdm
+    version: v1

@@ -59,6 +59,18 @@ def test_operations_summarizer_is_a_standalone_pack() -> None:
     assert module.package_id == "dp:operations_summarizer"
 
 
+def test_blueprint_is_a_standalone_pack() -> None:
+    package = PACKAGES["blueprint"]
+    module = load_module_spec(MODULES / "tools" / "apps" / "blueprint" / "module.toml")
+
+    assert package.id == "dp:blueprint"
+    assert package.modules == ["tools/apps/blueprint"]
+    assert package.can_cherry_pick is False
+    assert "tools/apps/blueprint" not in PACKAGES["tools"].modules
+    assert module.id == "dp:blueprint:blueprint"
+    assert module.package_id == "dp:blueprint"
+
+
 def test_packs_with_a_single_module_are_not_cherry_pickable() -> None:
     # `tools` is an open-ended collection of accelerators, so it stays cherry-pickable with one tool today.
     offenders = [

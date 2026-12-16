@@ -1,0 +1,136 @@
+# Access groups for the Blueprint app.
+# Users not in either group are viewers by default.
+# Link each group to an Entra ID group via blueprint_editors_source_id and
+# blueprint_superusers_source_id in your Toolkit environment config.
+- name: '{{ blueprint_editors_group }}'
+  sourceId: '{{ blueprint_editors_source_id }}'
+  metadata:
+    origin: 'cdf-project-templates'
+    blueprintRole: 'editor'
+    description: 'Blueprint editors — can create and edit blueprints.'
+  capabilities:
+    - projectsAcl:
+        actions:
+          - LIST
+          - READ
+        scope:
+          all: {}
+    - groupsAcl:
+        actions:
+          - LIST
+        scope:
+          all: {}
+    - dataModelsAcl:
+        actions:
+          - READ
+        scope:
+          spaceIdScope:
+            spaceIds:
+              - '{{ blueprint_space }}'
+              - '{{ blueprint_enterprise_space }}'
+              - cdf_cdm
+              - dm_sol_blueprint_app
+    - dataModelInstancesAcl:
+        actions:
+          - READ
+        scope:
+          spaceIdScope:
+            spaceIds:
+              - '{{ blueprint_enterprise_space }}'
+              - inst_blueprint_app_config
+    - dataModelInstancesAcl:
+        actions:
+          - READ
+          - WRITE
+        scope:
+          spaceIdScope:
+            spaceIds:
+              - '{{ blueprint_space }}'
+    - filesAcl:
+        actions:
+          - READ
+          - WRITE
+        scope:
+          all: {}
+    - annotationsAcl:
+        actions:
+          - READ
+          - WRITE
+        scope:
+          all: {}
+    - timeSeriesAcl:
+        actions:
+          - READ
+        scope:
+          all: {}
+    - assetsAcl:
+        actions:
+          - READ
+        scope:
+          all: {}
+- name: '{{ blueprint_superusers_group }}'
+  sourceId: '{{ blueprint_superusers_source_id }}'
+  metadata:
+    origin: 'cdf-project-templates'
+    blueprintRole: 'superuser'
+    description: 'Blueprint superusers — app-level admin role (rule library, settings).'
+  capabilities:
+    - projectsAcl:
+        actions:
+          - LIST
+          - READ
+        scope:
+          all: {}
+    - groupsAcl:
+        actions:
+          - LIST
+        scope:
+          all: {}
+    - dataModelsAcl:
+        actions:
+          - READ
+        scope:
+          spaceIdScope:
+            spaceIds:
+              - '{{ blueprint_space }}'
+              - '{{ blueprint_enterprise_space }}'
+              - cdf_cdm
+              - dm_sol_blueprint_app
+    - dataModelInstancesAcl:
+        actions:
+          - READ
+        scope:
+          spaceIdScope:
+            spaceIds:
+              - '{{ blueprint_enterprise_space }}'
+              - inst_blueprint_app_config
+    - dataModelInstancesAcl:
+        actions:
+          - READ
+          - WRITE
+        scope:
+          spaceIdScope:
+            spaceIds:
+              - '{{ blueprint_space }}'
+    - filesAcl:
+        actions:
+          - READ
+          - WRITE
+        scope:
+          all: {}
+    - annotationsAcl:
+        actions:
+          - READ
+          - WRITE
+        scope:
+          all: {}
+    - timeSeriesAcl:
+        actions:
+          - READ
+        scope:
+          all: {}
+    - assetsAcl:
+        actions:
+          - READ
+        scope:
+          all: {}

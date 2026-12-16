@@ -1,0 +1,15 @@
+externalId: BlueprintUser
+version: v1
+space: sp_blueprint_datamodel
+name: Blueprint User
+description: >
+  User profile for blueprint application. Implements CDF_User from cdf_apps_shared 
+  to inherit standard user properties (email, name, preferences). Node instances are 
+  created in sp_blueprint_datamodel, while inherited properties reference the 
+  CDF_User container in cdf_apps_shared. This allows blueprint to manage its own 
+  user nodes while leveraging the shared user infrastructure.
+implements:
+  - type: view
+    externalId: CDF_User
+    space: cdf_apps_shared
+    version: v1

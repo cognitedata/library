@@ -1,0 +1,27 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleGroup
+name: Blueprint Rule Group
+description: Container for blueprint rule groups (formerly rule sets)
+usedFor: node
+properties:
+  name:
+    type:
+      type: text
+    nullable: true
+    description: Name of the rule group
+  createdBy:
+    type:
+      type: text
+    nullable: true
+    description: External ID of the user who created this rule group
+  isGlobal:
+    type:
+      type: boolean
+    nullable: true
+    description: Whether this rule group is globally available across blueprints
+  tags:
+    type:
+      type: text
+      list: true
+    nullable: true
+    description: Tags for categorizing and searching rule groups

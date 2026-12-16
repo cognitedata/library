@@ -1,0 +1,43 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRuleBundleConfig
+name: Blueprint Rule Bundle Config
+description: Per-blueprint configuration for a linked rule bundle
+usedFor: node
+properties:
+  blueprint:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: DigitalBlueprint
+    nullable: true
+    description: Blueprint this config applies to
+  ruleBundle:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRuleBundle
+    nullable: true
+    description: Rule bundle being configured
+  enabled:
+    type:
+      type: boolean
+    nullable: true
+    description: Whether the bundle is enabled for this blueprint
+  displayOrder:
+    type:
+      type: int32
+    nullable: true
+    description: Display order for bundles on this blueprint
+indexes:
+  byBlueprint:
+    properties:
+      - blueprint
+    indexType: btree
+  byRuleBundle:
+    properties:
+      - ruleBundle
+    indexType: btree

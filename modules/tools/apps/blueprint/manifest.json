@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 1,
+  "permissions": {
+    "network": [
+      {
+        "sources": [
+          "'sha256-YXrOcXxwYHAtailg2gT9g96OcmUjpejqaduj/Pv7ep0='",
+          "'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='"
+        ],
+        "directives": ["script-src"]
+      }
+    ]
+  }
+}

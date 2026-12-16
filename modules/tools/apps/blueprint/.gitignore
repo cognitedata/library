@@ -1,0 +1,44 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+coverage
+*.tsbuildinfo
+qa
+reviews/
+docs/
+
+# Environment variables
+.env
+.*.env
+.env.local
+.env.*.local
+
+# Agent / assistant tooling (local only)
+.agents/
+.claude/
+.cursor/
+.gemini/
+skills-lock.json
+components.json
+knip.json
+
+# Flows bundle artifacts
+.cognite-bundles
+
+# Editor directories
+.vscode
+.idea
+
+# Logs & caches
+*.log
+.cache/
+.vite/
+
+# Local archives / exports
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db

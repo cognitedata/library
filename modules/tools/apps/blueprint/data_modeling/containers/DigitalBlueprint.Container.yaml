@@ -1,0 +1,48 @@
+externalId: DigitalBlueprint
+space: sp_blueprint_datamodel
+name: Digital Blueprint
+description: A digital blueprint combining P&ID documents, shapes, smart tags, and conditional styling rules into an interactive industrial canvas.
+usedFor: node
+properties:
+  lastOpened:
+    type:
+      type: timestamp
+    nullable: true
+    description: Timestamp when the blueprint was last opened by any user
+  smartTags:
+    type:
+      type: direct
+      list: true
+      maxListSize: 2000
+    nullable: true
+    description: List of smart tags (interactive time series/asset links) on this blueprint
+  backgroundFiles:
+    type:
+      type: direct
+      list: true
+    nullable: true
+    description: List of background files (PDFs/images) positioned on the canvas
+  shapes:
+    type:
+      type: direct
+      list: true
+      maxListSize: 2000
+    nullable: true
+    description: List of canvas shapes (rectangles, circles, lines, etc.) drawn on the blueprint
+  accessRights:
+    type:
+      type: direct
+      list: true
+    nullable: true
+    description: Per-user access permissions beyond the global visibility setting
+  shapeRuleSets:
+    type:
+      type: json
+    nullable: true
+    description: JSON map of shapeId → ruleSetId[] — which rule sets are applied to which shapes
+indexes:
+  lastOpenedIndex:
+    properties:
+      - lastOpened
+    indexType: btree
+    cursorable: true

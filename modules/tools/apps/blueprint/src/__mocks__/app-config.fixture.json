@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "name": "Blueprint",
+  "description": "Blueprint application",
+  "app": {
+    "name": "Blueprint",
+    "externalId": "blueprint",
+    "description": "Blueprint application"
+  },
+  "dataModel": {
+    "views": {
+      "asset": {
+        "space": "cdf_cdm",
+        "externalId": "CogniteAsset",
+        "version": "v1"
+      },
+      "timeSeries": {
+        "space": "cdf_cdm",
+        "externalId": "CogniteTimeSeries",
+        "version": "v1"
+      },
+      "file": {
+        "space": "cdf_cdm",
+        "externalId": "CogniteFile",
+        "version": "v1"
+      },
+      "equipment": {
+        "space": "cdf_cdm",
+        "externalId": "CogniteEquipment",
+        "version": "v1"
+      },
+      "describable": {
+        "space": "cdf_cdm",
+        "externalId": "CogniteDescribable",
+        "version": "v1"
+      },
+      "cdfUser": {
+        "space": "cdf_apps_shared",
+        "externalId": "CDF_User",
+        "version": "v1"
+      },
+      "creatable": {
+        "space": "cdf_apps_shared",
+        "externalId": "Creatable",
+        "version": "v1"
+      },
+      "ruleSet": {
+        "space": "cdf_apps_shared",
+        "externalId": "CogniteRuleSet",
+        "version": "v1"
+      },
+      "rule": {
+        "space": "cdf_apps_shared",
+        "externalId": "CogniteRule",
+        "version": "v1"
+      },
+      "ruleOutput": {
+        "space": "cdf_apps_shared",
+        "externalId": "CogniteRuleOutput",
+        "version": "v1"
+      },
+      "resourceAttribute": {
+        "space": "cdf_apps_shared",
+        "externalId": "CogniteResourceAttribute",
+        "version": "v1"
+      },
+      "assignedRuleTarget": {
+        "space": "cdf_apps_shared",
+        "externalId": "CogniteAssignedRuleTarget",
+        "version": "v1"
+      }
+    },
+    "enterpriseDataModel": {
+      "space": "cdf_cdm",
+      "externalId": "CogniteCore",
+      "version": "v1"
+    }
+  },
+  "agent": {
+    "externalId": "blueprint-agent",
+    "name": "Blueprint Agent",
+    "description": "Underlying agent for Blueprint AI functionalities",
+    "model": "azure/gpt-5.5",
+    "runtimeVersion": "2.0.0",
+    "queryTool": {
+      "name": "Query",
+      "description": "Run flexible queries against your data model and scope.",
+      "extraViewExternalIds": [],
+      "additionalInstanceSpaces": []
+    }
+  },
+  "accessControl": {
+    "superuserGroupIds": ["blueprint-superusers"],
+    "editorGroupIds": ["blueprint-editors"]
+  },
+  "fields": {
+    "fileInspectorFields": ["name", "description", "source", "uploadedTime"],
+    "assetCardFields": ["description", "type", "assetClass", "tags", "parent"],
+    "timeSeriesCardFields": ["description", "unit", "type"]
+  },
+  "customer": {
+    "vocabulary": "# Agent vocabulary\n\n<!-- This file teaches the AI assistant your organisation's terminology.\n     It is read automatically on startup — no code changes needed.\n     Edit this file, commit it on your deployment branch, and redeploy the bundle.\n\n     Leave a section empty if it does not apply to your deployment — the AI works\n     without it. Only populate sections where your data needs clarification. -->\n\n## Abbreviations\n\n<!-- Acronyms and shorthand that appear in your CDF data: asset external IDs, property\n     values, rule names, and asset descriptions. The AI uses these when interpreting\n     user questions and when reading rule group bindings.\n\n     Format: ACRONYM — full expansion — what it represents in your operations\n\n     The definition should include both what the acronym stands for AND enough context\n     for the AI to understand how it relates to assets on the P&ID.\n\n     Examples (delete or replace with your own):\n     - WO — Work Order — maintenance or inspection request linked to an asset\n     - Notification — Alert or task notification raised against an asset in the maintenance system\n     - PM — Preventive Maintenance — scheduled maintenance task linked to an asset\n     - CM — Corrective Maintenance — unplanned repair or remediation task\n-->\n\n## Property rankings\n\n<!-- When a user asks the AI to find the \"highest risk\" or \"most critical\" assets for a\n     given property, this tells it which direction means worse or more urgent.\n\n     Use the property name exactly as it appears in your rule group bindings — visible\n     in the rule editor under \"Binding property\". The property name is case-sensitive\n     and must match the DMS field identifier (e.g. corrosionRate, not \"Corrosion Rate\").\n\n     The ranking text must describe what HIGHER values mean, since the AI interprets\n     all rankings as \"higher = more risk/likelihood\" internally.\n\n     Format: propertyName — what a higher value indicates\n\n     Examples (delete or replace with your own):\n     - corrosionRate — higher values indicate faster metal loss and greater structural risk\n     - probabilityOfFailure — higher values mean the asset is more likely to fail\n     - remainingLife — higher values mean more time remaining (lower = more urgent)\n-->\n\n## Units\n\n<!-- When a property's unit is not stored in CDF alongside the value, add it here so\n     the AI appends the correct symbol when reporting measurements.\n\n     Use the property name exactly as it appears in your rule group bindings (same\n     case-sensitive DMS field identifier as above).\n\n     Format: propertyName → unit symbol\n\n     Examples (delete or replace with your own):\n     - operatingTemp → °C\n     - deltaP → bar\n     - flowRate → m³/h\n     - wallThickness → mm\n-->\n",
+    "reportTemplate": "# Blueprint report generation\n\n<!-- This file is the prompt sent to the AI when a user clicks \"Generate Report\".\n\n     SECTION HEADINGS ARE FIXED — the app relies on the exact heading text\n     (\"## 1) Blueprint Overview\", \"## 2) Risks & Recommendations\", etc.) to save,\n     compare, and display reports correctly. Do not rename or reorder the four ## sections.\n\n     WHAT YOU CAN CUSTOMISE — the content instructions inside each section below:\n     what to emphasise, customer-specific themes to look for, tone, detail level.\n     Edit the lines that say what the AI should write, not the heading lines themselves.\n\n     WHAT DATA THE AI FETCHES:\n     The AI calls get_blueprint_report_data, which returns every rule group that matched\n     at least one asset on the diagram — including rule groups currently toggled off on the\n     canvas (those are evaluated on-demand so the report is always complete regardless of\n     what is enabled). Each matched entry includes the rule group name, the specific rule\n     that fired, the expression it checks, the severity colour, and the list of matched\n     assets and time series. Relation-based rule groups (e.g. linked work orders or\n     notifications) return a count of related items per asset instead of a property value.\n     The response also includes open comment threads left on the blueprint. -->\n\n## Tool usage\n\n<!-- DO NOT REMOVE — these lines tell the AI how to fetch and use the data. -->\n\nCall **get_blueprint_report_data** first. Use the `alertingRules` list as the only source\nof risk content — do not call get_rule_evaluation_summary or get_canvas_asset_groups for risk lists.\n\nIf `alertingRulesTruncated` is true, tell the user that some asset or time-series rows were\nomitted from the summary due to size, and note the total unique asset count for context.\n\nIf any entry in `alertingRules` has a non-empty `timeseries[]` list, include time-series\nthemes in the Risks & Recommendations section even when no time series are shown on the canvas.\n\n## Output format\n\n<!-- The four section headings below must not be renamed. Edit the lines below each heading\n     to change what the AI writes in that section — adjust emphasis, add customer context,\n     change tone. -->\n\nProduce a markdown report with this exact structure:\n\n# Blueprint Report: {blueprint name}\n---\n## 1) Blueprint Overview\n\n<!-- Section 1: a brief summary of what is on the blueprint — asset counts, time series,\n     and how many relation rule groups fired. Plain paragraph text only; no sub-headings.\n     Customise by adding or removing what counts to mention. -->\n\nWrite a short plain-paragraph overview: total unique assets, unique time series, and the\nnumber of relation rule groups that matched. Do not include a per-shape inventory or\ndiscuss data recency.\n\n---\n## 2) Risks & Recommendations\n\n<!-- Section 2: the main risk analysis, grouped by theme not by asset.\n     Customise by adding customer-specific themes to look for, changing the emphasis\n     (e.g. \"prioritise high delta-P and work order backlog\"), or adjusting depth.\n     The Condition / Engineering Basis / Reference / Recommendation structure is the\n     default — you can ask for a different format here if preferred. -->\n\n### Key Risks & Recommendations\n\nFor each distinct risk theme across the blueprint, write one block using the fired rule\ngroup entries. Group by theme rather than listing asset by asset. For each theme include:\n\n**Condition:** what the rule expression checks and what threshold was exceeded\n**Engineering Basis:** why this matters operationally\n**Reference:** the rule group and rule name that flagged it\n**Recommendation:** the suggested next step\n\nOmit a label if there is nothing to say for it. Cover all themes where the severity colour\nis adverse (red or orange).\n\n---\n## 3) Action Items\n\n<!-- Section 3: a numbered list of next steps.\n     Customise by asking the AI to prioritise by severity, group by team, or include\n     a target timeline column. -->\n\nNumbered list of recommended next steps based on the risks above. Include unresolved items\nfrom the blueprint's comment threads alongside engineering actions.\n\n---\n## 4) Discussion\n\n<!-- Section 4: summary of open comment threads on the blueprint.\n     Customise by asking for a different grouping (e.g. by asset, by author, by date).\n     If there are no comment threads, one sentence is sufficient. -->\n\nSummarise open comment threads: decisions made, follow-ups outstanding, and what remains\nunresolved. If `commentThreadsTruncated` is true, note how many threads were not included.\nIf there are no open threads, write one sentence stating that.\n",
+    "reportRiskSections": [],
+    "hiddenTimeSeriesPrefixes": [],
+    "rulesImportSheetNames": []
+  },
+  "limits": {
+    "agentQueryDefaultLimit": 10,
+    "agentQueryMaxLimit": 200,
+    "canvasAssetInBatch": 2000,
+    "resourceRetrieveChunk": 100,
+    "preambleMaxChars": 12000,
+    "tsWindowPageSize": 10000,
+    "tsWindowMaxRequests": 16,
+    "shapesListMax": 2000,
+    "reportsPageSize": 1000,
+    "canvasUpdateBatchSize": 200,
+    "upsertBatchSize": 200,
+    "searchResultLimit": 100,
+    "unlinkedSearchLimit": 100,
+    "unlinkedSearchConcurrency": 8,
+    "recentFilesLimit": 50,
+    "maxBackgroundFiles": 10,
+    "queryStaleTimeMs": 300000,
+    "tsLatestRefreshMs": 30000,
+    "tsLatestBatchMax": 500,
+    "relationContainsAnyMax": 100,
+    "eagerRelationPrefetchMaxAssets": 50,
+    "sheetCopyConcurrency": 2,
+    "sheetCopyMaxRetries": 30,
+    "fileUrlCacheTtlMs": 240000,
+    "fileDataCacheMaxBytes": 314572800,
+    "dmsLeafConcurrency": 3,
+    "dmsRetryMax": 5,
+    "dmsRetryBaseMs": 400
+  },
+  "fusion": {
+    "hostSuffix": ".fusion.cognite.com",
+    "defaultBaseUrl": "https://api.cognitedata.com",
+    "fallbackOrganization": ""
+  }
+}

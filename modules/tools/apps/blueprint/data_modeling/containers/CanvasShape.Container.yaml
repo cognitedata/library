@@ -1,0 +1,205 @@
+externalId: CanvasShape
+space: sp_blueprint_datamodel
+name: Canvas Shape
+description: An individual shape or drawing element on the blueprint canvas. Replaces the monolithic staticGeometry JSON blob to avoid the 40KB size limit and enable per-shape querying.
+usedFor: node
+properties:
+  shapeType:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Type of shape (LINE, RECT, CIRCLE, TEXT, PATH, GROUP, FILE_URL, IMAGE, ELLIPSE)
+  className:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Konva class name (Rect, Circle, Ellipse, Line, Text, Group)
+  x:
+    type:
+      type: float64
+    nullable: true
+    description: X coordinate on the canvas
+  y:
+    type:
+      type: float64
+    nullable: true
+    description: Y coordinate on the canvas
+  width:
+    type:
+      type: float64
+    nullable: true
+    description: Width of the shape
+  height:
+    type:
+      type: float64
+    nullable: true
+    description: Height of the shape
+  rotation:
+    type:
+      type: float64
+    nullable: true
+    description: Rotation angle in degrees (default 0)
+  scaleX:
+    type:
+      type: float64
+    nullable: true
+    description: Konva scale factor on X axis (default 1.0)
+  scaleY:
+    type:
+      type: float64
+    nullable: true
+    description: Konva scale factor on Y axis (default 1.0)
+  fill:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Fill color (CSS color string)
+  stroke:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Stroke color (CSS color string)
+  strokeWidth:
+    type:
+      type: float64
+    nullable: true
+    description: Stroke width in pixels
+  text:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Text content for TEXT shapes
+  zIndex:
+    type:
+      type: int32
+    nullable: true
+    description: Z-index for layering control (default 0)
+  containerId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: ExternalId of the BackgroundFile this shape is overlaid on (null if free-floating)
+  parentShapeId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: ExternalId of the parent GROUP shape (null for top-level shapes). Used to reconstruct shape hierarchy when children are flattened.
+  fileReference:
+    type:
+      type: direct
+    nullable: true
+    description: For FILE_URL shapes, the BackgroundFile being displayed
+  blueprint:
+    type:
+      type: direct
+    nullable: true
+    description: The DigitalBlueprint this shape belongs to. Enables reverse-lookup queries to remove the 2000-item list cap on DigitalBlueprint.shapes.
+  defaultFill:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Default fill color before rule evaluation
+  defaultStroke:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Default stroke color before rule evaluation
+  defaultText:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Default text content before rule evaluation
+  shapeConfig:
+    type:
+      type: json
+    nullable: true
+    description: Shape-specific ornate rendering config (pathData, radius, points, children, parentFileId, etc.). Filter fields coreAssetExternalId, coreTimeseriesExternalId, and attrsName are stored as top-level properties.
+  attributes:
+    type:
+      type: direct
+      list: true
+      maxListSize: 500
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: CanvasShapeAttribute
+    nullable: true
+    description: Rule-evaluation attributes (timeseries/asset bindings) for this shape
+  pageNumber:
+    type:
+      type: int32
+    nullable: true
+    description: Page number this shape belongs to (for multi-page PDFs). Null for non-PDF shapes. Used to show/hide shapes when user navigates pages.
+  coreAssetExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Linked asset externalId for equipment/risk queries (denormalized from shapeConfig.attrs).
+  coreTimeseriesExternalId:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Linked timeseries externalId for sensor/IOW queries (denormalized from shapeConfig.attrs).
+  attrsName:
+    type:
+      type: text
+      list: false
+      collation: ucs_basic
+    nullable: true
+    description: Konva attrs.name (e.g. drawing, FILE_URL) for agent filters; distinct from view display names.
+indexes:
+  shapeTypeIndex:
+    properties:
+      - shapeType
+    indexType: btree
+  zIndexIndex:
+    properties:
+      - zIndex
+    indexType: btree
+  containerIdIndex:
+    properties:
+      - containerId
+    indexType: btree
+  parentShapeIdIndex:
+    properties:
+      - parentShapeId
+    indexType: btree
+  blueprintCoreAssetIndex:
+    properties:
+      - blueprint
+      - coreAssetExternalId
+    indexType: btree
+  blueprintCoreTimeseriesIndex:
+    properties:
+      - blueprint
+      - coreTimeseriesExternalId
+    indexType: btree
+  blueprintAttrsNameIndex:
+    properties:
+      - blueprint
+      - attrsName
+    indexType: btree

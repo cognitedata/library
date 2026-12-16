@@ -1,0 +1,86 @@
+space: sp_blueprint_datamodel
+externalId: BlueprintRule
+name: Blueprint Rule
+description: Container for blueprint-specific rules
+usedFor: node
+properties:
+  name:
+    type:
+      type: text
+    nullable: true
+    description: Name of the rule
+  expression:
+    type:
+      type: text
+    nullable: false
+    description: Rule expression/condition
+  priority:
+    type:
+      type: int32
+    nullable: true
+    description: Priority of the rule
+  createdBy:
+    type:
+      type: text
+    nullable: true
+    description: External ID of the user who created this rule
+  ruleSet:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRuleSet
+    nullable: true
+    description: Parent rule set for this rule (legacy, for migration)
+  ruleGroup:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRuleGroup
+    nullable: true
+    description: Parent rule group for this rule (replaces ruleSet)
+  ruleType:
+    type:
+      type: text
+    nullable: true
+    description: UI rule kind — single or gradient
+  gradient:
+    type:
+      type: text
+    nullable: true
+    description: Gradient CSS string for gradient rules
+  output:
+    type:
+      type: json
+    nullable: true
+    description: Serialized RuleOutput (legacy, for migration)
+  outputTyped:
+    type:
+      type: direct
+      container:
+        type: container
+        space: sp_blueprint_datamodel
+        externalId: BlueprintRuleOutput
+    nullable: true
+    description: Typed rule output properties (replaces JSON output)
+  metadata:
+    type:
+      type: json
+    nullable: true
+    description: Enriched metadata from spreadsheet import (basis, documentReference, description, component, units)
+indexes:
+  byRuleSet:
+    properties:
+      - ruleSet
+    indexType: btree
+  byRuleGroup:
+    properties:
+      - ruleGroup
+    indexType: btree
+  byOutputTyped:
+    properties:
+      - outputTyped
+    indexType: btree
