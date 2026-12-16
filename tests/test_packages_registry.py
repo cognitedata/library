@@ -4,6 +4,7 @@ from tests.registry_helpers import MODULES, PACKAGES_TOML, load_mixpanel_lookup,
 
 PACKAGES = load_packages(PACKAGES_TOML)
 CONTEXT_QUALITY_MODULES = ["dashboards/context_quality", "tools/apps/context_quality_dashboard"]
+INDUSTRY_DOMAIN_MODULES = ["datamodels/industry_domain_extension", "datamodels/industry_domain_extension_search"]
 
 
 def test_stale_modules_and_the_dashboards_pack_are_removed() -> None:
@@ -30,6 +31,28 @@ def test_foundation_package_holds_the_context_quality_backend_and_the_dashboard(
 
     assert foundation.id == "dp:foundation"
     assert set(CONTEXT_QUALITY_MODULES).issubset(foundation.modules)
+
+
+def test_foundation_package_offers_the_industry_domain_data_model() -> None:
+    """AT-218: industry_domain_extension is a third data-model choice in the Foundation
+    pack, alongside ISA and CFIHOS, and ships with its search companion."""
+    foundation = PACKAGES["foundation"]
+
+    assert set(INDUSTRY_DOMAIN_MODULES).issubset(foundation.modules)
+
+
+def test_industry_domain_modules_are_named_in_their_module_toml() -> None:
+    enterprise = load_module_spec(MODULES / INDUSTRY_DOMAIN_MODULES[0] / "module.toml")
+    search = load_module_spec(MODULES / INDUSTRY_DOMAIN_MODULES[1] / "module.toml")
+
+    assert (enterprise.title, enterprise.id) == (
+        "Industry Domain Data Model template",
+        "dp:models:industry_domain_extension",
+    )
+    assert (search.title, search.id) == (
+        "Industry Domain Search Data Model template",
+        "dp:models:industry_domain_extension_search",
+    )
 
 
 def test_context_quality_modules_are_named_in_their_module_toml() -> None:

@@ -444,6 +444,28 @@ class TestBuildFoundationVars:
         vars_ = build_foundation_vars("cfihos_oil_and_gas_extension", "dev", "oslo")
         assert vars_["instanceSpace"] == "inst_oslo_cfihos_oil_and_gas"
 
+    def test_industry_variant(self) -> None:
+        from setup_project import build_foundation_vars
+
+        vars_ = build_foundation_vars("industry_domain_extension", "prod", "")
+        assert vars_["dataModelVariant"] == "industry_domain_extension"
+        assert vars_["schemaSpace"] == "dm_dom_industry"
+        assert vars_["instanceSpace"] == "inst_industry_domain"
+
+    def test_industry_variant_instance_space_derived_from_site(self) -> None:
+        from setup_project import build_foundation_vars
+
+        vars_ = build_foundation_vars("industry_domain_extension", "dev", "oslo")
+        assert vars_["instanceSpace"] == "inst_oslo_industry_domain"
+
+    def test_industry_variant_dataset_includes_dm_dataset(self) -> None:
+        """The industry domain model tags its own resources with ds_industry_all, so the
+        persona groups' dataset scope must include it — same reason as the ISA/CFIHOS
+        datasets above."""
+        from setup_project import build_foundation_vars
+
+        assert build_foundation_vars("industry_domain_extension", "dev", "")["dataset"] == ["ds_industry_all"]
+
     def test_additional_schema_spaces_present_for_every_variant(self) -> None:
         """additionalSchemaSpaces backs producer.Group.yaml's second dataModelsAcl
         entry — must always be present, regardless of variant, so the Jinja var is
@@ -460,6 +482,9 @@ class TestBuildFoundationVars:
 
         cfihos = build_foundation_vars("cfihos_oil_and_gas_extension", "dev", "")["additionalSchemaSpaces"]
         assert cfihos == ["cdf_cdm", "cdf_idm", "cdf_cdm_units", "dm_sol_oil_and_gas_search"]
+
+        industry = build_foundation_vars("industry_domain_extension", "dev", "")["additionalSchemaSpaces"]
+        assert industry == ["cdf_cdm", "cdf_idm", "cdf_cdm_units", "dm_sol_industry_search"]
 
     def test_additional_schema_spaces_rejects_unknown_variant(self) -> None:
         """Guards against a variant added to INGESTION_FOUNDATION_VARIABLES without a
@@ -493,7 +518,12 @@ class TestBuildFoundationVars:
             "producerSourceId",
             "adminSourceId",
         }
-        for variant in ("cdm", "isa_manufacturing_extension", "cfihos_oil_and_gas_extension"):
+        for variant in (
+            "cdm",
+            "isa_manufacturing_extension",
+            "cfihos_oil_and_gas_extension",
+            "industry_domain_extension",
+        ):
             vars_ = build_foundation_vars(variant, "dev", "oslo", ["ds_pi"])
             assert set(vars_.keys()) == expected_keys, f"unexpected key set for variant={variant}: {set(vars_.keys())}"
 
@@ -532,6 +562,54 @@ class TestIsaInstanceSpace:
         from setup_project import _isa_instance_space
 
         assert _isa_instance_space("") == "inst_isa_manufacturing"
+
+
+class TestVariantParity:
+    """A variant added to INGESTION_FOUNDATION_VARIABLES without an entry in every
+    other per-variant map silently falls back to another variant's spaces, views or
+    dataset instead of failing — these maps and branches must stay in step."""
+
+    def test_every_variant_is_wired_into_every_per_variant_map(self) -> None:
+        from setup_project import (
+            CONTEXTUALIZATION_VARIABLES,
+            INGESTION_FOUNDATION_VARIABLES,
+            VARIANT_DATA_MODEL_DATASET,
+            VARIANT_SEARCH_SCHEMA_SPACE,
+        )
+
+        for variant in INGESTION_FOUNDATION_VARIABLES:
+            assert variant in VARIANT_SEARCH_SCHEMA_SPACE, variant
+            assert variant in VARIANT_DATA_MODEL_DATASET, variant
+            assert variant in CONTEXTUALIZATION_VARIABLES, variant
+
+    def test_every_variant_derives_its_instance_space_from_the_site(self) -> None:
+        """Catches a variant missing from the ``elif`` chains in build_foundation_vars
+        and build_overlay: without its branch the no-site map default is written even
+        once a site has been entered."""
+        from setup_project import INGESTION_FOUNDATION_VARIABLES, build_foundation_vars, build_overlay
+
+        for variant, defaults in INGESTION_FOUNDATION_VARIABLES.items():
+            with_site = build_foundation_vars(variant, "dev", "oslo")["instanceSpace"]
+            assert with_site != defaults["instanceSpace"], variant
+            assert "oslo" in with_site, variant
+            assert (
+                build_overlay(variant, "dev", "oslo", [])["variables"]["modules"]["cdf_project_foundation"][
+                    "instanceSpace"
+                ]
+                == with_site
+            ), variant
+
+
+class TestIndustryInstanceSpace:
+    def test_uses_site_when_set(self) -> None:
+        from setup_project import _industry_instance_space
+
+        assert _industry_instance_space("oslo") == "inst_oslo_industry_domain"
+
+    def test_falls_back_to_static_placeholder_when_site_blank(self) -> None:
+        from setup_project import _industry_instance_space
+
+        assert _industry_instance_space("") == "inst_industry_domain"
 
 
 class TestBuildOverlay:
@@ -661,6 +739,68 @@ class TestBuildOverlay:
         assert "cdf_sap_data_dump" not in mods
         assert "cdf_pi_data_dump" not in mods
         assert "cdf_sharepoint_data_dump" not in mods
+
+    def test_industry_overlay_structure(self) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("industry_domain_extension", "dev", "", [])
+        mods = overlay["variables"]["modules"]
+        assert "cdf_project_foundation" in mods
+        assert mods["industry_domain_extension"] == {"instance_space": "inst_industry_domain"}
+
+    def test_industry_overlay_instance_space_derived_from_site(self) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [])
+        mods = overlay["variables"]["modules"]
+        assert mods["industry_domain_extension"]["instance_space"] == "inst_oslo_industry_domain"
+
+    def test_industry_search_module_instance_space_derived_from_site(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        (tmp_path / "modules" / "datamodels" / "industry_domain_extension_search").mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        mods = overlay["variables"]["modules"]
+        assert mods["industry_domain_extension_search"] == {"instance_space": "inst_oslo_industry_domain"}
+
+    def test_industry_search_module_absent_when_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "industry_domain_extension_search" not in overlay["variables"]["modules"]
+
+    def test_industry_overlay_writes_no_data_dump_or_ingestion_vars(self, tmp_path: Path) -> None:
+        """dp:industry_quickstart is not shaped like the Foundation/Demo packs: its
+        sample modules carry their own workflows and spaces, and cdf_ingestion plays no
+        part. The wizard must configure the two datamodel modules and nothing else."""
+        from setup_project import build_overlay
+
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
+        (tmp_path / "modules" / "common" / "cdf_ingestion").mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        mods = overlay["variables"]["modules"]
+        assert "cdf_sap_industry_data_dump" not in mods
+        assert "cdf_ingestion" not in mods
+
+    def test_industry_overlay_uses_industry_views(self) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay(
+            "industry_domain_extension", "dev", "oslo", ["cdf_entity_matching", "cdf_file_annotation"]
+        )
+        mods = overlay["variables"]["modules"]
+        em = mods["cdf_entity_matching"]
+        assert em["schemaSpace"] == "dm_dom_industry"
+        assert em["assetViewExternalId"] == "Tag"
+        assert em["timeseriesViewExternalId"] == "TimeSeriesData"
+        assert em["fileViewExternalId"] == "Document"
+        assert em["assetInstanceSpace"] == "inst_oslo_industry_domain"
+        fa = mods["cdf_file_annotation"]
+        assert fa["fileSchemaSpace"] == "dm_dom_industry"
+        assert fa["fileExternalId"] == "Document"
+        assert fa["targetEntityExternalId"] == "Tag"
+        assert fa["targetEntityInstanceSpace"] == "inst_oslo_industry_domain"
 
     def test_app_owner_injected_when_file_annotation_installed(self) -> None:
         from setup_project import build_overlay
@@ -1390,6 +1530,32 @@ class TestRemoveRedundantAuthFiles:
             self._make_auth_file(tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth" / name)
         removed = remove_redundant_auth_files(tmp_path)
         assert len(removed) == 2
+
+    def test_foundation_groups_grant_the_stream_capabilities_they_replace(self) -> None:
+        """The industry modules' own groups are deleted as redundant (see
+        test_removes_industry_auth_groups), which is only true while the foundation
+        personas grant the stream capabilities those groups carried for the model's
+        Records stream."""
+        auth_dir = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "auth"
+        for persona in ("admin", "producer", "consumer"):
+            group = (auth_dir / f"{persona}.Group.yaml").read_text(encoding="utf-8")
+            assert "streamsAcl" in group, persona
+            assert "streamRecordsAcl" in group, persona
+
+    def test_removes_industry_auth_groups(self, tmp_path: Path) -> None:
+        """The industry model's own persona groups are covered by the foundation
+        admin/producer/consumer groups — the enterprise module's four and the search
+        module's one are all removed."""
+        from setup_project import remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        for name in ("admin", "dom_producer", "ingestion", "operator"):
+            self._make_auth_file(datamodels / "industry_domain_extension" / "auth" / f"{name}.Group.yaml")
+        self._make_auth_file(datamodels / "industry_domain_extension_search" / "auth" / "sol_consumer.Group.yaml")
+        removed = remove_redundant_auth_files(tmp_path)
+        assert len(removed) == 5
+        assert not (datamodels / "industry_domain_extension" / "auth").exists()
+        assert not (datamodels / "industry_domain_extension_search" / "auth").exists()
 
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
@@ -2681,6 +2847,13 @@ class TestDetectDataModelVariant:
         (data_models_dir / "isa_manufacturing_extension").mkdir(parents=True)
         assert detect_data_model_variant(data_models_dir) == "isa_manufacturing_extension"
 
+    def test_industry_extension_detected(self, tmp_path: Path) -> None:
+        from _pack_config import detect_data_model_variant
+
+        data_models_dir = tmp_path / "modules" / "datamodels"
+        (data_models_dir / "industry_domain_extension").mkdir(parents=True)
+        assert detect_data_model_variant(data_models_dir) == "industry_domain_extension"
+
     def test_multiple_known_extensions_raise(self, tmp_path: Path) -> None:
         from _pack_config import detect_data_model_variant
 
@@ -2808,6 +2981,21 @@ class TestResolvePackKind:
         sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
         assert resolve_pack_kind("isa_manufacturing_extension", sourcesystem_dir) == "foundation"
 
+    def test_industry_is_always_foundation_never_prompts(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """dp:industry_quickstart's sample modules carry their own workflows and spaces
+        instead of the Demo pack's cdf_ingestion pipeline, so they are not a Demo signal
+        — an industry project must resolve to Foundation without prompting."""
+        import setup_project
+        from setup_project import resolve_pack_kind
+
+        def _fail_if_prompted() -> str:
+            raise AssertionError("must not prompt for the industry domain model")
+
+        monkeypatch.setattr(setup_project, "_prompt_pack_kind", _fail_if_prompted)
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
+        assert resolve_pack_kind("industry_domain_extension", sourcesystem_dir) == "foundation"
+
 
 class TestExitIfDemoHasNoSourceSystemModules:
     """Demo pack setup needs the data-dump modules + cdf_ingestion to populate the
@@ -2871,6 +3059,15 @@ class TestResolvePackKindForCheck:
         # Sourcesystem dir missing entirely -> would raise SystemExit for any other variant.
         sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
         assert resolve_pack_kind_for_check("isa_manufacturing_extension", sourcesystem_dir) == "foundation"
+
+    def test_industry_is_always_foundation_never_ambiguous(self, tmp_path: Path) -> None:
+        """--check must not hard-fail in CI for an industry project, which has neither
+        extractor nor Demo-pack data-dump modules installed."""
+        from setup_project import resolve_pack_kind_for_check
+
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
+        assert resolve_pack_kind_for_check("industry_domain_extension", sourcesystem_dir) == "foundation"
 
 
 class TestWarnIfNoEmail:
@@ -3138,6 +3335,37 @@ class TestStaleKeyRemoval:
         content = p.read_text()
         assert "owner_source_id" not in content
         assert "read_source_id" not in content
+
+    def test_stale_industry_source_id_keys_removed_from_config(self, tmp_path: Path) -> None:
+        """The industry modules' own group source IDs reference env vars the foundation
+        wizard never sets; their auth files are removed as redundant, so the keys must go
+        too or ``cdf build`` fails on the undefined variable."""
+        from setup_project import _write_config_update, build_overlay
+
+        p = tmp_path / "config.dev.yaml"
+        p.write_text(
+            textwrap.dedent("""\
+            environment:
+              project: acme-dev
+            variables:
+              modules:
+                industry_domain_extension:
+                  admin_source_id: ${ADMIN_GROUP_SOURCE_ID}
+                  dom_producer_source_id: ${DOM_PRODUCER_GROUP_SOURCE_ID}
+                  ingestion_source_id: ${INGESTION_GROUP_SOURCE_ID}
+                  operator_source_id: ${OPERATOR_GROUP_SOURCE_ID}
+                  instance_space: inst_location
+                industry_domain_extension_search:
+                  sol_consumer_source_id: ${SOL_CONSUMER_GROUP_SOURCE_ID}
+        """)
+        )
+        overlay = build_overlay("industry_domain_extension", "dev", "", [])
+        _write_config_update(p, "acme-dev", overlay)
+        modules = yaml.safe_load(p.read_text())["variables"]["modules"]
+        assert set(modules["industry_domain_extension"]) == {"instance_space"}
+        # Its own source id is stale too; the wizard leaves the search module only the
+        # instance_space it writes (this repo has the search module installed).
+        assert set(modules["industry_domain_extension_search"]) == {"instance_space"}
 
     def test_cdf_ingestion_group_source_id_in_stale_keys(self) -> None:
         from setup_project import _STALE_CTX_KEYS
