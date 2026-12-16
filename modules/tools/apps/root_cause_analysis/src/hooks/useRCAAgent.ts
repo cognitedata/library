@@ -41,7 +41,8 @@ export function useRCAAgent(
 	selectedAsset: AssetSummary | null,
 	evidence: ParsedEvidence | undefined,
 	problemDescription: string,
-	deferAgent = false
+	deferAgent = false,
+	refreshKey = 0
 ): UseRCAAgentResult {
 	const {
 		useCogniteSdk: useSdk,
@@ -63,7 +64,7 @@ export function useRCAAgent(
 	}>({ runKey: "", message: null });
 
 	const runKey = selectedAsset
-		? `${sessionKey ?? "no-session"}:${retryKey}:${selectedAsset.space}:${selectedAsset.externalId}:${problemDescription}`
+		? `${sessionKey ?? "no-session"}:${retryKey}:${refreshKey}:${selectedAsset.space}:${selectedAsset.externalId}:${problemDescription}`
 		: null;
 
 	const useCached = Boolean(cachedRCA && retryKey === 0);

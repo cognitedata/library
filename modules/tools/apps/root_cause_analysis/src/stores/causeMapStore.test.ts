@@ -120,6 +120,19 @@ describe("commitCauseMapSnapshot / getCauseMapInspectionSnapshot", () => {
 		const snapshot = getCauseMapInspectionSnapshot("clone-test");
 		expect(snapshot).toHaveLength(1);
 	});
+
+	it("clears a previously committed snapshot when a subsequent run commits no levels", () => {
+		pushCauseMapLevel({ name: "L1", evaluations: [], selectedKey: "k1" });
+		commitCauseMapSnapshot("session-clear");
+		expect(getCauseMapInspectionSnapshot("session-clear")).toHaveLength(1);
+
+		const versionBefore = getCauseMapSnapshot().snapshotVersion;
+		resetCauseMap();
+		commitCauseMapSnapshot("session-clear");
+
+		expect(getCauseMapInspectionSnapshot("session-clear")).toBeNull();
+		expect(getCauseMapSnapshot().snapshotVersion).toBe(versionBefore + 1);
+	});
 });
 
 describe("exportCauseMapSnapshots / restoreCauseMapSnapshots", () => {

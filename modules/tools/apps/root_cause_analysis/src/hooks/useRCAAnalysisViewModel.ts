@@ -66,6 +66,7 @@ export function useRCAAnalysisViewModel() {
 
 	const isApplyingEntryMode = Boolean(rcaEntryMode);
 	const [isHydratingEvidence, setIsHydratingEvidence] = useState(false);
+	const [rcaRefreshKey, setRcaRefreshKey] = useState(0);
 	const [entryModeHandledKey, setEntryModeHandledKey] = useState<string | null>(
 		null
 	);
@@ -88,6 +89,7 @@ export function useRCAAnalysisViewModel() {
 		mode: rcaEntryMode,
 		onUseCached: loadRcaFromStore,
 		onRunFresh: clearRcaLayerFromStore,
+		onAfterRunFresh: () => setRcaRefreshKey((key) => key + 1),
 		clearMode: handleClearRcaEntryMode,
 		clearOnlyIfActive: true,
 	});
@@ -114,7 +116,13 @@ export function useRCAAnalysisViewModel() {
 		error,
 		retry,
 		rcaAgentRunning,
-	} = useRca(selectedAsset, evidence, problemDescription, deferRcaAgent);
+	} = useRca(
+		selectedAsset,
+		evidence,
+		problemDescription,
+		deferRcaAgent,
+		rcaRefreshKey
+	);
 
 	const {
 		canAskAtlas,

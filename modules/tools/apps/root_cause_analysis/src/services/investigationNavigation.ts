@@ -142,10 +142,13 @@ export function resolveActiveSessionKey(
 export function hasInvestigationProgress(
 	sessionKey: string | null,
 	evidenceCache: Record<string, ParsedEvidence>,
-	rcaCache: Record<string, string>
+	rcaCache: Record<string, string>,
+	hasStoredProgress = false
 ): boolean {
 	if (!sessionKey) return false;
-	return Boolean(evidenceCache[sessionKey] || rcaCache[sessionKey]);
+	return Boolean(
+		evidenceCache[sessionKey] || rcaCache[sessionKey] || hasStoredProgress
+	);
 }
 
 function selectedAssetFromSessionMeta(

@@ -61,7 +61,15 @@ export function resetCauseMap(): void {
 
 /** Persist tree for this RCA session key (notification or asset id). */
 export function commitCauseMapSnapshot(cacheKey: string): void {
-	if (state.levels.length === 0) return;
+	if (state.levels.length === 0) {
+		if (!snapshotsByCacheKey.delete(cacheKey)) return;
+		state = {
+			...state,
+			snapshotVersion: state.snapshotVersion + 1,
+		};
+		emit();
+		return;
+	}
 	snapshotsByCacheKey.set(cacheKey, cloneLevels(state.levels));
 	state = {
 		...state,
