@@ -115,7 +115,7 @@ views:
   externalId: FunctionalLocation
   version: "{{dm_enterprise_version}}"
   type: view
-# CFIHOS extension views (other spaces)
+# CFIHOS extension views
 - space: "{{enterprise_space}}"
   externalId: MaintenanceAndIntegrity
   version: "{{dm_enterprise_version}}"
