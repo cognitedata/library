@@ -70,7 +70,7 @@ properties:
   cluster:
     name: Cluster
     description: API host suffix used to derive the cluster id from the session base URL.
-    nullable: true
+    nullable: false
     type:
       list: false
       type: json

@@ -4,6 +4,7 @@ import dataRetrievalAgentYaml from "../../agents/agent_rca_data_retrieval.Agent.
 import appJson from "../../app.json";
 import schemaYaml from "../../data_modeling/dm_sol_rca_app.Space.yaml?raw";
 import instanceYaml from "../../data_modeling/inst_rca_app_config.Space.yaml?raw";
+import containerYaml from "../../data_modeling/RCAConfig.Container.yaml?raw";
 import viewYaml from "../../data_modeling/RCAConfig.View.yaml?raw";
 import modelYaml from "../../data_modeling/RCAConfig_SOL.DataModel.yaml?raw";
 import nodeYaml from "../../data_modeling/rca_config.Node.yaml?raw";
@@ -255,6 +256,25 @@ describe("toolkit config drift", () => {
 		["analysis", analysisAgentYaml],
 	] as const)("%s agent YAML pins runtimeVersion 1.3.0", (_name, yaml) => {
 		expect(yaml).toMatch(/^runtimeVersion:\s*"?1\.3\.0"?\s*$/m);
+	});
+
+	it.each([
+		["data retrieval", dataRetrievalAgentYaml],
+		["analysis", analysisAgentYaml],
+	] as const)(
+		"%s agent YAML uses literal block scalar for instructions (F21)",
+		(_name, yaml) => {
+			expect(yaml).toMatch(/^instructions:\s*\|\s*$/m);
+		}
+	);
+
+	it("marks cluster non-nullable in RCAConfig.Container.yaml to match the schema", () => {
+		const clusterBlock =
+			/\r?\n {2}cluster:\r?\n[\s\S]*?\r?\n {2}\w/.exec(containerYaml)?.[0] ??
+			"";
+		expect(clusterBlock).toContain("nullable: false");
+		const { cluster: _cluster, ...withoutCluster } = structuredClone(fixture);
+		expect(() => loadAppConfig(withoutCluster)).toThrow();
 	});
 });
 

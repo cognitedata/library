@@ -78,6 +78,9 @@ rca_limits_search_min_query_length: 2
 rca_limits_search_stale_time_ms: 30000
 rca_limits_agent_result_stale_time_ms: 300000
 rca_limits_details_stale_time_ms: 60000
+rca_limits_evidence_max_files: 50
+rca_limits_evidence_max_time_series: 50
+rca_limits_evidence_max_related: 15
 
 # Data retrieval agent: gathers files, time series, notifications, work orders and related assets for an asset.
 rca_data_retrieval_agent_external_id: agent_rca_data_retrieval

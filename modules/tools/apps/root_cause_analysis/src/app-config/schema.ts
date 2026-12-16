@@ -95,10 +95,12 @@ const dmsLimit = z.number().int().min(1).max(1000);
 const agentsSchema = z.strictObject({
 	dataRetrievalExternalId: nonEmptyString,
 	rcaAnalysisExternalId: nonEmptyString,
-	resourceServerUri: nonEmptyString,
+	resourceServerUri: z
+		.string()
+		.regex(/^[a-z][a-z0-9+.-]*$/, "must be a valid URI scheme"),
 	agentsApiVersion: nonEmptyString,
 	chatApiVersion: nonEmptyString,
-	maxMessagesPerTurn: positiveInt,
+	maxMessagesPerTurn: z.number().int().min(1).max(1000),
 });
 
 const canvasSchema = z.strictObject({
@@ -117,7 +119,7 @@ const solutionTagSchema = z.strictObject({
 });
 
 const fusionSchema = z.strictObject({
-	hostSuffix: nonEmptyString,
+	hostSuffix: z.string().startsWith(".", "must start with '.'").min(2),
 	searchWorkspace: nonEmptyString,
 	canvasWorkspace: nonEmptyString,
 	/** Empty means no fallback. */
@@ -177,6 +179,9 @@ const limitsSchema = z.strictObject({
 	searchStaleTimeMs: nonNegativeInt,
 	agentResultStaleTimeMs: nonNegativeInt,
 	detailsStaleTimeMs: nonNegativeInt,
+	evidenceMaxFiles: positiveInt,
+	evidenceMaxTimeSeries: positiveInt,
+	evidenceMaxRelated: positiveInt,
 });
 
 /** Required and optional `<<token>>` placeholders per prompt template. */

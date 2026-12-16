@@ -135,6 +135,69 @@ describe(parseConfigNode.name, () => {
 		expect(issuesFor(null)).toHaveLength(1);
 	});
 
+	it("rejects invalid resourceServerUri scheme, hostSuffix without leading dot, and excessive maxMessagesPerTurn", () => {
+		const issues = issuesFor({
+			...rawConfig,
+			agents: {
+				...rawConfig.agents,
+				resourceServerUri: "bad_uri with space",
+				maxMessagesPerTurn: 1_000_000,
+			},
+			fusion: {
+				...rawConfig.fusion,
+				hostSuffix: "fusion.cognite.com",
+			},
+		});
+
+		expect(issues).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^RCAConfig\.agents\.resourceServerUri: /),
+				expect.stringMatching(/^RCAConfig\.agents\.maxMessagesPerTurn: /),
+				expect.stringMatching(/^RCAConfig\.fusion\.hostSuffix: /),
+			])
+		);
+	});
+
+	it("requires evidenceMaxFiles, evidenceMaxTimeSeries, and evidenceMaxRelated as positive integers", () => {
+		const {
+			evidenceMaxFiles: _files,
+			evidenceMaxTimeSeries: _ts,
+			evidenceMaxRelated: _related,
+			...limitsWithoutEvidenceCaps
+		} = rawConfig.limits as Record<string, unknown>;
+
+		const missingIssues = issuesFor({
+			...rawConfig,
+			limits: limitsWithoutEvidenceCaps,
+		});
+
+		expect(missingIssues).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^RCAConfig\.limits\.evidenceMaxFiles: /),
+				expect.stringMatching(/^RCAConfig\.limits\.evidenceMaxTimeSeries: /),
+				expect.stringMatching(/^RCAConfig\.limits\.evidenceMaxRelated: /),
+			])
+		);
+
+		const invalidIssues = issuesFor({
+			...rawConfig,
+			limits: {
+				...rawConfig.limits,
+				evidenceMaxFiles: 0,
+				evidenceMaxTimeSeries: -1,
+				evidenceMaxRelated: 1.5,
+			},
+		});
+
+		expect(invalidIssues).toEqual(
+			expect.arrayContaining([
+				expect.stringMatching(/^RCAConfig\.limits\.evidenceMaxFiles: /),
+				expect.stringMatching(/^RCAConfig\.limits\.evidenceMaxTimeSeries: /),
+				expect.stringMatching(/^RCAConfig\.limits\.evidenceMaxRelated: /),
+			])
+		);
+	});
+
 	describe("prompt placeholders", () => {
 		const valid = {
 			rcaAnalysis:
