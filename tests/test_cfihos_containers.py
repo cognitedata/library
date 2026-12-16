@@ -73,6 +73,21 @@ def test_requires_constraints_are_named_after_their_target(container_file: Path)
 
 
 @pytest.mark.parametrize("container_file", CONTAINER_FILES, ids=lambda path: path.name)
+def test_indexes_are_named_after_their_property(container_file: Path) -> None:
+    container = yaml.safe_load(container_file.read_text(encoding="utf-8"))
+
+    # Indexes on CFIHOS-code properties are named after what the code means (facility for CFIHOS_10000005).
+    misnamed = [
+        identifier
+        for identifier, index in (container.get("indexes") or {}).items()
+        if identifier.endswith("Index")
+        or (identifier != index["properties"][0] and not index["properties"][0].startswith("CFIHOS_"))
+    ]
+
+    assert misnamed == []
+
+
+@pytest.mark.parametrize("container_file", CONTAINER_FILES, ids=lambda path: path.name)
 def test_container_has_sentence_case_display_name(container_file: Path) -> None:
     name = yaml.safe_load(container_file.read_text(encoding="utf-8")).get("name") or ""
 
