@@ -6,6 +6,7 @@ import {
   MAX_FILE_RULES,
   parseRunConfigFile,
   toRunPayload,
+  withFileBreakdowns,
 } from './runConfigFile';
 import { RUN_CONFIG_FILE_EXAMPLE_YAML } from './runConfigFileExample';
 
@@ -232,5 +233,70 @@ describe(toRunPayload.name, () => {
     expect(toRunPayload([{ model: CORE, links: ['CogniteAsset.type'] }])).toEqual({
       extraLinks: [{ model: CORE, links: ['CogniteAsset.type'] }],
     });
+  });
+});
+
+describe('breakdowns', () => {
+  const file = (breakdown: string): string => `models:
+  - model: ${CORE}
+    links: [CogniteTimeSeries.assets]
+    breakdowns:
+${breakdown}
+`;
+
+  it('reads a text breakdown, a number breakdown and a date breakdown under a model', () => {
+    const yaml = file(`      - link: CogniteTimeSeries.assets
+        by: CogniteTimeSeries.description
+        top: 5
+      - link: CogniteTimeSeries.assets
+        by: CogniteTimeSeries.size
+        boundaries: [10, 100]
+      - link: CogniteTimeSeries.assets
+        by: CogniteTimeSeries.createdTime
+        boundaries: ["2020-01-01", "2024-01-01"]`);
+
+    const result = parseRunConfigFile(yaml);
+
+    expect(result).toMatchObject({ ok: true });
+    expect(result.ok && result.models[0]?.breakdowns).toEqual([
+      { link: 'CogniteTimeSeries.assets', by: 'CogniteTimeSeries.description', top: 5 },
+      { link: 'CogniteTimeSeries.assets', by: 'CogniteTimeSeries.size', boundaries: [10, 100] },
+      {
+        link: 'CogniteTimeSeries.assets',
+        by: 'CogniteTimeSeries.createdTime',
+        boundaries: ['2020-01-01', '2024-01-01'],
+      },
+    ]);
+  });
+
+  it.each([
+    ['a link that is not one of the model links', '- link: CogniteTimeSeries.other\n        by: CogniteTimeSeries.x', 'breakdown-link-unknown'],
+    ['a property of another view', '- link: CogniteTimeSeries.assets\n        by: CogniteFile.x', 'breakdown-view-differs'],
+    ['no by', '- link: CogniteTimeSeries.assets', 'breakdown-key-missing'],
+    ['boundaries not ascending', '- link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x\n        boundaries: [5, 1]', 'breakdown-boundaries'],
+    ['boundaries of both kinds', '- link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x\n        boundaries: [5, "2020-01-01"]', 'breakdown-boundaries'],
+    ['a top of zero', '- link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x\n        top: 0', 'breakdown-top'],
+  ])('refuses %s', (_name, breakdown, code) => {
+    const result = parseRunConfigFile(file(`      ${breakdown}`));
+
+    expect(result).toMatchObject({ ok: false, errors: [{ code }] });
+  });
+
+  it('sends the breakdowns of the links a run measures, and only those', () => {
+    const models = [
+      {
+        model: CORE,
+        links: ['CogniteTimeSeries.assets', 'CogniteFile.assets'],
+        breakdowns: [
+          { link: 'CogniteTimeSeries.assets', by: 'CogniteTimeSeries.description' },
+          { link: 'CogniteFile.assets', by: 'CogniteFile.name' },
+        ],
+      },
+    ];
+
+    expect(withFileBreakdowns([{ model: CORE, links: ['CogniteFile.assets'] }], models)).toEqual([
+      { model: CORE, links: ['CogniteFile.assets'], breakdowns: [{ link: 'CogniteFile.assets', by: 'CogniteFile.name' }] },
+    ]);
+    expect(toRunPayload(models).extraLinks[0]?.breakdowns).toHaveLength(2);
   });
 });

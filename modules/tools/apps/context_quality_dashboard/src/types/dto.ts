@@ -436,6 +436,23 @@ export type ConfiguredDrilldownDto = {
   dropped: number;
 };
 
+/** One bucket of a configured metric's breakdown: the instances with a value (or range) of the property split by. */
+export type ConfiguredBreakdownBucketDto = {
+  label: string;
+  totalCount: number;
+  linkedCount: number;
+  coveragePercent: number | null;
+};
+
+/** A configured metric's coverage split by the values of another property of its view, from the latest run. */
+export type ConfiguredBreakdownDto = {
+  key: ConfiguredMetricKey;
+  /** The property split by. */
+  by: string;
+  /** In the order the run wrote them: biggest first, "Other" and "(not set)" last; ranges from low to high. */
+  buckets: ConfiguredBreakdownBucketDto[];
+};
+
 /** The models, views and properties the latest run measured because a config file named them. */
 export type RunConfigurationDto = {
   runTimestamp: string;

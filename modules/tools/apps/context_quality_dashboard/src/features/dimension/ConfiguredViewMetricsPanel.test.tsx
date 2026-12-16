@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { translate } from '../../i18n/messages';
+import { renderOverview } from '../../test/renderOverview';
 import type { ConfiguredGroupDto } from '../../types';
 
 import { ConfiguredViewMetricsPanel } from './ConfiguredViewMetricsPanel';
@@ -46,7 +47,7 @@ describe(ConfiguredViewMetricsPanel.name, () => {
   });
 
   it('renders metric cards for a configured group', () => {
-    render(
+    renderOverview(
       <ConfiguredViewMetricsPanel
         group={GROUP}
         isLoading={false}

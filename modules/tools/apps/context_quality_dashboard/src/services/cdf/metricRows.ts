@@ -98,6 +98,14 @@ export type ExtraLinkGapRow = {
   detail: string;
 };
 
+/** One bucket of a breakdown of a configured metric. `subKey` is the property split by, `entityLabel` the bucket. */
+export type LinkBreakdownRow = Omit<ExtraLinkRow, 'notApplicable'> & {
+  by: string;
+  label: string;
+  /** The bucket's place in the run's order. */
+  order: number;
+};
+
 /** A location filter the run wrote as a scope: the facilities it covers, and its parent when it has one. */
 export type LocationRow = {
   id: string;
@@ -353,6 +361,17 @@ export function parseExtraLinkRow(bag: PropertyBag): ExtraLinkRow | null {
     passingCount: num(bag, 'passingCount'),
     notApplicable: bag.notApplicable === true,
   };
+}
+
+export function parseLinkBreakdownRow(bag: PropertyBag): LinkBreakdownRow | null {
+  const by = str(bag, 'subKey');
+  const label = str(bag, 'entityLabel');
+  const parsed = parseExtraLinkRow(bag);
+  if (parsed === null || by === null || label === null) {
+    return null;
+  }
+  const { notApplicable: _notApplicable, ...counts } = parsed;
+  return { ...counts, by, label, order: Number(str(bag, 'entityId') ?? 0) };
 }
 
 export function parseExtraLinkHistoryRow(bag: PropertyBag): ExtraLinkHistoryRow | null {
