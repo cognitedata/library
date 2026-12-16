@@ -3,10 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { type Plugin, defineConfig } from "vite";
 
-import { manifestCspPlugin, mkcertPlugin } from "@cognite/app-sdk/vite";
-
-// Opens Fusion under each project's own app id (the SDK's fusionOpenPlugin only knows one).
-import { fusionDevUrlPlugin } from "./scripts/lib/fusion-dev-url.mjs";
+import { fusionOpenPlugin, manifestCspPlugin, mkcertPlugin } from "@cognite/app-sdk/vite";
 
 /**
  * Vendor code-splitting (never-blank design, Layer 1 — see split_blueprint_bundle plan).
@@ -137,7 +134,7 @@ export default defineConfig({
     stableDevCspReporterPlugin(),
     react(),
     mkcertPlugin(),
-    fusionDevUrlPlugin({ root: __dirname }),
+    fusionOpenPlugin(),
     tailwindcss(),
   ],
   resolve: {

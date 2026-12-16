@@ -1,7 +1,6 @@
 import { installTestAppConfig } from "@/__mocks__/app-config";
 import { setRuntimeProject } from "@/config/deployment";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import appConfig from "../../app.json";
 import {
   generate3DModelFusionUrl,
   generateBlueprintShareUrl,
@@ -15,41 +14,19 @@ import {
   generateTimeseriesFusionUrl,
 } from "./fusionUrl";
 
-// Default links follow the deployment of the project the app runs in. A fixture list stands in
-// for app.json `deployments` so these tests do not depend on the real projects listed there.
-// One project in app.json that names the app its own way, whatever the real app.json lists.
-vi.mock("../../app.json", async (importOriginal) => {
-  const actual = await importOriginal<{ default: { projectOverrides?: object } }>();
-  return {
-    default: {
-      ...actual.default,
-      projectOverrides: {
-        ...actual.default.projectOverrides,
-        "acme-plant": { name: "Plant app", externalId: "plant-app", description: "Plant app" },
-      },
-    },
-  };
-});
-
-vi.mock("@/config/deployment", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/config/deployment")>();
-  const deployments = [
-    { org: "acme", project: "acme-dev", baseUrl: "https://az-eastus-1.cognitedata.com" },
-    { org: "acme", project: "acme-prod", baseUrl: "https://az-eastus-1.cognitedata.com" },
-  ];
-  return {
-    ...actual,
-    currentDeployment: () => actual.findDeployment(deployments, actual.getRuntimeProject()),
-  };
-});
-
 describe("fusionUrl generators", () => {
   beforeEach(() => {
     vi.stubGlobal("window", undefined);
+    Object.defineProperty(document, "referrer", { value: "", configurable: true });
+    setRuntimeProject(undefined);
+    installTestAppConfig();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    Object.defineProperty(document, "referrer", { value: "", configurable: true });
+    setRuntimeProject(undefined);
+    installTestAppConfig();
   });
 
   it("generateFileFusionUrl builds classic file search URL with preview hash", () => {
@@ -163,7 +140,7 @@ describe("fusionUrl generators", () => {
     expect(url).toContain("workspace=ws");
   });
 
-  it("getDefaultConfig prefers app.json searchWorkspace, else the Fusion window workspace", () => {
+  it("getDefaultConfig reads workspace from the Fusion window URL", () => {
     vi.stubGlobal("window", {
       location: {
         hostname: "myorg.fusion.cognite.com",
@@ -174,12 +151,10 @@ describe("fusionUrl generators", () => {
     const url = generateFileFusionUrl(1, { openPreview: false });
     expect(url).toContain("https://myorg.fusion.cognite.com/my-project/");
     expect(url).toContain("cluster=custom.cognitedata.com");
-    const configured = (appConfig as { fusion?: { searchWorkspace?: string } }).fusion
-      ?.searchWorkspace;
-    expect(url).toContain(`workspace=${configured?.trim() || "main"}`);
+    expect(url).toContain("workspace=main");
   });
 
-  it("getDefaultConfig uses explicit workspace option over app.json default", () => {
+  it("getDefaultConfig uses explicit workspace option over window workspace", () => {
     vi.stubGlobal("window", {
       location: {
         hostname: "myorg.fusion.cognite.com",
@@ -252,40 +227,44 @@ describe("fusionUrl generators", () => {
     expect(link("another-project")).toContain("/another-project/custom-apps/app/blueprint?");
   });
 
-  it("uses the deployment of the project the app runs in for default links", () => {
-    setRuntimeProject("acme-prod");
-    expect(generateDmsAssetFusionUrl("A-1", "inst", "sp", "v1", "Asset")).toContain(
-      "fusion.cognite.com/acme-prod/"
-    );
-    setRuntimeProject("acme-dev");
-    expect(generateDmsAssetFusionUrl("A-1", "inst", "sp", "v1", "Asset")).toContain(
-      "fusion.cognite.com/acme-dev/"
-    );
-    setRuntimeProject(undefined);
-  });
-
-  describe("in a project app.json does not list", () => {
+  describe("default link resolution from referrer, runtime project, and fallback org", () => {
     function withReferrer(referrer: string) {
       Object.defineProperty(document, "referrer", { value: referrer, configurable: true });
     }
 
-    afterEach(() => {
-      withReferrer("");
-      setRuntimeProject(undefined);
-    });
-
-    it("takes the org and cluster from the embedding Fusion page", () => {
-      setRuntimeProject("other-project");
+    it("takes the org and cluster from the embedding Fusion page and project from runtimeProject", () => {
+      setRuntimeProject("acme-prod");
       withReferrer(
         "https://globex.fusion.cognite.com/other-project/custom-apps?cluster=westeurope-1.cognitedata.com"
       );
       const url = generateDmsAssetFusionUrl("A-1", "inst", "sp", "v1", "Asset");
-      expect(url).toContain("https://globex.fusion.cognite.com/other-project/");
+      expect(url).toContain("https://globex.fusion.cognite.com/acme-prod/");
       expect(url).toContain("cluster=westeurope-1.cognitedata.com");
     });
 
-    it("links to plain Fusion, without a cluster, when the org is unknown", () => {
+    it("falls back to fusion.fallbackOrganization from the config node when referrer has no org", () => {
+      setRuntimeProject("acme-prod");
+      installTestAppConfig({
+        fusion: {
+          hostSuffix: ".fusion.cognite.com",
+          fallbackOrganization: "fallback-org",
+          defaultBaseUrl: "https://api.cognitedata.com",
+        },
+      });
+      const url = generateDmsAssetFusionUrl("A-1", "inst", "sp", "v1", "Asset");
+      expect(url).toContain("https://fallback-org.fusion.cognite.com/acme-prod/");
+      expect(url).not.toContain("cluster=");
+    });
+
+    it("links to plain Fusion, without a cluster, when both referrer and fallback org are empty", () => {
       setRuntimeProject("other-project");
+      installTestAppConfig({
+        fusion: {
+          hostSuffix: ".fusion.cognite.com",
+          fallbackOrganization: "",
+          defaultBaseUrl: "https://api.cognitedata.com",
+        },
+      });
       const url = generateDmsAssetFusionUrl("A-1", "inst", "sp", "v1", "Asset");
       expect(url).toContain("https://fusion.cognite.com/other-project/");
       expect(url).not.toContain("cluster=");

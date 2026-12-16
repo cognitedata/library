@@ -1,4 +1,4 @@
-import { TEST_EQUIPMENT_TAG, TEST_INSTANCE_SPACE } from "@/__test-utils__/genericDmFixtures";
+import { TEST_EQUIPMENT_TAG, TEST_INSTANCE_SPACE } from "@/test-utils/genericDmFixtures";
 import type { CogniteClient } from "@cognite/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {

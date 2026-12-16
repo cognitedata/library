@@ -1,11 +1,4 @@
 import {
-  TEST_ASSET_EXTERNAL_ID,
-  TEST_ASSET_VIEW,
-  TEST_FILE_SPACE,
-  TEST_INSTANCE_SPACE,
-  TEST_VIEW_SPACE,
-} from "@/__test-utils__/genericDmFixtures";
-import {
   clearAnnotationFetchCache,
   clearFileDataCache,
   getAnnotationsFromCDF,
@@ -15,6 +8,13 @@ import {
   withAnnotationFetchLock,
 } from "@/ornate/shapes/file-url/cdf";
 import type { OrnateFileURLConfig } from "@/ornate/shapes/file-url/file-url";
+import {
+  TEST_ASSET_EXTERNAL_ID,
+  TEST_ASSET_VIEW,
+  TEST_FILE_SPACE,
+  TEST_INSTANCE_SPACE,
+  TEST_VIEW_SPACE,
+} from "@/test-utils/genericDmFixtures";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
 import type { CogniteClient } from "@cognite/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";

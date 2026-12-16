@@ -1,8 +1,8 @@
 import { pendingRuleGraphSnapshotRef } from "@/Blueprint/state";
 import type { BlueprintDefinition, PropertyBinding, RuleGroup } from "@/Blueprint/typings";
-import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/__test-utils__/genericDmFixtures";
 import { createMockCogniteClient } from "@/test-utils";
 import { makeBlueprintDefinition, makeRule, makeRuleGroup } from "@/test-utils/factories";
+import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/test-utils/genericDmFixtures";
 import type { Datapoints } from "@cognite/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

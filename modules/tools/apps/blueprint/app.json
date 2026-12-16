@@ -6,15 +6,11 @@
   "infra": "appsApi",
   "deployments": [
     {
-      "org": "<your-org>",
-      "project": "<your-cdf-project>",
-      "baseUrl": "https://api.cognitedata.com",
-      "published": false,
-      "deployClientId": "${IDP_CLIENT_ID}",
-      "deploySecretName": "IDP_CLIENT_SECRET",
-      "tenantId": "${IDP_TENANT_ID}",
-      "idpType": "entra_id"
+      "org": "ORG",
+      "project": "PROJECT",
+      "baseUrl": "BASE_URL",
+      "deployClientId": "CLIENT_ID",
+      "deploySecretName": "SECRET_NAME"
     }
-  ],
-  "projectOverrides": {}
+  ]
 }

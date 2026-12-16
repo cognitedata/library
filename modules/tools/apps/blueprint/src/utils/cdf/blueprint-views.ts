@@ -14,7 +14,7 @@ export const BLUEPRINT_SPACE = "sp_blueprint_datamodel";
 
 /**
  * Version of the **composed** data model resource (`BlueprintAppDataModel` in CDF).
- * Bump when `data_modeling/BlueprintAppDataModel.datamodel.yaml` `version:` changes.
+ * Bump when `data_modeling/BlueprintAppDataModel.DataModel.yaml` `version:` changes.
  * This is **not** the same as per-view versions (`BLUEPRINT_VERSION`).
  */
 export const BLUEPRINT_APP_DATA_MODEL_VERSION = "v10";

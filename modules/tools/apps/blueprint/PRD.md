@@ -104,7 +104,7 @@ The central product experience. A full-screen interactive workspace that loads a
 
 **Acceptance criteria:**
 - Asset and time series shapes link to at most one CDF resource each (`coreAssetExternalId` or `coreTimeseriesExternalId`); file-backed diagram shapes (`FILE_URL`) reference a separate file instance
-- Diagram files and annotation-linked resources are resolved via DMS using the Asset, Time Series, and File view triplets from data model settings (`app.json` `dataModelSettings`, optionally overridden in DMS `AppSettings`); diagram annotation positions are loaded from DMS diagram annotation edges
+- Diagram files and annotation-linked resources are resolved via DMS using the Asset, Time Series, and File view triplets from `blueprint_config` (`dataModel.views`, optionally overridden in DMS `AppSettings`); diagram annotation positions are loaded from DMS diagram annotation edges
 - Blueprint state (shapes, rule assignments, visibility) persists to DMS when a save runs
 - Shape edits set a dirty flag on `SAVE_EVENT`; DMS persist runs on a **30-second interval** and on **tab blur / visibility hidden** (not immediately per event). Auto-save is skipped while rule evaluation is in flight or the user lacks app-level `canEdit` or blueprint-level `WRITE`
 
@@ -151,7 +151,7 @@ The core intelligence layer. Rules are boolean expressions evaluated by a custom
 - Natural-language authoring from the Rule Group Drawer (`Create with AI` modal) or inline in the rule group editor
 - The agent calls `get_view_properties` against configured Asset, Time Series, and enterprise relation views, then proposes rule groups with expressions, property bindings, fills, and optional relation parameters (`relationView`, `relationLinkProperty`, `relationFilterCondition`, aggregation suffixes)
 - User reviews and edits the draft in the modal before confirming; nothing is written to DMS until the user saves
-- Deployment customization: base agent instructions (`agents/blueprint-agent.Agent.yaml`, parameterized via `default.config.yaml`) and `customer/vocabulary.md` (via `app.json` `customerConfig`) shape terminology, routing, and relation-view hints
+- Deployment customization: base agent instructions (`agents/blueprint-agent.Agent.yaml`, parameterized via `default.config.yaml`) and the domain vocabulary on the `blueprint_config` node (`agent.vocabulary`) shape terminology, routing, and relation-view hints
 
 **Acceptance criteria:**
 - Evaluation runs on blueprint load and on rule changes; when time series shapes are present, a 5-minute polling interval re-evaluates automatically. When no time series shapes exist, background polling is disabled
@@ -198,7 +198,7 @@ Shape-level and blueprint-level threaded comment panels (`ShapeCommentPanel`), o
 
 Optional bulk rule authoring from spreadsheet files (`.xlsx`, `.xls`, or `.csv`), available to superusers on the Rule Library page.
 
-**Deployment note:** The shipped parser (`parseRulesSpreadsheet.ts`) implements **one spreadsheet layout** today (fixed column layout and threshold-row conventions). Which worksheet it opens first is set by `customerConfig.rulesImportSheetNames` (default: the first sheet). It is not a generic spreadsheet importer. For another deployment:
+**Deployment note:** The shipped parser (`parseRulesSpreadsheet.ts`) implements **one spreadsheet layout** today (fixed column layout and threshold-row conventions). Which worksheet it opens first is set by `rules.importSheetNames` on `blueprint_config` (default: the first sheet). It is not a generic spreadsheet importer. For another deployment:
 
 - **Adapt in code** — change the parser and column mapping to match that customer's layout (equipment tags, min/max thresholds, document references, etc.)
 - **Read from DMS instead** — with additional work, rules could be sourced from a data model view rather than a file upload
@@ -220,13 +220,13 @@ AI-generated Markdown analysis reports, generated from within a blueprint (`Repo
 
 **Report generation**
 - Triggered from a blueprint; the AI uses live rule evaluation results, comment threads, and blueprint context to produce a structured Markdown report
-- Default structure (shipped in `customer/report-template.md`) is four sections with **fixed `##` headings** (required for save, compare, and display); per-section content instructions inside each section are customizable:
+- Default structure (configured on `blueprint_config` `reports.template`) is four sections with **fixed `##` headings** (required for save, compare, and display); per-section content instructions inside each section are customizable:
   1. Blueprint Overview (asset/TS/relation rule group stats)
   2. Risks & Recommendations (grouped by risk theme: Condition, Engineering Basis, Reference, Recommendation)
   3. Action Items
   4. Discussion (comment thread summary)
-- Optional **Equipment Risk Summary**: when `customerConfig.reportRiskSections` is set, the report data gets one subsection per entry, listing the assets whose rules in the named rule groups are red/orange or whose fired rule is named as Critical or Warning. Without it, reports have no such section
-- Report generation instructions and per-section content guidance are customized per deployment via customer markdown files — primarily `customer/report-template.md` (path set in `app.json` `customerConfig.reportTemplateFile`); agent domain vocabulary for reports and Atlas is supplied separately via `customer/vocabulary.md`
+- Optional **Equipment Risk Summary**: when `reports.riskSections` is set on `blueprint_config`, the report data gets one subsection per entry, listing the assets whose rules in the named rule groups are red/orange or whose fired rule is named as Critical or Warning. Without it, reports have no such section
+- Report generation instructions and per-section content guidance are customized per deployment via `blueprint_config` (`reports.template`); agent domain vocabulary for reports and Atlas is supplied via `blueprint_config` (`agent.vocabulary`)
 
 **Report management**
 - List all saved reports with columns: Name, Blueprint, Saved By, Saved At
@@ -262,7 +262,7 @@ Blueprint visibility and per-user grants are configured on the blueprint sharing
 
 A single CDF AI Agent is used per project: `blueprint-agent`, deployed on agent runtime **2.0.0** (public preview; set by `blueprint_agent_runtime_version` in `default.config.yaml` and `agentConfig.runtimeVersion` in `app.json`). The agent external ID is configured in `app.json` via `application.blueprintAgentId`, then `agentExternalId`, then `defaultAgentIds[0]` (keep them aligned with `default.config.yaml`); the app reads it at startup and does not auto-create agents. The agent resource is defined statically in `agents/blueprint-agent.Agent.yaml` and deployed via `cdf build` / `cdf deploy`. Until the agent is deployed, every AI entry point (the Atlas button, Reports, Create with AI, comment summaries) stays hidden.
 
-The agent receives a rich structured system prompt ("blueprint context") including: the rule group and bundle catalog, linked asset and time series inventory on the blueprint, current rule evaluation results, and deployment-specific domain vocabulary loaded from `customer/vocabulary.md` (tag naming conventions, equipment naming patterns, DMS identifiers, property naming).
+The agent receives a rich structured system prompt ("blueprint context") including: the rule group and bundle catalog, linked asset and time series inventory on the blueprint, current rule evaluation results, and deployment-specific domain vocabulary loaded from `blueprint_config` (`agent.vocabulary`: tag naming conventions, equipment naming patterns, DMS identifiers, property naming).
 
 ### Atlas in Fusion's sidebar
 
@@ -284,7 +284,7 @@ The in-app AI features that remain (Create with AI, report generation, comment t
 
 ### "Create with AI" Rule Group Flow
 
-A dedicated modal and inline editor path (`BLUEPRINT_CREATE_RULE_TOOLS`) where the agent discovers available view properties, drafts rule groups with expressions and DMS property bindings (including relation rules), and the user confirms before any group is saved to DMS. Requires app-level `canEdit` and blueprint-level `WRITE`. Instructions combine the deployed agent prompt, runtime blueprint context (shape and rule inventory, existing rule catalog, evaluation results), and `customer/vocabulary.md`.
+A dedicated modal and inline editor path (`BLUEPRINT_CREATE_RULE_TOOLS`) where the agent discovers available view properties, drafts rule groups with expressions and DMS property bindings (including relation rules), and the user confirms before any group is saved to DMS. Requires app-level `canEdit` and blueprint-level `WRITE`. Instructions combine the deployed agent prompt, runtime blueprint context (shape and rule inventory, existing rule catalog, evaluation results), and `agent.vocabulary` from `blueprint_config`.
 
 | Tool | Purpose |
 |---|---|
@@ -302,7 +302,7 @@ A dedicated modal and inline editor path (`BLUEPRINT_CREATE_RULE_TOOLS`) where t
 
 ### Report Generation
 
-The AI generates the analysis report using `get_blueprint_report_data` and `get_comment_threads` (`BLUEPRINT_REPORT_TOOLS` subset). Report structure and section guidance come from `customer/report-template.md` (see Reports above).
+The AI generates the analysis report using `get_blueprint_report_data` and `get_comment_threads` (`BLUEPRINT_REPORT_TOOLS` subset). Report structure and section guidance come from `reports.template` on `blueprint_config` (see Reports above).
 
 ---
 
@@ -328,19 +328,19 @@ The app requires the following to be present in the target CDF project:
 
 ### `app.json`
 
-Controls deployment targets (`externalId`, `versionTag`, `infra`, `deployments`: Fusion org, CDF project, cluster base URL, deploy credentials), `application.agentExternalId` / `application.defaultAgentIds`, `agentConfig` (model, query tool, enterprise data model), `dataModelSettings` view triplets, `accessControl` seed group IDs, and `customerConfig`: paths for the vocabulary and report template markdown files plus three optional settings, all off when unset: `reportRiskSections` (report Equipment Risk Summary), `hiddenTimeSeriesPrefixes` (hide duplicate time series copies) and `rulesImportSheetNames` (the spreadsheet import's first sheet). `projectOverrides.<project>` holds values that differ per CDF project, including the app's own `name`, `externalId` and `description`. See README.md.
+`app.json` is CLI-only (identity and deployment placeholders). Runtime configuration lives on the Toolkit-deployed `blueprint_config` DMS node (`inst_blueprint_app_config`): `app` (`name`, `externalId`, `description`), `agent` (`externalId`, `defaultAgentIds`, `vocabulary`), `dataModel.views` triplets, `accessControl` group IDs, `fusion` (`hostSuffix`, `fallbackOrganization`, `defaultBaseUrl`), `reports` (`template`, `riskSections`), and `rules` (`hiddenTimeSeriesPrefixes`, `importSheetNames`). See README.md.
 
 ### Agent instructions and customer markdown
 
 | File | Role |
 |---|---|
 | `agents/blueprint-agent.Agent.yaml` | Agent definition and instructions, parameterized with `default.config.yaml` variables; customize routing, tool usage and relation-rule patterns per deployment |
-| `customer/vocabulary.md` | Domain vocabulary injected into agent context (Atlas, rule generation, reports) — loaded by `loadCustomerConfig.ts` |
-| `customer/report-template.md` | Report generation prompt (see Reports) |
+| `blueprint_config` (`agent.vocabulary`) | Domain vocabulary injected into agent context (Atlas, rule generation, reports) |
+| `blueprint_config` (`reports.template`) | Report generation prompt (see Reports) |
 
 ### Data model settings
 
-View triplets for Asset, Time Series, and File are defined in `app.json` `dataModelSettings` (defaults in `app-settings.service.ts`), optionally overridden in DMS `AppSettings`. It also stores `superuserGroupIds` and `editorGroupIds`, which the Settings page edits, and, from view v3 (data model v10), `fileInspectorFields` and `assetCardFields`, which the app reads but never writes. Version may be omitted to resolve the latest deployed view at startup.
+View triplets for Asset, Time Series, and File are defined on `blueprint_config` (`dataModel.views`, defaults in `app-settings.service.ts`), optionally overridden in DMS `AppSettings`. It also stores `superuserGroupIds` and `editorGroupIds`, and, from view v3 (data model v10), `fileInspectorFields` and `assetCardFields`, which the app reads but never writes. Version may be omitted to resolve the latest deployed view at startup.
 
 | Identifier | Default |
 |---|---|
@@ -351,7 +351,7 @@ View triplets for Asset, Time Series, and File are defined in `app.json` `dataMo
 
 ### `src/Blueprint/agent/customerVocabulary.ts`
 
-Types and render helpers for vocabulary sections injected into the agent system prompt. Parsing and file loading are handled by `loadCustomerConfig.ts` (`import.meta.glob` on `customer/**/*.md`).
+Types and render helpers for vocabulary sections injected into the agent system prompt (loaded from `blueprint_config` `agent.vocabulary`).
 
 ---
 

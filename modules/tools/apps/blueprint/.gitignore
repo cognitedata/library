@@ -1,38 +1,44 @@
 # Dependencies
-node_modules/
+node_modules
 
 # Build output
-dist/
-build/
+dist
+coverage
 *.tsbuildinfo
-coverage/
+qa
+reviews/
+docs/
+
+# Environment variables
+.env
+.*.env
+.env.local
+.env.*.local
+
+# Agent / assistant tooling (local only)
+.agents/
+.claude/
+.cursor/
+.gemini/
+skills-lock.json
+components.json
+knip.json
 
 # Flows bundle artifacts
-.cognite-bundles/
-app.zip
+.cognite-bundles
 
-# Environment and secrets
-.env
-.env.local
-.cdf-login/
+# Editor directories
+.vscode
+.idea
 
-# Python
-.venv/
-__pycache__/
-*.py[cod]
-
-# Local scripts and scratch files
-.local/
+# Logs & caches
 *.log
+.cache/
+.vite/
 
-# Editors and OS
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
+# Local archives / exports
+*.zip
+
+# OS files
 .DS_Store
 Thumbs.db
-
-# Only npm is used
-pnpm-lock.yaml

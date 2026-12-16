@@ -40,7 +40,7 @@ This module (`dp:blueprint:blueprint`, pack `dp:blueprint`) bundles the CDF Tool
 Do not rename the following identifiers without a coordinated app and data-migration update:
 
 - **Space**: `sp_blueprint_datamodel` (hard-coded in `src/utils/cdf/blueprint-views.ts`).
-- **View versions**: `BlueprintComment.view.yaml` must stay at `v3` and `AppSettings.view.yaml` must stay at `v2` (new fields go in `BlueprintComment.v4.view.yaml` and `AppSettings.v3.view.yaml`). Guarded by `scripts/lib/toolkit-views.test.mjs`.
+- **View versions**: `BlueprintComment.View.yaml` must stay at `v3` and `AppSettings.View.yaml` must stay at `v2` (new fields go in `BlueprintComment.v4.View.yaml` and `AppSettings.v3.View.yaml`). Guarded by `src/config/toolkit-drift.test.ts`.
 - **Drift guard**: `src/config/toolkit-drift.test.ts` keeps `app.json` (`accessControl`, `application.agentExternalId`) aligned with `default.config.yaml`, `auth/blueprint.Group.yaml`, `agents/blueprint-agent.Agent.yaml`, and `data_modeling/sp_blueprint_datamodel.space.yaml`.
 
 ---
@@ -75,8 +75,16 @@ cdf deploy --env=<env>
 
 From `modules/tools/apps/blueprint/`:
 
-1. Copy `env.example` to `.env` and fill in `CDF_PROJECT`, `CDF_CLUSTER`, and Entra ID credentials (never commit `.env`).
-2. Update `app.json` `deployments[]` with your Fusion org, CDF project, cluster `baseUrl`, and `tenantId` (or use `projectOverrides` for multi-project settings and `customerConfig` for `customer/vocabulary.md` / `customer/report-template.md`).
+1. Update `app.json` `deployments[]` placeholders (`ORG`, `PROJECT`, `BASE_URL`, `CLIENT_ID`, `SECRET_NAME`) for your target CDF project.
+2. Install dependencies and deploy the app directly with the Cognite CLI:
+   - `npm ci` (or `npm ci --ignore-scripts` on Windows PowerShell 5.1)
+   - `npm run deploy` (`npx @cognite/cli@latest apps deploy --interactive`)
+   - `npm start` for local development in Fusion
+3. Sign, publish, and activate when promoting a release:
+   - `npx @cognite/cli@latest apps sign`
+   - `npx @cognite/cli@latest apps publish .`
+   - `npm run activate` (`npx @cognite/cli@latest apps activate --interactive`)
+   - `npx @cognite/cli@latest apps status .`
 3. Install dependencies and deploy:
 
 ```bash
@@ -107,7 +115,7 @@ Override values in `config.<env>.yaml` using the variables declared in `default.
 
 Existing Blueprint deployments upgrading to the config-node model will see a setup screen until `blueprint_config` is deployed:
 
-1. Copy your previous `dataModelSettings` view triplets, `accessControl` group IDs (from `app.json` or the legacy DMS `AppSettings` node), and `customerConfig` values (vocabulary, report template, risk sections, hidden time series prefixes, rules import sheet names) into `config.<env>.yaml` and `data_modeling/blueprint_config.Node.yaml`.
+1. Copy your previous view triplets, `accessControl` group IDs (from `app.json` or the legacy DMS `AppSettings` node), and customer settings (vocabulary, report template, risk sections, hidden time series prefixes, rules import sheet names) into `config.<env>.yaml` and `data_modeling/blueprint_config.Node.yaml`.
 2. Deploy the updated Toolkit module (`cdf deploy`) so `dm_sol_blueprint_app`, `inst_blueprint_app_config`, and `blueprint_config` exist and the groups have read access to them.
 3. Reload the app. The **Settings** page now displays access control groups and view mappings read-only.
 
@@ -124,7 +132,7 @@ modules/tools/apps/blueprint/
 │   └── blueprint.Group.yaml         # Editor and superuser CDF groups
 ├── agents/
 │   └── blueprint-agent.Agent.yaml   # Atlas AI agent definition
-├── scripts/                         # App deploy CLI (app-cli.mjs) and guard tests
+├── scripts/                         # Build and type-check entry (build.mjs)
 ├── src/                             # React/TypeScript application and tests
 ├── app.json                         # App identity and deploy configuration
 ├── env.example                      # Environment variable template for local/app deploy
@@ -145,7 +153,7 @@ modules/tools/apps/blueprint/
 See [CODEBASE.md](./CODEBASE.md) for the folder map, module map, and known gotchas. Key Blueprint rules:
 
 - **Save guards**: a save must never delete what it could not read. Do not weaken the save guards described in [CODEBASE.md](./CODEBASE.md).
-- **View versioning**: `BlueprintComment.view.yaml` stays at `v3` and `AppSettings.view.yaml` stays at `v2`; new fields go in `v4` / `v3`.
+- **View versioning**: `BlueprintComment.View.yaml` stays at `v3` and `AppSettings.View.yaml` stays at `v2`; new fields go in `v4` / `v3`.
 - **Customer config**: per-customer behaviour belongs on the `blueprint_config` node (`customer` section), never hard-coded.
 
 ### Version history

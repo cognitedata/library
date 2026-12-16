@@ -11,7 +11,7 @@
 
 import { getAppConfig as getBlueprintConfig } from "@/app-config";
 import { currentAppIdentity } from "@/config/app-identity";
-import { type AppDeployment, currentDeployment, getRuntimeProject } from "@/config/deployment";
+import { getRuntimeProject } from "@/config/deployment";
 import {
   FUSION_INTERNAL_STATE_PARAM,
   type FusionShareUrlConfig,
@@ -23,7 +23,6 @@ import {
   getCogniteFileView,
   getCogniteTimeSeriesView,
 } from "@/utils/cdf/cdm-views";
-import appConfig from "../../app.json";
 
 // ============================================================================
 // Types
@@ -56,40 +55,10 @@ function getFusionDomain(): string {
   return getBlueprintConfig().fusion.hostSuffix.replace(/^\./, "");
 }
 
-/**
- * Extract cluster hostname from baseUrl (e.g., "https://az-eastus-1.cognitedata.com" -> "az-eastus-1.cognitedata.com")
- */
-function extractClusterFromBaseUrl(baseUrl: string): string {
-  try {
-    const url = new URL(baseUrl);
-    return url.hostname;
-  } catch {
-    // If parsing fails, try to extract manually
-    return baseUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  }
+/** Fallback organization from the config node when the Fusion referrer has none. */
+function getFallbackOrganization(): string {
+  return getBlueprintConfig().fusion.fallbackOrganization.trim();
 }
-
-/**
- * Determine cluster from the deployment the app runs in: explicit cluster, else from baseUrl.
- * Empty when neither is set.
- */
-function getClusterFromDeployment(deployment: AppDeployment): string {
-  if (deployment.cluster) {
-    // If cluster is just the subdomain (e.g., "az-eastus-1"), append .cognitedata.com
-    return deployment.cluster.includes(".")
-      ? deployment.cluster
-      : `${deployment.cluster}.cognitedata.com`;
-  }
-
-  if (deployment.baseUrl) {
-    return extractClusterFromBaseUrl(deployment.baseUrl);
-  }
-
-  return "";
-}
-
-const fusionConfig = (appConfig as { fusion?: { searchWorkspace?: string } }).fusion;
-const SEARCH_WORKSPACE = fusionConfig?.searchWorkspace?.trim() || undefined;
 
 /** The Fusion page embedding the app (its org, and project and cluster when the full URL is sent). */
 function fusionHostFromReferrer() {
@@ -98,18 +67,17 @@ function fusionHostFromReferrer() {
 }
 
 /**
- * Configuration for links: the app.json deployment matching the project the app runs in, else
- * what the embedding Fusion page tells. An unknown org gives a plain fusion.cognite.com link
- * (Fusion asks for the organization), and an unknown cluster is left out of the link.
+ * Configuration for links: org and cluster from the embedding Fusion page, project from the
+ * runtime CDF client (else the referrer), and org falling back to `fusion.fallbackOrganization`
+ * on the config node. An unknown org gives a plain fusion.cognite.com link, and an unknown
+ * cluster is left out of the link.
  */
 function getAppConfig() {
-  const deployment = currentDeployment();
-  const host = deployment ? null : fusionHostFromReferrer();
+  const host = fusionHostFromReferrer();
   return {
-    org: deployment?.org || host?.subdomain || "",
-    project: deployment?.project || getRuntimeProject() || host?.project || "",
-    cluster: deployment ? getClusterFromDeployment(deployment) : host?.cluster || "",
-    searchWorkspace: SEARCH_WORKSPACE,
+    org: host?.subdomain || getFallbackOrganization(),
+    project: getRuntimeProject() || host?.project || "",
+    cluster: host?.cluster || "",
   };
 }
 
@@ -123,7 +91,7 @@ function fusionHost(subdomain: string | undefined): string {
 // ============================================================================
 
 /**
- * Attempts to extract configuration from the current URL or app.json
+ * Attempts to extract configuration from the current URL or referrer/config node
  */
 function getDefaultConfig(): {
   subdomain: string;
@@ -142,7 +110,7 @@ function getDefaultConfig(): {
       const subdomainMatch = hostname.match(/^([^.]+)\.fusion\.cognite\.com/);
       const pathMatch = window.location.pathname.match(/^\/([^/]+)/);
       const cluster = searchParams.get("cluster") || getAppConfig().cluster;
-      const workspace = SEARCH_WORKSPACE ?? searchParams.get("workspace") ?? undefined;
+      const workspace = searchParams.get("workspace") ?? undefined;
 
       if (subdomainMatch && pathMatch) {
         return {
@@ -155,13 +123,12 @@ function getDefaultConfig(): {
     }
   }
 
-  // Use app.json configuration as default
   const config = getAppConfig();
   return {
     subdomain: config.org,
     cluster: config.cluster,
     project: config.project,
-    workspace: config.searchWorkspace,
+    workspace: undefined,
   };
 }
 

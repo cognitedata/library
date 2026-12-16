@@ -1,12 +1,12 @@
 import { getAppSettingsFromNode } from "@/Blueprint/service/app-settings.service";
 import type { BlueprintDefinition } from "@/Blueprint/typings";
-import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/__test-utils__/genericDmFixtures";
 import {
   makeBlueprintComment,
   makeBlueprintDefinition,
   makeRule,
   makeRuleGroup,
 } from "@/test-utils/factories";
+import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/test-utils/genericDmFixtures";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {

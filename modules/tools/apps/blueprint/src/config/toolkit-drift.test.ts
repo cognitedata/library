@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import agentYaml from "../../agents/blueprint-agent.Agent.yaml?raw";
 import groupYaml from "../../auth/blueprint.Group.yaml?raw";
+import appDataModelYaml from "../../data_modeling/BlueprintAppDataModel.DataModel.yaml?raw";
 import configContainerYaml from "../../data_modeling/BlueprintConfig.Container.yaml?raw";
 import configDataModelYaml from "../../data_modeling/BlueprintConfig_SOL.DataModel.yaml?raw";
 import configNodeYaml from "../../data_modeling/blueprint_config.Node.yaml?raw";
 import configSchemaSpaceYaml from "../../data_modeling/dm_sol_blueprint_app.Space.yaml?raw";
 import configInstanceSpaceYaml from "../../data_modeling/inst_blueprint_app_config.Space.yaml?raw";
-import spaceYaml from "../../data_modeling/sp_blueprint_datamodel.space.yaml?raw";
+import spaceYaml from "../../data_modeling/sp_blueprint_datamodel.Space.yaml?raw";
 import defaultConfigYaml from "../../default.config.yaml?raw";
 import fixture from "../__mocks__/app-config.fixture.json";
 import { BLUEPRINT_CONFIG_LOCATION, DATA_MODEL_VIEW_KEYS, loadAppConfig } from "../app-config";
@@ -63,5 +64,95 @@ describe("blueprint toolkit drift", () => {
 
     expect(blueprintSpace).toBe(BLUEPRINT_SPACE);
     expect(spaceYaml).toContain(`space: ${BLUEPRINT_SPACE}`);
+  });
+});
+
+const rawViewFiles = import.meta.glob<string>("/data_modeling/views/*.yaml", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+function readTopLevelView(yamlText: string): {
+  externalId: string | undefined;
+  version: string | undefined;
+  space: string | undefined;
+} {
+  const field = (name: string) => yamlText.match(new RegExp(`^${name}:\\s*(\\S+)\\s*$`, "m"))?.[1];
+  return { externalId: field("externalId"), version: field("version"), space: field("space") };
+}
+
+function viewFile(name: string) {
+  const key = `/data_modeling/views/${name}`;
+  const text = rawViewFiles[key];
+  if (!text) throw new Error(`Missing view file: ${key}`);
+  return readTopLevelView(text);
+}
+
+function dataModelViews(): Map<string, string> {
+  const views = new Map<string, string>();
+  const entry =
+    /-\s+type:\s*view\s*\r?\n\s+externalId:\s*(\S+)\s*\r?\n\s+space:\s*(\S+)\s*\r?\n\s+version:\s*(\S+)/g;
+  for (const match of appDataModelYaml.matchAll(entry)) {
+    views.set(`${match[2]}/${match[1]}`, match[3]);
+  }
+  return views;
+}
+
+const OLDER_VIEW_FILES = new Set(["BlueprintComment.View.yaml", "AppSettings.View.yaml"]);
+
+describe("blueprint toolkit view versions", () => {
+  it("BlueprintComment.View.yaml stays version v3", () => {
+    expect(viewFile("BlueprintComment.View.yaml")).toEqual({
+      externalId: "BlueprintComment",
+      version: "v3",
+      space: "sp_blueprint_datamodel",
+    });
+  });
+
+  it("BlueprintComment.v4.View.yaml is version v4", () => {
+    expect(viewFile("BlueprintComment.v4.View.yaml")).toEqual({
+      externalId: "BlueprintComment",
+      version: "v4",
+      space: "sp_blueprint_datamodel",
+    });
+  });
+
+  it("AppSettings.View.yaml stays version v2", () => {
+    expect(viewFile("AppSettings.View.yaml")).toEqual({
+      externalId: "AppSettings",
+      version: "v2",
+      space: "sp_blueprint_datamodel",
+    });
+  });
+
+  it("AppSettings.v3.View.yaml is version v3", () => {
+    expect(viewFile("AppSettings.v3.View.yaml")).toEqual({
+      externalId: "AppSettings",
+      version: "v3",
+      space: "sp_blueprint_datamodel",
+    });
+  });
+
+  it("the data model is v10 and lists AppSettings v3, BlueprintComment v4 and BlueprintSheetCopy", () => {
+    expect(appDataModelYaml).toMatch(/^version:\s*v10\s*$/m);
+    const views = dataModelViews();
+    expect(views.get("sp_blueprint_datamodel/AppSettings")).toBe("v3");
+    expect(views.get("sp_blueprint_datamodel/BlueprintComment")).toBe("v4");
+    expect(views.get("sp_blueprint_datamodel/BlueprintSheetCopy")).toBe("v1");
+  });
+
+  it("every custom view file is listed in the data model at its own version", () => {
+    const views = dataModelViews();
+    const listed = new Set<string>();
+    for (const [filePath, text] of Object.entries(rawViewFiles)) {
+      const name = filePath.split("/").pop() ?? filePath;
+      const view = readTopLevelView(text);
+      const key = `${view.space}/${view.externalId}`;
+      if (OLDER_VIEW_FILES.has(name)) continue;
+      listed.add(key);
+      expect(views.get(key), `${name} is listed at ${views.get(key)}`).toBe(view.version);
+    }
+    expect(listed.size).toBeGreaterThan(10);
   });
 });

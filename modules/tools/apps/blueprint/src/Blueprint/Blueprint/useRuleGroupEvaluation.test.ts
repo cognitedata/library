@@ -1,9 +1,9 @@
 import { ruleValueStatusAtom } from "@/Blueprint/RuleGroupDrawer/rule-value-status";
 import { pendingRuleGraphSnapshotRef } from "@/Blueprint/state";
 import type { BlueprintDefinition, RuleOutput } from "@/Blueprint/typings";
-import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/__test-utils__/genericDmFixtures";
 import { createMockCogniteClient, renderHookWithProviders } from "@/test-utils";
 import { makeBlueprintDefinition, makeRule, makeRuleGroup } from "@/test-utils/factories";
+import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/test-utils/genericDmFixtures";
 import * as appSdk from "@cognite/app-sdk/react";
 import { act, waitFor } from "@testing-library/react";
 import { useRecoilValue } from "recoil";

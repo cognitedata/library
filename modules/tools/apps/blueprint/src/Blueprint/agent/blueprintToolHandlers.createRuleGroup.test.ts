@@ -1,4 +1,4 @@
-import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/__test-utils__/genericDmFixtures";
+import { TEST_RELATION_SPACE, TEST_WORK_ORDER_VIEW } from "@/test-utils/genericDmFixtures";
 import { describe, expect, it } from "vitest";
 import type { BlueprintDefinition } from "../typings";
 import { handleCreateRuleGroup, verbatimBindingCatalogLines } from "./blueprintToolHandlers";
