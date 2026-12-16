@@ -184,12 +184,7 @@ function findInstanceRefKey(
 	externalId: string
 ): string | null {
 	const exact = instanceRefKey(space, externalId);
-	if (keys.has(exact)) return exact;
-
-	const suffix = `:${externalId}`;
-	const matches = [...keys].filter((key) => key.endsWith(suffix));
-	if (matches.length === 1) return matches[0];
-	return null;
+	return keys.has(exact) ? exact : null;
 }
 
 function extractLinkLabel(children: ReactNode): string {
