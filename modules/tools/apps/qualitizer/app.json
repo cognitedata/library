@@ -6,13 +6,11 @@
   "infra": "appsApi",
   "deployments": [
     {
-      "org": "cog-itworks",
-      "project": "itworks",
-      "baseUrl": "https://az-eastus-1.cognitedata.com",
-      "published": true,
+      "org": "your-org",
+      "project": "your-project",
+      "baseUrl": "https://your-cluster.cognitedata.com",
       "deployClientId": "",
-      "deploySecretName": "cog-itworks_itworks_az-eastus-1"
+      "deploySecretName": "YOUR_DEPLOY_SECRET_ENV_VAR"
     }
   ]
 }
-
