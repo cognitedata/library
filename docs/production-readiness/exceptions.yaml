@@ -37,5 +37,5 @@ deviations:
       NOT- (notification), FM- (failure mode) and TS- (time series). The prefix keeps node types apart
       in the shared instance space, so it is kept, as for the SharePoint file_ prefix.
     covers: NC-06
-    reviewed_by:
-    reviewed_on:
+    reviewed_by: Jan Inge Bergseth
+    reviewed_on: 2026-12-16
