@@ -52,6 +52,32 @@ describe(parseRcaCanvasLayoutPlan.name, () => {
 			/at least one RCA/
 		);
 	});
+
+	it("coerces numeric-string groupNumber values (F15)", () => {
+		const plan = parseRcaCanvasLayoutPlan({
+			rcas: [
+				{ groupNumber: "1", title: "A", steps: [] },
+				{ groupNumber: 2, title: "B", steps: [] },
+			],
+		});
+
+		expect(plan.rcas).toHaveLength(2);
+		expect(plan.rcas[0].groupNumber).toBe(1);
+		expect(plan.rcas[1].groupNumber).toBe(2);
+	});
+
+	it("reports dropped malformed RCA rows in warnings (F15)", () => {
+		const plan = parseRcaCanvasLayoutPlan({
+			rcas: [
+				{ groupNumber: "not-a-number", title: "Bad", steps: [] },
+				{ groupNumber: 2, title: "Good", steps: [] },
+			],
+		});
+
+		expect(plan.rcas).toHaveLength(1);
+		expect(plan.warnings).toHaveLength(1);
+		expect(plan.warnings?.[0]).toMatch(/dropped 1/i);
+	});
 });
 
 describe("fdmInstanceItem", () => {

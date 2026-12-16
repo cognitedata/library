@@ -65,6 +65,7 @@ interface RcaCanvasLayoutRca {
 
 export interface RcaCanvasLayoutPlan {
 	rcas: RcaCanvasLayoutRca[];
+	warnings?: string[];
 }
 
 export function lenientArray<T>(schema: z.ZodType<T>): z.ZodType<T[]> {
@@ -150,9 +151,18 @@ const optionalStickyNote = z
 		return result.success ? result.data : undefined;
 	});
 
+const numericCoerced = z.union([
+	z.number().finite(),
+	z
+		.string()
+		.trim()
+		.regex(/^\d+$/)
+		.transform((val) => Number(val)),
+]);
+
 const rcaSchema = z
 	.object({
-		groupNumber: z.number(),
+		groupNumber: numericCoerced,
 		title: z.string().trim(),
 		steps: lenientArray(stepSchema),
 		rootCauseStatement: optionalTrimmedString,
@@ -168,17 +178,35 @@ const rcaSchema = z
 		})
 	);
 
-const layoutPlanSchema = z.object({
-	rcas: lenientArray(rcaSchema),
+const rawLayoutPlanSchema = z.object({
+	rcas: z.array(z.unknown()),
 });
 
 export function parseRcaCanvasLayoutPlan(raw: unknown): RcaCanvasLayoutPlan {
-	const result = layoutPlanSchema.safeParse(raw);
-	if (!result.success) {
+	const rawResult = rawLayoutPlanSchema.safeParse(raw);
+	if (!rawResult.success) {
 		throw new Error("Layout plan must be an object with an rcas array");
 	}
-	if (result.data.rcas.length === 0) {
+	const rcas: RcaCanvasLayoutRca[] = [];
+	let droppedRcas = 0;
+	for (const entry of rawResult.data.rcas) {
+		const parsed = rcaSchema.safeParse(entry);
+		if (parsed.success) {
+			rcas.push(parsed.data);
+		} else {
+			droppedRcas += 1;
+		}
+	}
+	if (rcas.length === 0) {
 		throw new Error("Layout plan must contain at least one RCA");
 	}
-	return result.data;
+	if (droppedRcas > 0) {
+		return {
+			rcas,
+			warnings: [
+				`Dropped ${droppedRcas} malformed RCA ${droppedRcas === 1 ? "row" : "rows"} from layout plan.`,
+			],
+		};
+	}
+	return { rcas };
 }

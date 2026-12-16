@@ -111,14 +111,11 @@ describe(selectSupplementaryTimeSeries.name, () => {
 		expect(result.warnings).toEqual([]);
 	});
 
-	it("falls back to all series when LLM responses are invalid", async () => {
-		const timeSeries = Array.from(
-			{ length: MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES + 1 },
-			(_, i) => ({
-				space: "sp",
-				externalId: `ts-${i}`,
-			})
-		);
+	it("falls back to capped series when LLM responses are invalid (F14)", async () => {
+		const timeSeries = Array.from({ length: 70 }, (_, i) => ({
+			space: "sp",
+			externalId: `ts-${i}`,
+		}));
 		const catalog = minimalCatalog(timeSeries);
 		mockCallChatCompletions.mockRejectedValue(new Error("bad response"));
 
@@ -127,7 +124,12 @@ describe(selectSupplementaryTimeSeries.name, () => {
 			catalog,
 		});
 
-		expect(result.timeSeries).toEqual(timeSeries);
+		expect(result.timeSeries).toHaveLength(
+			MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES
+		);
+		expect(result.timeSeries).toEqual(
+			timeSeries.slice(0, MAX_RCA_CANVAS_SUPPLEMENTARY_TIME_SERIES)
+		);
 		expect(result.warnings[0]).toMatch(/selection failed/i);
 	});
 });

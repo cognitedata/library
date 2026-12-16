@@ -686,12 +686,15 @@ const EQUIPMENT_KEYWORDS: [string, ISOEquipmentProfile][] = [
 	["pump", PUMP_PROFILE],
 ];
 
+const MIN_ISO_CLASS_LENGTH = 3;
+const MIN_CLASS_LABEL_SUBSTRING_LENGTH = 4;
+
 /**
  * Resolves the ISO 14224 equipment profile for a given `isoClass` string
  * or asset name / description.
  *
- * 1. Tries keyword matching (longest-keyword-first) against common equipment terms.
- * 2. Falls back to direct class-label substring matching.
+ * 1. Tries whole-word keyword matching, preferring the last noun in the string.
+ * 2. Falls back to direct class-label substring matching for sufficiently long inputs.
  *
  * Returns `null` when no match is found.
  */
@@ -701,10 +704,30 @@ export function getEquipmentProfile(
 	if (!isoClass) return null;
 
 	const normalised = isoClass.toLowerCase().trim();
+	if (normalised.length < MIN_ISO_CLASS_LENGTH) return null;
+
+	let bestMatch: {
+		end: number;
+		length: number;
+		profile: ISOEquipmentProfile;
+	} | null = null;
 
 	for (const [keyword, profile] of EQUIPMENT_KEYWORDS) {
-		if (normalised.includes(keyword)) return profile;
+		const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const pattern = new RegExp(`\\b${escaped}\\b`, "g");
+		for (const match of normalised.matchAll(pattern)) {
+			const end = (match.index ?? 0) + match[0].length;
+			if (
+				!bestMatch ||
+				end > bestMatch.end ||
+				(end === bestMatch.end && keyword.length > bestMatch.length)
+			) {
+				bestMatch = { end, length: keyword.length, profile };
+			}
+		}
 	}
+
+	if (bestMatch) return bestMatch.profile;
 
 	const normDash = normalised.replace(/\s*[–—-]\s*/g, "-");
 	for (const profile of PROFILE_REGISTRY) {
@@ -715,7 +738,8 @@ export function getEquipmentProfile(
 		if (
 			normDash === profileKey ||
 			normDash.includes(profileKey) ||
-			profileKey.includes(normDash)
+			(normDash.length >= MIN_CLASS_LABEL_SUBSTRING_LENGTH &&
+				profileKey.includes(normDash))
 		) {
 			return profile;
 		}

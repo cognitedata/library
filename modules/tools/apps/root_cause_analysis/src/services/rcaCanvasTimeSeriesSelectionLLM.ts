@@ -17,7 +17,7 @@ import {
 import { instanceKey } from "@/utils/cdfDirectRef";
 
 const SELECTION_FAILED_WARNING =
-	"Time series selection failed; including all time series on the canvas.";
+	"Time series selection failed; including a capped subset of time series on the canvas.";
 
 export interface SelectSupplementaryTimeSeriesInput {
 	rcaText: string;
@@ -116,7 +116,10 @@ export async function selectSupplementaryTimeSeries(
 		});
 	} catch {
 		return {
-			timeSeries: all,
+			timeSeries: all.slice(
+				0,
+				resolved.limits.canvasMaxSupplementaryTimeSeries
+			),
 			warnings: [SELECTION_FAILED_WARNING],
 		};
 	}

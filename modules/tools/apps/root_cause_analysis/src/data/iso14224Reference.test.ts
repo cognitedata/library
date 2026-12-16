@@ -45,4 +45,15 @@ describe(getEquipmentProfile.name, () => {
 			});
 		}
 	});
+
+	it("matches whole words and resolves 'Compressor aftercooler' to Compressor (F07)", () => {
+		expect(
+			getEquipmentProfile("Compressor aftercooler")?.classLabel.toLowerCase()
+		).toContain("compressor");
+	});
+
+	it("returns null for short two-letter codes and single characters (F07)", () => {
+		expect(getEquipmentProfile("PU")).toBeNull();
+		expect(getEquipmentProfile("e")).toBeNull();
+	});
 });

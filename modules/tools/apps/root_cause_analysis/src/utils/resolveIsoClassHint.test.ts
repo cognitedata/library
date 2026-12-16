@@ -32,6 +32,21 @@ describe("resolveIsoClassHint", () => {
 		).toBe("Compressor A");
 	});
 
+	it("falls through to name when class properties match no ISO profile (F06)", () => {
+		const asset: ResolvedAsset = {
+			space: "s",
+			externalId: "e",
+			name: "Feed pump P-101",
+			description: "",
+			properties: {
+				classDescription: "Process equipment",
+				equipClass: "ZZ01",
+			},
+		};
+
+		expect(resolveIsoClassHint(asset, null)).toBe("Feed pump P-101");
+	});
+
 	describe("viewMappings.asset.isoClassProperties from config", () => {
 		afterEach(() => installAppConfig(createMockAppConfig()));
 
