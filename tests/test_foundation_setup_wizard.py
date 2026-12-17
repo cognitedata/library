@@ -1959,7 +1959,7 @@ class TestRemoveRedundantDiagramAnnotation:
                   externalId: {{ fileTagConnectionTransformationExternalId }}
                   concurrencyPolicy: fail
               name: 'File to tag connection from diagram annotation'
-              description: Connect File.assets to Tag using diagram annotation AssetLink rows
+              description: Connect Files.assets to Tag using diagram annotation AssetLink rows
               retries: 3
               timeout: 3600
               onFailure: 'skipTask'
@@ -1974,7 +1974,7 @@ class TestRemoveRedundantDiagramAnnotation:
                   externalId: {{ fileEquipmentConnectionTransformationExternalId }}
                   concurrencyPolicy: fail
               name: 'File to equipment connection via tags'
-              description: Connect Equipment.files by matching Equipment.asset against File.assets
+              description: Connect Equipment.files by matching Equipment.asset against Files.assets
               retries: 3
               timeout: 3600
               onFailure: 'skipTask'
