@@ -1,6 +1,6 @@
 kind: RawRows
 type: rawTable
 table:
-  dbName: "{{ raw_database_sharepoint }}"
+  dbName: raw_files_all_sharepoint
   tableName: file
 key: key
