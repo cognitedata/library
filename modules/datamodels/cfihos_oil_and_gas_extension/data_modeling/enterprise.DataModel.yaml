@@ -32,7 +32,7 @@ views:
   version: "{{dm_enterprise_version}}"
   type: view
 - space: "{{enterprise_space}}"
-  externalId: File
+  externalId: Files
   version: "{{dm_enterprise_version}}"
   type: view
 - space: "{{enterprise_space}}"

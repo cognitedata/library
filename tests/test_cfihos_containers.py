@@ -21,6 +21,8 @@ VIEW_FILES = sorted(CONTAINERS_DIR.parents[2].glob("cfihos_oil_and_gas_extension
 SPACE_FILES = sorted(CONTAINERS_DIR.parents[2].glob("cfihos_oil_and_gas_extension*/data_modeling/*.Space.yaml"))
 # Property sets (CommonLCIProperties) and mass nouns (TimeSeries) end in "s" without being plural.
 SINGULAR_ENDINGS = ("Properties", "Series", "ss")
+# File is a reserved DMS view and container externalId; SearchFiles mirrors the enterprise Files view.
+PLURAL_EXTERNAL_IDS = {"Files", "SearchFiles"}
 
 
 def test_container_files_are_found() -> None:
@@ -108,4 +110,4 @@ def test_space_has_display_name(space_file: Path) -> None:
 def test_external_id_is_singular(schema_file: Path) -> None:
     external_id = yaml.safe_load(schema_file.read_text(encoding="utf-8"))["externalId"]
 
-    assert not external_id.endswith("s") or external_id.endswith(SINGULAR_ENDINGS)
+    assert not external_id.endswith("s") or external_id.endswith(SINGULAR_ENDINGS) or external_id in PLURAL_EXTERNAL_IDS

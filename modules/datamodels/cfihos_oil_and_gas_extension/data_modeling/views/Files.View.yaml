@@ -1,29 +1,58 @@
-space: "{{search_space}}"
-externalId: SearchFile
+space: "{{enterprise_space}}"
+externalId: Files
 name: File
-description: Search-optimized files view. Maps to enterprise File and CogniteFile
-  containers. Flattens document/revision/file metadata for one-shot retrieval.
-version: "{{dm_search_version}}"
+description: A unified view for documents and revision files. Implements the CogniteFile
+  standard and exposes CFIHOS-specific document and revision properties.
+implements:
+  - space: cdf_cdm
+    externalId: CogniteFile
+    version: v1
+    type: view
+version: "{{dm_enterprise_version}}"
 properties:
+  equipment:
+    source:
+      space: "{{enterprise_space}}"
+      externalId: Equipment
+      version: "{{dm_enterprise_version}}"
+      type: view
+    through:
+      source:
+        space: "{{enterprise_space}}"
+        externalId: Equipment
+        version: "{{dm_enterprise_version}}"
+        type: view
+      identifier: files
+    name: Equipment
+    description: An automatically updated list of equipment related to the file.
+    connectionType: multi_reverse_direct_relation
   assets:
-    name: Tags
-    description: A list of tags the file is related to.
     container:
       space: cdf_cdm
       externalId: CogniteFile
       type: container
     containerPropertyIdentifier: assets
+    name: Tags
+    description: A list of tags the file is related to.
     source:
-      space: "{{search_space}}"
-      externalId: SearchTag
-      version: "{{dm_search_version}}"
+      space: "{{enterprise_space}}"
+      externalId: Tag
+      version: "{{dm_enterprise_version}}"
       type: view
+  labels:
+    name: Labels
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+    description: Text based labels for generic use, limited to 1000
   mainAsset:
     name: Main asset
     description: Main asset reference
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: mainAsset
   area:
@@ -31,7 +60,7 @@ properties:
     description: Area code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: area
   facility:
@@ -39,7 +68,7 @@ properties:
     description: Facility code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: facility
   system:
@@ -47,7 +76,7 @@ properties:
     description: System code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: system
   documentTypeCode:
@@ -55,7 +84,7 @@ properties:
     description: Document type code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentTypeCode
   documentClassId:
@@ -63,7 +92,7 @@ properties:
     description: Document class identifier
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentClassId
   documentClassName:
@@ -71,7 +100,7 @@ properties:
     description: Document class name
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentClassName
   documentNumber:
@@ -79,7 +108,7 @@ properties:
     description: Document number
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentNumber
   disciplineCode:
@@ -87,15 +116,15 @@ properties:
     description: Discipline code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: disciplineCode
   disciplineCodeDesc:
-    name: Discipline code description
+    name: Discipline code desc
     description: Discipline code description
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: disciplineCodeDesc
   documentHasMarkup:
@@ -103,7 +132,7 @@ properties:
     description: Whether the document has markup
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentHasMarkup
   documentSource:
@@ -111,7 +140,7 @@ properties:
     description: Source of the document
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentSource
   documentStorage:
@@ -119,7 +148,7 @@ properties:
     description: Storage location of the document
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentStorage
   documentTitle:
@@ -127,7 +156,7 @@ properties:
     description: Title of the document
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentTitle
   equipmentPackage:
@@ -135,7 +164,7 @@ properties:
     description: Equipment package reference
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: equipmentPackage
   issueDate:
@@ -143,7 +172,7 @@ properties:
     description: Issue date
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: issueDate
   originatingContractor:
@@ -151,7 +180,7 @@ properties:
     description: Originating contractor
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: originatingContractor
   project:
@@ -159,7 +188,7 @@ properties:
     description: Project reference
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: project
   purchaseOrderNumber:
@@ -167,7 +196,7 @@ properties:
     description: Purchase order number
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: purchaseOrderNumber
   remarks:
@@ -175,7 +204,7 @@ properties:
     description: Remarks
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: remarks
   useProjectStatus:
@@ -183,7 +212,7 @@ properties:
     description: Use project status
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: useProjectStatus
   vendorDocumentNumber:
@@ -191,7 +220,7 @@ properties:
     description: Vendor document number
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: vendorDocumentNumber
   workflowStatus:
@@ -199,7 +228,7 @@ properties:
     description: Workflow status
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: workflowStatus
   workingSetId:
@@ -207,7 +236,7 @@ properties:
     description: Working set identifier
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: workingSetId
   referenceDocumentNumber:
@@ -215,7 +244,7 @@ properties:
     description: Reference to another document
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: referenceDocumentNumber
   supersededByDocument:
@@ -223,7 +252,7 @@ properties:
     description: Document that supersedes this one
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: supersededByDocument
   currentRevision:
@@ -231,7 +260,7 @@ properties:
     description: Current revision
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: currentRevision
   revisionFiles:
@@ -239,7 +268,7 @@ properties:
     description: Revision files for the document, as text (may hold a delimited list)
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: revisionFiles
   site:
@@ -247,7 +276,7 @@ properties:
     description: Site code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: site
   documentRevision:
@@ -255,7 +284,7 @@ properties:
     description: Document revision code
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentRevision
   documentRevisionRemark:
@@ -263,7 +292,7 @@ properties:
     description: Document revision remark
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: documentRevisionRemark
   createSvgFile:
@@ -271,7 +300,7 @@ properties:
     description: Create SVG file flag
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: createSvgFile
   updatedDate:
@@ -279,7 +308,7 @@ properties:
     description: Updated date
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: updatedDate
   annotatedDate:
@@ -287,7 +316,7 @@ properties:
     description: Annotated date
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: annotatedDate
   extension:
@@ -295,7 +324,7 @@ properties:
     description: File extension
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: extension
   state:
@@ -303,7 +332,7 @@ properties:
     description: File state
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: state
   subject:
@@ -311,7 +340,7 @@ properties:
     description: Subject
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: subject
   additionalProperties:
@@ -319,7 +348,7 @@ properties:
     description: Additional properties as JSON
     container:
       space: "{{enterprise_space}}"
-      externalId: File
+      externalId: Files
       type: container
     containerPropertyIdentifier: additionalProperties
   name:
@@ -338,14 +367,14 @@ properties:
       type: container
     containerPropertyIdentifier: description
     description: Description of the file
-  labels:
-    name: Labels
+  tags:
+    name: Tags
     container:
       space: cdf_cdm
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: tags
-    description: Text-based labels for generic use, limited to 1000.
+    description: Text based labels for generic use, limited to 1000
   aliases:
     name: Aliases
     container:
@@ -362,6 +391,14 @@ properties:
       type: container
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
+  sourceContext:
+    name: Source context
+    container:
+      space: cdf_cdm
+      externalId: CogniteSourceable
+      type: container
+    containerPropertyIdentifier: sourceContext
+    description: Context of the source id
   source:
     name: Source
     container:
@@ -375,19 +412,35 @@ properties:
       externalId: CogniteSourceSystem
       version: v1
       type: view
-  equipment:
-    name: Equipment
-    description: An automatically updated list of equipment related to the file.
-    connectionType: multi_reverse_direct_relation
-    source:
-      space: "{{search_space}}"
-      externalId: SearchEquipment
-      version: "{{dm_search_version}}"
-      type: view
-    through:
-      source:
-        space: "{{search_space}}"
-        externalId: SearchEquipment
-        version: "{{dm_search_version}}"
-        type: view
-      identifier: files
+  sourceCreatedTime:
+    name: Source created time
+    container:
+      space: cdf_cdm
+      externalId: CogniteSourceable
+      type: container
+    containerPropertyIdentifier: sourceCreatedTime
+    description: When the instance was created in the source system
+  sourceUpdatedTime:
+    name: Source updated time
+    container:
+      space: cdf_cdm
+      externalId: CogniteSourceable
+      type: container
+    containerPropertyIdentifier: sourceUpdatedTime
+    description: When the instance was last updated in the source system
+  sourceCreatedUser:
+    name: Source created user
+    container:
+      space: cdf_cdm
+      externalId: CogniteSourceable
+      type: container
+    containerPropertyIdentifier: sourceCreatedUser
+    description: User identifier from the source system on who created the source data
+  sourceUpdatedUser:
+    name: Source updated user
+    container:
+      space: cdf_cdm
+      externalId: CogniteSourceable
+      type: container
+    containerPropertyIdentifier: sourceUpdatedUser
+    description: User identifier from the source system on who last updated the source data
