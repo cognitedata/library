@@ -1263,11 +1263,11 @@ def remove_dev_artifacts(variant: str, repo_root: Path | None = None) -> int:
                 shutil.rmtree(target)
             except OSError as e:
                 # rmtree deletes depth-first and raises on the first error, so the tree is
-                # left part-deleted. Count what actually went, or the summary reports 0
-                # removed for a directory that is now half gone.
-                surviving = sum(1 for f in target.rglob("*") if f.is_file()) if target.is_dir() else 0
-                count += removable - surviving
-                _warn(t("Partially removed {path} ({n} file(s) left): {e}").format(path=target, n=surviving, e=e))
+                # left part-deleted. Counting the survivors is not reliable: the usual
+                # cause is a subdirectory that cannot be read, which rglob then silently
+                # skips, so the count would over-report files as removed. Name the path
+                # and count nothing — never claim to have deleted what is still there.
+                _warn(t("Partially removed {path} — check it by hand: {e}").format(path=target, e=e))
                 continue
             count += removable
         return count

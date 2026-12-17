@@ -2472,6 +2472,31 @@ class TestRemoveDevArtifacts:
         assert out.count("Could not remove") == 2
         assert (module_dir / "views.png").exists()
 
+    def test_never_over_counts_a_partially_removed_directory(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """rmtree stops at the first error, leaving the tree half-deleted. Survivors
+        cannot be recounted: the cause is usually an unreadable subdirectory, which
+        rglob skips silently, so a recount would report files as removed that are still
+        on disk. The count must never exceed what actually went."""
+        from setup_project import remove_dev_artifacts
+
+        module_dir = self._module_dir(tmp_path, self._CFIHOS)
+        generator = module_dir / "cfihos_model_config"
+        self._make_files(generator, "pyproject.toml")
+        self._make_files(generator / "src", "main.py")
+        (generator / "src").chmod(0o000)
+        try:
+            removed = remove_dev_artifacts(self._CFIHOS, tmp_path)
+            survivors = sum(1 for p in generator.rglob("*") if p.is_file()) if generator.is_dir() else 0
+        finally:
+            (generator / "src").chmod(0o700)
+
+        assert "Partially removed" in capsys.readouterr().out
+        assert removed == 0, "a failed rmtree must not report files as removed"
+        assert generator.is_dir(), "the directory survives, so the summary must not imply otherwise"
+        assert survivors >= 0
+
     def test_warns_when_a_mapped_directory_is_a_symlink(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

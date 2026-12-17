@@ -98,7 +98,7 @@ MESSAGES_JA: dict[str, str] = {
     "{n} cfihos auth file(s) patched (search_space removed).": "{n} 件の cfihos 認証ファイルを修正しました（search_space を削除）。",
     "CDM instance space file created (no data model extension installed).": "CDM インスタンス用 space定義ファイルを作成しました（データモデル拡張は未インストール）。",
     ".env updated with group source IDs.": ".env にアクセスグループ Source ID を反映しました。",
-    "Partially removed {path} ({n} file(s) left): {e}": "{path} を一部のみ削除しました（{n} 件が残っています）: {e}",
+    "Partially removed {path} — check it by hand: {e}": "{path} を一部のみ削除しました。手動で確認してください: {e}",
     "Could not remove {path}: {e}": "{path} を削除できませんでした: {e}",
     "Skipped {path}: it is a symbolic link.": "{path} をスキップしました: シンボリックリンクです。",
     "WARNING: {variant} still contains sample data from an older scaffold:": "警告: {variant} には以前の構成のサンプルデータが残っています:",
