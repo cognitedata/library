@@ -2,6 +2,7 @@ import type {
   AlertsDto,
   ClassificationsDto,
   ConfiguredMetricKey,
+  ConfiguredBreakdownDto,
   ConfiguredDrilldownDto,
   ConfiguredMetricTrendPointDto,
   ConfiguredMetricsDto,
@@ -55,6 +56,8 @@ export interface QualityDashboardService {
   /** Coverage history for one configured metric across completed runs. */
   /** The instances of a configured view whose link is not set, as listed by the latest run. */
   getConfiguredDrilldown(key: ConfiguredMetricKey, filters: SliceFilters): Promise<ConfiguredDrilldownDto>;
+  /** A configured metric's coverage split by the properties its config file names, as the latest run counted it. */
+  getConfiguredBreakdowns(key: ConfiguredMetricKey, filters: SliceFilters): Promise<ConfiguredBreakdownDto[]>;
   getConfiguredMetricTrends(
     key: ConfiguredMetricKey,
     window: TrendWindow,

@@ -170,6 +170,12 @@ No backend change: the run input is the one the workflow takes today (`REFERENCE
 
 `exclusionRules` is the ticked rules of the file, or `[]`. `planning` is `{}`.
 
+*Breakdowns (AT-205):* a model entry of the file may also list `breakdowns`: `{link, by, boundaries?, top?}`, a link
+split by a property of the same view (text by value, a number or a date by the ranges between `boundaries`). The entry
+is sent as it is in `extraLinks`, carrying the breakdowns of the links the run measures. The app only checks the shape
+of a breakdown; the function checks it against the view, and fails the run when the property is missing, a relation or
+a list.
+
 ### 6.3 Entry points
 
 The dialog is the only way to start a run. Existing entry points open it, with the choices they mean already set:
@@ -265,6 +271,10 @@ Reads only. Everything shown comes from the run log as it is:
   all complete runs (`currentRuns()`), and the current run of each configured link the same way
   (`currentExtraLinks()`). The marker does not record either;
 - the `extraLink` rows: models, views, properties of a run's configured links, and their counts;
+- the `linkBreakdown` rows (AT-205): one per bucket of a breakdown. `dimensionId` is `model/View` and `metricId` the
+  link's property, as for `extraLink`; `subKey` is the property split by, `entityLabel` the bucket and `entityId` its
+  place in the order of the buckets. The metric's page shows them, from the run its link is current as of, under the
+  filters. No new container property;
 - the `exclusionRule` rows (spec 001): the rules a run used, each with its `source` (`deployment` or `file`), which PR
   #531 writes from the first run.
 

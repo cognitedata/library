@@ -105,6 +105,8 @@ export type {
   ConfiguredMetricKey,
   ConfiguredMetricTrendPointDto,
   ConfiguredDataModelDto,
+  ConfiguredBreakdownBucketDto,
+  ConfiguredBreakdownDto,
   ConfiguredDrilldownDto,
   ConfiguredDrilldownRowDto,
   ConfiguredMetricsDto,

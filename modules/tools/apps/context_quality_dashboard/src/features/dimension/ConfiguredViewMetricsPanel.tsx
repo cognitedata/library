@@ -14,6 +14,8 @@ import { dimensionCardGridClassName } from '../overview/dimensionCardGrid';
 import { useConfiguredMetricTrends } from '../overview/useConfiguredMetricTrends';
 import { sectionHeadingSpacedClassName } from '../shell/sectionHeading';
 
+import { ConfiguredBreakdown } from './ConfiguredBreakdown';
+
 type ConfiguredViewMetricsPanelProps = {
   group: ConfiguredGroupDto | undefined;
   isLoading: boolean;
@@ -122,6 +124,14 @@ export function ConfiguredViewMetricsPanel({
           })}
         </div>
       </section>
+      {group.metrics.map((metric) => (
+        <ConfiguredBreakdown
+          key={metric.label}
+          metricKey={{ modelId: metric.modelId, view: metric.view, property: metric.label }}
+          filters={filters}
+          t={t}
+        />
+      ))}
       {drilldown !== undefined ? (
         <ConfiguredDrilldownPanel
           metricKey={drilldown.key}
