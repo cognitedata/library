@@ -1913,6 +1913,7 @@ class TestRemoveRedundantDiagramAnnotation:
         "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.sql",
         "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.yaml",
         "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.sql",
+        # Projects installed before orchestration moved to cdf_ingestion can still contain these files.
         "workflows/wf_sharepoint_all_to_oil_and_gas.Workflow.yaml",
         "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowVersion.yaml",
         "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowTrigger.yaml",
@@ -2024,6 +2025,23 @@ class TestRemoveRedundantDiagramAnnotation:
         workflow_path.write_text(textwrap.dedent(self._WORKFLOW_YAML))
         config_path.write_text(textwrap.dedent(self._CONFIG_YAML))
         return workflow_path, config_path
+
+    def test_sharepoint_dump_leaves_orchestration_to_ingestion(self) -> None:
+        """The wizard only needs to patch the shared workflow, never a second SharePoint workflow."""
+        modules = REPO_ROOT / "modules"
+        sharepoint = modules / "sourcesystem" / "cdf_sharepoint_data_dump"
+        assert sharepoint.is_dir()
+        assert not list((sharepoint / "workflows").glob("*.Workflow*.yaml"))
+        ingestion = modules / "common" / "cdf_ingestion"
+        workflow = (ingestion / "workflows" / "v1.WorkflowVersion.yaml").read_text(encoding="utf-8")
+        targets = re.findall(r"transformation:\s+externalId:\s*\{\{\s*(\w+)\s*\}\}", workflow)
+        for variable in (
+            "fileTransformationExternalId",
+            "diagramAnnotationTransformationExternalId",
+            "fileTagConnectionTransformationExternalId",
+            "fileEquipmentConnectionTransformationExternalId",
+        ):
+            assert targets.count(variable) == 1
 
     def test_no_op_when_file_annotation_not_installed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_diagram_annotation

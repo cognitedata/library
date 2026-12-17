@@ -215,7 +215,7 @@ modules
 ├── common
 │   └── cdf_ingestion             # orchestrates all transformations below as one workflow
 └── sourcesystem
-    ├── cdf_pi_data_dump          # optional — time series
+    ├── cdf_pi_data_dump          # time series — referenced by the default workflow
     ├── cdf_sap_data_dump         # required — Tag, Equipment, work-management data
     └── cdf_sharepoint_data_dump  # required — sample files + diagram-annotation pipeline
 ```
@@ -236,7 +236,9 @@ modules
    cdf modules add -d cdf_sharepoint_data_dump
    cdf modules add -d cdf_pi_data_dump
    ```
-2. Upload the sample files (requires Cognite Toolkit >= 0.9) — add to `cdf.toml` once:
+2. Upload the sample data with Cognite Toolkit >= 0.9. The commands load CSV rows into
+   RAW and upload the SharePoint PDFs to CDF. They do not run the transformations.
+   Add to `cdf.toml` once:
    ```toml
    [plugins]
    data = true
@@ -248,8 +250,12 @@ modules
    cdf data upload dir modules/sourcesystem/cdf_pi_data_dump/upload_data --cdf-project <project>
    ```
    Prepend your organization directory name if `modules/` sits under one.
-3. Trigger `wf_all_ingestion` workflow through CDF UI
-4. Verify: `Tag`, `Equipment`, and `Files` instances appear in `dm_dom_oil_and_gas`, and annotated
+3. After all three uploads finish, trigger `wf_all_ingestion` once in the CDF UI.
+   The [shared workflow](../../common/cdf_ingestion/workflows/v1.WorkflowVersion.yaml)
+   runs the SAP, PI and SharePoint transformations in dependency order. No source-specific
+   workflows are needed.
+4. Verify: `Tag`, `Equipment`, and `Files` instances appear in the configured instance space
+   (default `inst_cfihos_oil_and_gas`), and annotated
    files show populated `assets` relations once the diagram-annotation transformations complete.
 
 ### Data Purge

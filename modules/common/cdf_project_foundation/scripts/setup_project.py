@@ -1048,13 +1048,9 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
 
 # ── Diagram-annotation redundancy ───────────────────────────────────────────────
 #
-# cdf_sharepoint_data_dump ships a standalone synthetic diagram-annotation pipeline
-# (RAW rows + transformations + its own workflow) that produces CogniteDiagramAnnotation
-# edges without needing cdf_file_annotation at all. It stays fully supported and
-# deployable on its own. It only becomes redundant when cdf_file_annotation (the real
-# annotation pipeline) is *also* installed in the same project — at that point both
-# pipelines would write competing annotation edges, so the wizard removes the synthetic
-# one from this project's copy only. The library module itself is never touched.
+# cdf_ingestion runs the synthetic annotation transformations from cdf_sharepoint_data_dump.
+# When cdf_file_annotation is also installed, remove the synthetic inputs, transformations
+# and shared workflow tasks from the project copy to avoid competing annotation edges.
 
 _DIAGRAM_ANNOTATION_MODULE = "cdf_sharepoint_data_dump"
 _FILE_ANNOTATION_MODULE = "cdf_file_annotation"
@@ -1069,6 +1065,7 @@ _DIAGRAM_ANNOTATION_FILES: tuple[str, ...] = (
     "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.sql",
     "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.yaml",
     "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.sql",
+    # Older project copies can still have a workflow that calls the transformations removed above.
     "workflows/wf_sharepoint_all_to_oil_and_gas.Workflow.yaml",
     "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowVersion.yaml",
     "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowTrigger.yaml",
@@ -1159,8 +1156,7 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
     cdf_sharepoint_data_dump, and the 3 corresponding tasks/vars from cdf_ingestion,
     but only when cdf_file_annotation (the real pipeline) is also installed.
 
-    No-op otherwise — the synthetic pipeline remains fully supported standalone, and
-    nothing is ever deleted from the library module itself. Idempotent.
+    No-op otherwise. Idempotent; never modifies the library module itself.
     """
     removed: list[Path] = []
     if not diagram_annotation_is_redundant(repo_root):
