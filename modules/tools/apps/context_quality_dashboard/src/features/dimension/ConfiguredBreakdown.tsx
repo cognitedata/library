@@ -35,6 +35,8 @@ export function ConfiguredBreakdown({ metricKey, filters, t }: ConfiguredBreakdo
           value={shown.by}
           displayValue={shown.by}
           onValueChange={setChosen}
+          triggerWidthClass="w-72 max-w-none shrink-0"
+          truncateDisplayValue={false}
           items={data.map((item) => ({ value: item.by, label: item.by }))}
         />
       </div>
