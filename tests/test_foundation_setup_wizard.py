@@ -1625,25 +1625,33 @@ class TestRemoveRedundantAuthFiles:
 
     _FOUNDATION_AUTH_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "auth"
     # Each removed industry group and the foundation persona that takes over for it.
-    _INDUSTRY_AUTH_REPLACED_BY: ClassVar[dict[str, str]] = {
+    # Every data model group the wizard deletes -> the foundation persona that replaces it.
+    _DM_AUTH_REPLACED_BY: ClassVar[dict[str, str]] = {
         "datamodels/industry_domain_extension/auth/admin.Group.yaml": "admin",
         "datamodels/industry_domain_extension/auth/dom_producer.Group.yaml": "producer",
         "datamodels/industry_domain_extension/auth/ingestion.Group.yaml": "producer",
         "datamodels/industry_domain_extension/auth/operator.Group.yaml": "producer",
         "datamodels/industry_domain_extension_search/auth/sol_consumer.Group.yaml": "consumer",
+        "datamodels/isa_manufacturing_extension/auth/admin.Group.yaml": "admin",
+        "datamodels/isa_manufacturing_extension/auth/dom_producer.Group.yaml": "producer",
+        "datamodels/isa_manufacturing_extension/auth/ingestion.Group.yaml": "producer",
+        "datamodels/isa_manufacturing_extension/auth/operator.Group.yaml": "producer",
+        "datamodels/isa_manufacturing_extension_search/auth/admin.Group.yaml": "admin",
+        "datamodels/isa_manufacturing_extension_search/auth/sol_consumer.Group.yaml": "consumer",
     }
 
     def _foundation_group(self, persona: str) -> AuthGroup:
         return load_auth_group(self._FOUNDATION_AUTH_DIR / f"{persona}.Group.yaml")
 
-    def _resolution(self) -> dict[str, tuple[str, ...]]:
+    def _resolution(self, variant: str) -> dict[str, tuple[str, ...]]:
         """Every space placeholder in the compared groups, as the wizard resolves it for
-        an industry project at ``site=oslo``."""
-        from setup_project import build_overlay
+        a ``variant`` project at ``site=oslo``."""
+        from setup_project import additional_schema_spaces_for_variant, build_overlay
 
-        foundation = build_overlay("industry_domain_extension", "dev", "oslo", [])["variables"]["modules"][
-            "cdf_project_foundation"
-        ]
+        foundation = build_overlay(variant, "dev", "oslo", [])["variables"]["modules"]["cdf_project_foundation"]
+        search_spaces = tuple(
+            space for space in additional_schema_spaces_for_variant(variant) if space.startswith("dm_sol_")
+        )
         return {
             placeholder("schemaSpace"): (foundation["schemaSpace"],),
             placeholder("instanceSpaces"): tuple(foundation["instanceSpaces"]),
@@ -1651,24 +1659,26 @@ class TestRemoveRedundantAuthFiles:
             # Module-side variables, resolved to the same values for this project.
             placeholder("enterprise_space"): (foundation["schemaSpace"],),
             placeholder("instance_space"): (foundation["instanceSpace"],),
-            placeholder("search_space"): ("dm_sol_industry_search",),
+            placeholder("search_space"): search_spaces,
         }
 
-    def test_foundation_personas_grant_every_capability_the_industry_groups_carried(self) -> None:
-        """The industry modules' own groups are deleted as redundant (see
-        test_removes_industry_auth_groups), which is only true while the persona that
-        replaces each one grants its ACLs with at least its actions, at a scope that
-        covers the removed group's — streams for the model's Records stream, location
-        filters for its enterprise/search location filters, and the search-solution schema
-        space for the Search UI.
+    def test_foundation_personas_grant_every_capability_the_removed_groups_carried(self) -> None:
+        """The industry and ISA modules' own groups are deleted as redundant, which is
+        only true while the persona that replaces each one grants its ACLs with at least
+        its actions, at a scope that covers the removed group's — streams for the industry
+        model's Records stream, location filters for the enterprise/search location
+        filters, RAW for the ISA ingestion group, and the search-solution schema space for
+        the Search UI.
 
         Checked per persona, not across all three: an ACL that only ``admin`` has does not
         make a consumer-level group redundant. Scopes are resolved first, so READ on the
         industry space plus WRITE on an unrelated one cannot satisfy a requirement for
         both on the industry space.
         """
-        resolution = self._resolution()
-        for rel_path, persona in self._INDUSTRY_AUTH_REPLACED_BY.items():
+        for rel_path, persona in self._DM_AUTH_REPLACED_BY.items():
+            # datamodels/<variant>[_search]/auth/<group>.Group.yaml
+            variant = rel_path.split("/")[1].removesuffix("_search")
+            resolution = self._resolution(variant)
             removed = load_auth_group(REPO_ROOT / "modules" / rel_path)
             missing = missing_grants(removed, self._foundation_group(persona), resolution)
             assert not missing, f"{rel_path}: {persona} is missing {missing}"
@@ -1740,6 +1750,70 @@ class TestRemoveRedundantAuthFiles:
         assert len(removed) == 5
         assert not (datamodels / "industry_domain_extension" / "auth").exists()
         assert not (datamodels / "industry_domain_extension_search" / "auth").exists()
+
+    def test_removes_isa_auth_groups(self, tmp_path: Path) -> None:
+        """ISA gained the same persona groups as the industry model (AT-238) but was never
+        added to TOOLS_REDUNDANT_AUTH, so a foundation project deployed six groups whose
+        sourceId is an unset ${ISA_*_GROUP_SOURCE_ID}. The search module has an admin group
+        of its own as well as sol_consumer — the industry search module has only the latter.
+        """
+        from setup_project import remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        for name in ("admin", "dom_producer", "ingestion", "operator"):
+            self._make_auth_file(datamodels / "isa_manufacturing_extension" / "auth" / f"{name}.Group.yaml")
+        for name in ("admin", "sol_consumer"):
+            self._make_auth_file(datamodels / "isa_manufacturing_extension_search" / "auth" / f"{name}.Group.yaml")
+
+        removed = remove_redundant_auth_files("isa_manufacturing_extension", tmp_path)
+
+        assert len(removed) == 6
+        assert not (datamodels / "isa_manufacturing_extension" / "auth").exists()
+        assert not (datamodels / "isa_manufacturing_extension_search" / "auth").exists()
+
+    def test_removing_isa_groups_drops_the_last_reference_to_the_dump_raw_database(self) -> None:
+        """The ISA ingestion/operator groups are the only things referencing
+        raw_manufacturing_all_isa, which is defined by sourcesystem/cdf_isa_data_dump. An
+        ISA project installed without the dump fails `cdf build` with
+        MISSING-REFERENCED-RESOURCE; removing the groups is what resolves it.
+        """
+        isa_dir = REPO_ROOT / "modules" / "datamodels" / "isa_manufacturing_extension"
+        referencing = sorted(
+            path.name
+            for path in (isa_dir / "auth").glob("*.Group.yaml")
+            if "raw_database_isa" in path.read_text(encoding="utf-8")
+        )
+        assert referencing == ["ingestion.Group.yaml", "operator.Group.yaml"]
+        assert all(
+            f"datamodels/isa_manufacturing_extension/auth/{name}" in self._DM_AUTH_REPLACED_BY for name in referencing
+        )
+
+    def test_producer_grants_raw_access_the_isa_ingestion_group_scoped_to_one_database(self) -> None:
+        """ISA's ingestion group scopes rawAcl to the dump's database; the persona grants
+        it at `all` scope, so removing the group widens RAW access rather than losing it."""
+        producer = self._foundation_group("producer")
+        raw = [capability for capability in producer.capabilities if capability.acl == "rawAcl"]
+        assert raw, "producer must grant rawAcl or the ISA ingestion group cannot be removed"
+        assert {"READ"} <= {action for capability in raw for action in capability.actions}
+        assert {capability.scope_kind for capability in raw} == {"all"}
+
+    def test_consumer_reads_the_isa_search_schema_space(self) -> None:
+        """Deleting the ISA search module's sol_consumer is only safe while the foundation
+        consumer can resolve the ISA search solution model's views."""
+        from setup_project import additional_schema_spaces_for_variant
+
+        consumer = self._foundation_group("consumer")
+        assert placeholder("additionalSchemaSpaces") in consumer.space_ids_for("dataModelsAcl")
+        assert "dm_sol_isa_manufacturing_search" in additional_schema_spaces_for_variant("isa_manufacturing_extension")
+
+    def test_isa_instance_space_is_in_the_foundation_instance_spaces(self) -> None:
+        """The personas scope instance access to {{ instanceSpaces }}, so the space the
+        wizard writes into the ISA modules has to be one of them."""
+        from setup_project import build_overlay
+
+        mods = build_overlay("isa_manufacturing_extension", "dev", "oslo", [])["variables"]["modules"]
+        instance_space = mods["isa_manufacturing_extension"]["instance_space"]
+        assert instance_space in mods["cdf_project_foundation"]["instanceSpaces"]
 
     def test_keeps_the_unselected_models_auth_groups(self, tmp_path: Path) -> None:
         """Both models cherry-picked, CFIHOS selected: deleting the industry model's groups

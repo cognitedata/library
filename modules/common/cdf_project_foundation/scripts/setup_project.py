@@ -324,6 +324,18 @@ _STALE_DM_SOURCE_ID_KEYS: dict[str, tuple[str, ...]] = {
         "variables.modules.industry_domain_extension_search.sol_consumer_source_id",
         "variables.modules.datamodels.industry_domain_extension_search.sol_consumer_source_id",
     ),
+    # ISA gained the same persona groups (AT-238); AT-237 removes them, so its source IDs
+    # go stale under the same rule — and only when ISA is the selected model.
+    "datamodels/isa_manufacturing_extension": tuple(
+        f"variables.modules.{prefix}isa_manufacturing_extension.{persona}_source_id"
+        for prefix in ("", "datamodels.")
+        for persona in ("admin", "dom_producer", "ingestion", "operator")
+    ),
+    "datamodels/isa_manufacturing_extension_search": tuple(
+        f"variables.modules.{prefix}isa_manufacturing_extension_search.{key}"
+        for prefix in ("", "datamodels.")
+        for key in ("search_admin_source_id", "sol_consumer_source_id")
+    ),
 }
 
 # ── Domain helpers ─────────────────────────────────────────────────────────────
