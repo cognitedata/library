@@ -317,6 +317,11 @@ All three groups also have `appHostingAcl` scoped to the Fusion apps the pack sh
 
 The wizard stores group source IDs in `.env` as `CONSUMER_SOURCE_ID`, `PRODUCER_SOURCE_ID`, `ADMIN_SOURCE_ID` and the config files reference them via `${…}`. These are Entra ID object IDs, **not secrets**.
 
+For [CFIHOS Search](../../datamodels/cfihos_oil_and_gas_extension_search/README.md#access-group), the wizard
+keeps the separate Search consumer group and its source ID. Set `SOL_CONSUMER_GROUP_SOURCE_ID` in `.env`
+and in each deployment environment or Azure variable group. The foundation consumer alone cannot read
+the Search schema and location filter.
+
 > **Service-principal / per-extractor groups**: This module ships only the three core persona groups. Add a producer group for each extractor service principal in the `auth/` folder of that source system module, as set out in SOP Data onboarding, Step 6.
 
 ---
@@ -371,7 +376,7 @@ interactively.
 8. Shows a review summary then confirms before writing anything.
 9. Creates new config files or updates existing ones in-place (preserving comments).
 10. Removes redundant auth files from contextualization, tools, and (Demo pack) `cdf_ingestion` modules covered by the foundation.
-11. Removes the synthetic diagram-annotation pipeline if both `cdf_sharepoint_data_dump` and `cdf_file_annotation` are installed — see [Demo pack: synthetic diagram-annotation cleanup](#demo-pack-synthetic-diagram-annotation-cleanup).
+11. If both `cdf_sharepoint_data_dump` and `cdf_file_annotation` are installed, removes the synthetic annotation inputs, transformations and three matching tasks from `wf_all_ingestion`. Cleanup and `--check` recognize both generations of standalone annotation files. The SharePoint file task stays. See [SharePoint setup](../../sourcesystem/cdf_sharepoint_data_dump/README.md#overview).
 12. Offers to generate GitHub Actions or Azure DevOps CI/CD workflows (recommended — this includes a `setup_project.py --check` step before every `cdf build`, so a project with stale config fails with an actionable message instead of a raw Toolkit build error).
 
 | Env key | Maps to | Config file |

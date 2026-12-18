@@ -40,7 +40,7 @@ properties:
       type: container
     containerPropertyIdentifier: timeSeriesType
   assetName:
-    name: Asset Name
+    name: Asset name
     description: Name of the asset the time series is related to.
     container:
       space: "{{enterprise_space}}"
@@ -56,7 +56,7 @@ properties:
       type: container
     containerPropertyIdentifier: facility
   assetDescription:
-    name: Asset Description
+    name: Asset description
     description: Description of the asset linked to the time series
     container:
       space: "{{enterprise_space}}"
@@ -64,7 +64,7 @@ properties:
       type: container
     containerPropertyIdentifier: assetDescription
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     description: Additional properties stored as JSON
     container:
       space: "{{enterprise_space}}"
@@ -72,7 +72,7 @@ properties:
       type: container
     containerPropertyIdentifier: additionalProperties
   piArchiving:
-    name: PI Archiving
+    name: PI archiving
     description: PI archiving enabled flag.
     container:
       space: "{{enterprise_space}}"
@@ -80,7 +80,7 @@ properties:
       type: container
     containerPropertyIdentifier: piArchiving
   piCompDev:
-    name: PI Compression Deviation
+    name: PI compression deviation
     description: PI compression deviation threshold
     container:
       space: "{{enterprise_space}}"
@@ -88,7 +88,7 @@ properties:
       type: container
     containerPropertyIdentifier: piCompDev
   piCompDevPercent:
-    name: PI Compression Deviation Percent
+    name: PI compression deviation percent
     description: PI compression deviation as percentage
     container:
       space: "{{enterprise_space}}"
@@ -96,7 +96,7 @@ properties:
       type: container
     containerPropertyIdentifier: piCompDevPercent
   piCompDevPercentUom:
-    name: PI Compression Deviation Percent UOM
+    name: PI compression deviation percent UOM
     description: Unit of measure for compression deviation percentage
     container:
       space: "{{enterprise_space}}"
@@ -104,7 +104,7 @@ properties:
       type: container
     containerPropertyIdentifier: piCompDevPercentUom
   piCompDevUom:
-    name: PI Compression Deviation UOM
+    name: PI compression deviation UOM
     description: Unit of measure for compression deviation
     container:
       space: "{{enterprise_space}}"
@@ -112,15 +112,15 @@ properties:
       type: container
     containerPropertyIdentifier: piCompDevUom
   piCompMax:
-    name: PI Compression Max
-    description: PI maximum compression time in seconds
+    name: PI compression max
+    description: PI maximum compression time, in the unit given by piCompMaxUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
     containerPropertyIdentifier: piCompMax
   piCompMaxUom:
-    name: PI Compression Max UOM
+    name: PI compression max UOM
     description: Unit of measure for maximum compression time
     container:
       space: "{{enterprise_space}}"
@@ -128,15 +128,15 @@ properties:
       type: container
     containerPropertyIdentifier: piCompMaxUom
   piCompMin:
-    name: PI Compression Min
-    description: PI minimum compression time in seconds
+    name: PI compression min
+    description: PI minimum compression time, in the unit given by piCompMinUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
     containerPropertyIdentifier: piCompMin
   piCompMinUom:
-    name: PI Compression Min UOM
+    name: PI compression min UOM
     description: Unit of measure for minimum compression time
     container:
       space: "{{enterprise_space}}"
@@ -144,7 +144,7 @@ properties:
       type: container
     containerPropertyIdentifier: piCompMinUom
   piCompressing:
-    name: PI Compressing
+    name: PI compressing
     description: PI compression enabled flag.
     container:
       space: "{{enterprise_space}}"
@@ -152,7 +152,7 @@ properties:
       type: container
     containerPropertyIdentifier: piCompressing
   piDigitalSet:
-    name: PI Digital Set
+    name: PI digital set
     description: PI digital state set name for discrete tags
     container:
       space: "{{enterprise_space}}"
@@ -160,7 +160,7 @@ properties:
       type: container
     containerPropertyIdentifier: piDigitalSet
   piExDesc:
-    name: PI Exception Description
+    name: PI exception description
     description: PI extended descriptor text
     container:
       space: "{{enterprise_space}}"
@@ -168,7 +168,7 @@ properties:
       type: container
     containerPropertyIdentifier: piExDesc
   piExcDev:
-    name: PI Exception Deviation
+    name: PI exception deviation
     description: PI exception deviation threshold
     container:
       space: "{{enterprise_space}}"
@@ -176,7 +176,7 @@ properties:
       type: container
     containerPropertyIdentifier: piExcDev
   piExcDevPercent:
-    name: PI Exception Deviation Percent
+    name: PI exception deviation percent
     description: PI exception deviation as percentage
     container:
       space: "{{enterprise_space}}"
@@ -184,7 +184,7 @@ properties:
       type: container
     containerPropertyIdentifier: piExcDevPercent
   piExcDevPercentUom:
-    name: PI Exception Deviation Percent UOM
+    name: PI exception deviation percent UOM
     description: Unit of measure for exception deviation percentage
     container:
       space: "{{enterprise_space}}"
@@ -192,7 +192,7 @@ properties:
       type: container
     containerPropertyIdentifier: piExcDevPercentUom
   piExcDevUom:
-    name: PI Exception Deviation UOM
+    name: PI exception deviation UOM
     description: Unit of measure for exception deviation
     container:
       space: "{{enterprise_space}}"
@@ -200,15 +200,15 @@ properties:
       type: container
     containerPropertyIdentifier: piExcDevUom
   piExcMax:
-    name: PI Exception Max
-    description: PI maximum exception time in seconds
+    name: PI exception max
+    description: PI maximum exception time, in the unit given by piExcMaxUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
     containerPropertyIdentifier: piExcMax
   piExcMaxUom:
-    name: PI Exception Max UOM
+    name: PI exception max UOM
     description: Unit of measure for maximum exception time
     container:
       space: "{{enterprise_space}}"
@@ -216,15 +216,15 @@ properties:
       type: container
     containerPropertyIdentifier: piExcMaxUom
   piExcMin:
-    name: PI Exception Min
-    description: PI minimum exception time in seconds
+    name: PI exception min
+    description: PI minimum exception time, in the unit given by piExcMinUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
     containerPropertyIdentifier: piExcMin
   piExcMinUom:
-    name: PI Exception Min UOM
+    name: PI exception min UOM
     description: Unit of measure for minimum exception time
     container:
       space: "{{enterprise_space}}"
@@ -232,7 +232,7 @@ properties:
       type: container
     containerPropertyIdentifier: piExcMinUom
   piPointId:
-    name: PI Point ID
+    name: PI point ID
     description: PI point numeric identifier
     container:
       space: "{{enterprise_space}}"
@@ -240,7 +240,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPointId
   piPointSource:
-    name: PI Point Source
+    name: PI point source
     description: PI point source character identifying the data collector
     container:
       space: "{{enterprise_space}}"
@@ -248,7 +248,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPointSource
   piPointType:
-    name: PI Point Type
+    name: PI point type
     description: PI point type (e.g. float32, digital, string)
     container:
       space: "{{enterprise_space}}"
@@ -256,7 +256,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPointType
   piPtClassId:
-    name: PI Point Class ID
+    name: PI point class ID
     description: PI point class identifier
     container:
       space: "{{enterprise_space}}"
@@ -264,7 +264,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPtClassId
   piPtClassName:
-    name: PI Point Class Name
+    name: PI point class name
     description: PI point class name
     container:
       space: "{{enterprise_space}}"
@@ -272,7 +272,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPtClassName
   piPtClassRev:
-    name: PI Point Class Revision
+    name: PI point class revision
     description: PI point class revision number
     container:
       space: "{{enterprise_space}}"
@@ -280,7 +280,7 @@ properties:
       type: container
     containerPropertyIdentifier: piPtClassRev
   piRecNo:
-    name: PI Record Number
+    name: PI record number
     description: PI record number
     container:
       space: "{{enterprise_space}}"
@@ -288,7 +288,7 @@ properties:
       type: container
     containerPropertyIdentifier: piRecNo
   piShutdown:
-    name: PI Shutdown
+    name: PI shutdown
     description: PI shutdown flag.
     container:
       space: "{{enterprise_space}}"
@@ -296,7 +296,7 @@ properties:
       type: container
     containerPropertyIdentifier: piShutdown
   piSourceTag:
-    name: PI Source Tag
+    name: PI source tag
     description: Original source tag name from PI
     container:
       space: "{{enterprise_space}}"
@@ -304,7 +304,7 @@ properties:
       type: container
     containerPropertyIdentifier: piSourceTag
   piTag:
-    name: PI Tag
+    name: PI tag
     description: PI tag name
     container:
       space: "{{enterprise_space}}"
@@ -312,7 +312,7 @@ properties:
       type: container
     containerPropertyIdentifier: piTag
   piTypicalValue:
-    name: PI Typical Value
+    name: PI typical value
     description: Typical expected value for the tag
     container:
       space: "{{enterprise_space}}"
@@ -320,7 +320,7 @@ properties:
       type: container
     containerPropertyIdentifier: piTypicalValue
   opcuaDefinition:
-    name: OPC UA Definition
+    name: OPC UA definition
     description: OPC UA node definition
     container:
       space: "{{enterprise_space}}"
@@ -328,7 +328,7 @@ properties:
       type: container
     containerPropertyIdentifier: opcuaDefinition
   opcuaEuRange:
-    name: OPC UA Engineering Unit Range
+    name: OPC UA engineering unit range
     description: OPC UA engineering unit range (low-high)
     container:
       space: "{{enterprise_space}}"
@@ -336,7 +336,7 @@ properties:
       type: container
     containerPropertyIdentifier: opcuaEuRange
   opcuaTerminal:
-    name: OPC UA Terminal
+    name: OPC UA terminal
     description: OPC UA terminal identifier
     container:
       space: "{{enterprise_space}}"
@@ -344,7 +344,7 @@ properties:
       type: container
     containerPropertyIdentifier: opcuaTerminal
   opcuaTypeDefinition:
-    name: OPC UA Type Definition
+    name: OPC UA type definition
     description: OPC UA type definition node
     container:
       space: "{{enterprise_space}}"
@@ -352,7 +352,7 @@ properties:
       type: container
     containerPropertyIdentifier: opcuaTypeDefinition
   opcuaDataType:
-    name: OPC UA Data Type
+    name: OPC UA data type
     description: OPC UA data type (e.g. Double, Float, Boolean)
     container:
       space: "{{enterprise_space}}"
@@ -392,7 +392,7 @@ properties:
     containerPropertyIdentifier: aliases
     description: Alternative names for the node
   sourceId:
-    name: Source Id
+    name: Source ID
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -413,7 +413,7 @@ properties:
       version: v1
       type: view
   activities:
-    name: Work Orders
+    name: Work orders
     description: An automatically updated list of activities the time series is related to.
     connectionType: multi_reverse_direct_relation
     source:

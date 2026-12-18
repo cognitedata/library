@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: Files
-name: Files
+name: File
 description: A unified view for documents and revision files. Implements the CogniteFile
   standard and exposes CFIHOS-specific document and revision properties.
 implements:
@@ -48,7 +48,7 @@ properties:
     containerPropertyIdentifier: tags
     description: Text based labels for generic use, limited to 1000
   mainAsset:
-    name: mainAsset
+    name: Main asset
     description: Main asset reference
     container:
       space: "{{enterprise_space}}"
@@ -56,7 +56,7 @@ properties:
       type: container
     containerPropertyIdentifier: mainAsset
   area:
-    name: area
+    name: Area
     description: Area code
     container:
       space: "{{enterprise_space}}"
@@ -64,7 +64,7 @@ properties:
       type: container
     containerPropertyIdentifier: area
   facility:
-    name: facility
+    name: Facility
     description: Facility code
     container:
       space: "{{enterprise_space}}"
@@ -72,7 +72,7 @@ properties:
       type: container
     containerPropertyIdentifier: facility
   system:
-    name: system
+    name: System
     description: System code
     container:
       space: "{{enterprise_space}}"
@@ -80,7 +80,7 @@ properties:
       type: container
     containerPropertyIdentifier: system
   documentTypeCode:
-    name: documentTypeCode
+    name: Document type code
     description: Document type code
     container:
       space: "{{enterprise_space}}"
@@ -88,7 +88,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentTypeCode
   documentClassId:
-    name: documentClassId
+    name: Document class ID
     description: Document class identifier
     container:
       space: "{{enterprise_space}}"
@@ -96,7 +96,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentClassId
   documentClassName:
-    name: documentClassName
+    name: Document class name
     description: Document class name
     container:
       space: "{{enterprise_space}}"
@@ -104,7 +104,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentClassName
   documentNumber:
-    name: documentNumber
+    name: Document number
     description: Document number
     container:
       space: "{{enterprise_space}}"
@@ -112,7 +112,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentNumber
   disciplineCode:
-    name: disciplineCode
+    name: Discipline code
     description: Discipline code
     container:
       space: "{{enterprise_space}}"
@@ -120,7 +120,7 @@ properties:
       type: container
     containerPropertyIdentifier: disciplineCode
   disciplineCodeDesc:
-    name: disciplineCodeDesc
+    name: Discipline code desc
     description: Discipline code description
     container:
       space: "{{enterprise_space}}"
@@ -128,7 +128,7 @@ properties:
       type: container
     containerPropertyIdentifier: disciplineCodeDesc
   documentHasMarkup:
-    name: documentHasMarkup
+    name: Document has markup
     description: Whether the document has markup
     container:
       space: "{{enterprise_space}}"
@@ -136,7 +136,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentHasMarkup
   documentSource:
-    name: documentSource
+    name: Document source
     description: Source of the document
     container:
       space: "{{enterprise_space}}"
@@ -144,7 +144,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentSource
   documentStorage:
-    name: documentStorage
+    name: Document storage
     description: Storage location of the document
     container:
       space: "{{enterprise_space}}"
@@ -152,7 +152,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentStorage
   documentTitle:
-    name: documentTitle
+    name: Document title
     description: Title of the document
     container:
       space: "{{enterprise_space}}"
@@ -160,7 +160,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentTitle
   equipmentPackage:
-    name: equipmentPackage
+    name: Equipment package
     description: Equipment package reference
     container:
       space: "{{enterprise_space}}"
@@ -168,7 +168,7 @@ properties:
       type: container
     containerPropertyIdentifier: equipmentPackage
   issueDate:
-    name: issueDate
+    name: Issue date
     description: Issue date
     container:
       space: "{{enterprise_space}}"
@@ -176,7 +176,7 @@ properties:
       type: container
     containerPropertyIdentifier: issueDate
   originatingContractor:
-    name: originatingContractor
+    name: Originating contractor
     description: Originating contractor
     container:
       space: "{{enterprise_space}}"
@@ -184,7 +184,7 @@ properties:
       type: container
     containerPropertyIdentifier: originatingContractor
   project:
-    name: project
+    name: Project
     description: Project reference
     container:
       space: "{{enterprise_space}}"
@@ -192,7 +192,7 @@ properties:
       type: container
     containerPropertyIdentifier: project
   purchaseOrderNumber:
-    name: purchaseOrderNumber
+    name: Purchase order number
     description: Purchase order number
     container:
       space: "{{enterprise_space}}"
@@ -200,7 +200,7 @@ properties:
       type: container
     containerPropertyIdentifier: purchaseOrderNumber
   remarks:
-    name: remarks
+    name: Remarks
     description: Remarks
     container:
       space: "{{enterprise_space}}"
@@ -208,7 +208,7 @@ properties:
       type: container
     containerPropertyIdentifier: remarks
   useProjectStatus:
-    name: useProjectStatus
+    name: Use project status
     description: Use project status
     container:
       space: "{{enterprise_space}}"
@@ -216,7 +216,7 @@ properties:
       type: container
     containerPropertyIdentifier: useProjectStatus
   vendorDocumentNumber:
-    name: vendorDocumentNumber
+    name: Vendor document number
     description: Vendor document number
     container:
       space: "{{enterprise_space}}"
@@ -224,7 +224,7 @@ properties:
       type: container
     containerPropertyIdentifier: vendorDocumentNumber
   workflowStatus:
-    name: workflowStatus
+    name: Workflow status
     description: Workflow status
     container:
       space: "{{enterprise_space}}"
@@ -232,7 +232,7 @@ properties:
       type: container
     containerPropertyIdentifier: workflowStatus
   workingSetId:
-    name: workingSetId
+    name: Working set ID
     description: Working set identifier
     container:
       space: "{{enterprise_space}}"
@@ -240,7 +240,7 @@ properties:
       type: container
     containerPropertyIdentifier: workingSetId
   referenceDocumentNumber:
-    name: referenceDocumentNumber
+    name: Reference document number
     description: Reference to another document
     container:
       space: "{{enterprise_space}}"
@@ -248,7 +248,7 @@ properties:
       type: container
     containerPropertyIdentifier: referenceDocumentNumber
   supersededByDocument:
-    name: supersededByDocument
+    name: Superseded by document
     description: Document that supersedes this one
     container:
       space: "{{enterprise_space}}"
@@ -256,7 +256,7 @@ properties:
       type: container
     containerPropertyIdentifier: supersededByDocument
   currentRevision:
-    name: currentRevision
+    name: Current revision
     description: Current revision
     container:
       space: "{{enterprise_space}}"
@@ -264,15 +264,15 @@ properties:
       type: container
     containerPropertyIdentifier: currentRevision
   revisionFiles:
-    name: revisionFiles
-    description: List of revision files
+    name: Revision files
+    description: Revision files for the document, as text (may hold a delimited list)
     container:
       space: "{{enterprise_space}}"
       externalId: Files
       type: container
     containerPropertyIdentifier: revisionFiles
   site:
-    name: site
+    name: Site
     description: Site code
     container:
       space: "{{enterprise_space}}"
@@ -280,7 +280,7 @@ properties:
       type: container
     containerPropertyIdentifier: site
   documentRevision:
-    name: documentRevision
+    name: Document revision
     description: Document revision code
     container:
       space: "{{enterprise_space}}"
@@ -288,7 +288,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentRevision
   documentRevisionRemark:
-    name: documentRevisionRemark
+    name: Document revision remark
     description: Document revision remark
     container:
       space: "{{enterprise_space}}"
@@ -296,7 +296,7 @@ properties:
       type: container
     containerPropertyIdentifier: documentRevisionRemark
   createSvgFile:
-    name: createSvgFile
+    name: Create SVG file
     description: Create SVG file flag
     container:
       space: "{{enterprise_space}}"
@@ -304,7 +304,7 @@ properties:
       type: container
     containerPropertyIdentifier: createSvgFile
   updatedDate:
-    name: updatedDate
+    name: Updated date
     description: Updated date
     container:
       space: "{{enterprise_space}}"
@@ -312,7 +312,7 @@ properties:
       type: container
     containerPropertyIdentifier: updatedDate
   annotatedDate:
-    name: annotatedDate
+    name: Annotated date
     description: Annotated date
     container:
       space: "{{enterprise_space}}"
@@ -320,7 +320,7 @@ properties:
       type: container
     containerPropertyIdentifier: annotatedDate
   extension:
-    name: extension
+    name: Extension
     description: File extension
     container:
       space: "{{enterprise_space}}"
@@ -328,7 +328,7 @@ properties:
       type: container
     containerPropertyIdentifier: extension
   state:
-    name: state
+    name: State
     description: File state
     container:
       space: "{{enterprise_space}}"
@@ -336,7 +336,7 @@ properties:
       type: container
     containerPropertyIdentifier: state
   subject:
-    name: subject
+    name: Subject
     description: Subject
     container:
       space: "{{enterprise_space}}"
@@ -344,7 +344,7 @@ properties:
       type: container
     containerPropertyIdentifier: subject
   additionalProperties:
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties as JSON
     container:
       space: "{{enterprise_space}}"
@@ -392,7 +392,7 @@ properties:
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
   sourceContext:
-    name: Source Context
+    name: Source context
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -413,7 +413,7 @@ properties:
       version: v1
       type: view
   sourceCreatedTime:
-    name: Source Created Time
+    name: Source created time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -421,7 +421,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedTime
     description: When the instance was created in the source system
   sourceUpdatedTime:
-    name: Source Updated Time
+    name: Source updated time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -429,7 +429,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedTime
     description: When the instance was last updated in the source system
   sourceCreatedUser:
-    name: Source Created User
+    name: Source created user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -437,7 +437,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedUser
     description: User identifier from the source system on who created the source data
   sourceUpdatedUser:
-    name: Source Updated User
+    name: Source updated user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable

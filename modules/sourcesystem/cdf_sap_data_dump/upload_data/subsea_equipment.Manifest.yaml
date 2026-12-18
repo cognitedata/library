@@ -1,6 +1,6 @@
 kind: RawRows
 type: rawTable
 table:
-  dbName: "{{ raw_database_sap }}"
+  dbName: raw_asset_all_sap
   tableName: subsea_equipment
 key: key

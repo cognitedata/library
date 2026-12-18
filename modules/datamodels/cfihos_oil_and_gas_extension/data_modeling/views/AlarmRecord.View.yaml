@@ -1,0 +1,333 @@
+space: "{{enterprise_space}}"
+externalId: AlarmRecord
+name: Alarm record
+description: Record view for OPC UA alarm events and their associated tags.
+version: "{{dm_enterprise_version}}"
+streamId:
+  - "{{ alarm_stream_external_id }}"
+properties:
+  sourceNode:
+    name: Source node
+    description: Node ID of the source object that raised the alarm (for example OPC UA SourceNode)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: sourceNode
+  subConditionName:
+    name: Sub condition name
+    description: Name of the active sub-condition, for alarms with several sub-states
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: subConditionName
+  id:
+    name: ID
+    description: Unique identifier of the alarm event (for example OPC UA EventId)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: id
+  version:
+    name: Version
+    description: Version of the alarm event, used to tell updates to the same event apart
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: version
+  type:
+    name: Type
+    description: Alarm type, for example limit, discrete or off-normal
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: type
+  processSection:
+    name: Process section
+    description: Process section or area of the plant the alarm belongs to
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: processSection
+  qualityText:
+    name: Quality text
+    description: Text form of the quality code
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: qualityText
+  actorId:
+    name: Actor ID
+    description: Identifier of the user or system that acted on the alarm, such as an operator acknowledging it
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: actorId
+  priorityLevel:
+    name: Priority level
+    description: Priority level of the alarm in the alarm system
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: priorityLevel
+  class:
+    name: Class
+    description: Alarm class, for example process, safety or system
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: class
+  changeMask:
+    name: Change mask
+    description: Code for what changed in this event (state, acknowledgement, shelving and so on)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: changeMask
+  eventCategoryName:
+    name: Event category name
+    description: Name of the event category
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: eventCategoryName
+  emitter:
+    name: Emitter
+    description: System or extractor that emitted the alarm event
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: emitter
+  contextAlgorithm:
+    name: Context algorithm
+    description: Algorithm used to link the alarm to a tag
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: contextAlgorithm
+  time:
+    name: Time
+    description: Time the alarm event occurred at the source
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: time
+  eventType:
+    name: Event type
+    description: Event type of the alarm (for example OPC UA EventType)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: eventType
+  shelfExpireTime:
+    name: Shelf expire time
+    description: Time the alarm shelving expires and the alarm is shown again
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: shelfExpireTime
+  eventCategory:
+    name: Event category
+    description: Code of the event category
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: eventCategory
+  sourceName:
+    name: Source name
+    description: Name of the source object that raised the alarm (for example OPC UA SourceName)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: sourceName
+  contextAgent:
+    name: Context agent
+    description: Agent or service that linked the alarm to a tag
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: contextAgent
+  contextConfidenceScore:
+    name: Context confidence score
+    description: Confidence score of the link between the alarm and the tag
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: contextConfidenceScore
+  shelved:
+    name: Shelved
+    description: True if an operator has shelved (temporarily suppressed) the alarm
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: shelved
+  shelvingMode:
+    name: Shelving mode
+    description: Shelving mode, for example one-shot or timed
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: shelvingMode
+  hidden:
+    name: Hidden
+    description: True if the alarm is hidden from the operator display
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: hidden
+  newState:
+    name: New state
+    description: Code of the alarm state after this event
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: newState
+  severity:
+    name: Severity
+    description: Severity of the alarm; 1 (lowest) to 1000 (highest) when the source follows OPC
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: severity
+  message:
+    name: Message
+    description: Alarm message shown to the operator
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: message
+  activeTime:
+    name: Active time
+    description: Time the alarm became active
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: activeTime
+  shelvingReason:
+    name: Shelving reason
+    description: Reason the operator gave for shelving the alarm
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: shelvingReason
+  alarmState:
+    name: Alarm state
+    description: Current alarm state, for example active, acknowledged or cleared
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: alarmState
+  alarmChange:
+    name: Alarm change
+    description: Description of the alarm state change in this event
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: alarmChange
+  newStateText:
+    name: New state text
+    description: Text form of the alarm state after this event
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: newStateText
+  changeMaskText:
+    name: Change mask text
+    description: Text form of the change mask
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: changeMaskText
+  eventCounter:
+    name: Event counter
+    description: Sequence number of the event from the alarm source
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: eventCounter
+  quality:
+    name: Quality
+    description: Quality code of the value that raised the alarm, as reported by the source
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: quality
+  blockedRepetitive:
+    name: Blocked repetitive
+    description: True if the alarm is blocked because it repeats too often (chattering)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: blockedRepetitive
+  conditionName:
+    name: Condition name
+    description: Name of the alarm condition (for example OPC UA ConditionName)
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: conditionName
+  objectDescription:
+    name: Object description
+    description: Description of the source object that raised the alarm
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: objectDescription
+  ackRequired:
+    name: Ack required
+    description: True if the operator must acknowledge the alarm
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: ackRequired
+  tag:
+    name: Tag
+    description: Tag the alarm is linked to
+    container:
+      space: "{{enterprise_space}}"
+      externalId: AlarmRecord
+      type: container
+    containerPropertyIdentifier: tag
+    source:
+      space: "{{enterprise_space}}"
+      externalId: Tag
+      version: "{{dm_enterprise_version}}"
+      type: view

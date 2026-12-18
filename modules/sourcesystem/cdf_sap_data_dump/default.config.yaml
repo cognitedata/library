@@ -3,7 +3,7 @@ enterprise_space: dm_dom_oil_and_gas
 instance_space: inst_cfihos_oil_and_gas
 enterprise_data_model_external_id: OilAndGas_DOM
 dm_enterprise_version: v1
-dataset_external_id: ds_oil_and_gas_domain_model
+dataset_external_id: ds_oil_and_gas_all
 raw_database_sap: raw_asset_all_sap
 # Owned by cdf_pi_data_dump; read by tr_sap_all_to_oil_and_gas_work_order_operation_connection.
 raw_database_pi: raw_timeseries_all_pi

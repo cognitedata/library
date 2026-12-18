@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Tool
+name: Tool
 description: A mechanical implement or device used for cutting, striking, rubbing or
   other manual or industrial processes.
 properties:
@@ -11,7 +12,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionGasGroup
+    name: Explosion protection gas group
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   CFIHOS_40000113:
@@ -22,7 +23,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionZone
+    name: Explosion protection zone
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   CFIHOS_40000503:
@@ -32,7 +33,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature
+    name: Lower limit design temperature
     description: The lowest temperature at which a functional or physical object is
       designed.
   CFIHOS_40000503_UOM:
@@ -43,7 +44,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperatureUom
+    name: Lower limit design temperature UOM
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_40000320:
     type:
@@ -53,7 +54,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pressureEquipmentCategory
+    name: Pressure equipment category
     description: The pressure equipment category according to the pressure equipment
       directive 97/23/EC.
   CFIHOS_40000535:
@@ -63,7 +64,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure
+    name: Upper limit design pressure
     description: The highest pressure at which a functional or physical object is
       designed for.
   CFIHOS_40000535_UOM:
@@ -74,7 +75,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressureUom
+    name: Upper limit design pressure UOM
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -83,7 +84,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature
+    name: Upper limit design temperature
     description: The highest temperature at which a functional or physical object
       is designed.
   CFIHOS_40000536_UOM:
@@ -94,7 +95,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperatureUom
+    name: Upper limit design temperature UOM
     description: Upper limit design temperature UOM, temperature.
   additionalProperties:
     type:
@@ -103,10 +104,10 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties for the CFIHOS class tool
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag

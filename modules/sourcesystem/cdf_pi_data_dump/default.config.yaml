@@ -3,5 +3,5 @@ enterprise_space: dm_dom_oil_and_gas
 instance_space: inst_cfihos_oil_and_gas
 enterprise_data_model_external_id: OilAndGas_DOM
 dm_enterprise_version: v1
-dataset_external_id: ds_oil_and_gas_domain_model
+dataset_external_id: ds_oil_and_gas_all
 raw_database_pi: raw_timeseries_all_pi

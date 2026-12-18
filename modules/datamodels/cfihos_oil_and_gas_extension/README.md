@@ -2,7 +2,7 @@
 
 A tag-centric **enterprise** data model for oil and gas operations that merges data from AVEVA, SAP, OPC UA, and PI into a single queryable structure. Built on the CFIHOS 2.0 standard and deployed as a Cognite Toolkit module extending the Cognite Data Model (CDM) and Industry Data Model (IDM).
 
-> **Companion search solution module:** [`cfihos_oil_and_gas_extension_search`](../cfihos_oil_and_gas_extension_search/README.md) provides a search-optimized solution model that **maps to** the enterprise containers defined here without `implements:`-ing the enterprise views. The two modules version independently and live in separate spaces (`dm_dom_oil_and_gas` vs. `dm_sol_oil_and_gas_search`), so views can share externalIds (e.g. `Tag`, `Equipment`, `WorkOrder`) without collision. See `.cursor/skills/cognite-data-modeling/references/cdf-enterprise-vs-solution.md` for the layering rationale.
+> **Companion search solution module:** [`cfihos_oil_and_gas_extension_search`](../cfihos_oil_and_gas_extension_search/README.md) provides a search-optimized solution model that **maps to** the enterprise containers defined here without `implements:`-ing the enterprise views. The two modules version independently and live in separate spaces (`dm_dom_oil_and_gas` vs. `dm_sol_oil_and_gas_search`), and the search views carry a `Search` prefix (`SearchTag`, `SearchEquipment`, `SearchWorkOrder`) so they are never confused with the enterprise views. For the layering rationale, see `references/cdf-enterprise-vs-solution.md` in the `cdf-data-modeling` skill of the [cognite-ai-tooling-marketplace](https://github.com/cognitedata/cognite-ai-tooling-marketplace).
 
 The model favors **simplicity and denormalization** over strict normalization. Rather than forcing users to join across many small tables, related properties are flattened into fewer, wider views. Time series data from PI and OPC UA is merged into a single `TimeSeriesData` view with prefixed properties (`pi*`, `opcua*`, e.g. `piTag`, `opcuaDataType`), and document data that would normally span document, revision, and file entities is flattened into a single `Files` view. This makes the data immediately accessible to AI tools, search engines, dashboards, and developers — a single query returns everything you need about an entity without complex joins.
 
@@ -18,16 +18,19 @@ The model favors **simplicity and denormalization** over strict normalization. R
 - **Connection transformations** that populate key direct relations (`Tag -> FunctionalLocationProperties`, `Tag -> CommonLCIProperties`, `Tag -> classSpecific`, `Notification -> FailureMode`)
 - **Dependency-aware workflow orchestration** so relation updates run after source and target nodes exist
 - **Unified JSON access on Tag**: CFIHOS class-specific properties and LCI context are available through `Tag.additionalProperties` for one-shot retrieval
-- **Alarm records** stored using Records & Stream service (Container definition `usedFor: record`) containers for event-level data
+- **Alarm records** exposed through the `AlarmRecord` record view, with a direct relation to `Tag`
 
 ## Architecture
 
-![Data Model View Relationships](data_model_views.png)
+![CFIHOS oil and gas data model views and relations](data_model_views.svg)
+
+The figure shows the 29 enterprise views, grouped by purpose: the views over the `Tag` node (orange), the 17 CFIHOS equipment classes (teal), SAP work management (violet) and the views that implement a CDM core type (blue). Arrows point from the view that holds the direct relation to its target. A solid arrow means the target also declares a reverse relation in the enterprise model. A dashed arrow means it does not.
 
 Use the architecture figure as a quick orientation:
 - `Tag` is the central asset node and the single `CogniteAsset` implementer in the enterprise model.
 - Equipment-class, work-management, and context views connect to `Tag` through direct relations.
-- The enterprise `Tag` view holds only the `children` reverse relation (mirroring `CogniteAsset.parent`). All solution-shaped reverse relations (`workOrders`, `notifications`, `timeSeries`, `files`, `equipment`, `failureModes`, `workOrderOperations`, etc.) live in the **search solution module** on its `Tag` view, not here. This keeps the enterprise model decoupled from solution navigation patterns.
+- `Tag` overrides five reverse relations inherited from `CogniteAsset`: `children` through `Tag.parent`, `files` through `Files.assets`, `equipment` through `Equipment.asset`, `timeSeries` through `TimeSeriesData.assets`, and `activities` through `WorkOrder.assets`.
+- Use `SearchTag` for additional navigation to notifications, failure modes, work order operations, and orders that reference the tag as their primary asset.
 
 ### Why the model is split into enterprise + search
 
@@ -41,10 +44,11 @@ The model is delivered as **two modules** that version independently:
 Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 
 1. **Containers are the durable contract.** Solution views map to enterprise *containers* rather than `implements:`-ing enterprise *views*, so the search model can re-shape and re-version without forcing enterprise consumers to migrate.
-2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `Notification.assets`, `TimeSeriesData.assets`, …) belong to the search model, so the matching reverses (`Tag.workOrders`, `Tag.notifications`, `Tag.timeSeries`, …) live on the search-side `Tag` view — not piled onto this enterprise `Tag` view.
-3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `Tag` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its own `Tag` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
-4. **Same externalIds in different spaces are intentional.** Both modules expose views named `Tag`, `Equipment`, `WorkOrder`, etc. They live in different spaces, so there is no collision; this gives consumers consistent names whether they read the enterprise or search model.
-5. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `search_dm_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+2. **Reverse relations stay within their model.** Both `source` and `through.source` reference the view that holds the forward property. For example, `Tag.activities` follows `WorkOrder.assets`, while `SearchTag.workOrders` follows `SearchWorkOrder.assets`.
+3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `Tag` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its `SearchTag` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
+4. **Search views carry a `Search` prefix.** The search model names its views `SearchTag`, `SearchEquipment`, `SearchWorkOrder` and so on, so a consumer can always tell which model a view belongs to.
+5. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `dm_search_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
+6. **No reverse relations between domains.** The enterprise model is one domain today, so the reverse relations between its views (such as `WorkOrder.operations`, `WorkOrder.notifications` and `Equipment.timeSeries`) stay. If you split the enterprise model into several domains (for example asset, maintenance and time series), remove the reverse relations that cross from one domain to another: each domain must be able to change and deploy on its own, and a reverse relation to another domain's view ties the two together. Within one domain reverse relations may stay, but they are not needed — apps and consumers navigate through the search model, which has the full set (such as `SearchTag.workOrders`).
 
 ### CDM extensions (cdf_cdm)
 
@@ -73,11 +77,18 @@ Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 | MaintenanceAndIntegrity | Maintenance and integrity properties linked to tags |
 | 17 CFIHOS equipment class views | Class-specific properties per CFIHOS 2.0 taxonomy |
 
-### Record containers (no view needed)
+### Alarm record view
 
-| Container | Purpose |
-|-----------|---------|
-| AlarmRecord | OPC UA alarm events — queried directly against the container |
+Query OPC UA alarm events through the `AlarmRecord` view using the Records API. It maps all 40 properties
+of the `AlarmRecord` container, including `tag` → `Tag`. The view belongs to a stream, not `OilAndGas_DOM`.
+
+The module creates `alarm_stream_external_id` (default `opcua_all_alarm_record`) using `alarm_stream_template`
+(default `BasicArchive`, for immutable events). Set these before the first deployment. A deployed view version
+cannot switch streams. If you already ingest alarms, a new stream will not contain your existing records.
+
+Toolkit checks `streamsAcl` READ, CREATE and DELETE for stream deployment. Reserve these permissions for
+the deployment administrator. Readers need `streamRecordsAcl` READ in the record space and `dataModelsAcl`
+READ in the schema space.
 
 ## Key design decisions
 
@@ -111,7 +122,7 @@ The default IDM defines `CogniteEquipment` and `CogniteEquipmentType` as separat
 
 All views and view properties carry human-readable `name` fields so the data-modeling checks in the built-in `cdf build` rules pass (see [the `[rules]` section and insight codes](https://docs.cognite.com/cdf/deploy/cdf_toolkit/api/cdf_toml#the-rules-section)). CDM-inherited properties (`name`, `description`, `tags`, `aliases`, and the CogniteSourceable/CogniteSchedulable families) are explicitly defined in each view rather than left as implicit inherits — this gives every property a display name and description that AI tools, search engines, and the CDF UI can surface.
 
-Work-management connection logic is also resilient to sparse source data: `WorkOrderOperation.mainAsset/assets` are backfilled from `maintenanceOrder -> WorkOrder.mainAsset` when operation-level asset references are missing. This improves `Tag <-> WorkOrderOperation` reverse relation coverage.
+Work-management connection logic is also resilient to sparse source data: `WorkOrderOperation.mainAsset/assets` are backfilled from `maintenanceOrder -> WorkOrder.mainAsset` when operation-level asset references are missing. This improves coverage for `SearchTag.workOrderOperations`, which follows `SearchWorkOrderOperation.mainAsset`.
 
 ### additionalProperties as overflow
 
@@ -158,6 +169,7 @@ cfihos_oil_and_gas_extension/
 │   ├── enterprise.Space.yaml    # Schema space
 │   └── instance.Space.yaml      # Instance space
 ├── data_sets/                   # Dataset configuration
+├── streams/                     # Alarm record stream
 ├── auth/                        # Persona groups (admin, dom_producer, ingestion, operator)
 ├── locations/                   # Location filter (loc_oil_and_gas_all)
 └── cfihos_model_config/         # CFIHOS code generator (see below)
@@ -212,7 +224,7 @@ modules
 ├── common
 │   └── cdf_ingestion             # orchestrates all transformations below as one workflow
 └── sourcesystem
-    ├── cdf_pi_data_dump          # optional — time series
+    ├── cdf_pi_data_dump          # time series — referenced by the default workflow
     ├── cdf_sap_data_dump         # required — Tag, Equipment, work-management data
     └── cdf_sharepoint_data_dump  # required — sample files + diagram-annotation pipeline
 ```
@@ -233,7 +245,9 @@ modules
    cdf modules add -d cdf_sharepoint_data_dump
    cdf modules add -d cdf_pi_data_dump
    ```
-2. Upload the sample files (requires Cognite Toolkit >= 0.9) — add to `cdf.toml` once:
+2. Upload the sample data with Cognite Toolkit >= 0.9. The commands load CSV rows into
+   RAW and upload the SharePoint PDFs to CDF. They do not run the transformations.
+   Add to `cdf.toml` once:
    ```toml
    [plugins]
    data = true
@@ -245,8 +259,12 @@ modules
    cdf data upload dir modules/sourcesystem/cdf_pi_data_dump/upload_data --cdf-project <project>
    ```
    Prepend your organization directory name if `modules/` sits under one.
-3. Trigger `wf_all_ingestion` workflow through CDF UI
-4. Verify: `Tag`, `Equipment`, and `Files` instances appear in `dm_dom_oil_and_gas`, and annotated
+3. After all three uploads finish, trigger `wf_all_ingestion` once in the CDF UI.
+   The [shared workflow](../../common/cdf_ingestion/workflows/v1.WorkflowVersion.yaml)
+   runs the SAP, PI and SharePoint transformations in dependency order. No source-specific
+   workflows are needed.
+4. Verify: `Tag`, `Equipment`, and `Files` instances appear in the configured instance space
+   (default `inst_cfihos_oil_and_gas`), and annotated
    files show populated `assets` relations once the diagram-annotation transformations complete.
 
 ### Data Purge
@@ -283,11 +301,33 @@ Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` 
 | `producer_oil_and_gas_pp_dev` | `auth/ingestion.Group.yaml` | Run dump transformations and workflows: RAW READ, instance WRITE |
 | `producer_oil_and_gas_wf_dev` | `auth/operator.Group.yaml` | Trigger and monitor dump workflows; no instance or schema WRITE |
 
+For the standalone pipeline and operator groups, set `workflow_dataset_external_id` to match
+`cdf_ingestion.dataset` (default `ds_ingestion_all`), which owns `wf_all_ingestion`. Keep
+`dataset_external_id` aligned with the dump transformations (default `ds_oil_and_gas_all`).
+Add the workflow setting to existing environment configs before building. If you deploy only
+the model, omit the two pipeline groups unless the referenced workflow dataset already exists.
+
 ## Versioning policy
 
 - `dm_enterprise_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
-- Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes require a documented migration (export → recreate → re-ingest), not a version bump.
-- The search solution model has its own `search_dm_version` and bumps independently.
+- Containers are **unversioned** and additive. A view version bump does not migrate stored values. For incompatible changes, migrate to a new container and keep the old one available while its data is needed.
+- The search solution model has its own `dm_search_version` and bumps independently.
+
+### Upgrading existing projects to AT-239
+
+**Projects with data to retain:** do not run `cdf clean` as a migration step.
+
+1. Keep existing container properties and add the new camelCase properties alongside them. Publish new
+   enterprise and Search view versions for breaking changes, keeping the old views available.
+2. Update writers and backfill the renamed node properties from the source. Verify values and relations
+   through the new views before switching readers.
+3. Preserve the original `AlarmRecord` container and stream. Keep a read path for historical field names
+   and update producers for new events. Immutable records cannot be updated in place.
+   [Deleting a record container permanently breaks access to its records](https://docs.cognite.com/cdf/dm/records/concepts/records_and_streams#record-containers),
+   even if you recreate it with the same ID.
+
+**Disposable demos only:** prefer a fresh project and reload the samples. If resetting an isolated demo,
+review `cdf clean --dry-run` first. Plain `cdf clean` skips populated containers; `--drop-data` is destructive.
 
 ## Consumers
 
@@ -295,16 +335,21 @@ Maintain this list. Update in the same PR that bumps `dm_enterprise_version`. Un
 
 | Consumer | Pinned version | Owner | Notes |
 |----------|---------------|-------|-------|
-| `cfihos_oil_and_gas_extension_search` | v1 | this repo | Maps to enterprise containers; reverse relations live there. |
+| `cfihos_oil_and_gas_extension_search` | v1 | this repo | Maps to enterprise containers and defines its own reverse relations. |
 | _(add other consumers)_ | — | — | Atlas AI, IndustryCanvas, custom apps, etc. |
 
 When deprecating an enterprise view, mark it in the view `description` with `[DEPRECATED — replaced by …]` and keep it deployed for a minimum 90-day window.
 
 ## Changelog
 
+- **Navigation (AT-239):** `Tag.files`, `Tag.equipment`, `Tag.timeSeries` and `Tag.activities` now return enterprise views instead of generic CDM views. `Tag.activities` returns work orders only. The template stays at v1. For an existing deployment, check whether consumers need the broader CDM results and version the enterprise model before migrating those consumers.
 - **Breaking (AT-239):** data model `dm_oil_and_gas_domain_model` → `OilAndGas_DOM`; location filter `cfihos_og_edm_location_filter` → `loc_oil_and_gas_all`; groups `gp_cdf_owner_*` / `gp_cdf_read_*` → persona groups `admin_oil_and_gas_all_dev`, `producer_oil_and_gas_{dom,pp,wf}_dev`. Config keys `data_model_external_id` / `data_model_name` → `enterprise_data_model_external_id` / `enterprise_data_model_name`; `owner_source_id` / `read_source_id` → `{admin,dom_producer,ingestion,operator}_source_id`.
 - **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
-- **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, data model and data set display names use sentence case. Existing deployments: run `cdf clean` first — bumping `dm_enterprise_version` only versions the views, and the old container properties stay next to the new ones, so data must be re-ingested.
+- **Breaking (AT-239):** data set `ds_oil_and_gas_domain_model` → `ds_oil_and_gas_all` (`dataset_external_id` here and in `cdf_sap_data_dump`, `cdf_pi_data_dump` and `cdf_sharepoint_data_dump`). CDF data sets cannot be deleted: after the deploy the resources sit in the new data set and the old one stays empty.
+- **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, container, data model and data set display names use sentence case (every container now has one, e.g. `Time series data`), and so do the property display names in the views, containers and search views (`Design pressure max UOM`, `PI point ID`); the CFIHOS generator writes container property names the same way. See [Upgrading existing projects](#upgrading-existing-projects-to-at-239).
+- **Non-breaking (AT-239):** every property in the 12 hand-written enterprise containers has a description, copied from the view property that maps it; the `AlarmRecord` view and container share descriptions based on OPC alarm and event fields. `FailureMode.assets` has a btree index, like every other direct relation in the enterprise containers. Clearer descriptions for `WorkOrder.notSystemStatus`, `WorkOrderOperation.workAboveSeas`, the four PI compression and exception times and `Files.revisionFiles` (view, container and search view), and the data model description no longer names a past delivery date. Deploys in place with no version bump.
+- **Non-breaking (AT-239):** `Tag` indexes `cfihosTagClassCodeIndex` → `cfihosTagClassCode` and `facilityIndex` → `facility`, so every index is named after its property (`facility` for `CFIHOS_10000005`). Deploying drops and rebuilds the two indexes; data is unchanged.
+- **Docs (AT-239):** the architecture diagram is now `data_model_views.svg` (the drawio and PNG are removed), and design principle 6 says when to drop reverse relations if the enterprise model is split into domains.
 
 - Toolkit 0.9: `cdf data upload dir` examples pass `--cdf-project <project>`; the Neat reference is replaced by the built-in `cdf build` rules; Toolkit >= 0.9 required for the sample-data upload.
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.

@@ -45,7 +45,7 @@ capabilities:
       scope:
         datasetScope:
           ids:
-            - "{{dataset_external_id}}"
+            - "{{workflow_dataset_external_id}}"
   # resolve views and containers (no WRITE, no search space)
   - dataModelsAcl:
       actions:
