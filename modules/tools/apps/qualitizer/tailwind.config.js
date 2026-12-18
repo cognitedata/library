@@ -9,4 +9,3 @@ export default {
     "@aura": "https://cognitedata.github.io/aura/r/{name}.json",
   },
 };
-

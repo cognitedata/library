@@ -1,6 +1,6 @@
 import type { CogniteClient } from "@cognite/sdk";
-import { cachedTransformationJobs } from "./transformations-cache";
 import { toTimestamp } from "@/shared/time-utils";
+import { cachedTransformationJobs } from "./transformations-cache";
 
 type TxJob = {
   id?: number | string;
@@ -87,8 +87,9 @@ async function fetchPage(
   limit: string,
   cursor?: string
 ): Promise<{ items: TxJob[]; nextCursor?: string }> {
-  const response = (await withJobsRequestSlot(async () =>
-    (await cachedTransformationJobs(sdk, transformationId, limit, cursor)) as TxJobsResponse
+  const response = (await withJobsRequestSlot(
+    async () =>
+      (await cachedTransformationJobs(sdk, transformationId, limit, cursor)) as TxJobsResponse
   )) as TxJobsResponse;
   return {
     items: response.data?.items ?? [],
@@ -134,7 +135,8 @@ async function loadWindowIntoState(
 ): Promise<StoredState> {
   const key = stateKey(sdk.project, transformationId);
   const existing = stateByTransformation.get(key);
-  const needsRestart = !existing || existing.coverageStart == null || windowStart < existing.coverageStart;
+  const needsRestart =
+    !existing || existing.coverageStart == null || windowStart < existing.coverageStart;
   if (!needsRestart) {
     const now = Date.now();
     if (now - existing.lastFetched > CACHE_REFRESH_INTERVAL_MS) {

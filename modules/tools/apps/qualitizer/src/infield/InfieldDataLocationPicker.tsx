@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { ApiError } from "@/shared/ApiError";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ApiError } from "@/shared/ApiError";
 import { LoadProgressCard } from "@/shared/LoadProgressCard";
-import { INFIELD_LOCATION_CONFIG_VIEW } from "./useInfieldDataLocations";
 import type { InfieldDataLocationOption, InfieldLoadProgress, LoadState } from "./types";
+import { INFIELD_LOCATION_CONFIG_VIEW } from "./useInfieldDataLocations";
 
 type InfieldDataLocationPickerProps = {
   title: string;
@@ -84,7 +84,10 @@ export function InfieldDataLocationPicker({
 
         {locationOptions.length > 0 ? (
           <div className="max-w-xl">
-            <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor={locationSelectId}>
+            <label
+              className="mb-1 block text-xs font-medium text-slate-600"
+              htmlFor={locationSelectId}
+            >
               Location
             </label>
             <select

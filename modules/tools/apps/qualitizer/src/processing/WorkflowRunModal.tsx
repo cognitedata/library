@@ -66,9 +66,7 @@ export function WorkflowRunModal({
               {t("processing.modal.workflow.section.details")}
             </div>
             {workflowDetailsStatus === "loading" ? (
-              <div className="text-sm text-slate-600">
-                {t("processing.modal.workflow.loading")}
-              </div>
+              <div className="text-sm text-slate-600">{t("processing.modal.workflow.loading")}</div>
             ) : null}
             {workflowDetailsStatus === "error" ? (
               <div className="text-sm text-red-600">

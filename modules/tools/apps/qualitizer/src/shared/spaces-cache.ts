@@ -95,7 +95,10 @@ function ingestSpacesListResponse(
   }
 }
 
-function assembleSpacesFromCache(stem: string, state: ListEnumeration): Record<string, unknown>[] | null {
+function assembleSpacesFromCache(
+  stem: string,
+  state: ListEnumeration
+): Record<string, unknown>[] | null {
   const out: Record<string, unknown>[] = [];
   for (const ik of state.orderedKeys) {
     const row = spacesListItemCache.get(spaceListItemLruKey(stem, ik));

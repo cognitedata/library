@@ -54,8 +54,7 @@ const fallbackStrings: Record<string, string> = {
   "apiError.docsLink": "Open API docs",
   "apiError.permissionsHint":
     "Required permissions are listed at the top of each documentation page.",
-  "apiError.networkHint":
-    "This can happen if you are offline or the backend is not responding.",
+  "apiError.networkHint": "This can happen if you are offline or the backend is not responding.",
   "apiError.timeoutHint":
     "The request timed out (HTTP 408). Try reducing query scope, lowering load, or retrying later.",
   "apiError.section.timeout": "Timeout diagnostics",
@@ -171,25 +170,35 @@ export function ApiError({ message, api, requestBody, details, className }: ApiE
                   <div className="font-semibold">{fallbackStrings["apiError.section.timeout"]}</div>
                   <div className="mt-1 space-y-1">
                     <div>
-                      <span className="font-medium">{fallbackStrings["apiError.section.statusCode"]}: </span>
+                      <span className="font-medium">
+                        {fallbackStrings["apiError.section.statusCode"]}:{" "}
+                      </span>
                       {statusCode ?? "408"}
                     </div>
                     <div>
-                      <span className="font-medium">{fallbackStrings["apiError.section.requestId"]}: </span>
+                      <span className="font-medium">
+                        {fallbackStrings["apiError.section.requestId"]}:{" "}
+                      </span>
                       {requestId ?? fallbackStrings["apiError.section.unavailable"]}
                     </div>
                     <div>
-                      <span className="font-medium">{fallbackStrings["apiError.section.api"]}: </span>
+                      <span className="font-medium">
+                        {fallbackStrings["apiError.section.api"]}:{" "}
+                      </span>
                       {api ?? fallbackStrings["apiError.section.unavailable"]}
                     </div>
                     <div>
-                      <span className="font-medium">{fallbackStrings["apiError.section.request"]}: </span>
+                      <span className="font-medium">
+                        {fallbackStrings["apiError.section.request"]}:{" "}
+                      </span>
                       {requestBody !== undefined
                         ? "See request body section above."
                         : fallbackStrings["apiError.section.unavailable"]}
                     </div>
                     <div>
-                      <span className="font-medium">{fallbackStrings["apiError.section.rawMessage"]}: </span>
+                      <span className="font-medium">
+                        {fallbackStrings["apiError.section.rawMessage"]}:{" "}
+                      </span>
                       {message}
                     </div>
                   </div>

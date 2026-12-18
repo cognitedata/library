@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useLayoutEffect, useRef } from "react";
 import { isForbiddenError } from "@/shared/cdf-errors";
 import type { LoadState, ProcessingRequestStats } from "./types";
 
@@ -17,10 +17,7 @@ export function processingWindowKey(
 }
 
 /** Clears series state when the hour window changes (not on serial phase advances). */
-export function useProcessingWindowSessionReset(
-  windowSessionKey: string,
-  reset: () => void
-) {
+export function useProcessingWindowSessionReset(windowSessionKey: string, reset: () => void) {
   const lastKeyRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {

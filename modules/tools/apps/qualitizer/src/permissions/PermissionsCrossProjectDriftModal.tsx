@@ -35,7 +35,10 @@ export function PermissionsCrossProjectDriftModal({
         aria-labelledby="permissions-cross-project-drift-title"
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
-          <h3 id="permissions-cross-project-drift-title" className="text-lg font-semibold text-slate-900">
+          <h3
+            id="permissions-cross-project-drift-title"
+            className="text-lg font-semibold text-slate-900"
+          >
             {t("permissions.crossProject.driftModalTitle", {
               capability: capabilityName,
               project: projectUrlName,

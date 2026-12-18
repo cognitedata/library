@@ -1,16 +1,16 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchTransformationsByIds } from "@/transformations/fetchTransformationsByIds";
+import { loadLatestTransformationJob } from "@/transformations/transformation-jobs-service";
 import {
   dataModelKeyFromInteractionRef,
   extractDataModelRefs,
 } from "@/transformations/transformationChecks";
-import { fetchTransformationsByIds } from "@/transformations/fetchTransformationsByIds";
 import {
   cachedTransformationJobMetrics,
   cachedTransformationsList,
 } from "@/transformations/transformations-cache";
-import { loadLatestTransformationJob } from "@/transformations/transformation-jobs-service";
-import type { NoopTransformation, DmvInconsistency } from "./transformations-health-types";
+import type { DmvInconsistency, NoopTransformation } from "./transformations-health-types";
 import { TRANSFORMATIONS_HEALTH_TX_PAGE_SIZE } from "./transformations-health-types";
 import type { LoadState } from "./types";
 
@@ -146,7 +146,10 @@ export function useTransformationsHealthChecks({
         if (cancelled) return;
 
         setChecksLoadingPhase("dmv");
-        const byModel = new Map<string, { space: string; externalId: string; usages: ModelUsage[] }>();
+        const byModel = new Map<
+          string,
+          { space: string; externalId: string; usages: ModelUsage[] }
+        >();
         for (const tr of items) {
           if (cancelled) return;
           let query = tr.query ?? "";
@@ -239,7 +242,8 @@ export function useTransformationsHealthChecks({
         }
       } catch (error) {
         if (!cancelled) {
-          const msg = error instanceof Error ? error.message : "Failed to run transformation checks";
+          const msg =
+            error instanceof Error ? error.message : "Failed to run transformation checks";
           setDmvError(msg);
           setNoopError(msg);
           setDmvStatus("error");

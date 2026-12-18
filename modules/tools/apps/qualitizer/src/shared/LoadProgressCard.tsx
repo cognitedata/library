@@ -2,12 +2,18 @@ import type { LoadProgress } from "./dms-types";
 
 export function LoadProgressCard({ progress }: { progress: LoadProgress }) {
   const percent =
-    progress.total > 0 ? Math.round((100 * progress.current) / progress.total) : progress.current > 0 ? 100 : 30;
+    progress.total > 0
+      ? Math.round((100 * progress.current) / progress.total)
+      : progress.current > 0
+        ? 100
+        : 30;
 
   return (
     <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
       <div className="text-sm font-medium text-slate-800">{progress.phase}</div>
-      {progress.detail ? <div className="mt-1 text-xs text-slate-600">{progress.detail}</div> : null}
+      {progress.detail ? (
+        <div className="mt-1 text-xs text-slate-600">{progress.detail}</div>
+      ) : null}
       {progress.total > 0 ? (
         <div className="mt-1 text-xs text-slate-600">
           {progress.current} / {progress.total}

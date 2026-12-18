@@ -1,16 +1,16 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
-import { useI18n } from "@/shared/i18n";
-import { usePrivateMode } from "@/shared/PrivateModeContext";
-import { ApiError } from "@/shared/ApiError";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { LoadState } from "@/processing/types";
-import { formatDuration, formatIso, toTimestamp } from "@/shared/time-utils";
 import {
   isFailed as isFailedStatus,
   isSuccess as isSuccessStatus,
   uptimePercentage,
 } from "@/health-checks/run-health/uptime";
+import type { LoadState } from "@/processing/types";
+import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
+import { useI18n } from "@/shared/i18n";
+import { usePrivateMode } from "@/shared/PrivateModeContext";
+import { formatDuration, formatIso, toTimestamp } from "@/shared/time-utils";
 
 function formatDurationShort(ms: number | undefined): string {
   if (ms == null) return "—";
@@ -29,13 +29,14 @@ function formatPrettyNumber(n: number): string {
   const m = n / 1_000_000;
   return m % 1 === 0 ? `${m}M` : `${m.toFixed(1)}M`;
 }
-import {
-  parseTransformationQuery,
-  getParsedInsightCounts,
-  type ParsedInsightCounts,
-  type ParsedInsight,
-} from "./transformationChecks";
+
 import { TransformationsHelpModal } from "./TransformationsHelpModal";
+import {
+  getParsedInsightCounts,
+  type ParsedInsight,
+  type ParsedInsightCounts,
+  parseTransformationQuery,
+} from "./transformationChecks";
 
 function CellSpinner() {
   return (
@@ -47,11 +48,8 @@ function CellSpinner() {
 }
 
 import { getTransformationPreviewUrl } from "@/shared/cdf-browser-url";
-import {
-  cachedTransformationJobMetrics,
-  cachedTransformationsList,
-} from "./transformations-cache";
 import { loadTransformationJobsForWindow } from "./transformation-jobs-service";
+import { cachedTransformationJobMetrics, cachedTransformationsList } from "./transformations-cache";
 
 function ExternalLinkIcon({ className }: { className?: string }) {
   return (
@@ -132,9 +130,7 @@ function buildCtePreviewQuery(
     return { query: body, displayQuery: body, isIndependent: true };
   }
   const through = names.slice(0, index + 1);
-  const withClauses = through
-    .map((n) => `${n} AS (${bodies[n]?.trim() || "SELECT 1"})`)
-    .join(", ");
+  const withClauses = through.map((n) => `${n} AS (${bodies[n]?.trim() || "SELECT 1"})`).join(", ");
   const fullQuery = `WITH ${withClauses} SELECT * FROM ${targetName} LIMIT 10`;
   return {
     query: fullQuery,
@@ -369,38 +365,34 @@ export function TransformationsList({
         const nextLatest: Record<string, string | null> = {};
 
         let jobsProcessed = 0;
-        await runWithConcurrencyLimit(
-          items,
-          TRANSFORMATIONS_JOBS_CONCURRENCY,
-          async (item) => {
-            if (cancelled) return;
-            const id = String(item.id);
-            try {
-              const jobs = (await loadTransformationJobsForWindow({
-                sdk,
-                transformationId: id,
-                windowStart,
-                windowEnd,
-              })) as TransformationJobSummary[];
-              const { count, lastRun, totalMs, latestJobId, success, failed, uptime } =
-                computeTransformationJobStats(jobs, windowStart, windowEnd);
-              nextStats[id] = { count, lastRun, totalMs };
-              nextUptime[id] = { success, failed, uptime };
-              nextLatest[id] = latestJobId;
-            } catch {
-              nextStats[id] = { count: 0, totalMs: 0 };
-              nextUptime[id] = { success: 0, failed: 0, uptime: 100 };
-              nextLatest[id] = null;
-            } finally {
-              jobsProcessed += 1;
-              if (!cancelled) {
-                setLoadingMessage(
-                  `Computing total time for sorting... ${jobsProcessed}/${items.length} (${Math.max(0, items.length - jobsProcessed)} remaining)`
-                );
-              }
+        await runWithConcurrencyLimit(items, TRANSFORMATIONS_JOBS_CONCURRENCY, async (item) => {
+          if (cancelled) return;
+          const id = String(item.id);
+          try {
+            const jobs = (await loadTransformationJobsForWindow({
+              sdk,
+              transformationId: id,
+              windowStart,
+              windowEnd,
+            })) as TransformationJobSummary[];
+            const { count, lastRun, totalMs, latestJobId, success, failed, uptime } =
+              computeTransformationJobStats(jobs, windowStart, windowEnd);
+            nextStats[id] = { count, lastRun, totalMs };
+            nextUptime[id] = { success, failed, uptime };
+            nextLatest[id] = latestJobId;
+          } catch {
+            nextStats[id] = { count: 0, totalMs: 0 };
+            nextUptime[id] = { success: 0, failed: 0, uptime: 100 };
+            nextLatest[id] = null;
+          } finally {
+            jobsProcessed += 1;
+            if (!cancelled) {
+              setLoadingMessage(
+                `Computing total time for sorting... ${jobsProcessed}/${items.length} (${Math.max(0, items.length - jobsProcessed)} remaining)`
+              );
             }
           }
-        );
+        });
 
         const firstPage = [...items]
           .sort((a, b) => {
@@ -429,10 +421,9 @@ export function TransformationsList({
             continue;
           }
           try {
-            const metricsRes = (await cachedTransformationJobMetrics(
-              sdk,
-              jobId
-            )) as { data?: { items?: JobMetricItem[] } };
+            const metricsRes = (await cachedTransformationJobMetrics(sdk, jobId)) as {
+              data?: { items?: JobMetricItem[] };
+            };
             nextMetrics[id] = aggregateJobMetrics(metricsRes.data?.items ?? []);
             metricsJobFetchedRef.current[id] = jobId;
           } catch {
@@ -444,8 +435,7 @@ export function TransformationsList({
         if (!cancelled) {
           setTransformations(items);
           const toSelect =
-            toSelectRef.current &&
-            items.some((t) => String(t.id) === toSelectRef.current)
+            toSelectRef.current && items.some((t) => String(t.id) === toSelectRef.current)
               ? toSelectRef.current
               : null;
           setSelectedId(toSelect);
@@ -462,9 +452,7 @@ export function TransformationsList({
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorMessage(
-            error instanceof Error ? error.message : t("transformations.list.error")
-          );
+          setErrorMessage(error instanceof Error ? error.message : t("transformations.list.error"));
           setStatus("error");
           setLoadingMessage(null);
         }
@@ -496,11 +484,9 @@ export function TransformationsList({
     });
   }, [transformations, debouncedSearchQuery]);
 
-  const filterPendingDebounce =
-    searchQuery.trim() !== "" && searchQuery !== debouncedSearchQuery;
+  const filterPendingDebounce = searchQuery.trim() !== "" && searchQuery !== debouncedSearchQuery;
   const filterTooShort =
-    searchQuery.trim().length > 0 &&
-    searchQuery.trim().length < TRANSFORMATIONS_FILTER_MIN_CHARS;
+    searchQuery.trim().length > 0 && searchQuery.trim().length < TRANSFORMATIONS_FILTER_MIN_CHARS;
 
   const sortedTransformations = useMemo(() => {
     const items = [...filteredTransformations];
@@ -540,11 +526,7 @@ export function TransformationsList({
   const totalPages = Math.max(1, Math.ceil(sortedTransformations.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
   const currentPageItems = useMemo(
-    () =>
-      sortedTransformations.slice(
-        safePage * PAGE_SIZE,
-        safePage * PAGE_SIZE + PAGE_SIZE
-      ),
+    () => sortedTransformations.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE),
     [sortedTransformations, safePage]
   );
 
@@ -582,7 +564,10 @@ export function TransformationsList({
             if (!cancelled) {
               startTransition(() => {
                 setStatsById((prev) => ({ ...prev, [id]: { count: 0, totalMs: 0 } }));
-                setUptimeById((prev) => ({ ...prev, [id]: { success: 0, failed: 0, uptime: 100 } }));
+                setUptimeById((prev) => ({
+                  ...prev,
+                  [id]: { success: 0, failed: 0, uptime: 100 },
+                }));
                 setLatestJobById((prev) => ({ ...prev, [id]: null }));
               });
             }
@@ -656,10 +641,9 @@ export function TransformationsList({
           continue;
         }
         try {
-          const metricsRes = (await cachedTransformationJobMetrics(
-            sdk,
-            jobId
-          )) as { data?: { items?: JobMetricItem[] } };
+          const metricsRes = (await cachedTransformationJobMetrics(sdk, jobId)) as {
+            data?: { items?: JobMetricItem[] };
+          };
           const metricItems = metricsRes.data?.items ?? [];
           const agg = aggregateJobMetrics(metricItems);
           if (!cancelled) {
@@ -736,7 +720,10 @@ export function TransformationsList({
         }
         if (trimmed[index] === "/" && trimmed[index + 1] === "*") {
           index += 2;
-          while (index < trimmed.length && !(trimmed[index] === "*" && trimmed[index + 1] === "/")) {
+          while (
+            index < trimmed.length &&
+            !(trimmed[index] === "*" && trimmed[index + 1] === "/")
+          ) {
             index += 1;
           }
           if (trimmed[index] === "*" && trimmed[index + 1] === "/") {
@@ -778,7 +765,10 @@ export function TransformationsList({
         }
         if (trimmed[index] === "/" && trimmed[index + 1] === "*") {
           index += 2;
-          while (index < trimmed.length && !(trimmed[index] === "*" && trimmed[index + 1] === "/")) {
+          while (
+            index < trimmed.length &&
+            !(trimmed[index] === "*" && trimmed[index + 1] === "/")
+          ) {
             index += 1;
           }
           if (trimmed[index] === "*" && trimmed[index + 1] === "/") {
@@ -884,13 +874,21 @@ export function TransformationsList({
     let cancelled = false;
     setCteQueryExpanded(new Set());
     // Pre-populate all CTEs as "idle" (waiting in queue) with their queries so we can show them
-    const initial: Record<string, { status: LoadState; rows: Array<Record<string, unknown>>; query?: string; fullQuery?: string }> = {};
+    const initial: Record<
+      string,
+      {
+        status: LoadState;
+        rows: Array<Record<string, unknown>>;
+        query?: string;
+        fullQuery?: string;
+      }
+    > = {};
     for (const name of cteInfo.names) {
-      const { query: previewQuery, displayQuery, isIndependent } = buildCtePreviewQuery(
-        cteInfo.names,
-        cteInfo.bodies,
-        name
-      );
+      const {
+        query: previewQuery,
+        displayQuery,
+        isIndependent,
+      } = buildCtePreviewQuery(cteInfo.names, cteInfo.bodies, name);
       initial[name] = {
         status: "idle",
         rows: [],
@@ -903,15 +901,20 @@ export function TransformationsList({
       for (const name of cteInfo.names) {
         // Run each CTE preview serially, starting with the first
         if (cancelled) return;
-        const { query: previewQuery, displayQuery, isIndependent } = buildCtePreviewQuery(
-          cteInfo.names,
-          cteInfo.bodies,
-          name
-        );
+        const {
+          query: previewQuery,
+          displayQuery,
+          isIndependent,
+        } = buildCtePreviewQuery(cteInfo.names, cteInfo.bodies, name);
         const fullQuery = isIndependent ? undefined : previewQuery;
         setCtePreviews((prev) => ({
           ...prev,
-          [name]: { status: "loading", rows: [], query: displayQuery, ...(fullQuery != null && { fullQuery }) },
+          [name]: {
+            status: "loading",
+            rows: [],
+            query: displayQuery,
+            ...(fullQuery != null && { fullQuery }),
+          },
         }));
         const startMs = performance.now();
         try {
@@ -933,10 +936,7 @@ export function TransformationsList({
             };
           };
           const rows =
-            response.data?.results?.items ??
-            response.data?.items ??
-            response.data?.rows ??
-            [];
+            response.data?.results?.items ?? response.data?.items ?? response.data?.rows ?? [];
           const durationMs = Math.round(performance.now() - startMs);
           if (!cancelled) {
             setCtePreviews((prev) => ({
@@ -1053,7 +1053,10 @@ export function TransformationsList({
                       <table className="w-full border-collapse text-left text-xs">
                         <thead className="sticky top-0 bg-slate-50 text-slate-600">
                           <tr>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.name")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.name")}
+                            >
                               <button
                                 type="button"
                                 className="flex items-center gap-1 text-left hover:text-slate-900"
@@ -1063,7 +1066,10 @@ export function TransformationsList({
                                 {sortKey === "name" ? (sortDesc ? " ↓" : " ↑") : ""}
                               </button>
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.runs24h")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.runs24h")}
+                            >
                               <button
                                 type="button"
                                 className="flex items-center gap-1 text-left hover:text-slate-900"
@@ -1073,7 +1079,10 @@ export function TransformationsList({
                                 {sortKey === "count" ? (sortDesc ? " ↓" : " ↑") : ""}
                               </button>
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.lastRun")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.lastRun")}
+                            >
                               <button
                                 type="button"
                                 className="flex items-center gap-1 text-left hover:text-slate-900"
@@ -1083,7 +1092,10 @@ export function TransformationsList({
                                 {sortKey === "lastRun" ? (sortDesc ? " ↓" : " ↑") : ""}
                               </button>
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.totalTime")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.totalTime")}
+                            >
                               <button
                                 type="button"
                                 className="flex items-center gap-1 text-left hover:text-slate-900"
@@ -1099,50 +1111,126 @@ export function TransformationsList({
                             >
                               Uptime 24h
                             </th>
-                            <th className="whitespace-nowrap px-2 py-2 font-medium" title="Successful jobs over the last 24h.">
+                            <th
+                              className="whitespace-nowrap px-2 py-2 font-medium"
+                              title="Successful jobs over the last 24h."
+                            >
                               <button
                                 type="button"
                                 className="flex items-center gap-1 text-left hover:text-slate-900"
                                 onClick={() => toggleSort("success")}
                               >
-                                S
-                                {sortKey === "success" ? (sortDesc ? " ↓" : " ↑") : ""}
+                                S{sortKey === "success" ? (sortDesc ? " ↓" : " ↑") : ""}
                               </button>
                             </th>
-                            <th className="whitespace-nowrap px-2 py-2 font-medium" title="Failed jobs over the last 24h.">
+                            <th
+                              className="whitespace-nowrap px-2 py-2 font-medium"
+                              title="Failed jobs over the last 24h."
+                            >
                               <button
                                 type="button"
                                 className="flex items-center gap-1 text-left hover:text-slate-900"
                                 onClick={() => toggleSort("failed")}
                               >
-                                F
-                                {sortKey === "failed" ? (sortDesc ? " ↓" : " ↑") : ""}
+                                F{sortKey === "failed" ? (sortDesc ? " ↓" : " ↑") : ""}
                               </button>
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.reads")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.reads")}
+                            >
                               {t("transformations.list.reads")}
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.writes")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.writes")}
+                            >
                               {t("transformations.list.writes")}
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.noops")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.noops")}
+                            >
                               {t("transformations.list.noops")}
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.rateLimit429")}>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.rateLimit429")}
+                            >
                               {t("transformations.list.rateLimit429")}
                             </th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.err")}>Err</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.stmt")}>Stmt</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.tok")}>Tok</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.tbl")}>Tbl</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.cte")}>CTE</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.dm")}>DM</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.node")}>Node</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.unit")}>Unit</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.like")}>Like</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.rlike")}>Rlike</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.reg")}>Reg</th>
-                            <th className="px-2 py-2 font-medium" title={t("transformations.list.columnHelp.nest")}>Nest</th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.err")}
+                            >
+                              Err
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.stmt")}
+                            >
+                              Stmt
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.tok")}
+                            >
+                              Tok
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.tbl")}
+                            >
+                              Tbl
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.cte")}
+                            >
+                              CTE
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.dm")}
+                            >
+                              DM
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.node")}
+                            >
+                              Node
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.unit")}
+                            >
+                              Unit
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.like")}
+                            >
+                              Like
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.rlike")}
+                            >
+                              Rlike
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.reg")}
+                            >
+                              Reg
+                            </th>
+                            <th
+                              className="px-2 py-2 font-medium"
+                              title={t("transformations.list.columnHelp.nest")}
+                            >
+                              Nest
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -1162,11 +1250,7 @@ export function TransformationsList({
                               >
                                 <td className={`px-2 py-2 text-sm font-medium${pc}`}>{label}</td>
                                 <td className="px-2 py-2">
-                                  {!statsReady ? (
-                                    <CellSpinner />
-                                  ) : (
-                                    stats.count
-                                  )}
+                                  {!statsReady ? <CellSpinner /> : stats.count}
                                 </td>
                                 <td className="px-2 py-2">
                                   {!statsReady ? (
@@ -1189,7 +1273,9 @@ export function TransformationsList({
                                 <td className="px-2 py-2 tabular-nums">
                                   {!statsReady ? (
                                     <CellSpinner />
-                                  ) : (uptimeById[id]?.success ?? 0) + (uptimeById[id]?.failed ?? 0) > 0 ? (
+                                  ) : (uptimeById[id]?.success ?? 0) +
+                                      (uptimeById[id]?.failed ?? 0) >
+                                    0 ? (
                                     <span
                                       className={`font-semibold ${(uptimeById[id]?.failed ?? 0) > 0 ? "text-red-700" : "text-slate-900"}`}
                                     >
@@ -1203,7 +1289,9 @@ export function TransformationsList({
                                   {!statsReady ? (
                                     <CellSpinner />
                                   ) : (
-                                    <span className="text-xs text-slate-900">{uptimeById[id]?.success ?? 0}</span>
+                                    <span className="text-xs text-slate-900">
+                                      {uptimeById[id]?.success ?? 0}
+                                    </span>
                                   )}
                                 </td>
                                 <td className="whitespace-nowrap px-2 py-2 tabular-nums">
@@ -1226,15 +1314,24 @@ export function TransformationsList({
                                 </td>
                                 {(() => {
                                   const m = metricsById[id];
-                                  const noop_eq_writes = m != null && m.writes > 0 && m.noops === m.writes;
+                                  const noop_eq_writes =
+                                    m != null && m.writes > 0 && m.noops === m.writes;
                                   const redCls = noop_eq_writes ? " bg-red-100 text-red-800" : "";
                                   return (
                                     <>
                                       <td className={`px-2 py-2 tabular-nums${redCls}`}>
-                                        {m === undefined ? <CellSpinner /> : formatPrettyNumber(m.writes)}
+                                        {m === undefined ? (
+                                          <CellSpinner />
+                                        ) : (
+                                          formatPrettyNumber(m.writes)
+                                        )}
                                       </td>
                                       <td className={`px-2 py-2 tabular-nums${redCls}`}>
-                                        {m === undefined ? <CellSpinner /> : formatPrettyNumber(m.noops)}
+                                        {m === undefined ? (
+                                          <CellSpinner />
+                                        ) : (
+                                          formatPrettyNumber(m.noops)
+                                        )}
                                       </td>
                                     </>
                                   );
@@ -1247,13 +1344,7 @@ export function TransformationsList({
                                   )}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.errors
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.errors : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
                                   {!countsReady ? (
@@ -1265,31 +1356,13 @@ export function TransformationsList({
                                   )}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.tokens
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.tokens : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.tables
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.tables : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.cteCount
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.cteCount : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
                                   {!countsReady ? (
@@ -1319,31 +1392,13 @@ export function TransformationsList({
                                   )}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.like
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.like : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.rlike
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.rlike : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
-                                  {!countsReady ? (
-                                    <CellSpinner />
-                                  ) : counts ? (
-                                    counts.regexp
-                                  ) : (
-                                    "—"
-                                  )}
+                                  {!countsReady ? <CellSpinner /> : counts ? counts.regexp : "—"}
                                 </td>
                                 <td className="px-2 py-2 tabular-nums">
                                   {!countsReady ? (
@@ -1410,178 +1465,187 @@ export function TransformationsList({
                 </div>
                 {selectedId ? (
                   <>
-                  <div className="rounded-md border border-slate-200 bg-white p-3">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      {t("transformations.list.query")}
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        {t("transformations.list.query")}
+                      </div>
+                      <textarea
+                        className="mt-2 h-48 w-full rounded-md border border-slate-200 bg-slate-50 p-2 text-xs text-slate-800"
+                        value={selectedTransformation?.query ?? ""}
+                        readOnly
+                      />
                     </div>
-                    <textarea
-                      className="mt-2 h-48 w-full rounded-md border border-slate-200 bg-slate-50 p-2 text-xs text-slate-800"
-                      value={selectedTransformation?.query ?? ""}
-                      readOnly
-                    />
-                  </div>
-                  <div className="rounded-md border border-slate-200 bg-white p-3">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      Parser insights
-                    </div>
-                    {parsedInsight.error ? (
-                      <div className="mt-2 text-xs text-red-600">{parsedInsight.error}</div>
-                    ) : null}
-                    {parsedInsight.errors.length > 0 ? (
-                      <div className="mt-2 space-y-2 text-xs text-red-700">
-                        <div className="font-semibold">Validation errors</div>
-                        <ul className="list-disc space-y-1 pl-4">
-                          {parsedInsight.errors.map((entry, index) => (
-                            <li key={`${entry.message ?? "error"}-${index}`}>
-                              {entry.message ?? "Invalid SQL"}
-                              {entry.startLine != null && entry.startCol != null
-                                ? ` (L${entry.startLine}, C${entry.startCol})`
-                                : ""}
-                            </li>
-                          ))}
-                        </ul>
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Parser insights
                       </div>
-                    ) : (
-                      <div className="mt-2 space-y-2 text-xs text-slate-700">
-                        <div>
-                          Statements: <span className="font-semibold">{parsedInsight.statementCount}</span>
-                        </div>
-                        <div>
-                          Tokens: <span className="font-semibold">{parsedInsight.tokenCount}</span>
-                        </div>
-                        <div>
-                          Tables:{" "}
-                          <span className="font-semibold">{parsedInsight.tables.length}</span>
-                        </div>
-                        <div>
-                          LIKE / RLIKE / REGEXP:{" "}
-                          <span className="font-semibold">
-                            {parsedInsight.operatorUsage.like} / {parsedInsight.operatorUsage.rlike} /{" "}
-                            {parsedInsight.operatorUsage.regexp}
-                          </span>
-                        </div>
-                      <div className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        Data model layer ({parsedInsight.dataModelRefs.length})
-                      </div>
-                      {parsedInsight.dataModelRefs.length > 0 ? (
-                        <div className="mt-1 space-y-2">
-                          {parsedInsight.dataModelRefs.map((entry, index) => (
-                            <div key={`dm-interaction-${index}`} className="rounded-md bg-slate-50 p-2">
-                              <div>
-                                <span className="font-semibold">Source:</span>{" "}
-                                {entry.source}
-                                {entry.unscoped ? " (unscoped)" : ""}
-                              </div>
-                              <div>
-                                <span className="font-semibold">Space:</span>{" "}
-                                {entry.space ?? "—"}
-                              </div>
-                              <div>
-                                <span className="font-semibold">External ID:</span>{" "}
-                                {entry.externalId ?? "—"}
-                              </div>
-                              <div>
-                                <span className="font-semibold">Version:</span>{" "}
-                                {entry.version ?? "—"}
-                              </div>
-                              <div>
-                                <span className="font-semibold">Type external ID:</span>{" "}
-                                {entry.typeExternalId ?? "—"}
-                              </div>
-                              {entry.relationshipProperty ? (
-                                <div>
-                                  <span className="font-semibold">Relationship property:</span>{" "}
-                                  {entry.relationshipProperty}
-                                </div>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-slate-500">
-                          No data model layer usage (cdf_data_models, cdf_nodes, cdf_edges,
-                          _cdf_datamodels, is_new).
-                        </div>
-                      )}
-                      <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        node_reference(...) ({parsedInsight.nodeReferences.length})
-                      </div>
-                      {parsedInsight.nodeReferences.length > 0 ? (
-                        <div className="mt-1 space-y-2">
-                          {parsedInsight.nodeReferences.map((entry, index) => (
-                            <div key={`node-ref-${index}`} className="rounded-md bg-slate-50 p-2">
-                              <div>
-                                <span className="font-semibold">Space:</span>{" "}
-                                {entry.space ?? "—"}
-                              </div>
-                              <div>
-                                <span className="font-semibold">External ID:</span>{" "}
-                                {entry.externalId ?? "—"}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-slate-500">No node_reference entries.</div>
-                      )}
-                      <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        try_get_unit(...) ({parsedInsight.unitLookups.length})
-                      </div>
-                      {parsedInsight.unitLookups.length > 0 ? (
-                        <div className="mt-1 space-y-2">
-                          {parsedInsight.unitLookups.map((entry, index) => (
-                            <div key={`unit-lookup-${index}`} className="rounded-md bg-slate-50 p-2">
-                              <div>
-                                <span className="font-semibold">Alias:</span>{" "}
-                                {entry.alias ?? "—"}
-                              </div>
-                              <div>
-                                <span className="font-semibold">Quantity:</span>{" "}
-                                {entry.quantity ?? "—"}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-slate-500">No try_get_unit entries.</div>
-                      )}
-                      <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        Nested calls ({parsedInsight.nestedCalls.length})
-                      </div>
-                      {parsedInsight.nestedCalls.length > 0 ? (
-                        <ul className="mt-1 list-disc space-y-1 pl-4">
-                          {parsedInsight.nestedCalls.map((entry, index) => (
-                            <li key={`${entry.outer}-${entry.inner}-${index}`}>
-                              {entry.outer} → {entry.inner}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <div className="text-slate-500">No nested calls detected.</div>
-                      )}
-                        <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                          Tables
-                        </div>
-                        {parsedInsight.tables.length > 0 ? (
-                          <ul className="mt-1 list-disc space-y-1 pl-4">
-                            {parsedInsight.tables.map((table) => (
-                              <li key={table}>{table}</li>
+                      {parsedInsight.error ? (
+                        <div className="mt-2 text-xs text-red-600">{parsedInsight.error}</div>
+                      ) : null}
+                      {parsedInsight.errors.length > 0 ? (
+                        <div className="mt-2 space-y-2 text-xs text-red-700">
+                          <div className="font-semibold">Validation errors</div>
+                          <ul className="list-disc space-y-1 pl-4">
+                            {parsedInsight.errors.map((entry, index) => (
+                              <li key={`${entry.message ?? "error"}-${index}`}>
+                                {entry.message ?? "Invalid SQL"}
+                                {entry.startLine != null && entry.startCol != null
+                                  ? ` (L${entry.startLine}, C${entry.startCol})`
+                                  : ""}
+                              </li>
                             ))}
                           </ul>
-                        ) : (
-                          <div className="text-slate-500">No tables detected.</div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                        </div>
+                      ) : (
+                        <div className="mt-2 space-y-2 text-xs text-slate-700">
+                          <div>
+                            Statements:{" "}
+                            <span className="font-semibold">{parsedInsight.statementCount}</span>
+                          </div>
+                          <div>
+                            Tokens:{" "}
+                            <span className="font-semibold">{parsedInsight.tokenCount}</span>
+                          </div>
+                          <div>
+                            Tables:{" "}
+                            <span className="font-semibold">{parsedInsight.tables.length}</span>
+                          </div>
+                          <div>
+                            LIKE / RLIKE / REGEXP:{" "}
+                            <span className="font-semibold">
+                              {parsedInsight.operatorUsage.like} /{" "}
+                              {parsedInsight.operatorUsage.rlike} /{" "}
+                              {parsedInsight.operatorUsage.regexp}
+                            </span>
+                          </div>
+                          <div className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            Data model layer ({parsedInsight.dataModelRefs.length})
+                          </div>
+                          {parsedInsight.dataModelRefs.length > 0 ? (
+                            <div className="mt-1 space-y-2">
+                              {parsedInsight.dataModelRefs.map((entry, index) => (
+                                <div
+                                  key={`dm-interaction-${index}`}
+                                  className="rounded-md bg-slate-50 p-2"
+                                >
+                                  <div>
+                                    <span className="font-semibold">Source:</span> {entry.source}
+                                    {entry.unscoped ? " (unscoped)" : ""}
+                                  </div>
+                                  <div>
+                                    <span className="font-semibold">Space:</span>{" "}
+                                    {entry.space ?? "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-semibold">External ID:</span>{" "}
+                                    {entry.externalId ?? "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-semibold">Version:</span>{" "}
+                                    {entry.version ?? "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-semibold">Type external ID:</span>{" "}
+                                    {entry.typeExternalId ?? "—"}
+                                  </div>
+                                  {entry.relationshipProperty ? (
+                                    <div>
+                                      <span className="font-semibold">Relationship property:</span>{" "}
+                                      {entry.relationshipProperty}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-slate-500">
+                              No data model layer usage (cdf_data_models, cdf_nodes, cdf_edges,
+                              _cdf_datamodels, is_new).
+                            </div>
+                          )}
+                          <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            node_reference(...) ({parsedInsight.nodeReferences.length})
+                          </div>
+                          {parsedInsight.nodeReferences.length > 0 ? (
+                            <div className="mt-1 space-y-2">
+                              {parsedInsight.nodeReferences.map((entry, index) => (
+                                <div
+                                  key={`node-ref-${index}`}
+                                  className="rounded-md bg-slate-50 p-2"
+                                >
+                                  <div>
+                                    <span className="font-semibold">Space:</span>{" "}
+                                    {entry.space ?? "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-semibold">External ID:</span>{" "}
+                                    {entry.externalId ?? "—"}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-slate-500">No node_reference entries.</div>
+                          )}
+                          <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            try_get_unit(...) ({parsedInsight.unitLookups.length})
+                          </div>
+                          {parsedInsight.unitLookups.length > 0 ? (
+                            <div className="mt-1 space-y-2">
+                              {parsedInsight.unitLookups.map((entry, index) => (
+                                <div
+                                  key={`unit-lookup-${index}`}
+                                  className="rounded-md bg-slate-50 p-2"
+                                >
+                                  <div>
+                                    <span className="font-semibold">Alias:</span>{" "}
+                                    {entry.alias ?? "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-semibold">Quantity:</span>{" "}
+                                    {entry.quantity ?? "—"}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-slate-500">No try_get_unit entries.</div>
+                          )}
+                          <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            Nested calls ({parsedInsight.nestedCalls.length})
+                          </div>
+                          {parsedInsight.nestedCalls.length > 0 ? (
+                            <ul className="mt-1 list-disc space-y-1 pl-4">
+                              {parsedInsight.nestedCalls.map((entry, index) => (
+                                <li key={`${entry.outer}-${entry.inner}-${index}`}>
+                                  {entry.outer} → {entry.inner}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <div className="text-slate-500">No nested calls detected.</div>
+                          )}
+                          <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            Tables
+                          </div>
+                          {parsedInsight.tables.length > 0 ? (
+                            <ul className="mt-1 list-disc space-y-1 pl-4">
+                              {parsedInsight.tables.map((table) => (
+                                <li key={table}>{table}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <div className="text-slate-500">No tables detected.</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                     <div className="rounded-md border border-slate-200 bg-white p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                           CTE previews
                         </div>
-                        <div className="text-xs text-slate-500">
-                          {cteInfo.names.length} CTEs
-                        </div>
+                        <div className="text-xs text-slate-500">{cteInfo.names.length} CTEs</div>
                       </div>
                       {cteInfo.names.length === 0 ? (
                         <div className="mt-2 text-sm text-slate-600">No CTEs detected.</div>
@@ -1672,7 +1736,10 @@ export function TransformationsList({
                               });
                             };
                             return (
-                              <div key={name} className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                              <div
+                                key={name}
+                                className="rounded-md border border-slate-200 bg-slate-50 p-3"
+                              >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="text-sm font-semibold text-slate-800">{name}</div>
                                   {preview?.durationMs != null ? (
@@ -1775,30 +1842,36 @@ export function TransformationsList({
                                         {showFull ? "Show short query" : "Show full query"}
                                       </button>
                                     ) : null}
-                                  <div className="mt-2 overflow-auto rounded-md border border-slate-200 bg-white">
-                                    <table className="min-w-full border-collapse text-left text-xs">
-                                      <thead className="bg-slate-50 text-slate-600">
-                                        <tr>
-                                          {columns.map((col) => (
-                                            <th key={col} className="px-2 py-1 font-medium">
-                                              {col}
-                                            </th>
-                                          ))}
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-slate-200">
-                                        {rows.map((row, index) => (
-                                          <tr key={`${name}-row-${index}`} className="text-slate-700">
+                                    <div className="mt-2 overflow-auto rounded-md border border-slate-200 bg-white">
+                                      <table className="min-w-full border-collapse text-left text-xs">
+                                        <thead className="bg-slate-50 text-slate-600">
+                                          <tr>
                                             {columns.map((col) => (
-                                              <td key={`${name}-${index}-${col}`} className="px-2 py-1">
-                                                {String(row[col] ?? "")}
-                                              </td>
+                                              <th key={col} className="px-2 py-1 font-medium">
+                                                {col}
+                                              </th>
                                             ))}
                                           </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
-                                  </div>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-200">
+                                          {rows.map((row, index) => (
+                                            <tr
+                                              key={`${name}-row-${index}`}
+                                              className="text-slate-700"
+                                            >
+                                              {columns.map((col) => (
+                                                <td
+                                                  key={`${name}-${index}-${col}`}
+                                                  className="px-2 py-1"
+                                                >
+                                                  {String(row[col] ?? "")}
+                                                </td>
+                                              ))}
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
                                   </div>
                                 )}
                               </div>
@@ -1814,11 +1887,7 @@ export function TransformationsList({
           ) : null}
         </CardContent>
       </Card>
-      <TransformationsHelpModal
-        open={showHelp}
-        onClose={() => setShowHelp(false)}
-        subView="list"
-      />
+      <TransformationsHelpModal open={showHelp} onClose={() => setShowHelp(false)} subView="list" />
     </section>
   );
 }

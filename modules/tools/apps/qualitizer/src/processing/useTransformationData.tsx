@@ -1,16 +1,10 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { normalizeStatus } from "@/shared/time-utils";
-import {
-  DEFAULT_PROCESSING_EXECUTION_CAP,
-  type LoadState,
-  type ProcessingDataLoadProgress,
-  type ProcessingRequestStats,
-  type TransformationJobSummary,
-  type TransformationSummary,
-} from "./types";
 import { useI18n } from "@/shared/i18n";
+import { normalizeStatus } from "@/shared/time-utils";
 import { withTransientRetries } from "@/shared/transient-http-retry";
+import { loadTransformationJobsForWindow } from "@/transformations/transformation-jobs-service";
+import { cachedTransformationsList } from "@/transformations/transformations-cache";
 import {
   isStaleProcessingFetch,
   noteForbiddenFailure,
@@ -19,9 +13,13 @@ import {
   useProcessingWindowSessionReset,
 } from "./processing-request-stats";
 import {
-  cachedTransformationsList,
-} from "@/transformations/transformations-cache";
-import { loadTransformationJobsForWindow } from "@/transformations/transformation-jobs-service";
+  DEFAULT_PROCESSING_EXECUTION_CAP,
+  type LoadState,
+  type ProcessingDataLoadProgress,
+  type ProcessingRequestStats,
+  type TransformationJobSummary,
+  type TransformationSummary,
+} from "./types";
 
 type UseTransformationDataArgs = {
   isSdkLoading: boolean;
@@ -48,7 +46,9 @@ export function useTransformationData({
   const [transformationsStatus, setTransformationsStatus] = useState<LoadState>("idle");
   const [executionsTruncated, setExecutionsTruncated] = useState(false);
   const [transformationsError, setTransformationsError] = useState<string | null>(null);
-  const [transformationJobsAll, setTransformationJobsAll] = useState<TransformationJobSummary[]>([]);
+  const [transformationJobsAll, setTransformationJobsAll] = useState<TransformationJobSummary[]>(
+    []
+  );
   const [transformationNameMap, setTransformationNameMap] = useState<Record<string, string>>({});
   const [transformationMetaMap, setTransformationMetaMap] = useState<
     Record<string, TransformationSummary>

@@ -1,5 +1,5 @@
 import type { IsaDataModelSummary } from "./isa-manufacturing-derivative";
-import type { DeploymentPackMatch, CfihosOilAndGasDerivativeRule } from "./types";
+import type { CfihosOilAndGasDerivativeRule, DeploymentPackMatch } from "./types";
 
 /**
  * Customer-space views from cognitedata/library

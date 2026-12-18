@@ -1,6 +1,6 @@
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/shared/ApiError";
-import { useState } from "react";
 import { useI18n } from "@/shared/i18n";
 import { usePrivateMode } from "@/shared/PrivateModeContext";
 import type {
@@ -183,10 +183,14 @@ export function PermissionsHealthPanel({
                                 ))}
                               </ul>
                             ) : (
-                              <div className="mt-1 text-amber-700">{t("healthChecks.permissions.drift.emptyList")}</div>
+                              <div className="mt-1 text-amber-700">
+                                {t("healthChecks.permissions.drift.emptyList")}
+                              </div>
                             )}
                             <div className="mt-2 font-semibold">
-                              {t("healthChecks.permissions.drift.uniqueToPrefix")}<span className={pc.trim()}>{finding.leftGroup}</span>{t("healthChecks.permissions.drift.uniqueToSuffix")}
+                              {t("healthChecks.permissions.drift.uniqueToPrefix")}
+                              <span className={pc.trim()}>{finding.leftGroup}</span>
+                              {t("healthChecks.permissions.drift.uniqueToSuffix")}
                             </div>
                             {finding.leftOnly.length > 0 ? (
                               <ul className={`mt-1 list-disc space-y-1 pl-5${pc}`}>
@@ -195,10 +199,14 @@ export function PermissionsHealthPanel({
                                 ))}
                               </ul>
                             ) : (
-                              <div className="mt-1 text-amber-700">{t("healthChecks.permissions.drift.emptyList")}</div>
+                              <div className="mt-1 text-amber-700">
+                                {t("healthChecks.permissions.drift.emptyList")}
+                              </div>
                             )}
                             <div className="mt-2 font-semibold">
-                              {t("healthChecks.permissions.drift.uniqueToPrefix")}<span className={pc.trim()}>{finding.rightGroup}</span>{t("healthChecks.permissions.drift.uniqueToSuffix")}
+                              {t("healthChecks.permissions.drift.uniqueToPrefix")}
+                              <span className={pc.trim()}>{finding.rightGroup}</span>
+                              {t("healthChecks.permissions.drift.uniqueToSuffix")}
                             </div>
                             {finding.rightOnly.length > 0 ? (
                               <ul className={`mt-1 list-disc space-y-1 pl-5${pc}`}>
@@ -207,7 +215,9 @@ export function PermissionsHealthPanel({
                                 ))}
                               </ul>
                             ) : (
-                              <div className="mt-1 text-amber-700">{t("healthChecks.permissions.drift.emptyList")}</div>
+                              <div className="mt-1 text-amber-700">
+                                {t("healthChecks.permissions.drift.emptyList")}
+                              </div>
                             )}
                           </div>
                         ) : null}
@@ -248,16 +258,12 @@ export function PermissionsHealthPanel({
                           <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-800">
                             {g.groupName}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {g.capabilityCount}
-                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">{g.capabilityCount}</td>
                           <td className="whitespace-nowrap px-3 py-2">
                             <span className="mr-1.5">{REASON_ICONS[g.reason] ?? "✓"}</span>
                             {g.label}
                           </td>
-                          <td className="px-3 py-2 text-slate-500">
-                            {g.details}
-                          </td>
+                          <td className="px-3 py-2 text-slate-500">{g.details}</td>
                         </tr>
                       ))}
                     </tbody>

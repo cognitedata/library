@@ -33,7 +33,9 @@ type TxPostSdk = Pick<CogniteClient, "project" | "post">;
 
 function stableParamKey(params: Record<string, string>): string {
   const keys = Object.keys(params).sort();
-  return keys.map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(params[k] ?? "")}`).join("&");
+  return keys
+    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(params[k] ?? "")}`)
+    .join("&");
 }
 
 function rowKey(project: string, id: string): string {
@@ -132,9 +134,7 @@ export async function cachedTransformationJobMetrics(
   jobId: string
 ): Promise<unknown> {
   if (!isAppCachingEnabled()) {
-    return sdk.get(
-      `/api/v1/projects/${sdk.project}/transformations/jobs/${jobId}/metrics`
-    );
+    return sdk.get(`/api/v1/projects/${sdk.project}/transformations/jobs/${jobId}/metrics`);
   }
   const key = `${sdk.project}:txJobMetrics:${jobId}`;
   const hit = jobMetricsCache.get(key);
@@ -205,10 +205,9 @@ export async function fetchTransformationsByIds(
     if (items.length === 0) continue;
     const cacheRowsFromResponse = useCache && items.length === 1;
     try {
-      const response = (await sdk.post(
-        `/api/v1/projects/${project}/transformations/byids`,
-        { data: { items } }
-      )) as { data?: { items?: TransformationByIdsRow[] } };
+      const response = (await sdk.post(`/api/v1/projects/${project}/transformations/byids`, {
+        data: { items },
+      })) as { data?: { items?: TransformationByIdsRow[] } };
       for (const row of response.data?.items ?? []) {
         if (row.id == null) continue;
         const idStr = String(row.id);

@@ -65,7 +65,9 @@ export type DmsListAllProgress = {
 const dataModelListInflightProgress = new Map<string, DmsListAllProgress>();
 const dataModelListProgressListeners = new Map<string, Set<(p: DmsListAllProgress) => void>>();
 
-function countUniqueDataModelsFromItems(items: Array<{ space?: unknown; externalId?: unknown }>): number {
+function countUniqueDataModelsFromItems(
+  items: Array<{ space?: unknown; externalId?: unknown }>
+): number {
   const s = new Set<string>();
   for (const item of items) {
     s.add(`${String(item.space ?? "")}:${String(item.externalId ?? "")}`);
@@ -238,7 +240,10 @@ function ingestViewsListResponse(
   }
 }
 
-function assembleDataModelsFromCache(stem: string, state: ListEnumeration): Record<string, unknown>[] | null {
+function assembleDataModelsFromCache(
+  stem: string,
+  state: ListEnumeration
+): Record<string, unknown>[] | null {
   const out: Record<string, unknown>[] = [];
   for (const ik of state.orderedKeys) {
     const row = dataModelsListItemCache.get(dmListItemLruKey(stem, ik));
@@ -248,7 +253,10 @@ function assembleDataModelsFromCache(stem: string, state: ListEnumeration): Reco
   return out;
 }
 
-function assembleViewsFromCache(stem: string, state: ListEnumeration): Record<string, unknown>[] | null {
+function assembleViewsFromCache(
+  stem: string,
+  state: ListEnumeration
+): Record<string, unknown>[] | null {
   const out: Record<string, unknown>[] = [];
   for (const ik of state.orderedKeys) {
     const row = viewsListItemCache.get(viewListItemLruKey(stem, ik));
@@ -314,7 +322,9 @@ export async function listAllCachedDataModels(
     }
 
     let wait = dataModelListInflight.get(inflightKey);
-    const unsubProgress = onProgress ? subscribeDataModelInflightProgress(inflightKey, onProgress) : undefined;
+    const unsubProgress = onProgress
+      ? subscribeDataModelInflightProgress(inflightKey, onProgress)
+      : undefined;
     if (!wait) {
       wait = (async () => {
         const s = getEnumeration(dataModelEnumerations, stem, fp);
@@ -509,7 +519,9 @@ export async function cachedDataModelsRetrieve(
   }
   if (params.length === 0) return { items: [] };
 
-  const items: Array<Record<string, unknown> | undefined> = new Array(params.length).fill(undefined);
+  const items: Array<Record<string, unknown> | undefined> = new Array(params.length).fill(
+    undefined
+  );
   const misses: Array<{ index: number; param: Record<string, unknown>; key: string }> = [];
 
   for (let i = 0; i < params.length; i++) {
@@ -551,7 +563,9 @@ export async function cachedViewsRetrieve(
   }
   if (params.length === 0) return { items: [] };
 
-  const items: Array<Record<string, unknown> | undefined> = new Array(params.length).fill(undefined);
+  const items: Array<Record<string, unknown> | undefined> = new Array(params.length).fill(
+    undefined
+  );
   const misses: Array<{ index: number; param: Record<string, unknown>; key: string }> = [];
 
   for (let i = 0; i < params.length; i++) {
@@ -589,7 +603,10 @@ export function getDmsDataModelsListItemCacheStats(): DmsCatalogCacheStatRow {
     label: "Data models list (per item)",
     size: dataModelsListItemCache.size,
     max: dataModelsListItemCache.max,
-    fillRate: dataModelsListItemCache.max > 0 ? dataModelsListItemCache.size / dataModelsListItemCache.max : 0,
+    fillRate:
+      dataModelsListItemCache.max > 0
+        ? dataModelsListItemCache.size / dataModelsListItemCache.max
+        : 0,
     ttlMs: DMS_DM_LIST_ITEM_CACHE_TTL_MS,
     calculatedSize: dataModelsListItemCache.calculatedSize ?? 0,
     maxSize: dataModelsListItemCache.maxSize ?? dataModelsListItemCache.max,
@@ -616,7 +633,9 @@ export function getDmsDataModelsRetrieveCacheStats(): DmsCatalogCacheStatRow {
     size: dataModelsRetrieveCache.size,
     max: dataModelsRetrieveCache.max,
     fillRate:
-      dataModelsRetrieveCache.max > 0 ? dataModelsRetrieveCache.size / dataModelsRetrieveCache.max : 0,
+      dataModelsRetrieveCache.max > 0
+        ? dataModelsRetrieveCache.size / dataModelsRetrieveCache.max
+        : 0,
     ttlMs: DMS_DM_RETRIEVE_CACHE_TTL_MS,
     calculatedSize: dataModelsRetrieveCache.calculatedSize ?? 0,
     maxSize: dataModelsRetrieveCache.maxSize ?? dataModelsRetrieveCache.max,

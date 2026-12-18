@@ -1,48 +1,37 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
 import { select } from "d3-selection";
 import { line } from "d3-shape";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiErrorPanel } from "@/shared/ApiErrorPanel";
 import { useAppSdk } from "@/shared/auth";
+import { getDataModelUrl, getTransformationPreviewUrl, getViewUrl } from "@/shared/cdf-browser-url";
 import { useAppData } from "@/shared/data-cache";
-import {
-  dataModelKeyFromInteractionRef,
-  extractDataModelRefs,
-} from "@/transformations/transformationChecks";
-import { fetchTransformationsByIds } from "@/transformations/fetchTransformationsByIds";
-import { cachedTransformationsList } from "@/transformations/transformations-cache";
 import {
   cachedViewsList,
   cachedViewsRetrieve,
   listAllCachedDataModels,
 } from "@/shared/dms-catalog-cache";
-import {
-  getDataModelUrl,
-  getTransformationPreviewUrl,
-  getViewUrl,
-} from "@/shared/cdf-browser-url";
 import { formatResourceDisplayLabel } from "@/shared/format-resource-display-label";
 import { useI18n } from "@/shared/i18n";
-import { ApiErrorPanel } from "@/shared/ApiErrorPanel";
+import { fetchTransformationsByIds } from "@/transformations/fetchTransformationsByIds";
+import {
+  dataModelKeyFromInteractionRef,
+  extractDataModelRefs,
+} from "@/transformations/transformationChecks";
+import { cachedTransformationsList } from "@/transformations/transformations-cache";
+import { GRID_VERSION_HEADER_HEIGHT, VersioningGridScroll } from "./VersioningGridScroll";
+import { ViewVersionsHelpModal } from "./ViewVersionsHelpModal";
 import {
   compareVersionStrings,
   countImplicitViewVersions,
   cycleLegendFilterState,
   implicitColumnLabelsForSlotCount,
   isChecksumLikeVersion,
+  type LegendFilterState,
   maxImplicitSlotCountForRows,
   resolveMatrixColumnToRawForRow,
   virtualImplicitLabelForRawOnRow,
   virtualImplicitSlotNumber,
-  type LegendFilterState,
 } from "./versioning-utils";
-import { GRID_VERSION_HEADER_HEIGHT, VersioningGridScroll } from "./VersioningGridScroll";
-import { ViewVersionsHelpModal } from "./ViewVersionsHelpModal";
 
 const ROW_HEIGHT = 36;
 const COL_WIDTH = 56;
@@ -117,7 +106,16 @@ type ReferrerItem =
   | { type: "note"; text: string }
   | { type: "view"; label: string; url?: string }
   | { type: "transformation"; id: string; name: string; url?: string }
-  | { type: "dataModel"; key: string; baseKey: string; label: string; space: string; externalId: string; version?: string; url?: string };
+  | {
+      type: "dataModel";
+      key: string;
+      baseKey: string;
+      label: string;
+      space: string;
+      externalId: string;
+      version?: string;
+      url?: string;
+    };
 
 function viewDefinitionFingerprint(v: {
   properties?: Record<string, unknown>;
@@ -130,7 +128,11 @@ function viewDefinitionFingerprint(v: {
   for (const k of keys) {
     serialized[k] = p[k];
   }
-  return JSON.stringify({ properties: serialized, filter: v.filter ?? null, implements: v.implements ?? [] });
+  return JSON.stringify({
+    properties: serialized,
+    filter: v.filter ?? null,
+    implements: v.implements ?? [],
+  });
 }
 
 /** Cell suffix when transformation `destination.view` omits version (treated as latest column). */
@@ -180,7 +182,7 @@ function computeViewGridCell(
   const prevGridTok = idxInRow > 0 ? rowVersionsOrdered[idxInRow - 1]! : null;
   const prevRaw = prevGridTok ? resolveMatrixColumnToRawForRow(row, prevGridTok, detailsMap) : null;
   const prevDetails = prevRaw
-    ? detailsMap.get(`${row.key}:${prevRaw}`) ?? row.versions.get(prevRaw) ?? null
+    ? (detailsMap.get(`${row.key}:${prevRaw}`) ?? row.versions.get(prevRaw) ?? null)
     : null;
 
   let rVal: number;
@@ -210,7 +212,11 @@ function computeViewGridCell(
   const txHasDestinationHere =
     txByCell.has(cellKey) || (isLatestVersion && txByCell.has(destLatestKey));
   const borderTone: "green" | "red" | null =
-    txHasDestinationHere && isLatestVersion ? "green" : txHasDestinationHere && !isLatestVersion ? "red" : null;
+    txHasDestinationHere && isLatestVersion
+      ? "green"
+      : txHasDestinationHere && !isLatestVersion
+        ? "red"
+        : null;
 
   const legendFlags = new Set<ViewGridLegendFilterId>();
   if (rVal === SMALL_R) legendFlags.add("sizeSmall");
@@ -339,7 +345,10 @@ function countUniqueViewKeys(items: ViewVersionItem[]): number {
   return s.size;
 }
 
-function buildMatrixStateFromCatalog(listItems: ViewVersionItem[]): { rows: ViewRow[]; versions: string[] } {
+function buildMatrixStateFromCatalog(listItems: ViewVersionItem[]): {
+  rows: ViewRow[];
+  versions: string[];
+} {
   const viewMap = new Map<string, Map<string, ViewVersionItem>>();
   const versionSet = new Set<string>();
 
@@ -408,7 +417,14 @@ type ViewCellPinIndex = {
   txByViewKey: Map<string, Array<{ id: string; name: string }>>;
   dmByCell: Map<
     string,
-    Array<{ key: string; baseKey: string; label: string; space: string; externalId: string; version: string }>
+    Array<{
+      key: string;
+      baseKey: string;
+      label: string;
+      space: string;
+      externalId: string;
+      version: string;
+    }>
   >;
 };
 
@@ -434,7 +450,9 @@ function dataModelRefFromOption(opt: { key: string; baseKey: string }): {
 }
 
 function modelsContainingView(viewKey: string, options: DataModelOption[]): DataModelOption[] {
-  return options.filter((o) => o.viewKeys.has(viewKey)).sort((a, b) => a.label.localeCompare(b.label));
+  return options
+    .filter((o) => o.viewKeys.has(viewKey))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function ViewVersions() {
@@ -463,8 +481,22 @@ export function ViewVersions() {
     Map<string, Array<{ id: string; name: string }>>
   >(new Map());
   const [pinnedBubble, setPinnedBubble] = useState<
-    | { type: "view"; viewKey: string; version: string; label: string; space: string; externalId: string }
-    | { type: "model"; baseKey: string; version: string; label: string; space: string; externalId: string }
+    | {
+        type: "view";
+        viewKey: string;
+        version: string;
+        label: string;
+        space: string;
+        externalId: string;
+      }
+    | {
+        type: "model";
+        baseKey: string;
+        version: string;
+        label: string;
+        space: string;
+        externalId: string;
+      }
     | null
   >(null);
   const [modelVersionRefs, setModelVersionRefs] = useState<
@@ -514,14 +546,13 @@ export function ViewVersions() {
     const loadModelViews = async () => {
       const options: DataModelOption[] = [];
       for (const model of dataModels) {
-        const key =
-          `${model.space}:${model.externalId}:${model.version ?? "latest"}` as string;
+        const key = `${model.space}:${model.externalId}:${model.version ?? "latest"}` as string;
         const baseKey = `${model.space}:${model.externalId}`;
         const label = formatResourceDisplayLabel(model.name, model.externalId, key);
 
         const viewKeys = new Set<string>();
-        const modelViews = (model as { views?: Array<{ space: string; externalId: string }> })
-          .views ?? [];
+        const modelViews =
+          (model as { views?: Array<{ space: string; externalId: string }> }).views ?? [];
         for (const v of modelViews) {
           viewKeys.add(`${v.space}:${v.externalId}`);
         }
@@ -589,12 +620,10 @@ export function ViewVersions() {
         const items = response.data?.items ?? [];
         const idsNeedingDetail: string[] = [];
         for (const t of items) {
-          let destination = t.destination;
-          let query = t.query ?? "";
+          const destination = t.destination;
+          const query = t.query ?? "";
           const needDetail =
-            !destination?.view?.space ||
-            !destination?.view?.externalId ||
-            !String(query).trim();
+            !destination?.view?.space || !destination?.view?.externalId || !String(query).trim();
           if (needDetail) idsNeedingDetail.push(String(t.id));
         }
         const detailById = await fetchTransformationsByIds(sdk, sdk.project, idsNeedingDetail);
@@ -681,7 +710,9 @@ export function ViewVersions() {
       }
     };
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [sdk, isSdkLoading, modelOptions]);
 
   const viewKeysInDataModel = useMemo(() => {
@@ -732,7 +763,9 @@ export function ViewVersions() {
       }
     };
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [selectedModelKey, modelOptions, sdk]);
 
   useEffect(() => {
@@ -778,13 +811,14 @@ export function ViewVersions() {
     matrixSearch.trim() !== "" && matrixSearch !== debouncedMatrixSearch;
 
   const matrixSearchTooShort =
-    matrixSearch.trim().length > 0 &&
-    matrixSearch.trim().length < VIEW_VERSIONS_FILTER_MIN_CHARS;
+    matrixSearch.trim().length > 0 && matrixSearch.trim().length < VIEW_VERSIONS_FILTER_MIN_CHARS;
 
   const filteredViewRows = useMemo(() => {
     const q = effectiveMatrixSearch;
     if (!q) return modelFilteredViewRows;
-    return modelFilteredViewRows.filter((row) => matrixSearchHaystackByRowKey.get(row.key)?.includes(q));
+    return modelFilteredViewRows.filter((row) =>
+      matrixSearchHaystackByRowKey.get(row.key)?.includes(q)
+    );
   }, [modelFilteredViewRows, effectiveMatrixSearch, matrixSearchHaystackByRowKey]);
 
   const filteredVersions = useMemo(() => {
@@ -904,7 +938,9 @@ export function ViewVersions() {
       setLoadProgress({ phase: "listing", itemsLoaded: 0, uniqueViews: 0 });
       try {
         const listItems: ViewVersionItem[] = extendToFull ? [...catalogListItemsRef.current] : [];
-        let cursor: string | undefined = extendToFull ? resumeViewsListCursorRef.current : undefined;
+        let cursor: string | undefined = extendToFull
+          ? resumeViewsListCursorRef.current
+          : undefined;
 
         const skipListFetch = extendToFull && listItems.length > 0 && cursor == null;
         if (!skipListFetch) {
@@ -924,7 +960,11 @@ export function ViewVersions() {
               itemsLoaded: listItems.length,
               uniqueViews: countUniqueViewKeys(listItems),
             });
-            if (!extendToFull && cursor && countUniqueViewKeys(listItems) >= INITIAL_UNIQUE_VIEW_FETCH_CAP) {
+            if (
+              !extendToFull &&
+              cursor &&
+              countUniqueViewKeys(listItems) >= INITIAL_UNIQUE_VIEW_FETCH_CAP
+            ) {
               stoppedAfterInitialCap = true;
               break;
             }
@@ -972,7 +1012,9 @@ export function ViewVersions() {
             version: String(i.version),
           }));
 
-        const details = extendToFull ? new Map(detailsMapRef.current) : new Map<string, ViewVersionItem>();
+        const details = extendToFull
+          ? new Map(detailsMapRef.current)
+          : new Map<string, ViewVersionItem>();
         const batchTotal = Math.max(1, Math.ceil(refs.length / VIEW_DETAILS_BATCH));
         if (!extendToFull) {
           for (let i = 0; i < refs.length; i += VIEW_DETAILS_BATCH) {
@@ -1022,7 +1064,9 @@ export function ViewVersions() {
         viewVersionsFullCatalogSnapshot = {
           project: sdk.project,
           listItems: listItems.map((i) => ({ ...i })),
-          detailsEntries: [...details.entries()].map(([k, v]) => [k, { ...v }] as [string, ViewVersionItem]),
+          detailsEntries: [...details.entries()].map(
+            ([k, v]) => [k, { ...v }] as [string, ViewVersionItem]
+          ),
           resumeCursor: cursor ?? undefined,
         };
         setStatus("success");
@@ -1039,7 +1083,10 @@ export function ViewVersions() {
   useEffect(() => {
     if (isSdkLoading) return;
 
-    if (viewVersionsFullCatalogSnapshot && viewVersionsFullCatalogSnapshot.project !== sdk.project) {
+    if (
+      viewVersionsFullCatalogSnapshot &&
+      viewVersionsFullCatalogSnapshot.project !== sdk.project
+    ) {
       viewVersionsFullCatalogSnapshot = null;
     }
 
@@ -1168,8 +1215,7 @@ export function ViewVersions() {
       } else if (models.length === 0) {
         items.push({
           type: "note",
-          text:
-            "No loaded catalog data model lists this view as an inline view.",
+          text: "No loaded catalog data model lists this view as an inline view.",
         });
       }
       for (const model of models) {
@@ -1190,7 +1236,8 @@ export function ViewVersions() {
         ? virtualImplicitLabelForRawOnRow(pinRow, pinnedBubble.version, detailsMap)
         : pinnedBubble.version;
       const colonIdx = pinnedBubble.viewKey.indexOf(":");
-      const viewSpace = colonIdx >= 0 ? pinnedBubble.viewKey.slice(0, colonIdx) : pinnedBubble.space;
+      const viewSpace =
+        colonIdx >= 0 ? pinnedBubble.viewKey.slice(0, colonIdx) : pinnedBubble.space;
       const viewExternalId =
         colonIdx >= 0 ? pinnedBubble.viewKey.slice(colonIdx + 1) : pinnedBubble.externalId;
       items.push({
@@ -1207,7 +1254,12 @@ export function ViewVersions() {
         space: pinnedBubble.space,
         externalId: pinnedBubble.externalId,
         version: pinnedBubble.version,
-        url: getDataModelUrl(sdk.project, pinnedBubble.space, pinnedBubble.externalId, pinnedBubble.version),
+        url: getDataModelUrl(
+          sdk.project,
+          pinnedBubble.space,
+          pinnedBubble.externalId,
+          pinnedBubble.version
+        ),
       });
       const latestVer = selectedModelVersions[selectedModelVersions.length - 1]?.version;
       const isPinnedLatest = latestVer != null && pinnedBubble.version === latestVer;
@@ -1224,7 +1276,9 @@ export function ViewVersions() {
           });
         }
       };
-      pushTxs(transformationRefsByModelVersion.get(`${pinnedBubble.baseKey}:${pinnedBubble.version}`));
+      pushTxs(
+        transformationRefsByModelVersion.get(`${pinnedBubble.baseKey}:${pinnedBubble.version}`)
+      );
       if (isPinnedLatest) {
         pushTxs(transformationRefsByModelVersion.get(`${pinnedBubble.baseKey}:`));
       }
@@ -1241,7 +1295,7 @@ export function ViewVersions() {
   ]);
 
   const writeTransformations = useMemo((): WriteTransformationItem[] => {
-    if (!pinnedBubble || pinnedBubble.type !== "view") return [];
+    if (pinnedBubble?.type !== "view") return [];
     const txs = viewCellPinIndex.txByViewKey.get(pinnedBubble.viewKey) ?? [];
     return txs.map((tx) => ({
       id: tx.id,
@@ -1251,7 +1305,13 @@ export function ViewVersions() {
   }, [pinnedBubble, viewCellPinIndex.txByViewKey, sdk.project]);
 
   const handleViewBubbleClick = useCallback((d: NonNullable<CellDot>) => {
-    if (d.viewKey != null && d.version != null && d.label != null && d.space != null && d.externalId != null) {
+    if (
+      d.viewKey != null &&
+      d.version != null &&
+      d.label != null &&
+      d.space != null &&
+      d.externalId != null
+    ) {
       setPinnedBubble({
         type: "view",
         viewKey: d.viewKey,
@@ -1263,16 +1323,19 @@ export function ViewVersions() {
     }
   }, []);
 
-  const handleModelBubbleClick = useCallback((d: { baseKey: string; version: string; label: string; space: string; externalId: string }) => {
-    setPinnedBubble({
-      type: "model",
-      baseKey: d.baseKey,
-      version: d.version,
-      label: d.label,
-      space: d.space,
-      externalId: d.externalId,
-    });
-  }, []);
+  const handleModelBubbleClick = useCallback(
+    (d: { baseKey: string; version: string; label: string; space: string; externalId: string }) => {
+      setPinnedBubble({
+        type: "model",
+        baseKey: d.baseKey,
+        version: d.version,
+        label: d.label,
+        space: d.space,
+        externalId: d.externalId,
+      });
+    },
+    []
+  );
 
   const scrollModelVersionsBy = useCallback((delta: number) => {
     modelVersionsScrollRef.current?.scrollBy({ left: delta, behavior: "smooth" });
@@ -1297,7 +1360,8 @@ export function ViewVersions() {
     if (!m || !r || modelVersionsSyncing.current) return;
     modelVersionsSyncing.current = true;
     m.scrollLeft = r.scrollLeft;
-    const other = source === "top" ? modelVersionsBottomRailRef.current : modelVersionsTopRailRef.current;
+    const other =
+      source === "top" ? modelVersionsBottomRailRef.current : modelVersionsTopRailRef.current;
     if (other) other.scrollLeft = r.scrollLeft;
     requestAnimationFrame(() => {
       modelVersionsSyncing.current = false;
@@ -1326,17 +1390,18 @@ export function ViewVersions() {
       .enter()
       .append("g")
       .attr("class", "vcol")
-      .attr("transform", (_, i) => `translate(${VIEW_VERSION_AREA_START + PADDING + i * COL_WIDTH + COL_WIDTH / 2}, 0)`);
-    vg
-      .append("title")
-      .text((d) => {
-        const k = virtualImplicitSlotNumber(d);
-        return k != null
-          ? `${d}: each row’s ${k === 1 ? "1st" : k === 2 ? "2nd" : k === 3 ? "3rd" : `${k}th`} implicit version by created time (empty cell if the row has fewer)`
-          : d;
-      });
-    vg
-      .append("text")
+      .attr(
+        "transform",
+        (_, i) =>
+          `translate(${VIEW_VERSION_AREA_START + PADDING + i * COL_WIDTH + COL_WIDTH / 2}, 0)`
+      );
+    vg.append("title").text((d) => {
+      const k = virtualImplicitSlotNumber(d);
+      return k != null
+        ? `${d}: each row’s ${k === 1 ? "1st" : k === 2 ? "2nd" : k === 3 ? "3rd" : `${k}th`} implicit version by created time (empty cell if the row has fewer)`
+        : d;
+    });
+    vg.append("text")
       .attr("class", "version")
       .attr("x", 0)
       .attr("y", PADDING - 4)
@@ -1434,7 +1499,6 @@ export function ViewVersions() {
       .attr("overflow", "hidden")
       .attr("text-overflow", "ellipsis")
       .text((d) => d.label);
-
   }, [rows, gridVersions, linePath, handleViewBubbleClick, pinnedBubble, t]);
 
   const modelVersionRow = useMemo(() => {
@@ -1603,8 +1667,7 @@ export function ViewVersions() {
   const hasMoreCatalogOnServer = Boolean(resumeViewsListCursor);
 
   const viewsContentWidth = VIEW_VERSION_AREA_START + PADDING * 2 + gridVersions.length * COL_WIDTH;
-  const viewsSvgHeight =
-    PADDING * 2 + rows.length * ROW_HEIGHT - GRID_VERSION_HEADER_HEIGHT;
+  const viewsSvgHeight = PADDING * 2 + rows.length * ROW_HEIGHT - GRID_VERSION_HEADER_HEIGHT;
   const modelVersionsContentWidth =
     selectedModelKey && selectedModelVersions.length > 0
       ? LABEL_WIDTH + PADDING * 2 + selectedModelVersions.length * COL_WIDTH
@@ -1695,253 +1758,272 @@ export function ViewVersions() {
             </span>
           ) : null}
           {matrixSearchPendingDebounce ? (
-            <span className="text-xs text-slate-500">{t("dataCatalog.filter.debouncePending")}</span>
+            <span className="text-xs text-slate-500">
+              {t("dataCatalog.filter.debouncePending")}
+            </span>
           ) : null}
         </label>
       ) : null}
       <div className="flex gap-4 items-stretch">
         <div className="min-w-0 flex-1 rounded-md border border-slate-200">
-        {status === "error" ? (
-          <ApiErrorPanel message={errorMessage ?? "Failed to load views."} minHeightClassName="h-64" />
-        ) : isLoading && viewRows.length === 0 ? (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-2 bg-sky-100 px-4 py-8 text-sm text-slate-600">
-            <p className="font-medium text-slate-800">{t("dataCatalog.viewVersions.loadingTitle")}</p>
-            {loadProgress?.phase === "listing" ? (
-              <p className="max-w-md text-center text-xs text-slate-500">
-                {t("dataCatalog.viewVersions.loadingListingProgress", {
-                  itemsLoaded: loadProgress.itemsLoaded,
-                  uniqueViews: loadProgress.uniqueViews,
-                })}
+          {status === "error" ? (
+            <ApiErrorPanel
+              message={errorMessage ?? "Failed to load views."}
+              minHeightClassName="h-64"
+            />
+          ) : isLoading && viewRows.length === 0 ? (
+            <div className="flex min-h-64 flex-col items-center justify-center gap-2 bg-sky-100 px-4 py-8 text-sm text-slate-600">
+              <p className="font-medium text-slate-800">
+                {t("dataCatalog.viewVersions.loadingTitle")}
               </p>
-            ) : null}
-            {loadProgress?.phase === "details" ? (
-              <p className="max-w-md text-center text-xs text-slate-500">
-                {t("dataCatalog.viewVersions.loadingDetailsProgress", {
-                  batchIndex: loadProgress.batchIndex,
-                  batchTotal: loadProgress.batchTotal,
-                })}
-              </p>
-            ) : null}
-            {!loadProgress ? (
-              <p className="text-xs text-slate-500">{t("dataCatalog.viewVersions.loadingPreparing")}</p>
-            ) : null}
-          </div>
-        ) : viewRows.length === 0 || versions.length === 0 ? (
-          <div className="flex h-64 items-center justify-center bg-sky-100 text-sm text-slate-600">
-            {t("dataCatalog.viewVersions.emptyNoViews")}
-          </div>
-        ) : modelFilteredViewRows.length === 0 ? (
-          <div className="flex h-64 items-center justify-center bg-sky-100 text-sm text-slate-600">
-            {selectedModelKey
-              ? t("dataCatalog.viewVersions.emptyNoViewsInModel")
-              : t("dataCatalog.viewVersions.emptyNoViews")}
-          </div>
-        ) : effectiveMatrixSearch && filteredViewRows.length === 0 ? (
-          <div className="flex h-64 items-center justify-center bg-sky-100 px-4 text-center text-sm text-slate-600">
-            {t("dataCatalog.viewVersions.noSearchResults")}
-          </div>
-        ) : filteredVersions.length === 0 ? (
-          <div className="flex h-64 items-center justify-center bg-sky-100 text-sm text-slate-600">
-            {t("dataCatalog.viewVersions.emptyNoVersionColumns")}
-          </div>
-        ) : (
-          <>
-            {isLoading && viewRows.length > 0 ? (
-              <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-                {loadProgress?.phase === "listing" ? (
-                  <>
-                    {t("dataCatalog.viewVersions.loadingListingProgress", {
-                      itemsLoaded: loadProgress.itemsLoaded,
-                      uniqueViews: loadProgress.uniqueViews,
-                    })}
-                  </>
-                ) : loadProgress?.phase === "details" ? (
-                  <>
-                    {t("dataCatalog.viewVersions.loadingDetailsProgress", {
-                      batchIndex: loadProgress.batchIndex,
-                      batchTotal: loadProgress.batchTotal,
-                    })}
-                  </>
-                ) : (
-                  <>{t("dataCatalog.viewVersions.refreshingBanner")}</>
-                )}
-              </div>
-            ) : null}
-            {hiddenRowCountByCap > 0 || hasMoreCatalogOnServer ? (
-              <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  {hiddenRowCountByCap > 0 ? (
-                    <p>
-                      {t("dataCatalog.viewVersions.capShowingFirst", {
-                        shown: INITIAL_VIEW_DISPLAY_CAP,
-                        total: legendFilteredViewRows.length,
+              {loadProgress?.phase === "listing" ? (
+                <p className="max-w-md text-center text-xs text-slate-500">
+                  {t("dataCatalog.viewVersions.loadingListingProgress", {
+                    itemsLoaded: loadProgress.itemsLoaded,
+                    uniqueViews: loadProgress.uniqueViews,
+                  })}
+                </p>
+              ) : null}
+              {loadProgress?.phase === "details" ? (
+                <p className="max-w-md text-center text-xs text-slate-500">
+                  {t("dataCatalog.viewVersions.loadingDetailsProgress", {
+                    batchIndex: loadProgress.batchIndex,
+                    batchTotal: loadProgress.batchTotal,
+                  })}
+                </p>
+              ) : null}
+              {!loadProgress ? (
+                <p className="text-xs text-slate-500">
+                  {t("dataCatalog.viewVersions.loadingPreparing")}
+                </p>
+              ) : null}
+            </div>
+          ) : viewRows.length === 0 || versions.length === 0 ? (
+            <div className="flex h-64 items-center justify-center bg-sky-100 text-sm text-slate-600">
+              {t("dataCatalog.viewVersions.emptyNoViews")}
+            </div>
+          ) : modelFilteredViewRows.length === 0 ? (
+            <div className="flex h-64 items-center justify-center bg-sky-100 text-sm text-slate-600">
+              {selectedModelKey
+                ? t("dataCatalog.viewVersions.emptyNoViewsInModel")
+                : t("dataCatalog.viewVersions.emptyNoViews")}
+            </div>
+          ) : effectiveMatrixSearch && filteredViewRows.length === 0 ? (
+            <div className="flex h-64 items-center justify-center bg-sky-100 px-4 text-center text-sm text-slate-600">
+              {t("dataCatalog.viewVersions.noSearchResults")}
+            </div>
+          ) : filteredVersions.length === 0 ? (
+            <div className="flex h-64 items-center justify-center bg-sky-100 text-sm text-slate-600">
+              {t("dataCatalog.viewVersions.emptyNoVersionColumns")}
+            </div>
+          ) : (
+            <>
+              {isLoading && viewRows.length > 0 ? (
+                <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                  {loadProgress?.phase === "listing"
+                    ? t("dataCatalog.viewVersions.loadingListingProgress", {
+                        itemsLoaded: loadProgress.itemsLoaded,
+                        uniqueViews: loadProgress.uniqueViews,
+                      })
+                    : loadProgress?.phase === "details"
+                      ? t("dataCatalog.viewVersions.loadingDetailsProgress", {
+                          batchIndex: loadProgress.batchIndex,
+                          batchTotal: loadProgress.batchTotal,
+                        })
+                      : t("dataCatalog.viewVersions.refreshingBanner")}
+                </div>
+              ) : null}
+              {hiddenRowCountByCap > 0 || hasMoreCatalogOnServer ? (
+                <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    {hiddenRowCountByCap > 0 ? (
+                      <p>
+                        {t("dataCatalog.viewVersions.capShowingFirst", {
+                          shown: INITIAL_VIEW_DISPLAY_CAP,
+                          total: legendFilteredViewRows.length,
+                        })}
+                      </p>
+                    ) : null}
+                    {hasMoreCatalogOnServer ? (
+                      <p>
+                        {t("dataCatalog.viewVersions.capListingPaused", {
+                          cap: INITIAL_UNIQUE_VIEW_FETCH_CAP,
+                        })}{" "}
+                        {t("dataCatalog.viewVersions.capListingPausedSuffix")}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {hasMoreCatalogOnServer ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50"
+                        disabled={isLoading}
+                        onClick={() => void loadData(true)}
+                      >
+                        {t("dataCatalog.viewVersions.loadAllFromServer")}
+                      </button>
+                    ) : null}
+                    {hiddenRowCountByCap > 0 ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50"
+                        disabled={isLoading}
+                        onClick={() => setShowAllViewRows(true)}
+                      >
+                        {t("dataCatalog.viewVersions.showAllMore", { more: hiddenRowCountByCap })}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+              {selectedModelKey && modelVersionRow ? (
+                <div className="border-b border-slate-200">
+                  <div className="bg-sky-50 px-3 py-1.5 text-xs font-medium text-slate-600">
+                    {t("dataCatalog.viewVersions.dataModelVersionsStrip")}
+                  </div>
+                  <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-2 py-1.5">
+                    <button
+                      type="button"
+                      className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                      aria-label="Scroll left"
+                      onClick={() =>
+                        scrollModelVersionsBy(-Math.min(240, modelVersionsContentWidth * 0.25))
+                      }
+                    >
+                      ◀
+                    </button>
+                    <div
+                      ref={modelVersionsTopRailRef}
+                      className="h-4 min-h-[1rem] min-w-[120px] flex-1 cursor-grab overflow-x-auto rounded border border-slate-200 bg-white active:cursor-grabbing"
+                      onScroll={() => onModelVersionsRailScroll("top")}
+                    >
+                      <div style={{ width: modelVersionsContentWidth, height: 1 }} aria-hidden />
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                      aria-label="Scroll right"
+                      onClick={() =>
+                        scrollModelVersionsBy(Math.min(240, modelVersionsContentWidth * 0.25))
+                      }
+                    >
+                      ▶
+                    </button>
+                  </div>
+                  <div
+                    ref={modelVersionsScrollRef}
+                    className="overflow-x-auto"
+                    onScroll={onModelVersionsMainScroll}
+                    style={{
+                      background: "skyblue",
+                      width: `max(100%, ${modelVersionsContentWidth}px)`,
+                      minWidth: "100%",
+                    }}
+                  >
+                    <svg
+                      ref={modelVersionsSvgRef}
+                      className="block"
+                      style={{ width: modelVersionsContentWidth }}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-100 px-2 py-1.5">
+                    <button
+                      type="button"
+                      className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                      aria-label="Scroll left"
+                      onClick={() =>
+                        scrollModelVersionsBy(-Math.min(240, modelVersionsContentWidth * 0.25))
+                      }
+                    >
+                      ◀
+                    </button>
+                    <div
+                      ref={modelVersionsBottomRailRef}
+                      className="h-4 min-h-[1rem] min-w-[120px] flex-1 cursor-grab overflow-x-auto rounded border border-slate-200 bg-white active:cursor-grabbing"
+                      onScroll={() => onModelVersionsRailScroll("bottom")}
+                    >
+                      <div style={{ width: modelVersionsContentWidth, height: 1 }} aria-hidden />
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                      aria-label="Scroll right"
+                      onClick={() =>
+                        scrollModelVersionsBy(Math.min(240, modelVersionsContentWidth * 0.25))
+                      }
+                    >
+                      ▶
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {visibleViewLegendIds.size > 0 ? (
+                <div className="bg-sky-50 px-3 py-2 text-xs text-slate-600">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {viewVersionLegendEntries
+                      .filter((e) => visibleViewLegendIds.has(e.id))
+                      .map(({ id, swatch, label }) => {
+                        const isInclude =
+                          viewLegendFilter?.id === id && viewLegendFilter.mode === "include";
+                        const isExclude =
+                          viewLegendFilter?.id === id && viewLegendFilter.mode === "exclude";
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            title={
+                              isInclude
+                                ? t("dataCatalog.viewVersions.legendFilterTitleInclude")
+                                : isExclude
+                                  ? t("dataCatalog.viewVersions.legendFilterTitleExclude")
+                                  : t("dataCatalog.viewVersions.legendFilterTitleCycle")
+                            }
+                            onClick={() =>
+                              setViewLegendFilter((prev) => cycleLegendFilterState(prev, id))
+                            }
+                            className={`flex max-w-[min(100%,20rem)] cursor-pointer items-center gap-2 rounded-md border-0 py-1 pl-1.5 pr-2 text-left transition ${
+                              isInclude
+                                ? "bg-white/95 text-slate-900 shadow-sm ring-2 ring-slate-800 ring-offset-1 ring-offset-sky-50"
+                                : isExclude
+                                  ? "bg-rose-50/95 text-rose-950 shadow-sm ring-2 ring-rose-600 ring-offset-1 ring-offset-sky-50"
+                                  : "bg-transparent text-slate-600 hover:bg-white/70"
+                            }`}
+                          >
+                            {swatch}
+                            <span className="flex min-w-0 flex-col gap-0">
+                              <span>{label}</span>
+                              {isInclude ? (
+                                <span className="text-[10px] font-medium text-slate-600">
+                                  {t("dataCatalog.viewVersions.legendOnlyMatching")}
+                                </span>
+                              ) : isExclude ? (
+                                <span className="text-[10px] font-medium text-rose-800">
+                                  {t("dataCatalog.viewVersions.legendHideMatching")}
+                                </span>
+                              ) : null}
+                            </span>
+                          </button>
+                        );
                       })}
-                    </p>
-                  ) : null}
-                  {hasMoreCatalogOnServer ? (
-                    <p>
-                      {t("dataCatalog.viewVersions.capListingPaused", {
-                        cap: INITIAL_UNIQUE_VIEW_FETCH_CAP,
-                      })}{" "}
-                      {t("dataCatalog.viewVersions.capListingPausedSuffix")}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  {hasMoreCatalogOnServer ? (
-                    <button
-                      type="button"
-                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50"
-                      disabled={isLoading}
-                      onClick={() => void loadData(true)}
-                    >
-                      {t("dataCatalog.viewVersions.loadAllFromServer")}
-                    </button>
-                  ) : null}
-                  {hiddenRowCountByCap > 0 ? (
-                    <button
-                      type="button"
-                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50"
-                      disabled={isLoading}
-                      onClick={() => setShowAllViewRows(true)}
-                    >
-                      {t("dataCatalog.viewVersions.showAllMore", { more: hiddenRowCountByCap })}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-            {selectedModelKey && modelVersionRow ? (
-              <div className="border-b border-slate-200">
-                <div className="bg-sky-50 px-3 py-1.5 text-xs font-medium text-slate-600">
-                  {t("dataCatalog.viewVersions.dataModelVersionsStrip")}
-                </div>
-                <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-2 py-1.5">
-                  <button
-                    type="button"
-                    className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                    aria-label="Scroll left"
-                    onClick={() => scrollModelVersionsBy(-Math.min(240, modelVersionsContentWidth * 0.25))}
-                  >
-                    ◀
-                  </button>
-                  <div
-                    ref={modelVersionsTopRailRef}
-                    className="h-4 min-h-[1rem] min-w-[120px] flex-1 cursor-grab overflow-x-auto rounded border border-slate-200 bg-white active:cursor-grabbing"
-                    onScroll={() => onModelVersionsRailScroll("top")}
-                  >
-                    <div style={{ width: modelVersionsContentWidth, height: 1 }} aria-hidden />
                   </div>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                    aria-label="Scroll right"
-                    onClick={() => scrollModelVersionsBy(Math.min(240, modelVersionsContentWidth * 0.25))}
-                  >
-                    ▶
-                  </button>
                 </div>
-                <div
-                  ref={modelVersionsScrollRef}
-                  className="overflow-x-auto"
-                  onScroll={onModelVersionsMainScroll}
-                  style={{
-                    background: "skyblue",
-                    width: `max(100%, ${modelVersionsContentWidth}px)`,
-                    minWidth: "100%",
-                  }}
-                >
-                  <svg ref={modelVersionsSvgRef} className="block" style={{ width: modelVersionsContentWidth }} />
+              ) : null}
+              {legendFilteredViewRows.length === 0 && viewLegendFilter ? (
+                <div className="flex min-h-48 items-center justify-center bg-sky-100 px-4 text-center text-sm text-slate-600">
+                  {t("dataCatalog.viewVersions.legendNoRows")}
                 </div>
-                <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-100 px-2 py-1.5">
-                  <button
-                    type="button"
-                    className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                    aria-label="Scroll left"
-                    onClick={() => scrollModelVersionsBy(-Math.min(240, modelVersionsContentWidth * 0.25))}
-                  >
-                    ◀
-                  </button>
-                  <div
-                    ref={modelVersionsBottomRailRef}
-                    className="h-4 min-h-[1rem] min-w-[120px] flex-1 cursor-grab overflow-x-auto rounded border border-slate-200 bg-white active:cursor-grabbing"
-                    onScroll={() => onModelVersionsRailScroll("bottom")}
-                  >
-                    <div style={{ width: modelVersionsContentWidth, height: 1 }} aria-hidden />
-                  </div>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                    aria-label="Scroll right"
-                    onClick={() => scrollModelVersionsBy(Math.min(240, modelVersionsContentWidth * 0.25))}
-                  >
-                    ▶
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {visibleViewLegendIds.size > 0 ? (
-              <div className="bg-sky-50 px-3 py-2 text-xs text-slate-600">
-                <div className="flex flex-wrap items-center gap-2">
-                  {viewVersionLegendEntries.filter((e) => visibleViewLegendIds.has(e.id)).map(
-                    ({ id, swatch, label }) => {
-                      const isInclude = viewLegendFilter?.id === id && viewLegendFilter.mode === "include";
-                      const isExclude = viewLegendFilter?.id === id && viewLegendFilter.mode === "exclude";
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          title={
-                            isInclude
-                              ? t("dataCatalog.viewVersions.legendFilterTitleInclude")
-                              : isExclude
-                                ? t("dataCatalog.viewVersions.legendFilterTitleExclude")
-                                : t("dataCatalog.viewVersions.legendFilterTitleCycle")
-                          }
-                          onClick={() => setViewLegendFilter((prev) => cycleLegendFilterState(prev, id))}
-                          className={`flex max-w-[min(100%,20rem)] cursor-pointer items-center gap-2 rounded-md border-0 py-1 pl-1.5 pr-2 text-left transition ${
-                            isInclude
-                              ? "bg-white/95 text-slate-900 shadow-sm ring-2 ring-slate-800 ring-offset-1 ring-offset-sky-50"
-                              : isExclude
-                                ? "bg-rose-50/95 text-rose-950 shadow-sm ring-2 ring-rose-600 ring-offset-1 ring-offset-sky-50"
-                                : "bg-transparent text-slate-600 hover:bg-white/70"
-                          }`}
-                        >
-                          {swatch}
-                          <span className="flex min-w-0 flex-col gap-0">
-                            <span>{label}</span>
-                            {isInclude ? (
-                              <span className="text-[10px] font-medium text-slate-600">
-                                {t("dataCatalog.viewVersions.legendOnlyMatching")}
-                              </span>
-                            ) : isExclude ? (
-                              <span className="text-[10px] font-medium text-rose-800">
-                                {t("dataCatalog.viewVersions.legendHideMatching")}
-                              </span>
-                            ) : null}
-                          </span>
-                        </button>
-                      );
-                    }
-                  )}
-                </div>
-              </div>
-            ) : null}
-            {legendFilteredViewRows.length === 0 && viewLegendFilter ? (
-              <div className="flex min-h-48 items-center justify-center bg-sky-100 px-4 text-center text-sm text-slate-600">
-                {t("dataCatalog.viewVersions.legendNoRows")}
-              </div>
-            ) : (
-              <VersioningGridScroll
-                contentWidth={viewsContentWidth}
-                svgWidth={viewsContentWidth}
-                bodySvgHeight={viewsSvgHeight}
-                headerSvgRef={headerSvgRef}
-                bodySvgRef={bodySvgRef}
-              />
-            )}
-          </>
-        )}
+              ) : (
+                <VersioningGridScroll
+                  contentWidth={viewsContentWidth}
+                  svgWidth={viewsContentWidth}
+                  bodySvgHeight={viewsSvgHeight}
+                  headerSvgRef={headerSvgRef}
+                  bodySvgRef={bodySvgRef}
+                />
+              )}
+            </>
+          )}
         </div>
         <div className="w-64 flex flex-col rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 min-h-0 shrink-0">
           {pinnedBubble ? (
@@ -1949,18 +2031,12 @@ export function ViewVersions() {
               <div className="flex items-center justify-between gap-2 shrink-0">
                 <span className="font-semibold">
                   {pinnedBubble.type === "view"
-                    ? `${pinnedBubble.label} ${
-                        (() => {
-                          const pr = viewRows.find((r) => r.key === pinnedBubble.viewKey);
-                          return pr
-                            ? virtualImplicitLabelForRawOnRow(
-                                pr,
-                                pinnedBubble.version,
-                                detailsMap
-                              )
-                            : pinnedBubble.version;
-                        })()
-                      }`
+                    ? `${pinnedBubble.label} ${(() => {
+                        const pr = viewRows.find((r) => r.key === pinnedBubble.viewKey);
+                        return pr
+                          ? virtualImplicitLabelForRawOnRow(pr, pinnedBubble.version, detailsMap)
+                          : pinnedBubble.version;
+                      })()}`
                     : `${pinnedBubble.label} ${pinnedBubble.version}`}
                 </span>
                 <button
@@ -1971,7 +2047,9 @@ export function ViewVersions() {
                   {t("dataCatalog.viewVersions.unpin")}
                 </button>
               </div>
-              <p className="mt-1 shrink-0 text-slate-500">{t("dataCatalog.viewVersions.referrers")}</p>
+              <p className="mt-1 shrink-0 text-slate-500">
+                {t("dataCatalog.viewVersions.referrers")}
+              </p>
               <ul className="mt-1 min-h-0 space-y-1 overflow-auto pl-1">
                 {referrers.length === 0 ? (
                   <li className="text-slate-500">{t("dataCatalog.viewVersions.noReferrers")}</li>
@@ -1988,9 +2066,13 @@ export function ViewVersions() {
                       {item.type === "note" ? (
                         item.text
                       ) : item.type === "view" ? (
-                        <span className="text-slate-500">{t("dataCatalog.viewVersions.refKindView")}</span>
+                        <span className="text-slate-500">
+                          {t("dataCatalog.viewVersions.refKindView")}
+                        </span>
                       ) : item.type === "dataModel" ? (
-                        <span className="text-slate-500">{t("dataCatalog.viewVersions.refKindDataModel")}</span>
+                        <span className="text-slate-500">
+                          {t("dataCatalog.viewVersions.refKindDataModel")}
+                        </span>
                       ) : (
                         <span className="text-slate-500">
                           {t("dataCatalog.viewVersions.refKindTransformation")}
@@ -2047,7 +2129,9 @@ export function ViewVersions() {
                   </p>
                   <ul className="mt-1 min-h-0 flex-1 space-y-1 overflow-auto pl-1">
                     {writeTransformations.length === 0 ? (
-                      <li className="text-slate-500">{t("dataCatalog.viewVersions.noWriteTransformations")}</li>
+                      <li className="text-slate-500">
+                        {t("dataCatalog.viewVersions.noWriteTransformations")}
+                      </li>
                     ) : (
                       writeTransformations.map((tx) => (
                         <li key={tx.id} className="flex items-center gap-1.5">

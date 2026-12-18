@@ -5,10 +5,7 @@ type PermissionsCompareHelpModalProps = {
   onClose: () => void;
 };
 
-export function PermissionsCompareHelpModal({
-  open,
-  onClose,
-}: PermissionsCompareHelpModalProps) {
+export function PermissionsCompareHelpModal({ open, onClose }: PermissionsCompareHelpModalProps) {
   const { t } = useI18n();
   if (!open) return null;
 

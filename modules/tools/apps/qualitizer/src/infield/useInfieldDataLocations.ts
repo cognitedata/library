@@ -16,8 +16,8 @@ export type InfieldDataLocationsVariant = "infield2" | "infieldCdm";
 function readPersistedLocationKey(variant: InfieldDataLocationsVariant): string {
   const state = loadNavState();
   return variant === "infield2"
-    ? state.infield2DataLocationKey ?? ""
-    : state.infieldCdmDataLocationKey ?? "";
+    ? (state.infield2DataLocationKey ?? "")
+    : (state.infieldCdmDataLocationKey ?? "");
 }
 
 function resolveLocationKey(
@@ -47,7 +47,9 @@ export function useInfieldDataLocations(variant: InfieldDataLocationsVariant = "
       setSelectedKeyState(key);
       if (key.length > 0) {
         saveNavState(
-          variant === "infield2" ? { infield2DataLocationKey: key } : { infieldCdmDataLocationKey: key }
+          variant === "infield2"
+            ? { infield2DataLocationKey: key }
+            : { infieldCdmDataLocationKey: key }
         );
       }
     },
@@ -60,7 +62,9 @@ export function useInfieldDataLocations(variant: InfieldDataLocationsVariant = "
         const next = resolveLocationKey(options, variant, current);
         if (next.length > 0) {
           saveNavState(
-            variant === "infield2" ? { infield2DataLocationKey: next } : { infieldCdmDataLocationKey: next }
+            variant === "infield2"
+              ? { infield2DataLocationKey: next }
+              : { infieldCdmDataLocationKey: next }
           );
         }
         return next;
@@ -134,7 +138,9 @@ export function useInfieldDataLocations(variant: InfieldDataLocationsVariant = "
         }
       } catch (error) {
         if (!cancelled) {
-          setLocationsError(error instanceof Error ? error.message : "Failed to load location configs.");
+          setLocationsError(
+            error instanceof Error ? error.message : "Failed to load location configs."
+          );
           setLocationsStatus("error");
           setLocationsProgress(null);
         }

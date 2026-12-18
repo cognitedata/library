@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
 import { ApiError } from "@/shared/ApiError";
-import { InfieldDataLocationPicker } from "./InfieldDataLocationPicker";
-import { InfieldDataNodeDialog } from "./InfieldDataNodeDialog";
-import { InfieldDataQualityTable } from "./InfieldDataQualityTable";
+import { useAppSdk } from "@/shared/auth";
 import { LoadProgressCard } from "@/shared/LoadProgressCard";
 import {
   buildInfieldCdmDataQualityReport,
@@ -16,13 +13,16 @@ import {
   LEGACY_PREVIEW_ROW_LIMIT,
   LEGACY_VIEW_SAMPLE_CAP,
 } from "./fetchers";
-import { useInfieldDataLocations } from "./useInfieldDataLocations";
+import { InfieldDataLocationPicker } from "./InfieldDataLocationPicker";
+import { InfieldDataNodeDialog } from "./InfieldDataNodeDialog";
+import { InfieldDataQualityTable } from "./InfieldDataQualityTable";
 import type {
   InfieldLoadProgress,
   LegacyDataQualityReport,
   LoadState,
   SampledInstanceRow,
 } from "./types";
+import { useInfieldDataLocations } from "./useInfieldDataLocations";
 
 export function InfieldCdmData() {
   const { sdk } = useAppSdk();
@@ -90,7 +90,9 @@ export function InfieldCdmData() {
           onResult: (result) => {
             if (cancelled) return;
             setMappingReport((current) => ({
-              instanceSpaces: [...new Set([...(current?.instanceSpaces ?? []), result.instanceSpace])],
+              instanceSpaces: [
+                ...new Set([...(current?.instanceSpaces ?? []), result.instanceSpace]),
+              ],
               results: [...(current?.results ?? []), result],
             }));
           },
@@ -135,7 +137,9 @@ export function InfieldCdmData() {
         }
       } catch (error) {
         if (!cancelled) {
-          setReportError(error instanceof Error ? error.message : "Failed to sample Infield CDM data.");
+          setReportError(
+            error instanceof Error ? error.message : "Failed to sample Infield CDM data."
+          );
           setMappingReportStatus((status) => (status === "loading" ? "error" : status));
           setCdmReportStatus((status) => (status === "loading" ? "error" : status));
           setReportProgress(null);
@@ -153,8 +157,9 @@ export function InfieldCdmData() {
     selectedOption === null ? null : (
       <p>
         View mappings sample configured and default <code className="text-xs">cdf_cdm</code> /{" "}
-        <code className="text-xs">cdf_idm</code> views in each mapping&apos;s data filter space. InField on CDM checks
-        run in <code className="text-xs">{selectedOption.appInstanceSpace}</code> across{" "}
+        <code className="text-xs">cdf_idm</code> views in each mapping&apos;s data filter space.
+        InField on CDM checks run in{" "}
+        <code className="text-xs">{selectedOption.appInstanceSpace}</code> across{" "}
         <code className="text-xs">{INFIELD_CDM_VIEWS.length}</code> views in{" "}
         <code className="text-xs">{INFIELD_CDM_SCHEMA_SPACE}</code> (
         <code className="text-xs">{INFIELD_CDM_DATA_MODEL.externalId}</code>).
@@ -167,9 +172,9 @@ export function InfieldCdmData() {
         title="Infield CDM Data Explorer"
         description={
           <>
-            Sample node counts per location <code className="text-xs">viewMappings</code> (configured and default
-            views) and per <code className="text-xs">cdf_infield</code> view from the{" "}
-            <code className="text-xs">InFieldOnCDM</code> data model in{" "}
+            Sample node counts per location <code className="text-xs">viewMappings</code>{" "}
+            (configured and default views) and per <code className="text-xs">cdf_infield</code> view
+            from the <code className="text-xs">InFieldOnCDM</code> data model in{" "}
             <code className="text-xs">dataStorage.appInstanceSpace</code>. Counts are capped at{" "}
             {LEGACY_VIEW_SAMPLE_CAP} per view.
           </>
@@ -188,7 +193,8 @@ export function InfieldCdmData() {
 
       {reportProgress !== null ? <LoadProgressCard progress={reportProgress} /> : null}
 
-      {(mappingReportStatus === "error" || cdmReportStatus === "error") && selectedOption !== null ? (
+      {(mappingReportStatus === "error" || cdmReportStatus === "error") &&
+      selectedOption !== null ? (
         <ApiError
           message={reportError}
           api="POST /models/instances/list"
@@ -209,9 +215,10 @@ export function InfieldCdmData() {
           title="View mapping data quality"
           description={
             <>
-              Sampled node counts per configured <code className="text-xs">viewMappings</code> entry and default{" "}
-              <code className="text-xs">cdf_cdm</code> / <code className="text-xs">cdf_idm</code> view where
-              customized (capped at {LEGACY_VIEW_SAMPLE_CAP}, showing up to {LEGACY_PREVIEW_ROW_LIMIT} preview rows per
+              Sampled node counts per configured <code className="text-xs">viewMappings</code> entry
+              and default <code className="text-xs">cdf_cdm</code> /{" "}
+              <code className="text-xs">cdf_idm</code> view where customized (capped at{" "}
+              {LEGACY_VIEW_SAMPLE_CAP}, showing up to {LEGACY_PREVIEW_ROW_LIMIT} preview rows per
               view).
             </>
           }
@@ -231,9 +238,10 @@ export function InfieldCdmData() {
           title="Infield CDM data quality"
           description={
             <>
-              Sampled node counts per <code className="text-xs">{INFIELD_CDM_SCHEMA_SPACE}</code> view in{" "}
-              <code className="text-xs">{selectedOption?.appInstanceSpace}</code> (capped at {LEGACY_VIEW_SAMPLE_CAP},
-              showing up to {LEGACY_PREVIEW_ROW_LIMIT} preview rows per view).
+              Sampled node counts per <code className="text-xs">{INFIELD_CDM_SCHEMA_SPACE}</code>{" "}
+              view in <code className="text-xs">{selectedOption?.appInstanceSpace}</code> (capped at{" "}
+              {LEGACY_VIEW_SAMPLE_CAP}, showing up to {LEGACY_PREVIEW_ROW_LIMIT} preview rows per
+              view).
             </>
           }
           report={cdmReport}

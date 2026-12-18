@@ -8,7 +8,10 @@ import {
   normalizeCapability,
   stableCapabilitySignature,
 } from "@/shared/permissions-utils";
-import { cachedSecurityGroupsList, type SecurityGroupListItem } from "@/shared/security-groups-cache";
+import {
+  cachedSecurityGroupsList,
+  type SecurityGroupListItem,
+} from "@/shared/security-groups-cache";
 import type { GroupSummary, NormalizedCapability } from "./types";
 
 export type CrossProjectMatrixMetric = "status" | "name" | "sourceId" | "id";
@@ -97,7 +100,9 @@ function computeCapabilityDriftPreview(
       .find((q) => q !== projectP && perProject[q]?.sigs.has(rightSig));
     const label =
       otherProject ??
-      [...uniqueProjects].sort((a, b) => a.localeCompare(b)).find((q) => perProject[q]?.sigs.has(rightSig)) ??
+      [...uniqueProjects]
+        .sort((a, b) => a.localeCompare(b))
+        .find((q) => perProject[q]?.sigs.has(rightSig)) ??
       "Other";
     return {
       driftLeftJson: format(leftSig),
@@ -154,7 +159,9 @@ function buildCapabilityRows(
       }
     }
   }
-  const sortedNames = [...allNames].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  const sortedNames = [...allNames].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" })
+  );
   const rows: CrossProjectCapabilityRow[] = [];
 
   for (const capabilityName of sortedNames) {
@@ -196,10 +203,14 @@ function buildCapabilityRows(
       const { present, internalMulti } = perProject[projectUrlName]!;
       const gap = anyPresent && !present;
       const showScopeDrift = present && (internalMulti || crossScopeDrift);
-      const drift =
-        showScopeDrift
-          ? computeCapabilityDriftPreview(projectUrlName, perProject, uniqueProjects, globalSigsSorted)
-          : null;
+      const drift = showScopeDrift
+        ? computeCapabilityDriftPreview(
+            projectUrlName,
+            perProject,
+            uniqueProjects,
+            globalSigsSorted
+          )
+        : null;
       cells[projectUrlName] = drift
         ? { present, gap, showScopeDrift, ...drift }
         : { present, gap, showScopeDrift };
@@ -216,7 +227,10 @@ export type CrossProjectMembershipErrorState = {
   detailPayload?: unknown;
 };
 
-function formatCrossProjectError(e: unknown, api: string): Omit<CrossProjectMembershipErrorState, "status"> {
+function formatCrossProjectError(
+  e: unknown,
+  api: string
+): Omit<CrossProjectMembershipErrorState, "status"> {
   if (e instanceof CogniteError) {
     const parts: string[] = [];
     if (e.errorMessage) parts.push(e.errorMessage);
@@ -295,7 +309,10 @@ function buildMembershipFromProjects(
       if (row.projectUrlName !== name) continue;
       merged.push(...(row.groups ?? []));
     }
-    membershipByProject.set(name, [...new Set(merged)].sort((a, b) => a - b));
+    membershipByProject.set(
+      name,
+      [...new Set(merged)].sort((a, b) => a - b)
+    );
   }
   return { uniqueProjects, membershipByProject };
 }
@@ -325,7 +342,9 @@ export function useCrossProjectMembershipCheck(
         let membershipByProject: Map<string, number[]>;
 
         if (source.kind === "token") {
-          let tokenInspect: { data?: { projects?: Array<{ projectUrlName?: string; groups?: number[] }> } };
+          let tokenInspect: {
+            data?: { projects?: Array<{ projectUrlName?: string; groups?: number[] }> };
+          };
           try {
             tokenInspect = await sdk.get<{
               projects?: Array<{ projectUrlName?: string; groups?: number[] }>;
@@ -355,7 +374,10 @@ export function useCrossProjectMembershipCheck(
               if (p.projectUrlName !== name) continue;
               merged.push(...(p.groups ?? []));
             }
-            membershipByProject.set(name, [...new Set(merged)].sort((a, b) => a - b));
+            membershipByProject.set(
+              name,
+              [...new Set(merged)].sort((a, b) => a - b)
+            );
           }
         } else {
           const built = buildMembershipFromProjects(source.projects);
@@ -468,7 +490,9 @@ export function useCrossProjectMembershipCheck(
           });
         }
 
-        rows.sort((a, b) => a.rowLabel.localeCompare(b.rowLabel, undefined, { sensitivity: "base" }));
+        rows.sort((a, b) =>
+          a.rowLabel.localeCompare(b.rowLabel, undefined, { sensitivity: "base" })
+        );
 
         const canonicalSetForProject = (projectUrlName: string) => {
           const keys = new Set<string>();

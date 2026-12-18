@@ -1,23 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  getInstancesByIdsCacheStats,
-  getInstancesListCacheStats,
-} from "@/shared/instances-cache";
 import { getAssetNodeCacheStats } from "@/shared/asset-node-cache";
-import {
-  getTransformationByIdRowCacheStats,
-  getTransformationJobMetricsCacheStats,
-  getTransformationJobsCacheStats,
-  getTransformationsListCacheStats,
-} from "@/transformations/transformations-cache";
+import { getAssetsDiscoveryCacheStats } from "@/shared/assets-discovery-cache";
 import {
   getDmsDataModelsListItemCacheStats,
   getDmsDataModelsRetrieveCacheStats,
   getDmsViewsListItemCacheStats,
   getDmsViewsRetrieveCacheStats,
 } from "@/shared/dms-catalog-cache";
-import { getAssetsDiscoveryCacheStats } from "@/shared/assets-discovery-cache";
+import { getInstancesByIdsCacheStats, getInstancesListCacheStats } from "@/shared/instances-cache";
 import { getSecurityGroupsListCacheStats } from "@/shared/security-groups-cache";
+import {
+  getTransformationByIdRowCacheStats,
+  getTransformationJobMetricsCacheStats,
+  getTransformationJobsCacheStats,
+  getTransformationsListCacheStats,
+} from "@/transformations/transformations-cache";
 
 function pct(n: number) {
   return `${(n * 100).toFixed(1)}%`;
@@ -90,8 +87,8 @@ export function LruCacheStatsPanel({ onClose }: { onClose: () => void }) {
         <div className="max-h-[75vh] space-y-4 overflow-auto p-4">
           <p className="text-xs text-slate-500">
             Entry counts refresh every 1.5s. Fill rate is entries relative to{" "}
-            <code className="rounded bg-slate-100 px-1">max</code>. When fill approaches 100%,
-            older entries are evicted and API traffic may increase. Rows include instance, asset,
+            <code className="rounded bg-slate-100 px-1">max</code>. When fill approaches 100%, older
+            entries are evicted and API traffic may increase. Rows include instance, asset,
             transformation, data-model catalog, assets discovery, and security group list caches.
           </p>
           <table className="w-full border-collapse text-xs">

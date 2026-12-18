@@ -11,10 +11,12 @@ export const CDF_BROWSER_URL = isMissing
 
 /** CDF cluster host derived from CDF_URL (e.g. az-eastus-1.cognitedata.com). */
 const cdfUrlRaw = (import.meta.env.CDF_URL as string | undefined) ?? "";
-const cdfUrl =
-  cdfUrlRaw && cdfUrlRaw !== "undefined" ? cdfUrlRaw : "https://api.cognitedata.com";
+const cdfUrl = cdfUrlRaw && cdfUrlRaw !== "undefined" ? cdfUrlRaw : "https://api.cognitedata.com";
 export const CDF_CLUSTER =
-  cdfUrl.replace(/^https?:\/\//, "").replace(/\/.*$/, "").split(":")[0] || DEFAULT_CDF_CLUSTER;
+  cdfUrl
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .split(":")[0] || DEFAULT_CDF_CLUSTER;
 
 function fusionWorkspaceQuery(): string {
   return `cluster=${encodeURIComponent(CDF_CLUSTER)}&workspace=data-management`;
@@ -24,17 +26,11 @@ function fusionPathSeg(s: string): string {
   return encodeURIComponent(s);
 }
 
-export function getTransformationPreviewUrl(
-  project: string,
-  id: string | number
-): string {
+export function getTransformationPreviewUrl(project: string, id: string | number): string {
   return `${CDF_BROWSER_URL}/${project}/transformations/${id}/preview?cluster=${CDF_CLUSTER}&workspace=data-management`;
 }
 
-export function getTransformationRunHistoryUrl(
-  project: string,
-  id: string | number
-): string {
+export function getTransformationRunHistoryUrl(project: string, id: string | number): string {
   return `${CDF_BROWSER_URL}/${project}/transformations/${id}/run-history?cluster=${CDF_CLUSTER}&workspace=data-management`;
 }
 
@@ -54,10 +50,7 @@ export function getFunctionsPageUrl(project: string): string {
   return `${CDF_BROWSER_URL}/${project}/functions?cluster=${CDF_CLUSTER}&workspace=data-management`;
 }
 
-export function getWorkflowEditorUrl(
-  project: string,
-  workflowExternalId: string
-): string {
+export function getWorkflowEditorUrl(project: string, workflowExternalId: string): string {
   const encoded = encodeURIComponent(workflowExternalId);
   return `${CDF_BROWSER_URL}/${project}/flows/${encoded}/editor?cluster=${CDF_CLUSTER}&workspace=data-management`;
 }
@@ -69,8 +62,7 @@ export function getDataModelUrl(
   externalId: string,
   version?: string
 ): string {
-  const ver =
-    version != null && String(version).trim() !== "" ? String(version).trim() : "latest";
+  const ver = version != null && String(version).trim() !== "" ? String(version).trim() : "latest";
   return `${CDF_BROWSER_URL}/${fusionPathSeg(project)}/data-models/${fusionPathSeg(space)}/${fusionPathSeg(externalId)}/${fusionPathSeg(ver)}?${fusionWorkspaceQuery()}`;
 }
 
@@ -81,8 +73,7 @@ export function getViewUrl(
   externalId: string,
   version?: string
 ): string {
-  const ver =
-    version != null && String(version).trim() !== "" ? String(version).trim() : "latest";
+  const ver = version != null && String(version).trim() !== "" ? String(version).trim() : "latest";
   return `${CDF_BROWSER_URL}/${fusionPathSeg(project)}/views/${fusionPathSeg(space)}/${fusionPathSeg(externalId)}/${fusionPathSeg(ver)}?${fusionWorkspaceQuery()}`;
 }
 

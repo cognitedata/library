@@ -1,23 +1,17 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useI18n } from "@/shared/i18n";
 
 const MAX_HASH_LENGTH = 20;
 
 function truncateHashFields(value: unknown, key?: string): unknown {
-  if (
-    typeof value === "string" &&
-    value.length > MAX_HASH_LENGTH &&
-    key?.includes("-hash")
-  ) {
+  if (typeof value === "string" && value.length > MAX_HASH_LENGTH && key?.includes("-hash")) {
     return `${value.slice(0, MAX_HASH_LENGTH)}…`;
   }
   if (Array.isArray(value)) {
     return value.map((v) => truncateHashFields(v));
   }
   if (value != null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, truncateHashFields(v, k)])
-    );
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, truncateHashFields(v, k)]));
   }
   return value;
 }
@@ -99,11 +93,7 @@ export function FunctionRunModal({
               {t("processing.modal.function.section.execution")}
             </div>
             <pre className="whitespace-pre-wrap">
-              {JSON.stringify(
-                truncateHashFields(formatTimeFields(selectedRun)),
-                null,
-                2
-              )}
+              {JSON.stringify(truncateHashFields(formatTimeFields(selectedRun)), null, 2)}
             </pre>
           </div>
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
@@ -111,9 +101,7 @@ export function FunctionRunModal({
               {t("processing.modal.function.section.logs")}
             </div>
             {selectedLogsStatus === "loading" ? (
-              <div className="text-sm text-slate-600">
-                {t("processing.modal.logs.loading")}
-              </div>
+              <div className="text-sm text-slate-600">{t("processing.modal.logs.loading")}</div>
             ) : null}
             {selectedLogsStatus === "error" ? (
               <div className="text-sm text-red-600">
@@ -125,7 +113,9 @@ export function FunctionRunModal({
                 <div className="max-h-64 overflow-auto rounded-md border border-slate-200 bg-white p-3 text-xs text-slate-700">
                   <pre className="whitespace-pre-wrap">
                     {selectedLogs
-                      .map((entry) => entry.message ?? t("processing.modal.function.logs.noMessage"))
+                      .map(
+                        (entry) => entry.message ?? t("processing.modal.function.logs.noMessage")
+                      )
                       .join("\n")}
                   </pre>
                 </div>

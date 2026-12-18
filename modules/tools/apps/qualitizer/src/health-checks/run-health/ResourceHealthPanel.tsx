@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/shared/ApiError";
 import { formatIso } from "@/shared/time-utils";
-import { classifyHealth, isFailed, uptimeBg, uptimeColor } from "./uptime";
 import type { ResourceHealth, ResourceReport } from "./types";
+import { classifyHealth, isFailed, uptimeBg, uptimeColor } from "./uptime";
 
 type Props = {
   report: ResourceReport;
@@ -23,13 +23,21 @@ function StatusBadge({ status }: { status?: string }) {
     return <span className="rounded-sm bg-slate-100 px-2 py-0.5 text-xs text-slate-500">—</span>;
   }
   const failed = isFailed(status);
-  const cls = failed
-    ? "bg-red-100 text-red-700"
-    : "bg-emerald-100 text-emerald-700";
-  return <span className={`rounded-sm px-2 py-0.5 text-xs font-medium ${cls}`}>{formatStatus(status)}</span>;
+  const cls = failed ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700";
+  return (
+    <span className={`rounded-sm px-2 py-0.5 text-xs font-medium ${cls}`}>
+      {formatStatus(status)}
+    </span>
+  );
 }
 
-function HealthPill({ resource, thresholdPct }: { resource: ResourceHealth; thresholdPct: number }) {
+function HealthPill({
+  resource,
+  thresholdPct,
+}: {
+  resource: ResourceHealth;
+  thresholdPct: number;
+}) {
   const cls = classifyHealth(resource.runsInWindow, resource.uptimePercentage, thresholdPct);
   if (cls === "no_runs") {
     return (
@@ -123,9 +131,7 @@ function ResourceRow({
                     <span className="font-mono text-slate-600">
                       {run.timeMs ? formatIso(run.timeMs) : "—"}
                     </span>
-                    {run.message ? (
-                      <span className="text-slate-700">{run.message}</span>
-                    ) : null}
+                    {run.message ? <span className="text-slate-700">{run.message}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -137,7 +143,13 @@ function ResourceRow({
   );
 }
 
-export function ResourceHealthPanel({ report, thresholdPct, loading, refreshing = false, onLoadAll }: Props) {
+export function ResourceHealthPanel({
+  report,
+  thresholdPct,
+  loading,
+  refreshing = false,
+  onLoadAll,
+}: Props) {
   const { kindLabel, resources, summary, error, sampling } = report;
   const hasMeasuredRuns = summary.success + summary.warning + summary.critical > 0;
   const showNotApplicable = !hasMeasuredRuns && summary.noRuns >= 0;
@@ -147,9 +159,7 @@ export function ResourceHealthPanel({ report, thresholdPct, loading, refreshing 
   const summaryValueClass = showNotApplicable
     ? "text-slate-700"
     : uptimeColor(summary.aggregateUptime);
-  const summaryValue = showNotApplicable
-    ? "N/A"
-    : `${summary.aggregateUptime.toFixed(1)}%`;
+  const summaryValue = showNotApplicable ? "N/A" : `${summary.aggregateUptime.toFixed(1)}%`;
 
   return (
     <Card>
@@ -165,7 +175,8 @@ export function ResourceHealthPanel({ report, thresholdPct, loading, refreshing 
             {summaryValue}
           </div>
           <div className="text-xs text-slate-600">
-            {summary.success} ok · {summary.warning} warning · {summary.critical} critical · {summary.noRuns} no runs
+            {summary.success} ok · {summary.warning} warning · {summary.critical} critical ·{" "}
+            {summary.noRuns} no runs
           </div>
         </div>
       </CardHeader>
@@ -189,7 +200,8 @@ export function ResourceHealthPanel({ report, thresholdPct, loading, refreshing 
               {sampling?.isSampled ? (
                 <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
                   <span className="text-xs text-amber-800">
-                    Sampled {sampling.sampledCount} of {sampling.totalCount} {kindLabel.toLowerCase()}s.
+                    Sampled {sampling.sampledCount} of {sampling.totalCount}{" "}
+                    {kindLabel.toLowerCase()}s.
                   </span>
                   {onLoadAll ? (
                     <button

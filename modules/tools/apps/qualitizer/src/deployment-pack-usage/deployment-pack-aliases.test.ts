@@ -12,7 +12,9 @@ describe("normalizeDeploymentPackId", () => {
     expect(normalizeDeploymentPackId("dp:infield:cdf_infield_location")).toBe(
       "dp:acc:infield_quickstart"
     );
-    expect(normalizeDeploymentPackId("dp:dashboards:rpt_quality")).toBe("dp:dashboards:report_quality");
+    expect(normalizeDeploymentPackId("dp:dashboards:rpt_quality")).toBe(
+      "dp:dashboards:report_quality"
+    );
     expect(normalizeDeploymentPackId("dp:models:rmdm_v1")).toBe("dp:models:rmdm");
     expect(normalizeDeploymentPackId("dp:sourcesystem:cdf_pi")).toBe("cdf_pi");
     expect(normalizeDeploymentPackId("dp:contextualization:cdf_file_annotation")).toBe(
@@ -24,10 +26,16 @@ describe("normalizeDeploymentPackId", () => {
     expect(normalizeDeploymentPackId("dp:models:cdf_process_industry_extension")).toBe(
       "dp:models:cdf_process_industry_extension"
     );
-    expect(normalizeDeploymentPackId("dp:atlas_ai_extractor")).toBe("dp:atlas:ai_property_extractor");
+    expect(normalizeDeploymentPackId("dp:atlas_ai_extractor")).toBe(
+      "dp:atlas:ai_property_extractor"
+    );
     expect(normalizeDeploymentPackId("dp:cdf_common")).toBe("dp:accelerators:cdf_common");
-    expect(normalizeDeploymentPackId("dp:cdf_entity_matching")).toBe("dp:acc:ctx:cdf_entity_matching");
-    expect(normalizeDeploymentPackId("dp:cdf_file_annotation")).toBe("dp:acc:ctx:cdf_file_annotation");
+    expect(normalizeDeploymentPackId("dp:cdf_entity_matching")).toBe(
+      "dp:acc:ctx:cdf_entity_matching"
+    );
+    expect(normalizeDeploymentPackId("dp:cdf_file_annotation")).toBe(
+      "dp:acc:ctx:cdf_file_annotation"
+    );
     expect(normalizeDeploymentPackId("dp:cdf_p_and_id_parser")).toBe("dp:acc:ctx:p_and_id_parser");
     expect(normalizeDeploymentPackId("dp:context_quality")).toBe("dp:dashboards:context_quality");
     expect(normalizeDeploymentPackId("dp:contextualization:cdf_entity_matching")).toBe(
@@ -45,7 +53,9 @@ describe("normalizeDeploymentPackId", () => {
 
   it("matches synonyms and ids case-insensitively", () => {
     expect(normalizeDeploymentPackId("DP:cdf_common")).toBe("dp:accelerators:cdf_common");
-    expect(normalizeDeploymentPackId("DP:Accelerators:CDF_Common")).toBe("dp:accelerators:cdf_common");
+    expect(normalizeDeploymentPackId("DP:Accelerators:CDF_Common")).toBe(
+      "dp:accelerators:cdf_common"
+    );
     expect(normalizeDeploymentPackId("DP:TOOL:Qualitizer")).toBe("dp:app:qualitizer");
   });
 

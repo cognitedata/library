@@ -139,8 +139,7 @@ export function findIdenticalFragments(
     if (occurrences.length < 2) continue;
     const uniqueIds = new Set(occurrences.map((o) => o.id));
     if (uniqueIds.size < 2) continue;
-    const snippet =
-      normalized.length > 120 ? normalized.slice(0, 117) + "..." : normalized;
+    const snippet = normalized.length > 120 ? normalized.slice(0, 117) + "..." : normalized;
     results.push({
       normalized,
       snippet,
@@ -168,7 +167,7 @@ function growIdenticalFragments(
 
   return fragments.map((frag) => {
     let normalized = frag.normalized;
-    let occurrences = frag.occurrences.map((o) => ({ ...o }));
+    const occurrences = frag.occurrences.map((o) => ({ ...o }));
 
     for (;;) {
       const allNorms = occurrences.map((o) => normById.get(o.id)).filter(Boolean) as string[];
@@ -210,8 +209,7 @@ function growIdenticalFragments(
       normalized = normalized + " " + wordAfter;
     }
 
-    const snippet =
-      normalized.length > 120 ? normalized.slice(0, 117) + "..." : normalized;
+    const snippet = normalized.length > 120 ? normalized.slice(0, 117) + "..." : normalized;
     return { normalized, snippet, occurrences };
   });
 }
@@ -280,10 +278,7 @@ export function findNearDuplicateFragments(
   step: number = NEAR_STEP,
   onProgress?: OverlapProgress
 ): NearDuplicateGroup[] {
-  const byTemplate = new Map<
-    string,
-    Array<{ normalized: string; id: string; name?: string }>
-  >();
+  const byTemplate = new Map<string, Array<{ normalized: string; id: string; name?: string }>>();
 
   const total = items.length;
   const report = onProgress
@@ -369,9 +364,9 @@ function growNearDuplicateGroups(
         return w ? { ...ex, normalized: w + " " + ex.normalized } : null;
       });
       if (withBefore.some((x) => x === null)) break;
-      const templates = (withBefore as Array<{ normalized: string; id: string; name?: string }>).map(
-        (x) => fingerprintSql(x.normalized)
-      );
+      const templates = (
+        withBefore as Array<{ normalized: string; id: string; name?: string }>
+      ).map((x) => fingerprintSql(x.normalized));
       if (new Set(templates).size > 1) break;
       examples = withBefore as Array<{ normalized: string; id: string; name?: string }>;
     }
@@ -407,17 +402,14 @@ function growNearDuplicateGroups(
 }
 
 /** Merge overlapping near-duplicate groups: keep the longest template, merge examples by id. */
-function keepLongestOverlappingNearDuplicate(
-  groups: NearDuplicateGroup[]
-): NearDuplicateGroup[] {
+function keepLongestOverlappingNearDuplicate(groups: NearDuplicateGroup[]): NearDuplicateGroup[] {
   if (groups.length <= 1) return groups;
   const byLength = [...groups].sort((a, b) => b.template.length - a.template.length);
   const merged: NearDuplicateGroup[] = [];
 
   for (const g of byLength) {
     const container = merged.find(
-      (r) =>
-        r.template.length > g.template.length && r.template.includes(g.template)
+      (r) => r.template.length > g.template.length && r.template.includes(g.template)
     );
     if (container) {
       const byId = new Map(container.examples.map((e) => [e.id, e]));

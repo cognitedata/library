@@ -1,17 +1,11 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/shared/ApiError";
 import { useI18n } from "@/shared/i18n";
 import { usePrivateMode } from "@/shared/PrivateModeContext";
 import {
-  TRANSFORMATIONS_HEALTH_TX_PAGE_SIZE,
   type DmvInconsistency,
   type NoopTransformation,
+  TRANSFORMATIONS_HEALTH_TX_PAGE_SIZE,
 } from "./transformations-health-types";
 import type { LoadState } from "./types";
 
@@ -50,8 +44,7 @@ export function TransformationsHealthPanel({
   const { isPrivateMode } = usePrivateMode();
   const pc = isPrivateMode ? " private-mask" : "";
 
-  const checksLoading =
-    dmvStatus === "loading" || noopStatus === "loading";
+  const checksLoading = dmvStatus === "loading" || noopStatus === "loading";
 
   const phaseLine =
     checksLoading && checksLoadingPhase === "listing"
@@ -72,9 +65,7 @@ export function TransformationsHealthPanel({
     <>
       {checksLoading ? (
         <div className="rounded-md border border-slate-200 bg-sky-50 px-3 py-3 text-sm text-slate-700">
-          <p className="font-medium text-slate-900">
-            {t("healthChecks.transformations.loading")}
-          </p>
+          <p className="font-medium text-slate-900">{t("healthChecks.transformations.loading")}</p>
           {phaseLine ? <p className="mt-1 text-xs text-slate-600">{phaseLine}</p> : null}
           {checksLoading && noopCheckProgress ? (
             <p className="mt-1 text-xs text-slate-600">
@@ -89,17 +80,11 @@ export function TransformationsHealthPanel({
       <Card>
         <CardHeader>
           <CardTitle>{t("healthChecks.transformations.noops.title")}</CardTitle>
-          <CardDescription>
-            {t("healthChecks.transformations.noops.description")}
-          </CardDescription>
+          <CardDescription>{t("healthChecks.transformations.noops.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           {noopStatus === "error" ? (
-            <ApiError
-              message={
-                noopError ?? t("healthChecks.transformations.noops.error")
-              }
-            />
+            <ApiError message={noopError ?? t("healthChecks.transformations.noops.error")} />
           ) : null}
           {noopStatus === "success" ? (
             noopTransformations.length > 0 ? (
@@ -109,27 +94,28 @@ export function TransformationsHealthPanel({
                     {t("healthChecks.transformations.partialDisclaimer")}
                   </p>
                 ) : null}
-              <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900">
-                <div className="font-medium">
-                  {t("healthChecks.transformations.noops.count", {
-                    count: noopTransformations.length,
-                    total: noopTotal,
-                  })}
+                <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+                  <div className="font-medium">
+                    {t("healthChecks.transformations.noops.count", {
+                      count: noopTransformations.length,
+                      total: noopTotal,
+                    })}
+                  </div>
+                  <ul className={`mt-2 list-disc space-y-1 pl-5 text-red-900${pc}`}>
+                    {noopTransformations.map((tr) => (
+                      <li key={tr.id}>
+                        <span className="font-medium">{tr.name}</span>
+                        <span className="text-red-700">
+                          {" "}
+                          ·{" "}
+                          {t("healthChecks.transformations.noops.detail", {
+                            writes: tr.writes.toLocaleString(),
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className={`mt-2 list-disc space-y-1 pl-5 text-red-900${pc}`}>
-                  {noopTransformations.map((tr) => (
-                    <li key={tr.id}>
-                      <span className="font-medium">{tr.name}</span>
-                      <span className="text-red-700">
-                        {" "}
-                        · {t("healthChecks.transformations.noops.detail", {
-                          writes: tr.writes.toLocaleString(),
-                        })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -138,11 +124,11 @@ export function TransformationsHealthPanel({
                     {t("healthChecks.transformations.partialDisclaimer")}
                   </p>
                 ) : null}
-              <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-                {t("healthChecks.transformations.noops.allGood", {
-                  total: noopTotal,
-                })}
-              </div>
+                <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+                  {t("healthChecks.transformations.noops.allGood", {
+                    total: noopTotal,
+                  })}
+                </div>
               </div>
             )
           ) : null}
@@ -167,20 +153,12 @@ export function TransformationsHealthPanel({
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            {t("healthChecks.dataModelVersioning.title")}
-          </CardTitle>
-          <CardDescription>
-            {t("healthChecks.dataModelVersioning.description")}
-          </CardDescription>
+          <CardTitle>{t("healthChecks.dataModelVersioning.title")}</CardTitle>
+          <CardDescription>{t("healthChecks.dataModelVersioning.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           {dmvStatus === "error" ? (
-            <ApiError
-              message={
-                dmvError ?? t("healthChecks.dataModelVersioning.error")
-              }
-            />
+            <ApiError message={dmvError ?? t("healthChecks.dataModelVersioning.error")} />
           ) : null}
           {dmvStatus === "success" ? (
             dmvInconsistencies.length > 0 ? (
@@ -192,17 +170,13 @@ export function TransformationsHealthPanel({
                 ) : null}
                 <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                   <div className="font-medium">
-                    {t(
-                      "healthChecks.dataModelVersioning.inconsistenciesCount",
-                      { count: dmvInconsistencies.length }
-                    )}
+                    {t("healthChecks.dataModelVersioning.inconsistenciesCount", {
+                      count: dmvInconsistencies.length,
+                    })}
                   </div>
                   <ul className={`mt-2 list-disc space-y-2 pl-5 text-amber-900${pc}`}>
                     {dmvInconsistencies.map((group) => {
-                      const byVersion = new Map<
-                        string,
-                        typeof group.usages
-                      >();
+                      const byVersion = new Map<string, typeof group.usages>();
                       for (const u of group.usages) {
                         const v = u.version ?? "(unspecified)";
                         const list = byVersion.get(v) ?? [];
@@ -217,16 +191,11 @@ export function TransformationsHealthPanel({
                         <li key={group.modelKey}>
                           <span className="font-medium">{modelLabel}</span>
                           <ul className="mt-1 list-[circle] pl-5 text-amber-800">
-                            {Array.from(byVersion.entries()).map(
-                              ([version, usages]) => (
-                                <li key={version}>
-                                  {version}:{" "}
-                                  {usages
-                                    .map((u) => u.transformationName)
-                                    .join(", ")}
-                                </li>
-                              )
-                            )}
+                            {Array.from(byVersion.entries()).map(([version, usages]) => (
+                              <li key={version}>
+                                {version}: {usages.map((u) => u.transformationName).join(", ")}
+                              </li>
+                            ))}
                           </ul>
                         </li>
                       );
@@ -241,9 +210,9 @@ export function TransformationsHealthPanel({
                     {t("healthChecks.transformations.partialDisclaimer")}
                   </p>
                 ) : null}
-              <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-                {t("healthChecks.dataModelVersioning.allConsistent")}
-              </div>
+                <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+                  {t("healthChecks.dataModelVersioning.allConsistent")}
+                </div>
               </div>
             )
           ) : null}

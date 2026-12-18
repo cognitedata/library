@@ -8,7 +8,11 @@ type TransformationsHelpModalProps = {
   subView: TransformationsHelpSubView;
 };
 
-export function TransformationsHelpModal({ open, onClose, subView }: TransformationsHelpModalProps) {
+export function TransformationsHelpModal({
+  open,
+  onClose,
+  subView,
+}: TransformationsHelpModalProps) {
   const { t } = useI18n();
   if (!open) return null;
 
@@ -64,29 +68,108 @@ export function TransformationsHelpModal({ open, onClose, subView }: Transformat
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.name")}</td><td>{t("transformations.list.columnHelp.name")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.runs24h")}</td><td>{t("transformations.list.columnHelp.runs24h")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.lastRun")}</td><td>{t("transformations.list.columnHelp.lastRun")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.totalTime")}</td><td>{t("transformations.list.columnHelp.totalTime")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Uptime 24h</td><td>Successful / total runs over the last 24h, shown as a percentage.</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">S</td><td>Successful transformation jobs over the last 24h.</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">F</td><td>Failed transformation jobs over the last 24h.</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.reads")}</td><td>{t("transformations.list.columnHelp.reads")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.writes")}</td><td>{t("transformations.list.columnHelp.writes")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.noops")}</td><td>{t("transformations.list.columnHelp.noops")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">{t("transformations.list.rateLimit429")}</td><td>{t("transformations.list.columnHelp.rateLimit429")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Err</td><td>{t("transformations.list.columnHelp.err")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Stmt</td><td>{t("transformations.list.columnHelp.stmt")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Tok</td><td>{t("transformations.list.columnHelp.tok")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Tbl</td><td>{t("transformations.list.columnHelp.tbl")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">CTE</td><td>{t("transformations.list.columnHelp.cte")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">DM</td><td>{t("transformations.list.columnHelp.dm")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Node</td><td>{t("transformations.list.columnHelp.node")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Unit</td><td>{t("transformations.list.columnHelp.unit")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Like</td><td>{t("transformations.list.columnHelp.like")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Rlike</td><td>{t("transformations.list.columnHelp.rlike")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Reg</td><td>{t("transformations.list.columnHelp.reg")}</td></tr>
-                    <tr><td className="py-1.5 pr-3 font-medium">Nest</td><td>{t("transformations.list.columnHelp.nest")}</td></tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">{t("transformations.list.name")}</td>
+                      <td>{t("transformations.list.columnHelp.name")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">
+                        {t("transformations.list.runs24h")}
+                      </td>
+                      <td>{t("transformations.list.columnHelp.runs24h")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">
+                        {t("transformations.list.lastRun")}
+                      </td>
+                      <td>{t("transformations.list.columnHelp.lastRun")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">
+                        {t("transformations.list.totalTime")}
+                      </td>
+                      <td>{t("transformations.list.columnHelp.totalTime")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Uptime 24h</td>
+                      <td>Successful / total runs over the last 24h, shown as a percentage.</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">S</td>
+                      <td>Successful transformation jobs over the last 24h.</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">F</td>
+                      <td>Failed transformation jobs over the last 24h.</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">{t("transformations.list.reads")}</td>
+                      <td>{t("transformations.list.columnHelp.reads")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">
+                        {t("transformations.list.writes")}
+                      </td>
+                      <td>{t("transformations.list.columnHelp.writes")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">{t("transformations.list.noops")}</td>
+                      <td>{t("transformations.list.columnHelp.noops")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">
+                        {t("transformations.list.rateLimit429")}
+                      </td>
+                      <td>{t("transformations.list.columnHelp.rateLimit429")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Err</td>
+                      <td>{t("transformations.list.columnHelp.err")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Stmt</td>
+                      <td>{t("transformations.list.columnHelp.stmt")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Tok</td>
+                      <td>{t("transformations.list.columnHelp.tok")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Tbl</td>
+                      <td>{t("transformations.list.columnHelp.tbl")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">CTE</td>
+                      <td>{t("transformations.list.columnHelp.cte")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">DM</td>
+                      <td>{t("transformations.list.columnHelp.dm")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Node</td>
+                      <td>{t("transformations.list.columnHelp.node")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Unit</td>
+                      <td>{t("transformations.list.columnHelp.unit")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Like</td>
+                      <td>{t("transformations.list.columnHelp.like")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Rlike</td>
+                      <td>{t("transformations.list.columnHelp.rlike")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Reg</td>
+                      <td>{t("transformations.list.columnHelp.reg")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-3 font-medium">Nest</td>
+                      <td>{t("transformations.list.columnHelp.nest")}</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

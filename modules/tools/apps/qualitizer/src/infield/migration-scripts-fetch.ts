@@ -1,16 +1,18 @@
 import type { CogniteClient } from "@cognite/sdk";
 import { withTransientRetries } from "@/shared/transient-http-retry";
-import type { LegacyConfigLocation, SpaceProbeApiCall } from "./types";
 import type { MigrationResourceCheck, MigrationValidationSnapshot } from "./migration-scripts";
+import type { SpaceProbeApiCall } from "./types";
 
-function buildSpaceCheck(space: string, exists: boolean, apiCalls: SpaceProbeApiCall[]): MigrationResourceCheck {
+function buildSpaceCheck(
+  space: string,
+  exists: boolean,
+  apiCalls: SpaceProbeApiCall[]
+): MigrationResourceCheck {
   return {
     resourceName: space,
     exists,
     apiCalls,
-    statusDetail: exists
-      ? `DMS space "${space}" exists.`
-      : `DMS space "${space}" was not found.`,
+    statusDetail: exists ? `DMS space "${space}" exists.` : `DMS space "${space}" was not found.`,
   };
 }
 
@@ -34,7 +36,9 @@ export async function fetchMigrationValidation(
   sdk: CogniteClient,
   resourceNames: string[]
 ): Promise<MigrationValidationSnapshot> {
-  const uniqueNames = [...new Set(resourceNames.map((name) => name.trim()).filter((name) => name.length > 0))];
+  const uniqueNames = [
+    ...new Set(resourceNames.map((name) => name.trim()).filter((name) => name.length > 0)),
+  ];
   const spaces: Record<string, MigrationResourceCheck> = {};
   const dataSets: Record<string, MigrationResourceCheck> = {};
 
@@ -91,7 +95,12 @@ export async function fetchMigrationValidation(
   } while (cursor);
 
   for (const name of uniqueNames) {
-    dataSets[name] = buildDataSetCheck(name, foundDataSetNames.has(name), listApiCalls, foundDataSetNames.size);
+    dataSets[name] = buildDataSetCheck(
+      name,
+      foundDataSetNames.has(name),
+      listApiCalls,
+      foundDataSetNames.size
+    );
   }
 
   return { spaces, dataSets };

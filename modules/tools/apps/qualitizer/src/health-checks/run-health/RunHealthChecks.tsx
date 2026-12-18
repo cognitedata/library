@@ -2,12 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppSdk } from "@/shared/auth";
 import { DatasetFilterProvider, useDatasetFilter } from "@/shared/dataset-filter-context";
 import { Loader } from "@/shared/Loader";
+import { type TimeRangePreset, TimeRangeProvider, useTimeRange } from "@/shared/time-range-context";
 import { formatIso } from "@/shared/time-utils";
-import {
-  TimeRangeProvider,
-  useTimeRange,
-  type TimeRangePreset,
-} from "@/shared/time-range-context";
 import type { LoadState } from "../types";
 import {
   fetchExtractionPipelineHealth,
@@ -15,11 +11,11 @@ import {
   fetchTransformationHealth,
   fetchWorkflowHealth,
 } from "./fetchers";
-import { RunHealthHelpModal } from "./RunHealthHelpModal";
 import { ResourceHealthPanel } from "./ResourceHealthPanel";
-import { classifyHealth, isFailed, uptimePercentage } from "./uptime";
+import { RunHealthHelpModal } from "./RunHealthHelpModal";
 import type { ResourceKind } from "./thresholds";
 import type { ResourceReport } from "./types";
+import { classifyHealth, isFailed, uptimePercentage } from "./uptime";
 
 type Props = { onBack: () => void };
 
@@ -47,7 +43,12 @@ export function RunHealthChecks(props: Props) {
 function RunHealthChecksInner({ onBack }: Props) {
   const { sdk, isLoading: isSdkLoading } = useAppSdk();
   const { startMs, endMs, range, setRange } = useTimeRange();
-  const { selectedDatasetId, datasets, setSelectedDatasetId, isLoading: isDatasetsLoading } = useDatasetFilter();
+  const {
+    selectedDatasetId,
+    datasets,
+    setSelectedDatasetId,
+    isLoading: isDatasetsLoading,
+  } = useDatasetFilter();
 
   const [status, setStatus] = useState<LoadState>("idle");
   const [loadingKind, setLoadingKind] = useState<string | null>(null);
@@ -67,7 +68,7 @@ function RunHealthChecksInner({ onBack }: Props) {
 
   const signalRef = useRef<{ cancelled: boolean }>({ cancelled: false });
 
-  const sampleMode = (endMs - startMs) > 3_600_000;
+  const sampleMode = endMs - startMs > 3_600_000;
 
   const visibleReports = useMemo(() => {
     if (selectedDatasetId == null) return reports;
@@ -78,7 +79,11 @@ function RunHealthChecksInner({ onBack }: Props) {
       );
       const summary = resources.reduce(
         (acc, resource) => {
-          const cls = classifyHealth(resource.runsInWindow, resource.uptimePercentage, THRESHOLD_PCT);
+          const cls = classifyHealth(
+            resource.runsInWindow,
+            resource.uptimePercentage,
+            THRESHOLD_PCT
+          );
           if (cls === "success") acc.success += 1;
           else if (cls === "warning") acc.warning += 1;
           else if (cls === "critical") acc.critical += 1;
@@ -90,9 +95,13 @@ function RunHealthChecksInner({ onBack }: Props) {
         { success: 0, warning: 0, critical: 0, noRuns: 0, totalSuccess: 0, totalFailed: 0 }
       );
       const aggregateUptime = uptimePercentage(summary.totalSuccess, summary.totalFailed);
-      const allowedResourceLabels = new Set(resources.map((resource) => `${report.kindLabel}: ${resource.name}`));
+      const allowedResourceLabels = new Set(
+        resources.map((resource) => `${report.kindLabel}: ${resource.name}`)
+      );
       const errors = report.errors.filter(
-        (error) => !error.resource.startsWith(`${report.kindLabel}:`) || allowedResourceLabels.has(error.resource)
+        (error) =>
+          !error.resource.startsWith(`${report.kindLabel}:`) ||
+          allowedResourceLabels.has(error.resource)
       );
       return {
         ...report,
@@ -117,67 +126,67 @@ function RunHealthChecksInner({ onBack }: Props) {
     };
   }, [reports, selectedDatasetId]);
 
-  const run = useCallback(async (
-    context: "initial" | "refresh" | "range" = "refresh",
-    clearReports = false
-  ) => {
-    if (isSdkLoading) return;
-    signalRef.current.cancelled = true;
-    const signal = { cancelled: false };
-    signalRef.current = signal;
+  const run = useCallback(
+    async (context: "initial" | "refresh" | "range" = "refresh", clearReports = false) => {
+      if (isSdkLoading) return;
+      signalRef.current.cancelled = true;
+      const signal = { cancelled: false };
+      signalRef.current = signal;
 
-    setStatus("loading");
-    setLoadingContext(
-      context === "initial"
-        ? "Loading run health"
-        : context === "range"
+      setStatus("loading");
+      setLoadingContext(
+        context === "initial"
+          ? "Loading run health"
+          : context === "range"
             ? "Applying time range"
             : "Refreshing run health"
-    );
-    setLoadingStep({ current: 0, total: TOTAL_LOAD_STEPS });
-    if (clearReports) {
-      setReports({
-        extractionPipelines: EMPTY_REPORT("Extraction pipeline"),
-        workflows: EMPTY_REPORT("Workflow"),
-        transformations: EMPTY_REPORT("Transformation"),
-        functions: EMPTY_REPORT("Function"),
-      });
-      setComputedAt(null);
-      setLoadAllKinds(new Set());
-    }
-    const opts = { sdk, datasetId: null, startMs, endMs, signal, sampleMode };
+      );
+      setLoadingStep({ current: 0, total: TOTAL_LOAD_STEPS });
+      if (clearReports) {
+        setReports({
+          extractionPipelines: EMPTY_REPORT("Extraction pipeline"),
+          workflows: EMPTY_REPORT("Workflow"),
+          transformations: EMPTY_REPORT("Transformation"),
+          functions: EMPTY_REPORT("Function"),
+        });
+        setComputedAt(null);
+        setLoadAllKinds(new Set());
+      }
+      const opts = { sdk, datasetId: null, startMs, endMs, signal, sampleMode };
 
-    setLoadingKind("Extraction pipelines");
-    setLoadingStep({ current: 1, total: TOTAL_LOAD_STEPS });
-    const ep = await fetchExtractionPipelineHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-    if (signal.cancelled) return;
-    setReports((prev) => ({ ...prev, extractionPipelines: ep }));
+      setLoadingKind("Extraction pipelines");
+      setLoadingStep({ current: 1, total: TOTAL_LOAD_STEPS });
+      const ep = await fetchExtractionPipelineHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+      if (signal.cancelled) return;
+      setReports((prev) => ({ ...prev, extractionPipelines: ep }));
 
-    setLoadingKind("Workflows");
-    setLoadingStep({ current: 2, total: TOTAL_LOAD_STEPS });
-    const wf = await fetchWorkflowHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-    if (signal.cancelled) return;
-    setReports((prev) => ({ ...prev, workflows: wf }));
+      setLoadingKind("Workflows");
+      setLoadingStep({ current: 2, total: TOTAL_LOAD_STEPS });
+      const wf = await fetchWorkflowHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+      if (signal.cancelled) return;
+      setReports((prev) => ({ ...prev, workflows: wf }));
 
-    setLoadingKind("Transformations");
-    setLoadingStep({ current: 3, total: TOTAL_LOAD_STEPS });
-    const tr = await fetchTransformationHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-    if (signal.cancelled) return;
-    setReports((prev) => ({ ...prev, transformations: tr }));
+      setLoadingKind("Transformations");
+      setLoadingStep({ current: 3, total: TOTAL_LOAD_STEPS });
+      const tr = await fetchTransformationHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+      if (signal.cancelled) return;
+      setReports((prev) => ({ ...prev, transformations: tr }));
 
-    setLoadingKind("Functions");
-    setLoadingStep({ current: 4, total: TOTAL_LOAD_STEPS });
-    const fn = await fetchFunctionHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-    if (signal.cancelled) return;
-    setReports((prev) => ({ ...prev, functions: fn }));
+      setLoadingKind("Functions");
+      setLoadingStep({ current: 4, total: TOTAL_LOAD_STEPS });
+      const fn = await fetchFunctionHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+      if (signal.cancelled) return;
+      setReports((prev) => ({ ...prev, functions: fn }));
 
-    setComputedAt(Date.now());
-    setLoadingKind(null);
-    setLoadingStep(null);
-    setLoadingContext(null);
-    setStatus("success");
-    hasLoadedOnce.current = true;
-  }, [isSdkLoading, sdk, startMs, endMs, sampleMode]);
+      setComputedAt(Date.now());
+      setLoadingKind(null);
+      setLoadingStep(null);
+      setLoadingContext(null);
+      setStatus("success");
+      hasLoadedOnce.current = true;
+    },
+    [isSdkLoading, sdk, startMs, endMs, sampleMode]
+  );
 
   useEffect(() => {
     if (!hasLoadedOnce.current) {
@@ -185,8 +194,7 @@ function RunHealthChecksInner({ onBack }: Props) {
       previousRangeRef.current = { startMs, endMs };
     } else {
       const rangeChanged =
-        previousRangeRef.current.startMs !== startMs ||
-        previousRangeRef.current.endMs !== endMs;
+        previousRangeRef.current.startMs !== startMs || previousRangeRef.current.endMs !== endMs;
       previousRangeRef.current = { startMs, endMs };
       if (rangeChanged) {
         void run("range", true);
@@ -197,52 +205,55 @@ function RunHealthChecksInner({ onBack }: Props) {
     };
   }, [run, startMs, endMs]);
 
-  const loadAllForKind = useCallback(async (kind: ResourceKind) => {
-    if (isSdkLoading) return;
-    const signal = { cancelled: false };
-    const opts = { sdk, datasetId: null, startMs, endMs, signal, sampleMode: false };
+  const loadAllForKind = useCallback(
+    async (kind: ResourceKind) => {
+      if (isSdkLoading) return;
+      const signal = { cancelled: false };
+      const opts = { sdk, datasetId: null, startMs, endMs, signal, sampleMode: false };
 
-    setLoadAllKinds((prev) => new Set(prev).add(kind));
-    const kindLabel =
-      kind === "extractionPipelines"
-        ? "extraction pipelines"
-        : kind === "workflows"
-          ? "workflows"
-          : kind === "transformations"
-            ? "transformations"
-            : "functions";
-    setLoadingContext(`Loading all ${kindLabel}`);
-    setLoadingKind(
-      kind === "extractionPipelines"
-        ? "Extraction pipelines"
-        : kind === "workflows"
-          ? "Workflows"
-          : kind === "transformations"
-            ? "Transformations"
-            : "Functions"
-    );
+      setLoadAllKinds((prev) => new Set(prev).add(kind));
+      const kindLabel =
+        kind === "extractionPipelines"
+          ? "extraction pipelines"
+          : kind === "workflows"
+            ? "workflows"
+            : kind === "transformations"
+              ? "transformations"
+              : "functions";
+      setLoadingContext(`Loading all ${kindLabel}`);
+      setLoadingKind(
+        kind === "extractionPipelines"
+          ? "Extraction pipelines"
+          : kind === "workflows"
+            ? "Workflows"
+            : kind === "transformations"
+              ? "Transformations"
+              : "Functions"
+      );
 
-    let report: ResourceReport;
-    switch (kind) {
-      case "extractionPipelines":
-        report = await fetchExtractionPipelineHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-        break;
-      case "workflows":
-        report = await fetchWorkflowHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-        break;
-      case "transformations":
-        report = await fetchTransformationHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-        break;
-      case "functions":
-        report = await fetchFunctionHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
-        break;
-    }
-    if (!signal.cancelled) {
-      setReports((prev) => ({ ...prev, [kind]: report }));
-    }
-    setLoadingKind(null);
-    setLoadingContext(null);
-  }, [isSdkLoading, sdk, startMs, endMs]);
+      let report: ResourceReport;
+      switch (kind) {
+        case "extractionPipelines":
+          report = await fetchExtractionPipelineHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+          break;
+        case "workflows":
+          report = await fetchWorkflowHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+          break;
+        case "transformations":
+          report = await fetchTransformationHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+          break;
+        case "functions":
+          report = await fetchFunctionHealth({ ...opts, thresholdPct: THRESHOLD_PCT });
+          break;
+      }
+      if (!signal.cancelled) {
+        setReports((prev) => ({ ...prev, [kind]: report }));
+      }
+      setLoadingKind(null);
+      setLoadingContext(null);
+    },
+    [isSdkLoading, sdk, startMs, endMs]
+  );
 
   const aggregatedErrors = useMemo(() => {
     const all = [
@@ -282,7 +293,8 @@ function RunHealthChecksInner({ onBack }: Props) {
         <div className="flex flex-col gap-1">
           <h2 className="text-2xl font-semibold text-slate-900">Run Health</h2>
           <p className="text-sm text-slate-500">
-            Uptime and failure counts for extraction pipelines, workflows, transformations, and functions.
+            Uptime and failure counts for extraction pipelines, workflows, transformations, and
+            functions.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -324,7 +336,9 @@ function RunHealthChecksInner({ onBack }: Props) {
             }}
           >
             {presets.map((preset) => (
-              <option key={preset} value={preset}>{preset}</option>
+              <option key={preset} value={preset}>
+                {preset}
+              </option>
             ))}
           </select>
         </label>
@@ -357,9 +371,7 @@ function RunHealthChecksInner({ onBack }: Props) {
       </div>
       {status === "loading" ? (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <div className="font-medium">
-            {loadingContext ?? "Refreshing run health…"}
-          </div>
+          <div className="font-medium">{loadingContext ?? "Refreshing run health…"}</div>
           <div className="mt-1 text-amber-800">
             {loadingStep
               ? `Step ${loadingStep.current} of ${loadingStep.total}${loadingKind ? ` · ${loadingKind}` : ""}`
@@ -373,32 +385,45 @@ function RunHealthChecksInner({ onBack }: Props) {
         report={visibleReports.extractionPipelines}
         loading={status === "loading" && !visibleReports.extractionPipelines.resources.length}
         refreshing={status === "loading" && visibleReports.extractionPipelines.resources.length > 0}
-        onLoadAll={visibleReports.extractionPipelines.sampling?.isSampled && !loadAllKinds.has("extractionPipelines")
-          ? () => void loadAllForKind("extractionPipelines") : undefined}
+        onLoadAll={
+          visibleReports.extractionPipelines.sampling?.isSampled &&
+          !loadAllKinds.has("extractionPipelines")
+            ? () => void loadAllForKind("extractionPipelines")
+            : undefined
+        }
       />
       <ResourceHealthPanel
         thresholdPct={THRESHOLD_PCT}
         report={visibleReports.workflows}
         loading={status === "loading" && !visibleReports.workflows.resources.length}
         refreshing={status === "loading" && visibleReports.workflows.resources.length > 0}
-        onLoadAll={visibleReports.workflows.sampling?.isSampled && !loadAllKinds.has("workflows")
-          ? () => void loadAllForKind("workflows") : undefined}
+        onLoadAll={
+          visibleReports.workflows.sampling?.isSampled && !loadAllKinds.has("workflows")
+            ? () => void loadAllForKind("workflows")
+            : undefined
+        }
       />
       <ResourceHealthPanel
         thresholdPct={THRESHOLD_PCT}
         report={visibleReports.transformations}
         loading={status === "loading" && !visibleReports.transformations.resources.length}
         refreshing={status === "loading" && visibleReports.transformations.resources.length > 0}
-        onLoadAll={visibleReports.transformations.sampling?.isSampled && !loadAllKinds.has("transformations")
-          ? () => void loadAllForKind("transformations") : undefined}
+        onLoadAll={
+          visibleReports.transformations.sampling?.isSampled && !loadAllKinds.has("transformations")
+            ? () => void loadAllForKind("transformations")
+            : undefined
+        }
       />
       <ResourceHealthPanel
         thresholdPct={THRESHOLD_PCT}
         report={visibleReports.functions}
         loading={status === "loading" && !visibleReports.functions.resources.length}
         refreshing={status === "loading" && visibleReports.functions.resources.length > 0}
-        onLoadAll={visibleReports.functions.sampling?.isSampled && !loadAllKinds.has("functions")
-          ? () => void loadAllForKind("functions") : undefined}
+        onLoadAll={
+          visibleReports.functions.sampling?.isSampled && !loadAllKinds.has("functions")
+            ? () => void loadAllForKind("functions")
+            : undefined
+        }
       />
 
       <div className="rounded-md border border-slate-200 bg-white p-4">
@@ -436,11 +461,15 @@ function RunHealthChecksInner({ onBack }: Props) {
 
       <Loader
         open={status === "loading"}
-        onClose={() => { /* informational only */ }}
+        onClose={() => {
+          /* informational only */
+        }}
         title={loadingKind ? `Loading ${loadingKind}…` : "Running run-health checks…"}
         progressDetails={
           <div className="space-y-1">
-            <div className="font-medium text-slate-800">{loadingContext ?? "Refreshing run health"}</div>
+            <div className="font-medium text-slate-800">
+              {loadingContext ?? "Refreshing run health"}
+            </div>
             <div className="text-xs text-slate-600">
               {loadingStep
                 ? `Step ${loadingStep.current} of ${loadingStep.total}${loadingKind ? ` · ${loadingKind}` : ""}`

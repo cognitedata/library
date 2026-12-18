@@ -1,8 +1,8 @@
+import { curveMonotoneX, line } from "d3-shape";
 import { useMemo } from "react";
-import { line, curveMonotoneX } from "d3-shape";
+import { useI18n } from "@/shared/i18n";
 import { formatIso, formatUtcRangeCompact } from "@/shared/time-utils";
 import type { TransformationJobSummary } from "./types";
-import { useI18n } from "@/shared/i18n";
 
 type TransformationDebugModalProps = {
   open: boolean;
@@ -144,10 +144,10 @@ export function TransformationDebugModal({
 
     const hasPath = points.length >= 2;
     const linePath = hasPath
-      ? line<ChartPoint>()
+      ? (line<ChartPoint>()
           .x((point) => xForTime(point.time))
           .y((point) => yForValue(point.value))
-          .curve(curveMonotoneX)(points) ?? ""
+          .curve(curveMonotoneX)(points) ?? "")
       : "";
 
     const areaPath = hasPath
@@ -198,7 +198,9 @@ export function TransformationDebugModal({
             <h3 className="text-lg font-semibold text-slate-900">
               {t("processing.debug.transformations.title")}
             </h3>
-            <p className="text-sm text-slate-500">{t("processing.debug.transformations.subtitle")}</p>
+            <p className="text-sm text-slate-500">
+              {t("processing.debug.transformations.subtitle")}
+            </p>
           </div>
           <button
             type="button"
@@ -262,7 +264,13 @@ export function TransformationDebugModal({
                           y2={y}
                           stroke="#e2e8f0"
                         />
-                        <text x={graph.marginLeft - 8} y={y + 3} textAnchor="end" fontSize={10} fill="#64748b">
+                        <text
+                          x={graph.marginLeft - 8}
+                          y={y + 3}
+                          textAnchor="end"
+                          fontSize={10}
+                          fill="#64748b"
+                        >
                           {value.toFixed(value % 1 === 0 ? 0 : 1)}
                         </text>
                       </g>
@@ -283,16 +291,20 @@ export function TransformationDebugModal({
                           y2={graph.marginTop + graph.plotHeight}
                           stroke="#f1f5f9"
                         />
-                        <text x={x} y={graph.marginTop + graph.plotHeight + 16} textAnchor="middle" fontSize={10} fill="#64748b">
+                        <text
+                          x={x}
+                          y={graph.marginTop + graph.plotHeight + 16}
+                          textAnchor="middle"
+                          fontSize={10}
+                          fill="#64748b"
+                        >
                           {label}
                         </text>
                       </g>
                     );
                   })}
 
-                  {graph.hasPath ? (
-                    <path d={graph.areaPath} fill="#fdba74" opacity={0.2} />
-                  ) : null}
+                  {graph.hasPath ? <path d={graph.areaPath} fill="#fdba74" opacity={0.2} /> : null}
                   {graph.hasPath ? (
                     <path d={graph.linePath} fill="none" stroke="#ea580c" strokeWidth={2.5} />
                   ) : null}
@@ -358,10 +370,12 @@ export function TransformationDebugModal({
               </div>
               <ul className="mt-2 space-y-1">
                 <li>
-                  {t("processing.debug.transformations.rowsWithStartTime")}: {diagnostics.withStartCount}
+                  {t("processing.debug.transformations.rowsWithStartTime")}:{" "}
+                  {diagnostics.withStartCount}
                 </li>
                 <li>
-                  {t("processing.debug.transformations.rowsWithoutStartTime")}: {diagnostics.withoutStartCount}
+                  {t("processing.debug.transformations.rowsWithoutStartTime")}:{" "}
+                  {diagnostics.withoutStartCount}
                 </li>
                 <li>
                   {t("processing.debug.transformations.rangeStart")}:{" "}
@@ -393,7 +407,9 @@ export function TransformationDebugModal({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-slate-500">{t("processing.debug.transformations.noStatuses")}</p>
+                <p className="mt-2 text-slate-500">
+                  {t("processing.debug.transformations.noStatuses")}
+                </p>
               )}
             </div>
           </div>

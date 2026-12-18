@@ -9,7 +9,13 @@ export type VersionSnapshotMetaProps = {
   t: (key: string, params?: Record<string, string | number>) => string;
 };
 
-export function VersionSnapshotMeta({ roleLabel, version, snap, fusionUrl, t }: VersionSnapshotMetaProps) {
+export function VersionSnapshotMeta({
+  roleLabel,
+  version,
+  snap,
+  fusionUrl,
+  t,
+}: VersionSnapshotMetaProps) {
   const ct = formatTs(snap.createdTime);
   const lut = formatTs(snap.lastUpdatedTime);
   return (
@@ -29,7 +35,9 @@ export function VersionSnapshotMeta({ roleLabel, version, snap, fusionUrl, t }: 
         </span>
       ) : null}
       {lut && shouldShowUpdatedSeparate(snap.createdTime, snap.lastUpdatedTime) ? (
-        <span className="text-slate-500">{t("dataCatalog.versionHistory.updated")}: {lut}</span>
+        <span className="text-slate-500">
+          {t("dataCatalog.versionHistory.updated")}: {lut}
+        </span>
       ) : null}
     </div>
   );

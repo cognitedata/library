@@ -1,4 +1,9 @@
-import type { CellDetails, DataSetSummary, GroupSummary, NormalizedCapability } from "@/permissions/types";
+import type {
+  CellDetails,
+  DataSetSummary,
+  GroupSummary,
+  NormalizedCapability,
+} from "@/permissions/types";
 
 type Translator = (key: string, params?: Record<string, string | number>) => string;
 
@@ -82,7 +87,9 @@ function mergeDbsToTables(
   return out;
 }
 
-function mergeScopesWidest(scopes: (Record<string, unknown> | undefined)[]): Record<string, unknown> {
+function mergeScopesWidest(
+  scopes: (Record<string, unknown> | undefined)[]
+): Record<string, unknown> {
   if (scopes.some(scopeIsUnrestricted)) {
     return { all: {} };
   }
@@ -170,7 +177,11 @@ export function getActionDisplay(cap: NormalizedCapability, t?: Translator): Cel
     return { shortText: "", titleText: "", color: "" };
   }
   if (actions.length === 1 && actions.includes("READ")) {
-    return { shortText: "R", titleText: t ? t("permissions.legend.read") : "Read", color: "#bae6fd" };
+    return {
+      shortText: "R",
+      titleText: t ? t("permissions.legend.read") : "Read",
+      color: "#bae6fd",
+    };
   }
   if (actions.length === 2 && actions.includes("READ") && actions.includes("WRITE")) {
     return {
@@ -196,7 +207,9 @@ export function getActionDisplay(cap: NormalizedCapability, t?: Translator): Cel
   if (isContainedWithinActionTypes([...advancedWriteOps, ...advancedReadOps], actions)) {
     return { shortText: "W+", titleText: actions.join(", "), color: "#86efac" };
   }
-  if (isContainedWithinActionTypes([...advancedReadOps, ...advancedWriteOps, ...ownerOps], actions)) {
+  if (
+    isContainedWithinActionTypes([...advancedReadOps, ...advancedWriteOps, ...ownerOps], actions)
+  ) {
     return { shortText: "O", titleText: actions.join(", "), color: "#fef9c3" };
   }
   return { shortText: "A", titleText: actions.join(", "), color: "#fed7aa" };
@@ -230,10 +243,7 @@ export function driftIsReadWriteTierOnly(leftSig: string, rightSig: string): boo
   if (stableCapabilitySignature(left) === stableCapabilitySignature(right)) return false;
   const bandL = capabilityActionBand(left);
   const bandR = capabilityActionBand(right);
-  return (
-    (bandL === "read" && bandR === "write") ||
-    (bandL === "write" && bandR === "read")
-  );
+  return (bandL === "read" && bandR === "write") || (bandL === "write" && bandR === "read");
 }
 
 export function isContainedWithinActionTypes(referenceSet: string[], actions: string[]): boolean {
@@ -257,8 +267,6 @@ export function getScopeDisplay(
   const scope = cap.scope ?? {};
   const datasetScope = scope["datasetScope"] as { ids?: number[] } | undefined;
   if (datasetScope?.ids) {
-    
-    
     const names = datasetScope.ids.map((id) => {
       // Some input data comes as stirngs, some as numbers, so make sure to compare as strings
       const dataset = datasets.find((ds) => `${ds.id}` === `${id}`);

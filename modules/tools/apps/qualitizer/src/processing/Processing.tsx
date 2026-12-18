@@ -1,23 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useAppSdk } from "@/shared/auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader } from "@/shared/Loader";
-import { FunctionRunModal } from "./FunctionRunModal";
-import { TransformationRunModal } from "./TransformationRunModal";
-import { TransformationDebugModal } from "./TransformationDebugModal";
-import { WorkflowRunModal } from "./WorkflowRunModal";
-import { ExtractionPipelineRunModal } from "./ExtractionPipelineRunModal";
-import { ProcessingChart } from "./ProcessingChart";
-import { ProcessingHelpModal } from "./ProcessingHelpModal";
-import { ProcessingHeatmapHelpModal } from "./ProcessingHeatmapHelpModal";
-import { ProcessingBubbleLegend } from "./ProcessingBubbleLegend";
-import { useExtractionPipelineData } from "./useExtractionPipelineData";
-import { useFunctionData } from "./useFunctionData";
-import { useTransformationData } from "./useTransformationData";
-import { useWorkflowData } from "./useWorkflowData";
-import { useI18n } from "@/shared/i18n";
-import { usePrivateMode } from "@/shared/PrivateModeContext";
 import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
+import {
+  getFunctionsPageUrl,
+  getTransformationPreviewUrl,
+  getWorkflowEditorUrl,
+} from "@/shared/cdf-browser-url";
+import { useI18n } from "@/shared/i18n";
+import { Loader } from "@/shared/Loader";
+import { usePrivateMode } from "@/shared/PrivateModeContext";
 import {
   formatTimeFields,
   formatUtcRangeCompact,
@@ -26,30 +18,38 @@ import {
   getUserTimeZone,
   toTimestamp,
 } from "@/shared/time-utils";
-import {
-  getFunctionsPageUrl,
-  getTransformationPreviewUrl,
-  getWorkflowEditorUrl,
-} from "@/shared/cdf-browser-url";
-import {
-  DEFAULT_PROCESSING_EXECUTION_CAP,
-  FUNCTION_LIST_PAGE_SIZE,
-  PROCESSING_DIAGRAM_SERIES,
-  type ExtPipeRunSummary,
-  type ProcessingDiagramSeries,
-  type FunctionRunSummary,
-  type LoadState,
-  type ProcessingDataLoadProgress,
-  type ProcessingRequestStats,
-  type TransformationJobSummary,
-  type WorkflowExecutionSummary,
-} from "./types";
 import { withTransientRetries } from "@/shared/transient-http-retry";
+import { ExtractionPipelineRunModal } from "./ExtractionPipelineRunModal";
+import { FunctionRunModal } from "./FunctionRunModal";
+import { ProcessingBubbleLegend } from "./ProcessingBubbleLegend";
+import { ProcessingChart } from "./ProcessingChart";
+import { ProcessingHeatmapHelpModal } from "./ProcessingHeatmapHelpModal";
+import { ProcessingHelpModal } from "./ProcessingHelpModal";
 import {
   noteForbiddenFailure,
   processingRequestStats,
   processingWindowKey,
 } from "./processing-request-stats";
+import { TransformationDebugModal } from "./TransformationDebugModal";
+import { TransformationRunModal } from "./TransformationRunModal";
+import {
+  DEFAULT_PROCESSING_EXECUTION_CAP,
+  type ExtPipeRunSummary,
+  FUNCTION_LIST_PAGE_SIZE,
+  type FunctionRunSummary,
+  type LoadState,
+  PROCESSING_DIAGRAM_SERIES,
+  type ProcessingDataLoadProgress,
+  type ProcessingDiagramSeries,
+  type ProcessingRequestStats,
+  type TransformationJobSummary,
+  type WorkflowExecutionSummary,
+} from "./types";
+import { useExtractionPipelineData } from "./useExtractionPipelineData";
+import { useFunctionData } from "./useFunctionData";
+import { useTransformationData } from "./useTransformationData";
+import { useWorkflowData } from "./useWorkflowData";
+import { WorkflowRunModal } from "./WorkflowRunModal";
 
 function formatProcessingDataProgress(
   t: (key: string, params?: Record<string, string | number>) => string,
@@ -196,13 +196,16 @@ export function Processing() {
   const [selectedLogsError, setSelectedLogsError] = useState<string | null>(null);
   const [selectedTransformationJob, setSelectedTransformationJob] =
     useState<TransformationJobSummary | null>(null);
-  const [selectedTransformation, setSelectedTransformation] =
-    useState<Record<string, unknown> | null>(null);
+  const [selectedTransformation, setSelectedTransformation] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
   const [showTransformationDebug, setShowTransformationDebug] = useState(false);
   const [selectedWorkflowExecution, setSelectedWorkflowExecution] =
     useState<WorkflowExecutionSummary | null>(null);
-  const [selectedExtractorRun, setSelectedExtractorRun] =
-    useState<(ExtPipeRunSummary & { externalId: string }) | null>(null);
+  const [selectedExtractorRun, setSelectedExtractorRun] = useState<
+    (ExtPipeRunSummary & { externalId: string }) | null
+  >(null);
   const [selectedExtractorConfig, setSelectedExtractorConfig] = useState<{
     name?: string;
     externalId?: string;
@@ -221,7 +224,13 @@ export function Processing() {
     workflows: true,
   });
   type HeatmapItem = { name: string; type: ScheduleEntryType; id: string };
-  type HeatmapCell = { hour: number; minute: number; count: number; names: string[]; items: HeatmapItem[] };
+  type HeatmapCell = {
+    hour: number;
+    minute: number;
+    count: number;
+    names: string[];
+    items: HeatmapItem[];
+  };
   const [hoverCell, setHoverCell] = useState<HeatmapCell | null>(null);
   const [pinnedHeatmapCell, setPinnedHeatmapCell] = useState<HeatmapCell | null>(null);
   const lastHoverKeyRef = useRef<string | null>(null);
@@ -479,7 +488,9 @@ export function Processing() {
     const needle = effectiveExternalIdNeedle.trim().toLowerCase();
     if (!needle) return filteredWorkflowExecutions;
     return filteredWorkflowExecutions.filter((ex) =>
-      String(ex.workflowExternalId ?? "").toLowerCase().includes(needle)
+      String(ex.workflowExternalId ?? "")
+        .toLowerCase()
+        .includes(needle)
     );
   }, [filteredWorkflowExecutions, effectiveExternalIdNeedle]);
 
@@ -565,9 +576,7 @@ export function Processing() {
     const lines: string[] = [];
     const wait = t("processing.bubbles.waiting");
     const activeIdx =
-      activeSerialSeries != null
-        ? PROCESSING_DIAGRAM_SERIES.indexOf(activeSerialSeries)
-        : -1;
+      activeSerialSeries != null ? PROCESSING_DIAGRAM_SERIES.indexOf(activeSerialSeries) : -1;
     const pushSeries = (
       series: ProcessingDiagramSeries,
       seriesStatus: LoadState,
@@ -699,17 +708,18 @@ export function Processing() {
               data: { limit: 1000 },
             })
           )) as { data?: { items?: Array<Record<string, unknown>> } };
-        for (const item of functionSchedules.data?.items ?? []) {
-          const cron = readCron(item);
-          if (!cron) continue;
-          const fnId =
-            (item.functionExternalId as string | undefined) ??
-            (item.functionId as string | undefined) ??
-            "";
-          const name =
-            (item.name as string | undefined) ?? (fnId || t("processing.heatmap.unknownFunction"));
-          entries.push({ cron, name, type: "function", id: fnId });
-        }
+          for (const item of functionSchedules.data?.items ?? []) {
+            const cron = readCron(item);
+            if (!cron) continue;
+            const fnId =
+              (item.functionExternalId as string | undefined) ??
+              (item.functionId as string | undefined) ??
+              "";
+            const name =
+              (item.name as string | undefined) ??
+              (fnId || t("processing.heatmap.unknownFunction"));
+            entries.push({ cron, name, type: "function", id: fnId });
+          }
         } catch (e) {
           failedRequests++;
           noteForbiddenFailure(permissionsDenied, e);
@@ -722,17 +732,18 @@ export function Processing() {
               params: { limit: "1000" },
             })
           )) as { data?: { items?: Array<Record<string, unknown>> } };
-        for (const item of transformationSchedules.data?.items ?? []) {
-          const cron = readCron(item);
-          if (!cron) continue;
-          const txId =
-            (item.transformationId as string | undefined) ??
-            (item.transformationExternalId as string | undefined) ??
-            "";
-          const name =
-            (item.name as string | undefined) ?? (txId || t("processing.heatmap.unknownTransformation"));
-          entries.push({ cron, name, type: "transformation", id: txId });
-        }
+          for (const item of transformationSchedules.data?.items ?? []) {
+            const cron = readCron(item);
+            if (!cron) continue;
+            const txId =
+              (item.transformationId as string | undefined) ??
+              (item.transformationExternalId as string | undefined) ??
+              "";
+            const name =
+              (item.name as string | undefined) ??
+              (txId || t("processing.heatmap.unknownTransformation"));
+            entries.push({ cron, name, type: "transformation", id: txId });
+          }
         } catch (e) {
           failedRequests++;
           noteForbiddenFailure(permissionsDenied, e);
@@ -788,9 +799,7 @@ export function Processing() {
       } catch (error) {
         if (!cancelled) {
           setScheduleRequestStats(null);
-          setScheduleError(
-            error instanceof Error ? error.message : t("processing.heatmap.error")
-          );
+          setScheduleError(error instanceof Error ? error.message : t("processing.heatmap.error"));
           setScheduleStatus("error");
         }
       }
@@ -1040,9 +1049,7 @@ export function Processing() {
   const showPermissionsDeniedBanner = useMemo(() => {
     const { segments, failed, total } = partialStatsCombined;
     if (segments.length === 0 || total === 0 || failed === 0) return false;
-    return (
-      segments.every((seg) => seg.stats.permissionsDenied) && failed === total
-    );
+    return segments.every((seg) => seg.stats.permissionsDenied) && failed === total;
   }, [partialStatsCombined]);
 
   const permissionDeniedSegments = useMemo(
@@ -1155,8 +1162,18 @@ export function Processing() {
           displayExtractorRuns.length > 0
         ),
       },
-      waiting: { functions: fnWaiting, transformations: txWaiting, workflows: wfWaiting, extractors: exWaiting },
-      headerRow: { functions: fnHeader, transformations: txHeader, workflows: wfHeader, extractors: exHeader },
+      waiting: {
+        functions: fnWaiting,
+        transformations: txWaiting,
+        workflows: wfWaiting,
+        extractors: exWaiting,
+      },
+      headerRow: {
+        functions: fnHeader,
+        transformations: txHeader,
+        workflows: wfHeader,
+        extractors: exHeader,
+      },
       waitLabel: wait,
     };
   }, [
@@ -1202,7 +1219,9 @@ export function Processing() {
       setSelectedLogs(response.data?.items ?? []);
       setSelectedLogsStatus("success");
     } catch (error) {
-      setSelectedLogsError(error instanceof Error ? error.message : t("processing.modal.logs.error"));
+      setSelectedLogsError(
+        error instanceof Error ? error.message : t("processing.modal.logs.error")
+      );
       setSelectedLogsStatus("error");
     }
   };
@@ -1211,9 +1230,7 @@ export function Processing() {
     <section className="flex flex-col gap-4">
       <header className="relative flex flex-col gap-1">
         <h2 className="text-2xl font-semibold text-slate-900">{t("processing.title")}</h2>
-        <p className="text-sm text-slate-500">
-          {t("processing.subtitle", { hoursWindow })}
-        </p>
+        <p className="text-sm text-slate-500">{t("processing.subtitle", { hoursWindow })}</p>
         <button
           type="button"
           className="absolute right-0 top-0 rounded-md bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700"
@@ -1224,16 +1241,11 @@ export function Processing() {
         {windowRange ? (
           <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
             <span className="rounded-md border border-slate-200 bg-white px-2 py-1">
-              {t("processing.time.utc")}{" "}
-              {formatUtcRangeCompact(windowRange.start, windowRange.end)}
+              {t("processing.time.utc")} {formatUtcRangeCompact(windowRange.start, windowRange.end)}
             </span>
             <span className="rounded-md border border-slate-200 bg-white px-2 py-1">
               {t("processing.time.local", { tzLabel: getTimeZoneLabel(getUserTimeZone()) })}{" "}
-              {formatZonedRangeCompact(
-                windowRange.start,
-                windowRange.end,
-                getUserTimeZone()
-              )}
+              {formatZonedRangeCompact(windowRange.start, windowRange.end, getUserTimeZone())}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -1259,7 +1271,10 @@ export function Processing() {
         <div className="rounded-md border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-600">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
             <div className="min-w-0 flex-1">
-              <label className="mb-1 block font-medium text-slate-700" htmlFor="processing-external-id-filter">
+              <label
+                className="mb-1 block font-medium text-slate-700"
+                htmlFor="processing-external-id-filter"
+              >
                 {t("processing.filter.externalIdLabel")}
               </label>
               <input
@@ -1292,11 +1307,15 @@ export function Processing() {
           </div>
           {filterExternalIdTooShort ? (
             <p className="mt-2 text-[10px] leading-snug text-slate-500">
-              {t("dataCatalog.filter.minCharsHint", { min: PROCESSING_EXTERNAL_ID_FILTER_MIN_CHARS })}
+              {t("dataCatalog.filter.minCharsHint", {
+                min: PROCESSING_EXTERNAL_ID_FILTER_MIN_CHARS,
+              })}
             </p>
           ) : null}
           {filtersExternalIdPendingDebounce ? (
-            <p className="mt-1 text-[11px] text-slate-500">{t("dataCatalog.filter.debouncePending")}</p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {t("dataCatalog.filter.debouncePending")}
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -1384,9 +1403,12 @@ export function Processing() {
               className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => {
                 if (truncatedReloadQueue) {
-                  console.log("[Processing] Load all executions: ignored (reload already in progress)", {
-                    queue: truncatedReloadQueue,
-                  });
+                  console.log(
+                    "[Processing] Load all executions: ignored (reload already in progress)",
+                    {
+                      queue: truncatedReloadQueue,
+                    }
+                  );
                   return;
                 }
                 const truncatedFlags = {
@@ -1395,9 +1417,7 @@ export function Processing() {
                   workflows: workflowExecutionsTruncated,
                   extractors: extractorExecutionsTruncated,
                 };
-                const queue = PROCESSING_DIAGRAM_SERIES.filter(
-                  (series) => truncatedFlags[series]
-                );
+                const queue = PROCESSING_DIAGRAM_SERIES.filter((series) => truncatedFlags[series]);
                 if (queue.length === 0) {
                   console.log(
                     "[Processing] Load all executions: nothing to reload (no series marked truncated)",
@@ -1471,7 +1491,9 @@ export function Processing() {
                   {status === "error" ? (
                     <span className="text-red-600">{t("processing.status.error")}</span>
                   ) : diagramConcurrencyUi.waiting.functions ? (
-                    <span className="min-w-0 flex-1 text-slate-500">{diagramConcurrencyUi.waitLabel}</span>
+                    <span className="min-w-0 flex-1 text-slate-500">
+                      {diagramConcurrencyUi.waitLabel}
+                    </span>
                   ) : activeSerialSeries === "functions" &&
                     (status === "loading" || functionLoadProgress != null) ? (
                     <>
@@ -1491,10 +1513,11 @@ export function Processing() {
                   {transformationsStatus === "error" ? (
                     <span className="text-red-600">{t("processing.status.error")}</span>
                   ) : diagramConcurrencyUi.waiting.transformations ? (
-                    <span className="min-w-0 flex-1 text-slate-500">{diagramConcurrencyUi.waitLabel}</span>
+                    <span className="min-w-0 flex-1 text-slate-500">
+                      {diagramConcurrencyUi.waitLabel}
+                    </span>
                   ) : activeSerialSeries === "transformations" &&
-                    (transformationsStatus === "loading" ||
-                      transformationLoadProgress != null) ? (
+                    (transformationsStatus === "loading" || transformationLoadProgress != null) ? (
                     <>
                       <span className="h-2 w-40 shrink-0 rounded-sm bg-slate-200/80 animate-pulse" />
                       <span className="min-w-0 flex-1 truncate text-slate-500">
@@ -1512,7 +1535,9 @@ export function Processing() {
                   {workflowsStatus === "error" ? (
                     <span className="text-red-600">{t("processing.status.error")}</span>
                   ) : diagramConcurrencyUi.waiting.workflows ? (
-                    <span className="min-w-0 flex-1 text-slate-500">{diagramConcurrencyUi.waitLabel}</span>
+                    <span className="min-w-0 flex-1 text-slate-500">
+                      {diagramConcurrencyUi.waitLabel}
+                    </span>
                   ) : activeSerialSeries === "workflows" &&
                     (workflowsStatus === "loading" || workflowLoadProgress != null) ? (
                     <>
@@ -1532,7 +1557,9 @@ export function Processing() {
                   {extractorsStatus === "error" ? (
                     <span className="text-red-600">{t("processing.status.error")}</span>
                   ) : diagramConcurrencyUi.waiting.extractors ? (
-                    <span className="min-w-0 flex-1 text-slate-500">{diagramConcurrencyUi.waitLabel}</span>
+                    <span className="min-w-0 flex-1 text-slate-500">
+                      {diagramConcurrencyUi.waitLabel}
+                    </span>
                   ) : activeSerialSeries === "extractors" &&
                     (extractorsStatus === "loading" || extractorLoadProgress != null) ? (
                     <>
@@ -1592,7 +1619,8 @@ export function Processing() {
                   }
                 >
                   <span className="h-2 w-4 rounded-sm bg-blue-600" />
-                  {t("processing.legend.functions")} ({t("processing.stats.peak", { peak: maxParallel })})
+                  {t("processing.legend.functions")} (
+                  {t("processing.stats.peak", { peak: maxParallel })})
                 </button>
                 <button
                   type="button"
@@ -1609,7 +1637,8 @@ export function Processing() {
                   }
                 >
                   <span className="h-2 w-4 rounded-sm bg-orange-500" />
-                  {t("processing.legend.transformations")} ({t("processing.stats.peak", { peak: maxTransformParallel })})
+                  {t("processing.legend.transformations")} (
+                  {t("processing.stats.peak", { peak: maxTransformParallel })})
                 </button>
                 <button
                   type="button"
@@ -1630,7 +1659,8 @@ export function Processing() {
                   }
                 >
                   <span className="h-2 w-4 rounded-sm bg-purple-500" />
-                  {t("processing.legend.workflows")} ({t("processing.stats.peak", { peak: maxWorkflowParallel })})
+                  {t("processing.legend.workflows")} (
+                  {t("processing.stats.peak", { peak: maxWorkflowParallel })})
                 </button>
                 <button
                   type="button"
@@ -1644,7 +1674,8 @@ export function Processing() {
                   }
                 >
                   <span className="h-2 w-4 rounded-sm bg-cyan-500" />
-                  {t("processing.legend.extractors")} ({t("processing.stats.peak", { peak: maxExtractorParallel })})
+                  {t("processing.legend.extractors")} (
+                  {t("processing.stats.peak", { peak: maxExtractorParallel })})
                 </button>
               </div>
               <div className="mt-4 overflow-x-auto">
@@ -1877,8 +1908,7 @@ export function Processing() {
                               pinnedHeatmapCell?.hour === hour &&
                               pinnedHeatmapCell?.minute === minute;
                             const isNow =
-                              nowUtc.getUTCHours() === hour &&
-                              nowUtc.getUTCMinutes() === minute;
+                              nowUtc.getUTCHours() === hour && nowUtc.getUTCMinutes() === minute;
                             return (
                               <div
                                 key={`cell-${minute}-${hour}`}
@@ -1906,8 +1936,7 @@ export function Processing() {
                                   );
                                   if (!isUnpinning) {
                                     const currentHourUtc = new Date().getUTCHours();
-                                    const offset =
-                                      (currentHourUtc - hour - 1 + 24) % 24;
+                                    const offset = (currentHourUtc - hour - 1 + 24) % 24;
                                     setWindowOffsetHours(offset);
                                   }
                                 }}
@@ -1955,11 +1984,13 @@ export function Processing() {
                         <div className="flex items-center justify-between gap-2 shrink-0">
                           <div className="font-semibold">
                             {t("processing.heatmap.hover.title", {
-                              time: `${String(
-                                (pinnedHeatmapCell ?? hoverCell)!.hour
-                              ).padStart(2, "0")}:${String(
-                                (pinnedHeatmapCell ?? hoverCell)!.minute
-                              ).padStart(2, "0")}`,
+                              time: `${String((pinnedHeatmapCell ?? hoverCell)!.hour).padStart(
+                                2,
+                                "0"
+                              )}:${String((pinnedHeatmapCell ?? hoverCell)!.minute).padStart(
+                                2,
+                                "0"
+                              )}`,
                               count: (pinnedHeatmapCell ?? hoverCell)!.count,
                             })}
                             {pinnedHeatmapCell ? (
@@ -1992,14 +2023,16 @@ export function Processing() {
                                 {t("processing.heatmap.copyList")}
                               </button>
                             </div>
-                            <ul className={`mt-1 flex-1 min-h-0 space-y-1 overflow-auto pl-1 ${privateCls}`}>
+                            <ul
+                              className={`mt-1 flex-1 min-h-0 space-y-1 overflow-auto pl-1 ${privateCls}`}
+                            >
                               {(pinnedHeatmapCell ?? hoverCell)!.items.map((item, index) => (
-                                <li key={`${item.name}-${index}`} className="flex items-center gap-1.5">
+                                <li
+                                  key={`${item.name}-${index}`}
+                                  className="flex items-center gap-1.5"
+                                >
                                   <ScheduleTypeBadge type={item.type} />
-                                  <ScheduleItemLink
-                                    item={item}
-                                    project={sdk.project}
-                                  />
+                                  <ScheduleItemLink item={item} project={sdk.project} />
                                 </li>
                               ))}
                             </ul>
@@ -2132,7 +2165,11 @@ const TYPE_BADGE_STYLES: Record<string, { bg: string; text: string; label: strin
 };
 
 function ScheduleTypeBadge({ type }: { type: string }) {
-  const style = TYPE_BADGE_STYLES[type] ?? { bg: "bg-slate-100", text: "text-slate-600", label: type };
+  const style = TYPE_BADGE_STYLES[type] ?? {
+    bg: "bg-slate-100",
+    text: "text-slate-600",
+    label: type,
+  };
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded px-1 py-0.5 text-[9px] font-semibold uppercase leading-none ${style.bg} ${style.text}`}
@@ -2171,5 +2208,9 @@ function ScheduleItemLink({
       </a>
     );
   }
-  return <span className="truncate" title={item.name}>{item.name}</span>;
+  return (
+    <span className="truncate" title={item.name}>
+      {item.name}
+    </span>
+  );
 }

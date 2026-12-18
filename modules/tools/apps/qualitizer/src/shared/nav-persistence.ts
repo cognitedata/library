@@ -115,7 +115,8 @@ export function loadNavState(): PersistedNavState {
           ? obj.infield2DataLocationKey
           : undefined,
       infieldCdmDataLocationKey:
-        typeof obj.infieldCdmDataLocationKey === "string" && obj.infieldCdmDataLocationKey.length > 0
+        typeof obj.infieldCdmDataLocationKey === "string" &&
+        obj.infieldCdmDataLocationKey.length > 0
           ? obj.infieldCdmDataLocationKey
           : undefined,
       infieldConsistencyPageSize:

@@ -1,11 +1,5 @@
 export const SUCCESS_STATUSES = new Set(["success", "completed", "ready", "seen"]);
-export const FAILED_STATUSES = new Set([
-  "failed",
-  "failure",
-  "error",
-  "timed_out",
-  "timeout",
-]);
+export const FAILED_STATUSES = new Set(["failed", "failure", "error", "timed_out", "timeout"]);
 
 export const MAX_RECENT_RUNS = 5;
 
@@ -29,11 +23,7 @@ export function uptimePercentage(successful: number, failed: number): number {
 
 export type HealthClass = "success" | "warning" | "critical" | "no_runs";
 
-export function classifyHealth(
-  runs: number,
-  uptime: number,
-  _thresholdPct: number
-): HealthClass {
+export function classifyHealth(runs: number, uptime: number, _thresholdPct: number): HealthClass {
   if (runs <= 0) return "no_runs";
   if (uptime >= 100) return "success";
   if (uptime > 10) return "warning";

@@ -5,10 +5,7 @@ type ProcessingHeatmapHelpModalProps = {
   onClose: () => void;
 };
 
-export function ProcessingHeatmapHelpModal({
-  open,
-  onClose,
-}: ProcessingHeatmapHelpModalProps) {
+export function ProcessingHeatmapHelpModal({ open, onClose }: ProcessingHeatmapHelpModalProps) {
   const { t } = useI18n();
   if (!open) return null;
 

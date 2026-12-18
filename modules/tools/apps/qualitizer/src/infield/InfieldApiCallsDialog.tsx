@@ -25,7 +25,10 @@ export function InfieldApiCallsDialog({
       ) : (
         <div className="flex flex-col gap-4">
           {apiCalls.map((call, index) => (
-            <section key={`${call.api}-${index}`} className="space-y-2 rounded-md border border-slate-200 p-3">
+            <section
+              key={`${call.api}-${index}`}
+              className="space-y-2 rounded-md border border-slate-200 p-3"
+            >
               <h3 className="text-sm font-medium text-slate-900">{call.api}</h3>
               <div>
                 <p className="mb-1 text-xs font-medium text-slate-800">Request</p>

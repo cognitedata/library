@@ -1,7 +1,7 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { type FormEvent, useCallback, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppSdk } from "@/shared/auth";
 import { useI18n } from "@/shared/i18n";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DocLookupHelpModal } from "./DocLookupHelpModal";
 import { DocLookupResult } from "./DocLookupResult";
 
@@ -42,7 +42,10 @@ export function DocLookup() {
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <label htmlFor="doc-lookup-external-id" className="text-sm font-medium text-slate-700">
+                <label
+                  htmlFor="doc-lookup-external-id"
+                  className="text-sm font-medium text-slate-700"
+                >
                   {t("dataCatalog.docLookup.externalIdLabel")}
                 </label>
                 <input

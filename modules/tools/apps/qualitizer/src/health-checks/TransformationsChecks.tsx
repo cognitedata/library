@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loader } from "@/shared/Loader";
 import { useAppSdk } from "@/shared/auth";
+import { Loader } from "@/shared/Loader";
 import { TransformationsHealthPanel } from "./TransformationsHealthPanel";
 import { useTransformationsHealthChecks } from "./useTransformationsHealthChecks";
 

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader } from "@/shared/Loader";
 import { useAppSdk } from "@/shared/auth";
 import { useI18n } from "@/shared/i18n";
+import { Loader } from "@/shared/Loader";
+import { formatIsoDate, isOlderThanSixMonths, toTimestamp } from "./health-checks-utils";
 import { RawHealthPanel } from "./RawHealthPanel";
-import { toTimestamp, formatIsoDate, isOlderThanSixMonths } from "./health-checks-utils";
 import type { LoadState, RawDatabaseSummary, RawTableSummary } from "./types";
 
 const RAW_SAMPLE_DB_LIMIT = 10;
@@ -169,9 +169,7 @@ export function RawChecks({ onBack }: Props) {
     <section className="flex flex-col gap-4">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-2xl font-semibold text-slate-900">
-            Raw Table Checks
-          </h2>
+          <h2 className="text-2xl font-semibold text-slate-900">Raw Table Checks</h2>
           <p className="text-sm text-slate-500">
             Empty tables, stale data, and Raw API availability
           </p>

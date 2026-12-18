@@ -1,5 +1,5 @@
-import { SparkSQL, SparkSqlParserListener } from "dt-sql-parser";
 import type { ParseError } from "dt-sql-parser";
+import { SparkSQL, SparkSqlParserListener } from "dt-sql-parser";
 
 export type DataModelInteractionSource =
   | "cdf_data_models"
@@ -56,7 +56,10 @@ const EMPTY_INSIGHT: ParsedInsight = {
 };
 
 function trimQuotes(part: string): string {
-  return part.trim().replace(/^["'`]/, "").replace(/["'`]$/, "");
+  return part
+    .trim()
+    .replace(/^["'`]/, "")
+    .replace(/["'`]$/, "");
 }
 
 /** Remove lines that are comments (start with -- after leading whitespace). */
@@ -293,7 +296,9 @@ export function isFunctionBucketGroupKey(modelKey: string): boolean {
   return modelKey.startsWith(DM_FUNCTION_GROUP_PREFIX);
 }
 
-export function functionBucketSourceFromGroupKey(modelKey: string): DataModelInteractionSource | null {
+export function functionBucketSourceFromGroupKey(
+  modelKey: string
+): DataModelInteractionSource | null {
   if (!isFunctionBucketGroupKey(modelKey)) return null;
   return modelKey.slice(DM_FUNCTION_GROUP_PREFIX.length) as DataModelInteractionSource;
 }
@@ -303,9 +308,7 @@ export function extractNodeReferences(query: string): ParsedInsight["nodeReferen
   return Array.from(query.matchAll(/node_reference\(([\s\S]*?)\)/gi), (match) => {
     const raw = match[1] ?? "";
     const parts = raw.split(",").map(trimQuotes);
-    return parts.length >= 2
-      ? { space: parts[0], externalId: parts[1] }
-      : { externalId: parts[0] };
+    return parts.length >= 2 ? { space: parts[0], externalId: parts[1] } : { externalId: parts[0] };
   });
 }
 
@@ -353,10 +356,7 @@ export function getStatementAndTokenCounts(
 }
 
 /** Extract table names from parsed SQL tree. */
-export function extractTablesFromParseTree(
-  parser: SparkSQL,
-  query: string
-): string[] {
+export function extractTablesFromParseTree(parser: SparkSQL, query: string): string[] {
   const parseTree = parser.parse(query);
   if (parseTree == null || typeof parseTree !== "object") {
     return [];
@@ -540,7 +540,6 @@ export function getParsedInsightCounts(
     regexp: insight.operatorUsage.regexp,
     nestedCalls: insight.nestedCalls.length,
   };
-  const cteCount =
-    rawQuery != null ? extractCteNames(rawQuery).length : 0;
+  const cteCount = rawQuery != null ? extractCteNames(rawQuery).length : 0;
   return { ...base, cteCount };
 }

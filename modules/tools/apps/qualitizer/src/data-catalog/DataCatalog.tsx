@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/shared/i18n";
 import {
   loadNavState,
-  saveNavState,
   type PersistedDataCatalogSubView,
+  saveNavState,
 } from "@/shared/nav-persistence";
+import { DataCatalogOverview } from "./DataCatalogOverview";
+import { DocLookup } from "./doc-lookup/DocLookup";
 import { Properties } from "./Properties";
 import { DataModelVersions } from "./versioning/DataModelVersions";
 import { ViewVersions } from "./versioning/ViewVersions";
-import { DataCatalogOverview } from "./DataCatalogOverview";
-import { DocLookup } from "./doc-lookup/DocLookup";
 
 function isDataCatalogSubView(v: unknown): v is PersistedDataCatalogSubView {
   return (
@@ -34,7 +34,9 @@ export function DataCatalog() {
   const { t } = useI18n();
   const initialTab = useMemo(() => readInitialDataCatalogSubView(), []);
   const [tab, setTab] = useState<PersistedDataCatalogSubView>(initialTab);
-  const [mountedTabs, setMountedTabs] = useState(() => new Set<PersistedDataCatalogSubView>([initialTab]));
+  const [mountedTabs, setMountedTabs] = useState(
+    () => new Set<PersistedDataCatalogSubView>([initialTab])
+  );
 
   useEffect(() => {
     setMountedTabs((prev) => {

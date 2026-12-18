@@ -1,11 +1,12 @@
 /// <reference types="vite/client" />
-import { type ReactNode, useEffect, useState } from "react";
+
 import { CogniteClient } from "@cognite/sdk";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/shared/ApiError";
-import { SdkManagerProvider } from "./shared/SdkManager";
 import { AppSdkContext } from "./sdk-context";
+import { SdkManagerProvider } from "./shared/SdkManager";
 
 type StandaloneAuthProps = {
   children: ReactNode;
@@ -99,13 +100,10 @@ export function StandaloneAuthProvider({ children }: StandaloneAuthProps) {
             <div className="text-sm text-slate-600">
               Project: {project ?? "unknown"} · Base URL: {baseUrl}
             </div>
-            <div className="text-sm text-slate-600">
-              Proxy URL: {proxyUrl ?? "missing"}
-            </div>
+            <div className="text-sm text-slate-600">Proxy URL: {proxyUrl ?? "missing"}</div>
           </CardContent>
         </Card>
       </div>
     </div>
   );
 }
-

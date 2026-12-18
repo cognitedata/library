@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InfieldViewJsonButton, InfieldViewLabel } from "./InfieldViewJsonButton";
-import type { LegacyDataQualityReport, LegacyViewSpaceCheckResult, SampledInstanceRow } from "./types";
+import type {
+  LegacyDataQualityReport,
+  LegacyViewSpaceCheckResult,
+  SampledInstanceRow,
+} from "./types";
 
 export function formatViewSampleCount(result: LegacyViewSpaceCheckResult): string {
   if (result.errorMessage !== null) return "Error";
@@ -132,8 +136,8 @@ export function InfieldDataQualityTable({
           </table>
         </div>
         <p className="text-xs text-slate-500">
-          Counts marked with * are capped at {sampleCap}. Showing up to {previewLimit} preview rows per view. Click a
-          preview external ID to inspect properties.
+          Counts marked with * are capped at {sampleCap}. Showing up to {previewLimit} preview rows
+          per view. Click a preview external ID to inspect properties.
         </p>
       </CardContent>
     </Card>

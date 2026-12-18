@@ -113,7 +113,7 @@ export async function cachedInstancesByIds(
     }
   }
 
-  let fetchedMap = new Map<string, Record<string, unknown>>();
+  const fetchedMap = new Map<string, Record<string, unknown>>();
   const cacheRetrieveResults = missing.length === 1;
   if (missing.length > 0) {
     const response = await enqueueByIds(async () => {

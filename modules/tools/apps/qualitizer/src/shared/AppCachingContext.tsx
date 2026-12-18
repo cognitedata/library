@@ -1,8 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import {
-  loadAppCachingEnabled,
-  setAppCachingEnabledFlag,
-} from "@/shared/app-caching-flag";
+import { loadAppCachingEnabled, setAppCachingEnabledFlag } from "@/shared/app-caching-flag";
 
 type AppCachingContextValue = {
   isCachingEnabled: boolean;
@@ -37,9 +34,7 @@ export function AppCachingProvider({ children }: { children: React.ReactNode }) 
         setAppCachingEnabledFlag(next);
         // eslint-disable-next-line no-console
         console.log(
-          next
-            ? "%cCaching enabled"
-            : "%cCaching disabled (LRU bypassed)",
+          next ? "%cCaching enabled" : "%cCaching disabled (LRU bypassed)",
           `color: ${next ? "#22c55e" : "#f97316"}; font-weight: bold`
         );
         return next;

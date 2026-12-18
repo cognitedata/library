@@ -1,5 +1,5 @@
 import { useI18n } from "@/shared/i18n";
-import { getDataCategoryLabels, type DocLookupDataCategory } from "./doc-lookup-colors";
+import { type DocLookupDataCategory, getDataCategoryLabels } from "./doc-lookup-colors";
 
 type DocLookupHelpModalProps = {
   open: boolean;
@@ -22,7 +22,9 @@ export function DocLookupHelpModal({ open, onClose }: DocLookupHelpModalProps) {
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">{t("dataCatalog.docLookup.title")}</h3>
+            <h3 className="text-lg font-semibold text-slate-900">
+              {t("dataCatalog.docLookup.title")}
+            </h3>
             <p className="text-sm text-slate-500">{t("dataCatalog.docLookup.help.subtitle")}</p>
           </div>
           <button
@@ -56,7 +58,9 @@ export function DocLookupHelpModal({ open, onClose }: DocLookupHelpModalProps) {
             </ul>
           </div>
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-950">
-            <div className="text-sm font-semibold">{t("dataCatalog.docLookup.help.sectionChanged")}</div>
+            <div className="text-sm font-semibold">
+              {t("dataCatalog.docLookup.help.sectionChanged")}
+            </div>
             <p className="mt-2">{t("dataCatalog.docLookup.help.changedBody")}</p>
           </div>
         </div>

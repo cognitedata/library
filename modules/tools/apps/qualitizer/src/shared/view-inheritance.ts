@@ -228,6 +228,8 @@ export async function collectViewInheritanceClosure(
   );
 
   return [...byKey.values()].sort((a, b) =>
-    `${a.space}/${a.externalId}/${a.version}`.localeCompare(`${b.space}/${b.externalId}/${b.version}`)
+    `${a.space}/${a.externalId}/${a.version}`.localeCompare(
+      `${b.space}/${b.externalId}/${b.version}`
+    )
   );
 }

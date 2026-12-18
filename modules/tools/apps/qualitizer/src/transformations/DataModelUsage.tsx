@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { useI18n } from "@/shared/i18n";
-import { useAppSdk } from "@/shared/auth";
-import { useAppData } from "@/shared/data-cache";
-import { ApiError } from "@/shared/ApiError";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { LoadState } from "@/processing/types";
+import { ApiError } from "@/shared/ApiError";
+import { useAppSdk } from "@/shared/auth";
+import { useAppData } from "@/shared/data-cache";
+import { useI18n } from "@/shared/i18n";
+import { fetchTransformationsByIds } from "./fetchTransformationsByIds";
+import { TransformationsHelpModal } from "./TransformationsHelpModal";
 import {
   extractDataModelRefs,
   functionBucketSourceFromGroupKey,
   interactionRefGroupKey,
   isFunctionBucketGroupKey,
 } from "./transformationChecks";
-import { fetchTransformationsByIds } from "./fetchTransformationsByIds";
 import { cachedTransformationsList } from "./transformations-cache";
-import { TransformationsHelpModal } from "./TransformationsHelpModal";
 
 const TRANSFORMATIONS_LIST_LIMIT = 1000;
 
@@ -258,263 +258,272 @@ export function DataModelUsage() {
 
   return (
     <>
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <CardTitle>Data model usage</CardTitle>
-            <CardDescription>
-              Transformations grouped by data model. Version inconsistencies are flagged when
-              different transformations use different versions of the same model.
-            </CardDescription>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowHelp(true)}
-            className="shrink-0 rounded-md bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700"
-          >
-            {t("shared.help.button")}
-          </button>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {status === "loading" ? (
-          <div className="space-y-1 text-sm text-slate-600">
-            <div>{t("transformations.dataModelUsage.loadingTitle")}</div>
-            {loadProgress?.step === "list" ? (
-              <div className="text-xs text-slate-500">
-                {t("transformations.dataModelUsage.loadingList")}
-              </div>
-            ) : null}
-            {loadProgress?.step === "byids" ? (
-              <div className="text-xs text-slate-500">
-                {loadProgress.total > 0
-                  ? t("transformations.dataModelUsage.loadingByIds", {
-                      fetched: loadProgress.fetched,
-                      total: loadProgress.total,
-                      batchIndex: loadProgress.batchIndex,
-                      batchTotal: loadProgress.batchTotal,
-                    })
-                  : t("transformations.dataModelUsage.loadingByIdsDone", {
-                      fetched: loadProgress.fetched,
-                    })}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {status === "error" ? (
-          <ApiError message={errorMessage ?? "Failed to load transformations."} />
-        ) : null}
-        {status === "success" ? (
-          groups.length === 0 && displayDiagnostics ? (
-            <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50/80 p-4 text-sm text-slate-700">
-              <p className="font-medium text-amber-950">
-                {t("transformations.dataModelUsage.emptyTitle")}
-              </p>
-              <p className="text-slate-600">{t("transformations.dataModelUsage.emptyIntro")}</p>
-              <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.project")}
-                  </dt>
-                  <dd className="font-mono text-xs text-slate-800">{displayDiagnostics.project}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.transformationsListed")}
-                  </dt>
-                  <dd>
-                    {displayDiagnostics.transformationsListed}
-                    {displayDiagnostics.listLimitReached ? (
-                      <span className="ml-1 text-amber-800">
-                        ({t("transformations.dataModelUsage.diag.listLimitReached", {
-                          limit: displayDiagnostics.listLimit,
-                        })})
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withQuery")}
-                  </dt>
-                  <dd>{displayDiagnostics.withQuery}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withoutQuery")}
-                  </dt>
-                  <dd>{displayDiagnostics.withoutQuery}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withDataModelInteraction")}
-                  </dt>
-                  <dd>{displayDiagnostics.withDataModelInteractionInQuery}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withUnscopedInteraction")}
-                  </dt>
-                  <dd>{displayDiagnostics.withUnscopedInteraction}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withResolvableRefs")}
-                  </dt>
-                  <dd>{displayDiagnostics.withResolvableRefs}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withOnlyInvalidRefs")}
-                  </dt>
-                  <dd>{displayDiagnostics.withOnlyInvalidRefs}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.withDestinationDataModel")}
-                  </dt>
-                  <dd>{displayDiagnostics.withDestinationDataModel}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.byidsRequested")}
-                  </dt>
-                  <dd>{displayDiagnostics.byidsRequested}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {t("transformations.dataModelUsage.diag.dataModelsInProject")}
-                  </dt>
-                  <dd>
-                    {displayDiagnostics.uniqueDataModelsInProject != null
-                      ? displayDiagnostics.uniqueDataModelsInProject
-                      : t("transformations.dataModelUsage.diag.dataModelsUnavailable", {
-                          status: displayDiagnostics.dataModelsCatalogStatus,
-                        })}
-                  </dd>
-                </div>
-              </dl>
-              {Object.keys(displayDiagnostics.interactionBySource).length > 0 ? (
-                <div>
-                  <p className="text-xs font-medium text-slate-600">
-                    {t("transformations.dataModelUsage.diag.interactionBySourceLabel")}
-                  </p>
-                  <ul className="mt-1 list-inside list-disc font-mono text-xs text-slate-600">
-                    {Object.entries(displayDiagnostics.interactionBySource)
-                      .sort(([a], [b]) => a.localeCompare(b))
-                      .map(([source, count]) => (
-                        <li key={source}>
-                          {source}: {count}
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              ) : null}
-              {displayDiagnostics.sampleWithQueryNoRefs.length > 0 ? (
-                <div>
-                  <p className="text-xs font-medium text-slate-600">
-                    {t("transformations.dataModelUsage.diag.sampleNoRefsLabel")}
-                  </p>
-                  <ul className="mt-1 list-inside list-disc text-xs text-slate-600">
-                    {displayDiagnostics.sampleWithQueryNoRefs.map((name) => (
-                      <li key={name}>{name}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <ul className="list-inside list-disc space-y-1 text-xs text-slate-600">
-                <li>{t("transformations.dataModelUsage.emptyHint.queryOnly")}</li>
-                <li>{t("transformations.dataModelUsage.emptyHint.destination")}</li>
-                <li>{t("transformations.dataModelUsage.emptyHint.syntax")}</li>
-                {displayDiagnostics.listLimitReached ? (
-                  <li>{t("transformations.dataModelUsage.emptyHint.truncated")}</li>
-                ) : null}
-              </ul>
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <CardTitle>Data model usage</CardTitle>
+              <CardDescription>
+                Transformations grouped by data model. Version inconsistencies are flagged when
+                different transformations use different versions of the same model.
+              </CardDescription>
             </div>
-          ) : groups.length === 0 ? (
-            <div className="text-sm text-slate-600">{t("transformations.dataModelUsage.emptyFallback")}</div>
-          ) : (
-            <div className="space-y-4">
-              {groups.map((group) => (
-                <div
-                  key={group.modelKey}
-                  className={`rounded-md border p-3 ${
-                    group.versionInconsistent
-                      ? "border-amber-300 bg-amber-50"
-                      : "border-slate-200 bg-white"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-medium text-slate-900">
-                      {isFunctionBucketGroupKey(group.modelKey)
-                        ? t("transformations.dataModelUsage.group.functionBucket", {
-                            source: group.externalId,
-                          })
-                        : group.space && group.externalId
-                          ? `${group.space} · ${group.externalId}`
-                          : group.modelKey || "(unknown)"}
-                    </div>
-                    {group.versionInconsistent ? (
-                      <span
-                        className="shrink-0 rounded bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900"
-                        role="status"
-                      >
-                        Version inconsistency
-                      </span>
-                    ) : null}
+            <button
+              type="button"
+              onClick={() => setShowHelp(true)}
+              className="shrink-0 rounded-md bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              {t("shared.help.button")}
+            </button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {status === "loading" ? (
+            <div className="space-y-1 text-sm text-slate-600">
+              <div>{t("transformations.dataModelUsage.loadingTitle")}</div>
+              {loadProgress?.step === "list" ? (
+                <div className="text-xs text-slate-500">
+                  {t("transformations.dataModelUsage.loadingList")}
+                </div>
+              ) : null}
+              {loadProgress?.step === "byids" ? (
+                <div className="text-xs text-slate-500">
+                  {loadProgress.total > 0
+                    ? t("transformations.dataModelUsage.loadingByIds", {
+                        fetched: loadProgress.fetched,
+                        total: loadProgress.total,
+                        batchIndex: loadProgress.batchIndex,
+                        batchTotal: loadProgress.batchTotal,
+                      })
+                    : t("transformations.dataModelUsage.loadingByIdsDone", {
+                        fetched: loadProgress.fetched,
+                      })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {status === "error" ? (
+            <ApiError message={errorMessage ?? "Failed to load transformations."} />
+          ) : null}
+          {status === "success" ? (
+            groups.length === 0 && displayDiagnostics ? (
+              <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50/80 p-4 text-sm text-slate-700">
+                <p className="font-medium text-amber-950">
+                  {t("transformations.dataModelUsage.emptyTitle")}
+                </p>
+                <p className="text-slate-600">{t("transformations.dataModelUsage.emptyIntro")}</p>
+                <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.project")}
+                    </dt>
+                    <dd className="font-mono text-xs text-slate-800">
+                      {displayDiagnostics.project}
+                    </dd>
                   </div>
-                  {group.versionInconsistent ? (
-                    <div className="mt-2 space-y-3">
-                      {(() => {
-                        const byVersion = new Map<string, ModelUsage[]>();
-                        for (const u of group.usages) {
-                          const v = u.version ?? "(unspecified)";
-                          const list = byVersion.get(v) ?? [];
-                          list.push(u);
-                          byVersion.set(v, list);
-                        }
-                        return Array.from(byVersion.entries()).map(([version, usages]) => (
-                          <div key={version} className="rounded border border-slate-200 bg-white p-2">
-                            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                              Version: {version}
-                            </div>
-                            <ul className="mt-1 space-y-0.5 text-sm text-slate-700">
-                              {usages.map((u) => (
-                                <li key={`${u.transformationId}-${version}`}>
-                                  {u.transformationName}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ));
-                      })()}
-                    </div>
-                  ) : (
-                    <ul className="mt-2 space-y-1 text-sm text-slate-700">
-                      {group.usages.map((u) => (
-                        <li key={`${u.transformationId}-${u.version ?? "x"}`}>
-                          <span className="font-medium">{u.transformationName}</span>
-                          <span className="text-slate-500">
-                            {" "}
-                            · {u.version ?? "(unspecified)"}
-                          </span>
-                        </li>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.transformationsListed")}
+                    </dt>
+                    <dd>
+                      {displayDiagnostics.transformationsListed}
+                      {displayDiagnostics.listLimitReached ? (
+                        <span className="ml-1 text-amber-800">
+                          (
+                          {t("transformations.dataModelUsage.diag.listLimitReached", {
+                            limit: displayDiagnostics.listLimit,
+                          })}
+                          )
+                        </span>
+                      ) : null}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withQuery")}
+                    </dt>
+                    <dd>{displayDiagnostics.withQuery}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withoutQuery")}
+                    </dt>
+                    <dd>{displayDiagnostics.withoutQuery}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withDataModelInteraction")}
+                    </dt>
+                    <dd>{displayDiagnostics.withDataModelInteractionInQuery}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withUnscopedInteraction")}
+                    </dt>
+                    <dd>{displayDiagnostics.withUnscopedInteraction}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withResolvableRefs")}
+                    </dt>
+                    <dd>{displayDiagnostics.withResolvableRefs}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withOnlyInvalidRefs")}
+                    </dt>
+                    <dd>{displayDiagnostics.withOnlyInvalidRefs}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.withDestinationDataModel")}
+                    </dt>
+                    <dd>{displayDiagnostics.withDestinationDataModel}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.byidsRequested")}
+                    </dt>
+                    <dd>{displayDiagnostics.byidsRequested}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                      {t("transformations.dataModelUsage.diag.dataModelsInProject")}
+                    </dt>
+                    <dd>
+                      {displayDiagnostics.uniqueDataModelsInProject != null
+                        ? displayDiagnostics.uniqueDataModelsInProject
+                        : t("transformations.dataModelUsage.diag.dataModelsUnavailable", {
+                            status: displayDiagnostics.dataModelsCatalogStatus,
+                          })}
+                    </dd>
+                  </div>
+                </dl>
+                {Object.keys(displayDiagnostics.interactionBySource).length > 0 ? (
+                  <div>
+                    <p className="text-xs font-medium text-slate-600">
+                      {t("transformations.dataModelUsage.diag.interactionBySourceLabel")}
+                    </p>
+                    <ul className="mt-1 list-inside list-disc font-mono text-xs text-slate-600">
+                      {Object.entries(displayDiagnostics.interactionBySource)
+                        .sort(([a], [b]) => a.localeCompare(b))
+                        .map(([source, count]) => (
+                          <li key={source}>
+                            {source}: {count}
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {displayDiagnostics.sampleWithQueryNoRefs.length > 0 ? (
+                  <div>
+                    <p className="text-xs font-medium text-slate-600">
+                      {t("transformations.dataModelUsage.diag.sampleNoRefsLabel")}
+                    </p>
+                    <ul className="mt-1 list-inside list-disc text-xs text-slate-600">
+                      {displayDiagnostics.sampleWithQueryNoRefs.map((name) => (
+                        <li key={name}>{name}</li>
                       ))}
                     </ul>
-                  )}
-                </div>
-              ))}
-            </div>
-          )
-        ) : null}
-      </CardContent>
-    </Card>
-    <TransformationsHelpModal
-      open={showHelp}
-      onClose={() => setShowHelp(false)}
-      subView="dataModelUsage"
-    />
+                  </div>
+                ) : null}
+                <ul className="list-inside list-disc space-y-1 text-xs text-slate-600">
+                  <li>{t("transformations.dataModelUsage.emptyHint.queryOnly")}</li>
+                  <li>{t("transformations.dataModelUsage.emptyHint.destination")}</li>
+                  <li>{t("transformations.dataModelUsage.emptyHint.syntax")}</li>
+                  {displayDiagnostics.listLimitReached ? (
+                    <li>{t("transformations.dataModelUsage.emptyHint.truncated")}</li>
+                  ) : null}
+                </ul>
+              </div>
+            ) : groups.length === 0 ? (
+              <div className="text-sm text-slate-600">
+                {t("transformations.dataModelUsage.emptyFallback")}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {groups.map((group) => (
+                  <div
+                    key={group.modelKey}
+                    className={`rounded-md border p-3 ${
+                      group.versionInconsistent
+                        ? "border-amber-300 bg-amber-50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-medium text-slate-900">
+                        {isFunctionBucketGroupKey(group.modelKey)
+                          ? t("transformations.dataModelUsage.group.functionBucket", {
+                              source: group.externalId,
+                            })
+                          : group.space && group.externalId
+                            ? `${group.space} · ${group.externalId}`
+                            : group.modelKey || "(unknown)"}
+                      </div>
+                      {group.versionInconsistent ? (
+                        <span
+                          className="shrink-0 rounded bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900"
+                          role="status"
+                        >
+                          Version inconsistency
+                        </span>
+                      ) : null}
+                    </div>
+                    {group.versionInconsistent ? (
+                      <div className="mt-2 space-y-3">
+                        {(() => {
+                          const byVersion = new Map<string, ModelUsage[]>();
+                          for (const u of group.usages) {
+                            const v = u.version ?? "(unspecified)";
+                            const list = byVersion.get(v) ?? [];
+                            list.push(u);
+                            byVersion.set(v, list);
+                          }
+                          return Array.from(byVersion.entries()).map(([version, usages]) => (
+                            <div
+                              key={version}
+                              className="rounded border border-slate-200 bg-white p-2"
+                            >
+                              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                Version: {version}
+                              </div>
+                              <ul className="mt-1 space-y-0.5 text-sm text-slate-700">
+                                {usages.map((u) => (
+                                  <li key={`${u.transformationId}-${version}`}>
+                                    {u.transformationName}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ));
+                        })()}
+                      </div>
+                    ) : (
+                      <ul className="mt-2 space-y-1 text-sm text-slate-700">
+                        {group.usages.map((u) => (
+                          <li key={`${u.transformationId}-${u.version ?? "x"}`}>
+                            <span className="font-medium">{u.transformationName}</span>
+                            <span className="text-slate-500">
+                              {" "}
+                              · {u.version ?? "(unspecified)"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : null}
+        </CardContent>
+      </Card>
+      <TransformationsHelpModal
+        open={showHelp}
+        onClose={() => setShowHelp(false)}
+        subView="dataModelUsage"
+      />
     </>
   );
 }

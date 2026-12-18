@@ -2,8 +2,8 @@ import { useCallback, useMemo, useState } from "react";
 import { useI18n } from "@/shared/i18n";
 import {
   loadNavState,
-  saveNavState,
   type PersistedInfieldCdmSubView,
+  saveNavState,
 } from "@/shared/nav-persistence";
 import { InfieldCdmConfig } from "./InfieldCdmConfig";
 import { InfieldCdmData } from "./InfieldCdmData";
@@ -34,7 +34,10 @@ export function InfieldSection() {
         <h2 className="text-2xl font-semibold text-slate-900">{t("infield.title")}</h2>
         <p className="text-sm text-slate-500">{t("infield.sectionSubtitle")}</p>
       </header>
-      <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" aria-label={t("infield.subNavAria")}>
+      <nav
+        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
+        aria-label={t("infield.subNavAria")}
+      >
         <button
           type="button"
           onClick={() => selectTab("cdmSetup")}

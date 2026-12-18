@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { normalizeStatus, toTimestampLoose } from "@/shared/time-utils";
-import {
-  DEFAULT_PROCESSING_EXECUTION_CAP,
-  type ExtPipeConfigSummary,
-  type ExtPipeRunSummary,
-  type LoadState,
-  type ProcessingDataLoadProgress,
-  type ProcessingRequestStats,
-} from "./types";
 import { useI18n } from "@/shared/i18n";
+import { normalizeStatus, toTimestampLoose } from "@/shared/time-utils";
 import { withTransientRetries } from "@/shared/transient-http-retry";
 import {
   isStaleProcessingFetch,
@@ -17,6 +9,14 @@ import {
   useProcessingSeriesFetchLoading,
   useProcessingWindowSessionReset,
 } from "./processing-request-stats";
+import {
+  DEFAULT_PROCESSING_EXECUTION_CAP,
+  type ExtPipeConfigSummary,
+  type ExtPipeRunSummary,
+  type LoadState,
+  type ProcessingDataLoadProgress,
+  type ProcessingRequestStats,
+} from "./types";
 
 type ExtPipesListApiResponse = {
   data?: {
@@ -191,7 +191,7 @@ export function useExtractionPipelineData({
           return true;
         };
         pipelineLoop: for (const config of extractorConfigs) {
-          if (hitExecutionCap) break pipelineLoop;
+          if (hitExecutionCap) break;
           let cursor: string | undefined;
           const seenTimes: number[] = [];
           const startMessages: Array<ExtPipeRunSummary & { createdTime: number }> = [];
@@ -274,7 +274,7 @@ export function useExtractionPipelineData({
                 externalId: config.externalId,
               })
             ) {
-              break pipelineLoop;
+              break;
             }
           }
 

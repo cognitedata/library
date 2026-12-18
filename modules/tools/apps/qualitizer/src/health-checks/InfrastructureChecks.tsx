@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader } from "@/shared/Loader";
 import { useAppSdk } from "@/shared/auth";
+import { Loader } from "@/shared/Loader";
 import { FunctionsHealthPanel } from "./FunctionsHealthPanel";
-import { SchedulingHealthPanel } from "./SchedulingHealthPanel";
 import { parsePythonVersion } from "./health-checks-utils";
+import { SchedulingHealthPanel } from "./SchedulingHealthPanel";
 import type { FunctionSummary, LoadState, ScheduleEntry } from "./types";
 
 type Props = { onBack: () => void };
@@ -22,9 +22,7 @@ export function InfrastructureChecks({ onBack }: Props) {
   const [showLoader, setShowLoader] = useState(false);
   const cancelRef = useRef(false);
 
-  const isDashboardLoading =
-    functionsStatus === "loading" ||
-    schedulesStatus === "loading";
+  const isDashboardLoading = functionsStatus === "loading" || schedulesStatus === "loading";
 
   useEffect(() => {
     setShowLoader(isDashboardLoading);
@@ -56,9 +54,7 @@ export function InfrastructureChecks({ onBack }: Props) {
         }
       } catch (error) {
         if (!cancelRef.current) {
-          setFunctionsError(
-            error instanceof Error ? error.message : "Failed to load functions"
-          );
+          setFunctionsError(error instanceof Error ? error.message : "Failed to load functions");
           setFunctionsStatus("error");
         }
       }
@@ -77,12 +73,9 @@ export function InfrastructureChecks({ onBack }: Props) {
     const readCron = (item: Record<string, unknown>) => {
       const direct = item.cron ?? item.cronExpression;
       if (typeof direct === "string" && direct.trim()) return direct.trim();
-      const triggerRule = item.triggerRule as
-        | Record<string, unknown>
-        | undefined;
+      const triggerRule = item.triggerRule as Record<string, unknown> | undefined;
       const triggerDirect = triggerRule?.cron ?? triggerRule?.cronExpression;
-      if (typeof triggerDirect === "string" && triggerDirect.trim())
-        return triggerDirect.trim();
+      if (typeof triggerDirect === "string" && triggerDirect.trim()) return triggerDirect.trim();
       const schedule = item.schedule as Record<string, unknown> | undefined;
       const nested = schedule?.cron ?? schedule?.cronExpression;
       if (typeof nested === "string" && nested.trim()) return nested.trim();
@@ -147,9 +140,7 @@ export function InfrastructureChecks({ onBack }: Props) {
               (item.externalId as string | undefined) ??
               (item.id as string | undefined) ??
               "trigger";
-            const name = workflowId
-              ? `${workflowId} · ${triggerId}`
-              : triggerId;
+            const name = workflowId ? `${workflowId} · ${triggerId}` : triggerId;
             const id = String(item.externalId ?? item.id ?? name);
             all.push({ type: "workflow", id, name, cron });
           }
@@ -162,9 +153,7 @@ export function InfrastructureChecks({ onBack }: Props) {
         }
       } catch (error) {
         if (!cancelled) {
-          setSchedulesError(
-            error instanceof Error ? error.message : "Failed to load schedules"
-          );
+          setSchedulesError(error instanceof Error ? error.message : "Failed to load schedules");
           setSchedulesStatus("error");
         }
       }
@@ -245,12 +234,8 @@ export function InfrastructureChecks({ onBack }: Props) {
     <section className="flex flex-col gap-4">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-2xl font-semibold text-slate-900">
-            Infrastructure Checks
-          </h2>
-          <p className="text-sm text-slate-500">
-            Functions and scheduling overlaps
-          </p>
+          <h2 className="text-2xl font-semibold text-slate-900">Infrastructure Checks</h2>
+          <p className="text-sm text-slate-500">Functions and scheduling overlaps</p>
         </div>
         <button
           type="button"
