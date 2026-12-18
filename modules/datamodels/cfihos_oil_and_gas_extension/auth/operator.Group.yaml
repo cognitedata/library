@@ -28,7 +28,7 @@ capabilities:
       scope:
         datasetScope:
           ids:
-            - "{{dataset_external_id}}"
+            - "{{workflow_dataset_external_id}}"
   - transformationsAcl:
       actions:
         - READ

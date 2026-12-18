@@ -301,11 +301,33 @@ Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` 
 | `producer_oil_and_gas_pp_dev` | `auth/ingestion.Group.yaml` | Run dump transformations and workflows: RAW READ, instance WRITE |
 | `producer_oil_and_gas_wf_dev` | `auth/operator.Group.yaml` | Trigger and monitor dump workflows; no instance or schema WRITE |
 
+For the standalone pipeline and operator groups, set `workflow_dataset_external_id` to match
+`cdf_ingestion.dataset` (default `ds_ingestion_all`), which owns `wf_all_ingestion`. Keep
+`dataset_external_id` aligned with the dump transformations (default `ds_oil_and_gas_all`).
+Add the workflow setting to existing environment configs before building. If you deploy only
+the model, omit the two pipeline groups unless the referenced workflow dataset already exists.
+
 ## Versioning policy
 
 - `dm_enterprise_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
-- Containers are **unversioned** and additive. Property removal or type/`list`/`usedFor` changes require a documented migration (export → recreate → re-ingest), not a version bump.
+- Containers are **unversioned** and additive. A view version bump does not migrate stored values. For incompatible changes, migrate to a new container and keep the old one available while its data is needed.
 - The search solution model has its own `dm_search_version` and bumps independently.
+
+### Upgrading existing projects to AT-239
+
+**Projects with data to retain:** do not run `cdf clean` as a migration step.
+
+1. Keep existing container properties and add the new camelCase properties alongside them. Publish new
+   enterprise and Search view versions for breaking changes, keeping the old views available.
+2. Update writers and backfill the renamed node properties from the source. Verify values and relations
+   through the new views before switching readers.
+3. Preserve the original `AlarmRecord` container and stream. Keep a read path for historical field names
+   and update producers for new events. Immutable records cannot be updated in place.
+   [Deleting a record container permanently breaks access to its records](https://docs.cognite.com/cdf/dm/records/concepts/records_and_streams#record-containers),
+   even if you recreate it with the same ID.
+
+**Disposable demos only:** prefer a fresh project and reload the samples. If resetting an isolated demo,
+review `cdf clean --dry-run` first. Plain `cdf clean` skips populated containers; `--drop-data` is destructive.
 
 ## Consumers
 
@@ -324,7 +346,7 @@ When deprecating an enterprise view, mark it in the view `description` with `[DE
 - **Breaking (AT-239):** data model `dm_oil_and_gas_domain_model` → `OilAndGas_DOM`; location filter `cfihos_og_edm_location_filter` → `loc_oil_and_gas_all`; groups `gp_cdf_owner_*` / `gp_cdf_read_*` → persona groups `admin_oil_and_gas_all_dev`, `producer_oil_and_gas_{dom,pp,wf}_dev`. Config keys `data_model_external_id` / `data_model_name` → `enterprise_data_model_external_id` / `enterprise_data_model_name`; `owner_source_id` / `read_source_id` → `{admin,dom_producer,ingestion,operator}_source_id`.
 - **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
 - **Breaking (AT-239):** data set `ds_oil_and_gas_domain_model` → `ds_oil_and_gas_all` (`dataset_external_id` here and in `cdf_sap_data_dump`, `cdf_pi_data_dump` and `cdf_sharepoint_data_dump`). CDF data sets cannot be deleted: after the deploy the resources sit in the new data set and the old one stays empty.
-- **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, container, data model and data set display names use sentence case (every container now has one, e.g. `Time series data`), and so do the property display names in the views, containers and search views (`Design pressure max UOM`, `PI point ID`); the CFIHOS generator writes container property names the same way. Existing deployments: run `cdf clean` first — bumping `dm_enterprise_version` only versions the views, and the old container properties stay next to the new ones, so data must be re-ingested.
+- **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, container, data model and data set display names use sentence case (every container now has one, e.g. `Time series data`), and so do the property display names in the views, containers and search views (`Design pressure max UOM`, `PI point ID`); the CFIHOS generator writes container property names the same way. See [Upgrading existing projects](#upgrading-existing-projects-to-at-239).
 - **Non-breaking (AT-239):** every property in the 12 hand-written enterprise containers has a description, copied from the view property that maps it; the `AlarmRecord` view and container share descriptions based on OPC alarm and event fields. `FailureMode.assets` has a btree index, like every other direct relation in the enterprise containers. Clearer descriptions for `WorkOrder.notSystemStatus`, `WorkOrderOperation.workAboveSeas`, the four PI compression and exception times and `Files.revisionFiles` (view, container and search view), and the data model description no longer names a past delivery date. Deploys in place with no version bump.
 - **Non-breaking (AT-239):** `Tag` indexes `cfihosTagClassCodeIndex` → `cfihosTagClassCode` and `facilityIndex` → `facility`, so every index is named after its property (`facility` for `CFIHOS_10000005`). Deploying drops and rebuilds the two indexes; data is unchanged.
 - **Docs (AT-239):** the architecture diagram is now `data_model_views.svg` (the drawio and PNG are removed), and design principle 6 says when to drop reverse relations if the enterprise model is split into domains.

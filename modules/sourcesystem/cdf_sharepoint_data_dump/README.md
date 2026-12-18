@@ -35,10 +35,15 @@ the `Files` view and CFIHOS diagram-annotation edges of the CFIHOS Oil & Gas dom
 Add `sourcesystem/cdf_sharepoint_data_dump` to your package's module list and configure the variables
 under `variables.modules.sourcesystem.cdf_sharepoint_data_dump` in your `config.<env>.yaml`.
 
-**Upgrading:** Check the old `workflow_external_id` (default `wf_sharepoint_all_to_oil_and_gas`).
+**Upgrading:** Check the old `workflow_external_id` (`wf_diagram_annotation` before the rename,
+then `wf_sharepoint_all_to_oil_and_gas`). Check both if you deployed both versions.
 If deployed, remove `<workflow_external_id>_trigger` first and then the standalone workflow in CDF.
 Removing local YAML alone does not stop a deployed trigger. Remove the old workflow files and settings
 from your project. Move a custom schedule to `cdf_ingestion` only if it should run all sources.
+
+With `cdf_file_annotation` installed, the wizard also removes both standalone workflow file sets
+and the old `tr_diagram_annotation_all_to_*` annotation transformations from the local project.
+It keeps the file ingestion transformation.
 
 ### Starting from scratch
 

@@ -65,7 +65,12 @@ cfihos_oil_and_gas_extension_search/
 
 ## Access group
 
-`consumer_oil_and_gas_sol_dev` (`auth/sol_consumer.Group.yaml`) reads the search and enterprise schema, the shared instance space, and the search location filter. Schema admin is `admin_oil_and_gas_all_*` in the enterprise module. The group is additive to the foundation `consumer_all_*` group; `setup_project.py` removes it when `cdf_project_foundation` persona groups are deployed.
+`consumer_oil_and_gas_sol_dev` (`auth/sol_consumer.Group.yaml`) reads the search and enterprise schema, the shared instance space, and the search location filter. Schema admin is `admin_oil_and_gas_all_*` in the enterprise module. The foundation wizard keeps this group because `consumer_all_*` does not grant access to the search schema or location filter.
+
+Set `sol_consumer_source_id` (default `${SOL_CONSUMER_GROUP_SOURCE_ID}`) to the Search readers' group ID
+for each environment. If an earlier wizard removed the group, restore `auth/sol_consumer.Group.yaml` and
+the source ID from this module. For existing GitHub deployments, pass the environment variable through
+the deploy jobs as shown in the [deployment template](../../common/cdf_project_foundation/templates/github/deploy.yml).
 
 ## Versioning policy
 
