@@ -14,6 +14,7 @@ caller cannot compare those scopes — extend this loader rather than asserting 
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -113,3 +114,75 @@ def load_auth_group(path: Path) -> AuthGroup:
         )
 
     return AuthGroup(path=path, name=str(document.get("name", "")), capabilities=tuple(capabilities))
+
+
+def resolve_space_ids(space_ids: tuple[str, ...], resolution: Mapping[str, tuple[str, ...]]) -> frozenset[str]:
+    """Expand placeholder space ids through ``resolution``.
+
+    A placeholder that ``resolution`` does not name is kept as-is, so an unresolved
+    variable can never silently compare equal to a real space.
+
+    Args:
+        space_ids: The ids as parsed, placeholders included.
+        resolution: Placeholder (``<name>``) to the spaces it stands for.
+
+    Returns:
+        The resolved space ids.
+    """
+    resolved: set[str] = set()
+    for space_id in space_ids:
+        resolved.update(resolution.get(space_id, (space_id,)))
+    return frozenset(resolved)
+
+
+def _grants_space(granted: Capability, space: str, resolution: Mapping[str, tuple[str, ...]]) -> bool:
+    """Whether ``granted`` reaches ``space``.
+
+    ``space`` is a resolved space id for a ``spaceIdScope`` requirement, otherwise the
+    requirement's scope kind. Scopes whose ids this loader does not carry (``idScope``,
+    ``datasetScope``, ``tableScope``, ``appExternalIdScope``) therefore match by kind
+    alone — the ids are not available to compare, so no narrower claim is made.
+    """
+    if granted.scope_kind == "all":
+        return True
+    if granted.scope_kind == "spaceIdScope":
+        return space in resolve_space_ids(granted.space_ids, resolution)
+    return granted.scope_kind == space
+
+
+def missing_grants(
+    required: AuthGroup,
+    granted: AuthGroup,
+    resolution: Mapping[str, tuple[str, ...]],
+) -> list[str]:
+    """Actions ``required`` carries that ``granted`` does not cover at the same scope.
+
+    Compared per space, because capabilities are additive: one required capability over
+    four spaces may be covered by two granted capabilities between them. An action is
+    credited for a space only by a capability that reaches *that* space, so READ on one
+    space plus WRITE on another never satisfies a requirement for both on the first.
+
+    Args:
+        required: The group being replaced.
+        granted: The group replacing it.
+        resolution: Placeholder (``<name>``) to the spaces it stands for.
+
+    Returns:
+        One ``"<acl> <ACTION> @ <scope>"`` string per uncovered action, sorted.
+    """
+    gaps: set[str] = set()
+    for capability in required.capabilities:
+        scopes: tuple[str, ...] = (
+            tuple(sorted(resolve_space_ids(capability.space_ids, resolution)))
+            if capability.scope_kind == "spaceIdScope"
+            else (capability.scope_kind,)
+        )
+        for scope in scopes:
+            covered = {
+                action
+                for replacement in granted.capabilities
+                if replacement.acl == capability.acl and _grants_space(replacement, scope, resolution)
+                for action in replacement.actions
+            }
+            gaps.update(f"{capability.acl} {action} @ {scope}" for action in set(capability.actions) - covered)
+    return sorted(gaps)

@@ -38,8 +38,11 @@ capabilities:
           spaceIds:
             - cdf_cdm_units
   - locationFiltersAcl:
-      # Location filters are defined by the installed data model module (enterprise and
-      # search filters); their external IDs are module-specific, so the scope is all.
+      # Scoped to all, not to the installed model's filter IDs. idScope is supported for
+      # this ACL, but the ids differ per variant and the CDM variant installs no location
+      # filter at all, so a variant-aware scope needs a wizard-written variable. Tracked
+      # separately; see README -> Access Groups. READ on a filter definition grants no
+      # access to the instances behind it.
       actions: [READ]
       scope:
         all: {}

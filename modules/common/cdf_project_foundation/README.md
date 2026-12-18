@@ -383,9 +383,17 @@ industry domain model's alarm stream): records are scoped to `{{ instanceSpaces 
 consumers and admins, READ and WRITE for producers — while `streamsAcl` has no space scope, so it is
 granted project-wide (READ, plus CREATE and DELETE for admins).
 
-All three also carry `locationFiltersAcl` (READ; READ and WRITE for admins), scoped to **all** because
-the location filters belong to the installed data model module and their external IDs are
-module-specific.
+All three also carry `locationFiltersAcl` (READ; READ and WRITE for admins), scoped to **all**.
+
+> **Why `all`, and what it does and does not grant.** `idScope` *is* supported for this ACL — the
+> data model modules' own groups use it — so the scope is deliberately wide, not a Toolkit
+> limitation. Narrowing it needs a wizard-written variable: the filter external IDs differ per
+> variant, CFIHOS does not expose its filter IDs as module variables, and the CDM variant installs
+> no location filter at all (an empty `idScope` is not a valid alternative). Until that variable
+> exists, every persona can **list and read the definitions** of all location filters in the
+> project, including ones belonging to other solutions. It grants no access to the data behind
+> them — instances, time series and files stay governed by the space and dataset scopes above.
+> Narrowing this is tracked separately; do not widen any other ACL on the same reasoning.
 
 These capabilities — streams, location filters, the search-solution schema space and the
 `cdf_cdm_units` instance space — replace the ones in the data model module's own groups, which the
