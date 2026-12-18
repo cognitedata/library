@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: MaintenanceAndIntegrity
 description: Maintenance and integrity properties from SAP PM, including inspection criticality, strategies, and planning data.
 properties:
@@ -468,7 +468,7 @@ constraints:
   tagPresent:
     constraintType: requires
     require:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
       type: container
 indexes:

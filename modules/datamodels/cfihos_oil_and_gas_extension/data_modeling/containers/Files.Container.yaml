@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: Files
 name: Files
 description: CFIHOS file container merging Document and RevisionFile properties, aligned with CogniteFile standard

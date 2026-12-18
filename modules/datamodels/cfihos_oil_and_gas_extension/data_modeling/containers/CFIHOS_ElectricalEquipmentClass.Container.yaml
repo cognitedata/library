@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: CFIHOS_ElectricalEquipmentClass
 description: An equipment class that contains classes of artefacts which is electrical
   equipment.
@@ -696,7 +696,7 @@ properties:
 constraints:
   sp_ops_domain_model_Tag:
     require:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
       type: container
     constraintType: requires

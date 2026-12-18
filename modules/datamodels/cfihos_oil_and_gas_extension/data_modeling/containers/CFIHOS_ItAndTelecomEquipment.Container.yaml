@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: CFIHOS_ItAndTelecomEquipment
 description: Technology and Infrastructure to manage electronic information handling.
 properties:
@@ -455,7 +455,7 @@ properties:
 constraints:
   sp_ops_domain_model_Tag:
     require:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
       type: container
     constraintType: requires

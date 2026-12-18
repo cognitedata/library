@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: CFIHOS_HealthSafetyAndEnvironmentEquipmentClass
 description: An equipment class that contains classes of artefacts intended to be
   used to provide health and safety and to prevent environmental hazards.
@@ -438,7 +438,7 @@ properties:
 constraints:
   sp_ops_domain_model_Tag:
     require:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
       type: container
     constraintType: requires

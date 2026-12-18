@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: Compressor
 name: Compressor
 description: A physical object that is driven by a prime mover by which energy is
@@ -9,12 +9,12 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -22,7 +22,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -30,7 +30,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -46,7 +46,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -54,7 +54,7 @@ properties:
   approvalAuthority:
     name: Approval Authority
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000111
@@ -63,7 +63,7 @@ properties:
   atexCategory:
     name: ATEX Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000009
@@ -72,7 +72,7 @@ properties:
   atexExplosiveAtmosphere:
     name: ATEX Explosive Atmosphere
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000010
@@ -81,7 +81,7 @@ properties:
   atexGroup:
     name: ATEX Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000011
@@ -90,7 +90,7 @@ properties:
   description:
     name: Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_10000177
@@ -98,7 +98,7 @@ properties:
   designPressureMax:
     name: Design Pressure Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -106,7 +106,7 @@ properties:
   designPressureMax_UOM:
     name: Design Pressure Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -114,7 +114,7 @@ properties:
   designTemperatureMax:
     name: Design Temperature Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -122,7 +122,7 @@ properties:
   designTemperatureMax_UOM:
     name: Design Temperature Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -130,7 +130,7 @@ properties:
   designTemperatureMin:
     name: Design Temperature Min
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -138,7 +138,7 @@ properties:
   designTemperatureMin_UOM:
     name: Design Temperature Min UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -146,7 +146,7 @@ properties:
   equipmentIdentifier:
     name: Equipment Identifier
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_10000031
@@ -154,7 +154,7 @@ properties:
   exCertificateNumber:
     name: Ex Certificate Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000109
@@ -163,7 +163,7 @@ properties:
   explosionProtection:
     name: Explosion Protection
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000108
@@ -172,7 +172,7 @@ properties:
   gasGroup:
     name: Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -181,7 +181,7 @@ properties:
   hazardousAreaClassificationArea:
     name: Hazardous Area Classification Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -189,7 +189,7 @@ properties:
   ipRating:
     name: Ip Rating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000173
@@ -197,7 +197,7 @@ properties:
   length:
     name: Length
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
@@ -205,7 +205,7 @@ properties:
   length_UOM:
     name: Length UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000201_UOM
@@ -213,7 +213,7 @@ properties:
   manufacturer:
     name: Manufacturer
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_10000158
@@ -221,7 +221,7 @@ properties:
   modelNumber:
     name: Model Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_10000159
@@ -229,7 +229,7 @@ properties:
   partNumber:
     name: Part Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_10000249
@@ -238,7 +238,7 @@ properties:
   powerConsumption:
     name: Power Consumption
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000602
@@ -247,7 +247,7 @@ properties:
   powerConsumption_UOM:
     name: Power Consumption UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000602_UOM
@@ -255,7 +255,7 @@ properties:
   powerOutputRated:
     name: Power Output Rated
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
@@ -263,7 +263,7 @@ properties:
   powerOutputRated_UOM:
     name: Power Output Rated UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000523_UOM
@@ -271,7 +271,7 @@ properties:
   serialNumber:
     name: Serial Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_10000163
@@ -279,7 +279,7 @@ properties:
   temperatureClass:
     name: Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -288,7 +288,7 @@ properties:
   weightDry:
     name: Weight Dry
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
@@ -296,7 +296,7 @@ properties:
   weightDry_UOM:
     name: Weight Dry UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000494_UOM
@@ -304,7 +304,7 @@ properties:
   weightOperating:
     name: Weight Operating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
@@ -312,7 +312,7 @@ properties:
   weightOperating_UOM:
     name: Weight Operating UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000516_UOM
@@ -320,7 +320,7 @@ properties:
   compressibilityFactorZAtInlet:
     name: Compressibility Factor ZAt Inlet
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000060
@@ -328,7 +328,7 @@ properties:
   compressibilityFactorZAtInlet_UOM:
     name: Compressibility Factor ZAt Inlet UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000060_UOM
@@ -336,7 +336,7 @@ properties:
   corrosiveAgents:
     name: Corrosive Agents
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000064
@@ -344,7 +344,7 @@ properties:
   corrosiveGas:
     name: Corrosive Gas
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000065
@@ -352,7 +352,7 @@ properties:
   designSpecification:
     name: Design Specification
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000487
@@ -360,7 +360,7 @@ properties:
   directionOfRotation:
     name: Direction Of Rotation
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000075
@@ -368,7 +368,7 @@ properties:
   explosionProtectionGasGroup:
     name: Explosion Protection Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -377,7 +377,7 @@ properties:
   explosionProtectionTemperatureClass:
     name: Explosion Protection Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -386,7 +386,7 @@ properties:
   explosionProtectionZone:
     name: Explosion Protection Zone
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -395,7 +395,7 @@ properties:
   fluidName:
     name: Fluid Name
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000132
@@ -403,7 +403,7 @@ properties:
   lowerLimitDesignOutletTemperature:
     name: Lower Limit Design Outlet Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000550
@@ -412,7 +412,7 @@ properties:
   lowerLimitDesignOutletTemperature_UOM:
     name: Lower Limit Design Outlet Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000550_UOM
@@ -420,7 +420,7 @@ properties:
   lowerLimitOperatingSuctionPressure:
     name: Lower Limit Operating Suction Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000219
@@ -429,7 +429,7 @@ properties:
   lowerLimitOperatingSuctionPressure_UOM:
     name: Lower Limit Operating Suction Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000219_UOM
@@ -437,7 +437,7 @@ properties:
   lowerLimitOperatingTemperature:
     name: Lower Limit Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000504
@@ -446,7 +446,7 @@ properties:
   lowerLimitOperatingTemperature_UOM:
     name: Lower Limit Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000504_UOM
@@ -454,7 +454,7 @@ properties:
   lowerLimitOperatingVolumeFlowRate:
     name: Lower Limit Operating Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000505
@@ -463,7 +463,7 @@ properties:
   lowerLimitOperatingVolumeFlowRate_UOM:
     name: Lower Limit Operating Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000505_UOM
@@ -471,7 +471,7 @@ properties:
   normalOperatingCoolingWaterPressure:
     name: Normal Operating Cooling Water Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000253
@@ -480,7 +480,7 @@ properties:
   normalOperatingCoolingWaterPressure_UOM:
     name: Normal Operating Cooling Water Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000253_UOM
@@ -488,7 +488,7 @@ properties:
   normalOperatingDynamicViscosity:
     name: Normal Operating Dynamic Viscosity
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000255
@@ -497,7 +497,7 @@ properties:
   normalOperatingDynamicViscosity_UOM:
     name: Normal Operating Dynamic Viscosity UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000255_UOM
@@ -505,7 +505,7 @@ properties:
   normalOperatingInletPressure:
     name: Normal Operating Inlet Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000511
@@ -514,7 +514,7 @@ properties:
   normalOperatingInletPressure_UOM:
     name: Normal Operating Inlet Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000511_UOM
@@ -522,7 +522,7 @@ properties:
   normalOperatingInletTemperature:
     name: Normal Operating Inlet Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000272
@@ -531,7 +531,7 @@ properties:
   normalOperatingInletTemperature_UOM:
     name: Normal Operating Inlet Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000272_UOM
@@ -539,7 +539,7 @@ properties:
   normalOperatingMassFlowRate:
     name: Normal Operating Mass Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000275
@@ -548,7 +548,7 @@ properties:
   normalOperatingMassFlowRate_UOM:
     name: Normal Operating Mass Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000275_UOM
@@ -556,7 +556,7 @@ properties:
   normalOperatingOutletPressure:
     name: Normal Operating Outlet Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000278
@@ -565,7 +565,7 @@ properties:
   normalOperatingOutletPressure_UOM:
     name: Normal Operating Outlet Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000278_UOM
@@ -573,7 +573,7 @@ properties:
   normalOperatingVolumeFlowRateAtNormalOperatingPressureAndNormalOperatingTemperature:
     name: Normal Operating Volume Flow Rate At Normal Operating Pressure And Normal Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000289
@@ -583,7 +583,7 @@ properties:
   normalOperatingVolumeFlowRateAtNormalOperatingPressureAndNormalOperatingTemperature_UOM:
     name: Normal Operating Volume Flow Rate At Normal Operating Pressure And Normal Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000289_UOM
@@ -592,7 +592,7 @@ properties:
   operationContinuousIntermittent:
     name: Operation Continuous Intermittent
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000309
@@ -601,7 +601,7 @@ properties:
   testMedium:
     name: Test Medium
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000412
@@ -609,7 +609,7 @@ properties:
   testPressure:
     name: Test Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000532
@@ -618,7 +618,7 @@ properties:
   testPressure_UOM:
     name: Test Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000532_UOM
@@ -626,7 +626,7 @@ properties:
   thermalInsulationClass:
     name: Thermal Insulation Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000177
@@ -634,7 +634,7 @@ properties:
   upperLimitAllowableSpeed:
     name: Upper Limit Allowable Speed
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000453
@@ -642,7 +642,7 @@ properties:
   upperLimitAllowableSpeed_UOM:
     name: Upper Limit Allowable Speed UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000453_UOM
@@ -650,7 +650,7 @@ properties:
   upperLimitCoolingWaterInletTemperature:
     name: Upper Limit Cooling Water Inlet Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000455
@@ -659,7 +659,7 @@ properties:
   upperLimitCoolingWaterInletTemperature_UOM:
     name: Upper Limit Cooling Water Inlet Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000455_UOM
@@ -667,7 +667,7 @@ properties:
   upperLimitCoolingWaterOutletTemperature:
     name: Upper Limit Cooling Water Outlet Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000456
@@ -676,7 +676,7 @@ properties:
   upperLimitCoolingWaterOutletTemperature_UOM:
     name: Upper Limit Cooling Water Outlet Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000456_UOM
@@ -684,7 +684,7 @@ properties:
   upperLimitDesignOutletTemperature:
     name: Upper Limit Design Outlet Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000572
@@ -693,7 +693,7 @@ properties:
   upperLimitDesignOutletTemperature_UOM:
     name: Upper Limit Design Outlet Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000572_UOM
@@ -701,7 +701,7 @@ properties:
   upperLimitDesignVolumeFlowRate:
     name: Upper Limit Design Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000573
@@ -710,7 +710,7 @@ properties:
   upperLimitDesignVolumeFlowRate_UOM:
     name: Upper Limit Design Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000573_UOM
@@ -718,7 +718,7 @@ properties:
   upperLimitOperatingInletPressure:
     name: Upper Limit Operating Inlet Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000466
@@ -727,7 +727,7 @@ properties:
   upperLimitOperatingInletPressure_UOM:
     name: Upper Limit Operating Inlet Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000466_UOM
@@ -735,7 +735,7 @@ properties:
   upperLimitOperatingOutletPressure:
     name: Upper Limit Operating Outlet Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000575
@@ -744,7 +744,7 @@ properties:
   upperLimitOperatingOutletPressure_UOM:
     name: Upper Limit Operating Outlet Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000575_UOM
@@ -752,7 +752,7 @@ properties:
   upperLimitOperatingTemperature:
     name: Upper Limit Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000538
@@ -761,7 +761,7 @@ properties:
   upperLimitOperatingTemperature_UOM:
     name: Upper Limit Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: CFIHOS_40000538_UOM
@@ -769,7 +769,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Compressor
       type: container
     containerPropertyIdentifier: additionalProperties

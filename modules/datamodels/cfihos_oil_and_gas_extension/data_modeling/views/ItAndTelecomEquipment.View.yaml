@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: ItAndTelecomEquipment
 name: IT and Telecom Equipment
 description: Technology and Infrastructure to manage electronic information handling.
@@ -7,7 +7,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   labels:
     name: Labels
@@ -20,7 +20,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -28,7 +28,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -36,7 +36,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -44,7 +44,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -52,7 +52,7 @@ properties:
   approvalAuthority:
     name: Approval Authority
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000111
@@ -61,7 +61,7 @@ properties:
   atexCategory:
     name: ATEX Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000009
@@ -70,7 +70,7 @@ properties:
   atexExplosiveAtmosphere:
     name: ATEX Explosive Atmosphere
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000010
@@ -79,7 +79,7 @@ properties:
   atexGroup:
     name: ATEX Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000011
@@ -88,7 +88,7 @@ properties:
   description:
     name: Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000177
@@ -96,7 +96,7 @@ properties:
   equipmentIdentifier:
     name: Equipment Identifier
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000031
@@ -104,7 +104,7 @@ properties:
   exCertificateNumber:
     name: Ex Certificate Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000109
@@ -113,7 +113,7 @@ properties:
   explosionProtection:
     name: Explosion Protection
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000108
@@ -122,7 +122,7 @@ properties:
   gasGroup:
     name: Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -131,7 +131,7 @@ properties:
   hazardousAreaClassificationArea:
     name: Hazardous Area Classification Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -139,7 +139,7 @@ properties:
   iOType:
     name: I OType
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000598
@@ -147,7 +147,7 @@ properties:
   ipRating:
     name: Ip Rating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000173
@@ -155,7 +155,7 @@ properties:
   length:
     name: Length
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
@@ -163,7 +163,7 @@ properties:
   length_UOM:
     name: Length UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000201_UOM
@@ -171,7 +171,7 @@ properties:
   loudspeakerTappings:
     name: Loudspeaker Tappings
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000498
@@ -179,7 +179,7 @@ properties:
   loudspeakerTappings_UOM:
     name: Loudspeaker Tappings UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000498_UOM
@@ -187,7 +187,7 @@ properties:
   manufacturer:
     name: Manufacturer
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000158
@@ -195,7 +195,7 @@ properties:
   modelNumber:
     name: Model Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000159
@@ -203,7 +203,7 @@ properties:
   nominalDiameter:
     name: Nominal Diameter
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
@@ -211,7 +211,7 @@ properties:
   nominalDiameter_UOM:
     name: Nominal Diameter UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000509_UOM
@@ -219,7 +219,7 @@ properties:
   nominalPower:
     name: Nominal Power
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000292
@@ -227,7 +227,7 @@ properties:
   nominalPower_UOM:
     name: Nominal Power UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000292_UOM
@@ -235,7 +235,7 @@ properties:
   partNumber:
     name: Part Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000249
@@ -244,7 +244,7 @@ properties:
   pedCategory:
     name: Ped Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000320
@@ -253,7 +253,7 @@ properties:
   powerConsumption:
     name: Power Consumption
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000602
@@ -262,7 +262,7 @@ properties:
   powerConsumption_UOM:
     name: Power Consumption UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000602_UOM
@@ -270,7 +270,7 @@ properties:
   powerFactorCos:
     name: Power Factor Cos
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000329
@@ -278,7 +278,7 @@ properties:
   powerFactorCos_UOM:
     name: Power Factor Cos UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000329_UOM
@@ -286,7 +286,7 @@ properties:
   powerOutputRated:
     name: Power Output Rated
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
@@ -294,7 +294,7 @@ properties:
   powerOutputRated_UOM:
     name: Power Output Rated UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000523_UOM
@@ -302,7 +302,7 @@ properties:
   ratedCurrent:
     name: Rated Current
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000521
@@ -310,7 +310,7 @@ properties:
   ratedCurrent_UOM:
     name: Rated Current UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000521_UOM
@@ -318,7 +318,7 @@ properties:
   safetyIntegrityLevelEquipment:
     name: Safety Integrity Level Equipment
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000579
@@ -327,7 +327,7 @@ properties:
   serialNumber:
     name: Serial Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_10000163
@@ -335,7 +335,7 @@ properties:
   signalType:
     name: Signal Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000371
@@ -343,7 +343,7 @@ properties:
   temperatureClass:
     name: Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -352,7 +352,7 @@ properties:
   traceTemperature:
     name: Trace Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
@@ -360,7 +360,7 @@ properties:
   traceTemperature_UOM:
     name: Trace Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000211_UOM
@@ -368,7 +368,7 @@ properties:
   voltageLevel:
     name: Voltage Level
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000528
@@ -376,7 +376,7 @@ properties:
   voltageLevel_UOM:
     name: Voltage Level UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000528_UOM
@@ -384,7 +384,7 @@ properties:
   weightDry:
     name: Weight Dry
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
@@ -392,7 +392,7 @@ properties:
   weightDry_UOM:
     name: Weight Dry UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000494_UOM
@@ -400,7 +400,7 @@ properties:
   weightOperating:
     name: Weight Operating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
@@ -408,7 +408,7 @@ properties:
   weightOperating_UOM:
     name: Weight Operating UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000516_UOM
@@ -416,7 +416,7 @@ properties:
   explosionProtectionGasGroup:
     name: Explosion Protection Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -425,7 +425,7 @@ properties:
   explosionProtectionTemperatureClass:
     name: Explosion Protection Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -434,7 +434,7 @@ properties:
   explosionProtectionZone:
     name: Explosion Protection Zone
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -443,7 +443,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_ItAndTelecomEquipment
       type: container
     containerPropertyIdentifier: additionalProperties

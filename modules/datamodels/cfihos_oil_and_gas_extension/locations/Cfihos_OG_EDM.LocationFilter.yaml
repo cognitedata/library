@@ -3,8 +3,8 @@ name: 'CFIHOS Oil and Gas Enterprise Data Model (EDM)'
 description: 'This is a description of the location CFIHOS Oil and Gas Enterprise Data Model (EDM), including all views and interfaces.'
 dataModels:
   - externalId: '{{ data_model_external_id }}'
-    space: {{ space }}
-    version: {{ dm_version }}
+    space: {{ enterprise_space }}
+    version: {{ dm_enterprise_version }}
 instanceSpaces:
   - {{ instance_space }}
 dataModelingType: DATA_MODELING_ONLY

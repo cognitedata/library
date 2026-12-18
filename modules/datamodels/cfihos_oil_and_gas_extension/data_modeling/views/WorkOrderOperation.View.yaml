@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: WorkOrderOperation
 name: Work Order Operation
 description: A specific part of the work included in a maintenance order. Maps SAP work
@@ -8,7 +8,7 @@ implements:
     externalId: CogniteOperation
     version: v1
     type: view
-version: "{{dm_version}}"
+version: "{{dm_enterprise_version}}"
 properties:
   assets:
     name: Tags
@@ -19,9 +19,9 @@ properties:
       type: container
     containerPropertyIdentifier: assets
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   maintenanceOrder:
     name: Work order
@@ -32,9 +32,9 @@ properties:
       type: container
     containerPropertyIdentifier: maintenanceOrder
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrder
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   mainAsset:
     name: Main tag
@@ -45,9 +45,9 @@ properties:
       type: container
     containerPropertyIdentifier: mainAsset
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   timeSeries:
     name: Time series
@@ -58,9 +58,9 @@ properties:
       type: container
     containerPropertyIdentifier: timeSeries
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: TimeSeriesData
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   equipment:
     name: Equipment
@@ -71,22 +71,22 @@ properties:
       type: container
     containerPropertyIdentifier: equipment
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   functionalLocation:
     name: Functional Location
     description: The functional location the operation is related to.
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: functionalLocation
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FunctionalLocation
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   labels:
     name: Labels
@@ -100,7 +100,7 @@ properties:
     name: routingNo
     description: SAP routing number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: routingNo
@@ -108,7 +108,7 @@ properties:
     name: operationCounter
     description: SAP operation counter
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operationCounter
@@ -116,7 +116,7 @@ properties:
     name: opWctr
     description: Operation work center
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: opWctr
@@ -124,7 +124,7 @@ properties:
     name: plannedWork
     description: Planned work hours
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: plannedWork
@@ -132,7 +132,7 @@ properties:
     name: actualWork
     description: Actual work hours
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualWork
@@ -140,7 +140,7 @@ properties:
     name: remainingWork
     description: Remaining work hours
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: remainingWork
@@ -148,7 +148,7 @@ properties:
     name: operation
     description: SAP operation identifier
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operation
@@ -156,7 +156,7 @@ properties:
     name: opWctrPlant
     description: Plant of the operation work center
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: opWctrPlant
@@ -164,7 +164,7 @@ properties:
     name: wctrDesc
     description: Work center description
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: wctrDesc
@@ -172,7 +172,7 @@ properties:
     name: wctrDiscipline
     description: Discipline of the work center (e.g. mechanical, electrical)
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: wctrDiscipline
@@ -180,7 +180,7 @@ properties:
     name: longText
     description: Detailed operation description text
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: longText
@@ -188,7 +188,7 @@ properties:
     name: totalCapacity
     description: Total capacity required for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: totalCapacity
@@ -196,7 +196,7 @@ properties:
     name: totalCapacity_UOM
     description: Unit of measure for total capacity
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: totalCapacity_UOM
@@ -204,7 +204,7 @@ properties:
     name: capacity
     description: Capacity value for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: capacity
@@ -212,7 +212,7 @@ properties:
     name: operatingTime
     description: Operating time for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operatingTime
@@ -220,7 +220,7 @@ properties:
     name: operatingTime_UOM
     description: Unit of measure for operating time
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operatingTime_UOM
@@ -228,7 +228,7 @@ properties:
     name: plannedWork_UOM
     description: Unit of measure for planned work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: plannedWork_UOM
@@ -236,7 +236,7 @@ properties:
     name: plannedPersons
     description: Number of persons planned for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: plannedPersons
@@ -244,7 +244,7 @@ properties:
     name: duration
     description: Planned duration of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: duration
@@ -252,7 +252,7 @@ properties:
     name: duration_UOM
     description: Unit of measure for duration
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: duration_UOM
@@ -260,7 +260,7 @@ properties:
     name: actualWork_UOM
     description: Unit of measure for actual work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualWork_UOM
@@ -268,7 +268,7 @@ properties:
     name: criticalWork
     description: Indicates if the operation involves critical work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: criticalWork
@@ -276,7 +276,7 @@ properties:
     name: remoteFirst
     description: Indicates if remote preparation is required before on-site work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: remoteFirst
@@ -284,7 +284,7 @@ properties:
     name: workAboveSeas
     description: Indicates if the operation involves work above sea level
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: workAboveSeas
@@ -292,7 +292,7 @@ properties:
     name: ssdCode
     description: Safe Shutdown code for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: ssdCode
@@ -300,7 +300,7 @@ properties:
     name: operationalConsequence
     description: Operational consequence classification for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operationalConsequence
@@ -308,7 +308,7 @@ properties:
     name: systemCondition
     description: System condition code required for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: systemCondition
@@ -316,7 +316,7 @@ properties:
     name: barrierCharacteristic
     description: Safety barrier characteristic for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: barrierCharacteristic
@@ -324,7 +324,7 @@ properties:
     name: earliestStartDateTime
     description: Earliest possible start date and time
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: earliestStartDateTime
@@ -332,7 +332,7 @@ properties:
     name: earliestEndDateTime
     description: Earliest possible end date and time
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: earliestEndDateTime
@@ -340,7 +340,7 @@ properties:
     name: actualStartDateTime
     description: Actual start date and time of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualStartDateTime
@@ -348,7 +348,7 @@ properties:
     name: actualEndDateTime
     description: Actual end date and time of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualEndDateTime
@@ -356,7 +356,7 @@ properties:
     name: mustStartOn
     description: Mandatory start constraint for scheduling
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: mustStartOn
@@ -364,7 +364,7 @@ properties:
     name: mustEndOn
     description: Mandatory end constraint for scheduling
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: mustEndOn
@@ -372,7 +372,7 @@ properties:
     name: subOperation
     description: Sub-operation identifier within the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: subOperation
@@ -380,7 +380,7 @@ properties:
     name: wctrID
     description: Work center numeric identifier
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: wctrID
@@ -388,7 +388,7 @@ properties:
     name: forecastWork
     description: Forecasted work hours for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: forecastWork
@@ -396,7 +396,7 @@ properties:
     name: systemStatusCode
     description: SAP system status codes (e.g. REL, TECO, CLSD)
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: systemStatusCode
@@ -404,7 +404,7 @@ properties:
     name: systemStatusCodeDesc
     description: Human-readable descriptions of the system status codes
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
@@ -412,7 +412,7 @@ properties:
     name: userStatusCode
     description: User-defined status codes
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: userStatusCode
@@ -420,7 +420,7 @@ properties:
     name: userStatusCodeDesc
     description: Human-readable descriptions of the user status codes
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: userStatusCodeDesc
@@ -428,7 +428,7 @@ properties:
     name: operationDesc
     description: Short description of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operationDesc
@@ -436,7 +436,7 @@ properties:
     name: objectNo
     description: SAP object number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: objectNo

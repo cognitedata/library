@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: Pump
 name: Pump
 description: A physical object that adds or removes mechanical energy to a fluid,
@@ -8,7 +8,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   labels:
     name: Labels
@@ -21,7 +21,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -29,7 +29,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -37,7 +37,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -45,7 +45,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -53,7 +53,7 @@ properties:
   actualFluid:
     name: Actual Fluid
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000132
@@ -61,7 +61,7 @@ properties:
   approvalAuthority:
     name: Approval Authority
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000111
@@ -70,7 +70,7 @@ properties:
   atexCategory:
     name: ATEX Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000009
@@ -79,7 +79,7 @@ properties:
   atexExplosiveAtmosphere:
     name: ATEX Explosive Atmosphere
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000010
@@ -88,7 +88,7 @@ properties:
   atexGroup:
     name: ATEX Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000011
@@ -97,7 +97,7 @@ properties:
   designPressureMax:
     name: Design Pressure Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -105,7 +105,7 @@ properties:
   designPressureMax_UOM:
     name: Design Pressure Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -113,7 +113,7 @@ properties:
   designTemperatureMax:
     name: Design Temperature Max
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -121,7 +121,7 @@ properties:
   designTemperatureMax_UOM:
     name: Design Temperature Max UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -129,7 +129,7 @@ properties:
   designTemperatureMin:
     name: Design Temperature Min
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -137,7 +137,7 @@ properties:
   designTemperatureMin_UOM:
     name: Design Temperature Min UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -145,7 +145,7 @@ properties:
   equipmentIdentifier:
     name: Equipment Identifier
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_10000031
@@ -153,7 +153,7 @@ properties:
   exCertificateNumber:
     name: Ex Certificate Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000109
@@ -162,7 +162,7 @@ properties:
   explosionProtection:
     name: Explosion Protection
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000108
@@ -171,7 +171,7 @@ properties:
   gasGroup:
     name: Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -180,7 +180,7 @@ properties:
   hazardousAreaClassificationArea:
     name: Hazardous Area Classification Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -188,7 +188,7 @@ properties:
   length:
     name: Length
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
@@ -196,7 +196,7 @@ properties:
   length_UOM:
     name: Length UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000201_UOM
@@ -204,7 +204,7 @@ properties:
   manufacturer:
     name: Manufacturer
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_10000158
@@ -212,7 +212,7 @@ properties:
   modelNumber:
     name: Model Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_10000159
@@ -220,7 +220,7 @@ properties:
   nominalDiameter:
     name: Nominal Diameter
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
@@ -228,7 +228,7 @@ properties:
   nominalDiameter_UOM:
     name: Nominal Diameter UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000509_UOM
@@ -236,7 +236,7 @@ properties:
   nominalPower:
     name: Nominal Power
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000292
@@ -244,7 +244,7 @@ properties:
   nominalPower_UOM:
     name: Nominal Power UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000292_UOM
@@ -252,7 +252,7 @@ properties:
   operatingPressureNormal:
     name: Operating Pressure Normal
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000512
@@ -260,7 +260,7 @@ properties:
   operatingPressureNormal_UOM:
     name: Operating Pressure Normal UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000512_UOM
@@ -268,7 +268,7 @@ properties:
   partNumber:
     name: Part Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_10000249
@@ -277,7 +277,7 @@ properties:
   pedCategory:
     name: Ped Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000320
@@ -286,7 +286,7 @@ properties:
   powerConsumption:
     name: Power Consumption
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000602
@@ -295,7 +295,7 @@ properties:
   powerConsumption_UOM:
     name: Power Consumption UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000602_UOM
@@ -303,7 +303,7 @@ properties:
   powerOutputRated:
     name: Power Output Rated
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
@@ -311,7 +311,7 @@ properties:
   powerOutputRated_UOM:
     name: Power Output Rated UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000523_UOM
@@ -319,7 +319,7 @@ properties:
   serialNumber:
     name: Serial Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_10000163
@@ -327,7 +327,7 @@ properties:
   setPoint:
     name: Set Point
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000581
@@ -336,7 +336,7 @@ properties:
   setPoint_UOM:
     name: Set Point UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000581_UOM
@@ -344,7 +344,7 @@ properties:
   temperatureClass:
     name: Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -353,7 +353,7 @@ properties:
   traceTemperature:
     name: Trace Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
@@ -361,7 +361,7 @@ properties:
   traceTemperature_UOM:
     name: Trace Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000211_UOM
@@ -369,7 +369,7 @@ properties:
   weightDry:
     name: Weight Dry
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
@@ -377,7 +377,7 @@ properties:
   weightDry_UOM:
     name: Weight Dry UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000494_UOM
@@ -385,7 +385,7 @@ properties:
   weightOperating:
     name: Weight Operating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
@@ -393,7 +393,7 @@ properties:
   weightOperating_UOM:
     name: Weight Operating UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000516_UOM
@@ -401,7 +401,7 @@ properties:
   corrosiveLiquid:
     name: Corrosive Liquid
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000066
@@ -409,7 +409,7 @@ properties:
   density:
     name: Density
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000546
@@ -417,7 +417,7 @@ properties:
   density_UOM:
     name: Density UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000546_UOM
@@ -425,7 +425,7 @@ properties:
   designSpecification:
     name: Design Specification
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000487
@@ -433,7 +433,7 @@ properties:
   driverType:
     name: Driver Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000087
@@ -443,7 +443,7 @@ properties:
   erosiveLiquid:
     name: Erosive Liquid
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000104
@@ -451,7 +451,7 @@ properties:
   explosionProtectionGasGroup:
     name: Explosion Protection Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -460,7 +460,7 @@ properties:
   explosionProtectionTemperatureClass:
     name: Explosion Protection Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -469,7 +469,7 @@ properties:
   explosionProtectionZone:
     name: Explosion Protection Zone
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -478,7 +478,7 @@ properties:
   fluidName:
     name: Fluid Name
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000132
@@ -486,7 +486,7 @@ properties:
   immersed:
     name: Immersed
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000172
@@ -494,7 +494,7 @@ properties:
   liquidName:
     name: Liquid Name
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000205
@@ -502,7 +502,7 @@ properties:
   lowerLimitDesignPressure:
     name: Lower Limit Design Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000551
@@ -510,7 +510,7 @@ properties:
   lowerLimitDesignPressure_UOM:
     name: Lower Limit Design Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000551_UOM
@@ -518,7 +518,7 @@ properties:
   lowerLimitDesignTemperature:
     name: Lower Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -527,7 +527,7 @@ properties:
   lowerLimitDesignTemperature_UOM:
     name: Lower Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -535,7 +535,7 @@ properties:
   lowerLimitOperatingDischargePressure:
     name: Lower Limit Operating Discharge Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000207
@@ -544,7 +544,7 @@ properties:
   lowerLimitOperatingDischargePressure_UOM:
     name: Lower Limit Operating Discharge Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000207_UOM
@@ -552,7 +552,7 @@ properties:
   lowerLimitOperatingPressure:
     name: Lower Limit Operating Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000556
@@ -561,7 +561,7 @@ properties:
   lowerLimitOperatingPressure_UOM:
     name: Lower Limit Operating Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000556_UOM
@@ -569,7 +569,7 @@ properties:
   lowerLimitOperatingSuctionPressure:
     name: Lower Limit Operating Suction Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000219
@@ -578,7 +578,7 @@ properties:
   lowerLimitOperatingSuctionPressure_UOM:
     name: Lower Limit Operating Suction Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000219_UOM
@@ -586,7 +586,7 @@ properties:
   lowerLimitOperatingTemperature:
     name: Lower Limit Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000504
@@ -595,7 +595,7 @@ properties:
   lowerLimitOperatingTemperature_UOM:
     name: Lower Limit Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000504_UOM
@@ -603,7 +603,7 @@ properties:
   lowerLimitOperatingVolumeFlowRate:
     name: Lower Limit Operating Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000505
@@ -612,7 +612,7 @@ properties:
   lowerLimitOperatingVolumeFlowRate_UOM:
     name: Lower Limit Operating Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000505_UOM
@@ -620,7 +620,7 @@ properties:
   normalOperatingDifferentialPressure:
     name: Normal Operating Differential Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000254
@@ -629,7 +629,7 @@ properties:
   normalOperatingDifferentialPressure_UOM:
     name: Normal Operating Differential Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000254_UOM
@@ -637,7 +637,7 @@ properties:
   normalOperatingInletTemperature:
     name: Normal Operating Inlet Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000272
@@ -646,7 +646,7 @@ properties:
   normalOperatingInletTemperature_UOM:
     name: Normal Operating Inlet Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000272_UOM
@@ -654,7 +654,7 @@ properties:
   normalOperatingLiquidDynamicViscosity:
     name: Normal Operating Liquid Dynamic Viscosity
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000274
@@ -663,7 +663,7 @@ properties:
   normalOperatingLiquidDynamicViscosity_UOM:
     name: Normal Operating Liquid Dynamic Viscosity UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000274_UOM
@@ -671,7 +671,7 @@ properties:
   normalOperatingTemperature:
     name: Normal Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000514
@@ -680,7 +680,7 @@ properties:
   normalOperatingTemperature_UOM:
     name: Normal Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000514_UOM
@@ -688,7 +688,7 @@ properties:
   normalOperatingVolumeFlowRate:
     name: Normal Operating Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000558
@@ -697,7 +697,7 @@ properties:
   normalOperatingVolumeFlowRate_UOM:
     name: Normal Operating Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000558_UOM
@@ -705,7 +705,7 @@ properties:
   normalVolumeFlowRate:
     name: Normal Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000293
@@ -714,7 +714,7 @@ properties:
   normalVolumeFlowRate_UOM:
     name: Normal Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000293_UOM
@@ -722,7 +722,7 @@ properties:
   operationContinuousIntermittent:
     name: Operation Continuous Intermittent
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000309
@@ -731,7 +731,7 @@ properties:
   operationSingleParallel:
     name: Operation Single Parallel
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000310
@@ -740,7 +740,7 @@ properties:
   orientation:
     name: Orientation
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000561
@@ -749,7 +749,7 @@ properties:
   outletFlangeRating:
     name: Outlet Flange Rating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000312
@@ -757,7 +757,7 @@ properties:
   pumpType:
     name: Pump Type
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000637
@@ -765,7 +765,7 @@ properties:
   ratedVolumeFlowRate:
     name: Rated Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000333
@@ -774,7 +774,7 @@ properties:
   ratedVolumeFlowRate_UOM:
     name: Rated Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000333_UOM
@@ -782,7 +782,7 @@ properties:
   testMedium:
     name: Test Medium
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000412
@@ -790,7 +790,7 @@ properties:
   testPressure:
     name: Test Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000532
@@ -799,7 +799,7 @@ properties:
   testPressure_UOM:
     name: Test Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000532_UOM
@@ -807,7 +807,7 @@ properties:
   thermalInsulationClass:
     name: Thermal Insulation Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000177
@@ -815,7 +815,7 @@ properties:
   upperLimitDesignPressure:
     name: Upper Limit Design Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -824,7 +824,7 @@ properties:
   upperLimitDesignPressure_UOM:
     name: Upper Limit Design Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -832,7 +832,7 @@ properties:
   upperLimitDesignTemperature:
     name: Upper Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -841,7 +841,7 @@ properties:
   upperLimitDesignTemperature_UOM:
     name: Upper Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -849,7 +849,7 @@ properties:
   upperLimitOperatingDifferentialPressure:
     name: Upper Limit Operating Differential Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000461
@@ -858,7 +858,7 @@ properties:
   upperLimitOperatingDifferentialPressure_UOM:
     name: Upper Limit Operating Differential Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000461_UOM
@@ -866,7 +866,7 @@ properties:
   upperLimitOperatingDischargePressure:
     name: Upper Limit Operating Discharge Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000462
@@ -875,7 +875,7 @@ properties:
   upperLimitOperatingDischargePressure_UOM:
     name: Upper Limit Operating Discharge Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000462_UOM
@@ -883,7 +883,7 @@ properties:
   upperLimitOperatingPressure:
     name: Upper Limit Operating Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000537
@@ -892,7 +892,7 @@ properties:
   upperLimitOperatingPressure_UOM:
     name: Upper Limit Operating Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000537_UOM
@@ -900,7 +900,7 @@ properties:
   upperLimitOperatingSuctionPressure:
     name: Upper Limit Operating Suction Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000476
@@ -909,7 +909,7 @@ properties:
   upperLimitOperatingSuctionPressure_UOM:
     name: Upper Limit Operating Suction Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000476_UOM
@@ -917,7 +917,7 @@ properties:
   upperLimitOperatingTemperature:
     name: Upper Limit Operating Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000538
@@ -926,7 +926,7 @@ properties:
   upperLimitOperatingTemperature_UOM:
     name: Upper Limit Operating Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000538_UOM
@@ -934,7 +934,7 @@ properties:
   upperLimitOperatingVolumeFlowRate:
     name: Upper Limit Operating Volume Flow Rate
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000577
@@ -943,7 +943,7 @@ properties:
   upperLimitOperatingVolumeFlowRate_UOM:
     name: Upper Limit Operating Volume Flow Rate UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: CFIHOS_40000577_UOM
@@ -951,7 +951,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Pump
       type: container
     containerPropertyIdentifier: additionalProperties

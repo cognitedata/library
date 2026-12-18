@@ -17,7 +17,7 @@ capabilities:
           spaceIds:
             - cdf_cdm
             - cdf_idm
-            - {{space}}
+            - {{enterprise_space}}
             - {{search_space}}
 
   - dataModelInstancesAcl:

@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: Equipment
 name: Equipment
 description: Physical equipment used in the oil and gas industry
@@ -7,7 +7,7 @@ implements:
   externalId: CogniteEquipment
   version: v1
   type: view
-version: "{{dm_version}}"
+version: "{{dm_enterprise_version}}"
 properties:
   asset:
     container:
@@ -18,21 +18,21 @@ properties:
     name: Tag
     description: Tag (asset) associated with this equipment.
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   activities:
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrder
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
     through:
       source:
-        space: "{{space}}"
+        space: "{{enterprise_space}}"
         externalId: WorkOrder
-        version: "{{dm_version}}"
+        version: "{{dm_enterprise_version}}"
         type: view
       identifier: equipment
     name: Work Orders
@@ -44,28 +44,28 @@ properties:
     description: Lists the individual work items on the equipment. An automatically
       populated list of operations related to the equipment.
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
     through:
       source:
-        space: "{{space}}"
+        space: "{{enterprise_space}}"
         externalId: WorkOrderOperation
-        version: "{{dm_version}}"
+        version: "{{dm_enterprise_version}}"
         type: view
       identifier: equipment
   timeSeries:
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: TimeSeriesData
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
     through:
       source:
-        space: "{{space}}"
+        space: "{{enterprise_space}}"
         externalId: TimeSeriesData
-        version: "{{dm_version}}"
+        version: "{{dm_enterprise_version}}"
         type: view
       identifier: equipment
     name: Time Series
@@ -80,9 +80,9 @@ properties:
     name: files
     description: Document files associated with this equipment.
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Files
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   labels:
     name: Labels
@@ -94,7 +94,7 @@ properties:
     description: Text based labels for generic use, limited to 1000
   model:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: model
@@ -102,7 +102,7 @@ properties:
     description: Equipment model designation or part number from the manufacturer.
   class:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: class
@@ -110,7 +110,7 @@ properties:
     description: Equipment class classification.
   type:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: type
@@ -118,7 +118,7 @@ properties:
     description: Equipment type classification.
   code:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: code
@@ -126,7 +126,7 @@ properties:
     description: A unique identifier for the type of equipment.
   equipmentClass:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: equipmentClass
@@ -134,7 +134,7 @@ properties:
     description: Class of equipment.
   standard:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: standard
@@ -142,7 +142,7 @@ properties:
     description: Standard identifier this equipment is sourced from, such as ISO14224.
   standardReference:
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
       type: container
     containerPropertyIdentifier: standardReference

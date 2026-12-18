@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: "{{data_model_external_id}}"
 name: Oil And Gas Domain Model
 description: >
@@ -9,125 +9,125 @@ description: >
   Extending the Cognite Data Model (CDM), this foundation enables Atlas AI capabilities
   and unified data exploration across currently Aveva, OPC UA, SAP, and D2 sources,
   with new sources to be added in H1 2026.
-version: "{{dm_version}}"
+version: "{{dm_enterprise_version}}"
 views:
-# CFIHOS extension views ({{space}})
-- space: "{{space}}"
+# CFIHOS extension views ({{enterprise_space}})
+- space: "{{enterprise_space}}"
   externalId: CommonLCIProperties
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Compressor
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: DrillingEquipment
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: ElectricalEquipmentClass
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Enclosure
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Files
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: FunctionalLocationProperties
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: HealthSafetyAndEnvironmentEquipmentClass
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: HeatExchanger
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Infrastructure
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: InstrumentEquipment
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: ItAndTelecomEquipment
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: MechanicalEquipmentClass
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: MiscellaneousEquipment
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Notification
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: PipingAndPipelineEquipment
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Pump
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: SubseaEquipmentClass
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Tag
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: TimeSeriesData
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Tool
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Turbine
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Valve
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: WorkOrder
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: WorkOrderOperation
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: FunctionalLocation
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
 # CFIHOS extension views (other spaces)
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: MaintenanceAndIntegrity
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: FailureMode
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
-- space: "{{space}}"
+- space: "{{enterprise_space}}"
   externalId: Equipment
-  version: "{{dm_version}}"
+  version: "{{dm_enterprise_version}}"
   type: view
 
 

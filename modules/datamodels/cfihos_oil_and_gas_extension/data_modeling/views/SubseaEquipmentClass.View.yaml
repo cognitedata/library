@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: SubseaEquipmentClass
 name: Subsea Equipment Class
 description: An equipment class whose members are used in conjunction with subsea or
@@ -8,7 +8,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   labels:
     name: Labels
@@ -21,7 +21,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -29,7 +29,7 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
@@ -37,7 +37,7 @@ properties:
   parentTag:
     name: Parent Tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -45,7 +45,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -53,7 +53,7 @@ properties:
   approvalAuthority:
     name: Approval Authority
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000111
@@ -62,7 +62,7 @@ properties:
   atexCategory:
     name: ATEX Category
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000009
@@ -71,7 +71,7 @@ properties:
   atexExplosiveAtmosphere:
     name: ATEX Explosive Atmosphere
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000010
@@ -80,7 +80,7 @@ properties:
   atexGroup:
     name: ATEX Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000011
@@ -89,7 +89,7 @@ properties:
   description:
     name: Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_10000177
@@ -97,7 +97,7 @@ properties:
   equipmentIdentifier:
     name: Equipment Identifier
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_10000031
@@ -105,7 +105,7 @@ properties:
   exCertificateNumber:
     name: Ex Certificate Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000109
@@ -114,7 +114,7 @@ properties:
   explosionProtection:
     name: Explosion Protection
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000108
@@ -123,7 +123,7 @@ properties:
   gasGroup:
     name: Gas Group
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000110
@@ -132,7 +132,7 @@ properties:
   hazardousAreaClassificationArea:
     name: Hazardous Area Classification Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000113
@@ -140,7 +140,7 @@ properties:
   ipRating:
     name: Ip Rating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000173
@@ -148,7 +148,7 @@ properties:
   length:
     name: Length
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
@@ -156,7 +156,7 @@ properties:
   length_UOM:
     name: Length UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000201_UOM
@@ -164,7 +164,7 @@ properties:
   manufacturer:
     name: Manufacturer
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_10000158
@@ -172,7 +172,7 @@ properties:
   modelNumber:
     name: Model Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_10000159
@@ -180,7 +180,7 @@ properties:
   nominalDiameter:
     name: Nominal Diameter
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000509
@@ -188,7 +188,7 @@ properties:
   nominalDiameter_UOM:
     name: Nominal Diameter UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000509_UOM
@@ -196,7 +196,7 @@ properties:
   partNumber:
     name: Part Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_10000249
@@ -205,7 +205,7 @@ properties:
   serialNumber:
     name: Serial Number
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_10000163
@@ -213,7 +213,7 @@ properties:
   setPoint:
     name: Set Point
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000581
@@ -222,7 +222,7 @@ properties:
   setPoint_UOM:
     name: Set Point UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000581_UOM
@@ -230,7 +230,7 @@ properties:
   temperatureClass:
     name: Temperature Class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000112
@@ -239,7 +239,7 @@ properties:
   traceTemperature:
     name: Trace Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000211
@@ -247,7 +247,7 @@ properties:
   traceTemperature_UOM:
     name: Trace Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000211_UOM
@@ -255,7 +255,7 @@ properties:
   voltageLevel:
     name: Voltage Level
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000528
@@ -263,7 +263,7 @@ properties:
   voltageLevel_UOM:
     name: Voltage Level UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000528_UOM
@@ -271,7 +271,7 @@ properties:
   weightDry:
     name: Weight Dry
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
@@ -279,7 +279,7 @@ properties:
   weightDry_UOM:
     name: Weight Dry UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000494_UOM
@@ -287,7 +287,7 @@ properties:
   weightOperating:
     name: Weight Operating
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
@@ -295,7 +295,7 @@ properties:
   weightOperating_UOM:
     name: Weight Operating UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000516_UOM
@@ -303,7 +303,7 @@ properties:
   fluidName:
     name: Fluid Name
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000132
@@ -311,7 +311,7 @@ properties:
   fluidPhase:
     name: Fluid Phase
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000133
@@ -319,7 +319,7 @@ properties:
   lowerLimitDesignTemperature:
     name: Lower Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
@@ -328,7 +328,7 @@ properties:
   lowerLimitDesignTemperature_UOM:
     name: Lower Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000503_UOM
@@ -336,7 +336,7 @@ properties:
   normalOperatingPressure:
     name: Normal Operating Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000512
@@ -345,7 +345,7 @@ properties:
   normalOperatingPressure_UOM:
     name: Normal Operating Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000512_UOM
@@ -353,7 +353,7 @@ properties:
   upperLimitDesignPressure:
     name: Upper Limit Design Pressure
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
@@ -362,7 +362,7 @@ properties:
   upperLimitDesignPressure_UOM:
     name: Upper Limit Design Pressure UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000535_UOM
@@ -370,7 +370,7 @@ properties:
   upperLimitDesignTemperature:
     name: Upper Limit Design Temperature
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
@@ -379,7 +379,7 @@ properties:
   upperLimitDesignTemperature_UOM:
     name: Upper Limit Design Temperature UOM
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: CFIHOS_40000536_UOM
@@ -387,7 +387,7 @@ properties:
   additionalProperties:
     name: Additional Properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
       type: container
     containerPropertyIdentifier: additionalProperties

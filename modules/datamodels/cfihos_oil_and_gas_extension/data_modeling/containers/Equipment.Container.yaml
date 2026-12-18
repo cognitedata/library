@@ -1,4 +1,4 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: Equipment
 name: Equipment
 description: Physical equipment used in the oil and gas industry

@@ -68,13 +68,13 @@ def dump_to_cdf_tk(views: list[ViewApply], containers: list[ContainerApply], sub
 
     for view in views:
         name = f"{view.external_id}.View.yaml"
-        view.space = "{{space}}" if not sub_folder else view.space
-        view.version = "{{dm_version}}" if not sub_folder else view.version
+        view.space = "{{enterprise_space}}" if not sub_folder else view.space
+        view.version = "{{dm_enterprise_version}}" if not sub_folder else view.version
         with open(dump_folder_views / name, "w") as f:
             f.write(view.as_write().dump_yaml())
 
     for container in containers:
-        container.space = "{{space}}"
+        container.space = "{{enterprise_space}}"
         name = f"{container.external_id}.Container.yaml"
         with open(dump_folder_containers / name, "w") as f:
             f.write(container.as_write().dump_yaml())
