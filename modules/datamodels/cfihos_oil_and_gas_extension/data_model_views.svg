@@ -26,22 +26,23 @@
 <path d="M564.3,374.2 L252.8,268.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M560.8,388.5 L258.0,344.8" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1054.5,593.0 L1040.0,598.0 L330.0,598.0 L330.0,425.0 L258.0,425.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M1048.0,288.0 L717.1,378.8" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<path d="M1048.0,252.0 L710.0,361.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<path d="M1048.0,288.0 L717.1,378.8" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1048.0,528.0 L716.3,423.9" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
 <path d="M1550.0,227.0 L1550.0,185.0 L700.0,185.0 L661.5,322.9" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
 <path d="M1448.0,260.0 L1252.0,260.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1550.0,293.0 L1550.0,527.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1150.0,527.0 L1150.0,293.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M1550.0,593.0 L1550.0,622.0 L760.0,622.0 L760.0,470.0 L709.1,440.3" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<path d="M1550.0,593.0 L1550.0,622.0 L760.0,622.0 L760.0,450.0 L713.0,432.7" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
 <path d="M1048.0,277.0 L1030.0,280.0 L1030.0,980.0 L1270.0,980.0 L1292.9,1087.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1158.8,593.0 L1291.2,1087.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1252.0,270.2 L1350.0,280.0 L1350.0,960.0 L1600.0,960.0 L1615.9,1087.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1252.0,568.5 L1390.0,580.0 L1390.0,940.0 L1640.0,940.0 L1623.7,1087.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1518.0,1120.0 L1402.0,1120.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M1198.0,1120.0 L1102.0,1120.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M1264.0,1153.0 L1240.0,1175.0 L865.0,1175.0 L865.0,520.0 L710.6,437.6" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
-<path d="M1000.0,1087.0 L1000.0,1010.0 L845.0,1010.0 L845.0,540.0 L706.1,445.1" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
-<path d="M1620.0,1153.0 L1620.0,1190.0 L885.0,1190.0 L885.0,500.0 L714.1,430.2" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<path d="M1264.0,1153.0 L1240.0,1175.0 L865.0,1175.0 L865.0,520.0 L702.2,450.3" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M1000.0,1087.0 L1000.0,1010.0 L845.0,1010.0 L845.0,540.0 L695.5,457.6" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M1620.0,1153.0 L1620.0,1190.0 L885.0,1190.0 L885.0,500.0 L708.1,442.0" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 <path d="M640,480 L640,638" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arr)"/>
 <path d="M610,326 C610,280 660,280 660,326" fill="none" stroke="#c3c7ee" stroke-opacity="0.72" stroke-width="1.6" marker-end="url(#arr)"/>
 <rect x="56.0" y="204.0" width="200" height="62" rx="14" fill="#4d3b2c" stroke="#f0a35e" stroke-width="2.2"/>
@@ -124,7 +125,8 @@
 <g><rect x="344.6" y="313.1" width="127.9" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="408.5" y="325.1" font-size="11" text-anchor="middle" fill="#eef0ff">commonLciProperties</text></g>
 <g><rect x="333.2" y="360.8" width="182.8" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="424.6" y="372.8" font-size="11" text-anchor="middle" fill="#eef0ff">functionalLocationProperties</text></g>
 <g><rect x="654.8" y="590.0" width="121.8" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="715.7" y="602.0" font-size="11" text-anchor="middle" fill="#eef0ff">functionalLocation</text></g>
-<g><rect x="824.7" y="325.4" width="115.7" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="882.6" y="337.4" font-size="11" text-anchor="middle" fill="#eef0ff">mainAsset, assets</text></g>
+<g><rect x="845.5" y="298.5" width="67" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="879" y="310.5" font-size="11" text-anchor="middle" fill="#eef0ff">mainAsset</text></g>
+<g><rect x="858.3" y="325.4" width="48.6" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="882.6" y="337.4" font-size="11" text-anchor="middle" fill="#eef0ff">assets</text></g>
 <g><rect x="840.9" y="473.2" width="115.7" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="898.7" y="485.2" font-size="11" text-anchor="middle" fill="#eef0ff">mainAsset, assets</text></g>
 <g><rect x="1260.2" y="177.0" width="42.5" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="1281.4" y="189.0" font-size="11" text-anchor="middle" fill="#eef0ff">asset</text></g>
 <g><rect x="1295.2" y="252.0" width="109.6" height="16" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="1350.0" y="264.0" font-size="11" text-anchor="middle" fill="#eef0ff">maintenanceOrder</text></g>
@@ -158,6 +160,6 @@
 <text x="212" y="1316" font-size="13" fill="#e6e8ff">Direct relation only (no reverse in the enterprise model)</text>
 <rect x="1030" y="1275" width="58" height="18" rx="5" fill="#3a3e66" stroke="#6b70a8" stroke-width="0.8"/><text x="1059" y="1288" font-size="11" text-anchor="middle" fill="#eef0ff">property</text>
 <text x="1100" y="1288" font-size="13" fill="#e6e8ff">Direct-relation property on the source view</text>
-<text x="1030" y="1316" font-size="13" fill="#e6e8ff">Reverse names sit on the target, e.g. WorkOrder.operations, Equipment.timeSeries, Tag.children.</text>
-<text x="1030" y="1338" font-size="13" fill="#e6e8ff">Reverses into Tag live on the search model's SearchTag view (e.g. SearchTag.workOrders).</text>
+<text x="1030" y="1316" font-size="13" fill="#e6e8ff">Tag reverse relations: children, files, equipment, timeSeries and activities (via WorkOrder.assets).</text>
+<text x="1030" y="1338" font-size="13" fill="#e6e8ff">SearchTag also exposes notifications, failureModes, workOrderOperations and primaryWorkOrder.</text>
 </svg>

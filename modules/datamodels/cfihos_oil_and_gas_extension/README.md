@@ -24,12 +24,13 @@ The model favors **simplicity and denormalization** over strict normalization. R
 
 ![CFIHOS oil and gas data model views and relations](data_model_views.svg)
 
-The figure shows the 29 enterprise views, grouped by purpose: the views over the `Tag` node (orange), the 17 CFIHOS equipment classes (teal), SAP work management (violet) and the views that implement a CDM core type (blue). Arrows point from the view that holds the direct relation to its target. A solid arrow has a reverse relation declared on the enterprise target; a dashed arrow has none, and the reverses into `Tag` live on the search model's `SearchTag` view.
+The figure shows the 29 enterprise views, grouped by purpose: the views over the `Tag` node (orange), the 17 CFIHOS equipment classes (teal), SAP work management (violet) and the views that implement a CDM core type (blue). Arrows point from the view that holds the direct relation to its target. A solid arrow means the target also declares a reverse relation in the enterprise model. A dashed arrow means it does not.
 
 Use the architecture figure as a quick orientation:
 - `Tag` is the central asset node and the single `CogniteAsset` implementer in the enterprise model.
 - Equipment-class, work-management, and context views connect to `Tag` through direct relations.
-- The enterprise `Tag` view holds only the `children` reverse relation (mirroring `CogniteAsset.parent`). All solution-shaped reverse relations (`workOrders`, `notifications`, `timeSeries`, `files`, `equipment`, `failureModes`, `workOrderOperations`, etc.) live in the **search solution module** on its `SearchTag` view, not here. This keeps the enterprise model decoupled from solution navigation patterns. Other enterprise views keep a few reverse relations to views in the same domain, such as `WorkOrder.operations` and `Equipment.timeSeries` (see principle 6).
+- `Tag` overrides five reverse relations inherited from `CogniteAsset`: `children` through `Tag.parent`, `files` through `Files.assets`, `equipment` through `Equipment.asset`, `timeSeries` through `TimeSeriesData.assets`, and `activities` through `WorkOrder.assets`.
+- Use `SearchTag` for additional navigation to notifications, failure modes, work order operations, and orders that reference the tag as their primary asset.
 
 ### Why the model is split into enterprise + search
 
@@ -43,7 +44,7 @@ The model is delivered as **two modules** that version independently:
 Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 
 1. **Containers are the durable contract.** Solution views map to enterprise *containers* rather than `implements:`-ing enterprise *views*, so the search model can re-shape and re-version without forcing enterprise consumers to migrate.
-2. **Reverse relations live with their forward.** Forward direct relations on solution-shaped views (`WorkOrder.assets`, `Notification.assets`, `TimeSeriesData.assets`, …) belong to the search model, so the matching reverses (`SearchTag.workOrders`, `SearchTag.notifications`, `SearchTag.timeSeries`, …) live on the search model's `SearchTag` view — not piled onto this enterprise `Tag` view.
+2. **Reverse relations stay within their model.** Both `source` and `through.source` reference the view that holds the forward property. For example, `Tag.activities` follows `WorkOrder.assets`, while `SearchTag.workOrders` follows `SearchWorkOrder.assets`.
 3. **Single `CogniteAsset` per data model.** Each data model that needs asset semantics defines its own single `CogniteAsset` implementer. This module's `Tag` is the enterprise one; the search module exposes asset-hierarchy properties (`parent`, `root`, `path`, `children`) on its `SearchTag` view, self-referencing within the search space, without `implements: CogniteAsset` on the search side.
 4. **Search views carry a `Search` prefix.** The search model names its views `SearchTag`, `SearchEquipment`, `SearchWorkOrder` and so on, so a consumer can always tell which model a view belongs to.
 5. **Independent lifecycles.** `dm_enterprise_version` (enterprise) and `dm_search_version` (search) bump separately so a search-side change never forces an enterprise version bump, and vice versa.
@@ -114,7 +115,7 @@ The default IDM defines `CogniteEquipment` and `CogniteEquipmentType` as separat
 
 All views and view properties carry human-readable `name` fields so the data-modeling checks in the built-in `cdf build` rules pass (see [the `[rules]` section and insight codes](https://docs.cognite.com/cdf/deploy/cdf_toolkit/api/cdf_toml#the-rules-section)). CDM-inherited properties (`name`, `description`, `tags`, `aliases`, and the CogniteSourceable/CogniteSchedulable families) are explicitly defined in each view rather than left as implicit inherits — this gives every property a display name and description that AI tools, search engines, and the CDF UI can surface.
 
-Work-management connection logic is also resilient to sparse source data: `WorkOrderOperation.mainAsset/assets` are backfilled from `maintenanceOrder -> WorkOrder.mainAsset` when operation-level asset references are missing. This improves `Tag <-> WorkOrderOperation` reverse relation coverage.
+Work-management connection logic is also resilient to sparse source data: `WorkOrderOperation.mainAsset/assets` are backfilled from `maintenanceOrder -> WorkOrder.mainAsset` when operation-level asset references are missing. This improves coverage for `SearchTag.workOrderOperations`, which follows `SearchWorkOrderOperation.mainAsset`.
 
 ### additionalProperties as overflow
 
@@ -304,13 +305,14 @@ Maintain this list. Update in the same PR that bumps `dm_enterprise_version`. Un
 
 | Consumer | Pinned version | Owner | Notes |
 |----------|---------------|-------|-------|
-| `cfihos_oil_and_gas_extension_search` | v1 | this repo | Maps to enterprise containers; reverse relations live there. |
+| `cfihos_oil_and_gas_extension_search` | v1 | this repo | Maps to enterprise containers and defines its own reverse relations. |
 | _(add other consumers)_ | — | — | Atlas AI, IndustryCanvas, custom apps, etc. |
 
 When deprecating an enterprise view, mark it in the view `description` with `[DEPRECATED — replaced by …]` and keep it deployed for a minimum 90-day window.
 
 ## Changelog
 
+- **Navigation (AT-239):** `Tag.files`, `Tag.equipment`, `Tag.timeSeries` and `Tag.activities` now return enterprise views instead of generic CDM views. `Tag.activities` returns work orders only. The template stays at v1. For an existing deployment, check whether consumers need the broader CDM results and version the enterprise model before migrating those consumers.
 - **Breaking (AT-239):** data model `dm_oil_and_gas_domain_model` → `OilAndGas_DOM`; location filter `cfihos_og_edm_location_filter` → `loc_oil_and_gas_all`; groups `gp_cdf_owner_*` / `gp_cdf_read_*` → persona groups `admin_oil_and_gas_all_dev`, `producer_oil_and_gas_{dom,pp,wf}_dev`. Config keys `data_model_external_id` / `data_model_name` → `enterprise_data_model_external_id` / `enterprise_data_model_name`; `owner_source_id` / `read_source_id` → `{admin,dom_producer,ingestion,operator}_source_id`.
 - **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
 - **Breaking (AT-239):** data set `ds_oil_and_gas_domain_model` → `ds_oil_and_gas_all` (`dataset_external_id` here and in `cdf_sap_data_dump`, `cdf_pi_data_dump` and `cdf_sharepoint_data_dump`). CDF data sets cannot be deleted: after the deploy the resources sit in the new data set and the old one stays empty.
