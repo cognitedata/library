@@ -46,6 +46,7 @@ from _pack_config import (
     get_sourcesystem_dir,
     list_installed_contextualization_modules,
     list_installed_demo_source_system_modules,
+    list_installed_industry_source_system_modules,
     list_installed_source_system_modules,
     load_yaml,
 )
@@ -86,6 +87,11 @@ INGESTION_FOUNDATION_VARIABLES: dict[str, dict[str, str]] = {
         "schemaSpace": "dm_dom_oil_and_gas",
         "instanceSpace": "inst_cfihos_oil_and_gas",
     },
+    "industry_domain_extension": {
+        "dataModelVariant": "industry_domain_extension",
+        "schemaSpace": "dm_dom_industry",
+        "instanceSpace": "inst_industry_domain",
+    },
 }
 
 # Producer dataModelsAcl read spaces: base CDM/IDM/units; variant search space appended below.
@@ -97,6 +103,7 @@ VARIANT_SEARCH_SCHEMA_SPACE: dict[str, str | None] = {
     "cdm": None,
     "isa_manufacturing_extension": "dm_sol_isa_manufacturing_search",
     "cfihos_oil_and_gas_extension": "dm_sol_oil_and_gas_search",
+    "industry_domain_extension": "dm_sol_industry_search",
 }
 
 
@@ -115,6 +122,7 @@ VARIANT_DATA_MODEL_DATASET: dict[str, str | None] = {
     "cdm": None,
     "isa_manufacturing_extension": "ds_manufacturing_all",
     "cfihos_oil_and_gas_extension": "ds_oil_and_gas_domain_model",
+    "industry_domain_extension": "ds_industry_all",
 }
 
 
@@ -134,6 +142,11 @@ def datasets_for_variant(variant: str, datasets: list[str] | None) -> list[str]:
 # Per-variant overrides for contextualization modules.
 # ``None`` values are sentinels resolved to the variant's ``instanceSpace``
 # at runtime by ``resolve_contextualization_variables``.
+#
+# ``cdf_entity_matching`` needs both ``schemaSpace`` and ``fileSchemaSpace``: the alias
+# update reads its fileView from ``fileSchemaSpace`` alone (see
+# ctx_aliases_update.config.yaml), so a variant that sets only ``schemaSpace`` keeps the
+# module default ``cdf_cdm`` and resolves a view that does not exist.
 CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
     "cdm": {
         "cdf_entity_matching": {
@@ -144,6 +157,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "CogniteAsset",
             "timeseriesViewExternalId": "CogniteTimeSeries",
             "fileViewExternalId": "CogniteFile",
+            "fileSchemaSpace": "cdf_cdm",
             "targetViewExternalId": "CogniteAsset",
             "entityViewExternalId": "CogniteTimeSeries",
             "targetViewSearchProperty": "name",
@@ -169,6 +183,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "ISAAsset",
             "timeseriesViewExternalId": "ISATimeSeries",
             "fileViewExternalId": "ISAFile",
+            "fileSchemaSpace": "dm_dom_isa_manufacturing",
             "targetViewExternalId": "ISAAsset",
             "entityViewExternalId": "ISATimeSeries",
             "targetViewSearchProperty": "name",
@@ -194,6 +209,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "Tag",
             "timeseriesViewExternalId": "TimeSeriesData",
             "fileViewExternalId": "Files",
+            "fileSchemaSpace": "dm_dom_oil_and_gas",
             "targetViewExternalId": "Tag",
             "entityViewExternalId": "TimeSeriesData",
             "targetViewSearchProperty": "name",
@@ -207,6 +223,32 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "fileInstanceSpace": None,
             "fileExternalId": "Files",
             "targetEntitySchemaSpace": "dm_dom_oil_and_gas",
+            "targetEntityInstanceSpace": None,
+            "targetEntityExternalId": "Tag",
+        },
+    },
+    "industry_domain_extension": {
+        "cdf_entity_matching": {
+            "schemaSpace": "dm_dom_industry",
+            "assetInstanceSpace": None,
+            "timeseriesInstanceSpace": None,
+            "fileInstanceSpace": None,
+            "assetViewExternalId": "Tag",
+            "timeseriesViewExternalId": "TimeSeriesData",
+            "fileViewExternalId": "Document",
+            "fileSchemaSpace": "dm_dom_industry",
+            "targetViewExternalId": "Tag",
+            "entityViewExternalId": "TimeSeriesData",
+            "targetViewSearchProperty": "name",
+            "targetViewFilterValues": [],
+            "entityViewSearchProperty": "name",
+            "entityViewFilterValues": [],
+        },
+        "cdf_file_annotation": {
+            "fileSchemaSpace": "dm_dom_industry",
+            "fileInstanceSpace": None,
+            "fileExternalId": "Document",
+            "targetEntitySchemaSpace": "dm_dom_industry",
             "targetEntityInstanceSpace": None,
             "targetEntityExternalId": "Tag",
         },
@@ -229,6 +271,8 @@ _MODULE_CATEGORY_FALLBACK: dict[str, str] = {
     "isa_manufacturing_extension_search": "datamodels",
     "cfihos_oil_and_gas_extension": "datamodels",
     "cfihos_oil_and_gas_extension_search": "datamodels",
+    "industry_domain_extension": "datamodels",
+    "industry_domain_extension_search": "datamodels",
 }
 
 # Keys that are stale in an existing config when cdf_project_foundation is
@@ -250,6 +294,19 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
     "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
     "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
     "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
+    # Industry DM group source IDs — the modules' own persona groups are removed as
+    # redundant (see TOOLS_REDUNDANT_AUTH), so these keys would otherwise leave
+    # ${..._GROUP_SOURCE_ID} references the foundation wizard never sets.
+    "variables.modules.industry_domain_extension.admin_source_id",
+    "variables.modules.industry_domain_extension.dom_producer_source_id",
+    "variables.modules.industry_domain_extension.ingestion_source_id",
+    "variables.modules.industry_domain_extension.operator_source_id",
+    "variables.modules.datamodels.industry_domain_extension.admin_source_id",
+    "variables.modules.datamodels.industry_domain_extension.dom_producer_source_id",
+    "variables.modules.datamodels.industry_domain_extension.ingestion_source_id",
+    "variables.modules.datamodels.industry_domain_extension.operator_source_id",
+    "variables.modules.industry_domain_extension_search.sol_consumer_source_id",
+    "variables.modules.datamodels.industry_domain_extension_search.sol_consumer_source_id",
     # cdf_ingestion's own group source ID (Demo pack) — only ever referenced by its
     # own auth/{user,workflow}.Group.yaml, which remove_redundant_auth_files() deletes
     # once cdf_project_foundation's persona groups are present.
@@ -283,6 +340,15 @@ def _cfihos_instance_space(site: str) -> str:
 def _isa_instance_space(site: str) -> str:
     """Instance space for ISA manufacturing: ``inst_{site}_isa_manufacturing``"""
     return f"inst_{site}_isa_manufacturing" if site else "inst_isa_manufacturing"
+
+
+def _industry_instance_space(site: str) -> str:
+    """Instance space for the industry domain model: ``inst_{site}_industry_domain``
+
+    The module ships ``inst_location`` as its own default; once this wizard runs, the
+    space follows the same ``inst_{site}_{domain}`` convention as the other variants.
+    """
+    return f"inst_{site}_industry_domain" if site else "inst_industry_domain"
 
 
 def _merge_ingestion_instance_spaces(existing: list[str], instance_space: str, previous_site: str) -> list[str]:
@@ -451,6 +517,8 @@ def build_foundation_vars(
         ingestion["instanceSpace"] = _isa_instance_space(site)
     elif variant == "cfihos_oil_and_gas_extension":
         ingestion["instanceSpace"] = _cfihos_instance_space(site)
+    elif variant == "industry_domain_extension":
+        ingestion["instanceSpace"] = _industry_instance_space(site)
     # Always write dataset so the key exists; empty list when no SS modules installed.
     ingestion["dataset"] = datasets_for_variant(variant, datasets)
     ingestion["additionalSchemaSpaces"] = additional_schema_spaces_for_variant(variant)
@@ -498,6 +566,8 @@ def build_overlay(
         instance_space = _isa_instance_space(site)
     elif variant == "cfihos_oil_and_gas_extension":
         instance_space = _cfihos_instance_space(site)
+    elif variant == "industry_domain_extension":
+        instance_space = _industry_instance_space(site)
 
     installed_ss = list_installed_source_system_modules(repo_root)
     ctx_vars = resolve_contextualization_variables(variant, instance_space, installed_ctx)
@@ -589,6 +659,22 @@ def build_overlay(
             }
         if (get_sourcesystem_dir(repo_root) / "cdf_isa_data_dump").is_dir():
             modules_vars["cdf_isa_data_dump"] = {"instance_space": _isa_instance_space(site)}
+    elif variant == "industry_domain_extension":
+        # The industry modules only need instance_space from the wizard: every other
+        # variable (spaces, data model ids, dataset) is owned by the module, and its
+        # persona groups are removed as redundant (see TOOLS_REDUNDANT_AUTH).
+        modules_vars["industry_domain_extension"] = {"instance_space": _industry_instance_space(site)}
+
+        data_models_dir = get_data_models_dir(repo_root)
+        if (data_models_dir / "industry_domain_extension_search").is_dir():
+            modules_vars["industry_domain_extension_search"] = {"instance_space": _industry_instance_space(site)}
+
+        # dp:industry_quickstart's sample modules write into the model's instance space,
+        # which has just been renamed per site — leave them on their own default and the
+        # data lands outside the model, Search and persona scopes. Only instance_space is
+        # propagated: each dump owns its workflow, and cdf_ingestion plays no part here.
+        for module in list_installed_industry_source_system_modules(repo_root):
+            modules_vars[module] = {"instance_space": _industry_instance_space(site)}
 
     return {"variables": {"modules": modules_vars}}
 
@@ -612,13 +698,21 @@ def resolve_variant(args_variant: str | None, data_models_dir: Path) -> str:
     return detect_data_model_variant(data_models_dir)
 
 
+# Variants with no Demo-pack counterpart: their sample modules are cherry-picks or
+# carry their own workflows, so installed modules never signal a Demo project.
+_ALWAYS_FOUNDATION_VARIANTS: frozenset[str] = frozenset({"isa_manufacturing_extension", "industry_domain_extension"})
+
+
 def resolve_pack_kind(variant: str, sourcesystem_dir: Path) -> Literal["foundation", "demo"]:
     """Resolve which pack (Foundation or Demo) this project is set up for.
 
     ISA has no Demo pack — cdf_pi_data_dump/cdf_sap_data_dump/cdf_sharepoint_data_dump
     are CFIHOS-shaped and write into the CFIHOS DM only, and ISA's sample data
     (sourcesystem/cdf_isa_data_dump) is an optional cherry-pick — so an ISA project
-    is always Foundation, without asking.
+    is always Foundation, without asking. The industry domain model is the same case:
+    its sample modules (dp:industry_quickstart) carry their own workflows and spaces
+    rather than the Demo pack's shared cdf_ingestion pipeline, so they are not a Demo
+    signal either.
 
     Otherwise, derived from the installed sourcesystem modules (see
     ``detect_pack_kind``) — there is no override flag, since every cleanup
@@ -626,7 +720,7 @@ def resolve_pack_kind(variant: str, sourcesystem_dir: Path) -> Literal["foundati
     directories rather than from this value. When detection is ``"ambiguous"``
     (neither or both kinds present), prompt the user, defaulting to Foundation.
     """
-    if variant == "isa_manufacturing_extension":
+    if variant in _ALWAYS_FOUNDATION_VARIANTS:
         return "foundation"
     detected = detect_pack_kind(sourcesystem_dir)
     if detected == "ambiguous":
@@ -641,9 +735,10 @@ def resolve_pack_kind_for_check(variant: str, sourcesystem_dir: Path) -> Literal
     instead — same shape as ``detect_data_model_variant``'s multiple-data-models error.
     There is no override flag: a project with both extractor and data-dump modules
     installed (or neither) is a malformed module selection that must be fixed, not
-    papered over. ISA is always Foundation (see ``resolve_pack_kind``) — never ambiguous.
+    papered over. ISA and the industry domain model are always Foundation (see
+    ``resolve_pack_kind``) — never ambiguous.
     """
-    if variant == "isa_manufacturing_extension":
+    if variant in _ALWAYS_FOUNDATION_VARIANTS:
         return "foundation"
     detected = detect_pack_kind(sourcesystem_dir)
     if detected == "ambiguous":
@@ -911,13 +1006,14 @@ def _patch_raw_csv_spaces(csv_path: Path, instance_space: str) -> bool:
 
 
 def patch_data_dump_upload_data_spaces(variant: str, site: str, repo_root: Path | None = None) -> list[Path]:
-    """Patch the literal instance space in CFIHOS and ISA data-dump ``upload_data`` files.
+    """Patch the literal instance space in CFIHOS, ISA and industry data-dump ``upload_data`` files.
 
     ``upload_data/`` files are consumed directly from the module source tree by
     ``cdf data upload`` — they are never passed through ``cdf build``, so Toolkit
     ``{{ variable }}`` substitution never applies to them. The space has to be a
     literal value, kept in sync with ``instance_space`` by this wizard instead (see
-    ``_cfihos_instance_space`` / ``_isa_instance_space``). Patches ``template.space`` in ``CogniteFileContent``
+    ``_cfihos_instance_space`` / ``_isa_instance_space`` / ``_industry_instance_space``). Patches
+    ``template.space`` in ``CogniteFileContent``
     manifests and the space columns of RAW CSVs. ``fileDirectory`` is resolved from the
     directory ``cdf data upload`` runs in, so it is prefixed with the organization
     directory from ``cdf.toml`` when one is set. A ``CogniteFileContent`` manifest whose
@@ -930,6 +1026,9 @@ def patch_data_dump_upload_data_spaces(variant: str, site: str, repo_root: Path 
     elif variant == "isa_manufacturing_extension":
         instance_space = _isa_instance_space(site)
         modules = ["cdf_isa_data_dump"]
+    elif variant == "industry_domain_extension":
+        instance_space = _industry_instance_space(site)
+        modules = list_installed_industry_source_system_modules(repo_root)
     else:
         return []
     org_dir = get_org_dir_name(repo_root)

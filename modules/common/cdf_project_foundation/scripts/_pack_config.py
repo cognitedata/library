@@ -32,6 +32,7 @@ REPO_ROOT = _resolve_repo_root()
 KNOWN_DATA_MODEL_DIRS = (
     "isa_manufacturing_extension",
     "cfihos_oil_and_gas_extension",
+    "industry_domain_extension",
 )
 
 # Fallback variant used when no data model extension is installed — the base
@@ -54,6 +55,16 @@ DEMO_SOURCE_SYSTEM_MODULE_DIRS: tuple[str, ...] = (
     "cdf_pi_data_dump",
     "cdf_sap_data_dump",
     "cdf_sharepoint_data_dump",
+)
+
+# dp:industry_quickstart's sample modules. Deliberately kept out of
+# DEMO_SOURCE_SYSTEM_MODULE_DIRS: that pack is not shaped like the Demo pack — each of
+# these ships its own per-source workflow and there is no shared cdf_ingestion. They do
+# share the industry model's instance_space, so the wizard keeps that one variable in sync.
+INDUSTRY_SOURCE_SYSTEM_MODULE_DIRS: tuple[str, ...] = (
+    "cdf_pi_industry_data_dump",
+    "cdf_sap_industry_data_dump",
+    "cdf_sharepoint_industry_data_dump",
 )
 
 # "foundation": only *_extractor modules installed.
@@ -80,6 +91,16 @@ TOOLS_REDUNDANT_AUTH: dict[str, tuple[str, ...]] = {
         "auth/gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
         "auth/gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
     ),
+    # The industry DM ships its own persona groups (and the search module a consumer
+    # one); cdf_project_foundation's admin/producer/consumer groups cover the same
+    # capabilities, so in a foundation project these are redundant.
+    "datamodels/industry_domain_extension": (
+        "auth/admin.Group.yaml",
+        "auth/dom_producer.Group.yaml",
+        "auth/ingestion.Group.yaml",
+        "auth/operator.Group.yaml",
+    ),
+    "datamodels/industry_domain_extension_search": ("auth/sol_consumer.Group.yaml",),
     # cdf_ingestion's own auth (Demo pack only) is redundant
     "common/cdf_ingestion": (
         "auth/user.Group.yaml",
@@ -154,6 +175,24 @@ def list_installed_demo_source_system_modules(repo_root: Path | None = None) -> 
     if not sourcesystem_dir.is_dir():
         return []
     return [module_dir for module_dir in DEMO_SOURCE_SYSTEM_MODULE_DIRS if (sourcesystem_dir / module_dir).is_dir()]
+
+
+def list_installed_industry_source_system_modules(repo_root: Path | None = None) -> list[str]:
+    """Module directory names present under modules/sourcesystem/ for dp:industry_quickstart.
+
+    These write into ``industry_domain_extension``'s ``instance_space``, so the wizard keeps
+    each one in sync with the site-derived space it resolves for the model.
+
+    Args:
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The installed module directory names, in ``INDUSTRY_SOURCE_SYSTEM_MODULE_DIRS`` order.
+    """
+    sourcesystem_dir = get_sourcesystem_dir(repo_root)
+    if not sourcesystem_dir.is_dir():
+        return []
+    return [module_dir for module_dir in INDUSTRY_SOURCE_SYSTEM_MODULE_DIRS if (sourcesystem_dir / module_dir).is_dir()]
 
 
 def find_env_configs(repo_root: Path | None = None) -> list[Path]:

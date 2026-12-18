@@ -38,6 +38,15 @@ capabilities:
       actions: [READ]
       scope:
         all: {}
+  - streamsAcl:
+      actions: [READ]
+      scope:
+        all: {}
+  - streamRecordsAcl:
+      actions: [READ]
+      scope:
+        spaceIdScope:
+          spaceIds: {{ instanceSpaces }}
   - appHostingAcl:
       actions: [READ, RUN]
       scope:

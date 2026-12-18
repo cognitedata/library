@@ -315,6 +315,20 @@ Three CDF groups are deployed, each bound to an Entra ID security group via its 
 All three groups also have `appHostingAcl` scoped to the Fusion apps the pack ships, `qualitizer` and
 `context-quality-dashboard`: READ and RUN for consumers, READ, WRITE and RUN for producers and admins.
 
+They also carry `streamsAcl` and `streamRecordsAcl` for data models that ship a Records stream (the
+industry domain model's alarm stream): records are scoped to `{{ instanceSpaces }}` — READ for
+consumers and admins, READ and WRITE for producers — while `streamsAcl` has no space scope, so it is
+granted project-wide (READ, plus CREATE and DELETE for admins). These replace the stream capabilities
+in the data model module's own groups, which the wizard removes as redundant.
+
+Map the IdP groups behind those removed groups by **who** they were for, not one-to-one. The human
+groups (`admin_industry_all_*`, `producer_industry_dom_*`) fold into `admin_all_*` /
+`producer_all_*`. The pipeline groups (`producer_industry_pp_*`, `producer_industry_wf_*`) are
+service-principal groups, not human ones: transformations, functions and workflows run on the
+Toolkit service principal in test and prod, and an extractor's service principal gets its own
+`producer_ep_<source>_*` group in that source system module (SOP Project setup, Step 3c; SOP Data
+onboarding, Step 6). Do not add a service principal to `producer_all_*` — it is a human persona.
+
 The wizard stores group source IDs in `.env` as `CONSUMER_SOURCE_ID`, `PRODUCER_SOURCE_ID`, `ADMIN_SOURCE_ID` and the config files reference them via `${…}`. These are Entra ID object IDs, **not secrets**.
 
 > **Service-principal / per-extractor groups**: This module ships only the three core persona groups. Add a producer group for each extractor service principal in the `auth/` folder of that source system module, as set out in SOP Data onboarding, Step 6.
