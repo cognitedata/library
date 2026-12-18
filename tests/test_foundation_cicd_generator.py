@@ -275,8 +275,8 @@ def test_github_toolkit_jobs_run_in_the_toolkit_container(tmp_path: Path) -> Non
         deploy = workflows[name]["deploy"]
         assert deploy["container"] == {"image": image}, name
         run_text = _run_text(deploy)
-        assert "git " not in run_text, name
         assert run_text.index("setup_project.py --check") < run_text.index("cdf build"), name
+    assert "git " not in _run_text(workflows["deploy-prod.yml"]["deploy"])
     assert list(workflows["deploy-dev.yml"]) == ["deploy"]
 
     assert workflows["dry-run.yml"]["cdf-build"]["container"] == {"image": image}
@@ -301,6 +301,31 @@ def test_github_toolkit_jobs_run_in_the_toolkit_container(tmp_path: Path) -> Non
     docs = (tmp_path / "docs" / "FOUNDATION_CICD.md").read_text(encoding="utf-8")
     assert "cognite/toolkit:0.8.0" in docs
     assert "Workflows install `cognite-toolkit" not in docs
+
+
+def test_github_cdf_build_jobs_can_run_git_diff_selection(tmp_path: Path) -> None:
+    """Toolkit git diff selection needs git, full history, and a trusted workspace inside the container."""
+    _scaffold_project_with_envs(tmp_path, ("dev", "test", "prod"))
+    subprocess.run([sys.executable, str(GENERATE_ACTIONS), "--force"], check=True, cwd=tmp_path)
+
+    workflows_dir = tmp_path / ".github" / "workflows"
+    jobs_by_name = {
+        "deploy-dev.yml": "deploy",
+        "deploy-test.yml": "deploy",
+        "dry-run.yml": "cdf-build",
+    }
+    for name, job_name in jobs_by_name.items():
+        jobs = _parse_github_workflow((workflows_dir / name).read_text(encoding="utf-8"))["jobs"]
+        assert isinstance(jobs, dict)
+        steps = jobs[job_name]["steps"]
+        assert isinstance(steps, list)
+        checkout_index = next(i for i, step in enumerate(steps) if "actions/checkout" in str(step.get("uses", "")))
+        before_checkout = " ".join(str(step.get("run", "")) for step in steps[:checkout_index])
+        after_checkout = " ".join(str(step.get("run", "")) for step in steps[checkout_index:])
+        assert "apt-get install" in before_checkout and "git" in before_checkout, name
+        assert steps[checkout_index]["with"]["fetch-depth"] == 0, name
+        assert 'safe.directory "$GITHUB_WORKSPACE"' in after_checkout, name
+        assert after_checkout.index("safe.directory") < after_checkout.index("cdf build"), name
 
 
 def test_github_toolkit_container_tag_follows_cdf_toml_version(tmp_path: Path) -> None:

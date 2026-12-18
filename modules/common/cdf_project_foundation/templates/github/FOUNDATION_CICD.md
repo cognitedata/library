@@ -146,3 +146,11 @@ The image has no `git`, so the PR lint job stays on the plain runner. The produc
 checks the release tag, and that it is reachable from `main`, in a `verify-release` job that uses the
 GitHub API and holds no environment or secrets. The deploy job then checks out the commit the release
 points to.
+
+## Git diff selection
+
+The PR `cdf build` job and the dev/test deploy jobs install `git` in the container, check out the full
+history (`fetch-depth: 0`), and mark the workspace as a safe Git directory. This lets the Toolkit
+[git diff selection](https://docs.cognite.com/cdf/deploy/cdf_toolkit/guides/working_in_team#overwriting-other-peoples-changes-selection)
+(`selection-type: git-diff`) compare against `deploy-branch`. Git diff selection only works with
+`validation-type: dev`, and pull requests into `deploy-branch` must use **Squash and merge**.
