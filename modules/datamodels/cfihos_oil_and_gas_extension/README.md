@@ -18,7 +18,7 @@ The model favors **simplicity and denormalization** over strict normalization. R
 - **Connection transformations** that populate key direct relations (`Tag -> FunctionalLocationProperties`, `Tag -> CommonLCIProperties`, `Tag -> classSpecific`, `Notification -> FailureMode`)
 - **Dependency-aware workflow orchestration** so relation updates run after source and target nodes exist
 - **Unified JSON access on Tag**: CFIHOS class-specific properties and LCI context are available through `Tag.additionalProperties` for one-shot retrieval
-- **Alarm records** stored using Records & Stream service (Container definition `usedFor: record`) containers for event-level data
+- **Alarm records** exposed through the `AlarmRecord` record view, with a direct relation to `Tag`
 
 ## Architecture
 
@@ -77,11 +77,18 @@ Reasons for the split (per `cdf-enterprise-vs-solution.md`):
 | MaintenanceAndIntegrity | Maintenance and integrity properties linked to tags |
 | 17 CFIHOS equipment class views | Class-specific properties per CFIHOS 2.0 taxonomy |
 
-### Record containers (no view needed)
+### Alarm record view
 
-| Container | Purpose |
-|-----------|---------|
-| AlarmRecord | OPC UA alarm events — queried directly against the container |
+Query OPC UA alarm events through the `AlarmRecord` view using the Records API. It maps all 40 properties
+of the `AlarmRecord` container, including `tag` → `Tag`. The view belongs to a stream, not `OilAndGas_DOM`.
+
+The module creates `alarm_stream_external_id` (default `opcua_all_alarm_record`) using `alarm_stream_template`
+(default `BasicArchive`, for immutable events). Set these before the first deployment. A deployed view version
+cannot switch streams. If you already ingest alarms, a new stream will not contain your existing records.
+
+Toolkit checks `streamsAcl` READ, CREATE and DELETE for stream deployment. Reserve these permissions for
+the deployment administrator. Readers need `streamRecordsAcl` READ in the record space and `dataModelsAcl`
+READ in the schema space.
 
 ## Key design decisions
 
@@ -162,6 +169,7 @@ cfihos_oil_and_gas_extension/
 │   ├── enterprise.Space.yaml    # Schema space
 │   └── instance.Space.yaml      # Instance space
 ├── data_sets/                   # Dataset configuration
+├── streams/                     # Alarm record stream
 ├── auth/                        # Persona groups (admin, dom_producer, ingestion, operator)
 ├── locations/                   # Location filter (loc_oil_and_gas_all)
 └── cfihos_model_config/         # CFIHOS code generator (see below)
@@ -317,7 +325,7 @@ When deprecating an enterprise view, mark it in the view `description` with `[DE
 - **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
 - **Breaking (AT-239):** data set `ds_oil_and_gas_domain_model` → `ds_oil_and_gas_all` (`dataset_external_id` here and in `cdf_sap_data_dump`, `cdf_pi_data_dump` and `cdf_sharepoint_data_dump`). CDF data sets cannot be deleted: after the deploy the resources sit in the new data set and the old one stays empty.
 - **Breaking (AT-239):** view and container properties renamed to camelCase: unit-of-measure properties `*_UOM` → `*Uom` (CFIHOS container keys such as `CFIHOS_40000503_UOM` are unchanged); `TimeSeriesData` `pi_*` / `opcua_*` → `pi*` / `opcua*` (e.g. `pi_tag` → `piTag`); `WorkOrder` `SPNCategory` / `SPNPriority` → `spnCategory` / `spnPriority`; `Tag` `CommonLCIProperties` / `FunctionalLocationProperties` → `commonLciProperties` / `functionalLocationProperties`; 15 PascalCase `AlarmRecord` fields (e.g. `AlarmState`) → camelCase, so external record producers must remap them; `Tag.additionalProperties` JSON key `commonLCIProperties` → `commonLciProperties`. View, container, data model and data set display names use sentence case (every container now has one, e.g. `Time series data`), and so do the property display names in the views, containers and search views (`Design pressure max UOM`, `PI point ID`); the CFIHOS generator writes container property names the same way. Existing deployments: run `cdf clean` first — bumping `dm_enterprise_version` only versions the views, and the old container properties stay next to the new ones, so data must be re-ingested.
-- **Non-breaking (AT-239):** every property in the 12 hand-written enterprise containers has a description, copied from the view property that maps it; `AlarmRecord` (no view) has new descriptions based on OPC alarm and event fields. `FailureMode.assets` has a btree index, like every other direct relation in the enterprise containers. Clearer descriptions for `WorkOrder.notSystemStatus`, `WorkOrderOperation.workAboveSeas`, the four PI compression and exception times and `Files.revisionFiles` (view, container and search view), and the data model description no longer names a past delivery date. Deploys in place with no version bump.
+- **Non-breaking (AT-239):** every property in the 12 hand-written enterprise containers has a description, copied from the view property that maps it; the `AlarmRecord` view and container share descriptions based on OPC alarm and event fields. `FailureMode.assets` has a btree index, like every other direct relation in the enterprise containers. Clearer descriptions for `WorkOrder.notSystemStatus`, `WorkOrderOperation.workAboveSeas`, the four PI compression and exception times and `Files.revisionFiles` (view, container and search view), and the data model description no longer names a past delivery date. Deploys in place with no version bump.
 - **Non-breaking (AT-239):** `Tag` indexes `cfihosTagClassCodeIndex` → `cfihosTagClassCode` and `facilityIndex` → `facility`, so every index is named after its property (`facility` for `CFIHOS_10000005`). Deploying drops and rebuilds the two indexes; data is unchanged.
 - **Docs (AT-239):** the architecture diagram is now `data_model_views.svg` (the drawio and PNG are removed), and design principle 6 says when to drop reverse relations if the enterprise model is split into domains.
 

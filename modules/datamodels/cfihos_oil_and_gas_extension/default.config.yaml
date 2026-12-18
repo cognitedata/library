@@ -34,6 +34,10 @@ enterprise_data_model_external_id: OilAndGas_DOM
 enterprise_data_model_name: Oil and gas DOM
 dm_enterprise_version: v1
 
+# Alarm records
+alarm_stream_external_id: opcua_all_alarm_record
+alarm_stream_template: BasicArchive
+
 # Location filter
 enterprise_location_filter_external_id: loc_oil_and_gas_all
 enterprise_location_filter_name: Oil and gas all locations

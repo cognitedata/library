@@ -7,6 +7,15 @@ from pathlib import Path
 
 import pytest
 import yaml
+from cognite.client.data_classes.data_modeling import (
+    ContainerApply,
+    DataModelApply,
+    DirectRelation,
+    MappedPropertyApply,
+    ViewApply,
+    ViewId,
+)
+from pydantic import AliasPath, BaseModel, Field
 
 CONTAINERS_DIR = (
     Path(__file__).resolve().parents[1]
@@ -27,6 +36,54 @@ PLURAL_EXTERNAL_IDS = {"Files", "SearchFiles"}
 
 def test_container_files_are_found() -> None:
     assert CONTAINER_FILES
+
+
+class RecordViewBinding(BaseModel):
+    stream_id: list[str] = Field(alias="streamId")
+
+
+class AlarmStream(BaseModel):
+    external_id: str = Field(alias="externalId")
+    template: str = Field(validation_alias=AliasPath("settings", "template", "name"))
+
+
+class AlarmDefaults(BaseModel):
+    alarm_stream_external_id: str = Field(min_length=1)
+    alarm_stream_template: str
+
+
+def test_alarm_record_view_matches_container_and_stream() -> None:
+    model_dir = CONTAINERS_DIR.parent
+    model = DataModelApply.load((model_dir / "enterprise.DataModel.yaml").read_text(encoding="utf-8"))
+    container = ContainerApply.load((CONTAINERS_DIR / "AlarmRecord.Container.yaml").read_text(encoding="utf-8"))
+    assert container.used_for == "record"
+    assert isinstance(container.properties["tag"].type, DirectRelation)
+    view_yaml = (model_dir / "views/AlarmRecord.View.yaml").read_text(encoding="utf-8")
+    view = ViewApply.load(view_yaml)
+    assert view.as_id() == ViewId(model.space, container.external_id, model.version)
+    assert view.as_id() not in (model.views or [])
+
+    # SDK 7's ViewApply does not expose streamId. Resolve the stream variables from the module defaults.
+    defaults_yaml = (model_dir.parent / "default.config.yaml").read_text(encoding="utf-8")
+    defaults = AlarmDefaults.model_validate(yaml.safe_load(defaults_yaml))
+    stream_yaml = (model_dir.parent / "streams/alarm.Streams.yaml").read_text(encoding="utf-8")
+    for key, value in defaults.model_dump().items():
+        placeholder = rf"{{{{\s*{key}\s*}}}}"
+        view_yaml = re.sub(placeholder, value, view_yaml)
+        stream_yaml = re.sub(placeholder, value, stream_yaml)
+    binding = RecordViewBinding.model_validate(yaml.safe_load(view_yaml))
+    stream = AlarmStream.model_validate(yaml.safe_load(stream_yaml))
+    assert binding.stream_id == [stream.external_id] == [defaults.alarm_stream_external_id]
+    assert stream.template == defaults.alarm_stream_template == "BasicArchive"
+
+    assert view.properties and view.properties.keys() == container.properties.keys()
+    for identifier, prop in view.properties.items():
+        assert isinstance(prop, MappedPropertyApply)
+        assert prop.container == container.as_id()
+        assert prop.container_property_identifier == identifier
+        assert prop.name == container.properties[identifier].name
+        assert prop.description == container.properties[identifier].description
+        assert prop.source == (ViewId(model.space, "Tag", model.version) if identifier == "tag" else None)
 
 
 @pytest.mark.parametrize("container_file", CONTAINER_FILES, ids=lambda path: path.name)
