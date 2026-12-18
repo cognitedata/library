@@ -18,7 +18,7 @@ import re
 import sys
 import textwrap
 from pathlib import Path
-from typing import ClassVar, Literal
+from typing import ClassVar
 
 import pytest
 import yaml
@@ -2313,80 +2313,22 @@ class TestRemoveSyntheticData:
         assert (cfihos / "upload_data").exists()
 
     def test_shipped_industry_module_ships_no_synthetic_content(self) -> None:
-        """Premise of the two tests above, pinned against the real module: if sample
-        data or diagrams are ever added, wire the variant into _SYNTHETIC_DIRS_BY_VARIANT.
+        """Premise of the two tests above, and of the wizard never offering the cleanup
+        for this variant, pinned against the real module.
 
         The names checked are the ones the implementation would delete, so adding a new
         synthetic directory or image pattern there widens this guard too.
         """
-        from setup_project import _DM_IMAGE_PATTERNS, _SYNTHETIC_DIRS_BY_VARIANT
+        from setup_project import _CFIHOS_SYNTHETIC_DIRS, _DM_IMAGE_PATTERNS, _ISA_SYNTHETIC_DIRS
 
         module_dir = REPO_ROOT / "modules" / "datamodels" / "industry_domain_extension"
         assert module_dir.is_dir()
-        synthetic_dirs = sorted({name for dirs in _SYNTHETIC_DIRS_BY_VARIANT.values() for name in dirs})
+        synthetic_dirs = sorted({*_CFIHOS_SYNTHETIC_DIRS, *_ISA_SYNTHETIC_DIRS})
         for name in synthetic_dirs:
             assert not (module_dir / name).exists(), f"{name}/ is now shipped — update remove_synthetic_data"
         image_suffixes = {pattern.removeprefix("*") for pattern in _DM_IMAGE_PATTERNS}
         images = sorted(path.name for path in module_dir.rglob("*") if path.suffix in image_suffixes)
         assert images == []
-
-
-class TestVariantHasSyntheticData:
-    """variant_has_synthetic_data gates both the cleanup and the prompt offering it."""
-
-    @pytest.mark.parametrize(
-        "variant, expected",
-        [
-            ("cfihos_oil_and_gas_extension", True),
-            ("isa_manufacturing_extension", True),
-            ("industry_domain_extension", False),
-            ("cdm", False),
-        ],
-    )
-    def test_variant_has_synthetic_data(self, variant: str, expected: bool) -> None:
-        from setup_project import variant_has_synthetic_data
-
-        assert variant_has_synthetic_data(variant) is expected
-
-    def test_every_variant_with_synthetic_dirs_is_a_known_variant(self) -> None:
-        """A typo'd key would never match a resolved variant, so cleanup would silently
-        never fire for it."""
-        from setup_project import _SYNTHETIC_DIRS_BY_VARIANT, INGESTION_FOUNDATION_VARIABLES
-
-        assert set(_SYNTHETIC_DIRS_BY_VARIANT) <= set(INGESTION_FOUNDATION_VARIABLES)
-
-    def test_only_isa_and_cfihos_ship_synthetic_data(self) -> None:
-        from setup_project import INGESTION_FOUNDATION_VARIABLES, variant_has_synthetic_data
-
-        assert {v for v in INGESTION_FOUNDATION_VARIABLES if variant_has_synthetic_data(v)} == {
-            "isa_manufacturing_extension",
-            "cfihos_oil_and_gas_extension",
-        }
-
-
-class TestShouldPromptSyntheticData:
-    """The wizard only offers the cleanup when there is something to clean up."""
-
-    @pytest.mark.parametrize(
-        "pack_kind, variant, expected",
-        [
-            ("foundation", "cfihos_oil_and_gas_extension", True),
-            ("foundation", "isa_manufacturing_extension", True),
-            ("foundation", "industry_domain_extension", False),
-            ("foundation", "cdm", False),
-            # The Demo pack needs its synthetic data to function — never offer to delete it.
-            ("demo", "cfihos_oil_and_gas_extension", False),
-            ("demo", "industry_domain_extension", False),
-            ("demo", "isa_manufacturing_extension", False),
-            ("demo", "cdm", False),
-        ],
-    )
-    def test_should_prompt_synthetic_data(
-        self, pack_kind: Literal["foundation", "demo"], variant: str, expected: bool
-    ) -> None:
-        from setup_project import should_prompt_synthetic_data
-
-        assert should_prompt_synthetic_data(pack_kind, variant) is expected
 
 
 # ── setup_project — diagram-annotation redundancy ─────────────────────────────

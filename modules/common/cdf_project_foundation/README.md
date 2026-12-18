@@ -148,9 +148,15 @@ What the wizard derives per variant (`site = oslo` shown as an example):
 >
 > This is a consolidation, not an equivalence: five groups become three personas, and
 > `producer_*` is broader than the `ingestion` and `operator` groups it replaces (project-wide
-> RAW and functions write, instance `WRITE_PROPERTIES`). Members of the removed Entra ID groups
-> move to `producer_*`; if a service principal needs the narrower scopes, keep the module's own
-> group instead of letting the wizard delete it.
+> RAW and functions write, instance `WRITE_PROPERTIES`). Map the IdP groups behind the removed
+> ones by **who** they were for: the human groups (`admin_industry_all_*`,
+> `producer_industry_dom_*`) fold into `admin_all_*` / `producer_all_*`, while
+> `producer_industry_pp_*` (`ingestion`) and `producer_industry_wf_*` (`operator`) are
+> service-principal groups with no human members — transformations, functions and workflows run
+> on the Toolkit service principal in test and prod, and an extractor's service principal gets
+> its own `producer_ep_<source>_*` group in that source system module. Do not add a service
+> principal to `producer_all_*`, and do not keep the module's pipeline groups to work around the
+> wider scope — see [Access Groups](#access-groups).
 
 **Source system modules** — select any combination:
 
@@ -450,7 +456,6 @@ interactively.
 8. Shows a review summary then confirms before writing anything.
 9. Creates new config files or updates existing ones in-place (preserving comments).
 10. Removes redundant auth files from contextualization, tools, data model (CFIHOS, industry) and (Demo pack) `cdf_ingestion` modules covered by the foundation personas.
-    - Offers to delete the data model module's synthetic data, example files and diagram images — only for the ISA and CFIHOS models, which are the ones that ship any. Never asked on the Demo pack, which needs its synthetic data.
 11. Removes the synthetic diagram-annotation pipeline if both `cdf_sharepoint_data_dump` and `cdf_file_annotation` are installed — see [Demo pack: synthetic diagram-annotation cleanup](#demo-pack-synthetic-diagram-annotation-cleanup).
 12. Offers to generate GitHub Actions or Azure DevOps CI/CD workflows (recommended — this includes a `setup_project.py --check` step before every `cdf build`, so a project with stale config fails with an actionable message instead of a raw Toolkit build error).
 

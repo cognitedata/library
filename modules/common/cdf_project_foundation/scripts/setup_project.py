@@ -1132,25 +1132,20 @@ def _migrate_staging_to_test(pack_root: Path) -> bool:
 
 # ── Synthetic data removal ────────────────────────────────────────────────────
 
-# Data model modules that ship synthetic sample content, and the directories to delete
-# from them. A variant missing from this map ships none: "cdm" has no module at all, and
-# industry_domain_extension ships only auth/, data_modeling/, data_sets/, locations/ and
-# streams/ — all of them production resources.
-_SYNTHETIC_DIRS_BY_VARIANT: dict[str, tuple[str, ...]] = {
-    "cfihos_oil_and_gas_extension": (
-        "upload_data",
-        "raw",
-        "workflows",
-        "transformations",
-        "cfihos_model_config",
-    ),
-    "isa_manufacturing_extension": (
-        "files",
-        "raw",
-        "transformations",
-        "workflows",
-    ),
-}
+_CFIHOS_SYNTHETIC_DIRS: tuple[str, ...] = (
+    "upload_data",
+    "raw",
+    "workflows",
+    "transformations",
+    "cfihos_model_config",
+)
+
+_ISA_SYNTHETIC_DIRS: tuple[str, ...] = (
+    "files",
+    "raw",
+    "transformations",
+    "workflows",
+)
 
 # Image/diagram files to remove from DM modules (not needed in production deployments).
 _DM_IMAGE_PATTERNS: tuple[str, ...] = ("*.png", "*.svg", "*.drawio", "*.ipynb")
@@ -1163,17 +1158,11 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
     - ISA: files/, raw/, transformations/, workflows/ + image files (the folders only exist in
       projects installed before the sample data moved to sourcesystem/cdf_isa_data_dump)
 
-    Only touches the extension matching ``variant`` — a variant that ships no synthetic
-    content (``cdm``, ``industry_domain_extension``; see ``_SYNTHETIC_DIRS_BY_VARIANT``)
-    is a no-op, even if a stray ISA/CFIHOS directory happens to be present. Idempotent:
-    does nothing if already cleaned up.
+    Only touches the extension matching ``variant`` — with ``variant == "cdm"``
+    (no extension selected) this is a no-op, even if a stray ISA/CFIHOS directory
+    happens to be present. Idempotent: does nothing if already cleaned up.
 
-    Args:
-        variant: The installed data model variant.
-        repo_root: Toolkit project root; defaults to the detected one.
-
-    Returns:
-        The total number of files removed.
+    Returns the total number of files removed.
     """
     data_models_dir = get_data_models_dir(repo_root)
     total = 0
@@ -1195,48 +1184,19 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
                 count += 1
         return count
 
-    synthetic_dirs = _SYNTHETIC_DIRS_BY_VARIANT.get(variant)
-    if synthetic_dirs is None:
-        return 0
+    if variant == "cfihos_oil_and_gas_extension":
+        cfihos_dir = data_models_dir / "cfihos_oil_and_gas_extension"
+        if cfihos_dir.is_dir():
+            total += _remove_dirs(cfihos_dir, _CFIHOS_SYNTHETIC_DIRS)
+            total += _remove_images(cfihos_dir)
 
-    module_dir = data_models_dir / variant
-    if module_dir.is_dir():
-        total += _remove_dirs(module_dir, synthetic_dirs)
-        total += _remove_images(module_dir)
+    if variant == "isa_manufacturing_extension":
+        isa_dir = data_models_dir / "isa_manufacturing_extension"
+        if isa_dir.is_dir():
+            total += _remove_dirs(isa_dir, _ISA_SYNTHETIC_DIRS)
+            total += _remove_images(isa_dir)
 
     return total
-
-
-def variant_has_synthetic_data(variant: str) -> bool:
-    """True when the data model module for ``variant`` ships synthetic sample content.
-
-    Gates both the cleanup (``remove_synthetic_data``) and the prompt offering it, so a
-    variant whose module ships nothing to clean is never asked about.
-
-    Args:
-        variant: The installed data model variant.
-
-    Returns:
-        Whether the variant has synthetic content to remove.
-    """
-    return variant in _SYNTHETIC_DIRS_BY_VARIANT
-
-
-def should_prompt_synthetic_data(pack_kind: Literal["foundation", "demo"], variant: str) -> bool:
-    """True when the wizard should offer to delete the data model's synthetic content.
-
-    The Demo pack needs its synthetic data to function, and a variant whose module ships
-    none ("cdm" has no module at all, industry_domain_extension ships only production
-    resources) gives ``remove_synthetic_data`` nothing to do — neither is worth asking about.
-
-    Args:
-        pack_kind: The resolved deployment pack kind.
-        variant: The installed data model variant.
-
-    Returns:
-        Whether to ask the user about keeping synthetic data.
-    """
-    return pack_kind != "demo" and variant_has_synthetic_data(variant)
 
 
 # ── Diagram-annotation redundancy ───────────────────────────────────────────────
@@ -2214,7 +2174,11 @@ def _run_wizard(
         site, installed_ss, repo_root
     )
     app_owner = _prompt_app_owner(installed_ctx, existing["app_owner"])
-    keep_synthetic = _prompt_synthetic_data() if should_prompt_synthetic_data(pack_kind, variant) else True
+    # industry_domain_extension ships only production resources (auth, data_modeling,
+    # data_sets, locations, streams), so there is nothing to offer to delete.
+    keep_synthetic = (
+        True if variant in ("cdm", "industry_domain_extension") or pack_kind == "demo" else _prompt_synthetic_data()
+    )
 
     env_dirty = _env_values_dirty(env_vals, original_env_vals)
     _show_wizard_review(targets, project_names, env_dirty)
