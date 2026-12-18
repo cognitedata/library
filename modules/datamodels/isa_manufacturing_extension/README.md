@@ -46,6 +46,10 @@ dropped once real extractors are connected.
 
 ![ISA Manufacturing Data Model: views and relations](isa_data_model_views.svg)
 
+> **Note:** `common/cdf_project_foundation`'s setup wizard deletes this diagram from a configured
+> Foundation project — it is development documentation, not a deployable resource — so the image
+> above stops rendering there. The copy in the library repo is unaffected.
+
 The diagram shows all 26 views and every direct relation between them, labelled with the property
 name. A solid arrow has a `multi_reverse_direct_relation` declared back on the target; a dashed arrow
 is one-way. The views are grouped by standard and purpose:
@@ -93,8 +97,10 @@ is one-way. The views are grouped by standard and purpose:
 ### Access groups
 
 Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` / `consumer_all_*`
-groups. The groups scope only resources this module owns, so it deploys without the search module.
-The search admin and consumer groups live in `isa_manufacturing_extension_search`.
+groups. The search admin and consumer groups live in `isa_manufacturing_extension_search`, so this
+module deploys without the search module. It does **not** deploy standalone without
+[`cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md): `ingestion` and `operator`
+scope `rawAcl` to `{{ raw_database_isa }}`, which that module defines (see the note below).
 
 | File | Default name | Source ID variable | Purpose |
 |------|--------------|--------------------|---------|
@@ -110,6 +116,19 @@ Set the four `ISA_*_GROUP_SOURCE_ID` environment variables to the IdP group obje
 > literal placeholder (for example `${ISA_ADMIN_GROUP_SOURCE_ID}`) as the group's source ID, so the
 > group maps to no IdP group and its members get no access. These are separate from the foundation
 > `ADMIN_GROUP_SOURCE_ID` / `SOL_CONSUMER_GROUP_SOURCE_ID` variables — add them to `.env` as well.
+
+> **On a `dp:foundation` project these four groups are removed.**
+> [`common/cdf_project_foundation`](../../common/cdf_project_foundation/README.md)'s setup wizard
+> deletes them, because its `admin_*` / `producer_*` / `consumer_*` personas already grant every
+> capability they carry. You then need none of the `ISA_*_GROUP_SOURCE_ID` variables. Note this is
+> a consolidation, not an equivalence — `producer_*` is broader than `ingestion` and `operator`
+> (project-wide RAW, for one), so move the members of the removed Entra ID groups to `producer_*`,
+> or keep a module group if a service principal needs the narrower scope.
+>
+> It also resolves a build failure: `ingestion` and `operator` scope `rawAcl` to
+> `{{ raw_database_isa }}`, which only [`cdf_isa_data_dump`](../../sourcesystem/cdf_isa_data_dump/README.md)
+> defines. Installing this module without that optional dump and running `cdf build` reports
+> `MISSING-REFERENCED-RESOURCE` for the database until these groups are gone.
 
 ### Configuration
 

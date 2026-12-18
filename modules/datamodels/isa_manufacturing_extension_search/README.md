@@ -64,6 +64,13 @@ one admin group covers both models while each module only scopes the resources i
 `search_admin_group_name` per environment the same way (for example `admin_isa_sol_prod`). Both
 groups are additive to the foundation `admin_all_*` / `consumer_all_*` groups.
 
+> **On a `dp:foundation` project both groups are removed.**
+> [`common/cdf_project_foundation`](../../common/cdf_project_foundation/README.md)'s setup wizard
+> deletes them: its `admin_*` persona covers schema WRITE on the search space, and `consumer_*`
+> resolves this module's views because the wizard puts `dm_sol_isa_manufacturing_search` into
+> `{{ additionalSchemaSpaces }}`. `ISA_ADMIN_GROUP_SOURCE_ID` and `ISA_SOL_CONSUMER_GROUP_SOURCE_ID`
+> are then unused. See the enterprise module's README for the consolidation caveat.
+
 ### Configuration
 
 All variables live in `default.config.yaml`; override them under

@@ -143,8 +143,8 @@ What the wizard derives per variant (`site = oslo` shown as an example):
 > they carry: `streamsAcl` / `streamRecordsAcl` for the `AlarmEvent` stream,
 > `locationFiltersAcl` for the enterprise and search location filters, `dm_sol_industry_search`
 > via `{{ additionalSchemaSpaces }}` for the Search UI, and `cdf_cdm_units` instances. No
-> `*_SOURCE_ID` env vars are needed for the removed groups. The module ships no synthetic data
-> or diagram images, so the wizard does not ask whether to keep any.
+> `*_SOURCE_ID` env vars are needed for the removed groups. The module ships no sample data
+> or diagram images, so the wizard's cleanup has nothing to remove from it.
 >
 > This is a consolidation, not an equivalence: five groups become three personas, and
 > `producer_*` is broader than the `ingestion` and `operator` groups it replaces (project-wide
@@ -464,6 +464,9 @@ interactively.
 8. Shows a review summary then confirms before writing anything.
 9. Creates new config files or updates existing ones in-place (preserving comments).
 10. Removes redundant auth files from contextualization, tools, data model (CFIHOS, industry) and (Demo pack) `cdf_ingestion` modules covered by the foundation personas.
+    - Deletes the data model module's development-only files without asking — the diagram images in the module root (nested images are left), plus the CFIHOS model-generator toolkit (`cfihos_model_config/`). No data model ships sample data, so nothing ingestible is removed. Skipped only on the CFIHOS Demo pack (`dp:quickstart`), which is meant to be explored; ISA and the industry model are always resolved as Foundation (see [Which pack am I on?](#which-pack-am-i-on)), so an `dp:industry_quickstart` or ISA-plus-dump project *is* cleaned. Note the module READMEs embed those diagrams, so they render with broken images afterwards, and `cfihos_model_config/` is a `uv` workspace member — delete it in a clone of this repo and `uv sync` fails until you restore it.
+    - Warns, without deleting, if the data model module still holds sample-data directories (`raw/`, `transformations/`, `workflows/`, `upload_data/`, `files/`) from a scaffold created before that content moved into the `*_data_dump` modules.
+    - Lists any installed `sourcesystem/*_data_dump` modules. These hold the sample data, and installing one is a deliberate choice, so the cleanup above never removes it — remove the module's directory to keep its data out of the deployment. Two *other* steps do edit dump modules, each reported in the same summary: step 11 below, and the `upload_data` manifest rewrite that keeps the sample data's instance space in sync with the project's.
 11. Removes the synthetic diagram-annotation pipeline if both `cdf_sharepoint_data_dump` and `cdf_file_annotation` are installed — see [Demo pack: synthetic diagram-annotation cleanup](#demo-pack-synthetic-diagram-annotation-cleanup).
 12. Offers to generate GitHub Actions or Azure DevOps CI/CD workflows (recommended — this includes a `setup_project.py --check` step before every `cdf build`, so a project with stale config fails with an actionable message instead of a raw Toolkit build error).
 

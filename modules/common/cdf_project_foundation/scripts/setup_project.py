@@ -45,6 +45,7 @@ from _pack_config import (
     get_pack_root,
     get_sourcesystem_dir,
     list_installed_contextualization_modules,
+    list_installed_data_dump_modules,
     list_installed_demo_source_system_modules,
     list_installed_industry_source_system_modules,
     list_installed_source_system_modules,
@@ -322,6 +323,18 @@ _STALE_DM_SOURCE_ID_KEYS: dict[str, tuple[str, ...]] = {
     "datamodels/industry_domain_extension_search": (
         "variables.modules.industry_domain_extension_search.sol_consumer_source_id",
         "variables.modules.datamodels.industry_domain_extension_search.sol_consumer_source_id",
+    ),
+    # ISA gained the same persona groups (AT-238); AT-237 removes them, so its source IDs
+    # go stale under the same rule — and only when ISA is the selected model.
+    "datamodels/isa_manufacturing_extension": tuple(
+        f"variables.modules.{prefix}isa_manufacturing_extension.{persona}_source_id"
+        for prefix in ("", "datamodels.")
+        for persona in ("admin", "dom_producer", "ingestion", "operator")
+    ),
+    "datamodels/isa_manufacturing_extension_search": tuple(
+        f"variables.modules.{prefix}isa_manufacturing_extension_search.{key}"
+        for prefix in ("", "datamodels.")
+        for key in ("search_admin_source_id", "sol_consumer_source_id")
     ),
 }
 
@@ -1202,40 +1215,47 @@ def _migrate_staging_to_test(pack_root: Path) -> bool:
     return True
 
 
-# ── Synthetic data removal ────────────────────────────────────────────────────
+# ── Development-artifact removal ──────────────────────────────────────────────
 
-_CFIHOS_SYNTHETIC_DIRS: tuple[str, ...] = (
-    "upload_data",
-    "raw",
-    "workflows",
-    "transformations",
-    "cfihos_model_config",
-)
-
-_ISA_SYNTHETIC_DIRS: tuple[str, ...] = (
-    "files",
-    "raw",
-    "transformations",
-    "workflows",
-)
+# Development-only directories to delete from a data model module, by variant. No data
+# model ships sample data any more: ISA's moved to sourcesystem/cdf_isa_data_dump
+# (AT-238) and CFIHOS's has always lived in the *_data_dump modules, so what is left is
+# tooling and documentation. Dump modules are never touched — they are deliberate
+# cherry-picks, and the wizard reports them instead (see _notify_data_dump_modules).
+_DEV_ARTIFACT_DIRS_BY_VARIANT: dict[str, tuple[str, ...]] = {
+    # The Python toolkit that regenerates the CFIHOS model from the published standard;
+    # a deployed project needs the generated YAML, not the generator.
+    "cfihos_oil_and_gas_extension": ("cfihos_model_config",),
+}
 
 # Image/diagram files to remove from DM modules (not needed in production deployments).
 _DM_IMAGE_PATTERNS: tuple[str, ...] = ("*.png", "*.svg", "*.drawio", "*.ipynb")
 
 
-def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
-    """Delete synthetic data directories and diagram files from the *installed* data model.
+def remove_dev_artifacts(variant: str, repo_root: Path | None = None) -> int:
+    """Delete development-only content from the *installed* data model module.
 
-    - CFIHOS: upload_data/, raw/, workflows/, transformations/ + image files
-    - ISA: files/, raw/, transformations/, workflows/ + image files (the folders only exist in
-      projects installed before the sample data moved to sourcesystem/cdf_isa_data_dump)
+    Images in the module root are removed for *every* known variant, not only the ones
+    with a mapped directory; ``_DEV_ARTIFACT_DIRS_BY_VARIANT`` adds whole directories on
+    top (today: the CFIHOS model generator). No data model ships sample data, so nothing
+    ingestible is deleted — the ``*_data_dump`` modules that do hold sample data are left
+    untouched and reported instead. Images nested in subdirectories are also left: the
+    module root is where the diagrams live.
 
-    Only touches the extension matching ``variant`` — with ``variant == "cdm"``
-    (no extension selected) this is a no-op, even if a stray ISA/CFIHOS directory
-    happens to be present. Idempotent: does nothing if already cleaned up.
+    Only touches the module matching ``variant``, so a stray directory belonging to a
+    model the project did not select is left alone. An unrecognised ``variant`` is a
+    no-op: the name is joined onto a path, so it is checked against the known variants
+    here rather than relying on every caller to validate first. Idempotent.
+
+    A file that cannot be removed (locked, read-only, owned by another user) is reported
+    and skipped, so a partial failure does not abort the wizard after it has already
+    written config files.
 
     Returns the total number of files removed.
     """
+    if variant not in INGESTION_FOUNDATION_VARIABLES:
+        return 0
+
     data_models_dir = get_data_models_dir(repo_root)
     total = 0
 
@@ -1243,32 +1263,107 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
         count = 0
         for dir_name in dirs:
             target = module_dir / dir_name
-            if target.is_dir():
-                count += sum(1 for f in target.rglob("*") if f.is_file())
+            if not target.is_dir():
+                continue
+            # A symlink passes is_dir() but rmtree refuses it. Say so rather than
+            # reporting nothing: the link still deploys.
+            if target.is_symlink():
+                _warn(t("Skipped {path}: it is a symbolic link.").format(path=target))
+                continue
+            removable = sum(1 for f in target.rglob("*") if f.is_file())
+            try:
                 shutil.rmtree(target)
+            except OSError as e:
+                # rmtree deletes depth-first and raises on the first error, so the tree is
+                # left part-deleted. Counting the survivors is not reliable: the usual
+                # cause is a subdirectory that cannot be read, which rglob then silently
+                # skips, so the count would over-report files as removed. Name the path
+                # and count nothing — never claim to have deleted what is still there.
+                _warn(t("Partially removed {path} — check it by hand: {e}").format(path=target, e=e))
+                continue
+            count += removable
         return count
 
     def _remove_images(module_dir: Path) -> int:
         count = 0
         for pattern in _DM_IMAGE_PATTERNS:
-            for f in module_dir.glob(pattern):
-                f.unlink()
+            # glob matches directories too, and unlink would raise on one.
+            for f in sorted(p for p in module_dir.glob(pattern) if p.is_file()):
+                try:
+                    f.unlink()
+                except OSError as e:
+                    _warn(t("Could not remove {path}: {e}").format(path=f, e=e))
+                    continue
                 count += 1
         return count
 
-    if variant == "cfihos_oil_and_gas_extension":
-        cfihos_dir = data_models_dir / "cfihos_oil_and_gas_extension"
-        if cfihos_dir.is_dir():
-            total += _remove_dirs(cfihos_dir, _CFIHOS_SYNTHETIC_DIRS)
-            total += _remove_images(cfihos_dir)
-
-    if variant == "isa_manufacturing_extension":
-        isa_dir = data_models_dir / "isa_manufacturing_extension"
-        if isa_dir.is_dir():
-            total += _remove_dirs(isa_dir, _ISA_SYNTHETIC_DIRS)
-            total += _remove_images(isa_dir)
+    module_dir = data_models_dir / variant
+    if module_dir.is_dir():
+        total += _remove_dirs(module_dir, _DEV_ARTIFACT_DIRS_BY_VARIANT.get(variant, ()))
+        total += _remove_images(module_dir)
 
     return total
+
+
+# Sample-data directories a data model module carried before AT-238 moved ISA's content
+# into sourcesystem/cdf_isa_data_dump. No shipped model has any of these now (pinned by
+# the tests), but a project scaffolded earlier still can.
+_LEGACY_SAMPLE_DATA_DIRS: tuple[str, ...] = ("raw", "transformations", "workflows", "upload_data", "files")
+
+
+def _warn_legacy_sample_data_dirs(variant: str, repo_root: Path | None = None) -> None:
+    """Report sample-data directories left in a data model module by an older scaffold.
+
+    An earlier wizard offered to delete these from the model module. They no longer ship,
+    so the cleanup no longer looks for them — which means a project created before AT-238
+    would keep them silently and deploy synthetic RAW tables and transformations into a
+    production project. Reporting is deliberate: deleting a directory the current module
+    does not define is not this script's call to make.
+
+    Args:
+        variant: The installed data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+    """
+    if variant not in INGESTION_FOUNDATION_VARIABLES:
+        return
+    module_dir = get_data_models_dir(repo_root) / variant
+    present = [name for name in _LEGACY_SAMPLE_DATA_DIRS if (module_dir / name).is_dir()]
+    if not present:
+        return
+    _warn(t("WARNING: {variant} still contains sample data from an older scaffold:").format(variant=variant))
+    for name in present:
+        print(f"  - {(module_dir / name).relative_to(get_pack_root(repo_root))}")
+    print(f"{t('  Current versions of this module ship none of these — delete them to keep them undeployed.')}\n")
+
+
+def _notify_data_dump_modules(repo_root: Path | None = None) -> None:
+    """Report the installed ``*_data_dump`` modules, whose sample data survives the cleanup.
+
+    These ship the sample data (RAW rows, upload manifests, transformations, workflows)
+    that the data model modules no longer carry. They are explicit cherry-picks, so
+    ``remove_dev_artifacts`` never touches them and the wizard reports them instead.
+
+    The claim is deliberately scoped to the cleanup: two other steps *do* edit dump
+    modules, and both report themselves in the same summary —
+    ``remove_redundant_diagram_annotation`` deletes the synthetic annotation pipeline
+    from ``cdf_sharepoint_data_dump``, and ``patch_data_dump_upload_data_spaces``
+    rewrites ``upload_data`` manifests to the project's instance space.
+
+    Printed in ``--check`` as well as the interactive run, so CI surfaces it too.
+
+    Args:
+        repo_root: Toolkit project root; defaults to the detected one.
+    """
+    installed = list_installed_data_dump_modules(repo_root)
+    if not installed:
+        return
+    pack_root = get_pack_root(repo_root)
+    sourcesystem_dir = get_sourcesystem_dir(repo_root)
+    print(t("Sample data modules are installed; they are not removed by this script's cleanup:"))
+    for module in installed:
+        print(f"  - {(sourcesystem_dir / module).relative_to(pack_root)}")
+    msg = t("  Remove a module's directory to leave its sample data out of the deployment.")
+    print(f"{msg}\n")
 
 
 # ── Diagram-annotation redundancy ───────────────────────────────────────────────
@@ -1963,13 +2058,6 @@ def _prompt_app_owner(installed_ctx: list[str], existing_app_owner: str) -> str:
         _warn(t("One or more addresses look invalid. Use format: name@domain.com"))
 
 
-def _prompt_synthetic_data() -> bool:
-    _section(t("Synthetic / Example Data"))
-    _hint(t("Data model modules contain synthetic data, example files, and diagram images"))
-    _hint(t("that are not needed in production deployments."))
-    return prompt_yes_no(t("Keep synthetic data, example files, and diagram images?"), default=False)
-
-
 def _prompt_pack_kind() -> Literal["foundation", "demo"]:
     """Ask which pack this project is set up for when auto-detection is ambiguous
     (both extractor and data-dump sourcesystem modules installed, or neither)."""
@@ -2127,7 +2215,6 @@ def _finalize_wizard(
     variant: str,
     site: str,
     pack_kind: Literal["foundation", "demo"],
-    keep_synthetic: bool,
     env_dirty: bool,
     changed_count: int,
     repo_root: Path | None,
@@ -2153,11 +2240,9 @@ def _finalize_wizard(
     _cleanup_file_annotation_module(repo_root)
     diagram_annotation_removed = remove_redundant_diagram_annotation(repo_root)
 
-    synthetic_removed = 0
-    if not keep_synthetic:
-        synthetic_removed = remove_synthetic_data(variant, repo_root)
-        if synthetic_removed:
-            _ok(t("Removed {n} synthetic data file(s) from upload_data/ directories.").format(n=synthetic_removed))
+    # The Demo pack is for exploring CDF: it keeps the diagrams and the model generator,
+    # exactly as it did when the removed prompt was never offered on a Demo project.
+    dev_artifacts_removed = remove_dev_artifacts(variant, repo_root) if pack_kind != "demo" else 0
 
     patched_manifests = patch_data_dump_upload_data_spaces(variant, site, repo_root)
 
@@ -2173,8 +2258,8 @@ def _finalize_wizard(
         _ok(t("CDM instance space file created (no data model extension installed)."))
     if env_dirty:
         _ok(t(".env updated with group source IDs."))
-    if synthetic_removed:
-        _ok(t("{n} synthetic data file(s) removed.").format(n=synthetic_removed))
+    if dev_artifacts_removed:
+        _ok(t("{n} development-only file(s) removed (diagrams, model tooling).").format(n=dev_artifacts_removed))
     if patched_manifests:
         _ok(
             t(
@@ -2191,6 +2276,8 @@ def _finalize_wizard(
     if cicd_files:
         _ok(t("{n} CI/CD workflow file(s) generated.").format(n=len(cicd_files)))
     print()
+    _warn_legacy_sample_data_dirs(variant, repo_root)
+    _notify_data_dump_modules(repo_root)
     _hint(t("Next steps:"))
     _hint(t("  1. Verify group source IDs in .env match your Entra ID object IDs."))
     _hint(t("  2. Confirm environment.project names in each config.<env>.yaml file."))
@@ -2246,11 +2333,6 @@ def _run_wizard(
         site, installed_ss, repo_root
     )
     app_owner = _prompt_app_owner(installed_ctx, existing["app_owner"])
-    # industry_domain_extension ships only production resources (auth, data_modeling,
-    # data_sets, locations, streams), so there is nothing to offer to delete.
-    keep_synthetic = (
-        True if variant in ("cdm", "industry_domain_extension") or pack_kind == "demo" else _prompt_synthetic_data()
-    )
 
     env_dirty = _env_values_dirty(env_vals, original_env_vals)
     _show_wizard_review(targets, project_names, env_dirty)
@@ -2280,7 +2362,6 @@ def _run_wizard(
         variant=variant,
         site=site,
         pack_kind=pack_kind,
-        keep_synthetic=keep_synthetic,
         env_dirty=env_dirty,
         changed_count=changed_count,
         repo_root=repo_root,
@@ -2515,6 +2596,8 @@ def _run_check(
             print(f"\n  {t('Run: python scripts/setup_project.py -y')}")
             sys.exit(1)
         _warn_disabled_notifications(repo_root, pack_root)
+        _warn_legacy_sample_data_dirs(variant, repo_root)
+        _notify_data_dump_modules(repo_root)
         if not all_errors:
             print(t("OK: All config file(s) match variant '{variant}'. No stale auth files.").format(variant=variant))
 
