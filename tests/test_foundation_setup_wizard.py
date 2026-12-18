@@ -1333,7 +1333,7 @@ class TestRemoveRedundantAuthFiles:
         removed = remove_redundant_auth_files(tmp_path)
         assert len(removed) == 4
 
-    def test_removes_cfihos_search_auth_group(self, tmp_path: Path) -> None:
+    def test_keeps_cfihos_search_auth_group(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
         auth = (
@@ -1345,7 +1345,8 @@ class TestRemoveRedundantAuthFiles:
             / "sol_consumer.Group.yaml"
         )
         self._make_auth_file(auth)
-        assert remove_redundant_auth_files(tmp_path) == [auth]
+        assert remove_redundant_auth_files(tmp_path) == []
+        assert auth.is_file()
 
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
@@ -1917,6 +1918,15 @@ class TestRemoveRedundantDiagramAnnotation:
         "workflows/wf_sharepoint_all_to_oil_and_gas.Workflow.yaml",
         "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowVersion.yaml",
         "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowTrigger.yaml",
+        "workflows/wf_diagram_annotation.Workflow.yaml",
+        "workflows/wf_diagram_annotation.WorkflowVersion.yaml",
+        "workflows/wf_diagram_annotation.WorkflowTrigger.yaml",
+        "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.yaml",
+        "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.sql",
+        "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.yaml",
+        "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.sql",
+        "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.yaml",
+        "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.sql",
     )
 
     _WORKFLOW_YAML: str = """\
@@ -2076,6 +2086,18 @@ class TestRemoveRedundantDiagramAnnotation:
         remove_redundant_diagram_annotation(tmp_path)
         assert (module_dir / "transformations" / "tr_sharepoint_all_to_oil_and_gas_file.Transformation.yaml").exists()
 
+    def test_cleanup_rejects_paths_outside_project(self, tmp_path: Path) -> None:
+        from setup_project import remove_redundant_diagram_annotation
+
+        project = tmp_path / "project"
+        project.mkdir()
+        (project / "cdf.toml").write_text('[cdf]\ndefault_organization_dir = "../other"\n', encoding="utf-8")
+        module_dir = self._make_sharepoint_data_dump(tmp_path / "other")
+        self._make_file_annotation(tmp_path / "other")
+        with pytest.raises(ValueError, match="outside the project"):
+            remove_redundant_diagram_annotation(project)
+        assert all((module_dir / name).exists() for name in self._DIAGRAM_ANNOTATION_FILES)
+
     def test_removes_ingestion_workflow_tasks(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_diagram_annotation
 
@@ -2216,6 +2238,19 @@ class TestReplicateConfigFromExisting:
         content = result.read_text()
         # Variables section from source should be preserved
         assert "site: oslo" in content
+
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_search_group_uses_target_environment_on_replication(self, tmp_path: Path, nested: bool) -> None:
+        from setup_project import _replicate_config_from_existing
+
+        search = {"cfihos_oil_and_gas_extension_search": {"sol_consumer_source_id": "dev-readers"}}
+        modules = {"datamodels": search} if nested else search
+        source = tmp_path / "config.dev.yaml"
+        source.write_text(yaml.safe_dump({"variables": {"modules": modules}}), encoding="utf-8")
+        result = _replicate_config_from_existing(tmp_path, "prod", "example-prod")
+        assert result is not None
+        assert "${SOL_CONSUMER_GROUP_SOURCE_ID}" in result.read_text(encoding="utf-8")
+        assert "dev-readers" in source.read_text(encoding="utf-8")
 
     def test_no_source_returns_none(self, tmp_path: Path) -> None:
         from setup_project import _replicate_config_from_existing
@@ -3124,7 +3159,8 @@ class TestStaleKeyRemoval:
         overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "", [])
         _write_config_update(p, "acme-dev", overlay)
         content = p.read_text()
-        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator", "sol_consumer"):
+        assert "sol_consumer_source_id: s1" in content
+        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator"):
             assert f"{key}_source_id" not in content
 
     def test_cdf_ingestion_group_source_id_in_stale_keys(self) -> None:

@@ -251,8 +251,6 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
         for prefix in ("", "datamodels.")
         for persona in ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
     ),
-    "variables.modules.cfihos_oil_and_gas_extension_search.sol_consumer_source_id",
-    "variables.modules.datamodels.cfihos_oil_and_gas_extension_search.sol_consumer_source_id",
     # cdf_ingestion's own group source ID (Demo pack) — only ever referenced by its
     # own auth/{user,workflow}.Group.yaml, which remove_redundant_auth_files() deletes
     # once cdf_project_foundation's persona groups are present.
@@ -764,6 +762,10 @@ def _replicate_config_from_existing(pack_root: Path, env: str, project: str) -> 
     _yaml_set_value(lines, "environment.name", env)
     _yaml_set_value(lines, "environment.validation-type", ENVIRONMENT_VALIDATION_TYPE.get(env, "dev"))
     _yaml_set_value(lines, "environment.project", project)
+    # A copied config must not grant the source environment's readers access to the new one.
+    for prefix in ("", "datamodels."):
+        key = f"variables.modules.{prefix}cfihos_oil_and_gas_extension_search.sol_consumer_source_id"
+        _yaml_set_value(lines, key, "${SOL_CONSUMER_GROUP_SOURCE_ID}")
     dest.write_text("".join(lines), encoding="utf-8")
     return dest
 
@@ -1059,16 +1061,18 @@ _DIAGRAM_ANNOTATION_FILES: tuple[str, ...] = (
     "raw/diagram_annotation.Table.yaml",
     "upload_data/diagram_annotation.Manifest.yaml",
     "upload_data/diagram_annotation.RawRows.csv",
-    "transformations/tr_sharepoint_all_to_oil_and_gas_cognite_diagram_annotation.Transformation.yaml",
-    "transformations/tr_sharepoint_all_to_oil_and_gas_cognite_diagram_annotation.Transformation.sql",
-    "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.yaml",
-    "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.sql",
-    "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.yaml",
-    "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.sql",
-    # Older project copies can still have a workflow that calls the transformations removed above.
-    "workflows/wf_sharepoint_all_to_oil_and_gas.Workflow.yaml",
-    "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowVersion.yaml",
-    "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowTrigger.yaml",
+    # Both naming generations can coexist in upgraded project copies. Never match the file ingestion task.
+    *(
+        f"transformations/{prefix}_{target}.Transformation.{extension}"
+        for prefix in ("tr_sharepoint_all_to_oil_and_gas", "tr_diagram_annotation_all_to")
+        for target in ("cognite_diagram_annotation", "file_tag_connection", "file_equipment_connection")
+        for extension in ("yaml", "sql")
+    ),
+    *(
+        f"workflows/{workflow}.{kind}.yaml"
+        for workflow in ("wf_sharepoint_all_to_oil_and_gas", "wf_diagram_annotation")
+        for kind in ("Workflow", "WorkflowVersion", "WorkflowTrigger")
+    ),
 )
 
 # cdf_ingestion task/config vars driving the 3 synthetic-annotation transformations
@@ -1164,14 +1168,21 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
 
     modules_root = get_pack_root(repo_root) / "modules"
     module_dir = get_sourcesystem_dir(repo_root) / _DIAGRAM_ANNOTATION_MODULE
-    for rel_path in _DIAGRAM_ANNOTATION_FILES:
-        f = module_dir / rel_path
+    annotation_files = [module_dir / name for name in _DIAGRAM_ANNOTATION_FILES]
+    workflow_path = _ingestion_workflow_path(repo_root)
+    config_path = _ingestion_config_path(repo_root)
+    # Check every target before deleting anything, including paths through linked directories.
+    project = (repo_root or REPO_ROOT).resolve()
+    for target in (*annotation_files, workflow_path, config_path):
+        if not target.resolve().is_relative_to(project):
+            raise ValueError(f"Refusing to modify a path outside the project: {target}")
+
+    for f in annotation_files:
         if f.exists():
             f.unlink()
             removed.append(f)
             _ok(t("Removed redundant diagram-annotation file: {f}").format(f=f.relative_to(modules_root)))
 
-    workflow_path = _ingestion_workflow_path(repo_root)
     if workflow_path.exists():
         lines = workflow_path.read_text(encoding="utf-8").splitlines(keepends=True)
         task_count = _remove_ingestion_diagram_annotation_tasks(lines)
@@ -1180,7 +1191,6 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
             removed.append(workflow_path)
             _ok(t("Removed {n} redundant diagram-annotation task(s) from cdf_ingestion workflow.").format(n=task_count))
 
-    config_path = _ingestion_config_path(repo_root)
     if config_path.exists():
         lines = config_path.read_text(encoding="utf-8").splitlines(keepends=True)
         changed = [_yaml_delete_key(lines, var) for var in _INGESTION_DIAGRAM_ANNOTATION_TASK_VARS]
