@@ -769,19 +769,96 @@ class TestBuildOverlay:
         overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
         assert "industry_domain_extension_search" not in overlay["variables"]["modules"]
 
-    def test_industry_overlay_writes_no_data_dump_or_ingestion_vars(self, tmp_path: Path) -> None:
-        """dp:industry_quickstart is not shaped like the Foundation/Demo packs: its
-        sample modules carry their own workflows and spaces, and cdf_ingestion plays no
-        part. The wizard must configure the two datamodel modules and nothing else."""
+    def test_industry_overlay_writes_no_ingestion_vars(self, tmp_path: Path) -> None:
+        """dp:industry_quickstart is not shaped like the Foundation/Demo packs: its sample
+        modules carry their own per-source workflows, so there is no shared cdf_ingestion
+        workflow for the wizard to configure."""
         from setup_project import build_overlay
 
         sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
         (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
         (tmp_path / "modules" / "common" / "cdf_ingestion").mkdir(parents=True)
         overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "cdf_ingestion" not in overlay["variables"]["modules"]
+
+    def test_industry_overlay_keeps_dumps_in_the_model_instance_space(self, tmp_path: Path) -> None:
+        """The dumps write into the model's instance space, which the wizard renames per
+        site. Left at their own default they would write outside the Search, persona and
+        model scopes — so instance_space (and only that) is propagated to each one."""
+        from setup_project import build_overlay
+
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        for module in ("cdf_sap_industry_data_dump", "cdf_pi_industry_data_dump"):
+            (sourcesystem_dir / module).mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
         mods = overlay["variables"]["modules"]
-        assert "cdf_sap_industry_data_dump" not in mods
-        assert "cdf_ingestion" not in mods
+        assert mods["cdf_sap_industry_data_dump"] == {"instance_space": "inst_oslo_industry_domain"}
+        assert mods["cdf_pi_industry_data_dump"] == {"instance_space": "inst_oslo_industry_domain"}
+        assert (
+            mods["cdf_sap_industry_data_dump"]["instance_space"] == mods["industry_domain_extension"]["instance_space"]
+        )
+
+    def test_industry_overlay_skips_dumps_that_are_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        (tmp_path / "modules" / "sourcesystem").mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "cdf_sap_industry_data_dump" not in overlay["variables"]["modules"]
+
+    @pytest.mark.parametrize(
+        "variant, expected_space, expected_external_id",
+        [
+            ("cdm", "cdf_cdm", "CogniteFile"),
+            ("isa_manufacturing_extension", "dm_dom_isa_manufacturing", "ISAFile"),
+            ("cfihos_oil_and_gas_extension", "dm_dom_oil_and_gas", "Files"),
+            ("industry_domain_extension", "dm_dom_industry", "Document"),
+        ],
+    )
+    def test_entity_matching_file_view_is_a_complete_tuple(
+        self, variant: str, expected_space: str, expected_external_id: str
+    ) -> None:
+        """ctx_aliases_update renders fileView from fileSchemaSpace, which is a separate
+        variable from schemaSpace. Left unset it keeps the module default (cdf_cdm), so the
+        alias update would read e.g. cdf_cdm:Document/v1 — a view that does not exist — and
+        abort the workflow before matching starts.
+        """
+        from setup_project import build_overlay
+
+        em = build_overlay(variant, "dev", "oslo", ["cdf_entity_matching"])["variables"]["modules"][
+            "cdf_entity_matching"
+        ]
+        assert (em["fileSchemaSpace"], em["fileViewExternalId"]) == (expected_space, expected_external_id)
+
+    @pytest.mark.parametrize(
+        "variant, module_dir, view_file",
+        [
+            ("isa_manufacturing_extension", "isa_manufacturing_extension", "ISAFile.View.yaml"),
+            ("cfihos_oil_and_gas_extension", "cfihos_oil_and_gas_extension", "Files.View.yaml"),
+            ("industry_domain_extension", "industry_domain_extension", "Document.View.yaml"),
+        ],
+    )
+    def test_entity_matching_file_view_exists_in_the_shipped_module(
+        self, variant: str, module_dir: str, view_file: str
+    ) -> None:
+        """The externalId the overlay points at is a view the variant's module actually
+        ships, at the version ctx_aliases_update hard-codes (v1)."""
+        from setup_project import build_overlay
+
+        em = build_overlay(variant, "dev", "oslo", ["cdf_entity_matching"])["variables"]["modules"][
+            "cdf_entity_matching"
+        ]
+        module_path = REPO_ROOT / "modules" / "datamodels" / module_dir
+        view_path = module_path / "data_modeling" / "views" / view_file
+        assert view_path.is_file()
+        lines = view_path.read_text().splitlines()
+        assert f"externalId: {em['fileViewExternalId']}" in lines
+
+        # The view's own version is a module variable; ctx_aliases_update hard-codes v1 for
+        # fileView, so that variable's default has to resolve to v1.
+        version_line = next(line for line in lines if line.startswith("version:"))
+        version_variable = version_line.split("{{")[1].split("}}")[0].strip()
+        defaults = (module_path / "default.config.yaml").read_text().splitlines()
+        assert f"{version_variable}: v1" in defaults
 
     def test_industry_overlay_uses_industry_views(self) -> None:
         from setup_project import build_overlay
@@ -1789,6 +1866,39 @@ class TestPatchDataDumpUploadDataSpaces:
         patched = patch_data_dump_upload_data_spaces("isa_manufacturing_extension", "oslo", tmp_path)
         assert patched == [manifest]
         assert "space: inst_oslo_isa_manufacturing" in manifest.read_text()
+
+    def test_patches_industry_data_dump_space_to_resolved_site(self, tmp_path: Path) -> None:
+        """dp:industry_quickstart's SharePoint dump ships the same literal-space manifest,
+        so it needs the same patch — otherwise its files upload to inst_location while the
+        model, Search and personas resolve to the site-derived space."""
+        from setup_project import patch_data_dump_upload_data_spaces
+
+        manifest = self._manifest(
+            tmp_path, "cdf_sharepoint_industry_data_dump", "file_content.Manifest.yaml", "inst_location"
+        )
+        patched = patch_data_dump_upload_data_spaces("industry_domain_extension", "oslo", tmp_path)
+        assert patched == [manifest]
+        assert "space: inst_oslo_industry_domain" in manifest.read_text()
+
+    def test_patches_edge_space_columns_in_the_industry_sharepoint_dump(self, tmp_path: Path) -> None:
+        """cdf_sharepoint_industry_data_dump's diagram_annotation rows were copied from the
+        CFIHOS dump and still carry its instance space in space / startNodeSpace /
+        endNodeSpace. The wizard rewrites them to the resolved industry space, the same way
+        it already does for CFIHOS."""
+        from setup_project import patch_data_dump_upload_data_spaces
+
+        upload_dir = tmp_path / "modules" / "sourcesystem" / "cdf_sharepoint_industry_data_dump" / "upload_data"
+        upload_dir.mkdir(parents=True)
+        csv_path = upload_dir / "diagram_annotation.RawRows.csv"
+        csv_path.write_text(
+            "instanceType,space,externalId,startNodeSpace,startNodeExternalId,endNodeSpace,endNodeExternalId\n"
+            "edge,inst_cfihos_oil_and_gas,edge_1,inst_cfihos_oil_and_gas,file_a.pdf,"
+            "inst_cfihos_oil_and_gas,48-FE-9189\n"
+        )
+        assert patch_data_dump_upload_data_spaces("industry_domain_extension", "oslo", tmp_path) == [csv_path]
+        rows = csv_path.read_text().splitlines()[1]
+        assert rows.count("inst_oslo_industry_domain") == 3
+        assert "inst_cfihos_oil_and_gas" not in rows
 
     def test_prefixes_file_directory_with_org_dir(self, tmp_path: Path) -> None:
         from setup_project import patch_data_dump_upload_data_spaces

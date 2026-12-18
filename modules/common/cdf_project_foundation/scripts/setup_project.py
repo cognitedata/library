@@ -46,6 +46,7 @@ from _pack_config import (
     get_sourcesystem_dir,
     list_installed_contextualization_modules,
     list_installed_demo_source_system_modules,
+    list_installed_industry_source_system_modules,
     list_installed_source_system_modules,
     load_yaml,
 )
@@ -141,6 +142,11 @@ def datasets_for_variant(variant: str, datasets: list[str] | None) -> list[str]:
 # Per-variant overrides for contextualization modules.
 # ``None`` values are sentinels resolved to the variant's ``instanceSpace``
 # at runtime by ``resolve_contextualization_variables``.
+#
+# ``cdf_entity_matching`` needs both ``schemaSpace`` and ``fileSchemaSpace``: the alias
+# update reads its fileView from ``fileSchemaSpace`` alone (see
+# ctx_aliases_update.config.yaml), so a variant that sets only ``schemaSpace`` keeps the
+# module default ``cdf_cdm`` and resolves a view that does not exist.
 CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
     "cdm": {
         "cdf_entity_matching": {
@@ -151,6 +157,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "CogniteAsset",
             "timeseriesViewExternalId": "CogniteTimeSeries",
             "fileViewExternalId": "CogniteFile",
+            "fileSchemaSpace": "cdf_cdm",
             "targetViewExternalId": "CogniteAsset",
             "entityViewExternalId": "CogniteTimeSeries",
             "targetViewSearchProperty": "name",
@@ -176,6 +183,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "ISAAsset",
             "timeseriesViewExternalId": "ISATimeSeries",
             "fileViewExternalId": "ISAFile",
+            "fileSchemaSpace": "dm_dom_isa_manufacturing",
             "targetViewExternalId": "ISAAsset",
             "entityViewExternalId": "ISATimeSeries",
             "targetViewSearchProperty": "name",
@@ -201,6 +209,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "Tag",
             "timeseriesViewExternalId": "TimeSeriesData",
             "fileViewExternalId": "Files",
+            "fileSchemaSpace": "dm_dom_oil_and_gas",
             "targetViewExternalId": "Tag",
             "entityViewExternalId": "TimeSeriesData",
             "targetViewSearchProperty": "name",
@@ -227,6 +236,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "Tag",
             "timeseriesViewExternalId": "TimeSeriesData",
             "fileViewExternalId": "Document",
+            "fileSchemaSpace": "dm_dom_industry",
             "targetViewExternalId": "Tag",
             "entityViewExternalId": "TimeSeriesData",
             "targetViewSearchProperty": "name",
@@ -659,6 +669,13 @@ def build_overlay(
         if (data_models_dir / "industry_domain_extension_search").is_dir():
             modules_vars["industry_domain_extension_search"] = {"instance_space": _industry_instance_space(site)}
 
+        # dp:industry_quickstart's sample modules write into the model's instance space,
+        # which has just been renamed per site — leave them on their own default and the
+        # data lands outside the model, Search and persona scopes. Only instance_space is
+        # propagated: each dump owns its workflow, and cdf_ingestion plays no part here.
+        for module in list_installed_industry_source_system_modules(repo_root):
+            modules_vars[module] = {"instance_space": _industry_instance_space(site)}
+
     return {"variables": {"modules": modules_vars}}
 
 
@@ -989,13 +1006,14 @@ def _patch_raw_csv_spaces(csv_path: Path, instance_space: str) -> bool:
 
 
 def patch_data_dump_upload_data_spaces(variant: str, site: str, repo_root: Path | None = None) -> list[Path]:
-    """Patch the literal instance space in CFIHOS and ISA data-dump ``upload_data`` files.
+    """Patch the literal instance space in CFIHOS, ISA and industry data-dump ``upload_data`` files.
 
     ``upload_data/`` files are consumed directly from the module source tree by
     ``cdf data upload`` — they are never passed through ``cdf build``, so Toolkit
     ``{{ variable }}`` substitution never applies to them. The space has to be a
     literal value, kept in sync with ``instance_space`` by this wizard instead (see
-    ``_cfihos_instance_space`` / ``_isa_instance_space``). Patches ``template.space`` in ``CogniteFileContent``
+    ``_cfihos_instance_space`` / ``_isa_instance_space`` / ``_industry_instance_space``). Patches
+    ``template.space`` in ``CogniteFileContent``
     manifests and the space columns of RAW CSVs. ``fileDirectory`` is resolved from the
     directory ``cdf data upload`` runs in, so it is prefixed with the organization
     directory from ``cdf.toml`` when one is set. A ``CogniteFileContent`` manifest whose
@@ -1008,6 +1026,9 @@ def patch_data_dump_upload_data_spaces(variant: str, site: str, repo_root: Path 
     elif variant == "isa_manufacturing_extension":
         instance_space = _isa_instance_space(site)
         modules = ["cdf_isa_data_dump"]
+    elif variant == "industry_domain_extension":
+        instance_space = _industry_instance_space(site)
+        modules = list_installed_industry_source_system_modules(repo_root)
     else:
         return []
     org_dir = get_org_dir_name(repo_root)
