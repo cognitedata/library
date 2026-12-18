@@ -1,0 +1,10 @@
+space: dm_sol_rca_app
+externalId: RCAConfig_SOL
+name: RCA config SOL
+description: Solution data model that exposes the Root Cause Analysis config view.
+version: "{{ rca_config_version }}"
+views:
+  - space: dm_sol_rca_app
+    externalId: RCAConfig
+    version: "{{ rca_config_version }}"
+    type: view

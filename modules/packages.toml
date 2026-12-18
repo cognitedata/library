@@ -194,6 +194,15 @@ modules = [
     "tools/apps/operations_summarizer",
 ]
 
+[packages.root_cause_analysis]
+id = "dp:root_cause_analysis"
+title = "Root Cause Analysis"
+description = "Flows app that guides root cause analysis of an asset with AI agents that gather operational evidence and draft the report."
+canCherryPick = false
+modules = [
+    "tools/apps/root_cause_analysis",
+]
+
 [packages.custom]
 id = "dp:emptymodule"
 title = "Empty Module"
