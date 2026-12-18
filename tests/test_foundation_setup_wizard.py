@@ -18,9 +18,11 @@ import re
 import sys
 import textwrap
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 import yaml
+from auth_group_support import AuthGroup, load_auth_group, missing_grants, placeholder
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "scripts"
@@ -860,6 +862,17 @@ class TestBuildOverlay:
         defaults = (module_path / "default.config.yaml").read_text().splitlines()
         assert f"{version_variable}: v1" in defaults
 
+    def test_industry_instance_space_is_in_the_foundation_instance_spaces(self) -> None:
+        """The personas replacing the industry module's own groups scope instance access to
+        {{ instanceSpaces }}, so the space written into the module has to be one of them —
+        otherwise the deployed project has no group granting access to the model at all."""
+        from setup_project import build_overlay
+
+        mods = build_overlay("industry_domain_extension", "dev", "oslo", [])["variables"]["modules"]
+        instance_space = mods["industry_domain_extension"]["instance_space"]
+        assert instance_space in mods["cdf_project_foundation"]["instanceSpaces"]
+        assert mods["industry_domain_extension_search"]["instance_space"] == instance_space
+
     def test_industry_overlay_uses_industry_views(self) -> None:
         from setup_project import build_overlay
 
@@ -1573,7 +1586,7 @@ class TestRemoveRedundantAuthFiles:
             / "entity.matching.processing.groups.Group.yaml"
         )
         self._make_auth_file(auth)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert len(removed) == 1
         assert not auth.exists()
 
@@ -1584,7 +1597,7 @@ class TestRemoveRedundantAuthFiles:
             tmp_path / "modules" / "contextualization" / "cdf_file_annotation" / "auth" / "file_annotation.Group.yaml"
         )
         self._make_auth_file(auth)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert any("file_annotation" in str(r) for r in removed)
         assert not auth.exists()
 
@@ -1593,7 +1606,7 @@ class TestRemoveRedundantAuthFiles:
 
         auth = tmp_path / "modules" / "tools" / "apps" / "qualitizer" / "auth" / "apps.qualitizer.Group.yaml"
         self._make_auth_file(auth)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert len(removed) == 1
         assert not auth.exists()
 
@@ -1605,19 +1618,111 @@ class TestRemoveRedundantAuthFiles:
             "gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
         ):
             self._make_auth_file(tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth" / name)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
         assert len(removed) == 2
 
-    def test_foundation_groups_grant_the_stream_capabilities_they_replace(self) -> None:
+    _FOUNDATION_AUTH_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "auth"
+    # Each removed industry group and the foundation persona that takes over for it.
+    _INDUSTRY_AUTH_REPLACED_BY: ClassVar[dict[str, str]] = {
+        "datamodels/industry_domain_extension/auth/admin.Group.yaml": "admin",
+        "datamodels/industry_domain_extension/auth/dom_producer.Group.yaml": "producer",
+        "datamodels/industry_domain_extension/auth/ingestion.Group.yaml": "producer",
+        "datamodels/industry_domain_extension/auth/operator.Group.yaml": "producer",
+        "datamodels/industry_domain_extension_search/auth/sol_consumer.Group.yaml": "consumer",
+    }
+
+    def _foundation_group(self, persona: str) -> AuthGroup:
+        return load_auth_group(self._FOUNDATION_AUTH_DIR / f"{persona}.Group.yaml")
+
+    def _resolution(self) -> dict[str, tuple[str, ...]]:
+        """Every space placeholder in the compared groups, as the wizard resolves it for
+        an industry project at ``site=oslo``."""
+        from setup_project import build_overlay
+
+        foundation = build_overlay("industry_domain_extension", "dev", "oslo", [])["variables"]["modules"][
+            "cdf_project_foundation"
+        ]
+        return {
+            placeholder("schemaSpace"): (foundation["schemaSpace"],),
+            placeholder("instanceSpaces"): tuple(foundation["instanceSpaces"]),
+            placeholder("additionalSchemaSpaces"): tuple(foundation["additionalSchemaSpaces"]),
+            # Module-side variables, resolved to the same values for this project.
+            placeholder("enterprise_space"): (foundation["schemaSpace"],),
+            placeholder("instance_space"): (foundation["instanceSpace"],),
+            placeholder("search_space"): ("dm_sol_industry_search",),
+        }
+
+    def test_foundation_personas_grant_every_capability_the_industry_groups_carried(self) -> None:
         """The industry modules' own groups are deleted as redundant (see
-        test_removes_industry_auth_groups), which is only true while the foundation
-        personas grant the stream capabilities those groups carried for the model's
-        Records stream."""
-        auth_dir = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "auth"
-        for persona in ("admin", "producer", "consumer"):
-            group = (auth_dir / f"{persona}.Group.yaml").read_text(encoding="utf-8")
-            assert "streamsAcl" in group, persona
-            assert "streamRecordsAcl" in group, persona
+        test_removes_industry_auth_groups), which is only true while the persona that
+        replaces each one grants its ACLs with at least its actions, at a scope that
+        covers the removed group's — streams for the model's Records stream, location
+        filters for its enterprise/search location filters, and the search-solution schema
+        space for the Search UI.
+
+        Checked per persona, not across all three: an ACL that only ``admin`` has does not
+        make a consumer-level group redundant. Scopes are resolved first, so READ on the
+        industry space plus WRITE on an unrelated one cannot satisfy a requirement for
+        both on the industry space.
+        """
+        resolution = self._resolution()
+        for rel_path, persona in self._INDUSTRY_AUTH_REPLACED_BY.items():
+            removed = load_auth_group(REPO_ROOT / "modules" / rel_path)
+            missing = missing_grants(removed, self._foundation_group(persona), resolution)
+            assert not missing, f"{rel_path}: {persona} is missing {missing}"
+
+    def test_a_grant_on_the_wrong_space_does_not_count(self, tmp_path: Path) -> None:
+        """Negative control for the check above: without scope resolution, WRITE on an
+        unrelated space would satisfy a requirement for WRITE on the industry space."""
+        required = tmp_path / "required.Group.yaml"
+        required.write_text(
+            "name: needs_write_on_the_model\n"
+            "capabilities:\n"
+            "  - dataModelInstancesAcl:\n"
+            "      actions: [READ, WRITE]\n"
+            "      scope:\n"
+            "        spaceIdScope:\n"
+            "          spaceIds:\n"
+            "            - inst_oslo_industry_domain\n"
+        )
+        granted = tmp_path / "granted.Group.yaml"
+        granted.write_text(
+            "name: writes_somewhere_else\n"
+            "capabilities:\n"
+            "  - dataModelInstancesAcl:\n"
+            "      actions: [READ]\n"
+            "      scope:\n"
+            "        spaceIdScope:\n"
+            "          spaceIds:\n"
+            "            - inst_oslo_industry_domain\n"
+            "  - dataModelInstancesAcl:\n"
+            "      actions: [WRITE]\n"
+            "      scope:\n"
+            "        spaceIdScope:\n"
+            "          spaceIds:\n"
+            "            - inst_somewhere_else\n"
+        )
+        missing = missing_grants(load_auth_group(required), load_auth_group(granted), {})
+        assert missing == ["dataModelInstancesAcl WRITE @ inst_oslo_industry_domain"]
+
+        # ...and the same WRITE on the right space does count.
+        granted.write_text(granted.read_text().replace("inst_somewhere_else", "inst_oslo_industry_domain"))
+        assert missing_grants(load_auth_group(required), load_auth_group(granted), {}) == []
+
+    def test_consumer_reads_the_variant_search_schema_space(self) -> None:
+        """Deleting sol_consumer is only safe while the foundation consumer can resolve
+        the search solution model's views."""
+        from setup_project import additional_schema_spaces_for_variant
+
+        consumer = self._foundation_group("consumer")
+        assert placeholder("additionalSchemaSpaces") in consumer.space_ids_for("dataModelsAcl")
+        assert "dm_sol_industry_search" in additional_schema_spaces_for_variant("industry_domain_extension")
+
+    @pytest.mark.parametrize("persona", ["producer", "consumer"])
+    def test_personas_read_the_cdm_units_instance_space(self, persona: str) -> None:
+        """dom_producer and sol_consumer both read cdf_cdm_units instances; instanceSpaces
+        never contains it, so it has to be granted explicitly."""
+        assert "cdf_cdm_units" in self._foundation_group(persona).space_ids_for("dataModelInstancesAcl")
 
     def test_removes_industry_auth_groups(self, tmp_path: Path) -> None:
         """The industry model's own persona groups are covered by the foundation
@@ -1629,15 +1734,135 @@ class TestRemoveRedundantAuthFiles:
         for name in ("admin", "dom_producer", "ingestion", "operator"):
             self._make_auth_file(datamodels / "industry_domain_extension" / "auth" / f"{name}.Group.yaml")
         self._make_auth_file(datamodels / "industry_domain_extension_search" / "auth" / "sol_consumer.Group.yaml")
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("industry_domain_extension", tmp_path)
         assert len(removed) == 5
         assert not (datamodels / "industry_domain_extension" / "auth").exists()
         assert not (datamodels / "industry_domain_extension_search" / "auth").exists()
 
+    def test_keeps_the_unselected_models_auth_groups(self, tmp_path: Path) -> None:
+        """Both models cherry-picked, CFIHOS selected: deleting the industry model's groups
+        would leave its spaces with no persona at all, since the foundation personas are
+        configured for CFIHOS."""
+        from setup_project import remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        industry_admin = datamodels / "industry_domain_extension" / "auth" / "admin.Group.yaml"
+        search_consumer = datamodels / "industry_domain_extension_search" / "auth" / "sol_consumer.Group.yaml"
+        self._make_auth_file(industry_admin)
+        self._make_auth_file(search_consumer)
+        cfihos_owner = (
+            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
+        )
+        self._make_auth_file(cfihos_owner)
+
+        removed = remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
+
+        assert removed == [cfihos_owner]
+        assert industry_admin.exists()
+        assert search_consumer.exists()
+
+    def test_keeps_the_unselected_models_source_ids(self, tmp_path: Path) -> None:
+        """The config writer must follow the same variant rule as the file cleanup: a
+        group file that is kept still needs the source ID its config entry carries.
+        Deleting the key drops the project's value back to the module default
+        (``${..._GROUP_SOURCE_ID}``), so the retained group maps to no IdP group."""
+        from setup_project import _write_config_update, build_overlay
+
+        config = tmp_path / "config.dev.yaml"
+        config.write_text(
+            "environment:\n"
+            "  name: dev\n"
+            "  project: acme-dev\n"
+            "variables:\n"
+            "  modules:\n"
+            "    industry_domain_extension:\n"
+            "      admin_source_id: 11111111-1111-1111-1111-111111111111\n"
+            "      dom_producer_source_id: 22222222-2222-2222-2222-222222222222\n"
+            "    cfihos_oil_and_gas_extension:\n"
+            "      owner_source_id: 33333333-3333-3333-3333-333333333333\n"
+            "      read_source_id: 44444444-4444-4444-4444-444444444444\n"
+        )
+        overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "oslo", [], repo_root=tmp_path)
+        _write_config_update(config, "acme-dev", overlay)
+
+        text = config.read_text()
+        # CFIHOS is the selected model: its groups are removed, so its IDs go.
+        assert "owner_source_id" not in text
+        assert "read_source_id" not in text
+        # The industry model keeps its groups, so it keeps their IDs.
+        assert "11111111-1111-1111-1111-111111111111" in text
+        assert "22222222-2222-2222-2222-222222222222" in text
+
+    def test_removes_the_selected_models_source_ids(self, tmp_path: Path) -> None:
+        """The other direction: selecting industry removes its keys and keeps CFIHOS's."""
+        from setup_project import _write_config_update, build_overlay
+
+        config = tmp_path / "config.dev.yaml"
+        config.write_text(
+            "environment:\n"
+            "  name: dev\n"
+            "  project: acme-dev\n"
+            "variables:\n"
+            "  modules:\n"
+            "    datamodels:\n"
+            "      industry_domain_extension:\n"
+            "        admin_source_id: 11111111-1111-1111-1111-111111111111\n"
+            "      cfihos_oil_and_gas_extension:\n"
+            "        owner_source_id: 33333333-3333-3333-3333-333333333333\n"
+        )
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        _write_config_update(config, "acme-dev", overlay)
+
+        text = config.read_text()
+        assert "admin_source_id" not in text
+        assert "33333333-3333-3333-3333-333333333333" in text
+
+    def test_stale_source_id_keys_belong_to_a_removed_group_module(self) -> None:
+        """Every variant-gated key names a module whose groups the wizard actually
+        removes — otherwise the key would be deleted while its group file stays."""
+        from _pack_config import TOOLS_REDUNDANT_AUTH
+        from setup_project import _STALE_DM_SOURCE_ID_KEYS
+
+        assert set(_STALE_DM_SOURCE_ID_KEYS) <= set(TOOLS_REDUNDANT_AUTH)
+
+    def test_list_is_what_remove_deletes(self, tmp_path: Path) -> None:
+        """--check and the cleanup share one enumeration, so the check cannot report a
+        project clean while the wizard would still delete files from it."""
+        from setup_project import list_redundant_auth_files, remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        for name in ("admin", "dom_producer", "ingestion", "operator"):
+            self._make_auth_file(datamodels / "industry_domain_extension" / "auth" / f"{name}.Group.yaml")
+        self._make_auth_file(
+            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
+        )
+
+        listed = list_redundant_auth_files("industry_domain_extension", tmp_path)
+        assert listed == remove_redundant_auth_files("industry_domain_extension", tmp_path)
+
+    def test_list_skips_the_unselected_models_groups(self, tmp_path: Path) -> None:
+        from setup_project import list_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        cfihos = (
+            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
+        )
+        self._make_auth_file(cfihos)
+        assert list_redundant_auth_files("industry_domain_extension", tmp_path) == []
+        assert list_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path) == [cfihos]
+
+    def test_list_does_not_touch_the_files(self, tmp_path: Path) -> None:
+        from setup_project import list_redundant_auth_files
+
+        auth_file = tmp_path / "modules" / "datamodels" / "industry_domain_extension" / "auth" / "admin.Group.yaml"
+        self._make_auth_file(auth_file)
+        assert list_redundant_auth_files("industry_domain_extension", tmp_path) == [auth_file]
+        assert auth_file.exists()
+
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert removed == []
 
     def test_removes_empty_ctx_auth_dir(self, tmp_path: Path) -> None:
@@ -1645,7 +1870,7 @@ class TestRemoveRedundantAuthFiles:
 
         auth_dir = tmp_path / "modules" / "contextualization" / "cdf_entity_matching" / "auth"
         self._make_auth_file(auth_dir / "entity.matching.processing.groups.Group.yaml")
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert not auth_dir.exists()
 
     def test_leaves_non_empty_ctx_auth_dir(self, tmp_path: Path) -> None:
@@ -1654,7 +1879,7 @@ class TestRemoveRedundantAuthFiles:
         auth_dir = tmp_path / "modules" / "contextualization" / "cdf_entity_matching" / "auth"
         self._make_auth_file(auth_dir / "entity.matching.processing.groups.Group.yaml")
         self._make_auth_file(auth_dir / "other.Group.yaml")  # unrelated file stays
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert auth_dir.exists()
 
     def test_removes_empty_cfihos_auth_dir(self, tmp_path: Path) -> None:
@@ -1666,7 +1891,7 @@ class TestRemoveRedundantAuthFiles:
             "gp_cdf_read_cfihos_oil_gas_data_model.group.yaml",
         ):
             self._make_auth_file(auth_dir / name)
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
         assert not auth_dir.exists()
 
     def test_leaves_non_empty_cfihos_auth_dir(self, tmp_path: Path) -> None:
@@ -1676,7 +1901,7 @@ class TestRemoveRedundantAuthFiles:
         self._make_auth_file(auth_dir / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml")
         self._make_auth_file(auth_dir / "gp_cdf_read_cfihos_oil_gas_data_model.group.yaml")
         self._make_auth_file(auth_dir / "other.group.yaml")  # unrelated file stays
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
         assert auth_dir.exists()
 
     # ── cdf_ingestion (Chunk D: redundant once cdf_project_foundation covers Demo) ──
@@ -1687,7 +1912,7 @@ class TestRemoveRedundantAuthFiles:
         ingestion_auth = tmp_path / "modules" / "common" / "cdf_ingestion" / "auth"
         self._make_auth_file(ingestion_auth / "user.Group.yaml")
         self._make_auth_file(ingestion_auth / "workflow.Group.yaml")
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert len(removed) == 2
         assert not (ingestion_auth / "user.Group.yaml").exists()
         assert not (ingestion_auth / "workflow.Group.yaml").exists()
@@ -1698,7 +1923,7 @@ class TestRemoveRedundantAuthFiles:
         ingestion_auth = tmp_path / "modules" / "common" / "cdf_ingestion" / "auth"
         self._make_auth_file(ingestion_auth / "user.Group.yaml")
         self._make_auth_file(ingestion_auth / "workflow.Group.yaml")
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert not ingestion_auth.exists()
 
     def test_leaves_non_empty_cdf_ingestion_auth_dir(self, tmp_path: Path) -> None:
@@ -1708,14 +1933,14 @@ class TestRemoveRedundantAuthFiles:
         self._make_auth_file(ingestion_auth / "user.Group.yaml")
         self._make_auth_file(ingestion_auth / "workflow.Group.yaml")
         self._make_auth_file(ingestion_auth / "other.Group.yaml")  # unrelated file stays
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert ingestion_auth.exists()
 
     def test_no_op_when_cdf_ingestion_not_installed(self, tmp_path: Path) -> None:
         """Foundation-only projects never ship cdf_ingestion — must not error."""
         from setup_project import remove_redundant_auth_files
 
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert removed == []
 
 
@@ -2206,6 +2431,54 @@ class TestRemoveSyntheticData:
         self._make_files(isa / "data_modeling", "model.datamodel.yaml")
         remove_synthetic_data(self._ISA, tmp_path)
         assert (isa / "data_modeling").exists()
+
+    # ── Industry domain model (ships no synthetic content) ────────────────────
+
+    _INDUSTRY = "industry_domain_extension"
+
+    def _industry_dir(self, tmp_path: Path) -> Path:
+        d = tmp_path / "modules" / "datamodels" / "industry_domain_extension"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def test_industry_variant_removes_nothing(self, tmp_path: Path) -> None:
+        """The industry module ships no sample data, so cleanup leaves it untouched."""
+        from setup_project import remove_synthetic_data
+
+        industry = self._industry_dir(tmp_path)
+        self._make_files(industry / "data_modeling", "model.datamodel.yaml")
+        self._make_files(industry / "streams", "records.Stream.yaml")
+        self._make_files(industry / "locations", "location.yaml")
+        count = remove_synthetic_data(self._INDUSTRY, tmp_path)
+        assert count == 0
+        for name in ("data_modeling", "streams", "locations"):
+            assert (industry / name).exists()
+
+    def test_industry_variant_does_not_touch_other_model_dirs(self, tmp_path: Path) -> None:
+        from setup_project import remove_synthetic_data
+
+        cfihos = self._cfihos_dir(tmp_path)
+        self._make_files(cfihos / "upload_data", "a.csv")
+        assert remove_synthetic_data(self._INDUSTRY, tmp_path) == 0
+        assert (cfihos / "upload_data").exists()
+
+    def test_shipped_industry_module_ships_no_synthetic_content(self) -> None:
+        """Premise of the two tests above, and of the wizard never offering the cleanup
+        for this variant, pinned against the real module.
+
+        The names checked are the ones the implementation would delete, so adding a new
+        synthetic directory or image pattern there widens this guard too.
+        """
+        from setup_project import _CFIHOS_SYNTHETIC_DIRS, _DM_IMAGE_PATTERNS, _ISA_SYNTHETIC_DIRS
+
+        module_dir = REPO_ROOT / "modules" / "datamodels" / "industry_domain_extension"
+        assert module_dir.is_dir()
+        synthetic_dirs = sorted({*_CFIHOS_SYNTHETIC_DIRS, *_ISA_SYNTHETIC_DIRS})
+        for name in synthetic_dirs:
+            assert not (module_dir / name).exists(), f"{name}/ is now shipped — update remove_synthetic_data"
+        image_suffixes = {pattern.removeprefix("*") for pattern in _DM_IMAGE_PATTERNS}
+        images = sorted(path.name for path in module_dir.rglob("*") if path.suffix in image_suffixes)
+        assert images == []
 
 
 # ── setup_project — diagram-annotation redundancy ─────────────────────────────
@@ -3408,15 +3681,74 @@ class TestEnvironmentValidationType:
         assert ENVIRONMENT_VALIDATION_TYPE["prod"] == "prod"
 
 
+# ── setup_project — --check auth enumeration ──────────────────────────────────
+
+
+class TestRunCheckRedundantAuth:
+    """--check must flag every redundant group file the wizard would delete, not only
+    the contextualization ones."""
+
+    def _project(self, tmp_path: Path, variant: str) -> None:
+        (tmp_path / "modules" / "datamodels" / variant).mkdir(parents=True)
+        (tmp_path / "modules" / "sourcesystem").mkdir(parents=True)
+
+    def _auth_file(self, tmp_path: Path, rel: str) -> Path:
+        path = tmp_path / "modules" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("name: group\n")
+        return path
+
+    def test_fails_on_a_leftover_group_for_the_selected_model(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        from setup_project import _run_check
+
+        self._project(tmp_path, "industry_domain_extension")
+        self._auth_file(tmp_path, "datamodels/industry_domain_extension/auth/ingestion.Group.yaml")
+        with pytest.raises(SystemExit) as excinfo:
+            _run_check("industry_domain_extension", tmp_path)
+        assert excinfo.value.code == 1
+        out = capsys.readouterr().out
+        assert "Redundant auth file(s) still present" in out
+        assert "modules/datamodels/industry_domain_extension/auth/ingestion.Group.yaml" in out
+
+    def test_passes_on_a_group_belonging_to_an_unselected_model(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The cleanup keeps that model's groups, so the check must not demand them gone."""
+        from setup_project import _run_check
+
+        self._project(tmp_path, "industry_domain_extension")
+        (tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension").mkdir(parents=True)
+        self._auth_file(
+            tmp_path,
+            "datamodels/cfihos_oil_and_gas_extension/auth/gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
+        )
+        _run_check("industry_domain_extension", tmp_path)
+        assert "Redundant auth file(s) still present" not in capsys.readouterr().out
+
+
 # ── setup_project — stale key removal ─────────────────────────────────────────
 
 
 class TestStaleKeyRemoval:
-    def test_owner_source_id_in_stale_keys(self) -> None:
-        from setup_project import _STALE_CTX_KEYS
+    def test_owner_source_id_stale_for_the_cfihos_variant_only(self) -> None:
+        """CFIHOS's source IDs are stale when CFIHOS is the selected model — its groups
+        are then removed — and must survive when another model is selected."""
+        from setup_project import _stale_config_keys
 
-        assert any("owner_source_id" in k for k in _STALE_CTX_KEYS)
-        assert any("read_source_id" in k for k in _STALE_CTX_KEYS)
+        selected = _stale_config_keys("cfihos_oil_and_gas_extension")
+        assert any("owner_source_id" in k for k in selected)
+        assert any("read_source_id" in k for k in selected)
+
+        other = _stale_config_keys("industry_domain_extension")
+        assert not any("owner_source_id" in k for k in other)
+        assert not any("read_source_id" in k for k in other)
+
+    def test_unknown_variant_removes_no_source_ids(self) -> None:
+        from setup_project import _STALE_CTX_KEYS, _stale_config_keys
+
+        assert _stale_config_keys(None) == _STALE_CTX_KEYS
 
     def test_reserved_word_prefix_in_stale_keys(self) -> None:
         from setup_project import _STALE_CTX_KEYS

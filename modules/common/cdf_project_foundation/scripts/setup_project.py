@@ -289,30 +289,41 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
     "variables.modules.isa_manufacturing_extension.isaInstanceSpace",
     "variables.modules.datamodels.isa_manufacturing_extension.isaSchemaSpace",
     "variables.modules.datamodels.isa_manufacturing_extension.isaInstanceSpace",
-    # CFIHOS DM source IDs — covered by foundation persona groups.
-    "variables.modules.cfihos_oil_and_gas_extension.owner_source_id",
-    "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
-    "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
-    "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
-    # Industry DM group source IDs — the modules' own persona groups are removed as
-    # redundant (see TOOLS_REDUNDANT_AUTH), so these keys would otherwise leave
-    # ${..._GROUP_SOURCE_ID} references the foundation wizard never sets.
-    "variables.modules.industry_domain_extension.admin_source_id",
-    "variables.modules.industry_domain_extension.dom_producer_source_id",
-    "variables.modules.industry_domain_extension.ingestion_source_id",
-    "variables.modules.industry_domain_extension.operator_source_id",
-    "variables.modules.datamodels.industry_domain_extension.admin_source_id",
-    "variables.modules.datamodels.industry_domain_extension.dom_producer_source_id",
-    "variables.modules.datamodels.industry_domain_extension.ingestion_source_id",
-    "variables.modules.datamodels.industry_domain_extension.operator_source_id",
-    "variables.modules.industry_domain_extension_search.sol_consumer_source_id",
-    "variables.modules.datamodels.industry_domain_extension_search.sol_consumer_source_id",
     # cdf_ingestion's own group source ID (Demo pack) — only ever referenced by its
     # own auth/{user,workflow}.Group.yaml, which remove_redundant_auth_files() deletes
     # once cdf_project_foundation's persona groups are present.
     "variables.modules.cdf_ingestion.groupSourceId",
     "variables.modules.common.cdf_ingestion.groupSourceId",
 )
+
+# Data model source-ID keys that go stale only when the wizard removes that module's own
+# groups. Keyed by the same module path as TOOLS_REDUNDANT_AUTH, so one variant rule
+# (``_auth_entry_applies``) gates both: a project that cherry-picked two models keeps the
+# unselected model's groups *and* the source IDs they map to. Deleting a key is not
+# harmless — the module falls back to its ``default.config.yaml`` default, which is an
+# ``${..._GROUP_SOURCE_ID}`` reference the foundation wizard never sets.
+_STALE_DM_SOURCE_ID_KEYS: dict[str, tuple[str, ...]] = {
+    "datamodels/cfihos_oil_and_gas_extension": (
+        "variables.modules.cfihos_oil_and_gas_extension.owner_source_id",
+        "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
+        "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
+        "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
+    ),
+    "datamodels/industry_domain_extension": (
+        "variables.modules.industry_domain_extension.admin_source_id",
+        "variables.modules.industry_domain_extension.dom_producer_source_id",
+        "variables.modules.industry_domain_extension.ingestion_source_id",
+        "variables.modules.industry_domain_extension.operator_source_id",
+        "variables.modules.datamodels.industry_domain_extension.admin_source_id",
+        "variables.modules.datamodels.industry_domain_extension.dom_producer_source_id",
+        "variables.modules.datamodels.industry_domain_extension.ingestion_source_id",
+        "variables.modules.datamodels.industry_domain_extension.operator_source_id",
+    ),
+    "datamodels/industry_domain_extension_search": (
+        "variables.modules.industry_domain_extension_search.sol_consumer_source_id",
+        "variables.modules.datamodels.industry_domain_extension_search.sol_consumer_source_id",
+    ),
+}
 
 # ── Domain helpers ─────────────────────────────────────────────────────────────
 
@@ -788,6 +799,44 @@ def _write_config_fresh(path: Path, env: str, project: str, overlay: dict) -> No
     _ok(t("Created  {path.name}").format(path=path))
 
 
+def _overlay_variant(overlay: dict) -> str | None:
+    """The data model variant an overlay configures, if it says.
+
+    Read from the overlay rather than threaded through every caller, so the keys removed
+    from a config can never disagree with the variant written into that same file.
+
+    Args:
+        overlay: The overlay about to be applied.
+
+    Returns:
+        The variant, or ``None`` when the overlay does not set one.
+    """
+    variant = overlay.get("variables", {}).get("modules", {}).get("cdf_project_foundation", {}).get("dataModelVariant")
+    return variant if isinstance(variant, str) else None
+
+
+def _stale_config_keys(variant: str | None) -> tuple[str, ...]:
+    """Config keys to delete for ``variant``.
+
+    Data model source-ID keys are gated by the same rule as the group files they belong
+    to (``_auth_entry_applies``), so a cherry-picked model that keeps its groups keeps
+    their source IDs. An unknown variant deletes only the unconditional keys: never drop
+    a source ID on a guess.
+
+    Args:
+        variant: The resolved data model variant, or ``None`` if unknown.
+
+    Returns:
+        Every stale key, unconditional ones first.
+    """
+    keys = list(_STALE_CTX_KEYS)
+    if variant is not None:
+        for module_rel, module_keys in _STALE_DM_SOURCE_ID_KEYS.items():
+            if _auth_entry_applies(module_rel, variant):
+                keys.extend(module_keys)
+    return tuple(keys)
+
+
 def _write_config_update(path: Path, project: str, overlay: dict, skip_backup: bool = False) -> bool:
     """Update an existing config file in-place, preserving comments and blank lines.
 
@@ -827,7 +876,7 @@ def _write_config_update(path: Path, project: str, overlay: dict, skip_backup: b
             changed = changed or c
 
     # Remove stale standalone-module keys now covered by cdf_project_foundation.
-    for stale in _STALE_CTX_KEYS:
+    for stale in _stale_config_keys(_overlay_variant(overlay)):
         if _yaml_find_line(lines, stale) is not None:
             _yaml_delete_key(lines, stale)
             changed = True
@@ -904,41 +953,97 @@ def _rmdir_if_empty(directory: Path) -> None:
         directory.rmdir()
 
 
-def remove_redundant_auth_files(repo_root: Path | None = None) -> list[Path]:
-    """Remove auth group files covered by cdf_project_foundation.
+def _auth_entry_applies(module_rel: str, variant: str) -> bool:
+    """True when a TOOLS_REDUNDANT_AUTH entry applies to the resolved variant.
 
-    Covers contextualization modules (entity matching, file annotation) and
-    tools/apps modules (qualitizer) whose standalone auth becomes redundant
-    once the foundation persona groups are deployed. Removes each module's
-    ``auth/`` directory too once it is left empty.
+    Entries outside ``datamodels/`` always apply. A data model entry applies only to its
+    own variant — ``datamodels/<variant>`` and its ``_search`` companion.
+
+    Args:
+        module_rel: Module path relative to ``modules/``.
+        variant: The resolved data model variant.
+
+    Returns:
+        Whether the entry's auth files may be removed.
+    """
+    domain, _, module_name = module_rel.partition("/")
+    if domain != "datamodels":
+        return True
+    return module_name == variant or module_name == f"{variant}_search"
+
+
+def list_redundant_auth_files(variant: str, repo_root: Path | None = None) -> list[Path]:
+    """Every auth group file present that cdf_project_foundation's personas cover.
+
+    Read-only. ``remove_redundant_auth_files`` and ``--check`` both work from this list,
+    so the check can never call a project clean while the wizard would still delete files
+    from it.
+
+    Covers contextualization modules (entity matching, file annotation) and tools/apps and
+    data model modules whose standalone auth becomes redundant once the foundation persona
+    groups are deployed.
+
+    A data model module's groups are only redundant when the foundation personas are
+    configured for *that* model, so an entry under ``datamodels/`` is skipped unless it
+    belongs to ``variant``. Without that gate, a project that cherry-picked two models
+    would lose the unselected model's groups while no persona grants its spaces.
+
+    Args:
+        variant: The resolved data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The redundant files that exist, contextualization modules first.
     """
     modules_root = get_pack_root(repo_root) / "modules"
-    removed: list[Path] = []
+    found: list[Path] = []
 
     # Contextualization modules.
     ctx_dir = get_contextualization_dir(repo_root)
     for module_dir in list_installed_contextualization_modules(repo_root):
-        auth_dir = ctx_dir / module_dir / "auth"
         for rel_path in CONTEXTUALIZATION_REDUNDANT_AUTH[module_dir]:
             auth_file = ctx_dir / module_dir / rel_path
             if auth_file.exists():
-                auth_file.unlink()
-                removed.append(auth_file)
-                _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
-        _rmdir_if_empty(auth_dir)
+                found.append(auth_file)
 
-    # Tools / apps modules.
+    # Tools / apps / data model modules.
     for module_rel, auth_files in TOOLS_REDUNDANT_AUTH.items():
+        if not _auth_entry_applies(module_rel, variant):
+            continue
         module_dir = modules_root / module_rel
         if not module_dir.is_dir():
             continue
-        auth_dir = module_dir / "auth"
         for rel_path in auth_files:
             auth_file = module_dir / rel_path
             if auth_file.exists():
-                auth_file.unlink()
-                removed.append(auth_file)
-                _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
+                found.append(auth_file)
+
+    return found
+
+
+def remove_redundant_auth_files(variant: str, repo_root: Path | None = None) -> list[Path]:
+    """Remove the auth group files ``list_redundant_auth_files`` reports.
+
+    Removes each module's ``auth/`` directory too once it is left empty.
+
+    Args:
+        variant: The resolved data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The auth files removed, in the order they were deleted.
+    """
+    modules_root = get_pack_root(repo_root) / "modules"
+    removed: list[Path] = []
+
+    for auth_file in list_redundant_auth_files(variant, repo_root):
+        auth_file.unlink()
+        removed.append(auth_file)
+        _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
+
+    # Only directories this call emptied are candidates; an auth/ directory that was
+    # already empty is not this function's to delete.
+    for auth_dir in dict.fromkeys(auth_file.parent for auth_file in removed):
         _rmdir_if_empty(auth_dir)
 
     return removed
@@ -2042,7 +2147,7 @@ def _finalize_wizard(
                 path.unlink()
                 _ok(t("Deleted  {path.name}  (not in selected environments)").format(path=path))
 
-    removed = remove_redundant_auth_files(repo_root)
+    removed = remove_redundant_auth_files(variant, repo_root)
     patched = patch_cfihos_auth_for_missing_search(repo_root)
     created_cdm_space = restore_cdm_space_file(variant, repo_root)
     _cleanup_file_annotation_module(repo_root)
@@ -2141,10 +2246,11 @@ def _run_wizard(
         site, installed_ss, repo_root
     )
     app_owner = _prompt_app_owner(installed_ctx, existing["app_owner"])
-    # No data model extension installed under "cdm" — nothing for remove_synthetic_data
-    # to clean up. Demo pack needs its synthetic data to function — always keep it,
-    # no need to ask.
-    keep_synthetic = True if variant == "cdm" or pack_kind == "demo" else _prompt_synthetic_data()
+    # industry_domain_extension ships only production resources (auth, data_modeling,
+    # data_sets, locations, streams), so there is nothing to offer to delete.
+    keep_synthetic = (
+        True if variant in ("cdm", "industry_domain_extension") or pack_kind == "demo" else _prompt_synthetic_data()
+    )
 
     env_dirty = _env_values_dirty(env_vals, original_env_vals)
     _show_wizard_review(targets, project_names, env_dirty)
@@ -2365,12 +2471,9 @@ def _run_check(
             if errs:
                 all_errors[path.name] = errs
 
-        ctx_dir = get_contextualization_dir(repo_root)
-        stale_auth: list[Path] = []
-        for module_dir in list_installed_contextualization_modules(repo_root):
-            for rel_path in CONTEXTUALIZATION_REDUNDANT_AUTH[module_dir]:
-                if (ctx_dir / module_dir / rel_path).exists():
-                    stale_auth.append(ctx_dir / module_dir / rel_path)
+        # Same enumeration the cleanup uses, so the check and the wizard cannot disagree
+        # about which files are redundant for this variant.
+        stale_auth = list_redundant_auth_files(variant, repo_root)
 
         missing_cdm_space = variant == "cdm" and not (get_pack_root(repo_root) / _CDM_INSTANCE_SPACE_REL_PATH).exists()
 
@@ -2395,7 +2498,7 @@ def _run_check(
         if stale_auth:
             print(t("ERROR: Redundant auth file(s) still present (covered by cdf_project_foundation):"))
             for p in stale_auth:
-                print(f"  {p.relative_to(ctx_dir.parent.parent)}")
+                print(f"  {p.relative_to(pack_root)}")
             print(f"\n  {t('Run: python scripts/setup_project.py -y')}")
             sys.exit(1)
         if missing_cdm_space:

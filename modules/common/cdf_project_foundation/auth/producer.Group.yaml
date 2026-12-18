@@ -42,6 +42,16 @@ capabilities:
         spaceIdScope:
           spaceIds:
             - cdf_cdm
+            - cdf_cdm_units
+  - locationFiltersAcl:
+      # Scoped to all, not to the installed model's filter IDs. idScope is supported for
+      # this ACL, but the ids differ per variant and the CDM variant installs no location
+      # filter at all, so a variant-aware scope needs a wizard-written variable. Tracked
+      # separately; see README -> Access Groups. READ on a filter definition grants no
+      # access to the instances behind it.
+      actions: [READ]
+      scope:
+        all: {}
   - timeSeriesAcl:
       actions: [READ, WRITE]
       scope:
