@@ -34,7 +34,9 @@ def test_tag_overrides_asset_reverse_relations(name: str, source: str, identifie
 def test_reverse_relations_pair_with_local_forward_properties() -> None:
     model = DataModelApply.load((MODEL_DIR / "enterprise.DataModel.yaml").read_text(encoding="utf-8"))
     views = [
-        ViewApply.load(path.read_text(encoding="utf-8")) for path in sorted((MODEL_DIR / "views").glob("*.View.yaml"))
+        ViewApply.load(path.read_text(encoding="utf-8"))
+        for path in sorted((MODEL_DIR / "views").glob("*.View.yaml"))
+        if path.name != "AlarmRecord.View.yaml"  # Record views belong to a stream, not the graph model.
     ]
     by_id = {view.as_id(): view for view in views}
     assert len(by_id) == len(views), "Duplicate enterprise view ID"
