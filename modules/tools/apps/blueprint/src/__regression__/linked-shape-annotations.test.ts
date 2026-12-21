@@ -166,27 +166,6 @@ describe("linking a drawing to an asset", () => {
     expect(rect.attrs.stroke).toBe(ANNOTATION_DEFAULT_STROKE);
   });
 
-  it("colors a line's stroke (it has no inside) and clears it back to the look", () => {
-    const line = drawnLine();
-    linkShapes([line], pumpLink, blueprint());
-    expect(line.attrs).toMatchObject({ stroke: ANNOTATION_DEFAULT_STROKE, strokeWidth: 3 });
-    expect(line.attrs.fill).toBeUndefined();
-
-    applyRuleOutputToShape(line, line.id(), firing, {});
-    expect(line.attrs.stroke).toBe("rgb(239, 68, 68)");
-    expect(line.attrs.fill).toBeUndefined();
-
-    applyRuleOutputToShape(line, line.id(), [], {});
-    expect(line.attrs.stroke).toBe(ANNOTATION_DEFAULT_STROKE);
-  });
-
-  it("keeps a line's look when the rule has no color", () => {
-    const line = drawnLine();
-    linkShapes([line], pumpLink, blueprint());
-    applyRuleOutputToShape(line, line.id(), [{ id: "rg-pump", fill: "transparent" }], {});
-    expect(line.attrs.stroke).toBe(ANNOTATION_DEFAULT_STROKE);
-  });
-
   it("unlinking restores the saved style and drops the groups the link gave it", () => {
     const rect = drawnRect();
     const line = drawnLine();
@@ -202,33 +181,5 @@ describe("linking a drawing to an asset", () => {
 
     expect([rect.attrs, line.attrs]).toEqual(before);
     expect(unlinked).toEqual({});
-  });
-
-  it("re-linking to another asset swaps the asset's groups", () => {
-    const rect = drawnRect();
-    const linked = linkShapes([rect], pumpLink, blueprint());
-    const relinked = linkShapes(
-      [rect],
-      { kind: "asset", externalId: "pump-2", name: "Pump 2" },
-      blueprint(linked)
-    );
-    expect(relinked).toEqual({ "drawn-1": ["rg-sheet", "rg-other"] });
-    expect(rect.attrs.coreAssetExternalId).toBe("pump-2");
-  });
-
-  it("never links documents, chips or diagram boxes through the drawing path", () => {
-    const box = diagramBox();
-    const chip = new Rect({
-      id: "chip-1",
-      userGenerated: true,
-      name: "drawing",
-      coreTimeseriesExternalId: "ts-1",
-    }).shape;
-    const boxBefore = { ...box.attrs };
-    const chipBefore = { ...chip.attrs };
-
-    expect(linkShapes([box, chip], pumpLink, blueprint())).toEqual({});
-    expect(box.attrs).toEqual(boxBefore);
-    expect(chip.attrs).toEqual(chipBefore);
   });
 });

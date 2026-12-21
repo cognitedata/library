@@ -12,7 +12,6 @@ import { konvaNodeRuleKey } from "@/Blueprint/utils/rule-shape-keys";
 import { HISTORY_LABELS } from "@/ornate/history/labels";
 import { LOCKED_REASON, buildNodeIndex, isNodeFrozen } from "@/ornate/lock/frozen";
 import type { CogniteOrnate } from "@/ornate/ornate";
-import { sheetCopiesEnabled } from "@/ornate/shapes/file-url/sheet-copy-view";
 import type { OrnateFileAnnotation } from "@/ornate/shapes/file-url/types";
 import type { InstanceReference } from "@/utils/cdf/instance-reference";
 import { createLogger } from "@/utils/logger";
@@ -224,7 +223,6 @@ export function createFileVersionSource(
         skipChecks.push({ sheetId, sourceId: ANNOTATION_UPDATE_SOURCE_ID });
       const result: SourceCheckResult = { changes: [], errors: [], skipChecks };
       for (const sheet of sheets) known.delete(sheet.id);
-      if (!(await sheetCopiesEnabled(client))) return result;
       for (const sheet of sheets) {
         const { id, node } = sheet;
         if (signal.aborted) break;

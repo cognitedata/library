@@ -1,13 +1,13 @@
 import { useSettingsViewModel } from "@/Blueprint/hooks/useSettingsViewModel";
 import type { ResourceViewConfig } from "@/Blueprint/service/app-settings.service";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/aura/tooltip";
 import { useAppConfig } from "@/contexts/AppConfigContext";
+import { Tooltip } from "@cognite/cogs.js";
 import { Divider, Flex } from "@cognite/cogs.js";
 
 function ViewConfigDisplay({ label, value }: { label: string; value: ResourceViewConfig }) {
   return (
-    <div style={{ marginBottom: 24 }}>
-      <h3 style={{ marginBottom: 12, fontSize: 16, fontWeight: 600 }}>{label}</h3>
+    <div className="mb-6">
+      <h3 className="mb-3 text-base font-semibold">{label}</h3>
       <Flex gap={12} direction="column">
         {(
           [
@@ -17,16 +17,8 @@ function ViewConfigDisplay({ label, value }: { label: string; value: ResourceVie
           ] as const
         ).map(([fieldLabel, field]) => (
           <Flex key={field} gap={8} alignItems="center">
-            <span style={{ width: 140, fontSize: 14, color: "#6b7280" }}>{fieldLabel}</span>
-            <span
-              style={{
-                flex: 1,
-                fontSize: 14,
-                fontFamily: "monospace",
-                fontWeight: 500,
-                color: "#374151",
-              }}
-            >
+            <span className="w-[140px] text-sm text-gray-500">{fieldLabel}</span>
+            <span className="flex-1 font-mono text-sm font-medium text-gray-700">
               {value[field]}
             </span>
           </Flex>
@@ -46,7 +38,7 @@ function GroupList({
   emptyText: string;
 }) {
   if (ids.length === 0) {
-    return <span style={{ fontSize: 13, color: "#9ca3af", fontStyle: "italic" }}>{emptyText}</span>;
+    return <span className="text-[13px] italic text-gray-400">{emptyText}</span>;
   }
 
   return (
@@ -56,33 +48,15 @@ function GroupList({
         const name = nameMap.get(key);
         return (
           <Flex key={key} gap={6} alignItems="center">
-            <span style={{ fontSize: 13, fontWeight: 500, color: "#374151" }}>{name ?? key}</span>
+            <span className="text-[13px] font-medium text-gray-700">{name ?? key}</span>
             {name && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      width: 14,
-                      height: 14,
-                      borderRadius: "50%",
-                      border: "1px solid #d1d5db",
-                      background: "transparent",
-                      cursor: "default",
-                      fontSize: 9,
-                      fontWeight: 700,
-                      color: "#9ca3af",
-                      lineHeight: 1,
-                      flexShrink: 0,
-                    }}
-                  >
-                    i
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="right">ID: {key}</TooltipContent>
+              <Tooltip content={`ID: ${key}`} placement="right">
+                <button
+                  type="button"
+                  className="inline-flex h-3.5 w-3.5 shrink-0 cursor-default items-center justify-center rounded-full border border-gray-300 bg-transparent text-[9px] leading-none font-bold text-gray-400"
+                >
+                  i
+                </button>
               </Tooltip>
             )}
           </Flex>
@@ -109,52 +83,28 @@ function AccessControlDisplay({ vm }: { vm: ReturnType<typeof useSettingsViewMod
 
   return (
     <div>
-      <Flex alignItems="center" justifyContent="space-between" style={{ marginBottom: 12 }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Access Control</h3>
+      <Flex alignItems="center" justifyContent="space-between" className="mb-3">
+        <h3 className="m-0 text-base font-semibold">Access Control</h3>
       </Flex>
 
-      <Flex gap={8} alignItems="center" style={{ marginBottom: 16 }}>
-        <span style={{ width: 140, fontSize: 14, color: "#6b7280" }}>Your Role</span>
+      <Flex gap={8} alignItems="center" className="mb-4">
+        <span className="w-[140px] text-sm text-gray-500">Your Role</span>
         <Flex gap={6} alignItems="center">
-          <span
-            style={{ fontSize: 14, fontWeight: 600, color: "#374151", textTransform: "capitalize" }}
-          >
-            {roleLabels[role]}
-          </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 16,
-                  height: 16,
-                  borderRadius: "50%",
-                  border: "1px solid #d1d5db",
-                  background: "transparent",
-                  cursor: "default",
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: "#9ca3af",
-                  lineHeight: 1,
-                  flexShrink: 0,
-                }}
-              >
-                i
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">{roleDescriptions[role]}</TooltipContent>
+          <span className="text-sm font-semibold capitalize text-gray-700">{roleLabels[role]}</span>
+          <Tooltip content={roleDescriptions[role]} placement="right">
+            <button
+              type="button"
+              className="inline-flex h-4 w-4 shrink-0 cursor-default items-center justify-center rounded-full border border-gray-300 bg-transparent text-[10px] leading-none font-bold text-gray-400"
+            >
+              i
+            </button>
           </Tooltip>
         </Flex>
       </Flex>
 
       <Flex gap={16} direction="column">
         <div>
-          <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginBottom: 6 }}>
-            Superuser Groups
-          </span>
+          <span className="mb-1.5 block text-[13px] text-gray-500">Superuser Groups</span>
           <GroupList
             ids={accessControl.superuserGroupIds}
             nameMap={groupNameMap}
@@ -163,9 +113,7 @@ function AccessControlDisplay({ vm }: { vm: ReturnType<typeof useSettingsViewMod
         </div>
 
         <div>
-          <span style={{ display: "block", fontSize: 13, color: "#6b7280", marginBottom: 6 }}>
-            Editor Groups
-          </span>
+          <span className="mb-1.5 block text-[13px] text-gray-500">Editor Groups</span>
           <GroupList
             ids={accessControl.editorGroupIds}
             nameMap={groupNameMap}
@@ -174,7 +122,7 @@ function AccessControlDisplay({ vm }: { vm: ReturnType<typeof useSettingsViewMod
         </div>
       </Flex>
 
-      <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 12, fontStyle: "italic" }}>
+      <p className="mt-3 text-xs italic text-gray-400">
         Access control groups are deployed with the Cognite Toolkit module and are read-only here.
       </p>
     </div>
@@ -188,11 +136,9 @@ function DataModelSettingsDisplay({ vm }: { vm: ReturnType<typeof useSettingsVie
 
   return (
     <div>
-      <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, marginBottom: 12 }}>
-        Data Model Settings
-      </h3>
+      <h3 className="m-0 mb-3 text-base font-semibold">Data Model Settings</h3>
 
-      <p style={{ margin: "0 0 16px", fontSize: 12, color: "#6b7280", lineHeight: 1.45 }}>
+      <p className="m-0 mb-4 text-xs leading-[1.45] text-gray-500">
         Asset, Time Series, and File view mappings are deployed with the Cognite Toolkit module
         config node (<code>blueprint_config</code>) and are read-only here.
       </p>
@@ -202,7 +148,7 @@ function DataModelSettingsDisplay({ vm }: { vm: ReturnType<typeof useSettingsVie
         if (!value) return null;
         return (
           <div key={key}>
-            {index > 0 ? <Divider style={{ margin: "12px 0" }} /> : null}
+            {index > 0 ? <Divider className="my-3" /> : null}
             <ViewConfigDisplay label={key} value={value} />
           </div>
         );
@@ -217,23 +163,21 @@ export function Settings() {
 
   if (isLoading) {
     return (
-      <div style={{ padding: 32 }}>
-        <p style={{ color: "#6b7280" }}>Loading settings...</p>
+      <div className="p-8">
+        <p className="text-gray-500">Loading settings...</p>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: 960, margin: "0 auto", padding: "32px 24px" }}>
-      <h2 className="text-2xl font-bold mb-2">Application Settings</h2>
-      <p style={{ marginBottom: 32, color: "#6b7280", fontSize: 14 }}>
+    <div className="mx-auto max-w-[960px] px-6 py-8">
+      <h2 className="mb-2 text-2xl font-bold">Application Settings</h2>
+      <p className="mb-8 text-sm text-gray-500">
         Read-only reference of the project configuration deployed via Cognite Toolkit.
       </p>
 
-      <div
-        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, alignItems: "start" }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      <div className="grid grid-cols-2 items-start gap-12">
+        <div className="flex flex-col gap-8">
           <AccessControlDisplay vm={vm} />
         </div>
         <DataModelSettingsDisplay vm={vm} />

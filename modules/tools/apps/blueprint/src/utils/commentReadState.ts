@@ -17,17 +17,6 @@ export function markShapeSeen(blueprintId: string, shapeId: string, timestampMs:
   }
 }
 
-export function getLastSeenShape(blueprintId: string, shapeId: string): number | null {
-  try {
-    const v = localStorage.getItem(`${PREFIX_SHAPE}${blueprintId}_${shapeId}`);
-    if (!v) return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
-}
-
 export function markBlueprintCommentsSeen(blueprintId: string, timestampMs: number): void {
   try {
     localStorage.setItem(`${PREFIX_BLUEPRINT}${blueprintId}`, String(timestampMs));

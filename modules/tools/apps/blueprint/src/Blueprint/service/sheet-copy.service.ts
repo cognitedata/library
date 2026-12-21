@@ -1,5 +1,5 @@
 import { getFileFromCDF } from "@/ornate/shapes/file-url/cdf";
-import { sheetCopyView } from "@/ornate/shapes/file-url/sheet-copy-view";
+import { sheetCopyView } from "@/utils/cdf/blueprint-views";
 import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import { uploadCogniteFileContent, upsertCogniteFileNode } from "@/utils/cdf/cognite-file-node";
 import { getHttpStatus, withDmsLeafRetry } from "@/utils/cdf/dms-concurrency";

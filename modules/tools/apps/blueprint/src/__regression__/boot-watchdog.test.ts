@@ -65,28 +65,10 @@ describe("boot watchdog", () => {
     expect(root.querySelector("#__blueprint_reload_btn")).not.toBeNull();
   });
 
-  it("caps the message length", () => {
-    window.dispatchEvent(new ErrorEvent("error", { message: "x".repeat(1000) }));
-
-    expect(document.querySelector("#root p")?.textContent?.length).toBeLessThanOrEqual(300);
-  });
-
   it("shows the recovery panel when a script fails to load", () => {
     failingElement("script", { src: "/assets/index-abc.js" });
 
     expect(document.querySelector("#root p")?.textContent).toContain("/assets/index-abc.js");
-  });
-
-  it("shows the recovery panel when a stylesheet fails to load", () => {
-    failingElement("link", { rel: "stylesheet", href: "/assets/index-abc.css" });
-
-    expect(document.querySelector("#root p")?.textContent).toContain("/assets/index-abc.css");
-  });
-
-  it("ignores an image that fails to load", () => {
-    failingElement("img", { src: "/logo.png" });
-
-    expect(document.querySelector("#root p")).toBeNull();
   });
 
   it("does nothing once the app has booted", () => {

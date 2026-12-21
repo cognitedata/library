@@ -270,9 +270,8 @@ export function deriveShapeRuleGroups(
 }
 
 /**
- * Scope as it is kept in memory: lost tags recovered (`repairRuleGroupTags`), then every linked
- * shape's assignments derived from the scope. Runs on load, before anything reads assignments.
- * Returns the same objects when nothing changed.
+ * Scope as it is kept in memory: every linked shape's assignments derived from the scope.
+ * Runs on load, before anything reads assignments. Returns the same objects when nothing changed.
  */
 export function applyRuleScope<
   B extends Pick<
@@ -282,76 +281,9 @@ export function applyRuleScope<
 >(
   blueprint: B,
   kinds: ViewKinds
-): { ruleGroups: B["ruleGroups"]; shapeRuleGroups: Record<string, string[]>; repaired: string[] } {
-  const repaired = repairRuleGroupTags(blueprint, kinds);
-  const ruleGroups = withRepairedTags(blueprint.ruleGroups ?? [], repaired);
-  const shapeRuleGroups = deriveShapeRuleGroups({ ...blueprint, ruleGroups }, kinds);
+): { ruleGroups: B["ruleGroups"]; shapeRuleGroups: Record<string, string[]> } {
   return {
-    ruleGroups: repaired.size > 0 ? ruleGroups : blueprint.ruleGroups,
-    shapeRuleGroups,
-    repaired: [...repaired.keys()],
+    ruleGroups: blueprint.ruleGroups,
+    shapeRuleGroups: deriveShapeRuleGroups(blueprint, kinds),
   };
-}
-
-/**
- * Tags lost before tags were saved, recovered from the stored assignments. A group qualifies when
- * it has no tags, isn't in a bulk-apply bundle, and every shape it is stored on is a linked shape
- * (no sheet, no unlinked shape: "All" groups are always stored on those). It gets the tags of those
- * shapes' resources when they are one resource, or, for groups whose rules don't already run on
- * every asset (time series and relation groups were only ever scoped by their assignments), when
- * they are several. Returns the repaired groups by id; empty when nothing qualifies.
- */
-export function repairRuleGroupTags(
-  blueprint: Pick<
-    BlueprintDefinition,
-    "ornateShapes" | "shapeRuleGroups" | "ruleGroups" | "ruleBundles"
-  >,
-  kinds: ViewKinds
-): Map<string, string[]> {
-  const repaired = new Map<string, string[]>();
-  const bulk = bulkApplyGroupIds(blueprint);
-  const links = linkedShapes(blueprint);
-  const storedOn = new Map<string, string[]>();
-  for (const [key, ids] of Object.entries(blueprint.shapeRuleGroups ?? {})) {
-    for (const id of ids ?? []) {
-      const keys = storedOn.get(id) ?? [];
-      keys.push(key);
-      storedOn.set(id, keys);
-    }
-  }
-  for (const group of blueprint.ruleGroups ?? []) {
-    if ((group.tags ?? []).some((tag) => tag.trim()) || bulk.has(group.id)) continue;
-    const keys = storedOn.get(group.id) ?? [];
-    if (keys.length === 0) continue;
-    const resources = new Set<string>();
-    let allLinked = true;
-    for (const key of keys) {
-      const link = links.get(key);
-      if (!link) {
-        allLinked = false;
-        break;
-      }
-      resources.add(link.externalId);
-    }
-    if (!allLinked || resources.size === 0) continue;
-    const spreadsOverAssets = (group.rules ?? []).some(
-      (rule) =>
-        (rule.propertyBinding ?? []).some((b) => b.relationType !== "reverse_direct") &&
-        ruleRunsOnKind(rule, "asset", kinds)
-    );
-    if (resources.size > 1 && spreadsOverAssets) continue;
-    repaired.set(group.id, [...resources].sort());
-  }
-  return repaired;
-}
-
-/** `ruleGroups` with the repaired tags applied (the input itself when there are none). */
-export function withRepairedTags<G extends Pick<RuleGroup, "id" | "tags">>(
-  ruleGroups: G[],
-  repaired: ReadonlyMap<string, string[]>
-): G[] {
-  if (repaired.size === 0) return ruleGroups;
-  return ruleGroups.map((group) =>
-    repaired.has(group.id) ? { ...group, tags: repaired.get(group.id) } : group
-  );
 }

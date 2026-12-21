@@ -104,5 +104,3 @@ export const useRenameBlueprintMutation = (
     },
   });
 };
-
-export default useRenameBlueprintMutation;

@@ -6,7 +6,7 @@ import { HISTORY_LABELS } from "../history/labels";
 import { buildNodeIndex, partitionFrozen } from "../lock/frozen";
 import type { CogniteOrnate } from "../ornate";
 import type { ToolNodeStyle, ToolType } from "../tools/types";
-import { bakeTextScale, effectiveFontSize } from "../utils/text-resize";
+import { effectiveFontSize } from "../utils/text-resize";
 import { isUserHidden } from "../visibility";
 
 /**
@@ -94,7 +94,6 @@ export function readNodeStyle(node: Konva.Node, family: StyleFamily): ToolNodeSt
   }
   for (const prop of FAMILY_PROPS[family]) {
     if (prop === "fontSize") {
-      // The size it shows at: older text may still carry a resize scale.
       if (node.attrs.fontSize !== undefined) out.fontSize = String(effectiveFontSize(node));
     } else if (prop === "strokeWidth" || prop === "textBorderWidth") {
       const v = pick(prop);
@@ -159,8 +158,6 @@ export function applyStyleToNodes(
       if (raw === undefined) continue;
       const value = prop === "fontSize" ? Number(raw) : savedFrameValue(prop, raw);
       if (prop === "fontSize" && !Number.isFinite(value)) continue;
-      // A new size replaces any leftover resize scale, so the number is what you see.
-      if (prop === "fontSize") bakeTextScale(node);
       if (node.attrs[prop] !== value) {
         node.setAttr(prop, value);
         touched = true;

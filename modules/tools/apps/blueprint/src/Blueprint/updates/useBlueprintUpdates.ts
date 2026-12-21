@@ -71,9 +71,6 @@ import { type ReviewSheet, reportRowIds, reviewUpdates, unreadRowPrefixes } from
 
 const log = createLogger("useBlueprintUpdates");
 
-/** Blueprints whose older comments were backfilled this session (once each). */
-const commentBackfillStarted = new Set<string>();
-
 type ToastApi = ReturnType<typeof useToast>;
 
 /** How long after the last edit the changes are worked out again. */
@@ -185,7 +182,7 @@ const AFTER_ATTRS = [
  */
 export function useBlueprintUpdates(options: UseBlueprintUpdatesOptions): BlueprintUpdates {
   const { blueprintId, canEdit, ready, ornate, blueprintRef, shapeRuleGroupsRef } = options;
-  const { client, blueprintService } = useServiceContext();
+  const { client } = useServiceContext();
   const { config } = useAppConfig();
   const setBlueprint = useSetRecoilState(activeBlueprintAtom);
   const setPinnedCards = useSetRecoilState(pinnedAssetCardsAtom);
@@ -217,16 +214,6 @@ export function useBlueprintUpdates(options: UseBlueprintUpdatesOptions): Bluepr
     if (!customSources && ornate && ready)
       return maintainSheetCopies(client, ornate, canEdit, removedNotice, deniedNotice);
   }, [customSources, client, ornate, ready, canEdit, removedNotice, deniedNotice]);
-  useEffect(() => {
-    const blueprint = blueprintRef.current;
-    if (!canEdit || !ready || !blueprint) return;
-    const key = `${client.project}:${blueprintId}`;
-    if (commentBackfillStarted.has(key)) return;
-    commentBackfillStarted.add(key);
-    Promise.resolve(blueprintService?.backfillCommentContext?.(blueprintId, blueprint)).catch(
-      (error: unknown) => log.warn("Could not save context on older comments", error)
-    );
-  }, [canEdit, ready, client, blueprintId, blueprintService, blueprintRef]);
   const defaultSources = useMemo(() => {
     const store = createAnnotationStore(
       getAnnotationsFromCDF(client, diagramAnnotationTriplet(config))

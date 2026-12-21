@@ -5,17 +5,13 @@ import { isAdditiveSelectEvent } from "../select-modifier";
 
 import type { OrnateShapeConfig } from "../../shapes";
 
-import { createLogger } from "@/utils/logger";
 import { getAttachmentHostId } from "../../attachment";
 import { buildNodeIndex, isNodeFrozen, reportFrozenSelection } from "../../lock/frozen";
 import type { CogniteOrnate } from "../../ornate";
-import { isOrnateSelectionDebugEnabled } from "../../selection-debug";
 import { MIN_HIT_SCREEN_PX } from "../../shapes/min-hit-area";
 import { truthy } from "../../utils/types";
 import { isUserHidden } from "../../visibility";
 import type { Tool, ToolType } from "../types";
-
-const log = createLogger("select-tool");
 
 const MOUSE_DRAG_THRESHOLD_PX = 5;
 
@@ -203,14 +199,6 @@ export class SelectTool implements Tool {
       this.lockedGesture = nodes.length > 0 && nodes.every((node) => isNodeFrozen(node, index));
       return;
     }
-    if (isOrnateSelectionDebugEnabled()) {
-      // eslint-disable-next-line no-console
-      log.debug("[SelectTool] onMouseDown target:", {
-        className: e.target.getClassName(),
-        id: e.target.id(),
-        attrs: { ...e.target.attrs },
-      });
-    }
     const currentTransformerNodeIds = this.ornate.transformer.nodes().map((node) => node.id());
     this.lockedGesture = false;
     this.lockedAttemptReported = false;
@@ -361,17 +349,6 @@ export class SelectTool implements Tool {
       } else if (!mouseHasMoved) {
         startTextEdit(this.ornate, this.initialTarget);
       }
-    }
-
-    if (isOrnateSelectionDebugEnabled()) {
-      // eslint-disable-next-line no-console
-      log.debug("[SelectTool] onMouseUp", {
-        initialTargetIsSelectable,
-        canResolveViaGroup,
-        initialTargetWasSelected,
-        mouseHasMoved,
-        transformerNodeIds: this.ornate.transformer.nodes().map((n) => n.id()),
-      });
     }
 
     if (!initialTargetWasSelected && this.initialTarget) {

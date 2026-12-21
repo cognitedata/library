@@ -10,8 +10,6 @@ import { Button, Flex, Input, Overline, Title, Tooltip } from "@cognite/cogs.js"
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { DrawerWrapper } from "./elements";
-
 type LibraryRow = { id: string; name: string; tags?: string[]; ruleGroupIds?: string[] };
 
 export type ImportRulesTabbedPanelProps = {
@@ -140,24 +138,14 @@ export const ImportRulesTabbedPanel = ({
   };
 
   return (
-    <DrawerWrapper
-      style={{
-        padding: 0,
-        display: "flex",
-        flexDirection: "column",
-        flex: 1,
-        minHeight: 0,
-        height: "100%",
-        overflow: "hidden",
-      }}
-    >
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden p-0">
       {/* Header */}
       <Flex
         alignItems="center"
         justifyContent="space-between"
-        style={{ padding: "12px 16px", borderBottom: "1px solid #e5e7eb", flexShrink: 0 }}
+        className="shrink-0 border-b border-gray-200 px-4 py-3"
       >
-        <Title level={3} style={{ margin: 0 }}>
+        <Title level={3} className="!m-0">
           Import Rules
         </Title>
         <Tooltip content="Close">
@@ -166,7 +154,7 @@ export const ImportRulesTabbedPanel = ({
       </Flex>
 
       {/* Tab bar */}
-      <Flex style={{ padding: "0 16px", borderBottom: "1px solid #e5e7eb", gap: 0, flexShrink: 0 }}>
+      <Flex className="shrink-0 gap-0 border-b border-gray-200 px-4">
         {(["bundles", "groups"] as const).map((tab) => (
           <button
             key={tab}
@@ -175,21 +163,11 @@ export const ImportRulesTabbedPanel = ({
               setActiveTab(tab);
               setImportError(undefined);
             }}
-            style={{
-              padding: "8px 14px",
-              fontSize: 13,
-              fontWeight: activeTab === tab ? 600 : 400,
-              color: activeTab === tab ? "#2563eb" : "#6b7280",
-              background: "none",
-              borderTop: "none",
-              borderLeft: "none",
-              borderRight: "none",
-              borderBottomWidth: 2,
-              borderBottomStyle: "solid",
-              borderBottomColor: activeTab === tab ? "#2563eb" : "transparent",
-              cursor: "pointer",
-              textTransform: "capitalize",
-            }}
+            className={`cursor-pointer border-x-0 border-t-0 border-b-2 border-solid bg-transparent px-3.5 py-2 text-[13px] capitalize ${
+              activeTab === tab
+                ? "border-b-blue-600 font-semibold text-blue-600"
+                : "border-b-transparent font-normal text-gray-500"
+            }`}
           >
             {tab === "bundles" ? "Bundles" : "Groups"}
           </button>
@@ -206,8 +184,8 @@ export const ImportRulesTabbedPanel = ({
       </output>
 
       {/* Search */}
-      <div style={{ padding: "12px 16px", flexShrink: 0 }}>
-        <Overline level={2} style={{ display: "block", marginBottom: 8 }}>
+      <div className="shrink-0 px-4 py-3">
+        <Overline level={2} className="mb-2 block">
           Search
         </Overline>
         <Input
@@ -218,22 +196,15 @@ export const ImportRulesTabbedPanel = ({
       </div>
 
       {/* List */}
-      <div
-        style={{
-          padding: "0 16px 16px",
-          flex: "1 1 auto",
-          minHeight: 0,
-          overflowY: "auto",
-        }}
-      >
-        {loading && <span style={{ fontSize: 13, opacity: 0.7 }}>Loading…</span>}
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        {loading && <span className="text-[13px] opacity-70">Loading…</span>}
         {error && (
-          <span style={{ fontSize: 13, color: "#b91c1c" }}>
+          <span className="text-[13px] text-red-700">
             Could not load library. Check your connection and permissions.
           </span>
         )}
         {!loading && !error && rows.length === 0 && (
-          <span style={{ fontSize: 13, opacity: 0.7 }}>
+          <span className="text-[13px] opacity-70">
             {activeTab === "bundles"
               ? "No global bundles available to import. Mark a bundle as shared in the Rule Library, save, then try again."
               : "No global rule groups available to import. Mark a group as shared in the Rule Library, save, then try again."}
@@ -245,14 +216,10 @@ export const ImportRulesTabbedPanel = ({
             alignItems="flex-start"
             justifyContent="space-between"
             gap={12}
-            style={{
-              padding: "10px 0",
-              borderBottom: "1px solid #f3f4f6",
-              minWidth: 0,
-            }}
+            className="min-w-0 border-b border-gray-100 py-2.5"
           >
-            <div style={{ flex: "1 1 auto", minWidth: 0 }}>
-              <div style={{ fontWeight: 600, fontSize: 14 }}>{row.name}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">{row.name}</div>
             </div>
 
             <Button
@@ -268,6 +235,6 @@ export const ImportRulesTabbedPanel = ({
           </Flex>
         ))}
       </div>
-    </DrawerWrapper>
+    </div>
   );
 };

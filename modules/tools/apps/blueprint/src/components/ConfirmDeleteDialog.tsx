@@ -1,15 +1,18 @@
 import { Button, Modal } from "@cognite/cogs.js";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 
 export type ConfirmDeleteDialogProps = {
   open: boolean;
   title: string;
-  description: string;
+  description: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
+  busyLabel?: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  tone?: "danger" | "primary";
 };
 
 export function ConfirmDeleteDialog({
@@ -19,8 +22,10 @@ export function ConfirmDeleteDialog({
   onConfirm,
   onCancel,
   loading = false,
+  busyLabel,
   confirmLabel = "Delete",
   cancelLabel = "Cancel",
+  tone = "danger",
 }: ConfirmDeleteDialogProps) {
   const [confirmLocked, setConfirmLocked] = useState(false);
 
@@ -39,7 +44,7 @@ export function ConfirmDeleteDialog({
   return (
     <Modal
       visible={open}
-      onCancel={onCancel}
+      onCancel={() => !loading && onCancel()}
       title={title}
       width={440}
       layer="confirm"
@@ -49,9 +54,10 @@ export function ConfirmDeleteDialog({
         </Button>,
         <Button
           key="confirm"
-          type="danger"
+          type={tone}
           onClick={handleConfirm}
           loading={loading}
+          busyLabel={busyLabel}
           disabled={loading || confirmLocked}
         >
           {confirmLabel}

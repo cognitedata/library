@@ -93,16 +93,6 @@ export function getGestureBlocker(ornate: CogniteOrnate): string | null {
   return tool?.isDrawing === true ? "gesture in progress: drawing" : null;
 }
 
-/** The single answer to "should this key be ignored, and why?" (null = handle it). */
-export function getShortcutBlocker(
-  e: Pick<KeyboardEvent, "target" | "defaultPrevented">,
-  ornate: CogniteOrnate | undefined
-): string | null {
-  if (!ornate) return "canvas not ready";
-  if (e.defaultPrevented) return "already handled";
-  return getTargetBlocker(e) ?? getSurfaceBlocker(e, ornate) ?? getGestureBlocker(ornate);
-}
-
 function debugLog(e: KeyboardEvent, outcome: string): void {
   const mods = `${e.metaKey ? "meta+" : ""}${e.ctrlKey ? "ctrl+" : ""}${e.shiftKey ? "shift+" : ""}${e.altKey ? "alt+" : ""}`;
   shortcutDebugLog(`${mods}${e.key}: ${outcome}`);

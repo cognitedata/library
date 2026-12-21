@@ -3,10 +3,10 @@ import {
   CardFieldPickerToggle,
 } from "@/Blueprint/components/CardFieldPicker/CardFieldPicker";
 import { CARD_NATIVE_SELECT_PROPS } from "@/Blueprint/components/cardNativeSelect";
+import { useCardDrag } from "@/Blueprint/components/cards/useCardDrag";
 import { useCardFieldPreferences } from "@/Blueprint/hooks/useCardFieldPreferences";
 import { EMPTY_CARD_FIELD_VALUE, formatCardFieldValue } from "@/Blueprint/utils/card-field-display";
 import {
-  buildLegacyRelationCardColumnStorageKey,
   buildRelationCardColumnStorageKey,
   safeLocalStorageSetItem,
 } from "@/Blueprint/utils/card-field-storage";
@@ -14,12 +14,11 @@ import { sortInstanceRows } from "@/Blueprint/utils/list-order";
 import { resolveRelationDisplayColumns } from "@/Blueprint/utils/relation-card-columns";
 import type { DmsInstance } from "@/Blueprint/utils/relation-query";
 import { generateDmsInstanceSearchUrl } from "@/utils/fusionUrl";
-import { LAYERS } from "@/utils/layers";
+import { LAYER_CLASS } from "@/utils/layers";
 import { Button, Input } from "@cognite/cogs.js";
 import { IconExternalLink } from "@tabler/icons-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import styled from "styled-components";
 
 const RELATION_CARD_POSITION_KEY = "relation-card-position";
 const CARD_WIDTH_PX = 640;
@@ -53,184 +52,11 @@ function clampRelationCardPosition(pos: { x: number; y: number }): { x: number; 
   };
 }
 
-const CardContainer = styled.div<{ $x: number; $y: number }>`
-  position: fixed;
-  left: ${(props) => props.$x}px;
-  top: ${(props) => props.$y}px;
-  width: ${CARD_WIDTH_PX}px;
-  max-height: ${CARD_MAX_HEIGHT_PX}px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  display: flex;
-  flex-direction: column;
-  z-index: ${LAYERS.card};
-  outline: none;
-  -webkit-user-select: text;
-  user-select: text;
-`;
+const DATA_TABLE_CLASS =
+  "w-full border-collapse text-xs [&_.row]:flex [&_.row]:border-b [&_.row]:border-gray-200 [&_.row]:py-2 [&_.row:hover]:bg-gray-50 [&_.row.highlighted]:bg-red-100 [&_.cell]:flex-1 [&_.cell]:truncate [&_.cell]:px-2 [&_.cell]:py-1 [&_.cell.empty]:text-[var(--cogs-text-tertiary)] [&_.header-row]:sticky [&_.header-row]:top-0 [&_.header-row]:z-[2] [&_.header-row]:-mt-px [&_.header-row]:border-b [&_.header-row]:border-gray-200 [&_.header-row]:bg-gray-100 [&_.header-row]:font-semibold [&_.header-row_.cell]:bg-gray-100";
 
-const CardHeader = styled.div`
-  padding: 16px;
-  border-bottom: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  cursor: grab;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-
-  &:active {
-    cursor: grabbing;
-  }
-`;
-
-const CardHeaderText = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const CardAssetName = styled.h3.attrs<{ "data-card-title"?: string }>({ "data-card-title": "" })`
-  margin: 0;
-  -webkit-user-select: text;
-  user-select: text;
-  cursor: text;
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const CardRelationMeta = styled.div.attrs<{ "data-card-title"?: string }>({
-  "data-card-title": "",
-})`
-  margin-top: 4px;
-  -webkit-user-select: text;
-  user-select: text;
-  cursor: text;
-  font-size: 13px;
-  color: #6b7280;
-  line-height: 1.4;
-`;
-
-const CardRelationType = styled.span`
-  font-weight: 500;
-  color: #374151;
-`;
-
-const CardBody = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-height: 0;
-`;
-
-const CardBodySearch = styled.div`
-  flex-shrink: 0;
-  padding: 12px 12px 0;
-`;
-
-const TableScrollArea = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-  padding: 0 12px 12px;
-`;
-
-const CardFooter = styled.div`
-  padding: 12px 16px;
-  border-top: 1px solid #e5e7eb;
-  background: #f9fafb;
-  display: flex;
-  gap: 8px;
-`;
-
-const SearchInput = styled(Input)`
-  margin-bottom: 12px;
-`;
-
-const ResizeHandle = styled.div`
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 4px;
-  height: 100%;
-  cursor: col-resize;
-  background: transparent;
-
-  &:hover {
-    background: #3b82f6;
-  }
-`;
-
-const LinkIconCell = styled.div`
-  width: 32px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #0066cc;
-
-  &:hover {
-    color: #0052a3;
-    background-color: #f0f7ff;
-    border-radius: 4px;
-  }
-`;
-
-const DataTable = styled.div`
-  border-collapse: collapse;
-  width: 100%;
-  font-size: 12px;
-
-  .row {
-    display: flex;
-    border-bottom: 1px solid #e5e7eb;
-    padding: 8px 0;
-
-    &:hover {
-      background-color: #f9fafb;
-    }
-
-    &.highlighted {
-      background-color: #fee2e2;
-    }
-  }
-
-  .cell {
-    flex: 1;
-    padding: 4px 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &.empty {
-      color: var(--cogs-text-tertiary);
-    }
-  }
-
-  .header-row {
-    font-weight: 600;
-    background-color: #f3f4f6;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    margin-top: -1px;
-    border-bottom: 1px solid #e5e7eb;
-
-    .cell {
-      background-color: #f3f4f6;
-    }
-  }
-`;
+const LINK_ICON_CELL_CLASS =
+  "flex w-8 flex-none cursor-pointer items-center justify-center text-[#0066cc] hover:rounded hover:bg-[#f0f7ff] hover:text-[#0052a3]";
 
 export type RelationCardProps = {
   viewName: string;
@@ -296,11 +122,7 @@ export const RelationCard: React.FC<RelationCardProps> = ({
     () =>
       relationView
         ? buildRelationCardColumnStorageKey(relationView)
-        : buildLegacyRelationCardColumnStorageKey(viewName),
-    [relationView, viewName]
-  );
-  const legacyColumnStorageKeys = useMemo(
-    () => (relationView ? [buildLegacyRelationCardColumnStorageKey(viewName)] : []),
+        : `relation-card-columns:${viewName}`,
     [relationView, viewName]
   );
   const {
@@ -311,27 +133,16 @@ export const RelationCard: React.FC<RelationCardProps> = ({
     setShowPicker: setShowColumnPicker,
   } = useCardFieldPreferences({
     storageKey: columnStorageKey,
-    legacyStorageKeys: legacyColumnStorageKeys,
     defaultFields: resolvedDefaultColumns,
     availableKeys: availableColumns,
     availableLoaded: availableColumns.length > 0,
     minVisibleProperties: 1,
-    // The old column list never hid a default column; migrating must not hide one either.
-    legacyListOptionalKeys: resolvedDefaultColumns,
   });
   const [resizingColumn, setResizingColumn] = useState<string | null>(null);
   const [resizeStartX, setResizeStartX] = useState(0);
   const [position, setPosition] = useState(() =>
     clampRelationCardPosition(readStoredRelationCardPosition() ?? defaultRelationCardPosition())
   );
-
-  const dragRef = useRef<{
-    pointerId: number;
-    startClientX: number;
-    startClientY: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -345,55 +156,23 @@ export const RelationCard: React.FC<RelationCardProps> = ({
     safeLocalStorageSetItem(RELATION_CARD_POSITION_KEY, JSON.stringify(pos));
   }, []);
 
-  const onHeaderPointerDown = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      if (e.button !== 0) return;
-      if (
-        (e.target as HTMLElement).closest(
-          "button, [role='button'], input, label, [data-card-title], .cogs-dropdown"
-        )
-      )
-        return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = {
-        pointerId: e.pointerId,
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startX: position.x,
-        startY: position.y,
-      };
-    },
-    [position.x, position.y]
-  );
-
-  const onHeaderPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.pointerId) return;
-    const next = clampRelationCardPosition({
-      x: d.startX + (e.clientX - d.startClientX),
-      y: d.startY + (e.clientY - d.startClientY),
-    });
-    setPosition(next);
+  const handleDragMove = useCallback((next: { x: number; y: number }) => {
+    setPosition(clampRelationCardPosition(next));
   }, []);
 
-  const onHeaderPointerEnd = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const d = dragRef.current;
-      if (!d || e.pointerId !== d.pointerId) return;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // already released
-      }
-      dragRef.current = null;
-      setPosition((prev) => {
-        const clamped = clampRelationCardPosition(prev);
-        persistPosition(clamped);
-        return clamped;
-      });
-    },
-    [persistPosition]
-  );
+  const handleDragEnd = useCallback(() => {
+    setPosition((prev) => {
+      const clamped = clampRelationCardPosition(prev);
+      persistPosition(clamped);
+      return clamped;
+    });
+  }, [persistPosition]);
+
+  const dragHandlers = useCardDrag({
+    position,
+    onMove: handleDragMove,
+    onEnd: handleDragEnd,
+  });
 
   // Properties live under inst.properties (flattened by extractInstanceProps);
   // top-level fields like externalId/space/version are on inst directly.
@@ -500,29 +279,19 @@ export const RelationCard: React.FC<RelationCardProps> = ({
       <button
         key={col}
         type="button"
-        className="cell"
+        className="cell relative min-w-[60px] cursor-pointer border-0 bg-transparent px-2 py-1 text-left font-[inherit] font-semibold text-inherit"
         onClick={() => handleSort(col)}
         style={{
-          cursor: "pointer",
-          fontWeight: 600,
-          flex: hasWidth ? undefined : flex,
+          flex: hasWidth ? "none" : flex,
           width: hasWidth ? `${width}px` : undefined,
-          ...(hasWidth && { flex: "none" }),
-          position: "relative",
-          minWidth: "60px",
-          border: "none",
-          background: "transparent",
-          textAlign: "left",
-          font: "inherit",
-          color: "inherit",
-          padding: "4px 8px",
         }}
       >
         {col}
-        {sortColumn === col && (
-          <span style={{ marginLeft: "4px" }}>{sortAscending ? "↑" : "↓"}</span>
-        )}
-        <ResizeHandle onMouseDown={(e) => handleResizeStart(col, e)} />
+        {sortColumn === col && <span className="ml-1">{sortAscending ? "↑" : "↓"}</span>}
+        <div
+          className="absolute top-0 right-0 h-full w-1 cursor-col-resize bg-transparent hover:bg-blue-500"
+          onMouseDown={(e) => handleResizeStart(col, e)}
+        />
       </button>
     );
   };
@@ -539,36 +308,46 @@ export const RelationCard: React.FC<RelationCardProps> = ({
       displayValue,
       isEmpty,
       style: {
-        flex: hasWidth ? undefined : flex,
+        flex: hasWidth ? "none" : flex,
         width: hasWidth ? `${width}px` : undefined,
-        ...(hasWidth && { flex: "none" }),
-        minWidth: "60px",
       },
     };
   };
 
   return (
-    <CardContainer
-      $x={position.x}
-      $y={position.y}
+    <div
+      className={`fixed flex flex-col rounded-lg border border-gray-200 bg-white shadow-[0_4px_12px_rgba(0,0,0,0.15)] outline-none select-text ${LAYER_CLASS.card}`}
+      style={{
+        left: position.x,
+        top: position.y,
+        width: CARD_WIDTH_PX,
+        maxHeight: CARD_MAX_HEIGHT_PX,
+      }}
       onClick={(e) => e.stopPropagation()}
       {...CARD_NATIVE_SELECT_PROPS}
     >
-      <CardHeader
-        onPointerDown={onHeaderPointerDown}
-        onPointerMove={onHeaderPointerMove}
-        onPointerUp={onHeaderPointerEnd}
-        onPointerCancel={onHeaderPointerEnd}
+      <div
+        className="flex cursor-grab touch-none items-start justify-between gap-3 border-b border-gray-200 p-4 select-none active:cursor-grabbing"
+        {...dragHandlers}
       >
-        <CardHeaderText>
-          <CardAssetName title={assetName}>{assetName ?? "Unknown asset"}</CardAssetName>
-          <CardRelationMeta>
-            <CardRelationType>{viewName}</CardRelationType>
+        <div className="min-w-0 flex-1">
+          <h3
+            data-card-title=""
+            className="m-0 cursor-text truncate text-lg font-semibold leading-[1.3] text-gray-900 select-text"
+            title={assetName}
+          >
+            {assetName ?? "Unknown asset"}
+          </h3>
+          <div
+            data-card-title=""
+            className="mt-1 cursor-text text-[13px] leading-[1.4] text-gray-500 select-text"
+          >
+            <span className="font-medium text-gray-700">{viewName}</span>
             {" · "}
             {isLoading ? "…" : instances.length} {instances.length === 1 ? "item" : "items"}
-          </CardRelationMeta>
-        </CardHeaderText>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
           <CardFieldPickerToggle
             onClick={() => setShowColumnPicker(!showColumnPicker)}
             title="Toggle column picker"
@@ -577,7 +356,7 @@ export const RelationCard: React.FC<RelationCardProps> = ({
             ✕
           </Button>
         </div>
-      </CardHeader>
+      </div>
 
       {showColumnPicker && (
         <CardFieldPicker
@@ -594,27 +373,26 @@ export const RelationCard: React.FC<RelationCardProps> = ({
         />
       )}
 
-      <CardBody>
-        <CardBodySearch>
-          <SearchInput
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="shrink-0 px-3 pt-3 pb-0">
+          <Input
+            className="mb-3"
             placeholder="Search..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
           />
-        </CardBodySearch>
+        </div>
 
-        <TableScrollArea>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           {isLoading ? (
-            <div style={{ padding: "16px", textAlign: "center", color: "#999" }}>Loading...</div>
+            <div className="p-4 text-center text-[#999]">Loading...</div>
           ) : sortedInstances.length === 0 ? (
-            <div style={{ padding: "16px", textAlign: "center", color: "#999" }}>
-              No instances found
-            </div>
+            <div className="p-4 text-center text-[#999]">No instances found</div>
           ) : (
-            <DataTable>
+            <div className={DATA_TABLE_CLASS}>
               <div className="row header-row">
                 {validColumns.map((col) => renderHeaderCell(col))}
-                {relationView && <LinkIconCell style={{ backgroundColor: "#f3f4f6" }} />}
+                {relationView && <div className={`${LINK_ICON_CELL_CLASS} bg-gray-100`} />}
               </div>
 
               {sortedInstances.map((inst, idx) => {
@@ -630,7 +408,7 @@ export const RelationCard: React.FC<RelationCardProps> = ({
                       return (
                         <div
                           key={`${String(inst.externalId)}-${col}`}
-                          className={`cell ${isEmpty ? "empty" : ""}`}
+                          className={`cell min-w-[60px] ${isEmpty ? "empty" : ""}`}
                           style={style}
                           title={displayValue}
                         >
@@ -639,25 +417,30 @@ export const RelationCard: React.FC<RelationCardProps> = ({
                       );
                     })}
                     {relationView && (
-                      <LinkIconCell onClick={() => handleOpenInFusion(inst)} title="Open in Search">
+                      <button
+                        type="button"
+                        className={`${LINK_ICON_CELL_CLASS} border-0 bg-transparent p-0`}
+                        onClick={() => handleOpenInFusion(inst)}
+                        title="Open in Search"
+                      >
                         <IconExternalLink size={16} />
-                      </LinkIconCell>
+                      </button>
                     )}
                   </div>
                 );
               })}
-            </DataTable>
+            </div>
           )}
-        </TableScrollArea>
-      </CardBody>
+        </div>
+      </div>
 
       {sortedInstances.length > 0 && (
-        <CardFooter>
-          <span style={{ flex: 1, color: "#666", fontSize: "12px" }}>
+        <div className="flex gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3">
+          <span className="flex-1 text-xs text-[#666]">
             Showing {sortedInstances.length} of {instances.length} items
           </span>
-        </CardFooter>
+        </div>
       )}
-    </CardContainer>
+    </div>
   );
 };

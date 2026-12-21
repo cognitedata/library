@@ -1,5 +1,11 @@
-import type { RelationBadgeConfig } from "@/Blueprint/components/RelationIconBadge";
 import type { PropertyBinding, RuleGroup, RuleOutput } from "@/Blueprint/typings";
+
+export type RelationBadgeConfig = {
+  icon: "briefcase" | "bell" | "flag" | "warning";
+  count?: number;
+  showCount?: boolean;
+  fill: string;
+};
 
 /**
  * Build group-id → property bindings map for canvas badge rendering.
@@ -16,29 +22,6 @@ export function buildPropertyBindingsByGroupId(
     }
   }
   return map;
-}
-
-/**
- * Prefer live blueprint relation bindings when eval-time bindings are stale (e.g. after persist
- * before a re-eval pass).
- */
-export function resolvePropertyBindingsForBadges(
-  evalBindings: Map<string, PropertyBinding[]> | undefined,
-  ruleGroups: RuleGroup[] | undefined
-): Map<string, PropertyBinding[]> {
-  const fromBlueprint = buildPropertyBindingsByGroupId(ruleGroups);
-  if (!evalBindings?.size) return fromBlueprint;
-  const merged = new Map(evalBindings);
-  for (const [groupId, blueprintBinds] of fromBlueprint) {
-    const blueprintHasRelation = blueprintBinds.some((b) => b.relationType === "reverse_direct");
-    if (!blueprintHasRelation) continue;
-    const evalBinds = merged.get(groupId);
-    const evalHasRelation = evalBinds?.some((b) => b.relationType === "reverse_direct");
-    if (!evalHasRelation) {
-      merged.set(groupId, blueprintBinds);
-    }
-  }
-  return merged;
 }
 
 /**
@@ -110,32 +93,6 @@ function extractCountFromOutput(output: RuleOutput): number {
     return 1;
   }
   return 0;
-}
-
-/**
- * Group relation outputs by rule group for display.
- * Multiple relation rules on the same shape should stack icons.
- */
-export function groupRelationOutputsByRuleGroup(
-  outputs: RuleOutput[] | undefined,
-  propertyBindingsByRuleId: Map<string, PropertyBinding[]>
-): Map<string, RelationBadgeConfig> {
-  const configs = new Map<string, RelationBadgeConfig>();
-
-  if (!outputs) return configs;
-
-  for (const output of outputs) {
-    if (!output.id) continue;
-
-    const bindings = propertyBindingsByRuleId.get(output.id);
-    const config = extractRelationBadgeConfig(output, bindings);
-
-    if (config) {
-      configs.set(output.id, config);
-    }
-  }
-
-  return configs;
 }
 
 /**

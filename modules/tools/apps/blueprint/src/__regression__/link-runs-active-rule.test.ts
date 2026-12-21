@@ -17,10 +17,8 @@ import { act, waitFor } from "@testing-library/react";
 import { useRecoilValue } from "recoil";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import {
-  RULE_EVAL_STAGE_HYDRATED_EVENT,
-  useRuleGroupEvaluation,
-} from "@/Blueprint/Blueprint/useRuleGroupEvaluation";
+import { useRuleGroupEvaluation } from "@/Blueprint/Blueprint/useRuleGroupEvaluation";
+import { RULE_EVAL_STAGE_HYDRATED_EVENT } from "@/Blueprint/Blueprint/useRuleGroupEvaluation.lib";
 
 const retrieveAssets = vi.hoisted(() => vi.fn());
 const retrieveTimeSeries = vi.hoisted(() => vi.fn());
@@ -194,13 +192,6 @@ function answerLatest(values: Record<string, number>, delayMs = 0) {
     });
   });
 }
-/** The series externalIds every `retrieveLatest` call since `from` asked for, per call. */
-const latestRequestsSince = (from: number) =>
-  retrieveLatest.mock.calls
-    .slice(from)
-    .map(([items]) =>
-      (items as LatestRequest[]).map((item) => item.instanceId?.externalId ?? "(classic id)")
-    );
 
 const drawn = (asset: string | undefined) => ({
   className: "Rect",
@@ -259,7 +250,7 @@ describe("linking a shape runs the active rule without a toggle", () => {
     const onBatchSuccess = vi.fn();
     const bp = blueprintWith(undefined);
     const { result } = renderHookWithProviders(
-      () => useRuleGroupEvaluation(bp, undefined, undefined, true, onBatchSuccess),
+      () => useRuleGroupEvaluation(bp, true, onBatchSuccess),
       { mockClient: client }
     );
     await waitForEvalSuccess(result);
@@ -289,7 +280,7 @@ describe("linking a shape runs the active rule without a toggle", () => {
     const onBatchSuccess = vi.fn();
     const bp = blueprintWith(undefined);
     const { result } = renderHookWithProviders(
-      () => useRuleGroupEvaluation(bp, undefined, undefined, true, onBatchSuccess),
+      () => useRuleGroupEvaluation(bp, true, onBatchSuccess),
       { mockClient: client }
     );
     await waitForEvalSuccess(result);
@@ -428,8 +419,6 @@ describe("linking a shape runs the active rule without a toggle", () => {
         ({ bp }: { bp: BlueprintDefinition }) => {
           const query = useRuleGroupEvaluation(
             bp,
-            undefined,
-            undefined,
             true,
             onBatchSuccess,
             { current: 0 },
@@ -549,51 +538,6 @@ describe("linking a shape runs the active rule without a toggle", () => {
         timeout: 8000,
       });
       expect(committed.length).toBeGreaterThan(before);
-    }, 60_000);
-
-    it("publishes the rule result for a new asset link on a large blueprint too", async () => {
-      const { result, rerender } = mountHook();
-      await waitFor(() => expect(result.current.query.isSuccess).toBe(true), { timeout: 20_000 });
-      act(() => {
-        document.dispatchEvent(
-          linkEvent({ resourceType: "asset", externalId: "asset-1", space: "cdf_cdm" })
-        );
-      });
-      const linked = tsBlueprint(false, false);
-      rerender({
-        bp: {
-          ...linked,
-          ornateShapes: [...(linked.ornateShapes ?? []).slice(0, -1), drawn("asset-1")] as never,
-          shapeRuleGroups: { ...linked.shapeRuleGroups, "drawn-1": ["rg-asset"] },
-        },
-      });
-      await waitFor(() => expect(sidebarFill(result.current.rows)).toBe("#ef4444"), {
-        timeout: 8000,
-      });
-    }, 60_000);
-
-    it("does not fetch for unrelated shapes when a time series is linked", async () => {
-      const { result, rerender, client } = mountHook();
-      await waitFor(() => expect(result.current.query.isSuccess).toBe(true), { timeout: 20_000 });
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 300));
-      });
-      const assetRetrievals = vi.mocked(client.instances.retrieve).mock.calls.length;
-      const latestFetchesBefore = retrieveLatest.mock.calls.length;
-      act(() => {
-        document.dispatchEvent(tsEvent(true));
-      });
-      rerender({ bp: tsBlueprint(true, true) });
-      await waitFor(() => expect(sidebarFill(result.current.rows)).toBe("#22c55e"), {
-        timeout: 8000,
-      });
-      // Counted from the link on: work a previous test left behind can still land on the shared mock.
-      const linkFetches = latestRequestsSince(latestFetchesBefore);
-      expect(linkFetches.length).toBeGreaterThanOrEqual(1);
-      for (const requested of linkFetches) expect(requested).toEqual([TS]);
-      expect(vi.mocked(client.instances.retrieve).mock.calls.length - assetRetrievals).toBeLessThan(
-        3
-      );
     }, 60_000);
   });
 });

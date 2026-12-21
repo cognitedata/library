@@ -1,6 +1,5 @@
 import { Collapse } from "@/Blueprint/Collapse";
-import { SidebarMenuRow, SidebarMenuText } from "@/Blueprint/Sidebar/elements";
-import { Icon } from "@cognite/cogs.js";
+import { Flex, Icon } from "@cognite/cogs.js";
 import type { Asset } from "@cognite/sdk";
 import type { ShapeConfig } from "konva/lib/Shape";
 
@@ -47,10 +46,15 @@ export const DocumentCollapse = ({
       key={`collapse-${file.shapeId}`}
       onClick={() => onExistingFileClicked(file.shapeId)}
       header={
-        <SidebarMenuRow justifyContent="flex-start">
+        <Flex
+          justifyContent="flex-start"
+          className="w-full min-w-0 items-center !justify-start gap-2 [&_.cogs-icon]:shrink-0"
+        >
           <Icon type="Document" size={16} style={{ color: ICON_MUTED, flexShrink: 0 }} />
-          <SidebarMenuText title={navLabel}>{truncate(navLabel, TRUNCATE_AMOUNT)}</SidebarMenuText>
-        </SidebarMenuRow>
+          <span title={navLabel} className="min-w-0 flex-1 truncate text-sm leading-5 font-normal">
+            {truncate(navLabel, TRUNCATE_AMOUNT)}
+          </span>
+        </Flex>
       }
     >
       {linkedFileAnnotationShapes

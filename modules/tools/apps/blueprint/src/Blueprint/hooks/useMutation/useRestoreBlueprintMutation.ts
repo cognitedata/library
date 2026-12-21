@@ -1,3 +1,8 @@
+import {
+  type OptimisticListRemovalContext,
+  optimisticallyRemoveFromBlueprintList,
+  restoreRemovedToBlueprintList,
+} from "@/Blueprint/hooks/useMutation/optimisticListMutation";
 import { requireBlueprintService } from "@/Blueprint/hooks/useQuery/queryUtils";
 import { getBlueprintArchivedStateQueryKey } from "@/Blueprint/hooks/useQuery/useBlueprintArchivedStateQuery";
 import { getFetchBlueprintDefinitionQueryKey } from "@/Blueprint/hooks/useQuery/useFetchBlueprintDefinitionQuery";
@@ -7,11 +12,8 @@ import {
   useListBlueprintsName,
 } from "@/Blueprint/hooks/useQuery/useListBlueprintsQuery";
 import {
-  type RecentlyDeletedMutationContext,
   forgetLeftRecentlyDeleted,
-  putBackInRecentlyDeletedList,
   rememberLeftRecentlyDeleted,
-  removeFromRecentlyDeletedList,
   useListDeletedBlueprintsName,
 } from "@/Blueprint/hooks/useQuery/useListDeletedBlueprintsQuery";
 import { useServiceContext } from "@/Blueprint/providers/ServiceProvider";
@@ -27,14 +29,18 @@ export function useRestoreBlueprintMutation() {
   const queryClient = useQueryClient();
   const toastContext = useOptionalToast();
 
-  return useMutation<void, Error, BlueprintReference, RecentlyDeletedMutationContext>({
+  return useMutation<void, Error, BlueprintReference, OptimisticListRemovalContext>({
     mutationKey: restoreBlueprintMutationKey,
     mutationFn: async (blueprint) => {
       await requireBlueprintService(blueprintService).restore(blueprint.externalId);
     },
     onMutate: async (blueprint) => {
       rememberLeftRecentlyDeleted(blueprint.externalId, { pending: true });
-      const context = await removeFromRecentlyDeletedList(queryClient, blueprint.externalId);
+      const context = await optimisticallyRemoveFromBlueprintList(
+        queryClient,
+        [useListDeletedBlueprintsName],
+        blueprint.externalId
+      );
       return { ...context, name: blueprint.name };
     },
     onSuccess: (_data, blueprint) => {
@@ -68,7 +74,12 @@ export function useRestoreBlueprintMutation() {
     },
     onError: (error, blueprint, context) => {
       forgetLeftRecentlyDeleted(blueprint.externalId);
-      putBackInRecentlyDeletedList(queryClient, blueprint.externalId, context);
+      restoreRemovedToBlueprintList(
+        queryClient,
+        [useListDeletedBlueprintsName],
+        blueprint.externalId,
+        context
+      );
       toastContext?.showToast({
         title: `Failed to restore blueprint: ${error?.message || "Unknown error"}`,
         variant: "error",

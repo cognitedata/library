@@ -1,6 +1,5 @@
 import { Icon, Menu } from "@cognite/cogs.js";
 
-import { AnnotationIcon, DrawingIcon } from "./elements";
 import { CANVAS_LAYERS, type CanvasLayerKey, type CanvasLayerStatus } from "./layers";
 
 export type CanvasToggleLayerMenuProps = {
@@ -9,9 +8,11 @@ export type CanvasToggleLayerMenuProps = {
 };
 
 const LAYER_ICONS: Record<CanvasLayerKey, React.ReactNode> = {
-  annotation: <AnnotationIcon />,
+  annotation: (
+    <div className="h-4 w-4 border border-[rgba(74,103,251,0.75)] bg-[rgba(74,103,251,0.25)]" />
+  ),
   timeseries: <Icon type="Timeseries" />,
-  drawing: <DrawingIcon />,
+  drawing: <div className="h-4 w-4 border-2 border-[var(--cogs-primary)]" />,
 };
 
 const styleItem = (visible: boolean) => ({

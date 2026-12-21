@@ -29,7 +29,7 @@ This module (`dp:blueprint:blueprint`, pack `dp:blueprint`) bundles the CDF Tool
 
 | Resource | Path | Description |
 |----------|------|-------------|
-| Data model & space | `data_modeling/` | Space `sp_blueprint_datamodel`, `BlueprintAppDataModel` v10, containers, views, and edge types |
+| Data model & space | `data_modeling/` | Space `sp_blueprint_datamodel`, `BlueprintAppDataModel` v11, containers, views, and edge types |
 | Access groups | `auth/blueprint.Group.yaml` | `blueprint-editors` and `blueprint-superusers` CDF groups with DMS, asset, time series, and file capabilities |
 | AI agent | `agents/blueprint-agent.Agent.yaml` | `blueprint-agent` (runtime `2.0.0`) with instructions, Query tool, and Query Time Series Datapoints tool |
 | Default config | `default.config.yaml` | Toolkit variables for space, agent id/model/runtime, group names, enterprise data model, and Entra source IDs |
@@ -40,7 +40,6 @@ This module (`dp:blueprint:blueprint`, pack `dp:blueprint`) bundles the CDF Tool
 Do not rename the following identifiers without a coordinated app and data-migration update:
 
 - **Space**: `sp_blueprint_datamodel` (hard-coded in `src/utils/cdf/blueprint-views.ts`).
-- **View versions**: `BlueprintComment.View.yaml` must stay at `v3` and `AppSettings.View.yaml` must stay at `v2` (new fields go in `BlueprintComment.v4.View.yaml` and `AppSettings.v3.View.yaml`). Guarded by `src/config/toolkit-drift.test.ts`.
 - **Drift guard**: `src/config/toolkit-drift.test.ts` keeps `app.json` (`accessControl`, `application.agentExternalId`) aligned with `default.config.yaml`, `auth/blueprint.Group.yaml`, `agents/blueprint-agent.Agent.yaml`, and `data_modeling/sp_blueprint_datamodel.space.yaml`.
 
 ---
@@ -96,7 +95,7 @@ npm run deploy -- --project <your-cdf-project>
 
 ### Verification checklist
 
-- `sp_blueprint_datamodel` and `BlueprintAppDataModel` v10 exist in CDF Data Modeling.
+- `sp_blueprint_datamodel` and `BlueprintAppDataModel` v11 exist in CDF Data Modeling.
 - `dm_sol_blueprint_app` (`BlueprintConfig_SOL` / `BlueprintConfig`) and `inst_blueprint_app_config` (`blueprint_config`) exist in CDF Data Modeling.
 - `blueprint-editors` and `blueprint-superusers` groups exist in CDF IAM and grant `dataModels:read` on `dm_sol_blueprint_app`, `dataModelInstances:read` on `inst_blueprint_app_config`, and read/write on `sp_blueprint_datamodel` instances.
 - `blueprint-agent` exists in CDF Agents; opening a blueprint in Fusion displays the **Atlas** button.
@@ -127,7 +126,7 @@ Existing Blueprint deployments upgrading to the config-node model will see a set
 modules/tools/apps/blueprint/
 ├── module.toml                      # Module manifest (dp:blueprint:blueprint)
 ├── default.config.yaml              # Toolkit variables merged into config.<env>.yaml
-├── data_modeling/                   # sp_blueprint_datamodel v10 + BlueprintConfig schema & node
+├── data_modeling/                   # sp_blueprint_datamodel v11 + BlueprintConfig schema & node
 ├── auth/
 │   └── blueprint.Group.yaml         # Editor and superuser CDF groups
 ├── agents/
@@ -153,12 +152,11 @@ modules/tools/apps/blueprint/
 See [CODEBASE.md](./CODEBASE.md) for the folder map, module map, and known gotchas. Key Blueprint rules:
 
 - **Save guards**: a save must never delete what it could not read. Do not weaken the save guards described in [CODEBASE.md](./CODEBASE.md).
-- **View versioning**: `BlueprintComment.View.yaml` stays at `v3` and `AppSettings.View.yaml` stays at `v2`; new fields go in `v4` / `v3`.
 - **Customer config**: per-customer behaviour belongs on the `blueprint_config` node (`customer` section), never hard-coded.
 
 ### Version history
 
-- **1.4.0**: Undo/redo with named steps, arrange/nudge/cut, drawing tools, Updates tab for annotation and file-version diffs, sheet copies (`BlueprintSheetCopy`), Recently deleted, Duplicate blueprint, per-blueprint URLs, linked drawings, Atlas sidebar integration (`blueprint-agent` runtime `2.0.0`), per-user rule switches, save status/retry guards, and `BlueprintAppDataModel` v10.
+- **1.4.0**: Undo/redo with named steps, arrange/nudge/cut, drawing tools, Updates tab for annotation and file-version diffs, sheet copies (`BlueprintSheetCopy`), Recently deleted, Duplicate blueprint, per-blueprint URLs, linked drawings, Atlas sidebar integration (`blueprint-agent` runtime `2.0.0`), per-user rule switches, save status/retry guards, and `BlueprintAppDataModel` v11.
 
 ### Known limitations & troubleshooting
 

@@ -14,7 +14,6 @@ Blueprint is a Cognite Data Fusion (CDF) Flows custom application (`modules/tool
 
 - Mutating runtime configuration from the Settings UI (Settings is read-only; configuration changes are deployed via Cognite Toolkit on `blueprint_config`).
 - Generic arbitrary-layout spreadsheet import (the shipped parser supports one fixed column/threshold-row layout).
-- Modifying deployed view versions in place (`BlueprintComment.View.yaml` stays `v3` and `AppSettings.View.yaml` stays `v2`).
 
 ## User scenarios and testing
 
@@ -34,13 +33,12 @@ Blueprint is a Cognite Data Fusion (CDF) Flows custom application (`modules/tool
 ### P3 — Atlas AI, Reports & Comments
 - When `blueprint-agent` (runtime `2.0.0`) is deployed and Atlas is enabled on the project, the open blueprint registers actions with Fusion's Atlas sidebar (`evaluate_rule_group`, `query_rule_group_intersection`, `get_timeseries_values`, `get_blueprint_asset_groups`, `get_comment_threads`, `show_on_blueprint`, `save_as_report`) plus an open-blueprint summary resource.
 - Reports generate structured analysis reports (optionally including Equipment Risk Summary sections when configured on `blueprint_config`) and save them to CDF.
-- Comments support threads linked to sheets, items, and blueprints (`BlueprintComment` v4 when available, with automatic fallback to v3), retaining context even after a shape or blueprint is deleted.
+- Comments support threads linked to sheets, items, and blueprints (`BlueprintComment` v4), retaining context even after a shape or blueprint is deleted.
 
 ## Edge cases
 
 - **Missing Toolkit config node**: if `blueprint_config` is not deployed in `inst_blueprint_app_config`, the app renders a setup screen instead of crashing.
 - **Missing Atlas agent**: if `blueprint-agent` is absent or Atlas is disabled, AI entry points (Atlas button, Reports, Create rule with AI, comment summaries) stay hidden.
-- **Older data model deployments**: newer views (`BlueprintComment` v4, `BlueprintSheetCopy` v1, `AppSettings` v3) are probed once per session; when absent, the app falls back to v8/v3/v2 views without failing.
 - **Save safety**: saves retry transient network errors, flag individual unsaveable shapes rather than failing the whole save, refuse to write if an export is missing shapes that were not deleted, and never delete rule groups or bundles that could not be read on open. Unsaved changes prompt on navigation (Stay, Retry, Leave without saving).
 - **Fusion links without referrer org**: Fusion links resolve organization and cluster from the embedding Fusion host/referrer and project from the runtime CDF client; when the referrer has no organization, links fall back to `fusion.fallbackOrganization` on the `blueprint_config` node (or plain `fusion.cognite.com` when empty).
 
@@ -60,12 +58,12 @@ Blueprint is a Cognite Data Fusion (CDF) Flows custom application (`modules/tool
 ## CDF data
 
 ### Views read
-- Own schema (`sp_blueprint_datamodel`, `BlueprintAppDataModel` v10): `DigitalBlueprint`, `BackgroundFile`, `BlueprintSheetCopy` (v1), `CanvasShape`, `CanvasShapeAttribute`, `SmartTag`, `BlueprintRule`, `BlueprintRuleGroup`, `BlueprintRuleGroupConfig`, `BlueprintRuleBundle`, `BlueprintRuleBundleConfig`, `BlueprintRuleSet`, `BlueprintRuleBinding`, `BlueprintRuleOutput`, `BlueprintReport`, `BlueprintComment` (v4 with v3 fallback), `BlueprintUser`, `AccessRight`, `AppSettings` (v3 with v2 fallback).
+- Own schema (`sp_blueprint_datamodel`, `BlueprintAppDataModel` v11): `DigitalBlueprint`, `BackgroundFile`, `BlueprintSheetCopy` (v1), `CanvasShape`, `SmartTag`, `BlueprintRule`, `BlueprintRuleGroup`, `BlueprintRuleGroupConfig`, `BlueprintRuleBundle`, `BlueprintRuleBundleConfig`, `BlueprintRuleBinding`, `BlueprintRuleOutput`, `BlueprintReport`, `BlueprintComment` (v4), `BlueprintUser`, `AccessRight`.
 - Config schema (`dm_sol_blueprint_app`, `BlueprintConfig_SOL`): `BlueprintConfig` (`blueprint_config` node in `inst_blueprint_app_config`).
 - Enterprise data: Asset, Time Series, File, and relation views configured on `blueprint_config` (defaults to `cdf_cdm` `CogniteAsset` / `CogniteTimeSeries` / `CogniteFile` `v1`).
 
 ### Spaces written
-- `sp_blueprint_datamodel`: blueprint instances, shapes, rules, reports, comments, and `AppSettings` (v2).
+- `sp_blueprint_datamodel`: blueprint instances, shapes, rules, reports, and comments.
 
 ### AI
 - `blueprint-agent` (Atlas AI agent, runtime `2.0.0`) registered via `agents/blueprint-agent.Agent.yaml`.
@@ -73,7 +71,7 @@ Blueprint is a Cognite Data Fusion (CDF) Flows custom application (`modules/tool
 ## Constraints
 
 - `app.json` is CLI-only and must not be imported by any non-test source file under `src/`.
-- `BlueprintComment.View.yaml` must stay `v3` and `AppSettings.View.yaml` must stay `v2` (guarded by `src/config/toolkit-drift.test.ts`).
+- `BlueprintAppDataModel` v11 is required (single view set; no legacy v8/v3/v2 view fallbacks).
 - `package-lock.json` must resolve packages only from `https://registry.npmjs.org/` or `file:vendor/` (guarded by `src/config/lockfile.test.ts`).
 
 ## Success criteria

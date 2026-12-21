@@ -2,15 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { makeBlueprintDefinition } from "@/test-utils/factories";
 
-import {
-  defaultDuplicateName,
-  duplicateBlueprintDefinition,
-  duplicateBlueprintWithIds,
-} from "./duplicate-blueprint";
+import { defaultDuplicateName, duplicateBlueprintWithIds } from "./duplicate-blueprint";
 
 const owner = { email: "me@test.com", role: "editor" as const };
 
-describe("duplicateBlueprintDefinition", () => {
+describe("duplicateBlueprintWithIds (basic)", () => {
   const source = makeBlueprintDefinition({
     externalId: "bp-src",
     name: "Plant A",
@@ -38,7 +34,7 @@ describe("duplicateBlueprintDefinition", () => {
     ],
     shapeRuleGroups: { "shape-1": ["local-g", "lib-g"] },
   });
-  const copy = duplicateBlueprintDefinition(source, {
+  const { definition: copy } = duplicateBlueprintWithIds(source, {
     externalId: "bp-copy",
     name: "Copy of Plant A",
     visibility: "PRIVATE",
@@ -123,7 +119,7 @@ describe("duplicateBlueprintWithIds", () => {
 
   it("names the description after the copy when it was the source's name", () => {
     expect(copy.description).toBe("Copy of Plant A");
-    const own = duplicateBlueprintDefinition(
+    const { definition: own } = duplicateBlueprintWithIds(
       { ...source, description: "Main process area" },
       { externalId: "c", name: "C", visibility: "PRIVATE", accessRights: [], owner }
     );

@@ -101,11 +101,6 @@ function buildScope(container: Konva.Container): Scope {
   }
 
   const hostOf = (node: Konva.Node): Konva.Node | undefined => {
-    // A tool wrapper group shares its document's id.
-    if (node.attrs.type === "GROUP") {
-      const doc = byId.get(node.id())?.find((c) => c !== node && isDocument(c));
-      if (doc) return doc;
-    }
     for (const attr of ["parentFileId", "parentAssetShapeId"] as const) {
       const hostId = node.attrs[attr];
       if (hostId === undefined || hostId === null || hostId === "") continue;

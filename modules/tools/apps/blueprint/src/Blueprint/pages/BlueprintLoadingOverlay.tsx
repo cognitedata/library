@@ -1,6 +1,6 @@
 import { useObscureToasts } from "@/components/Toast/ToastProvider";
-import { cn } from "@/utils";
 import { LAYER_CLASS } from "@/utils/layers";
+import { cn } from "@/utils/ui";
 import { Icon } from "@cognite/cogs.js";
 import { useEffect, useMemo, useState } from "react";
 

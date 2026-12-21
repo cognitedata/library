@@ -7,8 +7,8 @@ import {
 } from "@/Blueprint/reports/reportMarkdownClassName";
 import { useReportMarkdown } from "@/Blueprint/reports/useSavedReports";
 import { MessageResponse } from "@/components/markdown/MessageResponse";
-import { cn } from "@/utils";
 import { formatSavedAt } from "@/utils/datetime";
+import { cn } from "@/utils/ui";
 import { Button } from "@cognite/cogs.js";
 import { IconFiles } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";

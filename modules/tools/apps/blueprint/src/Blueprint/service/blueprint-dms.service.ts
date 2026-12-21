@@ -10,7 +10,6 @@ import { getLimits } from "@/app-config";
  */
 
 import type { IBlueprintDMSServiceStatic } from "@/Blueprint/service/IBlueprintDMSService";
-import type { AccessControlSettings, AppSettings } from "@/Blueprint/service/app-settings.service";
 import type {
   AccessRight,
   AccessRightType,
@@ -19,7 +18,6 @@ import type {
   BlueprintDefinition,
   BlueprintReference,
   NonPDFFile,
-  PropertyBinding,
   Rule,
   RuleBundle,
   RuleGroup,
@@ -40,7 +38,6 @@ import {
 } from "@/Blueprint/utils/comment-anchor";
 import {
   isEphemeralOrnateExportShape,
-  stripEphemeralCanvasShapeInstances,
   stripEphemeralOrnateExportNodes,
 } from "@/Blueprint/utils/ephemeral-canvas-shapes";
 import { extractFileUrlDisplayDimensions } from "@/Blueprint/utils/file-url-display-dimensions";
@@ -79,7 +76,6 @@ import type {
   BlueprintRuleGroupInstance,
   BlueprintRuleInstance,
   BlueprintRuleOutputInstance,
-  BlueprintRuleSetInstance,
   CDFUserInstance,
   CanvasShapeInstance,
   DigitalBlueprintInstance,
@@ -88,20 +84,16 @@ import type {
 } from "@/utils/cdf/blueprint-types";
 import {
   ACCESS_RIGHT_VIEW,
-  APP_SETTINGS_INSTANCE_EXTERNAL_ID,
-  APP_SETTINGS_VIEW,
   BACKGROUND_FILE_VIEW,
   BLUEPRINT_COMMENT_VIEW_V4,
   BLUEPRINT_HAS_RULE_BUNDLE_EDGE,
   BLUEPRINT_HAS_RULE_GROUP_EDGE,
-  BLUEPRINT_HAS_RULE_SET_EDGE,
   BLUEPRINT_RULE_BINDING_VIEW,
   BLUEPRINT_RULE_BUNDLE_CONFIG_VIEW,
   BLUEPRINT_RULE_BUNDLE_VIEW,
   BLUEPRINT_RULE_GROUP_CONFIG_VIEW,
   BLUEPRINT_RULE_GROUP_VIEW,
   BLUEPRINT_RULE_OUTPUT_VIEW,
-  BLUEPRINT_RULE_SET_LEGACY_VIEW,
   BLUEPRINT_RULE_VIEW,
   BLUEPRINT_SPACE,
   BLUEPRINT_USER_VIEW,
@@ -114,7 +106,6 @@ import {
 import { getCdmSpace } from "@/utils/cdf/cdm-views";
 import {
   deleteInstancesResilient,
-  getHttpStatus,
   runWithPool,
   sleep,
   withDmsLeafRetry,
@@ -125,11 +116,6 @@ import { createLogger } from "@/utils/logger";
 import { perfSpan, timed } from "@/utils/perf";
 import type { CogniteClient } from "@cognite/sdk";
 import { v4 as uuid } from "uuid";
-import {
-  type BackfillCanvasShapeTier1Result,
-  backfillCanvasShapeTier1ForBlueprint,
-} from "./backfillCanvasShapeTier1";
-import { resolveCommentView } from "./blueprint-comment-view";
 import {
   buildCanvasShapeDmsExternalId,
   clampBlueprintNodeExternalId,
@@ -147,24 +133,17 @@ import {
   blueprintRuleGroupConfigBlueprintFilterPath,
   blueprintRuleGroupViewPropertyPath,
   canvasShapeViewPropertyPath,
-  decodeBlueprintRuleVisuals,
-  dmsGraphQueryItems,
   enrichPropertyBindingsWithRelationMetadata,
   getBlueprintUserExternalId,
   isResolvableBlueprintUser,
   onlyInheritedRuleGroups,
   resolveCreatedByUser,
-  ruleFieldsFromDmsMetadata,
   ruleOutputFromTypedInstance,
   sameBlueprintUser,
   sameEmail,
   withoutInheritedRuleGroups,
 } from "./blueprint-dms-helpers";
-import {
-  mergeTier1IntoOrnateAttrs,
-  shapeHasTimeseriesLink,
-  tier1ColumnsFromAttrs,
-} from "./canvasShapeFilterFields";
+import { mergeTier1IntoOrnateAttrs, tier1ColumnsFromAttrs } from "./canvasShapeFilterFields";
 import {
   BlueprintArchivedSaveError,
   BlueprintInRecentlyDeletedError,
@@ -173,11 +152,8 @@ import {
   isConcurrencyConflict,
   isRejectedRequest,
 } from "./cdf-error-utils";
-import {
-  buildBackgroundFileByIdMap,
-  resolveOrnateFileReference,
-  resolveOrnateFileReferenceFromDisplayName,
-} from "./resolve-ornate-file-reference";
+import { listAll, listEdges, src as viewSource } from "./dms-io";
+import { resolveOrnateFileReference } from "./resolve-ornate-file-reference";
 import {
   LIBRARY_RULE_GROUP_AUTHOR,
   ruleBundleNodeProperties,
@@ -206,9 +182,6 @@ type DmsInstancesListPage = Awaited<ReturnType<CogniteClient["instances"]["list"
 type InstancesUpsertItem = NonNullable<
   Parameters<CogniteClient["instances"]["upsert"]>[0]["items"]
 >[number];
-
-/** Payload shape for `client.instances.query` (graph queries use loosely typed selects). */
-type InstancesQueryRequest = Parameters<CogniteClient["instances"]["query"]>[0];
 
 /** Filter accepted by `client.instances.list`. */
 type InstancesListFilter = NonNullable<Parameters<CogniteClient["instances"]["list"]>[0]>["filter"];
@@ -269,12 +242,9 @@ export type LoadRulesPhaseResult = {
 };
 
 const BLUEPRINT_SCHEMA_NODE_EXTERNAL_IDS = new Set<string>([
-  BLUEPRINT_HAS_RULE_SET_EDGE.externalId,
   BLUEPRINT_HAS_RULE_GROUP_EDGE.externalId,
   BLUEPRINT_HAS_RULE_BUNDLE_EDGE.externalId,
 ]);
-
-export type { BackfillCanvasShapeTier1Result } from "./backfillCanvasShapeTier1";
 
 export type BlueprintSaveOptions = {
   /** Bypass dirty filtering and upsert every generated item (escape hatch / first full sync). */
@@ -389,36 +359,17 @@ function ruleFromDmsRow(row: {
   outProps?: BlueprintRuleOutputInstance;
   binds?: BlueprintRuleBindingInstance[];
 }): Rule<RuleOutput> {
-  const { id, r, ruleIndex, typedRef, outProps } = row;
-  let output: RuleOutput = {};
-  let propertyBinding: PropertyBinding[] | undefined;
-  if (typedRef?.externalId) {
-    output = ruleOutputFromTypedInstance(outProps);
-    const binds = [...(row.binds ?? [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    propertyBinding = enrichPropertyBindingsWithRelationMetadata(
-      binds.length ? bindingsToPropertyBindings(binds) : undefined,
-      r.metadata
-    );
-  } else {
-    const decoded = decodeBlueprintRuleVisuals(
-      typeof r.name === "string" ? r.name : undefined,
-      r.output,
-      r.ruleType,
-      r.gradient
-    );
-    output = decoded.output;
-    propertyBinding = decoded.propertyBinding;
-  }
-  const decodedMeta = decodeBlueprintRuleVisuals(
-    typeof r.name === "string" ? r.name : undefined,
-    typedRef?.externalId ? undefined : r.output,
-    r.ruleType,
-    r.gradient
+  const { id, r, ruleIndex, outProps } = row;
+  const output = ruleOutputFromTypedInstance(outProps);
+  const binds = [...(row.binds ?? [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  const propertyBinding = enrichPropertyBindingsWithRelationMetadata(
+    binds.length ? bindingsToPropertyBindings(binds) : undefined,
+    r.metadata
   );
-  const ruleLabel = decodedMeta.displayName?.trim() || `Rule ${ruleIndex + 1}`;
-  const isGradient = typedRef?.externalId ? r.ruleType === "gradient" : decodedMeta.isGradient;
-  const gradientVal = typedRef?.externalId ? r.gradient : decodedMeta.gradient;
-  const metaFields = ruleFieldsFromDmsMetadata(r.metadata);
+  const ruleLabel = (typeof r.name === "string" ? r.name.trim() : "") || `Rule ${ruleIndex + 1}`;
+  const isGradient = r.ruleType === "gradient";
+  const gradientVal = r.gradient;
+  const metadata = r.metadata && Object.keys(r.metadata).length > 0 ? r.metadata : undefined;
   return {
     id,
     name: ruleLabel,
@@ -427,10 +378,7 @@ function ruleFromDmsRow(row: {
     ...(isGradient && gradientVal ? { gradient: gradientVal } : {}),
     output,
     propertyBinding,
-    ...(metaFields.metadata && Object.keys(metaFields.metadata).length > 0
-      ? { metadata: metaFields.metadata }
-      : {}),
-    ...(metaFields.enabled === false ? { enabled: false } : {}),
+    ...(metadata ? { metadata } : {}),
     ...(typeof r.priority === "number" && !Number.isNaN(r.priority)
       ? { priority: r.priority }
       : {}),
@@ -478,13 +426,6 @@ const isBadRequest = (error: unknown): boolean =>
   (error as { status?: unknown }).status === 400 &&
   !isConcurrencyConflict(error);
 
-const viewSource = (view: ViewReference) => ({
-  type: "view" as const,
-  space: view.space,
-  externalId: view.externalId,
-  version: view.version,
-});
-
 const IS_ARCHIVED_PATH = [
   DIGITAL_BLUEPRINT_VIEW.space,
   `${DIGITAL_BLUEPRINT_VIEW.externalId}/${DIGITAL_BLUEPRINT_VIEW.version}`,
@@ -504,8 +445,6 @@ const ARCHIVED_FILTER = { equals: { property: IS_ARCHIVED_PATH, value: true } };
 /** A comment and the shape (Konva id) it is anchored to. */
 type CommentShapeRef = DirectRelation & {
   shapeId: string | null;
-  /** Already carries its v4 context (blueprint name) or belongs to a deleted blueprint. */
-  hasContext: boolean;
 };
 
 /** BlueprintComment v4 properties that keep a comment recoverable after its shape or blueprint is gone. */
@@ -532,6 +471,241 @@ function commentContextProperties(context: {
 function withoutSheetFile(properties: Record<string, unknown>): Record<string, unknown> {
   const { sheetFile: _sheetFile, ...rest } = properties;
   return rest;
+}
+
+async function ruleGroupLinkIds(
+  blueprintExternalId: string,
+  ruleGroupId: string
+): Promise<{ configExtId: string; edgeExtId: string }> {
+  const [configExtId, edgeExtId] = await Promise.all([
+    clampBlueprintNodeExternalId(
+      `${blueprintExternalId}_rgcfg_${ruleGroupId}`,
+      `${blueprintExternalId}\0rgcfg\0${ruleGroupId}`
+    ),
+    clampBlueprintNodeExternalId(
+      `${blueprintExternalId}_hasRuleGroup_${ruleGroupId}`,
+      `${blueprintExternalId}\0hasRuleGroup\0${ruleGroupId}`
+    ),
+  ]);
+  return { configExtId, edgeExtId };
+}
+
+type ReadRulesOptions = {
+  onBindingRead?: (bindingNode: unknown, ruleId: string) => void;
+  onBindingsFailed?: () => void;
+};
+
+type ReadRulesResult = {
+  rulesByGroup: Map<string, Rule<RuleOutput>[]>;
+  readOkByGroup: Map<string, boolean>;
+};
+
+const READ_RULES_GROUP_CHUNK = 100;
+const READ_RULES_OUTPUT_CHUNK = 100;
+const READ_RULES_BINDING_CHUNK = 200;
+
+async function readRules(
+  client: CogniteClient,
+  groupIds: string[],
+  opts?: ReadRulesOptions
+): Promise<ReadRulesResult> {
+  const rulesByGroup = new Map<string, Rule<RuleOutput>[]>();
+  const readOkByGroup = new Map<string, boolean>();
+  const uniqueGroupIds = Array.from(new Set(groupIds));
+  if (uniqueGroupIds.length === 0) {
+    return { rulesByGroup, readOkByGroup };
+  }
+
+  const ruleGroupPath = [
+    BLUEPRINT_SPACE,
+    `${BLUEPRINT_RULE_VIEW.externalId}/${BLUEPRINT_RULE_VIEW.version}`,
+    "ruleGroup",
+  ];
+  const rawByGroup = new Map<string, CDFNode[]>();
+
+  for (let i = 0; i < uniqueGroupIds.length; i += READ_RULES_GROUP_CHUNK) {
+    const chunk = uniqueGroupIds.slice(i, i + READ_RULES_GROUP_CHUNK);
+    const values = chunk.map((id) => ({ space: BLUEPRINT_SPACE, externalId: id }));
+    try {
+      const items = await paginateInstancesList((cursor) =>
+        withDmsLeafRetry("list rules for ruleGroups", () =>
+          client.instances.list({
+            instanceType: "node",
+            sources: [{ source: viewSource(BLUEPRINT_RULE_VIEW) }],
+            filter:
+              values.length === 1
+                ? { equals: { property: ruleGroupPath, value: values[0] } }
+                : { in: { property: ruleGroupPath, values } },
+            limit: 1000,
+            cursor,
+          })
+        )
+      );
+      for (const gid of chunk) {
+        readOkByGroup.set(gid, true);
+      }
+      for (const rawNode of items) {
+        const node = assertCDFNode(rawNode);
+        const r = extractInstanceProps<BlueprintRuleInstance>(node, BLUEPRINT_RULE_VIEW);
+        const gid = r.ruleGroup?.externalId;
+        if (!gid) continue;
+        const list = rawByGroup.get(gid);
+        if (list) list.push(node);
+        else rawByGroup.set(gid, [node]);
+      }
+    } catch (error) {
+      log.warn("[BlueprintDMSService] readRules: list rules failed", error);
+      for (const gid of chunk) {
+        readOkByGroup.set(gid, false);
+      }
+    }
+  }
+
+  type ParsedRow = {
+    id: string;
+    ruleIndex: number;
+    r: BlueprintRuleInstance;
+    typedRef?: DirectRelation;
+  };
+  const parsedByGroup: Array<{ groupId: string; rows: ParsedRow[] }> = [];
+  for (const gid of uniqueGroupIds) {
+    const nodes = rawByGroup.get(gid) ?? [];
+    const rows: ParsedRow[] = nodes.flatMap((node, ruleIndex) => {
+      const id = (node as { externalId?: string }).externalId;
+      if (!id) return [];
+      const r = extractInstanceProps<BlueprintRuleInstance>(node, BLUEPRINT_RULE_VIEW);
+      return [{ id, ruleIndex, r, typedRef: r.outputTyped as DirectRelation | undefined }];
+    });
+    rows.sort((a, b) => {
+      const pa = a.r.priority ?? Number.POSITIVE_INFINITY;
+      const pb = b.r.priority ?? Number.POSITIVE_INFINITY;
+      if (pa !== pb) return pa - pb;
+      return a.ruleIndex - b.ruleIndex;
+    });
+    parsedByGroup.push({ groupId: gid, rows });
+  }
+
+  const allRows = parsedByGroup.flatMap((g) => g.rows);
+  const outputNodeKey = (space: string, externalId: string) => `${space}:${externalId}`;
+  const outputSpace = (ref: DirectRelation) =>
+    ref.space && String(ref.space).length > 0 ? String(ref.space) : BLUEPRINT_SPACE;
+  const uniqueOutputRefs = new Map<string, { space: string; externalId: string }>();
+  for (const p of allRows) {
+    if (p.typedRef?.externalId) {
+      const space = outputSpace(p.typedRef);
+      const ext = String(p.typedRef.externalId);
+      const key = outputNodeKey(space, ext);
+      if (!uniqueOutputRefs.has(key)) {
+        uniqueOutputRefs.set(key, { space, externalId: ext });
+      }
+    }
+  }
+
+  const typedRuleRefs = allRows
+    .filter((p) => p.typedRef?.externalId)
+    .map((p) => ({ space: BLUEPRINT_SPACE, externalId: p.id }))
+    .filter((ref, idx, arr) => arr.findIndex((x) => x.externalId === ref.externalId) === idx);
+  const bindingPath = blueprintRuleBindingRuleFilterPath();
+
+  const [outputPropsByKey, bindingsByRuleExtId] = await Promise.all([
+    (async (): Promise<Map<string, BlueprintRuleOutputInstance>> => {
+      const map = new Map<string, BlueprintRuleOutputInstance>();
+      const refs = [...uniqueOutputRefs.values()];
+      for (let c = 0; c < refs.length; c += READ_RULES_OUTPUT_CHUNK) {
+        const chunk = refs.slice(c, c + READ_RULES_OUTPUT_CHUNK);
+        if (chunk.length === 0) continue;
+        try {
+          const outRes = await withDmsLeafRetry(
+            `retrieve rule outputs ${c / READ_RULES_OUTPUT_CHUNK + 1}`,
+            () =>
+              client.instances.retrieve({
+                sources: [{ source: viewSource(BLUEPRINT_RULE_OUTPUT_VIEW) }],
+                items: chunk.map((item) => ({
+                  instanceType: "node" as const,
+                  externalId: item.externalId,
+                  space: item.space,
+                })),
+              })
+          );
+          for (const outNode of outRes.items || []) {
+            const props = extractInstanceProps<BlueprintRuleOutputInstance>(
+              assertCDFNode(outNode),
+              BLUEPRINT_RULE_OUTPUT_VIEW
+            );
+            const nodeSpace =
+              (outNode as { space?: string }).space &&
+              String((outNode as { space?: string }).space).length > 0
+                ? String((outNode as { space?: string }).space)
+                : BLUEPRINT_SPACE;
+            map.set(outputNodeKey(nodeSpace, String(props.externalId)), props);
+          }
+        } catch (err) {
+          log.warn("[BlueprintDMSService] readRules: output retrieve failed", err);
+        }
+      }
+      return map;
+    })(),
+    (async (): Promise<Map<string, BlueprintRuleBindingInstance[]>> => {
+      const map = new Map<string, BlueprintRuleBindingInstance[]>();
+      for (let t = 0; t < typedRuleRefs.length; t += READ_RULES_BINDING_CHUNK) {
+        const part = typedRuleRefs.slice(t, t + READ_RULES_BINDING_CHUNK);
+        if (part.length === 0) break;
+        try {
+          const items = await paginateInstancesList((cursor) =>
+            withDmsLeafRetry("list bindings for rules batch", () =>
+              client.instances.list({
+                instanceType: "node",
+                sources: [{ source: viewSource(BLUEPRINT_RULE_BINDING_VIEW) }],
+                filter: { in: { property: bindingPath, values: part } },
+                limit: 1000,
+                cursor,
+              })
+            )
+          );
+          for (const bn of items) {
+            const inst = extractInstanceProps<BlueprintRuleBindingInstance>(
+              assertCDFNode(bn),
+              BLUEPRINT_RULE_BINDING_VIEW
+            );
+            const rid = inst.rule?.externalId;
+            if (!rid) continue;
+            const listB = map.get(rid);
+            if (listB) listB.push(inst);
+            else map.set(rid, [inst]);
+            opts?.onBindingRead?.(bn, rid);
+          }
+        } catch {
+          opts?.onBindingsFailed?.();
+        }
+      }
+      for (const listB of map.values()) {
+        listB.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      }
+      return map;
+    })(),
+  ]);
+
+  for (const { groupId, rows } of parsedByGroup) {
+    rulesByGroup.set(
+      groupId,
+      rows.map(({ id, r, ruleIndex, typedRef }) =>
+        ruleFromDmsRow({
+          id,
+          r,
+          ruleIndex,
+          typedRef,
+          outProps: typedRef?.externalId
+            ? outputPropsByKey.get(
+                outputNodeKey(outputSpace(typedRef), String(typedRef.externalId))
+              )
+            : undefined,
+          binds: bindingsByRuleExtId.get(id),
+        })
+      )
+    );
+  }
+
+  return { rulesByGroup, readOkByGroup };
 }
 
 export class BlueprintDMSService {
@@ -609,15 +783,6 @@ export class BlueprintDMSService {
   private lastSavedGlobalRuleGroupMap = new Map<string, string>();
   /** Ornate shape ids from the last load/save — used for delta DMS deletes on user removal. */
   private lastSavedOrnateShapeIdsByBlueprintId = new Map<string, Set<string>>();
-  /**
-   * Overlay rows (relation badges, time series tints) that older saves leaked into DMS, as the
-   * last load read them. Load drops them and the next save deletes them, so the completeness
-   * guard must not count them as shapes the export lost.
-   */
-  private leakedOverlayRowsByBlueprintId = new Map<
-    string,
-    { ornateIds: Set<string>; externalIds: Set<string> }
-  >();
   /** Shape tree of the last load/save (5 MRU): the data of shapes a later save deletes. */
   private lastSavedOrnateShapesByBlueprintId = new Map<string, OrnateExportShape[]>();
   /**
@@ -666,12 +831,6 @@ export class BlueprintDMSService {
   private pendingShapeRemovalsByBlueprintId = new Map<string, Array<ShapeRemoval>>();
   /** Counts deletes/unlinks done by the current save's sync steps (they run outside the upsert list). */
   private structuralWritesThisSave = 0;
-  /**
-   * Blueprint ids whose legacy rule infrastructure (deprecated HAS_RULE_SET edges) has already
-   * been purged this session. That purge is a one-time migration cleanup — the current save path
-   * never recreates those edges — so listing for them on every save is pure overhead (~200ms).
-   */
-  private purgedLegacyRuleInfraBlueprintIds = new Set<string>();
   private latestSaveOptionsByBlueprintId = new Map<string, BlueprintSaveOptions | undefined>();
   private groupOwnership = new OwnershipRegistry();
   private bundleOwnership = new OwnershipRegistry();
@@ -1086,7 +1245,6 @@ export class BlueprintDMSService {
       shapes,
       ruleGroupIds
     );
-    const totalRules = ruleGroups.reduce((n, g) => n + (g.rules?.length ?? 0), 0);
     // A group without rules is either really empty (confirmed by its own rule list) or its rules
     // failed to load (e.g. 429). Only the latter makes a zero-rules save suspicious.
     const unconfirmedEmptyGroups = ruleGroups.filter(
@@ -1097,27 +1255,6 @@ export class BlueprintDMSService {
       unconfirmedEmptyGroups.length === 0 &&
         !this.ruleReadDegradedByBlueprintId.has(blueprintProps.externalId)
     );
-    const rulesPerGroup = ruleGroups.map((g) => ({
-      id: g.id,
-      name: g.name,
-      ruleCount: g.rules?.length ?? 0,
-      ruleIds: (g.rules ?? []).map((r) => r.id),
-      ruleNames: (g.rules ?? []).map((r) => r.name ?? r.id),
-    }));
-    log.debug(`[BlueprintDMSService] loadRulesPhase result for ${blueprintProps.externalId}:`, {
-      ruleGroups: ruleGroups.length,
-      totalRules,
-      rulesPerGroup,
-      ruleBundles: ruleBundles.length,
-      ruleGroupIds,
-      shapeRuleGroupsKeys: Object.keys(shapeRuleGroups).length,
-      bundleBulkApply: ruleBundles.map((b) => ({
-        id: b.id,
-        bulkApply: b.bulkApply,
-        enabled: b.enabled,
-        ruleGroupIds: b.ruleGroupIds,
-      })),
-    });
     return { ruleGroups, ruleBundles, shapeRuleGroups };
   }
 
@@ -2001,11 +2138,7 @@ export class BlueprintDMSService {
       await this.ensureSaveUsers(externalId, blueprint, blueprintNodeAlreadyExists);
       // Library groups and bundles are written only as a superuser's Rule Library changes.
       const demotedGroups = this.demotedLibraryGroups(blueprint);
-      const library = await timed("save:library-changes", () =>
-        this.applyLibraryChanges(blueprint)
-      );
-      const globalGroupsPersisted = library.groups;
-      const globalRulesPersisted = library.rules;
+      await timed("save:library-changes", () => this.applyLibraryChanges(blueprint));
       let removeObsoleteShapes: ShapeRemoval | undefined;
       if (options?.newBlueprint !== true) {
         await timed("save:sync-rule-graph", () =>
@@ -2034,7 +2167,6 @@ export class BlueprintDMSService {
       }
       nodes = [...deduped.values()];
       const dedupedCount = nodes.length;
-      const dedupDelta = rawNodeCount - dedupedCount;
 
       const allGeneratedItems = nodes;
       const { itemsToUpsert, changedCount } = this.filterDirtyUpsertItems(
@@ -2138,55 +2270,20 @@ export class BlueprintDMSService {
         });
       }
 
-      // Compute per-category breakdown to make the guard error actionable.
-      /* v8 ignore start — DMS upsert item introspection uses defensive optionals on SDK node shape */
-      const nodeCategoryBreakdown: Record<string, number> = {};
-      const edgeTypeBreakdown: Record<string, number> = {};
-      for (const n of nodes) {
-        if (n.instanceType === "edge") {
-          const typeObj = n.type as { externalId?: string } | undefined;
-          const edgeType: string = typeObj?.externalId ?? "unknown";
-          edgeTypeBreakdown[edgeType] = (edgeTypeBreakdown[edgeType] ?? 0) + 1;
-        } else {
-          const sources = n.sources;
-          const firstSource = sources?.[0] as { source?: { externalId?: string } } | undefined;
-          const viewKey: string = firstSource?.source?.externalId ?? "unknown";
-          nodeCategoryBreakdown[viewKey] = (nodeCategoryBreakdown[viewKey] ?? 0) + 1;
-        }
-      }
-      /* v8 ignore end */
-      const breakdownSummary = [
-        `  visibility: ${resolveVisibility(blueprint)}`,
-        `  total after dedup: ${dedupedCount} (raw: ${rawNodeCount}, dupes removed: ${dedupDelta})`,
-        `  node categories: ${JSON.stringify(nodeCategoryBreakdown)}`,
-        `  edge types: ${JSON.stringify(edgeTypeBreakdown)}`,
-        `  ornateShapes top-level: ${(blueprint.ornateShapes || []).length}`,
-        `  flattenedShapes: ${flattenOrnateExport(blueprint.ornateShapes || []).length}`,
-        `  ruleGroups: ${(blueprint.ruleGroups || []).length}`,
-        `  totalRules: ${(blueprint.ruleGroups || []).reduce((s, rg) => s + (rg.rules?.length ?? 0), 0)}`,
-        `  globalRulesPersisted: ${globalRulesPersisted} (${globalGroupsPersisted} group(s) via saveGlobalRuleGroup — not in node categories below)`,
-        `  totalBindings: ${(blueprint.ruleGroups || []).reduce((s, rg) => s + (rg.rules || []).reduce((rs: number, r: Rule<RuleOutput>) => rs + (r.propertyBinding?.length ?? 0), 0), 0)}`,
-        `  ruleBundles: ${(blueprint.ruleBundles || []).length}`,
-        `  shapeRuleGroupsKeys: ${Object.keys(blueprint.shapeRuleGroups || {}).length}`,
-        `  shapeRuleGroupsTotalIds: ${Object.values(blueprint.shapeRuleGroups || {}).reduce((s: number, ids) => s + (ids as string[]).length, 0)}`,
-      ].join("\n");
-
-      log.debug(`Blueprint DMS: Save breakdown for ${externalId}:\n${breakdownSummary}`);
-
       // Guard: check nodes (non-edge items) separately from edges.
       // Nodes should never exceed a fixed cap — unbounded node growth indicates a bug (e.g. stale binding accumulation).
       // Edges scale as O(shapes × ruleGroups) and are legitimate large numbers — no hard cap.
-      const nodeCount = Object.values(nodeCategoryBreakdown).reduce((s, n) => s + n, 0);
-      const edgeCount = Object.values(edgeTypeBreakdown).reduce((s, n) => s + n, 0);
+      const nodeCount = nodes.filter((n) => n.instanceType !== "edge").length;
+      const edgeCount = nodes.length - nodeCount;
       const NODE_GUARD = 50_000;
       if (nodeCount > NODE_GUARD) {
-        const msg = `Too many nodes generated (${nodeCount} nodes, ${edgeCount} edges, ${dedupedCount} total after dedup). Blueprint complexity breakdown:\n${breakdownSummary}`;
+        const msg = `Too many nodes generated (${nodeCount} nodes, ${edgeCount} edges, ${dedupedCount} total after dedup).`;
         log.error(`[BlueprintDMSService] ${msg}`);
         throw new Error(msg);
       }
       if (dedupedCount > 500_000) {
         // Safety ceiling for edge fan-out: if shapes × groups somehow produces >500k edges, something is wrong.
-        const msg = `Total item count too high (${dedupedCount} after dedup). Blueprint complexity breakdown:\n${breakdownSummary}`;
+        const msg = `Total item count too high (${dedupedCount} after dedup).`;
         log.error(`[BlueprintDMSService] ${msg}`);
         throw new Error(msg);
       }
@@ -2194,20 +2291,7 @@ export class BlueprintDMSService {
       // Batch upsert in chunks of 1000 to stay within API limits.
       const chunkSize = 1000;
 
-      // Fix B: split the upsert into a NODES phase (fully completed first) and an EDGES phase
-      // (started only after all nodes exist), instead of raising SAVE_UPSERT_CONCURRENCY on the
-      // single mixed list (see the class-level comment on SAVE_UPSERT_CONCURRENCY for why that is
-      // unsafe). Node items here are NOT fully independent of each other — e.g.
-      // BlueprintRuleGroupConfig has direct relations to the root DigitalBlueprint node and its
-      // BlueprintRuleGroup, and BlueprintRule has direct relations to its group and output — so the
-      // node phase keeps a modest bounded concurrency and leans on the existing per-chunk 409
-      // retry-with-backoff as the safety net for that intra-phase risk. Edge items' direct
-      // relations (startNode/endNode) always point at nodes; once the node phase has FULLY
-      // completed (awaited before the edge phase starts), every edge target is guaranteed to
-      // already exist, so autoCreateDirectRelations can no longer race a peer chunk's explicit
-      // create, and the edge phase can safely run at a higher bounded concurrency. Edges are the
-      // dominant share of a typical save's item count (shape-to-rule-group fan-out), so this is
-      // where most of the win comes from.
+      // Upsert nodes before edges so all edge targets exist and edges can run at higher concurrency.
       const nodeItems = nodes.filter((n) => n.instanceType !== "edge");
       const edgeItems = nodes.filter((n) => n.instanceType === "edge");
       /* v8 ignore start — defensive check: filter() is a strict partition, so this can't fire */
@@ -2240,10 +2324,6 @@ export class BlueprintDMSService {
         chunkNumber: number,
         totalChunksInPhase: number
       ) => {
-        log.debug(
-          `Blueprint DMS: Processing ${phase} chunk ${chunkNumber}/${totalChunksInPhase} (${chunk.length} items)`
-        );
-
         if (chunk.length > chunkSize) {
           throw new Error(
             `Blueprint DMS ${phase} chunk ${chunkNumber} has ${chunk.length} items, which exceeds the limit of ${chunkSize}`
@@ -2315,8 +2395,6 @@ export class BlueprintDMSService {
             throw error;
           }
         }
-
-        log.debug(`Blueprint DMS: Completed ${phase} chunk ${chunkNumber}/${totalChunksInPhase}`);
       };
 
       const NODE_UPSERT_CONCURRENCY = 2;
@@ -2394,9 +2472,7 @@ export class BlueprintDMSService {
       const rejectedShapes: RejectedShape[] = [];
       const rejectedShapeIds = new Set<string>();
       for (const { item, message } of rejectedItems) {
-        const ornateShapeId =
-          this.ornateIdByShapeExternalId.get(item.externalId) ??
-          this.ornateIdByShapeExternalId.get(item.externalId.split("_attr_")[0]);
+        const ornateShapeId = this.ornateIdByShapeExternalId.get(item.externalId);
         if (ornateShapeId) {
           if (!rejectedShapeIds.has(ornateShapeId)) {
             rejectedShapeIds.add(ornateShapeId);
@@ -2532,17 +2608,13 @@ export class BlueprintDMSService {
         });
       }
 
-      // D4: gather independent lists concurrently (shapes, ruleSet edges, ruleGroup edges) and
-      // archive the comments. Each is self-contained and warn-on-failure (matching prior
-      // per-section semantics) — only the subsequent subtree/edge deletes depend on these results,
-      // and none of them mutate shared state, so overlapping the reads is safe and removes serial
-      // wait time. Comments are kept: archiving reads the shapes, so it must finish before any delete.
+      // Gather independent lists and archive comments concurrently before deleting (archiving reads shapes).
       type DeleteEdgeRef = { space: string; externalId: string; endNode?: { externalId?: string } };
       const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintId };
 
       const shapesGatherPromise: Promise<DirectRelation[]> =
         blueprintProps.shapes && blueprintProps.shapes.length > 0
-          ? this.collectCanvasShapeRefsForDeletion(blueprintId, blueprintProps.shapes)
+          ? this.listCanvasShapeRefsByBlueprintRelation(blueprintId)
           : Promise.resolve([]);
 
       const commentsArchivePromise = this.archiveCommentsOfDeletedBlueprint(
@@ -2550,50 +2622,19 @@ export class BlueprintDMSService {
         blueprintProps
       );
 
-      const ruleSetEdgesPromise: Promise<DeleteEdgeRef[]> = withDmsLeafRetry(
-        "list blueprint.hasRuleSet edges (delete)",
-        () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                { equals: { property: ["edge", "startNode"], value: startNode } },
-                { equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_SET_EDGE } },
-              ],
-            },
-            limit: 1000,
-          })
-      )
-        .then((res) => (res.items || []) as DeleteEdgeRef[])
-        .catch((error) => {
-          log.warn("[BlueprintDMSService] Failed to list rule set edges for delete:", error);
-          return [] as DeleteEdgeRef[];
-        });
+      const ruleGroupEdgesPromise: Promise<DeleteEdgeRef[]> = listEdges<DeleteEdgeRef>(
+        this.client,
+        BLUEPRINT_HAS_RULE_GROUP_EDGE,
+        startNode,
+        { label: "list blueprint.hasRuleGroup edges (delete)" }
+      ).catch((error) => {
+        log.warn("[BlueprintDMSService] Failed to list rule group edges for delete:", error);
+        return [] as DeleteEdgeRef[];
+      });
 
-      const ruleGroupEdgesPromise: Promise<DeleteEdgeRef[]> = withDmsLeafRetry(
-        "list blueprint.hasRuleGroup edges (delete)",
-        () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                { equals: { property: ["edge", "startNode"], value: startNode } },
-                { equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_GROUP_EDGE } },
-              ],
-            },
-            limit: 1000,
-          })
-      )
-        .then((res) => (res.items || []) as DeleteEdgeRef[])
-        .catch((error) => {
-          log.warn("[BlueprintDMSService] Failed to list rule group edges for delete:", error);
-          return [] as DeleteEdgeRef[];
-        });
-
-      const [shapeRefsToDelete, , ruleSetEdgeItems, ruleGroupEdgeItems] = await Promise.all([
+      const [shapeRefsToDelete, , ruleGroupEdgeItems] = await Promise.all([
         shapesGatherPromise,
         commentsArchivePromise,
-        ruleSetEdgesPromise,
         ruleGroupEdgesPromise,
       ]);
 
@@ -2624,33 +2665,6 @@ export class BlueprintDMSService {
         });
       }
 
-      // Rule sets: delete blueprint.hasRuleSet edges, then rule nodes, rule set nodes
-      try {
-        if (ruleSetEdgeItems.length > 0) {
-          try {
-            await deleteInstancesResilient(
-              (chunk) => this.client.instances.delete(chunk),
-              ruleSetEdgeItems.map((e) => ({
-                instanceType: "edge" as const,
-                space: e.space,
-                externalId: e.externalId,
-              })),
-              { label: "delete blueprint rule-set edges" }
-            );
-          } catch (error) {
-            log.warn("[BlueprintDMSService] Failed to delete blueprint rule-set edges:", error);
-          }
-          const ruleSetIds = [
-            ...new Set(ruleSetEdgeItems.map((e) => e.endNode?.externalId).filter(Boolean)),
-          ] as string[];
-          // D2: rule-set subtrees target distinct ids — safe to delete concurrently, bounded via
-          // runWithPool (local fan-out) + withDmsLeafRetry (shared DMS semaphore).
-          await runWithPool(ruleSetIds, 3, (rsId) => this.deleteBlueprintRuleSetSubtree(rsId));
-        }
-      } catch (error) {
-        log.warn("[BlueprintDMSService] Failed to delete rule set graph:", error);
-      }
-
       // Rule groups: delete blueprint.hasRuleGroup and shape.hasRuleGroup edges, then group/rule nodes
       try {
         if (ruleGroupEdgeItems.length > 0) {
@@ -2658,11 +2672,7 @@ export class BlueprintDMSService {
             ...new Set(ruleGroupEdgeItems.map((e) => e.endNode?.externalId).filter(Boolean)),
           ] as string[];
 
-          // D1: fetch isGlobal for ALL rule groups via multi-item retrieve (chunked at the API's
-          // item limit, chunks run concurrently) instead of one retrieve call per group. Global
-          // groups are shared across blueprints — deleting one blueprint must not destroy the
-          // group node or its rules; only the blueprint.hasRuleGroup edge (deleted below) removes
-          // the association.
+          // Global groups are shared across blueprints — only delete the blueprint.hasRuleGroup edge for them.
           const isGlobalMap = new Map<string, boolean>();
           const RETRIEVE_CHUNK = 1000;
           const idChunks: string[][] = [];
@@ -2805,8 +2815,7 @@ export class BlueprintDMSService {
       });
 
       if (itemsToDelete.length > 0) {
-        // D3: resilient delete — small chunks, retry, and split-on-timeout fallback so large
-        // blueprints (many shapes + connected edges) do not fail with a single 408 timeout.
+        // Use resilient delete so large blueprints do not fail on a single timeout.
         await deleteInstancesResilient(
           (chunk) => this.client.instances.delete(chunk),
           itemsToDelete,
@@ -2861,15 +2870,6 @@ export class BlueprintDMSService {
     return "NONE";
   }
 
-  /** View property path for BlueprintRule.ruleSet (direct relation filter). */
-  private blueprintRuleRuleSetFilterPath(): string[] {
-    return [
-      BLUEPRINT_SPACE,
-      `${BLUEPRINT_RULE_VIEW.externalId}/${BLUEPRINT_RULE_VIEW.version}`,
-      "ruleSet",
-    ];
-  }
-
   /** View property path for BlueprintRule.ruleGroup (direct relation filter). */
   private blueprintRuleRuleGroupFilterPath(): string[] {
     return [
@@ -2881,78 +2881,6 @@ export class BlueprintDMSService {
 
   private static readonly RULE_SUBTREE_GROUP_CHUNK = 100;
   private static readonly RULE_SUBTREE_RULE_CHUNK = 200;
-
-  /**
-   * Deletes all BlueprintRule nodes (and their bindings and typed outputs) for a rule set,
-   * then the BlueprintRuleSet node.
-   */
-  private async deleteBlueprintRuleSetSubtree(ruleSetExternalId: string): Promise<void> {
-    const ruleSetPath = this.blueprintRuleRuleSetFilterPath();
-    const ruleNodes: CDFNode[] = [];
-    try {
-      let cursor: string | undefined;
-      do {
-        const rulesRes = await withDmsLeafRetry("list rules for ruleSet (delete)", () =>
-          this.client.instances.list({
-            instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: BLUEPRINT_RULE_VIEW.space,
-                  externalId: BLUEPRINT_RULE_VIEW.externalId,
-                  version: BLUEPRINT_RULE_VIEW.version,
-                },
-              },
-            ],
-            filter: {
-              equals: {
-                property: ruleSetPath,
-                value: { space: BLUEPRINT_SPACE, externalId: ruleSetExternalId },
-              },
-            },
-            limit: 1000,
-            cursor,
-          })
-        );
-        cursor = rulesRes.nextCursor;
-        ruleNodes.push(...assertCDFNodes(rulesRes.items || []));
-      } while (cursor);
-    } catch (error) {
-      log.warn(
-        `[BlueprintDMSService] deleteBlueprintRuleSetSubtree: list rules failed for ${ruleSetExternalId}`,
-        error
-      );
-    }
-
-    const { bindingDeletes, outputDeletes, ruleDeletes } =
-      await this.collectRuleSubtreeRefs(ruleNodes);
-    const itemsToDelete: InstancesDeleteItem[] = [
-      ...bindingDeletes,
-      ...outputDeletes,
-      ...ruleDeletes,
-      {
-        instanceType: "node",
-        space: BLUEPRINT_SPACE,
-        externalId: ruleSetExternalId,
-      },
-    ];
-
-    if (itemsToDelete.length > 0) {
-      try {
-        await deleteInstancesResilient(
-          (chunk) => this.client.instances.delete(chunk),
-          itemsToDelete,
-          { label: "delete rule set subtree" }
-        );
-      } catch (error) {
-        log.warn(
-          `[BlueprintDMSService] deleteBlueprintRuleSetSubtree: delete failed for ${ruleSetExternalId}`,
-          error
-        );
-      }
-    }
-  }
 
   /**
    * Collects delete references for a set of BlueprintRule nodes: bindings, typed outputs, and the rules.
@@ -3360,78 +3288,6 @@ export class BlueprintDMSService {
     await deleteInChunks(edgeDeletes, "shape.hasRuleGroup edges");
   }
 
-  /** Clears legacy blueprint.hasRuleSet graph so IDs can be reused as BlueprintRuleGroup. */
-  private async purgeLegacyBlueprintRuleInfrastructure(blueprintExternalId: string): Promise<void> {
-    // Once purged in this session, legacy HAS_RULE_SET edges never come back (the current save
-    // path uses hasRuleGroup/hasRuleBundle). Skip the repeated list on subsequent saves.
-    if (this.purgedLegacyRuleInfraBlueprintIds.has(blueprintExternalId)) {
-      return;
-    }
-    const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
-    let existing: DmsInstancesListPage;
-    try {
-      existing = await withDmsLeafRetry("list legacy ruleSet edges (purge)", () =>
-        this.client.instances.list({
-          instanceType: "edge",
-          filter: {
-            and: [
-              {
-                equals: {
-                  property: ["edge", "startNode"],
-                  value: startNode,
-                },
-              },
-              {
-                equals: {
-                  property: ["edge", "type"],
-                  value: BLUEPRINT_HAS_RULE_SET_EDGE,
-                },
-              },
-            ],
-          },
-          limit: 1000,
-        })
-      );
-    } catch (error) {
-      log.warn(
-        "[BlueprintDMSService] purgeLegacyBlueprintRuleInfrastructure: list edges failed",
-        error
-      );
-      return;
-    }
-    const items = (existing.items || []) as Array<{
-      space: string;
-      externalId: string;
-      endNode?: { externalId?: string };
-    }>;
-    const endIds = [
-      ...new Set(items.map((e) => e.endNode?.externalId).filter(Boolean) as string[]),
-    ];
-    if (items.length > 0) {
-      try {
-        await deleteInstancesResilient(
-          (chunk) => this.client.instances.delete(chunk),
-          items.map((e) => ({
-            instanceType: "edge" as const,
-            space: e.space,
-            externalId: e.externalId,
-          })),
-          { label: "delete legacy ruleSet edges" }
-        );
-      } catch (error) {
-        log.warn(
-          "[BlueprintDMSService] purgeLegacyBlueprintRuleInfrastructure: edge delete failed",
-          error
-        );
-      }
-    }
-    for (const rsId of endIds) {
-      await this.deleteBlueprintRuleSetSubtree(rsId);
-    }
-    // Reached the end without a listing failure — legacy infra is now clean for this session.
-    this.purgedLegacyRuleInfraBlueprintIds.add(blueprintExternalId);
-  }
-
   /**
    * Removes rule groups that are no longer on the blueprint, then drops all
    * blueprint.hasRuleGroup edges so save can recreate them.
@@ -3444,31 +3300,9 @@ export class BlueprintDMSService {
     const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
     // All edges, paged: a blueprint can have more than one page of groups. A failed list throws,
     // so the save fails and retries instead of skipping the unlink.
-    const items: Array<{
-      space: string;
-      externalId: string;
-      endNode?: { externalId?: string };
-    }> = [];
-    let edgeCursor: string | undefined;
-    do {
-      const page: DmsInstancesListPage = await withDmsLeafRetry(
-        "list blueprint.hasRuleGroup edges (sync)",
-        () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                { equals: { property: ["edge", "startNode"], value: startNode } },
-                { equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_GROUP_EDGE } },
-              ],
-            },
-            limit: 1000,
-            cursor: edgeCursor,
-          })
-      );
-      items.push(...((page.items || []) as typeof items));
-      edgeCursor = page.nextCursor;
-    } while (edgeCursor);
+    const items = await listEdges(this.client, BLUEPRINT_HAS_RULE_GROUP_EDGE, startNode, {
+      label: "list blueprint.hasRuleGroup edges (sync)",
+    });
     const previousIds = new Set(
       items.map((e) => e.endNode?.externalId).filter(Boolean) as string[]
     );
@@ -3513,32 +3347,23 @@ export class BlueprintDMSService {
       // Deleting an instance that does not exist is not an error in DMS.
       const byName: InstancesDeleteItem[] = [];
       for (const id of removedByName) {
+        const { configExtId, edgeExtId } = await ruleGroupLinkIds(blueprintExternalId, id);
         byName.push({
           instanceType: "edge",
           space: BLUEPRINT_SPACE,
-          externalId: await clampBlueprintNodeExternalId(
-            `${blueprintExternalId}_hasRuleGroup_${id}`,
-            `${blueprintExternalId}\0hasRuleGroup\0${id}`
-          ),
+          externalId: edgeExtId,
         });
         byName.push({
           instanceType: "node",
           space: BLUEPRINT_SPACE,
-          externalId: await clampBlueprintNodeExternalId(
-            `${blueprintExternalId}_rgcfg_${id}`,
-            `${blueprintExternalId}\0rgcfg\0${id}`
-          ),
+          externalId: configExtId,
         });
       }
       await withDmsLeafRetry("delete removed rule group links by id (sync)", () =>
         this.client.instances.delete(byName)
       );
     }
-    // Only delete blueprint.hasRuleGroup edges for rule groups that are being REMOVED.
-    // Previously this deleted ALL existing edges (including those for kept groups) before
-    // re-creating them in blueprintDefinitionToNodes — if a reload happened in between,
-    // loadRuleGroupsFromNewGraph would find 0 edges and return [], causing the next save
-    // to treat all existing groups as removed and delete their configs.
+    // Only delete edges for removed groups; deleting kept edges would leave a concurrent reload seeing 0 groups.
     const removedEdges = items.filter(
       (e) => e.endNode?.externalId && removed.includes(e.endNode.externalId)
     );
@@ -3568,39 +3393,19 @@ export class BlueprintDMSService {
   ): Promise<void> {
     const desiredIds = new Set((blueprint.ruleBundles || []).map((b) => b.id));
     const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
-    let existing: DmsInstancesListPage;
-    try {
-      existing = await withDmsLeafRetry("list blueprint.hasRuleBundle edges (sync)", () =>
-        this.client.instances.list({
-          instanceType: "edge",
-          filter: {
-            and: [
-              {
-                equals: {
-                  property: ["edge", "startNode"],
-                  value: startNode,
-                },
-              },
-              {
-                equals: {
-                  property: ["edge", "type"],
-                  value: BLUEPRINT_HAS_RULE_BUNDLE_EDGE,
-                },
-              },
-            ],
-          },
-          limit: 1000,
-        })
-      );
-    } catch (error) {
-      log.warn("[BlueprintDMSService] syncRuleBundlesBeforeSave: could not list edges", error);
-      return;
-    }
-    const items = (existing.items || []) as Array<{
+    let items: Array<{
       space: string;
       externalId: string;
       endNode?: { externalId?: string };
     }>;
+    try {
+      items = await listEdges(this.client, BLUEPRINT_HAS_RULE_BUNDLE_EDGE, startNode, {
+        label: "list blueprint.hasRuleBundle edges (sync)",
+      });
+    } catch (error) {
+      log.warn("[BlueprintDMSService] syncRuleBundlesBeforeSave: could not list edges", error);
+      return;
+    }
     const previousIds = new Set(
       items.map((e) => e.endNode?.externalId).filter(Boolean) as string[]
     );
@@ -3663,10 +3468,7 @@ export class BlueprintDMSService {
         );
       }
     }
-    // Only delete blueprint.hasRuleBundle edges for bundles that are being REMOVED.
-    // Previously this deleted ALL existing edges (including those for kept bundles) which,
-    // if a reload happened mid-save or blueprint.ruleBundles was transiently empty, would
-    // silently unlink the CMD bundle and all its rule groups from the blueprint.
+    // Only delete edges for removed bundles; deleting kept edges would unlink them if a reload happened mid-save.
     const removedBundleEdges = items.filter(
       (e) => e.endNode?.externalId && removed.includes(e.endNode.externalId)
     );
@@ -3784,21 +3586,12 @@ export class BlueprintDMSService {
     }
   }
 
-  /**
-   * Baseline for delta deletes: every CanvasShape row the load read, leaked overlay rows included
-   * (so the next save deletes them). The leaked rows are also kept apart for the completeness guard.
-   */
+  /** Baseline for delta deletes: every CanvasShape row the load read. */
   private rememberLoadedShapeRows(blueprintId: string, shapes: CanvasShapeInstance[]): void {
     this.lastSavedOrnateShapeIdsByBlueprintId.set(
       blueprintId,
       new Set(shapes.map((shape) => this.getOrnateShapeIdFromCanvasShape(shape)))
     );
-    const kept = new Set(stripEphemeralCanvasShapeInstances(shapes));
-    const leaked = shapes.filter((shape) => !kept.has(shape));
-    this.leakedOverlayRowsByBlueprintId.set(blueprintId, {
-      ornateIds: new Set(leaked.map((shape) => this.getOrnateShapeIdFromCanvasShape(shape))),
-      externalIds: new Set(leaked.map((shape) => shape.externalId)),
-    });
   }
 
   private rememberOrnateShapeIds(
@@ -3850,19 +3643,14 @@ export class BlueprintDMSService {
     );
     // A trustworthy in-session baseline that the export does not shrink below means it can't be
     // incomplete relative to what we know exists: skip the shape-ref listing (~1.3s).
-    // Leaked overlay rows are not shapes: leave them out of both counts.
-    const leaked = this.leakedOverlayRowsByBlueprintId.get(blueprintExternalId);
     const baseline = this.lastSavedOrnateShapeIdsByBlueprintId.get(blueprintExternalId);
-    const baselineShapeCount = baseline
-      ? [...baseline].filter((id) => !leaked?.ornateIds.has(id)).length
-      : 0;
+    const baselineShapeCount = baseline?.size ?? 0;
     if (baselineShapeCount > 0 && exportShapeCount >= baselineShapeCount) return;
 
     let dmsShapeCount: number;
     try {
-      dmsShapeCount = (
-        await this.listCanvasShapeRefsByBlueprintRelation(blueprintExternalId)
-      ).filter((ref) => !leaked?.externalIds.has(ref.externalId)).length;
+      dmsShapeCount = (await this.listCanvasShapeRefsByBlueprintRelation(blueprintExternalId))
+        .length;
     } catch (error) {
       log.warn(
         "[BlueprintDMSService] Could not verify DMS shape count before save; proceeding",
@@ -3979,35 +3767,18 @@ export class BlueprintDMSService {
 
     // Delete shape.hasRuleGroup edges for removed shapes (batch, same pattern as blueprint delete)
     try {
-      const shapeRgEdges = await withDmsLeafRetry(
-        "list shape.hasRuleGroup edges (sync-delete)",
-        () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                {
-                  equals: {
-                    property: ["edge", "type"],
-                    value: SHAPE_HAS_RULE_GROUP_EDGE,
-                  },
-                },
-                {
-                  in: {
-                    property: ["edge", "startNode"],
-                    values: refsToDelete.map((ref) => ({
-                      space: ref.space,
-                      externalId: ref.externalId,
-                    })),
-                  },
-                },
-              ],
-            },
-            limit: 1000,
-          })
+      const shapeRgEdges = await listEdges(
+        this.client,
+        SHAPE_HAS_RULE_GROUP_EDGE,
+        {
+          in: refsToDelete.map((ref) => ({
+            space: ref.space,
+            externalId: ref.externalId,
+          })),
+        },
+        { label: "list shape.hasRuleGroup edges (sync-delete)" }
       );
-      for (const e of shapeRgEdges.items || []) {
-        const edge = e as { space: string; externalId: string };
+      for (const edge of shapeRgEdges) {
         itemsToDelete.push({
           instanceType: "edge" as const,
           externalId: edge.externalId,
@@ -4197,9 +3968,6 @@ export class BlueprintDMSService {
     blueprint: BlueprintDefinition
   ): Promise<void> {
     this.unconfirmedDeletesByBlueprintId.set(blueprintExternalId, { ruleIds: new Set() });
-    await timed("save:purge-legacy-rules", () =>
-      this.purgeLegacyBlueprintRuleInfrastructure(blueprintExternalId)
-    );
     // Settle all three before failing, so no sync write is still running when the save rejects.
     const results = await Promise.allSettled([
       timed("save:sync-rule-bundles", () =>
@@ -4260,227 +4028,75 @@ export class BlueprintDMSService {
     return byRuleGroup;
   }
 
-  private static readonly DMS_QUERY_MAX_EDGE_STEP = 10_000;
-  /** Batched `in` filter on edge endNode in shape.hasRuleGroup supplement (replaces N serial lists). */
+  /** Batched `in` filter on edge endNode in shape.hasRuleGroup existence check. */
   private static readonly END_NODE_RULE_GROUP_IN_FILTER_BATCH = 200;
-  // Historical note: a single flat concurrency constant across the whole mixed node+edge upsert
-  // list used to cause 409 "Another concurrent request created this instance" when
-  // `autoCreateDirectRelations: true` let a later concurrent chunk materialize a relation/node that
-  // an earlier chunk was still creating explicitly — so it was pinned to 1 (fully sequential).
-  // Replaced by the nodes-first-then-edges split in `saveUnsynchronized` (search "Fix B"), which
-  // removes that race by construction (edges only start once every node they could reference is
-  // guaranteed to already exist) and allows bounded concurrency in both phases instead.
   private static readonly RULE_GROUP_REFS_IN_FILTER_CHUNK = 200;
-  private static readonly OUTPUT_RETRIEVE_MAX_CHUNK = 1000;
-  // Local pool size for per-group `equals` rule listing (listBlueprintRulesByDirectParentEqualsPooled).
-  // The shared `dmsLeafSemaphore` (dms-concurrency.ts) caps *effective* concurrency at 3 regardless
-  // of this value, so this only needs to be >= that ceiling to keep the semaphore saturated.
-  private static readonly RULE_LIST_EQUALS_CONCURRENCY = 6;
 
   /**
-   * `instances.query` blueprint → blueprint.hasRuleGroup → rule group nodes; falls back to list+retrieve.
+   * List blueprint.hasRuleGroup edges and retrieve the referenced rule group nodes.
    */
   private async fetchBlueprintToRuleGroupPhase1(
     blueprintExternalId: string
   ): Promise<{ orderedGroupRefs: DirectRelation[]; groupNodes: CDFNode[] }> {
-    const useList = async () => {
-      const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
-      const edgeItems: unknown[] = [];
-      try {
-        let listCursor: string | undefined;
-        do {
-          const res = await withDmsLeafRetry(
-            "list blueprint.hasRuleGroup edges (paged, load)",
-            () =>
-              this.client.instances.list({
-                instanceType: "edge",
-                filter: {
-                  and: [
-                    { equals: { property: ["edge", "startNode"], value: startNode } },
-                    {
-                      equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_GROUP_EDGE },
-                    },
-                  ],
-                },
-                limit: 1000,
-                cursor: listCursor,
-              })
-          );
-          edgeItems.push(...(res.items || []));
-          listCursor = res.nextCursor;
-        } while (listCursor);
-      } catch (error) {
-        log.warn(
-          "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: could not list blueprint.hasRuleGroup edges",
-          error
-        );
-        this.ruleReadDegradedByBlueprintId.add(blueprintExternalId);
-        return { orderedGroupRefs: [], groupNodes: [] };
-      }
-      if (edgeItems.length === 0) {
-        return { orderedGroupRefs: [], groupNodes: [] };
-      }
-      const orderedGroupRefs: DirectRelation[] = [];
-      const seen = new Set<string>();
-      for (const e of edgeItems) {
-        const end = (e as { endNode?: DirectRelation }).endNode;
-        if (!end?.externalId) continue;
-        const key = `${end.space}:${end.externalId}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        orderedGroupRefs.push({ space: end.space, externalId: end.externalId });
-      }
-      if (orderedGroupRefs.length === 0) {
-        return { orderedGroupRefs: [], groupNodes: [] };
-      }
-      try {
-        const rsResponse = await withDmsLeafRetry("retrieve rule groups (load list path)", () =>
-          this.client.instances.retrieve({
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: BLUEPRINT_RULE_GROUP_VIEW.space,
-                  externalId: BLUEPRINT_RULE_GROUP_VIEW.externalId,
-                  version: BLUEPRINT_RULE_GROUP_VIEW.version,
-                },
-              },
-            ],
-            items: orderedGroupRefs.map((ref) => ({
-              instanceType: "node" as const,
-              externalId: ref.externalId,
-              space: ref.space,
-            })),
-          })
-        );
-        this.warnIfRetrieveMismatch(
-          orderedGroupRefs,
-          rsResponse.items,
-          "loadRuleGroups rule groups"
-        );
-        return { orderedGroupRefs, groupNodes: assertCDFNodes(rsResponse.items || []) };
-      } catch (error) {
-        log.warn(
-          "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: retrieve rule groups failed",
-          error
-        );
-        this.ruleReadDegradedByBlueprintId.add(blueprintExternalId);
-        return { orderedGroupRefs: [], groupNodes: [] };
-      }
-    };
+    const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
+    let edgeItems: unknown[] = [];
     try {
-      const res = await withDmsLeafRetry("query blueprint→ruleGroup graph (load)", () =>
-        this.client.instances.query({
-          with: {
-            bp: {
-              nodes: {
-                filter: {
-                  and: [
-                    { equals: { property: ["node", "space"], value: BLUEPRINT_SPACE } },
-                    { equals: { property: ["node", "externalId"], value: blueprintExternalId } },
-                  ],
-                },
-              },
-            },
-            bpRgEdges: {
-              edges: {
-                from: "bp",
-                direction: "outwards" as const,
-                filter: {
-                  equals: {
-                    property: ["edge", "type"],
-                    value: BLUEPRINT_HAS_RULE_GROUP_EDGE,
-                  },
-                },
-              },
-              limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-            },
-            ruleGroupNodes: {
-              nodes: { from: "bpRgEdges", direction: "outwards" as const },
-              limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-            },
-          },
-          select: {
-            bp: {
-              sources: [
-                {
-                  source: {
-                    type: "view" as const,
-                    space: DIGITAL_BLUEPRINT_VIEW.space,
-                    externalId: DIGITAL_BLUEPRINT_VIEW.externalId,
-                    version: DIGITAL_BLUEPRINT_VIEW.version,
-                  },
-                  // DMS requires non-null `properties` on each source (400: properties must not be null)
-                  // Property ids must exist on the DigitalBlueprint view in sp_blueprint_datamodel (not only inherited)
-                  properties: ["lastOpened"],
-                },
-              ],
-            },
-            ruleGroupNodes: {
-              sources: [
-                {
-                  source: {
-                    type: "view" as const,
-                    space: BLUEPRINT_RULE_GROUP_VIEW.space,
-                    externalId: BLUEPRINT_RULE_GROUP_VIEW.externalId,
-                    version: BLUEPRINT_RULE_GROUP_VIEW.version,
-                  },
-                  properties: ["name", "isGlobal", "tags", "createdBy"],
-                },
-              ],
-              limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-            },
-          },
-        } as InstancesQueryRequest)
-      );
-      const items = dmsGraphQueryItems(res);
-      const edgeArr = items?.bpRgEdges as unknown[] | undefined;
-      if (Array.isArray(edgeArr) && edgeArr.length >= BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP) {
-        log.warn(
-          "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: query hit 10k edge limit, falling back to list+retrieve"
-        );
-        return useList();
-      }
-      const groupArr = items?.ruleGroupNodes as unknown[] | undefined;
-      if (
-        Array.isArray(groupArr) &&
-        groupArr.length >= BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP
-      ) {
-        log.warn(
-          "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: query hit 10k group-node limit, falling back to list+retrieve"
-        );
-        return useList();
-      }
-      if (!Array.isArray(edgeArr) || edgeArr.length === 0) {
-        // Zero edges from the graph query does NOT mean no rule groups exist — the
-        // blueprint.hasRuleGroup edge may not yet be indexed for graph traversal (DMS
-        // eventual consistency). Fall through to the paged list path which queries edges
-        // directly (more reliable for freshly-written edges).
-        return useList();
-      }
-      const orderedGroupRefs: DirectRelation[] = [];
-      const seenE = new Set<string>();
-      for (const e of edgeArr) {
-        const end = (e as { endNode?: DirectRelation }).endNode;
-        if (!end?.externalId) continue;
-        const key = `${end.space}:${end.externalId}`;
-        if (seenE.has(key)) continue;
-        seenE.add(key);
-        orderedGroupRefs.push({ space: end.space, externalId: end.externalId });
-      }
-      const groupNodes = assertCDFNodes(Array.isArray(groupArr) ? groupArr : []);
-      this.warnIfRetrieveMismatch(
-        orderedGroupRefs,
-        groupNodes,
-        "loadRuleGroups rule groups (query path)"
-      );
-      return { orderedGroupRefs, groupNodes };
-    } catch (e) {
+      edgeItems = await listEdges(this.client, BLUEPRINT_HAS_RULE_GROUP_EDGE, startNode, {
+        label: "list blueprint.hasRuleGroup edges (paged, load)",
+      });
+    } catch (error) {
       log.warn(
-        "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: query failed, using list+retrieve",
-        e
+        "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: could not list blueprint.hasRuleGroup edges",
+        error
       );
-      return useList();
+      this.ruleReadDegradedByBlueprintId.add(blueprintExternalId);
+      return { orderedGroupRefs: [], groupNodes: [] };
+    }
+    if (edgeItems.length === 0) {
+      return { orderedGroupRefs: [], groupNodes: [] };
+    }
+    const orderedGroupRefs: DirectRelation[] = [];
+    const seen = new Set<string>();
+    for (const e of edgeItems) {
+      const end = (e as { endNode?: DirectRelation }).endNode;
+      if (!end?.externalId) continue;
+      const key = `${end.space}:${end.externalId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      orderedGroupRefs.push({ space: end.space, externalId: end.externalId });
+    }
+    if (orderedGroupRefs.length === 0) {
+      return { orderedGroupRefs: [], groupNodes: [] };
+    }
+    try {
+      const rsResponse = await withDmsLeafRetry("retrieve rule groups (load list path)", () =>
+        this.client.instances.retrieve({
+          sources: [
+            {
+              source: {
+                type: "view",
+                space: BLUEPRINT_RULE_GROUP_VIEW.space,
+                externalId: BLUEPRINT_RULE_GROUP_VIEW.externalId,
+                version: BLUEPRINT_RULE_GROUP_VIEW.version,
+              },
+            },
+          ],
+          items: orderedGroupRefs.map((ref) => ({
+            instanceType: "node" as const,
+            externalId: ref.externalId,
+            space: ref.space,
+          })),
+        })
+      );
+      this.warnIfRetrieveMismatch(orderedGroupRefs, rsResponse.items, "loadRuleGroups rule groups");
+      return { orderedGroupRefs, groupNodes: assertCDFNodes(rsResponse.items || []) };
+    } catch (error) {
+      log.warn(
+        "[BlueprintDMSService] fetchBlueprintToRuleGroupPhase1: retrieve rule groups failed",
+        error
+      );
+      this.ruleReadDegradedByBlueprintId.add(blueprintExternalId);
+      return { orderedGroupRefs: [], groupNodes: [] };
     }
   }
 
@@ -4534,200 +4150,6 @@ export class BlueprintDMSService {
   }
 
   /**
-   * Per-group `instances.list` on BlueprintRule filtered by a direct parent (`ruleGroup` or legacy `ruleSet`).
-   */
-  private async listBlueprintRulesByDirectParentEqualsSerial(
-    orderedGroupRefs: DirectRelation[],
-    parentPropertyPath: string[],
-    role: "ruleGroup" | "ruleSet"
-  ): Promise<CDFNode[]> {
-    const out: CDFNode[] = [];
-    const seen = new Set<string>();
-    for (let i = 0; i < orderedGroupRefs.length; i++) {
-      const ref = orderedGroupRefs[i];
-      if (i > 0) {
-        await sleep(Math.min(120, 35 + i * 8));
-      }
-      const trySpaces = [ref.space, BLUEPRINT_SPACE].filter(
-        (s, idx, arr) => arr.indexOf(s) === idx
-      );
-      for (const space of trySpaces) {
-        const value = { space, externalId: ref.externalId };
-        let cursor: string | undefined;
-        let pageTotal = 0;
-        do {
-          const ruleListResponse = await withDmsLeafRetry(
-            `list rules ${role} equals ${ref.externalId.slice(0, 8)}`,
-            () =>
-              this.client.instances.list({
-                instanceType: "node",
-                sources: [
-                  {
-                    source: {
-                      type: "view",
-                      space: BLUEPRINT_RULE_VIEW.space,
-                      externalId: BLUEPRINT_RULE_VIEW.externalId,
-                      version: BLUEPRINT_RULE_VIEW.version,
-                    },
-                  },
-                ],
-                filter: {
-                  equals: {
-                    property: parentPropertyPath,
-                    value,
-                  },
-                },
-                limit: 1000,
-                cursor,
-              }),
-            8
-          );
-          const items = assertCDFNodes(ruleListResponse.items || []);
-          pageTotal += items.length;
-          for (const node of items) {
-            const ext = (node as { externalId?: string }).externalId;
-            if (typeof ext === "string" && !seen.has(ext)) {
-              seen.add(ext);
-              out.push(node);
-            }
-          }
-          cursor = ruleListResponse.nextCursor;
-        } while (cursor);
-        if (pageTotal > 0) break;
-      }
-    }
-    return out;
-  }
-
-  /**
-   * Same per-group `equals` rule listing as {@link listBlueprintRulesByDirectParentEqualsSerial},
-   * but fanned out through a bounded concurrent pool instead of a serial loop with manual `sleep()`
-   * staggering between groups. This is safe because the shared `dmsLeafSemaphore` (see
-   * dms-concurrency.ts) already caps *effective* concurrency at the project's RPS ceiling (3), and
-   * `withDmsLeafRetry` backs off with jittered retries on 429s — the manual sleep stagger in the
-   * serial variant was defense-in-depth, not a correctness requirement. Group order does not
-   * matter here: rules are re-sorted by `priority` after loading (see callers).
-   */
-  private async listBlueprintRulesByDirectParentEqualsPooled(
-    orderedGroupRefs: DirectRelation[],
-    parentPropertyPath: string[],
-    role: "ruleGroup" | "ruleSet"
-  ): Promise<CDFNode[]> {
-    const perGroupResults = await runWithPool(
-      orderedGroupRefs,
-      BlueprintDMSService.RULE_LIST_EQUALS_CONCURRENCY,
-      async (ref) => {
-        const nodes: CDFNode[] = [];
-        const trySpaces = [ref.space, BLUEPRINT_SPACE].filter(
-          (s, idx, arr) => arr.indexOf(s) === idx
-        );
-        for (const space of trySpaces) {
-          const value = { space, externalId: ref.externalId };
-          let cursor: string | undefined;
-          let pageTotal = 0;
-          do {
-            const ruleListResponse = await withDmsLeafRetry(
-              `list rules ${role} equals ${ref.externalId.slice(0, 8)}`,
-              () =>
-                this.client.instances.list({
-                  instanceType: "node",
-                  sources: [
-                    {
-                      source: {
-                        type: "view",
-                        space: BLUEPRINT_RULE_VIEW.space,
-                        externalId: BLUEPRINT_RULE_VIEW.externalId,
-                        version: BLUEPRINT_RULE_VIEW.version,
-                      },
-                    },
-                  ],
-                  filter: {
-                    equals: {
-                      property: parentPropertyPath,
-                      value,
-                    },
-                  },
-                  limit: 1000,
-                  cursor,
-                }),
-              8
-            );
-            const items = assertCDFNodes(ruleListResponse.items || []);
-            pageTotal += items.length;
-            nodes.push(...items);
-            cursor = ruleListResponse.nextCursor;
-          } while (cursor);
-          if (pageTotal > 0) break;
-        }
-        return nodes;
-      }
-    );
-    const out: CDFNode[] = [];
-    const seen = new Set<string>();
-    for (const nodes of perGroupResults) {
-      for (const node of nodes) {
-        const ext = (node as { externalId?: string }).externalId;
-        if (typeof ext === "string" && !seen.has(ext)) {
-          seen.add(ext);
-          out.push(node);
-        }
-      }
-    }
-    return out;
-  }
-
-  /**
-   * Same rules as {@link listAllRuleNodesForGroupRefsChunkedIn}, one group at a time with `equals`,
-   * fanned out concurrently (see {@link listBlueprintRulesByDirectParentEqualsPooled}).
-   * Used when batched `in` returns nothing (observed with library import + DMS rate limits / filter edge cases)
-   * or during bundle import where the group refs are not yet visible on blueprint<->group edges.
-   */
-  private async listAllRuleNodesForGroupRefsEqualsPooled(
-    orderedGroupRefs: DirectRelation[],
-    ruleGroupPath: string[]
-  ): Promise<CDFNode[]> {
-    return this.listBlueprintRulesByDirectParentEqualsPooled(
-      orderedGroupRefs,
-      ruleGroupPath,
-      "ruleGroup"
-    );
-  }
-
-  /** Legacy BlueprintRule.ruleSet filter — parent id often matches BlueprintRuleGroup.externalId after migration. */
-  private async listAllRuleNodesForRuleSetRefsEqualsSerial(
-    orderedGroupRefs: DirectRelation[],
-    ruleSetPath: string[]
-  ): Promise<CDFNode[]> {
-    return this.listBlueprintRulesByDirectParentEqualsSerial(
-      orderedGroupRefs,
-      ruleSetPath,
-      "ruleSet"
-    );
-  }
-
-  /** Batched `in` list, then per-group `equals` fallback if the batch returned no rows. */
-  private async listAllRuleNodesForGroupRefs(
-    orderedGroupRefs: DirectRelation[],
-    ruleGroupPath: string[]
-  ): Promise<CDFNode[]> {
-    const chunked = await this.listAllRuleNodesForGroupRefsChunkedIn(
-      orderedGroupRefs,
-      ruleGroupPath
-    );
-    if (chunked.length > 0 || orderedGroupRefs.length === 0) {
-      return chunked;
-    }
-    log.warn(
-      "[BlueprintDMSService] listAllRuleNodesForGroupRefs: batched in-filter returned 0 rules; using per-group equals lists (import / rate-limit fallback)"
-    );
-    const pooled = await this.listAllRuleNodesForGroupRefsEqualsPooled(
-      orderedGroupRefs,
-      ruleGroupPath
-    );
-    return pooled;
-  }
-
-  /**
    * Load BlueprintRuleGroup graph (blueprint.hasRuleGroup + typed output/bindings) — reduced N+1.
    * @param opts.forceGroupRefs When set (e.g. after library import), load rules for these groups by
    * direct retrieve + rule query — avoids relying on blueprint→group edges visible yet (read-after-write).
@@ -4736,15 +4158,7 @@ export class BlueprintDMSService {
     blueprintExternalId: string,
     opts?: { forceGroupRefs?: DirectRelation[] }
   ): Promise<RuleGroup[]> {
-    try {
-      return await this.loadRuleGroupsFromNewGraphBatched(blueprintExternalId, opts);
-    } catch (e) {
-      log.warn(
-        "[BlueprintDMSService] loadRuleGroupsFromNewGraph: batched path failed, using legacy per-group",
-        e
-      );
-      return this.loadRuleGroupsFromNewGraphLegacy(blueprintExternalId);
-    }
+    return this.loadRuleGroupsFromNewGraphBatched(blueprintExternalId, opts);
   }
 
   private async loadRuleGroupsFromNewGraphBatched(
@@ -4797,183 +4211,26 @@ export class BlueprintDMSService {
     if (orderedGroupRefs.length === 0) {
       return [];
     }
-    const ruleGroupPath = this.blueprintRuleRuleGroupFilterPath();
-    const bindingPath = blueprintRuleBindingRuleFilterPath();
-    const outputNodeKey = (space: string, externalId: string) => `${space}:${externalId}`;
-    const configs = await this.loadRuleGroupConfigs(blueprintExternalId);
-    /**
-     * Library import: batched `in` filter often returns 0 rows in prod, so per-group `equals`
-     * lists match legacy load correctness — but fanned out through a bounded concurrent pool
-     * (see listBlueprintRulesByDirectParentEqualsPooled) instead of serially with manual sleeps,
-     * since the shared dmsLeafSemaphore + withDmsLeafRetry backoff already guard against 429s.
-     */
-    let allRuleNodes =
-      opts?.forceGroupRefs && opts.forceGroupRefs.length > 0
-        ? await this.listAllRuleNodesForGroupRefsEqualsPooled(orderedGroupRefs, ruleGroupPath)
-        : await this.listAllRuleNodesForGroupRefs(orderedGroupRefs, ruleGroupPath);
-    if (allRuleNodes.length === 0 && orderedGroupRefs.length > 0) {
-      const ruleSetPath = this.blueprintRuleRuleSetFilterPath();
-      allRuleNodes = await this.listAllRuleNodesForRuleSetRefsEqualsSerial(
-        orderedGroupRefs,
-        ruleSetPath
-      );
-      if (allRuleNodes.length > 0) {
-        log.warn(
-          "[BlueprintDMSService] loadRuleGroupsFromNewGraphBatched: rules loaded via BlueprintRule.ruleSet (ruleGroup list was empty — legacy linkage)"
-        );
-      }
-    }
-    const rulesByGroup = new Map<string, CDFNode[]>();
-    for (const node of allRuleNodes) {
-      const r = extractInstanceProps<BlueprintRuleInstance>(node, BLUEPRINT_RULE_VIEW);
-      const gid = r.ruleGroup?.externalId ?? r.ruleSet?.externalId;
-      if (!gid) continue;
-      const list = rulesByGroup.get(gid);
-      if (list) list.push(node);
-      else rulesByGroup.set(gid, [node]);
-    }
-    // forceGroupRefs (import) callers must not silently drop a member group just because its
-    // node wasn't found by the batched retrieve (e.g. a stray retrieve mismatch) — matching
-    // fetchGlobalRuleGroupFull's leniency (it only requires the rule *list* to succeed, and
-    // falls back to `groupId` as the name when the group node retrieve is missing/failed).
-    // Normal (non-import) loads keep the strict skip: a ref with no matching node there usually
-    // means a stale blueprint<->group edge to a deleted group, which should not resurface a
-    // phantom rule group in the UI.
+
     const isForcedImport = !!(opts?.forceGroupRefs && opts.forceGroupRefs.length > 0);
-    type ParsedRuleRow = { ruleIndex: number; r: BlueprintRuleInstance; typedRef?: DirectRelation };
-    const allParsed: { groupId: string; rows: ParsedRuleRow[] }[] = [];
+    const groupIds = orderedGroupRefs.map((r) => r.externalId);
+    const [configs, { rulesByGroup, readOkByGroup }] = await Promise.all([
+      this.loadRuleGroupConfigs(blueprintExternalId),
+      readRules(this.client, groupIds, {
+        onBindingRead: isForcedImport
+          ? undefined
+          : (bn, rid) => this.recordBindingRead(blueprintExternalId, bn, rid),
+        onBindingsFailed: isForcedImport
+          ? undefined
+          : () => {
+              this.reconcileUnsafeBlueprintIds.add(blueprintExternalId);
+            },
+      }),
+    ]);
+
+    const ruleGroups: RuleGroup[] = [];
     for (const ref of orderedGroupRefs) {
       const groupId = ref.externalId;
-      const gNode = phase1Nodes.find(
-        (n) => (n as { externalId?: string }).externalId === ref.externalId
-      );
-      if (!gNode && !isForcedImport) continue;
-      const ruleNodes = rulesByGroup.get(groupId) || [];
-      const rows: ParsedRuleRow[] = ruleNodes.map((node, ruleIndex) => {
-        const r = extractInstanceProps<BlueprintRuleInstance>(node, BLUEPRINT_RULE_VIEW);
-        return { ruleIndex, r, typedRef: r.outputTyped };
-      });
-      rows.sort((a, b) => {
-        const pa = a.r.priority ?? Number.POSITIVE_INFINITY;
-        const pb = b.r.priority ?? Number.POSITIVE_INFINITY;
-        if (pa !== pb) return pa - pb;
-        return a.ruleIndex - b.ruleIndex;
-      });
-      allParsed.push({ groupId, rows });
-    }
-    const everyParsedRow = allParsed.flatMap((x) => x.rows);
-    const typedRules = everyParsedRow.filter((p) => p.typedRef?.externalId);
-    const uniqueOutputRefs = new Map<string, { space: string; externalId: string }>();
-    for (const p of typedRules) {
-      const tr = p.typedRef!;
-      const space = tr.space && String(tr.space).length > 0 ? String(tr.space) : BLUEPRINT_SPACE;
-      const ext = String(tr.externalId);
-      const key = outputNodeKey(space, ext);
-      if (!uniqueOutputRefs.has(key)) {
-        uniqueOutputRefs.set(key, { space, externalId: ext });
-      }
-    }
-    const outputPropsByKey = new Map<string, BlueprintRuleOutputInstance>();
-    const outputRefList = [...uniqueOutputRefs.values()];
-    for (let c = 0; c < outputRefList.length; c += BlueprintDMSService.OUTPUT_RETRIEVE_MAX_CHUNK) {
-      const chunk = outputRefList.slice(c, c + BlueprintDMSService.OUTPUT_RETRIEVE_MAX_CHUNK);
-      if (chunk.length === 0) continue;
-      try {
-        const outRes = await withDmsLeafRetry(
-          `retrieve rule outputs (load) ${c / BlueprintDMSService.OUTPUT_RETRIEVE_MAX_CHUNK + 1}`,
-          () =>
-            this.client.instances.retrieve({
-              sources: [
-                {
-                  source: {
-                    type: "view",
-                    space: BLUEPRINT_RULE_OUTPUT_VIEW.space,
-                    externalId: BLUEPRINT_RULE_OUTPUT_VIEW.externalId,
-                    version: BLUEPRINT_RULE_OUTPUT_VIEW.version,
-                  },
-                },
-              ],
-              items: chunk.map((item) => ({
-                instanceType: "node" as const,
-                externalId: item.externalId,
-                space: item.space,
-              })),
-            })
-        );
-        for (const outNode of outRes.items || []) {
-          const props = extractInstanceProps<BlueprintRuleOutputInstance>(
-            assertCDFNode(outNode),
-            BLUEPRINT_RULE_OUTPUT_VIEW
-          );
-          const nodeSpace =
-            (outNode as { space?: string }).space &&
-            String((outNode as { space?: string }).space).length > 0
-              ? String((outNode as { space?: string }).space)
-              : BLUEPRINT_SPACE;
-          outputPropsByKey.set(outputNodeKey(nodeSpace, String(props.externalId)), props);
-        }
-      } catch (err) {
-        log.warn(
-          "[BlueprintDMSService] loadRuleGroupsFromNewGraphBatched: output retrieve failed",
-          err
-        );
-      }
-    }
-    const typedRuleRefsForIn = typedRules
-      .map((p) => ({ space: BLUEPRINT_SPACE, externalId: p.r.externalId }))
-      .filter((ref, idx, arr) => arr.findIndex((x) => x.externalId === ref.externalId) === idx);
-    const bindingsByRuleExtId = new Map<string, BlueprintRuleBindingInstance[]>();
-    if (typedRuleRefsForIn.length > 0) {
-      const BINDING_RULE_REF_CHUNK = 200;
-      for (let t = 0; t < typedRuleRefsForIn.length; t += BINDING_RULE_REF_CHUNK) {
-        const part = typedRuleRefsForIn.slice(t, t + BINDING_RULE_REF_CHUNK);
-        if (part.length === 0) break;
-        try {
-          let bCursor: string | undefined;
-          do {
-            const bRes = await withDmsLeafRetry("list bindings for rules batch (load)", () =>
-              this.client.instances.list({
-                instanceType: "node",
-                sources: [
-                  {
-                    source: {
-                      type: "view",
-                      space: BLUEPRINT_RULE_BINDING_VIEW.space,
-                      externalId: BLUEPRINT_RULE_BINDING_VIEW.externalId,
-                      version: BLUEPRINT_RULE_BINDING_VIEW.version,
-                    },
-                  },
-                ],
-                filter: { in: { property: bindingPath, values: part } },
-                limit: 1000,
-                cursor: bCursor,
-              })
-            );
-            for (const bn of bRes.items || []) {
-              const inst = extractInstanceProps<BlueprintRuleBindingInstance>(
-                assertCDFNode(bn),
-                BLUEPRINT_RULE_BINDING_VIEW
-              );
-              const rid = inst.rule?.externalId;
-              if (!rid) continue;
-              const listB = bindingsByRuleExtId.get(rid);
-              if (listB) listB.push(inst);
-              else bindingsByRuleExtId.set(rid, [inst]);
-              if (!isForcedImport) this.recordBindingRead(blueprintExternalId, bn, rid);
-            }
-            bCursor = bRes.nextCursor;
-          } while (bCursor);
-        } catch {
-          // Rules still load without bindings; a save must not take them as removed.
-          if (!isForcedImport) this.reconcileUnsafeBlueprintIds.add(blueprintExternalId);
-        }
-      }
-      for (const listB of bindingsByRuleExtId.values()) {
-        listB.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-      }
-    }
-    const ruleGroups: RuleGroup[] = [];
-    for (const { groupId, rows } of allParsed) {
       const gNode = phase1Nodes.find((n) => (n as { externalId?: string }).externalId === groupId);
       if (!gNode && !isForcedImport) continue;
       const rg: Partial<BlueprintRuleGroupInstance> = gNode
@@ -4981,24 +4238,9 @@ export class BlueprintDMSService {
         : {};
       const groupNameFallback = gNode ? "Rule" : groupId;
       const cfg = configs.get(groupId);
-      const rules: Rule<RuleOutput>[] = [];
-      for (const { r, ruleIndex, typedRef } of rows) {
-        const outSpace =
-          typedRef?.space && String(typedRef.space).length > 0
-            ? String(typedRef.space)
-            : BLUEPRINT_SPACE;
-        rules.push(
-          ruleFromDmsRow({
-            id: r.externalId,
-            r,
-            ruleIndex,
-            typedRef,
-            outProps: typedRef?.externalId
-              ? outputPropsByKey.get(outputNodeKey(outSpace, String(typedRef.externalId)))
-              : undefined,
-            binds: bindingsByRuleExtId.get(r.externalId),
-          })
-        );
+      const rules = rulesByGroup.get(groupId) ?? [];
+      if (readOkByGroup.get(groupId) === true && rules.length === 0) {
+        this.confirmedEmptyRuleGroupIds.add(groupId);
       }
       if (gNode) this.groupOwnership.remember(groupId, rg.isGlobal === true);
       ruleGroups.push({
@@ -5007,371 +4249,7 @@ export class BlueprintDMSService {
         rules,
         enabled: cfg?.enabled !== false,
         displayOrder: cfg?.displayOrder ?? undefined,
-        // No group node means we only got here via the forceGroupRefs leniency path above (import
-        // group refs are always global-library groups) — match fetchGlobalRuleGroupFull, which
-        // hardcodes isGlobal: true for exactly this scenario.
         isGlobal: gNode ? rg.isGlobal === true : true,
-        tags: rg.tags,
-      });
-    }
-    ruleGroups.sort(byDisplayOrderThenId);
-    return this.hydrateRuleGroupsWithMissingRules(ruleGroups);
-  }
-
-  /**
-   * When batched rule list returns 0 rows (429 / filter edge case), per-group authoritative
-   * fetch can still recover rules — especially for global/library groups.
-   */
-  private async hydrateRuleGroupsWithMissingRules(ruleGroups: RuleGroup[]): Promise<RuleGroup[]> {
-    const out: RuleGroup[] = [];
-    for (const rg of ruleGroups) {
-      if ((rg.rules?.length ?? 0) > 0) {
-        out.push(rg);
-        continue;
-      }
-      try {
-        const full = await BlueprintDMSService.fetchGlobalRuleGroupFull(this.client, rg.id);
-        // `null` means the rule list could not be read; an empty list is a group with no rules.
-        if (full && (full.rules?.length ?? 0) === 0) {
-          this.confirmedEmptyRuleGroupIds.add(rg.id);
-        }
-        if (full && (full.rules?.length ?? 0) > 0) {
-          out.push({
-            ...rg,
-            rules: full.rules,
-            name: full.name || rg.name,
-            tags: full.tags ?? rg.tags,
-            isGlobal: rg.isGlobal === true || full.isGlobal === true,
-          });
-          log.warn(
-            `[BlueprintDMSService] hydrateRuleGroupsWithMissingRules: recovered ${full.rules.length} rules for ${rg.id}`
-          );
-          continue;
-        }
-      } catch (error) {
-        log.warn(
-          `[BlueprintDMSService] hydrateRuleGroupsWithMissingRules: fetch failed for ${rg.id}`,
-          error
-        );
-      }
-      out.push(rg);
-    }
-    return out;
-  }
-
-  /** Per–rule-group DMS list path (used when batched path throws). */
-  private async loadRuleGroupsFromNewGraphLegacy(
-    blueprintExternalId: string
-  ): Promise<RuleGroup[]> {
-    const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
-    let edgesResponse: DmsInstancesListPage;
-    try {
-      edgesResponse = await withDmsLeafRetry(
-        "list blueprint.hasRuleGroup edges (load legacy)",
-        () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                { equals: { property: ["edge", "startNode"], value: startNode } },
-                { equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_GROUP_EDGE } },
-              ],
-            },
-            limit: 1000,
-          })
-      );
-    } catch (error) {
-      log.warn(
-        "[BlueprintDMSService] loadRuleGroupsFromNewGraphLegacy: list blueprint.hasRuleGroup edges",
-        error
-      );
-      return [];
-    }
-    const edgeFirst = edgesResponse.items || [];
-    if (edgeFirst.length === 0) return [];
-    const edgeItems: unknown[] = [...edgeFirst];
-    let leCursor = edgesResponse.nextCursor;
-    while (leCursor) {
-      const nextPage = await withDmsLeafRetry(
-        "list blueprint.hasRuleGroup edges paged (legacy)",
-        () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                { equals: { property: ["edge", "startNode"], value: startNode } },
-                { equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_GROUP_EDGE } },
-              ],
-            },
-            limit: 1000,
-            cursor: leCursor,
-          })
-      );
-      edgeItems.push(...(nextPage.items || []));
-      leCursor = nextPage.nextCursor;
-    }
-    const orderedGroupRefs: DirectRelation[] = [];
-    const seenG = new Set<string>();
-    for (const e of edgeItems) {
-      const end = (e as { endNode?: DirectRelation }).endNode;
-      if (!end?.externalId) continue;
-      const key = `${end.space}:${end.externalId}`;
-      if (seenG.has(key)) continue;
-      seenG.add(key);
-      orderedGroupRefs.push({ space: end.space, externalId: end.externalId });
-    }
-    if (orderedGroupRefs.length === 0) return [];
-    let groupNodes: CDFNode[] = [];
-    try {
-      const rsResponse = await withDmsLeafRetry("loadRuleGroupsFromNewGraphLegacy retrieve", () =>
-        this.client.instances.retrieve({
-          sources: [
-            {
-              source: {
-                type: "view",
-                space: BLUEPRINT_RULE_GROUP_VIEW.space,
-                externalId: BLUEPRINT_RULE_GROUP_VIEW.externalId,
-                version: BLUEPRINT_RULE_GROUP_VIEW.version,
-              },
-            },
-          ],
-          items: orderedGroupRefs.map((ref) => ({
-            instanceType: "node" as const,
-            externalId: ref.externalId,
-            space: ref.space,
-          })),
-        })
-      );
-      this.warnIfRetrieveMismatch(
-        orderedGroupRefs,
-        rsResponse.items,
-        "loadRuleGroups rule groups (legacy)"
-      );
-      groupNodes = assertCDFNodes(rsResponse.items || []);
-    } catch (error) {
-      log.warn(
-        "[BlueprintDMSService] loadRuleGroupsFromNewGraphLegacy: retrieve groups failed",
-        error
-      );
-      return [];
-    }
-    const ruleGroupPath = this.blueprintRuleRuleGroupFilterPath();
-    const bindingPath = blueprintRuleBindingRuleFilterPath();
-    const ruleGroups: RuleGroup[] = [];
-    const configs = await this.loadRuleGroupConfigs(blueprintExternalId);
-    for (const ref of orderedGroupRefs) {
-      const gNode = groupNodes.find(
-        (n) => (n as { externalId?: string }).externalId === ref.externalId
-      );
-      if (!gNode) continue;
-      const rg = extractInstanceProps<BlueprintRuleGroupInstance>(gNode, BLUEPRINT_RULE_GROUP_VIEW);
-      const groupId = rg.externalId;
-      const cfg = configs.get(groupId);
-      let ruleListResponse: DmsInstancesListPage;
-      try {
-        ruleListResponse = await withDmsLeafRetry("list rules for ruleGroup (load legacy)", () =>
-          this.client.instances.list({
-            instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: BLUEPRINT_RULE_VIEW.space,
-                  externalId: BLUEPRINT_RULE_VIEW.externalId,
-                  version: BLUEPRINT_RULE_VIEW.version,
-                },
-              },
-            ],
-            filter: {
-              equals: {
-                property: ruleGroupPath,
-                value: { space: BLUEPRINT_SPACE, externalId: groupId },
-              },
-            },
-            limit: 1000,
-          })
-        );
-      } catch (error) {
-        log.warn(
-          `[BlueprintDMSService] loadRuleGroupsFromNewGraphLegacy: list rules for ${groupId} failed`,
-          error
-        );
-        continue;
-      }
-      const ruleNodes = assertCDFNodes(ruleListResponse.items || []);
-      const outputNodeKey = (space: string, externalId: string) => `${space}:${externalId}`;
-      type PR = { ruleIndex: number; r: BlueprintRuleInstance; typedRef?: DirectRelation };
-      const parsedRules: PR[] = ruleNodes.map((node, ruleIndex) => {
-        const r = extractInstanceProps<BlueprintRuleInstance>(node, BLUEPRINT_RULE_VIEW);
-        return { ruleIndex, r, typedRef: r.outputTyped };
-      });
-      parsedRules.sort((a, b) => {
-        const pa = a.r.priority ?? Number.POSITIVE_INFINITY;
-        const pb = b.r.priority ?? Number.POSITIVE_INFINITY;
-        if (pa !== pb) return pa - pb;
-        return a.ruleIndex - b.ruleIndex;
-      });
-      const typedRulesL = parsedRules.filter((p) => p.typedRef?.externalId);
-      const uniqueOutputRefs = new Map<string, { space: string; externalId: string }>();
-      for (const p of typedRulesL) {
-        const tr = p.typedRef!;
-        const space = tr.space && String(tr.space).length > 0 ? String(tr.space) : BLUEPRINT_SPACE;
-        const key = outputNodeKey(space, String(tr.externalId));
-        if (!uniqueOutputRefs.has(key))
-          uniqueOutputRefs.set(key, { space, externalId: String(tr.externalId) });
-      }
-      const outputPropsByKey = new Map<string, BlueprintRuleOutputInstance>();
-      const orList = [...uniqueOutputRefs.values()];
-      for (let c = 0; c < orList.length; c += 50) {
-        const chunk = orList.slice(c, c + 50);
-        if (chunk.length === 0) continue;
-        try {
-          const outRes = await this.client.instances.retrieve({
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: BLUEPRINT_RULE_OUTPUT_VIEW.space,
-                  externalId: BLUEPRINT_RULE_OUTPUT_VIEW.externalId,
-                  version: BLUEPRINT_RULE_OUTPUT_VIEW.version,
-                },
-              },
-            ],
-            items: chunk.map((item) => ({
-              instanceType: "node" as const,
-              externalId: item.externalId,
-              space: item.space,
-            })),
-          });
-          for (const outNode of outRes.items || []) {
-            const props = extractInstanceProps<BlueprintRuleOutputInstance>(
-              assertCDFNode(outNode),
-              BLUEPRINT_RULE_OUTPUT_VIEW
-            );
-            const nodeSpace =
-              (outNode as { space?: string }).space &&
-              String((outNode as { space?: string }).space).length > 0
-                ? String((outNode as { space?: string }).space)
-                : BLUEPRINT_SPACE;
-            outputPropsByKey.set(outputNodeKey(nodeSpace, String(props.externalId)), props);
-          }
-        } catch (err) {
-          log.warn(
-            "[BlueprintDMSService] loadRuleGroupsFromNewGraphLegacy: output retrieve failed",
-            err
-          );
-        }
-      }
-      const bindingsByRuleExtId = new Map<string, BlueprintRuleBindingInstance[]>();
-      const typedRefIn = typedRulesL
-        .map((p) => ({ space: BLUEPRINT_SPACE, externalId: p.r.externalId }))
-        .filter((r0, i, a) => a.findIndex((x) => x.externalId === r0.externalId) === i);
-      if (typedRefIn.length > 0) {
-        try {
-          const bindRes = await withDmsLeafRetry("list bindings for rules (load legacy)", () =>
-            this.client.instances.list({
-              instanceType: "node",
-              sources: [
-                {
-                  source: {
-                    type: "view",
-                    space: BLUEPRINT_RULE_BINDING_VIEW.space,
-                    externalId: BLUEPRINT_RULE_BINDING_VIEW.externalId,
-                    version: BLUEPRINT_RULE_BINDING_VIEW.version,
-                  },
-                },
-              ],
-              filter: { in: { property: bindingPath, values: typedRefIn } },
-              limit: 1000,
-            })
-          );
-          for (const bn of bindRes.items || []) {
-            const inst = extractInstanceProps<BlueprintRuleBindingInstance>(
-              assertCDFNode(bn),
-              BLUEPRINT_RULE_BINDING_VIEW
-            );
-            const rid = inst.rule?.externalId;
-            if (!rid) continue;
-            const list0 = bindingsByRuleExtId.get(rid);
-            if (list0) list0.push(inst);
-            else bindingsByRuleExtId.set(rid, [inst]);
-            this.recordBindingRead(blueprintExternalId, bn, rid);
-          }
-          for (const list0 of bindingsByRuleExtId.values()) {
-            list0.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-          }
-        } catch {
-          this.reconcileUnsafeBlueprintIds.add(blueprintExternalId);
-        }
-      }
-      const rules: Rule<RuleOutput>[] = [];
-      for (const pr of parsedRules) {
-        const { r, ruleIndex, typedRef } = pr;
-        let output: RuleOutput = {};
-        let propertyBinding: PropertyBinding[] | undefined;
-        if (typedRef?.externalId) {
-          const outSpace =
-            typedRef.space && String(typedRef.space).length > 0
-              ? String(typedRef.space)
-              : BLUEPRINT_SPACE;
-          const outProps = outputPropsByKey.get(
-            outputNodeKey(outSpace, String(typedRef.externalId))
-          );
-          output = ruleOutputFromTypedInstance(outProps);
-          const binds = bindingsByRuleExtId.get(r.externalId);
-          propertyBinding = enrichPropertyBindingsWithRelationMetadata(
-            binds?.length ? bindingsToPropertyBindings(binds) : undefined,
-            r.metadata
-          );
-        } else {
-          const decoded = decodeBlueprintRuleVisuals(
-            typeof r.name === "string" ? r.name : undefined,
-            r.output,
-            r.ruleType,
-            r.gradient
-          );
-          output = decoded.output;
-          propertyBinding = decoded.propertyBinding;
-        }
-        const decodedMeta = decodeBlueprintRuleVisuals(
-          typeof r.name === "string" ? r.name : undefined,
-          typedRef?.externalId ? undefined : r.output,
-          r.ruleType,
-          r.gradient
-        );
-        /* v8 ignore start — typedRef presence is validated above; remaining optionals are DMS field defaults */
-        const ruleLabel = decodedMeta.displayName?.trim() || `Rule ${ruleIndex + 1}`;
-        const isGradient = typedRef?.externalId
-          ? r.ruleType === "gradient"
-          : decodedMeta.isGradient;
-        const gradientVal = typedRef?.externalId ? r.gradient : decodedMeta.gradient;
-        /* v8 ignore end */
-        const metaFields = ruleFieldsFromDmsMetadata(r.metadata);
-        rules.push({
-          id: r.externalId,
-          name: ruleLabel,
-          type: isGradient ? "gradient" : "single",
-          expression: r.expression || "",
-          ...(isGradient && gradientVal ? { gradient: gradientVal } : {}),
-          output,
-          propertyBinding,
-          ...(metaFields.metadata && Object.keys(metaFields.metadata).length > 0
-            ? { metadata: metaFields.metadata }
-            : {}),
-          ...(metaFields.enabled === false ? { enabled: false } : {}),
-          ...(typeof r.priority === "number" && !Number.isNaN(r.priority)
-            ? { priority: r.priority }
-            : {}),
-        } as Rule<RuleOutput>);
-      }
-      this.groupOwnership.remember(groupId, rg.isGlobal === true);
-      ruleGroups.push({
-        id: groupId,
-        name: rg.name || "Rule",
-        rules,
-        enabled: cfg?.enabled !== false,
-        displayOrder: cfg?.displayOrder ?? undefined,
-        isGlobal: rg.isGlobal === true,
         tags: rg.tags,
       });
     }
@@ -5398,168 +4276,19 @@ export class BlueprintDMSService {
         endNode: { space: edge.endNode.space, externalId: edge.endNode.externalId },
       });
     };
-    const loadBundleEdgeItemsViaList = async () => {
-      const edgeAcc: unknown[] = [];
-      let c: string | undefined;
-      do {
-        const er = await withDmsLeafRetry("list blueprint.hasRuleBundle edges (paged, load)", () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                { equals: { property: ["edge", "startNode"], value: startNode } },
-                { equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_BUNDLE_EDGE } },
-              ],
-            },
-            limit: 1000,
-            cursor: c,
-          })
-        );
-        edgeAcc.push(...(er.items || []));
-        c = er.nextCursor;
-      } while (c);
-      return edgeAcc;
-    };
 
-    let groupEdgesByBundle = new Map<string, string[]>();
-    let bundleGroupEdgesFromQuery = false;
-    let edgeItems: unknown[] = [];
-    let orderedBundleRefs: DirectRelation[] = [];
-    try {
-      const q = await withDmsLeafRetry("query blueprint→rule bundles (load)", () =>
-        this.client.instances.query({
-          with: {
-            bp: {
-              nodes: {
-                filter: {
-                  and: [
-                    { equals: { property: ["node", "space"], value: BLUEPRINT_SPACE } },
-                    { equals: { property: ["node", "externalId"], value: blueprintExternalId } },
-                  ],
-                },
-              },
-            },
-            bEdges: {
-              edges: {
-                from: "bp",
-                direction: "outwards" as const,
-                filter: {
-                  equals: { property: ["edge", "type"], value: BLUEPRINT_HAS_RULE_BUNDLE_EDGE },
-                },
-              },
-              limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-            },
-            bNodes: { nodes: { from: "bEdges", direction: "outwards" as const } },
-            grEdges: {
-              edges: {
-                from: "bNodes",
-                direction: "outwards" as const,
-                filter: {
-                  equals: { property: ["edge", "type"], value: BUNDLE_HAS_RULE_GROUP_EDGE },
-                },
-              },
-              limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-            },
-          },
-          select: {
-            bp: {
-              sources: [
-                {
-                  source: {
-                    type: "view" as const,
-                    space: DIGITAL_BLUEPRINT_VIEW.space,
-                    externalId: DIGITAL_BLUEPRINT_VIEW.externalId,
-                    version: DIGITAL_BLUEPRINT_VIEW.version,
-                  },
-                  properties: ["lastOpened"],
-                },
-              ],
-            },
-            bNodes: {
-              sources: [
-                {
-                  source: {
-                    type: "view" as const,
-                    space: BLUEPRINT_RULE_BUNDLE_VIEW.space,
-                    externalId: BLUEPRINT_RULE_BUNDLE_VIEW.externalId,
-                    version: BLUEPRINT_RULE_BUNDLE_VIEW.version,
-                  },
-                  properties: ["name", "description", "bulkApply", "isGlobal", "tags", "createdBy"],
-                },
-              ],
-            },
-          },
-        } as InstancesQueryRequest)
-      );
-      const items = dmsGraphQueryItems(q);
-      const bEdgeArr = (items as { bEdges?: unknown[] })?.bEdges;
-      const gEdgeArr = (items as { grEdges?: unknown[] })?.grEdges;
-      if (
-        Array.isArray(bEdgeArr) &&
-        bEdgeArr.length >= BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP
-      ) {
-        log.warn(
-          "[BlueprintDMSService] loadRuleBundles: query hit 10k bundle-edge limit, using list+list"
-        );
-        throw new Error("bundle query limit");
-      }
-      if (
-        Array.isArray(gEdgeArr) &&
-        gEdgeArr.length >= BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP
-      ) {
-        log.warn(
-          "[BlueprintDMSService] loadRuleBundles: query hit 10k bundle.hasRuleGroup limit, using list+list"
-        );
-        throw new Error("gr edge query limit");
-      }
-      if (!Array.isArray(bEdgeArr) || bEdgeArr.length === 0) {
-        // Zero blueprint.hasRuleBundle edges from the graph query — same DMS eventual-consistency
-        // lag as rule groups: the edge may not yet be indexed for graph traversal. Fall back to
-        // the flat list path which queries edges directly and is more reliable for fresh writes.
-        throw new Error("bundle query returned 0 edges, using list fallback");
-      }
-      if (Array.isArray(bEdgeArr) && bEdgeArr.length > 0) {
-        const gEdgeNorm = Array.isArray(gEdgeArr) ? gEdgeArr : [];
-        edgeItems = bEdgeArr;
-        const seenE = new Set<string>();
-        for (const e of bEdgeArr) {
-          const end = (e as { endNode?: DirectRelation }).endNode;
-          if (!end?.externalId) continue;
-          const k = `${end.space}:${end.externalId}`;
-          if (seenE.has(k)) continue;
-          seenE.add(k);
-          orderedBundleRefs.push({ space: end.space, externalId: end.externalId });
-        }
-        groupEdgesByBundle = new Map();
-        for (const ed of gEdgeNorm) {
-          const s = (ed as { startNode?: DirectRelation }).startNode;
-          const en = (ed as { endNode?: DirectRelation }).endNode;
-          const bid = s?.externalId;
-          const gid = en?.externalId;
-          if (!bid || !gid) continue;
-          recordMemberEdge(ed);
-          const gList = groupEdgesByBundle.get(bid);
-          if (gList) {
-            if (!gList.includes(gid)) gList.push(gid);
-          } else {
-            groupEdgesByBundle.set(bid, [gid]);
-          }
-        }
-        bundleGroupEdgesFromQuery = true;
-      }
-    } catch {
-      edgeItems = await loadBundleEdgeItemsViaList();
-      orderedBundleRefs = [];
-      const seenEdge = new Set<string>();
-      for (const e of edgeItems) {
-        const end = (e as { endNode?: DirectRelation }).endNode;
-        if (!end?.externalId) continue;
-        const key = `${end.space}:${end.externalId}`;
-        if (seenEdge.has(key)) continue;
-        seenEdge.add(key);
-        orderedBundleRefs.push({ space: end.space, externalId: end.externalId });
-      }
-      groupEdgesByBundle = new Map();
+    const edgeItems = await listEdges(this.client, BLUEPRINT_HAS_RULE_BUNDLE_EDGE, startNode, {
+      label: "list blueprint.hasRuleBundle edges (paged, load)",
+    });
+    const orderedBundleRefs: DirectRelation[] = [];
+    const seenEdge = new Set<string>();
+    for (const e of edgeItems) {
+      const end = (e as { endNode?: DirectRelation }).endNode;
+      if (!end?.externalId) continue;
+      const key = `${end.space}:${end.externalId}`;
+      if (seenEdge.has(key)) continue;
+      seenEdge.add(key);
+      orderedBundleRefs.push({ space: end.space, externalId: end.externalId });
     }
 
     if (orderedBundleRefs.length === 0) {
@@ -5632,6 +4361,36 @@ export class BlueprintDMSService {
       /* optional */
     }
 
+    const groupEdgesByBundle = new Map<string, string[]>();
+    try {
+      const grEdges = await listEdges(
+        this.client,
+        BUNDLE_HAS_RULE_GROUP_EDGE,
+        {
+          in: orderedBundleRefs.map((r) => ({
+            space: r.space || BLUEPRINT_SPACE,
+            externalId: r.externalId,
+          })),
+        },
+        { label: "list bundle.hasRuleGroup edges (batched, load)" }
+      );
+      for (const ed of grEdges) {
+        const bid = ed.startNode?.externalId;
+        const gid = ed.endNode?.externalId;
+        if (!bid || !gid) continue;
+        recordMemberEdge(ed);
+        const list = groupEdgesByBundle.get(bid);
+        if (list) {
+          if (!list.includes(gid)) list.push(gid);
+        } else {
+          groupEdgesByBundle.set(bid, [gid]);
+        }
+      }
+    } catch {
+      // Members may be missing: a save must not take that as removals.
+      this.reconcileUnsafeBlueprintIds.add(blueprintExternalId);
+    }
+
     const ruleBundles: RuleBundle[] = [];
     let fallbackOrder = 0;
     for (const ref of orderedBundleRefs) {
@@ -5643,52 +4402,7 @@ export class BlueprintDMSService {
         BLUEPRINT_RULE_BUNDLE_VIEW
       );
       const cfg = cfgByBundleId.get(bundleId);
-      const seenG = new Set<string>();
-      const groupIds: string[] = [];
-      if (bundleGroupEdgesFromQuery) {
-        for (const gid of groupEdgesByBundle.get(bundleId) ?? []) {
-          if (gid && !seenG.has(gid)) {
-            seenG.add(gid);
-            groupIds.push(gid);
-          }
-        }
-      } else {
-        try {
-          const grEdges = await withDmsLeafRetry("list bundle.hasRuleGroup edges (load)", () =>
-            this.client.instances.list({
-              instanceType: "edge",
-              filter: {
-                and: [
-                  {
-                    equals: {
-                      property: ["edge", "startNode"],
-                      value: { space: BLUEPRINT_SPACE, externalId: bundleId },
-                    },
-                  },
-                  {
-                    equals: {
-                      property: ["edge", "type"],
-                      value: BUNDLE_HAS_RULE_GROUP_EDGE,
-                    },
-                  },
-                ],
-              },
-              limit: 1000,
-            })
-          );
-          for (const ed of grEdges.items || []) {
-            const end = (ed as { endNode?: DirectRelation }).endNode?.externalId;
-            if (end) recordMemberEdge(ed);
-            if (end && !seenG.has(end)) {
-              seenG.add(end);
-              groupIds.push(end);
-            }
-          }
-        } catch {
-          // Members may be missing: a save must not take that as removals.
-          this.reconcileUnsafeBlueprintIds.add(blueprintExternalId);
-        }
-      }
+      const groupIds = groupEdgesByBundle.get(bundleId) ?? [];
 
       this.bundleOwnership.remember(bundleId, bi.isGlobal === true);
       ruleBundles.push({
@@ -5710,29 +4424,11 @@ export class BlueprintDMSService {
   }
 
   private async loadRuleGroups(blueprintExternalId: string): Promise<RuleGroup[]> {
-    const fromNew = await this.loadRuleGroupsFromNewGraph(blueprintExternalId);
-    if (fromNew.length > 0) {
-      return fromNew;
-    }
-    return this.loadRuleSetsFromLegacyEdges(blueprintExternalId);
-  }
-
-  private parseLegacyShapeRuleSets(
-    raw: DigitalBlueprintInstance["shapeRuleSets"]
-  ): Record<string, string[]> {
-    if (!raw) return {};
-    if (typeof raw === "string") {
-      try {
-        return JSON.parse(raw) as Record<string, string[]>;
-      } catch {
-        return {};
-      }
-    }
-    return raw as Record<string, string[]>;
+    return this.loadRuleGroupsFromNewGraph(blueprintExternalId);
   }
 
   /**
-   * Resolve shape → rule group assignments from shape.hasRuleGroup edges, else legacy JSON.
+   * Resolve shape → rule group assignments from shape.hasRuleGroup edges.
    */
   private async loadShapeRuleGroupAssignments(
     blueprintProps: DigitalBlueprintInstance,
@@ -5744,7 +4440,7 @@ export class BlueprintDMSService {
       dmsToOrnate.set(s.externalId, this.getOrnateShapeIdFromCanvasShape(s));
     }
     if (shapes.length === 0) {
-      return this.parseLegacyShapeRuleSets(blueprintProps.shapeRuleSets);
+      return {};
     }
 
     const shapeRefs = shapes.map((s) => ({
@@ -5787,118 +4483,6 @@ export class BlueprintDMSService {
       }
     };
 
-    const blueprintPrefix = `${blueprintProps.externalId}_shape_`;
-    const processEndNodeSupplementEdge = (e: unknown, rgId: string) => {
-      const edge = e as { startNode?: { externalId?: string } };
-      const startExtId = edge.startNode?.externalId;
-      if (!startExtId?.startsWith(blueprintPrefix)) return;
-      const ornateId = startExtId.slice(blueprintPrefix.length);
-      if (!ornateId) return;
-      if (dmsToOrnate.has(startExtId)) return;
-      recordEdge(e);
-      if (!acc[ornateId]) acc[ornateId] = [];
-      if (!acc[ornateId].includes(rgId)) acc[ornateId].push(rgId);
-    };
-
-    const blueprintRef = {
-      space: BLUEPRINT_SPACE,
-      externalId: blueprintProps.externalId,
-    };
-
-    /** One `instances.query` (CanvasShape by blueprint → shape.hasRuleGroup) when the graph is small. */
-    const tryLoadShapeRuleEdgesViaQuery = async (): Promise<boolean> => {
-      try {
-        const res = await withDmsLeafRetry("query canvasShapes→shape.hasRuleGroup (load)", () =>
-          this.client.instances.query({
-            with: {
-              shapes: {
-                nodes: {
-                  filter: {
-                    equals: {
-                      property: canvasShapeViewPropertyPath("blueprint"),
-                      value: blueprintRef,
-                    },
-                  },
-                },
-                limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-              },
-              sEdges: {
-                edges: {
-                  from: "shapes",
-                  direction: "outwards" as const,
-                  filter: {
-                    equals: {
-                      property: ["edge", "type"],
-                      value: SHAPE_HAS_RULE_GROUP_EDGE,
-                    },
-                  },
-                },
-                limit: BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP,
-              },
-            },
-            select: {
-              shapes: {
-                sources: [
-                  {
-                    source: {
-                      type: "view" as const,
-                      space: CANVAS_SHAPE_VIEW.space,
-                      externalId: CANVAS_SHAPE_VIEW.externalId,
-                      version: CANVAS_SHAPE_VIEW.version,
-                    },
-                    properties: [
-                      "blueprint",
-                      "shapeType",
-                      "x",
-                      "y",
-                      "shapeConfig",
-                      "className",
-                      "parentShapeId",
-                    ],
-                  },
-                ],
-              },
-            },
-          } as InstancesQueryRequest)
-        );
-        const items = dmsGraphQueryItems(res);
-        const edgeArr = (items as { sEdges?: unknown[] })?.sEdges;
-        if (!Array.isArray(edgeArr)) {
-          return false;
-        }
-        if (edgeArr.length >= BlueprintDMSService.DMS_QUERY_MAX_EDGE_STEP) {
-          log.warn(
-            "[BlueprintDMSService] loadShapeRuleGroupAssignments: query hit 10k shape.hasRuleGroup limit, using batched list"
-          );
-          return false;
-        }
-        if (edgeArr.length === 0) {
-          // Zero edges from graph query — DMS may not have indexed the shape.hasRuleGroup edges
-          // for traversal yet (eventual consistency). Return false so the batched-list fallback
-          // runs, which queries edges directly and finds freshly-written ones.
-          return false;
-        }
-        for (const e of edgeArr) {
-          pushEdge(e);
-        }
-        return true;
-      } catch (e) {
-        log.warn(
-          "[BlueprintDMSService] loadShapeRuleGroupAssignments: query path failed, using batched list",
-          e
-        );
-        return false;
-      }
-    };
-
-    /**
-     * One cheap request before the batched list: does any shape.hasRuleGroup edge point at one of
-     * this blueprint's rule groups? `false` only when every check answered "none", so a blueprint
-     * whose shapes carry no edges skips one list per 200 shapes. A shared (global) rule group can
-     * answer `true` for another blueprint's edge; that only means the full load runs. A failed
-     * check also runs the full load. With no rule groups there is nothing an edge could assign
-     * (saves keep only assignments to the blueprint's own groups), so nothing is listed.
-     */
     const anyShapeRuleGroupEdgeExists = async (): Promise<boolean> => {
       if (ruleGroupIds.length === 0) return false;
       const BATCH = BlueprintDMSService.END_NODE_RULE_GROUP_IN_FILTER_BATCH;
@@ -5931,196 +4515,33 @@ export class BlueprintDMSService {
       }
     };
 
-    /** Batched edge list: one `instances.list` per chunk, a few chunks concurrently.
-     *  withDmsLeafRetry + dmsLeafSemaphore already handle rate limiting — no explicit sleep needed. */
     const SHAPE_RULE_GROUP_EDGE_START_BATCH = 200;
     const SHAPE_RULE_GROUP_EDGE_LOAD_CONCURRENCY = 3;
-    const loadEdgesBatched = async (): Promise<void> => {
-      const batches: { space: string; externalId: string }[][] = [];
-      for (let i = 0; i < shapeRefs.length; i += SHAPE_RULE_GROUP_EDGE_START_BATCH) {
-        batches.push(shapeRefs.slice(i, i + SHAPE_RULE_GROUP_EDGE_START_BATCH));
-      }
-      if (batches.length === 0) {
-        return;
-      }
-
-      const runOneStartNodeBatch = async (
-        batch: { space: string; externalId: string }[]
-      ): Promise<void> => {
-        const startNodeValues = batch.map((r) => ({
-          space: r.space,
-          externalId: r.externalId,
-        }));
-        let cursor: string | undefined;
-        do {
-          const res = await withDmsLeafRetry("list shape.hasRuleGroup edges (batched)", () =>
-            this.client.instances.list({
-              instanceType: "edge",
-              filter: {
-                and: [
-                  {
-                    equals: {
-                      property: ["edge", "type"],
-                      value: SHAPE_HAS_RULE_GROUP_EDGE,
-                    },
-                  },
-                  {
-                    in: {
-                      property: ["edge", "startNode"],
-                      values: startNodeValues,
-                    },
-                  },
-                ],
-              },
-              limit: 1000,
-              cursor,
-            })
-          );
-          cursor = res.nextCursor;
-          for (const e of res.items || []) {
-            pushEdge(e);
-          }
-        } while (cursor);
-      };
-
-      if (batches.length > 1 && !(await anyShapeRuleGroupEdgeExists())) {
-        return;
-      }
-      await runWithPool(batches, SHAPE_RULE_GROUP_EDGE_LOAD_CONCURRENCY, async (batch) => {
-        await runOneStartNodeBatch(batch);
-      });
-    };
-
-    /** Fallback if `in` on startNode is rejected by the API. */
-    const SHAPE_RULE_GROUP_EDGE_CONCURRENCY = 2;
-    const loadEdgesPerShape = async () => {
-      const pages = await runWithPool(shapeRefs, SHAPE_RULE_GROUP_EDGE_CONCURRENCY, (ref) =>
-        withDmsLeafRetry("list shape.hasRuleGroup edges (single)", () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                {
-                  equals: {
-                    property: ["edge", "type"],
-                    value: SHAPE_HAS_RULE_GROUP_EDGE,
-                  },
-                },
-                {
-                  equals: {
-                    property: ["edge", "startNode"],
-                    value: ref,
-                  },
-                },
-              ],
-            },
-            limit: 200,
-          })
-        )
-      );
-      for (const res of pages) {
-        for (const e of res.items || []) {
-          pushEdge(e);
-        }
-      }
-    };
-
-    /** When startNode `in` filter is rejected (HTTP 400), batch by endNode (rule group) instead.
-     * Covers regular shapes via `pushEdge` and annotation rects via `processEndNodeSupplementEdge`. */
-    const END_NODE_LIST_BATCH_CONCURRENCY = 3;
-    const loadEdgesByEndNodeBatched = async (): Promise<void> => {
-      if (ruleGroupIds.length === 0) return;
-      const BATCH = BlueprintDMSService.END_NODE_RULE_GROUP_IN_FILTER_BATCH;
-      const batches: { space: string; externalId: string }[][] = [];
-      for (let i = 0; i < ruleGroupIds.length; i += BATCH) {
-        batches.push(
-          ruleGroupIds.slice(i, i + BATCH).map((id) => ({ space: BLUEPRINT_SPACE, externalId: id }))
-        );
-      }
-      const runOneEndNodeBatch = async (endNodeValues: { space: string; externalId: string }[]) => {
-        let cursor: string | undefined;
-        do {
-          const res = await withDmsLeafRetry(
-            "list shape.hasRuleGroup edges (batched by endNode fallback)",
-            () =>
-              this.client.instances.list({
-                instanceType: "edge",
-                filter: {
-                  and: [
-                    { equals: { property: ["edge", "type"], value: SHAPE_HAS_RULE_GROUP_EDGE } },
-                    { in: { property: ["edge", "endNode"], values: endNodeValues } },
-                  ],
-                },
-                limit: 1000,
-                cursor,
-              })
-          );
-          cursor = res.nextCursor;
-          for (const e of res.items || []) {
-            pushEdge(e);
-            const rgId = (e as { endNode?: { externalId?: string } }).endNode?.externalId;
-            if (rgId) processEndNodeSupplementEdge(e, rgId);
-          }
-        } while (cursor);
-      };
-      await runWithPool(batches, END_NODE_LIST_BATCH_CONCURRENCY, (endNodeValues) =>
-        runOneEndNodeBatch(endNodeValues)
-      );
-    };
+    const batches: { space: string; externalId: string }[][] = [];
+    for (let i = 0; i < shapeRefs.length; i += SHAPE_RULE_GROUP_EDGE_START_BATCH) {
+      batches.push(shapeRefs.slice(i, i + SHAPE_RULE_GROUP_EDGE_START_BATCH));
+    }
 
     try {
-      try {
-        // H-L1 fix: the graph `query` frequently returns 0 edges due to eventual-consistency
-        // indexing lag (see comment above), wasting a full serial round-trip before the batched
-        // fallback even starts. Give the query a short grace window; if it hasn't resolved by
-        // then, start batching concurrently instead of waiting. If the query later succeeds,
-        // its edges are covered by `pushEdge`'s de-dup, so this only ever adds coverage, never
-        // drops it — safe for graphs where the query legitimately succeeds fast (small graphs
-        // resolve within the grace window and skip batching entirely, unchanged fast path).
-        const QUERY_GRACE_MS = 150;
-        const queryPromise = tryLoadShapeRuleEdgesViaQuery();
-        const graced = await Promise.race([
-          queryPromise.then((ok) => ({ resolved: true as const, ok })),
-          sleep(QUERY_GRACE_MS).then(() => ({ resolved: false as const, ok: false })),
-        ]);
-        if (graced.resolved) {
-          if (!graced.ok) {
-            await loadEdgesBatched();
-          }
-        } else {
-          await Promise.all([queryPromise, loadEdgesBatched()]);
-        }
-      } catch (batchErr: unknown) {
-        const msg =
-          (batchErr as { errorMessage?: string })?.errorMessage ||
-          (batchErr as Error)?.message ||
-          "";
-        const status = getHttpStatus(batchErr);
-        const tryFallback =
-          status === 400 &&
-          (msg.includes("filter") || msg.includes("property") || msg.includes("Invalid"));
-        if (tryFallback) {
-          log.warn(
-            "[BlueprintDMSService] startNode in-filter rejected; trying endNode batching..."
-          );
-          try {
-            await loadEdgesByEndNodeBatched();
-          } catch (endNodeErr) {
-            log.warn(
-              "[BlueprintDMSService] endNode batching failed; falling back to per-shape lists.",
-              endNodeErr
-            );
-            await loadEdgesPerShape();
-          }
-        } else {
-          throw batchErr;
-        }
+      if (batches.length > 1 && !(await anyShapeRuleGroupEdgeExists())) {
+        return {};
       }
+      await runWithPool(batches, SHAPE_RULE_GROUP_EDGE_LOAD_CONCURRENCY, async (batch) => {
+        const edges = await listEdges(
+          this.client,
+          SHAPE_HAS_RULE_GROUP_EDGE,
+          { in: batch },
+          { label: "list shape.hasRuleGroup edges (batched)" }
+        );
+        for (const e of edges) {
+          pushEdge(e);
+        }
+      });
     } catch (error) {
       log.warn("[BlueprintDMSService] loadShapeRuleGroupAssignments failed", error);
       // The assignments DMS holds were not read: a save must not take their absence as removals.
       this.reconcileUnsafeBlueprintIds.add(blueprintProps.externalId);
-      return this.parseLegacyShapeRuleSets(blueprintProps.shapeRuleSets);
+      return {};
     }
 
     // D7: Diagram-linked annotation rects inherit rule groups from their FILE_URL parent at load
@@ -6128,185 +4549,7 @@ export class BlueprintDMSService {
     // per-rect shape.hasRuleGroup edges for those shapes, so the former endNode supplement (expensive
     // full-graph scan by rule group) was removed.
 
-    if (Object.keys(acc).length === 0) {
-      return this.parseLegacyShapeRuleSets(blueprintProps.shapeRuleSets);
-    }
     return acc;
-  }
-
-  /**
-   * Load BlueprintRuleSet nodes linked via blueprint.hasRuleSet, with nested BlueprintRule nodes.
-   */
-  private async loadRuleSetsFromLegacyEdges(blueprintExternalId: string): Promise<RuleGroup[]> {
-    const startNode = { space: BLUEPRINT_SPACE, externalId: blueprintExternalId };
-    let edgesResponse: DmsInstancesListPage;
-    try {
-      edgesResponse = await withDmsLeafRetry("list blueprint.hasRuleSet edges (legacy load)", () =>
-        this.client.instances.list({
-          instanceType: "edge",
-          filter: {
-            and: [
-              {
-                equals: {
-                  property: ["edge", "startNode"],
-                  value: startNode,
-                },
-              },
-              {
-                equals: {
-                  property: ["edge", "type"],
-                  value: BLUEPRINT_HAS_RULE_SET_EDGE,
-                },
-              },
-            ],
-          },
-          limit: 1000,
-        })
-      );
-    } catch (error) {
-      log.warn(
-        "[BlueprintDMSService] loadRuleSets: could not list blueprint.hasRuleSet edges",
-        error
-      );
-      return [];
-    }
-
-    const edgeItems = edgesResponse.items || [];
-    if (edgeItems.length === 0) {
-      return [];
-    }
-
-    const orderedRuleSetRefs: DirectRelation[] = [];
-    const seen = new Set<string>();
-    for (const e of edgeItems) {
-      const end = (e as { endNode?: DirectRelation }).endNode;
-      if (!end?.externalId) continue;
-      const key = `${end.space}:${end.externalId}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      orderedRuleSetRefs.push({ space: end.space, externalId: end.externalId });
-    }
-
-    let rsItems: CDFNode[] = [];
-    try {
-      const rsResponse = await this.client.instances.retrieve({
-        sources: [
-          {
-            source: {
-              type: "view",
-              space: BLUEPRINT_RULE_SET_LEGACY_VIEW.space,
-              externalId: BLUEPRINT_RULE_SET_LEGACY_VIEW.externalId,
-              version: BLUEPRINT_RULE_SET_LEGACY_VIEW.version,
-            },
-          },
-        ],
-        items: orderedRuleSetRefs.map((ref) => ({
-          instanceType: "node" as const,
-          externalId: ref.externalId,
-          space: ref.space,
-        })),
-      });
-      rsItems = assertCDFNodes(rsResponse.items || []);
-    } catch (error) {
-      log.warn(
-        "[BlueprintDMSService] loadRuleSetsFromLegacyEdges: retrieve rule sets failed",
-        error
-      );
-      return [];
-    }
-
-    const ruleSetPath = this.blueprintRuleRuleSetFilterPath();
-    const ruleGroups: RuleGroup[] = [];
-
-    for (const ref of orderedRuleSetRefs) {
-      const rsNode = rsItems.find(
-        (n) => (n as { externalId?: string }).externalId === ref.externalId
-      );
-      if (!rsNode) {
-        continue;
-      }
-      const rs = extractInstanceProps<BlueprintRuleSetInstance>(
-        rsNode,
-        BLUEPRINT_RULE_SET_LEGACY_VIEW
-      );
-      const ruleSetId = rs.externalId;
-
-      let ruleListResponse: DmsInstancesListPage;
-      try {
-        ruleListResponse = await withDmsLeafRetry("list rules for ruleSet (legacy load)", () =>
-          this.client.instances.list({
-            instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: BLUEPRINT_RULE_VIEW.space,
-                  externalId: BLUEPRINT_RULE_VIEW.externalId,
-                  version: BLUEPRINT_RULE_VIEW.version,
-                },
-              },
-            ],
-            filter: {
-              equals: {
-                property: ruleSetPath,
-                value: { space: BLUEPRINT_SPACE, externalId: ruleSetId },
-              },
-            },
-            limit: 1000,
-          })
-        );
-      } catch (error) {
-        log.warn(`[BlueprintDMSService] loadRuleSets: list rules for ${ruleSetId} failed`, error);
-        continue;
-      }
-
-      const ruleNodes = assertCDFNodes(ruleListResponse.items || []);
-      const rulesWithIdx = ruleNodes.map((node, ruleIndex) => {
-        const r = extractInstanceProps<BlueprintRuleInstance>(node, BLUEPRINT_RULE_VIEW);
-        const { output, propertyBinding, isGradient, gradient, displayName } =
-          decodeBlueprintRuleVisuals(
-            typeof r.name === "string" ? r.name : undefined,
-            r.output,
-            r.ruleType,
-            r.gradient
-          );
-        const ruleLabel = displayName?.trim() || `Rule ${ruleIndex + 1}`;
-        const metaFields = ruleFieldsFromDmsMetadata(r.metadata);
-        const rule: Rule<RuleOutput> = {
-          id: r.externalId,
-          name: ruleLabel,
-          type: isGradient ? "gradient" : "single",
-          expression: r.expression || "",
-          ...(isGradient && gradient ? { gradient } : {}),
-          output,
-          propertyBinding,
-          ...(metaFields.metadata && Object.keys(metaFields.metadata).length > 0
-            ? { metadata: metaFields.metadata }
-            : {}),
-          ...(metaFields.enabled === false ? { enabled: false } : {}),
-          ...(typeof r.priority === "number" && !Number.isNaN(r.priority)
-            ? { priority: r.priority }
-            : {}),
-        } as Rule<RuleOutput>;
-        return { rule, ruleIndex };
-      });
-      rulesWithIdx.sort((a, b) => {
-        const pa = a.rule.priority ?? Number.POSITIVE_INFINITY;
-        const pb = b.rule.priority ?? Number.POSITIVE_INFINITY;
-        if (pa !== pb) return pa - pb;
-        return a.ruleIndex - b.ruleIndex;
-      });
-      const rules = rulesWithIdx.map(({ rule }) => rule);
-
-      ruleGroups.push({
-        id: ruleSetId,
-        name: rs.name || "Rule",
-        rules,
-        enabled: true,
-      });
-    }
-
-    return ruleGroups;
   }
 
   /**
@@ -6323,9 +4566,6 @@ export class BlueprintDMSService {
 
     for (let i = 0; i < refs.length; i += RETRIEVE_BATCH_SIZE) {
       const batch = refs.slice(i, i + RETRIEVE_BATCH_SIZE);
-      log.debug(
-        `Blueprint DMS: Retrieving smart tags batch ${Math.floor(i / RETRIEVE_BATCH_SIZE) + 1}/${Math.ceil(refs.length / RETRIEVE_BATCH_SIZE)} (${batch.length} tags)`
-      );
 
       const response = await withDmsLeafRetry("retrieve smart tags batch (load)", () =>
         this.client.instances.retrieve({
@@ -6384,9 +4624,6 @@ export class BlueprintDMSService {
 
     for (let i = 0; i < refs.length; i += RETRIEVE_BATCH_SIZE) {
       const batch = refs.slice(i, i + RETRIEVE_BATCH_SIZE);
-      log.debug(
-        `Blueprint DMS: Retrieving background files batch ${Math.floor(i / RETRIEVE_BATCH_SIZE) + 1}/${Math.ceil(refs.length / RETRIEVE_BATCH_SIZE)} (${batch.length} files)`
-      );
 
       const response = await withDmsLeafRetry("retrieve background files batch (load)", () =>
         this.client.instances.retrieve({
@@ -6420,15 +4657,6 @@ export class BlueprintDMSService {
     return allFiles;
   }
 
-  private isInvalidCanvasShapePropertyError(error: unknown, propertyName: string): boolean {
-    const msg =
-      (error as { errorMessage?: string })?.errorMessage || (error as Error)?.message || "";
-    return (
-      msg.includes(`Invalid property reference: [${propertyName}]`) ||
-      msg.includes(`Invalid node property reference: [node, ${propertyName}]`)
-    );
-  }
-
   /**
    * DMS / view mapping may leave x,y only inside shapeConfig.attrs (especially FILE_URL).
    * Do not treat missing top-level coordinates as "malformed" — that drops file cards on reload.
@@ -6450,7 +4678,6 @@ export class BlueprintDMSService {
 
   /**
    * Paginated listing of CanvasShape refs by `blueprint` direct relation (indexed).
-   * Tries id-only instances.query first; falls back to instances.list on non-property errors.
    */
   private async listCanvasShapeRefsByBlueprintRelation(
     blueprintExternalId: string
@@ -6463,100 +4690,17 @@ export class BlueprintDMSService {
       },
     };
 
-    // Try id-only instances.query first (faster, transfers only space+externalId)
     try {
-      const out: DirectRelation[] = [];
-      let cursor: string | undefined;
-      do {
-        const res = await withDmsLeafRetry("query CanvasShape refs by blueprint", () =>
-          this.client.instances.query({
-            with: {
-              shapes: {
-                nodes: {
-                  filter,
-                },
-                limit: 1000,
-              },
-            },
-            select: {
-              shapes: {},
-            },
-            cursors: cursor ? { shapes: cursor } : undefined,
-          } as InstancesQueryRequest)
-        );
-        const bag = dmsGraphQueryItems(res);
-        const shapes = (bag as { shapes?: unknown[] })?.shapes;
-        if (Array.isArray(shapes)) {
-          for (const node of shapes) {
-            const n = node as { space: string; externalId: string };
-            if (n?.space && n?.externalId) {
-              out.push({ space: n.space, externalId: n.externalId });
-            }
-          }
-        }
-        const nextCursor = (res as { nextCursor?: Record<string, string> })?.nextCursor?.shapes;
-        cursor = nextCursor;
-        if (cursor) {
-          await sleep(25);
-        }
-      } while (cursor);
-      return out;
-    } catch (queryError: unknown) {
-      if (this.isInvalidCanvasShapePropertyError(queryError, "blueprint")) {
-        log.warn(
-          "[BlueprintDMSService] CanvasShape.blueprint filter not available; treating as no indexed shapes."
-        );
-        return [];
-      }
-      log.warn(
-        "[BlueprintDMSService] query CanvasShape refs by blueprint failed; falling back to instances.list",
-        queryError
-      );
-    }
-
-    // Fallback: instances.list
-    const out: DirectRelation[] = [];
-    try {
-      let cursor: string | undefined;
-      do {
-        const res = await withDmsLeafRetry("list CanvasShape refs by blueprint", () =>
-          this.client.instances.list({
-            instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: CANVAS_SHAPE_VIEW.space,
-                  externalId: CANVAS_SHAPE_VIEW.externalId,
-                  version: CANVAS_SHAPE_VIEW.version,
-                },
-              },
-            ],
-            filter,
-            limit: 1000,
-            cursor,
-          })
-        );
-        cursor = res.nextCursor;
-        for (const node of res.items || []) {
-          const n = node as { space: string; externalId: string };
-          out.push({ space: n.space, externalId: n.externalId });
-        }
-        if (cursor) {
-          await sleep(25);
-        }
-      } while (cursor);
+      const items = await listAll(this.client, CANVAS_SHAPE_VIEW, filter, {
+        label: "list CanvasShape refs by blueprint",
+      });
+      return items
+        .filter((n) => n?.space && n?.externalId)
+        .map((n) => ({ space: n.space, externalId: n.externalId }));
     } catch (error: unknown) {
-      if (this.isInvalidCanvasShapePropertyError(error, "blueprint")) {
-        log.warn(
-          "[BlueprintDMSService] CanvasShape.blueprint filter not available; treating as no indexed shapes."
-        );
-        return [];
-      }
       log.warn("[BlueprintDMSService] listCanvasShapeRefsByBlueprintRelation failed:", error);
       return [];
     }
-    return out;
   }
 
   /**
@@ -6613,33 +4757,6 @@ export class BlueprintDMSService {
         }
       } while (cursor);
     } catch (error: unknown) {
-      // If blueprint property reference is invalid, try alternative query without blueprint filter
-      const errorMessage =
-        error !== null &&
-        typeof error === "object" &&
-        "errorMessage" in error &&
-        typeof (error as { errorMessage?: unknown }).errorMessage === "string"
-          ? (error as { errorMessage: string }).errorMessage
-          : error instanceof Error
-            ? error.message
-            : String(error);
-      if (
-        errorMessage.includes("Invalid property reference") &&
-        errorMessage.includes("blueprint")
-      ) {
-        log.warn(
-          "[BlueprintDMSService] Blueprint property reference invalid, attempting alternative query"
-        );
-        try {
-          return await this.loadCanvasShapesWithoutBlueprintFilter(blueprintExternalId);
-        } catch (fallbackError) {
-          log.warn("[BlueprintDMSService] Alternative query also failed:", fallbackError);
-        }
-      }
-
-      if (this.isInvalidCanvasShapePropertyError(error, "blueprint")) {
-        return this.lastCanvasShapesByBlueprintId.get(blueprintExternalId) ?? [];
-      }
       log.warn("[BlueprintDMSService] loadCanvasShapesByBlueprintQuery failed:", error);
       return this.lastCanvasShapesByBlueprintId.get(blueprintExternalId) ?? [];
     }
@@ -6649,106 +4766,19 @@ export class BlueprintDMSService {
     return this.hydrateShapeConfigs(all);
   }
 
-  /**
-   * Backfill Tier 1 filter columns (coreAssetExternalId, coreTimeseriesExternalId, attrsName)
-   * from shapeConfig for all shapes on a blueprint. Run after datamodel deploy.
-   */
-  async backfillCanvasShapeTier1FilterFields(
-    blueprintExternalId: string,
-    options?: { dryRun?: boolean }
-  ): Promise<BackfillCanvasShapeTier1Result> {
-    return backfillCanvasShapeTier1ForBlueprint(this.client, blueprintExternalId, options);
-  }
-
-  /**
-   * Alternative method to load canvas shapes when blueprint property reference is invalid.
-   * This queries all shapes and filters client-side by matching externalId patterns.
-   */
-  private async loadCanvasShapesWithoutBlueprintFilter(
-    blueprintExternalId: string
-  ): Promise<CanvasShapeInstance[]> {
-    const all: CanvasShapeInstance[] = [];
-    try {
-      let cursor: string | undefined;
-      do {
-        const res = await withDmsLeafRetry("list CanvasShape without blueprint filter", () =>
-          this.client.instances.list({
-            instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: CANVAS_SHAPE_VIEW.space,
-                  externalId: CANVAS_SHAPE_VIEW.externalId,
-                  version: CANVAS_SHAPE_VIEW.version,
-                },
-              },
-            ],
-            // No filter - get all shapes and filter client-side
-            limit: 1000,
-            cursor,
-          })
-        );
-        cursor = res.nextCursor;
-
-        // Filter shapes that belong to this blueprint based on externalId pattern
-        for (const node of res.items || []) {
-          const shapeInstance = extractInstanceProps<CanvasShapeInstance>(
-            assertCDFNode(node),
-            CANVAS_SHAPE_VIEW
-          );
-
-          // Canvas shapes for a blueprint typically have externalIds that start with the blueprint ID
-          if (
-            shapeInstance.externalId.startsWith(blueprintExternalId) &&
-            this.isCanvasShapeInstanceLoadable(shapeInstance)
-          ) {
-            all.push(shapeInstance);
-          }
-        }
-
-        if (cursor) {
-          await sleep(25);
-        }
-      } while (cursor);
-    } catch (error: unknown) {
-      log.warn("[BlueprintDMSService] loadCanvasShapesWithoutBlueprintFilter failed:", error);
-      return [];
-    }
-
-    log.debug(
-      `Blueprint DMS: Loaded ${all.length} canvas shapes via alternative query (client-side filtering)`
-    );
-    return this.hydrateShapeConfigs(all);
-  }
-
   private async loadCanvasShapesForBlueprint(
     blueprintExternalId: string,
     legacyShapeRefs: DirectRelation[]
   ): Promise<CanvasShapeInstance[]> {
     this.unloadableTopLevelShapesByBlueprint.delete(blueprintExternalId);
-    const [queried, legacy] = await Promise.all([
-      this.loadCanvasShapesByBlueprintQuery(blueprintExternalId),
-      this.loadCanvasShapes(legacyShapeRefs),
-    ]);
+    const queried = await this.loadCanvasShapesByBlueprintQuery(blueprintExternalId);
 
-    const merged = new Map<string, CanvasShapeInstance>();
-    const addAll = (shapes: CanvasShapeInstance[]) => {
-      for (const shape of shapes) {
-        merged.set(`${shape.space}:${shape.externalId}`, shape);
-      }
-    };
-
-    addAll(queried);
-    addAll(legacy);
-
-    if (merged.size > 0) {
-      const resolved = [...merged.values()];
-      this.lastCanvasShapesByBlueprintId.set(blueprintExternalId, resolved);
-      return resolved;
+    if (queried.length > 0) {
+      this.lastCanvasShapesByBlueprintId.set(blueprintExternalId, queried);
+      return queried;
     }
 
-    // Both lookups succeeded and found nothing, and the blueprint lists no shapes: the canvas is
+    // Lookup succeeded and found nothing, and the blueprint lists no shapes: the canvas is
     // empty (e.g. everything was deleted). Shapes seen earlier in the session must not come back.
     // (A failed blueprint query already returns the cached shapes itself.)
     if (legacyShapeRefs.length === 0) {
@@ -6756,224 +4786,6 @@ export class BlueprintDMSService {
       return [];
     }
     return this.lastCanvasShapesByBlueprintId.get(blueprintExternalId) ?? [];
-  }
-
-  /** BFS: all descendant shape refs reachable via parentShapeId from roots. */
-  private async expandCanvasShapeRefsByParentChain(
-    roots: DirectRelation[]
-  ): Promise<DirectRelation[]> {
-    if (roots.length === 0) {
-      return [];
-    }
-    const byKey = new Map<string, DirectRelation>();
-    const keyOf = (r: DirectRelation) => `${r.space}:${r.externalId}`;
-    for (const r of roots) {
-      byKey.set(keyOf(r), r);
-    }
-    let frontier = roots.map((r) => r.externalId);
-    while (frontier.length > 0) {
-      const filter = {
-        in: {
-          property: canvasShapeViewPropertyPath("parentShapeId"),
-          values: frontier,
-        },
-      };
-
-      let stepNodes: Array<{ space: string; externalId: string }> | null = null;
-
-      // Try id-only instances.query first
-      try {
-        const queryNodes: Array<{ space: string; externalId: string }> = [];
-        let cursor: string | undefined;
-        do {
-          const res = await withDmsLeafRetry("query CanvasShape by parentShapeId (chain)", () =>
-            this.client.instances.query({
-              with: {
-                shapes: {
-                  nodes: {
-                    filter,
-                  },
-                  limit: 1000,
-                },
-              },
-              select: {
-                shapes: {},
-              },
-              cursors: cursor ? { shapes: cursor } : undefined,
-            } as InstancesQueryRequest)
-          );
-          const bag = dmsGraphQueryItems(res);
-          const shapes = (bag as { shapes?: unknown[] })?.shapes;
-          if (Array.isArray(shapes)) {
-            for (const node of shapes) {
-              const n = node as { space: string; externalId: string };
-              if (n?.space && n?.externalId) {
-                queryNodes.push({ space: n.space, externalId: n.externalId });
-              }
-            }
-          }
-          const nextCursor = (res as { nextCursor?: Record<string, string> })?.nextCursor?.shapes;
-          cursor = nextCursor;
-          if (cursor) {
-            await sleep(20);
-          }
-        } while (cursor);
-        stepNodes = queryNodes;
-      } catch (queryError: unknown) {
-        if (this.isInvalidCanvasShapePropertyError(queryError, "parentShapeId")) {
-          log.warn(
-            "[BlueprintDMSService] parentShapeId not available; stopping shape ref expansion."
-          );
-          break;
-        }
-        log.warn(
-          "[BlueprintDMSService] query CanvasShape by parentShapeId failed; falling back to instances.list",
-          queryError
-        );
-      }
-
-      // If query failed (and was not invalid property error), fall back to instances.list
-      if (stepNodes === null) {
-        try {
-          const listNodes: Array<{ space: string; externalId: string }> = [];
-          let cursor: string | undefined;
-          do {
-            const res = await withDmsLeafRetry("list CanvasShape by parentShapeId (chain)", () =>
-              this.client.instances.list({
-                instanceType: "node",
-                sources: [
-                  {
-                    source: {
-                      type: "view",
-                      space: CANVAS_SHAPE_VIEW.space,
-                      externalId: CANVAS_SHAPE_VIEW.externalId,
-                      version: CANVAS_SHAPE_VIEW.version,
-                    },
-                  },
-                ],
-                filter,
-                limit: 1000,
-                cursor,
-              })
-            );
-            cursor = res.nextCursor;
-            for (const node of res.items || []) {
-              const n = node as { space: string; externalId: string };
-              listNodes.push({ space: n.space, externalId: n.externalId });
-            }
-            if (cursor) {
-              await sleep(20);
-            }
-          } while (cursor);
-          stepNodes = listNodes;
-        } catch (error: unknown) {
-          if (this.isInvalidCanvasShapePropertyError(error, "parentShapeId")) {
-            log.warn(
-              "[BlueprintDMSService] parentShapeId not available; stopping shape ref expansion."
-            );
-            break;
-          }
-          log.warn("[BlueprintDMSService] expandCanvasShapeRefsByParentChain failed:", error);
-          break;
-        }
-      }
-
-      const nextFrontier: string[] = [];
-      for (const n of stepNodes) {
-        const ref = { space: n.space, externalId: n.externalId };
-        const k = keyOf(ref);
-        if (byKey.has(k)) {
-          continue;
-        }
-        byKey.set(k, ref);
-        nextFrontier.push(n.externalId);
-      }
-      frontier = nextFrontier;
-    }
-    return [...byKey.values()];
-  }
-
-  private async collectCanvasShapeRefsForDeletion(
-    blueprintExternalId: string,
-    legacyShapeRefs: DirectRelation[]
-  ): Promise<DirectRelation[]> {
-    const fromBlueprint = await this.listCanvasShapeRefsByBlueprintRelation(blueprintExternalId);
-    const byKey = new Map<string, DirectRelation>();
-    const put = (r: DirectRelation) => byKey.set(`${r.space}:${r.externalId}`, r);
-    for (const r of fromBlueprint) {
-      put(r);
-    }
-    for (const r of legacyShapeRefs) {
-      put(r);
-    }
-    if (legacyShapeRefs.length > 0) {
-      const expanded = await this.expandCanvasShapeRefsByParentChain(legacyShapeRefs);
-      for (const r of expanded) {
-        put(r);
-      }
-    }
-    return [...byKey.values()];
-  }
-
-  /**
-   * Load CanvasShape nodes from direct relation list
-   */
-  private async loadCanvasShapes(refs: DirectRelation[]): Promise<CanvasShapeInstance[]> {
-    if (!refs || refs.length === 0) return [];
-
-    log.debug(`Blueprint DMS: Loading ${refs.length} canvas shapes`);
-
-    // Batch retrieve in chunks to avoid API limits
-    const RETRIEVE_BATCH_SIZE = 1000;
-    const allShapes: CanvasShapeInstance[] = [];
-
-    for (let i = 0; i < refs.length; i += RETRIEVE_BATCH_SIZE) {
-      const batch = refs.slice(i, i + RETRIEVE_BATCH_SIZE);
-      log.debug(
-        `Blueprint DMS: Retrieving shapes batch ${Math.floor(i / RETRIEVE_BATCH_SIZE) + 1}/${Math.ceil(refs.length / RETRIEVE_BATCH_SIZE)} (${batch.length} shapes)`
-      );
-
-      const response = await withDmsLeafRetry("retrieve canvas shapes batch (load)", () =>
-        this.client.instances.retrieve({
-          sources: [
-            {
-              source: {
-                type: "view",
-                space: CANVAS_SHAPE_VIEW.space,
-                externalId: CANVAS_SHAPE_VIEW.externalId,
-                version: CANVAS_SHAPE_VIEW.version,
-              },
-            },
-          ],
-          items: batch.map((ref) => ({
-            externalId: ref.externalId,
-            space: ref.space,
-            instanceType: "node" as const,
-          })),
-        })
-      );
-
-      this.warnIfRetrieveMismatch(batch, response.items, "loadCanvasShapes");
-      const shapes = (response.items || [])
-        .map((node) =>
-          extractInstanceProps<CanvasShapeInstance>(assertCDFNode(node), CANVAS_SHAPE_VIEW)
-        )
-        .filter((s) => {
-          if (!this.isCanvasShapeInstanceLoadable(s)) {
-            log.warn("[BlueprintDMSService] Dropping unusable CanvasShape instance", s);
-            return false;
-          }
-          return true;
-        });
-
-      allShapes.push(...shapes);
-    }
-
-    const expanded = await this.expandCanvasShapesWithDescendants(allShapes);
-    log.debug(
-      `Blueprint DMS: Successfully loaded ${expanded.length} canvas shapes (with descendants)`
-    );
-    return this.hydrateShapeConfigs(expanded);
   }
 
   /**
@@ -7010,7 +4822,7 @@ export class BlueprintDMSService {
         const fileContentResponse = await withDmsRetry("GET shape config file", () =>
           this.client.get(downloadUrl)
         );
-        const text = await this.decodeFileContent(fileContentResponse.data);
+        const text = await decodeFileContent(fileContentResponse.data);
         if (!text) return;
         const config = JSON.parse(text) as Record<string, unknown>;
         hydrated.set(shape.externalId, config);
@@ -7100,29 +4912,6 @@ export class BlueprintDMSService {
       }
     });
     return urls;
-  }
-
-  /**
-   * Decode CDF file content into a string.
-   */
-  private async decodeFileContent(content: unknown): Promise<string> {
-    if (typeof content === "string") {
-      return content;
-    }
-
-    if (content instanceof ArrayBuffer) {
-      return new TextDecoder("utf-8").decode(new Uint8Array(content));
-    }
-
-    if (typeof Blob !== "undefined" && content instanceof Blob) {
-      return await content.text();
-    }
-
-    if (typeof Buffer !== "undefined" && Buffer.isBuffer(content)) {
-      return (content as Buffer).toString("utf-8");
-    }
-
-    return "";
   }
 
   /**
@@ -7228,93 +5017,6 @@ export class BlueprintDMSService {
   private async fetchUser(externalId: string): Promise<CDFUserInstance | undefined> {
     const users = await this.fetchUsers([externalId]);
     return users[0];
-  }
-
-  /**
-   * Load flattened child shapes not listed on DigitalBlueprint.shapes (parentShapeId chain).
-   */
-  private async expandCanvasShapesWithDescendants(
-    initial: CanvasShapeInstance[]
-  ): Promise<CanvasShapeInstance[]> {
-    if (initial.length === 0) {
-      return [];
-    }
-    // No DMS `parentShapeId` children exist without FILE_URL (annotation splits) or GROUP (flattening).
-    // Skipping BFS avoids one empty `instances.list` per load on flat blueprints.
-    const mayHaveParentChainChildren = initial.some(
-      (s) => s.shapeType === "FILE_URL" || s.shapeType === "GROUP"
-    );
-    if (!mayHaveParentChainChildren) {
-      return initial;
-    }
-    const byId = new Map(initial.map((s) => [s.externalId, s]));
-    let frontier = new Set(initial.map((s) => s.externalId));
-    while (frontier.size > 0) {
-      const parentIds = Array.from(frontier);
-      frontier = new Set();
-      try {
-        let cursor: string | undefined;
-        do {
-          const res = await withDmsLeafRetry("list CanvasShape children by parentShapeId", () =>
-            this.client.instances.list({
-              instanceType: "node",
-              sources: [
-                {
-                  source: {
-                    type: "view",
-                    space: CANVAS_SHAPE_VIEW.space,
-                    externalId: CANVAS_SHAPE_VIEW.externalId,
-                    version: CANVAS_SHAPE_VIEW.version,
-                  },
-                },
-              ],
-              filter: {
-                in: {
-                  property: canvasShapeViewPropertyPath("parentShapeId"),
-                  values: parentIds,
-                },
-              },
-              limit: 1000,
-              cursor,
-            })
-          );
-          cursor = res.nextCursor;
-          for (const node of res.items || []) {
-            const ext = (node as { externalId: string }).externalId;
-            if (byId.has(ext)) {
-              continue;
-            }
-            const s = extractInstanceProps<CanvasShapeInstance>(
-              assertCDFNode(node),
-              CANVAS_SHAPE_VIEW
-            );
-            byId.set(ext, s);
-            frontier.add(ext);
-          }
-          if (cursor) {
-            await sleep(20);
-          }
-        } while (cursor);
-      } catch (error: unknown) {
-        // If parentShapeId property doesn't exist in the view, log a warning and continue
-        const errObj =
-          error !== null && typeof error === "object" ? (error as Record<string, unknown>) : {};
-        const msg =
-          (typeof errObj.errorMessage === "string" ? errObj.errorMessage : "") ||
-          (error instanceof Error ? error.message : "") ||
-          String(error ?? "");
-        if (msg.includes("Invalid property reference: [parentShapeId]")) {
-          log.warn(
-            "[BlueprintDMSService] parentShapeId property not available in CanvasShape view. " +
-              "Skipping recursive shape loading. This is expected if the schema has not been fully deployed."
-          );
-          break;
-        }
-        log.warn("[BlueprintDMSService] expandCanvasShapesWithDescendants failed:", error);
-        break;
-      }
-    }
-    return Array.from(byId.values());
   }
 
   /**
@@ -7499,16 +5201,6 @@ export class BlueprintDMSService {
     if (this.unloadableShapeExternalIds.has(shapeExternalId)) {
       if (!parentShapeId) shapeRefs.push({ space: BLUEPRINT_SPACE, externalId: shapeExternalId });
       return;
-    }
-
-    if (shape.attrs?.coreTimeseriesExternalId) {
-      log.debug("[flattenShape] Saving TS shape", {
-        ornateShapeId,
-        shapeExternalId,
-        coreTimeseriesExternalId: shape.attrs.coreTimeseriesExternalId,
-        parentShapeId,
-        isTopLevel: !parentShapeId,
-      });
     }
 
     // Only add to shapeRefs if top-level (no parent)
@@ -7928,10 +5620,7 @@ export class BlueprintDMSService {
         );
       }
 
-      const configExtId = await clampBlueprintNodeExternalId(
-        `${externalId}_rgcfg_${ruleGroupId}`,
-        `${externalId}\0rgcfg\0${ruleGroupId}`
-      );
+      const { configExtId } = await ruleGroupLinkIds(externalId, ruleGroupId);
       nodes.push({
         instanceType: "node" as const,
         externalId: configExtId,
@@ -8071,7 +5760,6 @@ export class BlueprintDMSService {
                 ? shapeRefs.slice(0, getLimits().shapesListMax)
                 : shapeRefs,
             ...(accessDegraded ? {} : { accessRights: accessRightRefs }),
-            shapeRuleSets: null,
           }),
         },
       ],
@@ -8128,13 +5816,10 @@ export class BlueprintDMSService {
     }
 
     for (const rg of ruleGroups) {
-      const edgeExt = await clampBlueprintNodeExternalId(
-        `${externalId}_hasRuleGroup_${rg.id}`,
-        `${externalId}\0hasRuleGroup\0${rg.id}`
-      );
+      const { edgeExtId } = await ruleGroupLinkIds(externalId, rg.id);
       nodes.push({
         instanceType: "edge" as const,
-        externalId: edgeExt,
+        externalId: edgeExtId,
         space: BLUEPRINT_SPACE,
         type: BLUEPRINT_HAS_RULE_GROUP_EDGE,
         startNode: { space: BLUEPRINT_SPACE, externalId },
@@ -8150,16 +5835,12 @@ export class BlueprintDMSService {
    */
   private reconstructShapeTree(
     shapes: CanvasShapeInstance[],
-    backgroundFiles: BackgroundFileInstance[]
+    _backgroundFiles: BackgroundFileInstance[]
   ): OrnateExport {
-    const persistedShapes = stripEphemeralCanvasShapeInstances(shapes);
-    const backgroundById = buildBackgroundFileByIdMap(backgroundFiles);
     // A drawing can exist twice: its own node and an inline copy in its wrapper (a delete or an
     // old save left one behind). The node is the one a save keeps up to date, so it wins.
     const standaloneIds = new Set(
-      persistedShapes
-        .filter((s) => s.parentShapeId)
-        .map((s) => this.getOrnateShapeIdFromCanvasShape(s))
+      shapes.filter((s) => s.parentShapeId).map((s) => this.getOrnateShapeIdFromCanvasShape(s))
     );
     const withoutInlineDuplicates = (children: OrnateShapeObject[]): OrnateShapeObject[] =>
       children
@@ -8173,10 +5854,10 @@ export class BlueprintDMSService {
             : child
         );
     // Separate top-level and child shapes
-    const topLevel = persistedShapes.filter((s) => !s.parentShapeId);
+    const topLevel = shapes.filter((s) => !s.parentShapeId);
     const childrenByParent = new Map<string, CanvasShapeInstance[]>();
 
-    persistedShapes
+    shapes
       .filter((s) => s.parentShapeId)
       .forEach((child) => {
         const parentId = child.parentShapeId!;
@@ -8258,32 +5939,9 @@ export class BlueprintDMSService {
           if (!isFileUrl) {
             return undefined;
           }
-          const displayName =
-            (typeof cfgAttrs.fileName === "string" ? cfgAttrs.fileName : undefined) ??
-            (typeof (baseConfig as { fileName?: string }).fileName === "string"
-              ? (baseConfig as { fileName?: string }).fileName
-              : undefined);
           const rawRef =
-            shape.fileReference ??
-            (cfgAttrs.fileReference as DirectRelation | undefined) ??
-            (shape.containerId
-              ? { space: BLUEPRINT_SPACE, externalId: shape.containerId }
-              : undefined);
-          let resolved = resolveOrnateFileReference(rawRef, backgroundById);
-          if (!resolved) {
-            resolved = resolveOrnateFileReferenceFromDisplayName(displayName, backgroundFiles);
-          }
-          if (!resolved && (rawRef || displayName)) {
-            log.warn(
-              "[BlueprintDMSService] Could not resolve FILE_URL fileReference to CogniteFile",
-              {
-                shapeExternalId: shape.externalId,
-                displayName,
-                rawRef,
-              }
-            );
-          }
-          return resolved;
+            shape.fileReference ?? (cfgAttrs.fileReference as DirectRelation | undefined);
+          return resolveOrnateFileReference(rawRef);
         })(),
         // Restore pageNumber for FILE_URL shapes (used as PDFCurrentPage) or other shapes
         ...(shape.pageNumber !== undefined && shape.pageNumber !== null
@@ -8352,46 +6010,6 @@ export class BlueprintDMSService {
     ruleBundles: RuleBundle[] = []
   ): BlueprintDefinition {
     // Convert CanvasShape nodes back to ornateShapes (with tree reconstruction)
-    const tsShapes = shapes.filter((s) => shapeHasTimeseriesLink(s));
-    log.debug(
-      "[nodesToBlueprintDefinition] TS shapes from DMS:",
-      tsShapes.length,
-      tsShapes.map((s) => {
-        const attrs = s.shapeConfig?.attrs as Record<string, unknown> | undefined;
-        const cfgRoot = s.shapeConfig as { coreTimeseriesExternalId?: unknown } | undefined;
-        return {
-          externalId: s.externalId,
-          parentShapeId: s.parentShapeId,
-          width: s.width,
-          height: s.height,
-          fill: s.fill,
-          stroke: s.stroke,
-          strokeWidth: s.strokeWidth,
-          shapeType: s.shapeType,
-          className: s.className,
-          configAttrs: attrs ? Object.keys(attrs) : [],
-          configFill: attrs?.fill,
-          configWidth: attrs?.width,
-          coreTimeseriesExternalId:
-            attrs?.coreTimeseriesExternalId ?? cfgRoot?.coreTimeseriesExternalId,
-        };
-      })
-    );
-    if (tsShapes.length === 0) {
-      // Check if any shapes have TS attrs at root config level
-      const maybeTs = shapes.filter((s) => {
-        const cfg = s.shapeConfig as
-          | { coreTimeseriesExternalId?: unknown; attrs?: Record<string, unknown> }
-          | undefined;
-        return !!(cfg && (cfg.coreTimeseriesExternalId || cfg.attrs?.coreTimeseriesExternalId));
-      });
-      log.debug(
-        "[nodesToBlueprintDefinition] No TS shapes found. Total shapes:",
-        shapes.length,
-        "maybeTs:",
-        maybeTs.length
-      );
-    }
     const ornateShapes = this.reconstructShapeTree(shapes, backgroundFiles);
 
     // Convert BackgroundFile nodes back to nonPDFFiles
@@ -8531,69 +6149,13 @@ export class BlueprintDMSService {
   }
 
   /**
-   * List rule bundles marked global in DMS, excluding ids already linked to this blueprint.
-   */
-  async listGlobalImportableRuleBundles(
-    _blueprintExternalId: string,
-    alreadyLinkedBundleExternalIds: string[]
-  ): Promise<Array<{ id: string; name: string; description?: string }>> {
-    const linked = new Set(alreadyLinkedBundleExternalIds);
-    let items: DmsInstancesListPage["items"];
-    try {
-      items = await paginateInstancesList((cursor) =>
-        withDmsLeafRetry("list global rule bundles", () =>
-          this.client.instances.list({
-            instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: BLUEPRINT_RULE_BUNDLE_VIEW.space,
-                  externalId: BLUEPRINT_RULE_BUNDLE_VIEW.externalId,
-                  version: BLUEPRINT_RULE_BUNDLE_VIEW.version,
-                },
-              },
-            ],
-            filter: {
-              equals: {
-                property: blueprintRuleBundleViewPropertyPath("isGlobal"),
-                value: true,
-              },
-            },
-            limit: 500,
-            cursor,
-          })
-        )
-      );
-    } catch (error) {
-      log.warn("[BlueprintDMSService] listGlobalImportableRuleBundles failed", error);
-      return [];
-    }
-    const out: Array<{ id: string; name: string; description?: string }> = [];
-    for (const node of items) {
-      const ext = (node as { externalId?: string }).externalId;
-      if (!ext || linked.has(ext)) continue;
-      const bi = extractInstanceProps<BlueprintRuleBundleInstance>(
-        assertCDFNode(node),
-        BLUEPRINT_RULE_BUNDLE_VIEW
-      );
-      out.push({
-        id: ext,
-        name: bi.name || "Bundle",
-        description: typeof bi.description === "string" ? bi.description : undefined,
-      });
-    }
-    return out;
-  }
-
-  /**
    * List global rule bundles with their associated rule group IDs.
    * Used for the bundle filter dropdown in PopulateTimeSeriesModal.
    */
   async listGlobalImportableRuleBundlesWithGroupIds(
     _blueprintExternalId: string,
     alreadyLinkedBundleExternalIds: string[]
-  ): Promise<Array<{ id: string; name: string; ruleGroupIds: string[] }>> {
+  ): Promise<Array<{ id: string; name: string; description?: string; ruleGroupIds: string[] }>> {
     const linked = new Set(alreadyLinkedBundleExternalIds);
     let bundleItems: DmsInstancesListPage["items"];
     try {
@@ -8627,7 +6189,12 @@ export class BlueprintDMSService {
       return [];
     }
 
-    const bundles: Array<{ id: string; name: string; ruleGroupIds: string[] }> = [];
+    const bundles: Array<{
+      id: string;
+      name: string;
+      description?: string;
+      ruleGroupIds: string[];
+    }> = [];
     const bundleIds: string[] = [];
 
     for (const node of bundleItems) {
@@ -8641,6 +6208,7 @@ export class BlueprintDMSService {
       bundles.push({
         id: ext,
         name: bi.name || "Bundle",
+        description: typeof bi.description === "string" ? bi.description : undefined,
         ruleGroupIds: [],
       });
     }
@@ -8648,48 +6216,27 @@ export class BlueprintDMSService {
     if (bundleIds.length === 0) return [];
 
     // Query BUNDLE_HAS_RULE_GROUP edges to find which rule groups belong to each bundle
-    let edgesPage: DmsInstancesListPage | undefined;
-    let cursor: string | undefined;
     const bundleIdToGroups = new Map<string, string[]>();
     for (const bId of bundleIds) {
       bundleIdToGroups.set(bId, []);
     }
 
     try {
-      // Paginate through all BUNDLE_HAS_RULE_GROUP edges
-      do {
-        edgesPage = await withDmsLeafRetry("list bundle.hasRuleGroup edges", () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              equals: {
-                property: ["edge", "type"],
-                value: BUNDLE_HAS_RULE_GROUP_EDGE,
-              },
-            },
-            limit: 500,
-            cursor,
-          })
-        );
+      const edges = await listEdges(this.client, BUNDLE_HAS_RULE_GROUP_EDGE, undefined, {
+        limit: 500,
+        label: "list bundle.hasRuleGroup edges",
+      });
+      for (const edge of edges) {
+        const bundleId = edge.startNode?.externalId;
+        const groupId = edge.endNode?.externalId;
 
-        for (const edge of edgesPage.items || []) {
-          const edgeTyped = edge as {
-            startNode?: { externalId?: string };
-            endNode?: { externalId?: string };
-          };
-          const bundleId = edgeTyped.startNode?.externalId;
-          const groupId = edgeTyped.endNode?.externalId;
-
-          if (bundleId && groupId && bundleIdToGroups.has(bundleId)) {
-            const groups = bundleIdToGroups.get(bundleId)!;
-            if (!groups.includes(groupId)) {
-              groups.push(groupId);
-            }
+        if (bundleId && groupId && bundleIdToGroups.has(bundleId)) {
+          const groups = bundleIdToGroups.get(bundleId)!;
+          if (!groups.includes(groupId)) {
+            groups.push(groupId);
           }
         }
-
-        cursor = (edgesPage as { nextCursor?: string }).nextCursor;
-      } while (cursor);
+      }
     } catch (error) {
       log.warn("[BlueprintDMSService] Failed to list bundle.hasRuleGroup edges", error);
     }
@@ -8707,67 +6254,16 @@ export class BlueprintDMSService {
     ruleGroupId: string,
     displayOrder: number
   ): Promise<void> {
-    const externalId = blueprintExternalId;
-    const configExtId = await clampBlueprintNodeExternalId(
-      `${externalId}_rgcfg_${ruleGroupId}`,
-      `${externalId}\0rgcfg\0${ruleGroupId}`
-    );
-    const edgeExt = await clampBlueprintNodeExternalId(
-      `${externalId}_hasRuleGroup_${ruleGroupId}`,
-      `${externalId}\0hasRuleGroup\0${ruleGroupId}`
-    );
-    try {
-      await withDmsLeafRetry("upsert rule group blueprint membership", () =>
-        this.client.instances.upsert({
-          items: [
-            {
-              instanceType: "node" as const,
-              externalId: configExtId,
-              space: BLUEPRINT_SPACE,
-              sources: [
-                {
-                  source: {
-                    type: "view" as const,
-                    space: BLUEPRINT_RULE_GROUP_CONFIG_VIEW.space,
-                    externalId: BLUEPRINT_RULE_GROUP_CONFIG_VIEW.externalId,
-                    version: BLUEPRINT_RULE_GROUP_CONFIG_VIEW.version,
-                  },
-                  properties: {
-                    blueprint: { space: BLUEPRINT_SPACE, externalId },
-                    ruleGroup: { space: BLUEPRINT_SPACE, externalId: ruleGroupId },
-                    displayOrder,
-                  },
-                },
-              ],
-            },
-            {
-              instanceType: "edge" as const,
-              externalId: edgeExt,
-              space: BLUEPRINT_SPACE,
-              type: BLUEPRINT_HAS_RULE_GROUP_EDGE,
-              startNode: { space: BLUEPRINT_SPACE, externalId },
-              endNode: { space: BLUEPRINT_SPACE, externalId: ruleGroupId },
-            },
-          ],
-        })
-      );
-    } catch (error) {
-      // Already linked (e.g. partial prior import or concurrent upsert) — treat as success.
-      if (isConcurrencyConflict(error)) return;
-      throw error;
-    }
+    await this.upsertRuleGroupBlueprintMembershipBatch(blueprintExternalId, [
+      { gid: ruleGroupId, order: displayOrder },
+    ]);
   }
 
   /**
-   * Batched version of `upsertRuleGroupBlueprintMembership` — builds the config-node + edge item
-   * pair for every entry and upserts them all in chunked (<=1000 item) requests instead of one
-   * request per group. Importing a large bundle (N new member groups) previously cost N serial
-   * network round-trips (`importRuleBundleToBlueprint` used `runWithPool(toWrite, 1, ...)`) —
-   * measured at ~0.6-0.7s/group, so a 48-member bundle took ~30s. Batching collapses that to
-   * `ceil(2N / CHUNK_SIZE)` requests (1 request for any bundle up to 500 new members). Uses the
-   * same 409-tolerant retry as `saveUnsynchronized`'s chunk upsert — a conflict here means the
-   * node/edge is already linked from a prior partial import or concurrent write, which is safe
-   * to treat as success.
+   * Builds the config-node + edge item pair for every entry and upserts them all in chunked
+   * (<=1000 item) requests. Uses the same 409-tolerant retry as `saveUnsynchronized`'s chunk
+   * upsert — a conflict here means the node/edge is already linked from a prior partial import or
+   * concurrent write, which is safe to treat as success.
    */
   private async upsertRuleGroupBlueprintMembershipBatch(
     blueprintExternalId: string,
@@ -8778,14 +6274,7 @@ export class BlueprintDMSService {
 
     const items: InstancesUpsertItem[] = [];
     for (const { gid, order } of entries) {
-      const configExtId = await clampBlueprintNodeExternalId(
-        `${externalId}_rgcfg_${gid}`,
-        `${externalId}\0rgcfg\0${gid}`
-      );
-      const edgeExt = await clampBlueprintNodeExternalId(
-        `${externalId}_hasRuleGroup_${gid}`,
-        `${externalId}\0hasRuleGroup\0${gid}`
-      );
+      const { configExtId, edgeExtId } = await ruleGroupLinkIds(externalId, gid);
       items.push(
         {
           instanceType: "node" as const,
@@ -8809,7 +6298,7 @@ export class BlueprintDMSService {
         },
         {
           instanceType: "edge" as const,
-          externalId: edgeExt,
+          externalId: edgeExtId,
           space: BLUEPRINT_SPACE,
           type: BLUEPRINT_HAS_RULE_GROUP_EDGE,
           startNode: { space: BLUEPRINT_SPACE, externalId },
@@ -8917,43 +6406,22 @@ export class BlueprintDMSService {
     const refs: DirectRelation[] = [];
     const seen = new Set<string>();
     try {
-      let cursor: string | undefined;
-      do {
-        const grEdges = await withDmsLeafRetry("list bundle.hasRuleGroup for import (paged)", () =>
-          this.client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                {
-                  equals: {
-                    property: ["edge", "startNode"],
-                    value: { space: BLUEPRINT_SPACE, externalId: bundleId },
-                  },
-                },
-                {
-                  equals: {
-                    property: ["edge", "type"],
-                    value: BUNDLE_HAS_RULE_GROUP_EDGE,
-                  },
-                },
-              ],
-            },
-            limit: 1000,
-            cursor,
-          })
-        );
-        for (const ed of grEdges.items || []) {
-          const end = (ed as { endNode?: DirectRelation }).endNode;
-          if (!end?.externalId) continue;
-          const space =
-            end.space && String(end.space).length > 0 ? String(end.space) : BLUEPRINT_SPACE;
-          const key = `${space}:${end.externalId}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          refs.push({ space, externalId: end.externalId });
-        }
-        cursor = grEdges.nextCursor;
-      } while (cursor);
+      const grEdges = await listEdges(
+        this.client,
+        BUNDLE_HAS_RULE_GROUP_EDGE,
+        { space: BLUEPRINT_SPACE, externalId: bundleId },
+        { label: "list bundle.hasRuleGroup for import (paged)" }
+      );
+      for (const ed of grEdges) {
+        const end = ed.endNode;
+        if (!end?.externalId) continue;
+        const space =
+          end.space && String(end.space).length > 0 ? String(end.space) : BLUEPRINT_SPACE;
+        const key = `${space}:${end.externalId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        refs.push({ space, externalId: end.externalId });
+      }
     } catch (error) {
       log.warn(`[BlueprintDMSService] listBundleMemberRefsPaged failed for ${bundleId}`, error);
     }
@@ -9117,9 +6585,7 @@ export class BlueprintDMSService {
     existingGroups?: RuleGroup[]
   ): Promise<RuleGroup[]> {
     await this.assertBlueprintNotArchived(blueprintExternalId);
-    // Writing the blueprint<->ruleGroup membership edge is independent of reading the *global*
-    // rule-group definition (fetchGlobalRuleGroupFull) and of reloading the base group list, so
-    // run all three concurrently instead of phase by phase (same fix as importRuleBundleToBlueprint).
+    // Membership write, global group fetch, and base list reload are independent; run concurrently.
     const [, fetchedGroup, base] = await Promise.all([
       this.runAfterQueuedSaves(blueprintExternalId, async () => {
         // On the blueprint again: a save must not delete the edge and config written here by id.
@@ -9186,20 +6652,7 @@ export class BlueprintDMSService {
       .map((gid, i) => ({ gid, order: nextOrder + i }));
     nextOrder += toWrite.length;
 
-    // Writes (membership batch + bundle membership) and reads (base reload / member-group
-    // fetch) are independent — the writes create blueprint<->ruleGroup edges, the reads load
-    // *global* rule-group/bundle definitions — so run them all concurrently instead of phase by
-    // phase. The membership writes used to be N serial round-trips (runWithPool(toWrite, 1, ...))
-    // costing ~0.6-0.7s/group (e.g. ~30s for 48 new members); upsertRuleGroupBlueprintMembershipBatch
-    // collapses that to one chunked request. Merge below always overwrites new-group entries with
-    // the authoritative fetchGlobalRuleGroupFull result, so a `base` read racing the writes is safe.
-    // The bundle-row hydrate and bundle list reload are also independent of the writes above:
-    // `hydrateImportedBundleRowFromDms`'s `enabled` result is always overridden to `false` by the
-    // caller below, and its `displayOrder` falls back to the same `bundleDisplayOrder` we already
-    // have if its config read races the membership write — so no observable race is possible.
-    // `loadRuleBundles`'s result is merged defensively below (replace-if-found, else append), which
-    // already tolerates the bundle edge not being visible yet. Folding both into the same
-    // concurrent wave removes what used to be a ~1.8s serial tail after the fetch phase.
+    // Writes and reads are independent; merge below overwrites new entries with authoritative fetches, so running concurrently is safe.
     const [, , base, fetchedMemberGroups, ruleBundles, bundleRow] = await Promise.all([
       timed("import:group-memberships", () =>
         this.runAfterQueuedSaves(blueprintExternalId, async () => {
@@ -9797,36 +7250,20 @@ export class BlueprintDMSService {
     bundleId: string
   ): Promise<Array<{ externalId: string; groupId: string }>> {
     const out: Array<{ externalId: string; groupId: string }> = [];
-    let cursor: string | undefined;
     try {
-      do {
-        const edgesRes = await withDmsLeafRetry("list bundle.hasRuleGroup edges (paged)", () =>
-          client.instances.list({
-            instanceType: "edge",
-            filter: {
-              and: [
-                {
-                  equals: {
-                    property: ["edge", "startNode"],
-                    value: { space: BLUEPRINT_SPACE, externalId: bundleId },
-                  },
-                },
-                { equals: { property: ["edge", "type"], value: BUNDLE_HAS_RULE_GROUP_EDGE } },
-              ],
-            },
-            limit: 1000,
-            cursor,
-          })
-        );
-        for (const ed of edgesRes.items || []) {
-          const externalId = (ed as { externalId?: string }).externalId ?? "";
-          const groupId = (ed as { endNode?: { externalId?: string } }).endNode?.externalId ?? "";
-          if (externalId && groupId) {
-            out.push({ externalId, groupId });
-          }
+      const edges = await listEdges(
+        client,
+        BUNDLE_HAS_RULE_GROUP_EDGE,
+        { space: BLUEPRINT_SPACE, externalId: bundleId },
+        { label: "list bundle.hasRuleGroup edges (paged)" }
+      );
+      for (const ed of edges) {
+        const externalId = ed.externalId ?? "";
+        const groupId = ed.endNode?.externalId ?? "";
+        if (externalId && groupId) {
+          out.push({ externalId, groupId });
         }
-        cursor = edgesRes.nextCursor;
-      } while (cursor);
+      }
     } catch (error) {
       log.warn(
         `[BlueprintDMSService] listGlobalBundleHasRuleGroupEdges failed for ${bundleId}`,
@@ -9966,39 +7403,8 @@ export class BlueprintDMSService {
     client: CogniteClient,
     groupId: string
   ): Promise<RuleGroup | null> {
-    const ruleGroupPath = [
-      BLUEPRINT_SPACE,
-      `${BLUEPRINT_RULE_VIEW.externalId}/${BLUEPRINT_RULE_VIEW.version}`,
-      "ruleGroup",
-    ];
-
-    // Wave 1: rule list (all pages) and group node. A failed rule list returns null; a failed
-    // group node read falls back to the id as name and no tags.
-    const [ruleListResult, groupNodeResult] = await Promise.all([
-      (async (): Promise<{ ok: true; items: unknown[] } | { ok: false }> => {
-        try {
-          const items = await paginateInstancesList((cursor) =>
-            withDmsLeafRetry("fetch global rule group rules", () =>
-              client.instances.list({
-                instanceType: "node",
-                sources: [{ source: viewSource(BLUEPRINT_RULE_VIEW) }],
-                filter: {
-                  equals: {
-                    property: ruleGroupPath,
-                    value: { space: BLUEPRINT_SPACE, externalId: groupId },
-                  },
-                },
-                limit: 1000,
-                cursor,
-              })
-            )
-          );
-          return { ok: true, items };
-        } catch (error) {
-          log.warn("[BlueprintDMSService] fetchGlobalRuleGroupFull: list rules failed", error);
-          return { ok: false };
-        }
-      })(),
+    const [{ rulesByGroup, readOkByGroup }, groupNodeResult] = await Promise.all([
+      readRules(client, [groupId]),
       (async () => {
         try {
           return await withDmsLeafRetry("fetch rule group node", () =>
@@ -10015,7 +7421,7 @@ export class BlueprintDMSService {
       })(),
     ]);
 
-    if (!ruleListResult.ok) {
+    if (!readOkByGroup.get(groupId)) {
       return null;
     }
 
@@ -10031,117 +7437,10 @@ export class BlueprintDMSService {
       if (Array.isArray(gProps.tags)) groupTags = gProps.tags;
     }
 
-    const parsed = ruleListResult.items.flatMap((node, ruleIndex) => {
-      const id = (node as { externalId?: string }).externalId;
-      if (!id) return [];
-      const r = extractInstanceProps<BlueprintRuleInstance>(
-        assertCDFNode(node),
-        BLUEPRINT_RULE_VIEW
-      );
-      return [{ id, r, ruleIndex, typedRef: r.outputTyped as DirectRelation | undefined }];
-    });
-
-    const outputNodeKey = (space: string, extId: string) => `${space}:${extId}`;
-    const outputSpace = (ref: DirectRelation) =>
-      ref.space && String(ref.space).length > 0 ? String(ref.space) : BLUEPRINT_SPACE;
-    const uniqueRefs = new Map<string, { space: string; externalId: string }>();
-    for (const p of parsed) {
-      if (p.typedRef?.externalId) {
-        const space = outputSpace(p.typedRef);
-        const ext = String(p.typedRef.externalId);
-        uniqueRefs.set(outputNodeKey(space, ext), { space, externalId: ext });
-      }
-    }
-    const ruleRefs = parsed.map((p) => ({ space: BLUEPRINT_SPACE, externalId: p.id }));
-
-    // Wave 2: outputs and bindings (all pages). Both are best-effort.
-    const [outputPropsByKey, bindingsByRuleExtId] = await Promise.all([
-      (async (): Promise<Map<string, BlueprintRuleOutputInstance>> => {
-        const map = new Map<string, BlueprintRuleOutputInstance>();
-        const refs = [...uniqueRefs.values()];
-        for (let c = 0; c < refs.length; c += BlueprintDMSService.OUTPUT_RETRIEVE_MAX_CHUNK) {
-          try {
-            const outRes = await withDmsLeafRetry("fetch rule outputs", () =>
-              client.instances.retrieve({
-                sources: [{ source: viewSource(BLUEPRINT_RULE_OUTPUT_VIEW) }],
-                items: refs
-                  .slice(c, c + BlueprintDMSService.OUTPUT_RETRIEVE_MAX_CHUNK)
-                  .map((ref) => ({
-                    instanceType: "node" as const,
-                    externalId: ref.externalId,
-                    space: ref.space,
-                  })),
-              })
-            );
-            for (const outNode of outRes.items || []) {
-              const props = extractInstanceProps<BlueprintRuleOutputInstance>(
-                assertCDFNode(outNode),
-                BLUEPRINT_RULE_OUTPUT_VIEW
-              );
-              const space = (outNode as { space?: string }).space || BLUEPRINT_SPACE;
-              map.set(outputNodeKey(String(space), String(props.externalId)), props);
-            }
-          } catch {
-            /* continue without typed outputs */
-          }
-        }
-        return map;
-      })(),
-      (async (): Promise<Map<string, BlueprintRuleBindingInstance[]>> => {
-        const map = new Map<string, BlueprintRuleBindingInstance[]>();
-        for (let c = 0; c < ruleRefs.length; c += 1000) {
-          try {
-            const items = await paginateInstancesList((cursor) =>
-              withDmsLeafRetry("fetch global rule bindings", () =>
-                client.instances.list({
-                  instanceType: "node",
-                  sources: [{ source: viewSource(BLUEPRINT_RULE_BINDING_VIEW) }],
-                  filter: {
-                    in: {
-                      property: blueprintRuleBindingRuleFilterPath(),
-                      values: ruleRefs.slice(c, c + 1000),
-                    },
-                  },
-                  limit: 1000,
-                  cursor,
-                })
-              )
-            );
-            for (const bn of items) {
-              const inst = extractInstanceProps<BlueprintRuleBindingInstance>(
-                assertCDFNode(bn),
-                BLUEPRINT_RULE_BINDING_VIEW
-              );
-              const rid = inst.rule?.externalId;
-              if (!rid) continue;
-              const list = map.get(rid) ?? [];
-              list.push(inst);
-              map.set(rid, list);
-            }
-          } catch {
-            /* proceed without bindings */
-          }
-        }
-        return map;
-      })(),
-    ]);
-
-    const rules = sortAndRenumberRules(
-      parsed.map(({ id, r, ruleIndex, typedRef }) =>
-        ruleFromDmsRow({
-          id,
-          r,
-          ruleIndex,
-          typedRef,
-          outProps: typedRef?.externalId
-            ? outputPropsByKey.get(
-                outputNodeKey(outputSpace(typedRef), String(typedRef.externalId))
-              )
-            : undefined,
-          binds: bindingsByRuleExtId.get(id),
-        })
-      )
-    ).map((rule) => ({ ...rule, propertyBinding: rule.propertyBinding ?? [] }));
+    const rules = sortAndRenumberRules(rulesByGroup.get(groupId) ?? []).map((rule) => ({
+      ...rule,
+      propertyBinding: rule.propertyBinding ?? [],
+    }));
 
     return {
       id: groupId,
@@ -10222,7 +7521,6 @@ export class BlueprintDMSService {
           space: node.space,
           externalId: node.externalId,
           shapeId: props.shape?.externalId ? String(props.shape.externalId) : null,
-          hasContext: Boolean(props.blueprintName) || props.archivedAt != null,
         });
       }
     }
@@ -10309,8 +7607,6 @@ export class BlueprintDMSService {
   ): Promise<void> {
     try {
       if (refsToDelete.length === 0) return;
-      const view = await resolveCommentView(this.client);
-      if (view !== BLUEPRINT_COMMENT_VIEW_V4) return;
       await this.stampCommentsOfShapes(
         blueprintExternalId,
         await this.readShapesBeingDeleted(refsToDelete, currentShapes)
@@ -10325,8 +7621,7 @@ export class BlueprintDMSService {
     removed: { shapeIds: string[]; shapes: OrnateExportShape[] }
   ): Promise<void> {
     try {
-      const view = await resolveCommentView(this.client);
-      if (view !== BLUEPRINT_COMMENT_VIEW_V4) return;
+      const view = BLUEPRINT_COMMENT_VIEW_V4;
       if (removed.shapeIds.length === 0) return;
       const comments = await this.listCommentShapeRefs(blueprintExternalId, view, removed.shapeIds);
       if (comments.length === 0) return;
@@ -10386,8 +7681,7 @@ export class BlueprintDMSService {
     blueprintProps: DigitalBlueprintInstance
   ): Promise<void> {
     try {
-      const view = await resolveCommentView(this.client);
-      if (view !== BLUEPRINT_COMMENT_VIEW_V4) return;
+      const view = BLUEPRINT_COMMENT_VIEW_V4;
       const comments = await this.listCommentShapeRefs(blueprintId, view);
       if (comments.length === 0) return;
       const shapeIds = comments.flatMap((c) => (c.shapeId ? [c.shapeId] : []));
@@ -10415,68 +7709,6 @@ export class BlueprintDMSService {
         error
       );
     }
-  }
-
-  /**
-   * Gives every comment of a blueprint that has no context yet its v4 context: the blueprint name
-   * on all of them, plus the link and sheet of the shape it is anchored to while that shape still
-   * exists (replies included, as `stampCommentsOfShapes` does). Anchors come from the loaded
-   * blueprint, with the saved shapes as fallback. Only writes comments without a blueprint name,
-   * so a second run writes nothing. Never a user edit, never throws.
-   */
-  async backfillCommentContext(
-    blueprintId: string,
-    blueprint: { name?: string; ornateShapes?: OrnateExportShape[] }
-  ): Promise<void> {
-    try {
-      const view = await resolveCommentView(this.client);
-      if (view !== BLUEPRINT_COMMENT_VIEW_V4) return;
-      const blueprintName = blueprint.name || "Untitled Blueprint";
-      const pending = (await this.listCommentShapeRefs(blueprintId, view)).filter(
-        (comment) => !comment.hasContext
-      );
-      if (pending.length === 0) return;
-      const shapeIds = [...new Set(pending.flatMap((c) => (c.shapeId ? [c.shapeId] : [])))];
-      const anchors = resolveCommentAnchors(blueprint.ornateShapes, shapeIds);
-      if (shapeIds.some((id) => !anchors.has(id))) {
-        const saved = await this.loadSavedCommentAnchors(blueprintId, shapeIds);
-        for (const [id, anchor] of saved) if (!anchors.has(id)) anchors.set(id, anchor);
-      }
-      await this.writeCommentContext(
-        view,
-        pending.map((comment) => ({
-          ref: comment,
-          properties: commentContextProperties({
-            anchor: comment.shapeId ? anchors.get(comment.shapeId) : undefined,
-            blueprintName,
-          }),
-        })),
-        "existing comments"
-      );
-    } catch (error) {
-      log.warn("[BlueprintDMSService] Could not backfill comment context", error);
-    }
-  }
-
-  private async loadSavedCommentAnchors(
-    blueprintId: string,
-    shapeIds: string[]
-  ): Promise<Map<string, CommentAnchor>> {
-    const response = await withDmsLeafRetry(
-      "retrieve DigitalBlueprint node (comment context)",
-      () =>
-        this.client.instances.retrieve({
-          sources: [{ source: viewSource(DIGITAL_BLUEPRINT_VIEW) }],
-          items: [{ externalId: blueprintId, space: BLUEPRINT_SPACE, instanceType: "node" }],
-        })
-    );
-    const root = response.items?.[0];
-    if (!root) return new Map();
-    return this.loadCommentAnchorsFromDms(
-      blueprintId,
-      extractInstanceProps<DigitalBlueprintInstance>(assertCDFNode(root), DIGITAL_BLUEPRINT_VIEW),
-      shapeIds
-    );
   }
 
   private async loadCommentAnchorsFromDms(
@@ -10608,7 +7840,7 @@ export class BlueprintDMSService {
   async loadNonResolvedRootCommentsForBlueprint(
     blueprintExternalId: string
   ): Promise<BlueprintComment[]> {
-    const view = await resolveCommentView(this.client);
+    const view = BLUEPRINT_COMMENT_VIEW_V4;
     const roots: BlueprintComment[] = [];
     let cursor: string | undefined;
     const filter = {
@@ -10681,7 +7913,7 @@ export class BlueprintDMSService {
   private async loadCommentsForBlueprintLevel(
     blueprintExternalId: string
   ): Promise<BlueprintComment[]> {
-    const view = await resolveCommentView(this.client);
+    const view = BLUEPRINT_COMMENT_VIEW_V4;
     const out: BlueprintComment[] = [];
     let cursor: string | undefined;
     const shapePath = blueprintCommentViewPropertyPath("shape", view);
@@ -10740,7 +7972,7 @@ export class BlueprintDMSService {
     if (shapeId == null || shapeId === "") {
       return this.loadCommentsForBlueprintLevel(blueprintExternalId);
     }
-    const view = await resolveCommentView(this.client);
+    const view = BLUEPRINT_COMMENT_VIEW_V4;
     const out: BlueprintComment[] = [];
     let cursor: string | undefined;
     const filter = {
@@ -10787,13 +8019,6 @@ export class BlueprintDMSService {
     return out.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }
 
-  async touchLastOpened(blueprintExternalId: string): Promise<void> {
-    // Homepage sort uses optimistic React Query cache only — partial DMS upserts here
-    // do not persist safely (HAR 2026-07-23: lastOpened-only upsert was the only write
-    // during a failed save session; full blueprint save must own all node properties).
-    void blueprintExternalId;
-  }
-
   async saveBlueprintComment(input: SaveBlueprintCommentInput): Promise<string> {
     const ref = await this.loadBlueprintReferenceForAccessCheck(input.blueprintExternalId, {
       refuseArchived: true,
@@ -10801,7 +8026,7 @@ export class BlueprintDMSService {
     if (!canCommentWithAccess(this.getAccessRights(ref))) {
       throw new Error("You do not have access to comment on this blueprint");
     }
-    const view = await resolveCommentView(this.client);
+    const view = BLUEPRINT_COMMENT_VIEW_V4;
     const externalId = `comment-${uuid()}`;
     const createdAt = new Date().toISOString();
     const hasShape = input.shapeId != null && input.shapeId !== "";
@@ -10829,41 +8054,32 @@ export class BlueprintDMSService {
       mentionedEmails: input.mentionedEmails.length ? input.mentionedEmails : [],
       resolved: false,
     };
-    const context =
-      view === BLUEPRINT_COMMENT_VIEW_V4
-        ? commentContextProperties({
-            anchor: hasShape ? input.anchor : undefined,
-            blueprintName: ref.name,
-          })
-        : {};
-    const upsert = (props: Record<string, unknown>) =>
-      withDmsLeafRetry("upsert BlueprintComment", () =>
-        this.client.instances.upsert({
-          items: [
-            {
-              instanceType: "node",
-              space: BLUEPRINT_SPACE,
-              externalId,
-              sources: [{ source: viewSource(view), properties: toNodeUpsertProperties(props) }],
-            },
-          ],
-        })
-      );
-    try {
-      await upsert({ ...properties, ...context });
-    } catch (error) {
-      if (Object.keys(context).length === 0 || !isRejectedRequest(error)) throw error;
-      log.warn(
-        "[BlueprintDMSService] Comment context was rejected; saving the comment without it",
-        error
-      );
-      await upsert(properties);
-    }
+    const context = commentContextProperties({
+      anchor: hasShape ? input.anchor : undefined,
+      blueprintName: ref.name,
+    });
+    await withDmsLeafRetry("upsert BlueprintComment", () =>
+      this.client.instances.upsert({
+        items: [
+          {
+            instanceType: "node",
+            space: BLUEPRINT_SPACE,
+            externalId,
+            sources: [
+              {
+                source: viewSource(view),
+                properties: toNodeUpsertProperties({ ...properties, ...context }),
+              },
+            ],
+          },
+        ],
+      })
+    );
     return externalId;
   }
 
   async resolveBlueprintCommentRoot(commentExternalId: string): Promise<void> {
-    const view = await resolveCommentView(this.client);
+    const view = BLUEPRINT_COMMENT_VIEW_V4;
     await withDmsLeafRetry("resolve BlueprintComment", () =>
       this.client.instances.upsert({
         items: [
@@ -10891,7 +8107,7 @@ export class BlueprintDMSService {
     since: Date
   ): Promise<BlueprintComment[]> {
     if (blueprintExternalIds.length === 0) return [];
-    const view = await resolveCommentView(this.client);
+    const view = BLUEPRINT_COMMENT_VIEW_V4;
     const filter = {
       and: [
         {
@@ -10935,63 +8151,29 @@ export class BlueprintDMSService {
     }
     return comments;
   }
-
-  /**
-   * Upsert the AppConfig singleton in DMS.
-   * Only superusers should call this.
-   */
-  static async saveAppConfig(
-    client: CogniteClient,
-    accessControl: AccessControlSettings,
-    /** Data model settings whose view triplets are written with the access control groups. */
-    dataModelForUpsert: AppSettings
-  ): Promise<void> {
-    const dmProps: Record<string, string> = Object.fromEntries(
-      Object.entries({
-        assetViewSpace: dataModelForUpsert.Asset?.space,
-        assetViewExternalId: dataModelForUpsert.Asset?.externalId,
-        assetViewVersion: dataModelForUpsert.Asset?.version,
-        timeSeriesViewSpace: dataModelForUpsert["Time Series"]?.space,
-        timeSeriesViewExternalId: dataModelForUpsert["Time Series"]?.externalId,
-        timeSeriesViewVersion: dataModelForUpsert["Time Series"]?.version,
-        fileViewSpace: dataModelForUpsert.File?.space,
-        fileViewExternalId: dataModelForUpsert.File?.externalId,
-        fileViewVersion: dataModelForUpsert.File?.version,
-      }).filter((e): e is [string, string] => e[1] !== undefined)
-    ) as Record<string, string>;
-
-    // `fileInspectorFields` and `assetCardFields` are never written: nothing in the app edits them,
-    // AppSettings v2 (the only view every project has) does not hold them, and writing the merged
-    // values would copy app.json defaults into DMS, where they would then override app.json.
-    // An upsert keeps properties it leaves out, so values set in DMS stay.
-    await client.instances.upsert({
-      items: [
-        {
-          instanceType: "node",
-          space: BLUEPRINT_SPACE,
-          externalId: APP_SETTINGS_INSTANCE_EXTERNAL_ID,
-          sources: [
-            {
-              source: {
-                type: "view" as const,
-                space: APP_SETTINGS_VIEW.space,
-                externalId: APP_SETTINGS_VIEW.externalId,
-                version: APP_SETTINGS_VIEW.version,
-              },
-              properties: {
-                superuserGroupIds: accessControl.superuserGroupIds,
-                editorGroupIds: accessControl.editorGroupIds,
-                ...dmProps,
-              },
-            },
-          ],
-        },
-      ],
-    });
-  }
 }
 
 const _blueprintDmsInterfaceCheck: IBlueprintDMSServiceStatic = BlueprintDMSService;
 void _blueprintDmsInterfaceCheck;
+
+/** Decode CDF file content into a UTF-8 string. */
+export async function decodeFileContent(content: unknown): Promise<string> {
+  if (typeof content === "string") {
+    return content;
+  }
+  if (content instanceof ArrayBuffer) {
+    return new TextDecoder("utf-8").decode(new Uint8Array(content));
+  }
+  if (typeof Uint8Array !== "undefined" && content instanceof Uint8Array) {
+    return new TextDecoder("utf-8").decode(content);
+  }
+  if (typeof Blob !== "undefined" && content instanceof Blob) {
+    return await content.text();
+  }
+  if (typeof Buffer !== "undefined" && Buffer.isBuffer(content)) {
+    return (content as Buffer).toString("utf-8");
+  }
+  return "";
+}
 
 export default BlueprintDMSService;

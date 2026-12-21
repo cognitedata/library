@@ -27,9 +27,8 @@ LEGACY_PLACEHOLDER_PATTERN = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 EXPECTED_PREEXISTING_HASHES: dict[str, str] = {
-    "BlueprintAppDataModel.DataModel.yaml": "29e1bce9d73231327306c58ac8e3f123ccc2230ee141aab0ebaba455a6a89873",
+    "BlueprintAppDataModel.DataModel.yaml": "d527c4656573e3fa416855b6cc8cec763f0c26d9ce1bd5096d5d02e1acce03c9",
     "containers/AccessRight.Container.yaml": "ab586cdf56d44a958e5e89e5c58b76716cf9c6adcd32fb620eb83a18a9a888f9",
-    "containers/AppSettings.Container.yaml": "a735f20271de252355e01f2694a7bc5b57f88feffc4f2e53e28441abc56e01cf",
     "containers/BackgroundFile.Container.yaml": "f2a1dd1f04b72d438c310396acb993e81b6092b95d30e15a5ac4b8564a95086d",
     "containers/BlueprintComment.Container.yaml": "d2833be63b8c6a85333110b0605a2ed568ec6ed8ff9bd6674bc48164b6ba4548",
     "containers/BlueprintReport.Container.yaml": "1976bc6c1cf37d1d00ced328a15bd818878e575e9e35865ebc393a50a7cfed1a",
@@ -46,22 +45,15 @@ EXPECTED_PREEXISTING_HASHES: dict[str, str] = {
         "5958774d626e6de2b42cc5d03cabc5f650c6c188f68fcf7514e97d1928712c50"
     ),
     "containers/BlueprintRuleOutput.Container.yaml": "e86523907aee99352716a8ddaaa309f12e8f6b50064fdf4203aa1f758a47c7d5",
-    "containers/BlueprintRuleSet.Container.yaml": "e8bb4579c7f46afdede13e679e1169dd28b562e65ced40a2ce48ae34d7376111",
     "containers/BlueprintSheetCopy.Container.yaml": "dde485a53433c743c0522675b1c13d761c729b44f84330051096f3c0ebe1c199",
     "containers/CanvasShape.Container.yaml": "a5c7975b715c0379fe0ad3016fc7d353d5c9e1a2e52f0134f89923ed9268e36c",
-    "containers/CanvasShapeAttribute.Container.yaml": (
-        "0f011a32096f252aa245a0d03941d5ac245ea4dec8bd7c902db4d1d325ffb675"
-    ),
     "containers/DigitalBlueprint.Container.yaml": "fab9616f396ef4d7f8aa7cdc6cbd3cf6d4a6a967bf30b331a4db057ef52814b5",
     "containers/SmartTag.Container.yaml": "5c973d7b848d282869d37c7a2ef6e570dbe547ee860c9d8050f0b7d2a816924e",
-    "edge_types.Node.yaml": "9554f6575cea30165518cb4ebd7745cbaf22f8565cc657ff5b3bde0759ad1563",
+    "edge_types.Node.yaml": "3a20f1025f5581df8f2ebc2ca9d712618b8fbeaaadea9102a0ef8d60e05ab15d",
     "sp_blueprint_datamodel.Space.yaml": "68f38f5281499538ba865cba9c36ab44bcd6145e3d07f10655e5f3bb9f7f5620",
     "views/AccessRight.View.yaml": "901ae5b2ca9e0e96fa564b2ab0ed2ba7ad06b95967ede5e0ee9b5dcc1a50b62e",
-    "views/AppSettings.v3.View.yaml": "e820744a620d240b6f2aa75c233f4f53b64034d54d9bb031f313ed69fb7598b8",
-    "views/AppSettings.View.yaml": "12d161225a1cd3992b296d895c8e9b40707993219eda492501731a66cce78cb1",
     "views/BackgroundFile.View.yaml": "34226d976262d8d06c17449d7f6dbea72f5f9dde8a410df6ccbc6683ac9131a5",
     "views/BlueprintComment.v4.View.yaml": "66d412af38d85311e9ed1b9996b7bc0311cd5196c28beff0363ab02cd1a6cefe",
-    "views/BlueprintComment.View.yaml": "530ca2de79c2a69dc3c6d9687b102bedd26705981b1b2f677a8a2cfdab1ec536",
     "views/BlueprintReport.View.yaml": "39dea925f20d764a3f4479d48e536ce74fa80fe13403f00778038e6428b3e4db",
     "views/BlueprintRule.View.yaml": "75524330fe9e2e233e968a3377616e8c937fe0553149914a33a1907d48c5ef1a",
     "views/BlueprintRuleBinding.View.yaml": "ee6aef21f740865443e2a2d392b730a71d905c044097f6223a8e49901b2d4d1e",
@@ -70,11 +62,9 @@ EXPECTED_PREEXISTING_HASHES: dict[str, str] = {
     "views/BlueprintRuleGroup.View.yaml": "e8f7be8a344068adab6ea9ed763ce935901840504a6402b65ad9e33030018836",
     "views/BlueprintRuleGroupConfig.View.yaml": "27f5526e920cd4b02b63971672cc46bc278f4ee4a7cbf07966602167072229ca",
     "views/BlueprintRuleOutput.View.yaml": "668190307b396c469db2e6cc682eb501af85eed14bc2ace2e2cc7f7a3952ce2c",
-    "views/BlueprintRuleSet.View.yaml": "a6ec281fb58fdaa744f1e72645f718f7ac5b1dcbd17ee3aad727ba2672a91b34",
     "views/BlueprintSheetCopy.View.yaml": "abf963207142c1c9df1f0462bb278772ba76c1f2b855f3c2ffc8e4306e993170",
     "views/BlueprintUser.View.yaml": "932257bd6a01a58e36996bb30fe05644628908b7f23df1f263f9440b6a27eaf5",
-    "views/CanvasShape.View.yaml": "2bc130cdf837937f9e5f822ee7e04b64f4eecb278b89d9c9b572e1fef429ca0e",
-    "views/CanvasShapeAttribute.View.yaml": "f06593ffad76dd27ffd2a91c340876b0b616e7ea44f502434985d098cbf09947",
+    "views/CanvasShape.View.yaml": "9f596b089840df38b5d058ec240538207018cd66a997a86e854e716f70e3cb71",
     "views/DigitalBlueprint.View.yaml": "a89e3124c741e58a65758a03e9bf830f59229fe2da53023344941b784da56520",
     "views/SmartTag.View.yaml": "b1c74db3df58f5e16e198be51e88d0c11d4d9e37f8ee078f9c260afe1c409262",
 }

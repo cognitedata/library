@@ -1,4 +1,4 @@
-import { Button, Modal } from "@cognite/cogs.js";
+import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 
 export type DeleteBlueprintModalProps = {
   /** The name shown in the question; the modal is open while this is not `null`. */
@@ -23,38 +23,27 @@ export function DeleteBlueprintModal({
     <span className="font-medium text-foreground">{name ?? "Untitled Blueprint"}</span>
   );
   return (
-    <Modal
-      visible={name !== null}
-      onCancel={() => !isDeleting && onCancel()}
+    <ConfirmDeleteDialog
+      open={name !== null}
       title={permanent ? "Delete blueprint permanently" : "Delete blueprint"}
-      width={440}
-      layer="confirm"
-      footer={[
-        <Button key="cancel" type="ghost" disabled={isDeleting} onClick={onCancel}>
-          Cancel
-        </Button>,
-        <Button
-          key="confirm"
-          type="danger"
-          loading={isDeleting}
-          busyLabel="Deleting…"
-          disabled={name === null}
-          onClick={onConfirm}
-        >
-          {permanent ? "Delete permanently" : "Delete"}
-        </Button>,
-      ]}
-    >
-      {permanent ? (
-        <p className="m-0 text-sm text-muted-foreground">
-          Are you sure you want to permanently delete {displayName}? This is{" "}
-          <strong>irreversible</strong>.
-        </p>
-      ) : (
-        <p className="m-0 text-sm text-muted-foreground">
-          Are you sure you want to delete {displayName}? You can restore it from Recently deleted.
-        </p>
-      )}
-    </Modal>
+      description={
+        permanent ? (
+          <>
+            Are you sure you want to permanently delete {displayName}? This is{" "}
+            <strong>irreversible</strong>.
+          </>
+        ) : (
+          <>
+            Are you sure you want to delete {displayName}? You can restore it from Recently deleted.
+          </>
+        )
+      }
+      confirmLabel={permanent ? "Delete permanently" : "Delete"}
+      loading={isDeleting}
+      busyLabel="Deleting…"
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+      tone="danger"
+    />
   );
 }

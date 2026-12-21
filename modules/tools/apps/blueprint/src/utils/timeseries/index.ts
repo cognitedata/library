@@ -173,59 +173,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Fetches data points from a time series
- *
- * @example
- * ```typescript
- * const datapoints = await fetchTimeSeriesDatapoints(sdk, 'my-timeseries', {
- *   start: new Date(Date.now() - 24 * 60 * 60 * 1000),
- *   end: new Date(),
- *   limit: 1000,
- * });
- * ```
- */
-export async function fetchTimeSeriesDatapoints(
-  sdk: CogniteClient,
-  seriesOrExternalId: string | CogniteTimeSeriesInstance,
-  options: FetchTimeSeriesOptions = {}
-): Promise<TimeSeriesDataPoint[]> {
-  const {
-    start = Date.now() - 24 * 60 * 60 * 1000, // 24 hours ago
-    end = Date.now(),
-    limit = 1000,
-  } = options;
-
-  const item =
-    typeof seriesOrExternalId === "string"
-      ? { externalId: seriesOrExternalId }
-      : datapointsItemForInstance(seriesOrExternalId);
-
-  const response = await sdk.datapoints.retrieve({
-    items: [item],
-    start,
-    end,
-    limit,
-  });
-
-  if (!response?.[0]?.datapoints) {
-    return [];
-  }
-
-  return response[0].datapoints.map((point) => {
-    // Type guard: check if it's a raw datapoint (has 'value' property)
-    const hasValue = isRecord(point) && "value" in point;
-    const rawValue = hasValue ? point.value : undefined;
-    const value = typeof rawValue === "number" || typeof rawValue === "string" ? rawValue : 0;
-
-    return {
-      timestamp:
-        typeof point.timestamp === "number" ? point.timestamp : new Date(point.timestamp).getTime(),
-      value,
-    };
-  });
-}
-
-/**
  * Fetches aggregated data points from a time series
  *
  * @example

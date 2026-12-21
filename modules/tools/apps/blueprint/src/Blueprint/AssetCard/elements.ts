@@ -1,25 +1,38 @@
 import { LAYERS } from "@/utils/layers";
 import styled from "styled-components";
 
-export const AssetCardWrapper = styled.div<{ $x: number; $y: number }>`
+export const FloatingCardWrapper = styled.div<{
+  $x: number;
+  $y: number;
+  $width?: number;
+  $maxHeight?: number | string;
+  $overflow?: "visible" | "hidden";
+}>`
   position: absolute;
   top: 0;
   left: 0;
   transform: translate(${(props) => props.$x}px, ${(props) => props.$y}px);
   z-index: ${LAYERS.card};
-  width: 320px;
-  max-height: 480px;
+  width: ${(props) => `${props.$width ?? 320}px`};
+  max-height: ${(props) =>
+    props.$maxHeight == null
+      ? "480px"
+      : typeof props.$maxHeight === "number"
+        ? `${props.$maxHeight}px`
+        : props.$maxHeight};
   background: white;
   border-radius: 8px;
   box-shadow: 0 2px 16px rgba(0, 0, 0, 0.12);
   border: 1px solid var(--cogs-greyscale-grey3);
   display: flex;
   flex-direction: column;
-  overflow: visible;
+  overflow: ${(props) => props.$overflow ?? "visible"};
   outline: none;
   -webkit-user-select: text;
   user-select: text;
 `;
+
+export const AssetCardWrapper = FloatingCardWrapper;
 
 export const CardHeader = styled.div`
   position: relative;

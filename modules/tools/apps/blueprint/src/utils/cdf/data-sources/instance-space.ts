@@ -84,22 +84,13 @@ export async function findInstanceSpaces(
   return { spaces: result, complete: perView.every((entry) => !entry.failed) };
 }
 
-/** A stored space older versions wrote when they didn't know the real one. */
-export function isPlaceholderInstanceSpace(
-  space: string | undefined,
-  viewSpaces: ReadonlySet<string>
-): boolean {
-  const trimmed = space?.trim() ?? "";
-  return !trimmed || trimmed === getCdmSpace() || viewSpaces.has(trimmed);
-}
-
 /**
  * The instance space to read a linked node from.
  * - The stored space, when any candidate view holds a node with data there (it is the link's
  *   identity, even when it equals a view's own space).
  * - Else the spaces of the first view (configured view first) that holds the node, sorted, preferring
  *   one that isn't a view's own space: every reader picks the same one.
- * - Else the stored space when it is a real one, else `cdf_cdm`.
+ * - Else the stored space when present, else `cdf_cdm`.
  */
 export function chooseInstanceSpace(
   storedSpace: string | undefined,
@@ -118,7 +109,7 @@ export function chooseInstanceSpace(
     const pool = preferred.length > 0 ? preferred : sorted;
     return { space: pool[0], ambiguous: pool.length > 1 };
   }
-  if (stored && !isPlaceholderInstanceSpace(stored, viewSpaces)) {
+  if (stored) {
     return { space: stored, ambiguous: false };
   }
   return { space: getCdmSpace(), ambiguous: false };

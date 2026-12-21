@@ -3,11 +3,9 @@ import type Konva from "konva";
 const CORNER_ANCHORS = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]);
 const MIN_TEXT_WIDTH = 10;
 
-/** The font size a text shows on the canvas (older text may still carry a resize scale). */
+/** The font size a text shows on the canvas. */
 export function effectiveFontSize(node: Konva.Node): number {
-  const fontSize = Number(node.attrs.fontSize) || 12;
-  const scale = Math.abs(Number(node.attrs.scaleY ?? 1)) || 1;
-  return Math.round(fontSize * scale);
+  return Math.round(Number(node.attrs.fontSize) || 12);
 }
 
 /** Smallest font size a text can be resized to (matches the font size input's minimum). */
@@ -73,20 +71,6 @@ export function roundTextFontSize(node: Konva.Text): void {
   } else {
     node.fontSize(rounded);
   }
-}
-
-/** Bake any leftover scale into font size and width (older text, before changing its size). */
-export function bakeTextScale(node: Konva.Node): void {
-  const sx = Number(node.attrs.scaleX ?? 1) || 1;
-  const sy = Number(node.attrs.scaleY ?? 1) || 1;
-  if (Math.abs(sx) === 1 && Math.abs(sy) === 1) return;
-  const width = Number(node.attrs.width);
-  node.setAttrs({
-    fontSize: Math.max(1, Math.round((Number(node.attrs.fontSize) || 12) * Math.abs(sy))),
-    ...(Number.isFinite(width) && width > 0 ? { width: width * Math.abs(sx) } : {}),
-    scaleX: Math.sign(sx),
-    scaleY: Math.sign(sy),
-  });
 }
 
 /**

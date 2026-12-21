@@ -53,18 +53,6 @@ function extractTargetView(
     }
   }
 
-  // Legacy flat format: type === "direct" and target holds the view ref
-  if (d.type === "direct" && d.target) {
-    const t = d.target as Record<string, unknown>;
-    if (
-      typeof t.space === "string" &&
-      typeof t.externalId === "string" &&
-      typeof t.version === "string"
-    ) {
-      return { space: t.space, externalId: t.externalId, version: t.version };
-    }
-  }
-
   return undefined;
 }
 
@@ -96,20 +84,6 @@ function extractReverseInfo(def: unknown): ReverseRelationInfo | undefined {
           property: through.identifier,
         };
       }
-    }
-  }
-
-  // Legacy fallback: reverse/reverseOf with flat structure
-  const src = d.reverse ?? d.reverseOf;
-  if (src && typeof src === "object") {
-    const s = src as Record<string, unknown>;
-    if (
-      typeof s.space === "string" &&
-      typeof s.externalId === "string" &&
-      typeof s.version === "string" &&
-      typeof s.property === "string"
-    ) {
-      return { space: s.space, externalId: s.externalId, version: s.version, property: s.property };
     }
   }
 

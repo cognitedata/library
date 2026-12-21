@@ -5,10 +5,7 @@ import uniq from "lodash/uniq";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRecoilState } from "recoil";
 
-import { createLogger } from "@/utils/logger";
-
 import type { CogniteOrnate } from "../../../ornate";
-import { isOrnateSelectionDebugEnabled } from "../../../selection-debug";
 import type { OrnateShapeType } from "../../../shapes";
 import { useCanvasRedraw } from "../../use-canvas-redraw";
 
@@ -16,8 +13,6 @@ import { CONTEXT_MENU_DEFAULT_HEIGHT, contextMenuPosition } from "./context-menu
 import type { ControlProps } from "./controls";
 import { DocumentControl } from "./controls";
 import { ContextMenuDivider, ContextMenuWrapper } from "./elements";
-
-const log = createLogger("OrnateContextMenu");
 
 export type OrnateContextMenuProps = {
   instance?: CogniteOrnate;
@@ -83,12 +78,6 @@ export const ContextMenu: React.FC<OrnateContextMenuProps> = ({
   const onNodeUpdate = useCallback(() => {
     if (!instance) return;
     const nodes = instance.transformer.nodes();
-    if (isOrnateSelectionDebugEnabled()) {
-      log.debug(
-        "[ContextMenu] nodes-update transformer.nodes():",
-        nodes.map((n) => n.id())
-      );
-    }
     setSelectedNodes(nodes);
     setIsMoving(false);
     updatePosition();

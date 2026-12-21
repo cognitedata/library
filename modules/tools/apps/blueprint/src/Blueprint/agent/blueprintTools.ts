@@ -1,12 +1,9 @@
-import { getCustomerVocabulary } from "@/config/loadCustomerConfig";
 import { type ClientTool, createClientTool } from "@/services/atlas-agent/agentTools";
 import {
   blueprintReportEquipmentRiskHeadingLines,
   blueprintReportEquipmentRiskSectionLabels,
 } from "./blueprintReportConfig";
-import { buildVocabToolHint } from "./customerVocabulary";
 
-const customerVocabulary = getCustomerVocabulary();
 const reportEquipmentRiskLabelList = blueprintReportEquipmentRiskSectionLabels();
 const hasEquipmentRiskSections = reportEquipmentRiskLabelList.length > 0;
 const reportEquipmentRiskLabels = reportEquipmentRiskLabelList.join(" | ");
@@ -89,13 +86,6 @@ export const getBlueprintContextTool = createClientTool(
   []
 );
 
-export const getRuleEvaluationSummaryTool = createClientTool(
-  "get_rule_evaluation_summary",
-  "Returns per-rule-group alerting vs other fill counts and fill-color breakdown for CURRENTLY ENABLED rule groups only. WARNING: disabled rule groups return no data here — use evaluate_rule_group instead. This tool is for a quick overview of enabled groups already evaluated on the blueprint. Do NOT use this to conclude that assets have no rule matches — it will always appear empty for disabled groups.",
-  {},
-  []
-);
-
 export const getBlueprintReportDataTool = createClientTool(
   "get_blueprint_report_data",
   [
@@ -163,48 +153,6 @@ export const getViewPropertiesTool = createClientTool(
   ["space", "externalId", "version"]
 );
 
-export const queryCanvasAssetPropertiesTool = createClientTool(
-  "query_canvas_asset_properties",
-  [
-    "Optional — live blueprint / unsaved stamps only. Use only for properties not covered by any rule group. For rule-bound values use evaluate_rule_group instead.",
-    "Scopes to unique equipment assets on the live blueprint (deduped coreAssetExternalId; FILE_URL excluded). Pass properties[] from get_view_properties. TOON tabular response.",
-    `Default limit ${10} rows (max 200). Use filterProperty + filterValue when filtering (exact property id from get_view_properties).`,
-    "If totalCount > returnedCount, state both counts — the list may be truncated.",
-  ].join(" "),
-  {
-    properties: {
-      type: "array",
-      items: { type: "string" },
-      description:
-        "DMS property identifiers to return (exact names from get_view_properties). space/externalId/name/description are always included.",
-    },
-    filterProperty: {
-      type: "string",
-      description: "Optional. Property id for an equals filter (same view as Asset config).",
-    },
-    filterValue: {
-      type: "string",
-      description: "Optional. Value for filterProperty (string or number as text).",
-    },
-    limit: {
-      type: "number",
-      description: `Max rows to return (default ${10}, max 200).`,
-    },
-  },
-  ["properties"]
-);
-
-export const getCanvasScopedResourceIdsTool = createClientTool(
-  "get_canvas_scoped_resource_ids",
-  [
-    "Returns full blueprint scope counts (no ID arrays): total tags, equipment tag rows (drawing + asset-linked, FILE_URL excluded), unique deduped equipment asset ids, and timeseries counts.",
-    "Use for tag vs unique asset counts — not required before DMS equipment property queries.",
-    "For rule-bound property values use evaluate_rule_group instead of server scope queries.",
-  ].join(" "),
-  {},
-  []
-);
-
 export const createRuleGroupTool = createClientTool(
   "create_rule_group",
   [
@@ -254,92 +202,6 @@ export const createRuleGroupTool = createClientTool(
   ["name", "rules"]
 );
 
-export const createRuleBundleTool = createClientTool(
-  "create_rule_bundle",
-  "Prepare preview to create a rule bundle and optionally attach existing groups by name.",
-  {
-    name: { type: "string" },
-    description: { type: "string" },
-    bulkApply: {
-      type: "boolean",
-      description: "When true, disabling bundle disables all member groups",
-    },
-    ruleGroupNames: {
-      type: "array",
-      items: { type: "string" },
-      description: "Existing blueprint rule group names to include",
-    },
-  },
-  ["name"]
-);
-
-export const assignRuleGroupToShapesTool = createClientTool(
-  "assign_rule_group_to_shapes",
-  "Prepare preview to set where a rule group applies: every shape its rules run on (all, all_asset_shapes, all_timeseries_shapes), or only specific assets / time series (specific, with resourceExternalIds). This replaces the group's previous scope.",
-  {
-    ruleGroupName: { type: "string" },
-    target: {
-      type: "string",
-      enum: ["all_asset_shapes", "all_timeseries_shapes", "all", "specific"],
-    },
-    resourceExternalIds: {
-      type: "array",
-      items: { type: "string" },
-      description:
-        "With target specific: externalIds of the assets or time series the group applies to (matched by externalId in any space).",
-    },
-  },
-  ["ruleGroupName", "target"]
-);
-
-export const toggleRuleGroupTool = createClientTool(
-  "toggle_rule_group",
-  "Prepare preview to enable or disable a rule group on this blueprint.",
-  {
-    ruleGroupName: { type: "string" },
-    enabled: { type: "boolean" },
-  },
-  ["ruleGroupName", "enabled"]
-);
-
-export const toggleRuleBundleTool = createClientTool(
-  "toggle_rule_bundle",
-  "Prepare preview to enable or disable a rule bundle on this blueprint.",
-  {
-    bundleName: { type: "string" },
-    enabled: { type: "boolean" },
-  },
-  ["bundleName", "enabled"]
-);
-
-export const unlinkRuleGroupTool = createClientTool(
-  "unlink_rule_group",
-  "Prepare preview to remove a rule group from this blueprint only. The group, its rules, and bindings remain in DMS and can be imported into other blueprints. There is no permanent delete via this agent.",
-  {
-    ruleGroupName: { type: "string" },
-  },
-  ["ruleGroupName"]
-);
-
-export const getCanvasAssetGroupsTool = createClientTool(
-  "get_canvas_asset_groups",
-  [
-    "ALWAYS call this tool when the user asks about parallel trains, parallel equipment, similar equipment pairs, or wants to compare assets side-by-side. Returns a list of asset groups by naming pattern (stripping trailing suffix: E-803A/B/C → group 'E-803') or spatial proximity.",
-    "Each group includes per-asset externalId (pass to evaluate_rule_group assetExternalIds), alertingFill (red/orange blueprint fill; ENABLED groups only), related nearby TS tags, divergent:true when members differ, and assignedRuleGroupNames. For property/rule comparisons you MUST call evaluate_rule_group for each relevant group name — not alertingFill/statusNote alone.",
-    "Returns up to 500 groups. Response includes totalCount, returnedCount, and truncated — use these when stating how many groups or assets were found.",
-    "Use statusNote and matchedRule when describing individual assets. Do NOT infer parallel trains from rule group names in the preamble.",
-  ].join(" "),
-  {
-    pattern: { type: "string", description: "Optional filter substring for asset names" },
-    groupBy: {
-      type: "string",
-      enum: ["name_prefix", "spatial"],
-      description: "name_prefix (default) or spatial (80px proximity)",
-    },
-  },
-  []
-);
-
 export const getCommentThreadsTool = createClientTool(
   "get_comment_threads",
   [
@@ -352,227 +214,10 @@ export const getCommentThreadsTool = createClientTool(
   []
 );
 
-export const updateRuleTool = createClientTool(
-  "update_rule",
-  "Prepare preview to patch one rule in a group by zero-based index (expression / fill / text only). If the new expression references a variable not already bound on that rule and not listed verbatim under [Blueprint Context], call get_view_properties first for the correct view and confirm the exact property identifier with the user before previewing.",
-  {
-    ruleGroupName: { type: "string" },
-    ruleIndex: { type: "number", description: "0-based index in the group rules array" },
-    expression: { type: "string" },
-    fill: { type: "string" },
-    text: { type: "string" },
-  },
-  ["ruleGroupName", "ruleIndex"]
-);
-
-export const evaluateRuleGroupTool = createClientTool(
-  "evaluate_rule_group",
-  `SINGLE-GROUP ONLY: Do not use for multi-condition questions — when the user's question references more than one rule group condition (e.g. "equipment with X = a AND Y = b"), use query_rule_group_intersection instead.
-
-Evaluates a rule group's expressions against live DMS + CDF data for all assigned tags. Works for BOTH enabled and disabled groups.
-
-SCALAR groups: evaluates property/time-series expressions. matches include resolvedValues (e.g. {corrosionRate: 7.1}).
-
-RELATION groups (work orders, notifications, linked entities): supported — routes to reverse-direct relation fetch. Response includes isRelationGroup: true. matches[].externalId is the blueprint asset coreAssetExternalId (e.g. Asset Information-*), NOT linked DMS instance ids (e.g. MX-WO-*). Each match may include relationCount (filtered linked-instance count). Use matches[].externalId for asset source tiles and blueprint navigation. For multi-group risk reports prefer get_blueprint_report_data; use this tool when the user asks which equipment matches one relation rule group.
-
-TOP-N QUESTIONS (SCALAR ONLY, MANDATORY): When the user asks for top/bottom/highest/lowest N by any scalar property value, you MUST pass topN=N and sortByResolvedValueField=<resolvedValues key>. NEVER receive a full result set and rank mentally — matches are sorted alphabetically by name, not by value. The response sortedByResolvedValueField may differ from your input when the server fuzzy-matches a similar key (e.g. corrosionRate → corrosionRateMpy). After topN, pass matches[].externalId as assetExternalIds on every follow-up evaluate_rule_group in the same turn.
-
-USE THIS TOOL for single-group evaluation (scalar or relation), risk comparisons, and parallel train comparisons. Do NOT use get_rule_evaluation_summary as a substitute — it only reflects enabled groups. Typical workflow: (1) get_canvas_asset_groups to find assets, OR pass assetNames from the user's question, (2) pick exact ruleGroupName from preamble Rule group catalog, (3) call this tool once per group — parallel calls OK.
-
-For assets named in the user's question, pass assetNames directly — do NOT resolve names via other tools first. The handler resolves names to blueprint tags server-side. matches[].externalId is the blueprint asset id for navigation and scoping (assetExternalIds on follow-up calls).
-
-Returns per tag: name, externalId, matchedRule (the rule name that fired, e.g. "Critical", "CR > 5"), resolvedValues for scalar groups; relation groups also return relationCount when applicable.
-
-IMPORTANT: ruleGroupName must be an exact catalog name (e.g. "Likelihood of Failure" is a group; "Likelihood A" may be a rule label inside it). Do NOT call query_blueprint listviews/getviewschema/searchinstances for name lookup. For multi-group comparisons, call this tool once per catalog name.
-
-THRESHOLD FILTERING: Use resolvedValues to apply finer conditions WITHIN this single group's results (e.g. group fires at CR > 0 but user wants CR > 5). Treat resolvedValues entries as numbers when comparing. Do NOT use resolvedValues from this call to substitute for evaluating another rule group.
-
-Format normalization (RC1 vs "1") is handled in the server when expressionMatchCount is 0; check normalizedMatchCount — non-zero means format normalization recovered matches.
-
-If the tool returns an error containing "still initializing", call it again immediately — the blueprint was not yet ready on the first attempt.
-
-After get_canvas_asset_groups, pass assets[].externalId as assetExternalIds when evaluating a specific group — do NOT run full-blueprint eval when you have a known asset list.
-
-For top-N questions: pass topN and sortByResolvedValueField — server sorts numerically (descending) and returns only the top N rows. Check sortedByResolvedValueField in the response for the actual key used.
-
-Returns all matched shapes in a single call. Response includes totalCount, returnedCount, and truncated. If truncated=true (extremely rare — requires >2000 matches), tell the user to narrow the filter. Do NOT call again with an offset.
-
-${buildVocabToolHint(customerVocabulary)}`,
-  {
-    ruleGroupName: {
-      type: "string",
-      description: "Exact rule group name from preamble Rule group catalog",
-    },
-    assetExternalIds: {
-      type: "array",
-      items: { type: "string" },
-      description:
-        "Optional. Scope evaluation to these asset/TS externalIds only. From get_canvas_asset_groups (assets[].externalId) or from a prior topN evaluate_rule_group (matches[].externalId). Required on follow-up evals in the same turn after topN.",
-    },
-    assetNames: {
-      type: "array",
-      items: { type: "string" },
-      description:
-        "Optional. Scope to blueprint tags whose coreAssetName matches these names (exact match). If user wrote 'label (CANONICAL)', use the canonical form in parentheses. Server resolves to externalIds — do not pass stale externalIds from session history.",
-    },
-    topN: {
-      type: "number",
-      description:
-        "Required for top/bottom/highest/lowest N questions. Return only the top N matches after sortByResolvedValueField (descending). Always combine with sortByResolvedValueField.",
-    },
-    sortByResolvedValueField: {
-      type: "string",
-      description:
-        "Required for top-N questions. Sort matches by this resolvedValues field (numeric, descending) before topN. May fuzzy-match to a similar key — check sortedByResolvedValueField in the response for the actual key used.",
-    },
-  },
-  ["ruleGroupName"]
-);
-
-export const queryRuleGroupIntersectionTool = createClientTool(
-  "query_rule_group_intersection",
-  `ONLY use with 2 or more conditions. For a single rule group, use evaluate_rule_group instead.
-
-Use when the user's question involves multiple conditions across different SCALAR rule groups (e.g. "equipment with Operating Temperature > 300F AND Operating Pressure > 500 psig"). This tool evaluates each group, finds the intersection by equipment externalId, applies your filters server-side, and returns ONLY tags that match ALL conditions. Do NOT pass relation rule groups here — they produce relationCount, not resolved scalar values. Never manually filter or re-rank the results.
-
-Use exact group names from the preamble Rule group catalog.
-
-THRESHOLD FILTERING (e.g. "temperature > 300F", "pressure > 1500 psig"):
-Pass resolvedValueFilter in conditions[]. Specify propertyKey and comparison operator:
-  conditions: [{
-    ruleGroupName: "Operating Pressure",
-    resolvedValueFilter: { propertyKey: "operatingPressure", gt: 500 }
-  }]
-Operators supported: gt, gte, lt, lte (no equals). Report the result count directly.
-
-CATEGORICAL FILTERING (e.g. "Risk = 2", "Likelihood = A"):
-Use ruleNameFilter to match tags where the NAMED rule fired:
-  conditions: [{ ruleGroupName: "Safety Risk Current", ruleNameFilter: "2" }]
-The exact rule name is in availableRuleNames from a prior evaluate_rule_group call.
-
-INTERSECTION ONLY (no filters):
-Omit resolvedValueFilter and ruleNameFilter to get all shapes present in all groups.
-
-Result structure: matchedShapes (already filtered), matchCount, summary (expressions[], rawIntersectionCount, totalIntersection), groupBreakdown (diagnostics). Each matchedShape includes name, externalId, resolvedValues per group.
-
-DIAGNOSING FAILURES:
-- If warning is present on a group: property bindings not resolving — do NOT retry. Suggest a combined rule group if one exists.
-- If a group returns 0 matches and shapesWithData > 0: rule conditions exist but no shapes met them — expected, not an error.`,
-  {
-    conditions: {
-      type: "array",
-      description: "One entry per rule group condition",
-      items: {
-        type: "object",
-        properties: {
-          ruleGroupName: {
-            type: "string",
-            description: "Exact rule group name from preamble Rule group catalog",
-          },
-          ruleNameFilter: {
-            type: "string",
-            description:
-              "For categorical rules: filter to tags where the NAMED rule fired (case-insensitive). Use for 'Risk = 2', 'Likelihood = A', 'Criticality = High'.",
-          },
-          resolvedValueFilter: {
-            type: "object",
-            description:
-              "For threshold rules: filter by resolved numeric value. Format: {propertyKey: string, gt?: number, gte?: number, lt?: number, lte?: number}. Example: {propertyKey: 'operatingPressure', gt: 500}.",
-            properties: {
-              propertyKey: {
-                type: "string",
-                description:
-                  "Binding property name (from get_view_properties or prior evaluate_rule_group).",
-              },
-              gt: { type: "number", description: "Greater than" },
-              gte: { type: "number", description: "Greater than or equal" },
-              lt: { type: "number", description: "Less than" },
-              lte: { type: "number", description: "Less than or equal" },
-            },
-          },
-        },
-        required: ["ruleGroupName"],
-      },
-    },
-  },
-  ["conditions"]
-);
-
-export const getTimeseriesValuesTool = createClientTool(
-  "get_timeseries_values",
-  [
-    "## MODE A — Current Values (default)",
-    "When called WITHOUT lookbackHours: returns the latest datapoint per TS tag.",
-    "Set includePrevious: true to also fetch the immediately-preceding datapoint and compute delta (current minus previous).",
-    "Use for: 'what is the current reading', 'compare last two readings', 'which tags changed the most'.",
-    "",
-    "## MODE B — Historical Exceedances (set lookbackHours)",
-    "When called WITH lookbackHours: fetches up to datapointLimit raw datapoints over that window and evaluates EACH point against the rule group thresholds assigned to each TS tag.",
-    "Returns per tag: totalDatapoints checked, exceedanceCount, and an exceedances list with: timestamp (ISO 8601), value, ruleName, ruleExpression (the exact limit that fired), and rule metadata (basis, reference, remediation — relay these fields directly to explain how to address the exceedance).",
-    "Use for: 'how many exceedances in the last N months', 'any operating limit violations', 'when did pressure exceed its limit', 'show violations over time'.",
-    "IMPORTANT in Mode B: datapointLimit caps raw points per TS (default 500, max 1000). For ~6 months of hourly data use datapointLimit: 1000.",
-    "IMPORTANT in Mode B: if ruleGroupName is omitted, rule groups are auto-detected from the blueprint's tag assignments — no separate lookup needed.",
-    "IMPORTANT in Mode B: TS tags with no assigned rule groups are returned with exceedanceCount: 0 and noRuleGroups: true — tell the user no rules are assigned rather than claiming no violations occurred.",
-    "Mode B discovery OR summary table ('any violations', 'table with count/limit/last value/basis'): summaryOnly=true, violationsOnly=true. Detail ('all timestamps', 'every violation time on tag X'): summaryOnly=false. summaryOnly=true provides count, first/last value, basis, and ruleExpression — sufficient for summary tables.",
-    "Mode B result includes totalItemsWithExceedances — verify your response covers every item with exceedanceCount > 0.",
-    "",
-    "IMPORTANT: nameFilter is a raw text match on the tag externalId or display name — NOT a semantic search. Plant tag IDs use ISA-5.1 suffixes (e.g. '.OP' = Operating Pressure, '.TI' = Temperature, '.FI' = Flow). Use the suffix directly (nameFilter: '.OP') rather than a human-readable term. If unsure of the suffix, omit nameFilter and filter the full result set yourself.",
-    "If nameFilter returns 0 items, call again without nameFilter.",
-    "Mode A returns a list of items with totalCount, returnedCount, and truncated (default limit 100, max 200). Use these fields when telling the user how many tags were returned vs how many exist on the blueprint.",
-    "",
-    `${buildVocabToolHint(customerVocabulary)}`,
-  ].join("\n"),
-  {
-    nameFilter: {
-      type: "string",
-      description:
-        "Case-insensitive substring on tag externalId or display name. Use ISA-5.1 suffixes (e.g. '.OP' for operating pressure, '.TI' for temperature). If 0 results, retry without this filter.",
-    },
-    limit: {
-      type: "number",
-      description: "Mode A only. Max TS items to return (1–200, default 100).",
-    },
-    includePrevious: {
-      type: "boolean",
-      description:
-        "Mode A only. If true, fetch the immediately-preceding datapoint and compute delta (current minus previous).",
-    },
-    lookbackHours: {
-      type: "number",
-      description:
-        "Mode B trigger. Hours to look back from now. Setting this switches the tool to historical exceedance mode. IMPORTANT: derive this value only from the user's stated time range in the current message (e.g. '2 weeks' → 336, '6 months' → 4380, '1 year' → 8760). Do NOT infer it from earlier conversation turns. If the user has not stated a time range in this message, ask them before calling in Mode B.",
-    },
-    datapointLimit: {
-      type: "number",
-      description:
-        "Mode B only. Max raw datapoints per TS (1–1000, default 500). Use 1000 for windows longer than a month.",
-    },
-    ruleGroupName: {
-      type: "string",
-      description:
-        "Mode B only. If provided, only rules from this named rule group are evaluated. If omitted, all rule groups assigned to each TS tag are used automatically.",
-    },
-    summaryOnly: {
-      type: "boolean",
-      description:
-        "Mode B only. When true, omit per-point exceedances[] — return exceedanceCount plus firstExceedance/lastExceedance per tag. Use for discovery and summary-table questions. Default false only when user asks for every violation timestamp.",
-    },
-    violationsOnly: {
-      type: "boolean",
-      description:
-        "Mode B only. When true, return only tags with exceedanceCount > 0. Combine with summaryOnly for operating-limit discovery questions.",
-    },
-  },
-  []
-);
-
-/** Create-rule modal: minimal write + schema discovery (6 client tools; Atlas allows ~15 per session with server tools). */
+/** Create-rule modal: minimal write + schema discovery (3 client tools; Atlas allows ~15 per session with server tools). */
 export const BLUEPRINT_CREATE_RULE_TOOLS: ClientTool[] = [
   getViewPropertiesTool,
   createRuleGroupTool,
-  createRuleBundleTool,
-  assignRuleGroupToShapesTool,
-  updateRuleTool,
   getBlueprintContextTool,
 ];
 

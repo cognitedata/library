@@ -4,7 +4,6 @@ import {
   TIME_SERIES_LABEL_INLINE,
   TIME_SERIES_LABEL_TITLE,
 } from "@/Blueprint/consts/timeSeriesLabel";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/aura/collapsible";
 import { Button, Icon, Menu, Tooltip } from "@cognite/cogs.js";
 import { IconChevronRight } from "@tabler/icons-react";
 import type { Shape, ShapeConfig } from "konva/lib/Shape";
@@ -16,14 +15,13 @@ import { extendNavigatorInteractionPause } from "./navigator-interaction-gate";
 import { activeBlueprintAnnotationLabelsAtom, activeBlueprintAtom } from "@/Blueprint/state";
 import { isTimeSeriesChip } from "@/Blueprint/utils/annotation-targets";
 import { flattenOrnateExport } from "@/ornate/ornate";
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 
 import { AssetSelector } from "./AssetSelector";
 import { DocumentCollapse } from "./DocumentCollapse";
 import { ShapeSelector } from "./ShapeSelector";
 import { TimeseriesSelector } from "./TimeseriesSelector";
 import { orderDocumentsByPage } from "./document-order";
-import { NavigatorSectionList, SearchNavigatorWrapper } from "./elements";
 import type { SelectorProps } from "./types";
 
 function isShape(item: unknown): item is Shape {
@@ -246,7 +244,7 @@ export const Selector = ({
   );
 
   return (
-    <SearchNavigatorWrapper>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
       {/*
        * Local CogsMenuContext boundary: every Menu.Item in DocumentCollapse, Collapse,
        * AssetSelector, TimeseriesSelector, and ShapeSelector subscribes to the nearest
@@ -256,16 +254,15 @@ export const Selector = ({
        * layout while still providing the context.
        */}
       <Menu style={{ display: "contents" }}>
-        <Collapsible
-          open={documentsOpen}
-          onOpenChange={(open) => {
-            handleSectionOpenChange(open, setDocumentsOpen);
-          }}
-          className="flex shrink-0 flex-col border-b border-gray-100"
-        >
+        <div className="flex shrink-0 flex-col border-b border-gray-100">
           {/* The add button sits next to the trigger, not inside it (no button in a button). */}
           <div className={sectionHeaderRowClass}>
-            <CollapsibleTrigger className={cn(subsectionTriggerClass, "group")} type="button">
+            <button
+              className={cn(subsectionTriggerClass, "group")}
+              type="button"
+              aria-expanded={documentsOpen}
+              onClick={() => handleSectionOpenChange(!documentsOpen, setDocumentsOpen)}
+            >
               <TriggerLabelWrapper>
                 <IconChevronRight
                   className={cn(
@@ -276,7 +273,7 @@ export const Selector = ({
                 />
                 Documents
               </TriggerLabelWrapper>
-            </CollapsibleTrigger>
+            </button>
             {onOpenPopulateDocuments && (
               <TriggerActionsWrapper>
                 <Tooltip content="Add documents">
@@ -293,40 +290,38 @@ export const Selector = ({
               </TriggerActionsWrapper>
             )}
           </div>
-          <CollapsibleContent className="data-[state=closed]:hidden">
-            {documentsMountReady ? (
-              <NavigatorSectionList>
-                <EmptyState
-                  visible={filesInBlueprint.length === 0}
-                  message="No documents in blueprint"
-                  icon="Document"
-                />
-                {filesInBlueprint.slice(0, visibleDocumentCount).map((file) => (
-                  <DocumentCollapse
-                    key={`document-collapse-${file.shapeId}`}
-                    file={file}
-                    onExistingAssetClicked={onExistingAssetClicked}
-                    onExistingFileClicked={onExistingFileClicked}
-                    annotationLabels={annotationLabels}
-                    annotationLabelById={annotationLabelById}
-                    linkedFileAnnotationShapes={file.linkedFileAnnotationShapes}
+          {documentsOpen ? (
+            <div>
+              {documentsMountReady ? (
+                <div className="flex w-full min-w-0 flex-col">
+                  <EmptyState
+                    visible={filesInBlueprint.length === 0}
+                    message="No documents in blueprint"
+                    icon="Document"
                   />
-                ))}
-              </NavigatorSectionList>
-            ) : null}
-          </CollapsibleContent>
-        </Collapsible>
+                  {filesInBlueprint.slice(0, visibleDocumentCount).map((file) => (
+                    <DocumentCollapse
+                      key={`document-collapse-${file.shapeId}`}
+                      file={file}
+                      onExistingAssetClicked={onExistingAssetClicked}
+                      onExistingFileClicked={onExistingFileClicked}
+                      annotationLabels={annotationLabels}
+                      annotationLabelById={annotationLabelById}
+                      linkedFileAnnotationShapes={file.linkedFileAnnotationShapes}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
-        <Collapsible
-          open={assetsOpen}
-          onOpenChange={(open) => {
-            handleSectionOpenChange(open, setAssetsOpen);
-          }}
-          className="flex shrink-0 flex-col border-b border-gray-100"
-        >
-          <CollapsibleTrigger
+        <div className="flex shrink-0 flex-col border-b border-gray-100">
+          <button
             className={cn(subsectionTriggerClass, "group bg-white hover:bg-gray-50")}
             type="button"
+            aria-expanded={assetsOpen}
+            onClick={() => handleSectionOpenChange(!assetsOpen, setAssetsOpen)}
           >
             <TriggerLabelWrapper>
               <IconChevronRight
@@ -338,10 +333,10 @@ export const Selector = ({
               />
               Assets
             </TriggerLabelWrapper>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="data-[state=closed]:hidden">
-            {assetsOpen ? (
-              <NavigatorSectionList>
+          </button>
+          {assetsOpen ? (
+            <div>
+              <div className="flex w-full min-w-0 flex-col">
                 <EmptyState
                   visible={assetShapes.length === 0}
                   message="No shapes linked to assets"
@@ -355,20 +350,19 @@ export const Selector = ({
                     shapeAsset={undefined}
                   />
                 ))}
-              </NavigatorSectionList>
-            ) : null}
-          </CollapsibleContent>
-        </Collapsible>
+              </div>
+            </div>
+          ) : null}
+        </div>
 
-        <Collapsible
-          open={timeseriesOpen}
-          onOpenChange={(open) => {
-            handleSectionOpenChange(open, setTimeseriesOpen);
-          }}
-          className="flex shrink-0 flex-col border-b border-gray-100"
-        >
+        <div className="flex shrink-0 flex-col border-b border-gray-100">
           <div className={sectionHeaderRowClass}>
-            <CollapsibleTrigger className={cn(subsectionTriggerClass, "group")} type="button">
+            <button
+              className={cn(subsectionTriggerClass, "group")}
+              type="button"
+              aria-expanded={timeseriesOpen}
+              onClick={() => handleSectionOpenChange(!timeseriesOpen, setTimeseriesOpen)}
+            >
               <TriggerLabelWrapper>
                 <IconChevronRight
                   className={cn(
@@ -379,7 +373,7 @@ export const Selector = ({
                 />
                 {TIME_SERIES_LABEL_TITLE}
               </TriggerLabelWrapper>
-            </CollapsibleTrigger>
+            </button>
             {onOpenPopulateTimeSeries && (
               <TriggerActionsWrapper>
                 <Tooltip
@@ -403,9 +397,9 @@ export const Selector = ({
               </TriggerActionsWrapper>
             )}
           </div>
-          <CollapsibleContent className="data-[state=closed]:hidden">
-            {timeseriesOpen ? (
-              <NavigatorSectionList>
+          {timeseriesOpen ? (
+            <div>
+              <div className="flex w-full min-w-0 flex-col">
                 <EmptyState
                   visible={timeseriesShapes.length === 0}
                   message={`No shapes linked to ${TIME_SERIES_LABEL_INLINE}`}
@@ -419,22 +413,18 @@ export const Selector = ({
                     shapeAsset={undefined}
                   />
                 ))}
-              </NavigatorSectionList>
-            ) : null}
-          </CollapsibleContent>
-        </Collapsible>
+              </div>
+            </div>
+          ) : null}
+        </div>
 
         {otherShapes.length > 0 ? (
-          <Collapsible
-            open={shapesOpen}
-            onOpenChange={(open) => {
-              handleSectionOpenChange(open, setShapesOpen);
-            }}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <CollapsibleTrigger
+          <div className="flex min-h-0 flex-1 flex-col">
+            <button
               className={cn(subsectionTriggerClass, "group bg-white hover:bg-gray-50")}
               type="button"
+              aria-expanded={shapesOpen}
+              onClick={() => handleSectionOpenChange(!shapesOpen, setShapesOpen)}
             >
               <TriggerLabelWrapper>
                 <IconChevronRight
@@ -446,10 +436,10 @@ export const Selector = ({
                 />
                 Shapes
               </TriggerLabelWrapper>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="min-h-0 flex-1 data-[state=closed]:hidden">
-              {shapesOpen ? (
-                <NavigatorSectionList>
+            </button>
+            {shapesOpen ? (
+              <div className="min-h-0 flex-1">
+                <div className="flex w-full min-w-0 flex-col">
                   {otherShapes.slice(0, visibleOtherCount).map((shape) => (
                     <ShapeSelector
                       key={`shape-selector-other-${shape.attrs.id}`}
@@ -458,12 +448,12 @@ export const Selector = ({
                       shapeAsset={undefined}
                     />
                   ))}
-                </NavigatorSectionList>
-              ) : null}
-            </CollapsibleContent>
-          </Collapsible>
+                </div>
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </Menu>
-    </SearchNavigatorWrapper>
+    </div>
   );
 };

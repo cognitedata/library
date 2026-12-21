@@ -79,14 +79,13 @@ type MergeContext<T = unknown> = {
   repairFields?: RepairFields<T>;
 };
 
-/** A rule group's repaired fields: its order, its rules' order and its recovered tags. */
+/** A rule group's repaired fields: its order and its rules' order. */
 const RULE_GROUP_REPAIRS: RepairFields<RuleGroup> = {
   withFieldsOf: (target, source) => {
     const priorities = new Map((source.rules ?? []).map((rule) => [rule.id, rule.priority]));
     return {
       ...target,
       displayOrder: source.displayOrder,
-      tags: source.tags,
       ...(target.rules
         ? {
             rules: target.rules.map((rule) =>
@@ -115,14 +114,10 @@ const RULE_BUNDLE_REPAIRS: RepairFields<RuleBundle> = {
   hashOf: (bundle) => hashValue(withoutToggleFlags(bundle)),
 };
 
-/** The item's hash matches the base: as it is now, or as older builds hashed it. */
+/** The item's hash matches the base. */
 function matchesBase(item: DraftItem | undefined, raw: DraftItem | undefined, base: string | null) {
   if (!item) return base === null;
-  return (
-    item.hash === base ||
-    item.legacyHash === base ||
-    (raw !== undefined && (raw.hash === base || raw.legacyHash === base))
-  );
+  return item.hash === base || (raw !== undefined && raw.hash === base);
 }
 
 /**
@@ -141,7 +136,7 @@ function withServerRepairs<T>(
   for (const mine of raw ? [raw.value, l.value] : [l.value]) {
     if (repair.hashOf(repair.withFieldsOf(s.value, mine)) !== base) continue;
     const value = repair.withFieldsOf(l.value, s.value);
-    return { ...l, value, hash: repair.hashOf(value), legacyHash: undefined };
+    return { ...l, value, hash: repair.hashOf(value) };
   }
   return undefined;
 }
@@ -322,7 +317,7 @@ export function mergeDraftOntoServer(
   options: MergeOptions = {}
 ): MergeResult {
   const loseKeys = options.loseKeys ?? new Set<string>();
-  const asLoaded = (d: BlueprintDefinition) => normalizeAsLoaded(d, options.kinds).definition;
+  const asLoaded = (d: BlueprintDefinition) => normalizeAsLoaded(d, options.kinds);
 
   if (draft.base && options.serverIsMissing) {
     return {
@@ -509,22 +504,4 @@ export function applyConflictChoices(
 ): MergeResult {
   const loseKeys = new Set(conflicts.filter((c) => !keepKeys.has(c.key)).map((c) => c.key));
   return mergeDraftsOntoServer(server, drafts, { ...options, loseKeys });
-}
-
-/** True when the definitions hold the same shapes and fields (ignoring key order and volatile keys). */
-export function definitionsEqual(a: BlueprintDefinition, b: BlueprintDefinition): boolean {
-  const pick = (d: BlueprintDefinition) => ({
-    ornateShapes: d.ornateShapes ?? [],
-    timeSeriesTags: d.timeSeriesTags ?? [],
-    nonPDFFiles: d.nonPDFFiles ?? [],
-    ruleGroups: d.ruleGroups ?? [],
-    ruleBundles: d.ruleBundles ?? [],
-    shapeRuleGroups: d.shapeRuleGroups ?? {},
-    styles: d.defaultStyleAttributesByOrnateShapeId ?? {},
-    name: d.name,
-    description: d.description ?? null,
-    tags: d.tags ?? null,
-    aliases: d.aliases ?? null,
-  });
-  return hashValue(pick(a)) === hashValue(pick(b));
 }

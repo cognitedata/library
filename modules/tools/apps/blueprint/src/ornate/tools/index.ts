@@ -5,5 +5,3 @@ export * from "./circle-tool";
 export * from "./text-tool";
 export * from "./line-tool";
 export * from "./rect-tool";
-export * from "./stamp-tool";
-export * from "./list-tool";

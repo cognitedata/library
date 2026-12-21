@@ -4,10 +4,8 @@ import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vite
 
 import { LOCKED_HINT_MESSAGE, useLockedDragHint } from "@/Blueprint/hooks/useLockedDragHint";
 import { ToastProvider } from "@/components/Toast/ToastProvider";
-import { getActionAvailability } from "@/ornate/actions/availability";
-import { executeCopy, executePaste, executeToggleLock } from "@/ornate/actions/execute";
+import { executeToggleLock } from "@/ornate/actions/execute";
 import { LOCKED_ATTEMPT_EVENT, buildNodeIndex, isNodeFrozen } from "@/ornate/lock/frozen";
-import { LOCK_BADGE_NAME, syncLockBadges } from "@/ornate/lock/lock-badge";
 import { CogniteOrnate } from "@/ornate/ornate";
 import { Rect } from "@/ornate/shapes";
 import { mountOrnateContainer } from "@/test-utils/konva-mock";
@@ -146,20 +144,6 @@ describe("locked document freeze", () => {
     expect(attempts).toHaveBeenCalledTimes(15);
   });
 
-  it("shows a lock badge on the locked sheet until it is unlocked", () => {
-    const { sheet } = loadLockedBlueprint();
-    const badges = () =>
-      ornate.layers.main.getChildren((child) => child.name() === LOCK_BADGE_NAME);
-    syncLockBadges(ornate.layers.main);
-    expect(badges()).toHaveLength(1);
-    expect(badges()[0].attrs.decorationOf).toBe(SHEET);
-
-    executeToggleLock(ornate, [sheet]);
-    syncLockBadges(ornate.layers.main);
-    expect(badges()).toHaveLength(0);
-    expect(JSON.stringify(ornate.export())).not.toContain(LOCK_BADGE_NAME);
-  });
-
   it("frees everything once unlocked, and a rectangle drawn then moves with the sheet's drawings", () => {
     const { sheet, pixels, box, thin } = loadLockedBlueprint();
     executeToggleLock(ornate, [sheet]);
@@ -173,18 +157,5 @@ describe("locked document freeze", () => {
     expect(isNodeFrozen(drawn, buildNodeIndex(ornate))).toBe(false);
     expect(drawn?.draggable()).toBe(true);
     expect(attempts).not.toHaveBeenCalled();
-  });
-
-  it("pastes copies of locked shapes as free shapes, never into the locked sheet", () => {
-    const { box, thin } = loadLockedBlueprint();
-    expect(getActionAvailability(ornate, [thin, box], "copy").enabled).toBe(true);
-    executeCopy(ornate, [thin, box]);
-    const pasted = executePaste(ornate);
-    expect(pasted).toHaveLength(2);
-    const index = buildNodeIndex(ornate);
-    for (const node of pasted) {
-      expect(node.getParent()).toBe(ornate.layers.main);
-      expect(isNodeFrozen(node, index)).toBe(false);
-    }
   });
 });

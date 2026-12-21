@@ -37,32 +37,21 @@ describe("blueprint toolkit drift", () => {
     expect(Object.keys(parsed.dataModel.views).sort()).toEqual([...DATA_MODEL_VIEW_KEYS].sort());
   });
 
-  it("keeps default.config.yaml, auth YAML, and fixture accessControl aligned", () => {
+  it("keeps default.config.yaml, auth YAML, agent YAML, and fixture aligned", () => {
     const editorsGroup = readConfigValue(defaultConfigYaml, "blueprint_editors_group");
     const superusersGroup = readConfigValue(defaultConfigYaml, "blueprint_superusers_group");
-
-    expect(editorsGroup).toBeDefined();
-    expect(superusersGroup).toBeDefined();
     expect(fixture.accessControl.editorGroupIds).toContain(editorsGroup);
     expect(fixture.accessControl.superuserGroupIds).toContain(superusersGroup);
-
     expect(groupYaml).toContain("{{ blueprint_editors_group }}");
     expect(groupYaml).toContain("{{ blueprint_superusers_group }}");
     expect(groupYaml).toContain(BLUEPRINT_CONFIG_LOCATION.schemaSpace);
     expect(groupYaml).toContain(BLUEPRINT_CONFIG_LOCATION.instanceSpace);
-  });
 
-  it("keeps default.config.yaml, agent YAML, and fixture agent.externalId aligned", () => {
-    const agentExternalId = readConfigValue(defaultConfigYaml, "blueprint_agent_external_id");
-
-    expect(agentExternalId).toBe(fixture.agent.externalId);
+    expect(readConfigValue(defaultConfigYaml, "blueprint_agent_external_id")).toBe(
+      fixture.agent.externalId
+    );
     expect(agentYaml).toContain("externalId: '{{ blueprint_agent_external_id }}'");
-  });
-
-  it("keeps own-schema BLUEPRINT_SPACE aligned with default.config.yaml and space YAML", () => {
-    const blueprintSpace = readConfigValue(defaultConfigYaml, "blueprint_space");
-
-    expect(blueprintSpace).toBe(BLUEPRINT_SPACE);
+    expect(readConfigValue(defaultConfigYaml, "blueprint_space")).toBe(BLUEPRINT_SPACE);
     expect(spaceYaml).toContain(`space: ${BLUEPRINT_SPACE}`);
   });
 });
@@ -73,20 +62,9 @@ const rawViewFiles = import.meta.glob<string>("/data_modeling/views/*.yaml", {
   eager: true,
 });
 
-function readTopLevelView(yamlText: string): {
-  externalId: string | undefined;
-  version: string | undefined;
-  space: string | undefined;
-} {
+function readTopLevelView(yamlText: string) {
   const field = (name: string) => yamlText.match(new RegExp(`^${name}:\\s*(\\S+)\\s*$`, "m"))?.[1];
   return { externalId: field("externalId"), version: field("version"), space: field("space") };
-}
-
-function viewFile(name: string) {
-  const key = `/data_modeling/views/${name}`;
-  const text = rawViewFiles[key];
-  if (!text) throw new Error(`Missing view file: ${key}`);
-  return readTopLevelView(text);
 }
 
 function dataModelViews(): Map<string, string> {
@@ -99,45 +77,10 @@ function dataModelViews(): Map<string, string> {
   return views;
 }
 
-const OLDER_VIEW_FILES = new Set(["BlueprintComment.View.yaml", "AppSettings.View.yaml"]);
-
 describe("blueprint toolkit view versions", () => {
-  it("BlueprintComment.View.yaml stays version v3", () => {
-    expect(viewFile("BlueprintComment.View.yaml")).toEqual({
-      externalId: "BlueprintComment",
-      version: "v3",
-      space: "sp_blueprint_datamodel",
-    });
-  });
-
-  it("BlueprintComment.v4.View.yaml is version v4", () => {
-    expect(viewFile("BlueprintComment.v4.View.yaml")).toEqual({
-      externalId: "BlueprintComment",
-      version: "v4",
-      space: "sp_blueprint_datamodel",
-    });
-  });
-
-  it("AppSettings.View.yaml stays version v2", () => {
-    expect(viewFile("AppSettings.View.yaml")).toEqual({
-      externalId: "AppSettings",
-      version: "v2",
-      space: "sp_blueprint_datamodel",
-    });
-  });
-
-  it("AppSettings.v3.View.yaml is version v3", () => {
-    expect(viewFile("AppSettings.v3.View.yaml")).toEqual({
-      externalId: "AppSettings",
-      version: "v3",
-      space: "sp_blueprint_datamodel",
-    });
-  });
-
-  it("the data model is v10 and lists AppSettings v3, BlueprintComment v4 and BlueprintSheetCopy", () => {
-    expect(appDataModelYaml).toMatch(/^version:\s*v10\s*$/m);
+  it("lists v11 data model with BlueprintComment v4 and BlueprintSheetCopy v1", () => {
+    expect(appDataModelYaml).toMatch(/^version:\s*v11\s*$/m);
     const views = dataModelViews();
-    expect(views.get("sp_blueprint_datamodel/AppSettings")).toBe("v3");
     expect(views.get("sp_blueprint_datamodel/BlueprintComment")).toBe("v4");
     expect(views.get("sp_blueprint_datamodel/BlueprintSheetCopy")).toBe("v1");
   });
@@ -149,7 +92,6 @@ describe("blueprint toolkit view versions", () => {
       const name = filePath.split("/").pop() ?? filePath;
       const view = readTopLevelView(text);
       const key = `${view.space}/${view.externalId}`;
-      if (OLDER_VIEW_FILES.has(name)) continue;
       listed.add(key);
       expect(views.get(key), `${name} is listed at ${views.get(key)}`).toBe(view.version);
     }

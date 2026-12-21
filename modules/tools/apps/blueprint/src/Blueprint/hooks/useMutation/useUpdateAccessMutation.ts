@@ -13,7 +13,7 @@ export type UpdateAccessParams = {
   accessType?: AccessType;
 };
 
-export const useUpdateAccessMutation = (
+const useUpdateAccessMutation = (
   options?: Omit<UseMutationOptions<boolean, Error, UpdateAccessParams, unknown>, "mutationFn">
 ) => {
   const { blueprintService } = useServiceContext();

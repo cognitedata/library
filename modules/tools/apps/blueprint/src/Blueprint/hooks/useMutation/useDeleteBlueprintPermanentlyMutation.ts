@@ -1,10 +1,12 @@
+import {
+  type OptimisticListRemovalContext,
+  optimisticallyRemoveFromBlueprintList,
+  restoreRemovedToBlueprintList,
+} from "@/Blueprint/hooks/useMutation/optimisticListMutation";
 import { requireBlueprintService } from "@/Blueprint/hooks/useQuery/queryUtils";
 import {
-  type RecentlyDeletedMutationContext,
   forgetLeftRecentlyDeleted,
-  putBackInRecentlyDeletedList,
   rememberLeftRecentlyDeleted,
-  removeFromRecentlyDeletedList,
   useListDeletedBlueprintsName,
 } from "@/Blueprint/hooks/useQuery/useListDeletedBlueprintsQuery";
 import { useServiceContext } from "@/Blueprint/providers/ServiceProvider";
@@ -24,7 +26,7 @@ export function useDeleteBlueprintPermanentlyMutation() {
   const toastContext = useOptionalToast();
   const setPendingOps = useSetRecoilState(pendingBlueprintOpsAtom);
 
-  return useMutation<void, Error, string, RecentlyDeletedMutationContext>({
+  return useMutation<void, Error, string, OptimisticListRemovalContext>({
     mutationKey: deleteBlueprintPermanentlyMutationKey,
     mutationFn: async (id) => {
       await requireBlueprintService(blueprintService).delete(id);
@@ -35,7 +37,7 @@ export function useDeleteBlueprintPermanentlyMutation() {
         deleting: prev.deleting.includes(id) ? prev.deleting : [...prev.deleting, id],
       }));
       rememberLeftRecentlyDeleted(id, { pending: true });
-      return removeFromRecentlyDeletedList(queryClient, id);
+      return optimisticallyRemoveFromBlueprintList(queryClient, [useListDeletedBlueprintsName], id);
     },
     onSuccess: (_data, id, context) => {
       rememberLeftRecentlyDeleted(id);
@@ -52,7 +54,7 @@ export function useDeleteBlueprintPermanentlyMutation() {
     },
     onError: (error, id, context) => {
       forgetLeftRecentlyDeleted(id);
-      putBackInRecentlyDeletedList(queryClient, id, context);
+      restoreRemovedToBlueprintList(queryClient, [useListDeletedBlueprintsName], id, context);
       toastContext?.showToast({
         title: `Failed to delete blueprint permanently: ${error?.message || "Unknown error"}`,
         variant: "error",

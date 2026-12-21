@@ -1,35 +1,14 @@
 import { Button, Flex, Icon, Input } from "@cognite/cogs.js";
 import { useRecoilState } from "recoil";
-import styled from "styled-components";
 
 import { useDebounce } from "@/Blueprint/hooks/useDebounce";
 
 import { SearchNavigator } from "./SearchNavigator";
 import { Selector } from "./Selector";
-import { NavigatorWrapper } from "./elements";
 import { navigatorSearchStringAtom } from "./state";
 import type { NavigatorProps } from "./types";
 
 const SEARCH_STRING_DEBOUNCE_MS = 100;
-
-const SearchInputWrap = styled.div<{ $hasClear?: boolean }>`
-  position: relative;
-  width: 100%;
-
-  input {
-    padding-right: ${({ $hasClear }) => ($hasClear ? "36px" : undefined)};
-  }
-`;
-
-const ClearSearchButton = styled(Button)`
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 4px !important;
-  min-width: 28px;
-  min-height: 28px;
-`;
 
 export const Navigator = ({
   shapes,
@@ -45,9 +24,9 @@ export const Navigator = ({
   const debouncedSearchString = useDebounce(searchString, SEARCH_STRING_DEBOUNCE_MS);
 
   return (
-    <NavigatorWrapper>
-      <Flex style={{ padding: 16, flexShrink: 0 }} gap={8}>
-        <SearchInputWrap $hasClear={searchString.length > 0}>
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <Flex className="shrink-0 p-4" gap={8}>
+        <div className={`relative w-full ${searchString.length > 0 ? "[&_input]:pr-9" : ""}`}>
           <Input
             fullWidth
             icon="Search"
@@ -56,17 +35,18 @@ export const Navigator = ({
             onChange={(e) => setSearchString(e.target.value)}
           />
           {searchString.length > 0 ? (
-            <ClearSearchButton
+            <Button
               type="ghost"
               size="small"
               aria-label="Clear search"
               title="Clear search"
+              className="!p-1 absolute top-1/2 right-1 min-h-[28px] min-w-[28px] -translate-y-1/2"
               onClick={() => setSearchString("")}
             >
               <Icon type="Close" size={16} />
-            </ClearSearchButton>
+            </Button>
           ) : null}
-        </SearchInputWrap>
+        </div>
       </Flex>
       {debouncedSearchString.length > 0 ? (
         <SearchNavigator
@@ -87,6 +67,6 @@ export const Navigator = ({
           onOpenPopulateDocuments={onOpenPopulateDocuments}
         />
       )}
-    </NavigatorWrapper>
+    </div>
   );
 };

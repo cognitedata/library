@@ -8,6 +8,7 @@ import {
   resolveTsDisplayRuleGroupIds,
   shouldShowRuleForInspectorContext,
 } from "@/Blueprint/utils/rule-thresholds";
+import { areComplementRuleExpressions } from "@/Blueprint/utils/ruleExpressionAst";
 
 /** Rule detail values keyed by rule-detail field key (`rule:basis`, ...). */
 export type RuleDetailValues = Partial<Record<string, string>>;
@@ -34,54 +35,8 @@ function metadataText(metadata: Record<string, unknown> | undefined, key: string
   return undefined;
 }
 
-const NUMBER = String.raw`-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?`;
-const IDENT = String.raw`[A-Za-z_]\w*`;
-const SINGLE_COMPARISON = new RegExp(String.raw`^(${IDENT})\s*(<=|>=|<|>)\s*(${NUMBER})$`);
-const OUTSIDE_RANGE = new RegExp(
-  String.raw`^(${IDENT})\s*<\s*(${NUMBER})\s*\|\|\s*\1\s*>\s*(${NUMBER})$`
-);
-const INSIDE_RANGE = new RegExp(
-  String.raw`^(${IDENT})\s*>=\s*(${NUMBER})\s*&&\s*\1\s*<=\s*(${NUMBER})$`
-);
-const EQUALITY = new RegExp(String.raw`^(${IDENT})\s*(==|!=)\s*(true|false|${NUMBER})$`);
-const OPPOSITE_OPERATOR: Record<string, string> = { "<": ">=", ">=": "<", ">": "<=", "<=": ">" };
-
-/**
- * The expression that fires exactly when `expression` does not, for the shapes the spreadsheet
- * import writes (one-sided threshold, outside/inside a range) and for equality checks.
- * Undefined for anything else.
- */
-function complementExpression(expression: string | undefined): string | undefined {
-  const text = expression?.trim();
-  if (!text) return undefined;
-  const single = SINGLE_COMPARISON.exec(text);
-  if (single) return `${single[1]} ${OPPOSITE_OPERATOR[single[2]!]} ${single[3]}`;
-  const equality = EQUALITY.exec(text);
-  if (equality) {
-    const [, property, operator, operand] = equality;
-    if (operator === "==" && (operand === "true" || operand === "false")) {
-      return `${property} ${operator} ${operand === "true" ? "false" : "true"}`;
-    }
-    return `${property} ${operator === "==" ? "!=" : "=="} ${operand}`;
-  }
-  const outside = OUTSIDE_RANGE.exec(text);
-  if (outside) return `${outside[1]} >= ${outside[2]} && ${outside[1]} <= ${outside[3]}`;
-  const inside = INSIDE_RANGE.exec(text);
-  if (inside) return `${inside[1]} < ${inside[2]} || ${inside[1]} > ${inside[3]}`;
-  return undefined;
-}
-
-function normalizeExpression(expression: string | undefined): string | undefined {
-  return expression?.trim().replace(/\s+/g, " ");
-}
-
-function isComplementOf(a: Rule<RuleOutput>, b: Rule<RuleOutput>): boolean {
-  const complement = normalizeExpression(complementExpression(normalizeExpression(a.expression)));
-  return complement !== undefined && complement === normalizeExpression(b.expression);
-}
-
 function areComplements(a: Rule<RuleOutput>, b: Rule<RuleOutput>): boolean {
-  return isComplementOf(a, b) || isComplementOf(b, a);
+  return areComplementRuleExpressions(a.expression, b.expression);
 }
 
 /** The imported breach/within counterpart of `rule`, or undefined when it is missing or ambiguous. */

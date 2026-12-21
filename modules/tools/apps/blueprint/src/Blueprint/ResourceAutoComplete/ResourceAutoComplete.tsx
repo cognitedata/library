@@ -19,7 +19,7 @@ import {
   searchAssets,
   searchTimeSeries,
 } from "@/utils/cdf/cdm-helpers";
-import { LAYERS } from "@/utils/layers";
+import { LAYER_CLASS } from "@/utils/layers";
 import { createLogger } from "@/utils/logger";
 import { useCogniteSdk } from "@cognite/app-sdk/react";
 import { Icon } from "@cognite/cogs.js";
@@ -28,69 +28,8 @@ import debounce from "lodash/debounce";
 import type { FC } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import styled from "styled-components";
 
 const log = createLogger("ResourceAutoComplete");
-
-const DropdownWrapper = styled.div`
-  width: 100%;
-  position: relative;
-`;
-
-const SearchInput = styled.input`
-  width: 100%;
-  padding: 8px 12px 8px 36px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  outline: none;
-  
-  &:focus {
-    border-color: #0073e6;
-  }
-`;
-
-const SearchInputWrapper = styled.div`
-  position: relative;
-  width: 100%;
-  
-  svg {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #666;
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-  }
-`;
-
-const DropdownMenu = styled.div<{ $top: number; $left: number; $width: number }>`
-  position: fixed;
-  top: ${(props) => props.$top}px;
-  left: ${(props) => props.$left}px;
-  width: ${(props) => props.$width}px;
-  max-height: 300px;
-  overflow-y: auto;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  z-index: ${LAYERS.popup};
-`;
-
-const MenuItem = styled.div<{ $disabled?: boolean }>`
-  padding: 10px 12px;
-  cursor: ${(props) => (props.$disabled ? "default" : "pointer")};
-  color: ${(props) => (props.$disabled ? "#9ca3af" : "#374151")};
-  font-size: 14px;
-  
-  &:hover {
-    background: ${(props) => (props.$disabled ? "transparent" : "#f3f4f6")};
-  }
-`;
 
 /** Where a resource is already used, by `resourceUsageKey` (`space:externalId`). */
 export type ResourceUsage = {
@@ -521,13 +460,15 @@ export const ResourceAutoComplete: FC<ResourceAutoCompleteProps> = ({
     if (!isOpen) return null;
 
     const content = isLoading ? (
-      <MenuItem $disabled>Loading...</MenuItem>
+      <div className="cursor-default px-3 py-2.5 text-sm text-gray-400">Loading...</div>
     ) : sortedOptions.length > 0 ? (
       sortedOptions.map((option, index) => {
         const mark = usageMark(option, usage);
         return (
-          <MenuItem
+          <button
+            type="button"
             key={`option-${resourceUsageKey(option.space, option.value.externalId ?? String(index))}`}
+            className="block w-full cursor-pointer border-0 bg-transparent px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-100"
             onClick={() => handleSelect(option)}
           >
             <div className="flex items-center justify-between gap-2">
@@ -541,42 +482,46 @@ export const ResourceAutoComplete: FC<ResourceAutoCompleteProps> = ({
             {option.detail ? (
               <div className="min-w-0 break-words text-xs text-gray-500">{option.detail}</div>
             ) : null}
-          </MenuItem>
+          </button>
         );
       })
     ) : inputValue.trim() ? (
-      <MenuItem $disabled>No results found</MenuItem>
+      <div className="cursor-default px-3 py-2.5 text-sm text-gray-400">No results found</div>
     ) : null;
 
     if (!content) return null;
 
     return createPortal(
-      <DropdownMenu
-        $top={dropdownPosition.top}
-        $left={dropdownPosition.left}
-        $width={dropdownPosition.width}
+      <div
+        className={`fixed max-h-[300px] overflow-y-auto rounded-md border border-gray-200 bg-white shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-2px_rgba(0,0,0,0.05)] ${LAYER_CLASS.popup}`}
+        style={{
+          top: dropdownPosition.top,
+          left: dropdownPosition.left,
+          width: dropdownPosition.width,
+        }}
         data-resource-autocomplete="menu"
       >
         {content}
-      </DropdownMenu>,
+      </div>,
       document.body
     );
   };
 
   return (
-    <DropdownWrapper data-resource-autocomplete="wrapper">
-      <SearchInputWrapper>
+    <div className="relative w-full" data-resource-autocomplete="wrapper">
+      <div className="relative w-full [&_svg]:pointer-events-none [&_svg]:absolute [&_svg]:top-1/2 [&_svg]:left-3 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:-translate-y-1/2 [&_svg]:text-[#666]">
         <Icon type="Search" />
-        <SearchInput
+        <input
           ref={inputRef}
           id={inputId}
+          className="w-full rounded border border-[#ccc] py-2 pr-3 pl-9 text-sm leading-[1.5] outline-none focus:border-[#0073e6]"
           placeholder={placeholder}
           value={inputValue}
           onChange={handleInputChange}
           onFocus={handleFocus}
         />
-      </SearchInputWrapper>
+      </div>
       {renderDropdownMenu()}
-    </DropdownWrapper>
+    </div>
   );
 };

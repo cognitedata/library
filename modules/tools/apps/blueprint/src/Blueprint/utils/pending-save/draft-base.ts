@@ -14,7 +14,7 @@ import { type OrnateShapeObject, flattenOrnateExport } from "@/ornate/ornate";
  *
  * Hashes are of the definition as a load gives it (`normalizeAsLoaded`, shapes without Konva's
  * default stroke width). Bases written by older builds hashed the items as they were; the merge
- * accepts either (`DraftItem.legacyHash`). The stored format is the same either way.
+ * accepts the current hash. The stored format is the same either way.
  */
 export type DraftBase = {
   shapes: Record<string, string>;
@@ -29,11 +29,6 @@ export type DraftItem<T = unknown> = {
   value: T;
   /** Hash of the item as a load gives it: what "same" means. */
   hash: string;
-  /**
-   * Hash of the item exactly as it was given, before any normalisation: how older builds hashed
-   * their bases. Only used to recognise an unchanged item against such a base.
-   */
-  legacyHash?: string;
 };
 
 const SKIPPED_KEYS = new Set(["zIndex"]);
@@ -195,8 +190,7 @@ export type IndexedShapes = {
 function indexList(
   shapes: OrnateShapeObject[],
   keyOf: (id: string) => string,
-  hashOf: (shape: OrnateShapeObject) => string,
-  legacyHashOf: (shape: OrnateShapeObject) => string
+  hashOf: (shape: OrnateShapeObject) => string
 ): { items: DraftItem<OrnateShapeObject>[]; loose: OrnateShapeObject[] } {
   const items: DraftItem<OrnateShapeObject>[] = [];
   const loose: OrnateShapeObject[] = [];
@@ -213,7 +207,6 @@ function indexList(
       label: shapeLabel(shape),
       value: shape,
       hash: hashOf(shape),
-      legacyHash: legacyHashOf(shape),
     });
   }
   return { items, loose };
@@ -223,11 +216,7 @@ export function indexShapes(shapes: OrnateShapeObject[] | undefined): IndexedSha
   const top = indexList(
     shapes ?? [],
     (id) => `s:${id}`,
-    (shape) => (isDrawingWrapperShape(shape) ? wrapperOwnHash(shape) : shapeHash(shape)),
-    (shape) =>
-      isDrawingWrapperShape(shape)
-        ? hashValue({ className: shape.className, attrs: shape.attrs })
-        : hashValue(shape)
+    (shape) => (isDrawingWrapperShape(shape) ? wrapperOwnHash(shape) : shapeHash(shape))
   );
   const childrenByWrapper: IndexedShapes["childrenByWrapper"] = new Map();
   for (const item of top.items) {
@@ -235,7 +224,7 @@ export function indexShapes(shapes: OrnateShapeObject[] | undefined): IndexedSha
     const wrapperId = shapeId(item.value) as string;
     childrenByWrapper.set(
       wrapperId,
-      indexList(item.value.children ?? [], (id) => childKey(wrapperId, id), shapeHash, hashValue)
+      indexList(item.value.children ?? [], (id) => childKey(wrapperId, id), shapeHash)
     );
   }
   return { items: top.items, loose: top.loose, childrenByWrapper };
@@ -375,7 +364,7 @@ export function buildDraftBase(
     if (cached) return cached;
   }
   const shapes: Record<string, string> = {};
-  const loaded = normalizeAsLoaded(def).definition;
+  const loaded = normalizeAsLoaded(def);
   const idx = indexShapes(loaded.ornateShapes);
   for (const item of idx.items) shapes[item.key] = item.hash;
   for (const kids of idx.childrenByWrapper.values()) {

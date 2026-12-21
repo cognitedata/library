@@ -190,19 +190,6 @@ properties:
     containerPropertyIdentifier: shapeConfig
     name: Shape Config
     description: Shape-specific ornate rendering config (pathData, radius, points, children, parentFileId, etc.). Filter fields are top-level properties.
-  attributes:
-    container:
-      type: container
-      space: sp_blueprint_datamodel
-      externalId: CanvasShape
-    containerPropertyIdentifier: attributes
-    name: Shape Attributes
-    description: Resource bindings used by blueprint rules on this shape
-    source:
-      type: view
-      space: sp_blueprint_datamodel
-      externalId: CanvasShapeAttribute
-      version: v2
   pageNumber:
     container:
       type: container

@@ -30,6 +30,7 @@ import { useCogniteSdk } from "@cognite/app-sdk/react";
 import type { Datapoints, Timeseries } from "@cognite/sdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import chroma from "chroma-js";
+import type Konva from "konva";
 import {
   type MutableRefObject,
   startTransition,
@@ -139,33 +140,10 @@ const SELF_HEAL_REPEAT_MS = 60_000;
 const SELF_HEAL_DELAY_MS = 50;
 
 export {
-  RULE_EVAL_STAGE_HYDRATED_EVENT,
   RULE_TOGGLE_CANVAS_VISIBLE_EVENT,
   SCHEDULE_RULE_STATE_EVAL_EVENT,
-  TOGGLE_FETCH_SUPPRESS_MS,
-  buildRuleBindingsKey,
-  buildRuleEvaluationQueryKey,
   computeRuleEnabledSig,
-  executeRelationPrefetch,
-  collectEnabledAssetScalarBindingPropertyKeys,
-  getAdditiveOnlyBindingGroupIds,
-  hasNewRuleGroupsInSig,
-  hasReverseRelationRules,
-  isDatapointExtractor,
-  isVirtualLatestValueProperty,
-  linkedAssetInstanceSpace,
-  linkedShapeKeysFromBlueprint,
-  mergeDatapointsSeries,
-  mergeResourcesByExternalId,
-  normalizeAttributeValue,
-  parsePropertyBindings,
-  resolveBlueprintRefForEval,
-  ruleEvalDmConfigKey,
-  ruleEvalFetchCacheHit,
-  shouldSuppressFetchChangedAfterCachedPass,
 } from "./useRuleGroupEvaluation.lib";
-
-export { shapeKeysAssignedToGroups } from "./useRuleGroupEvaluation.lib";
 
 const log = createLogger("useRuleGroupEvaluation");
 
@@ -198,13 +176,53 @@ export type RuleGroupEvaluationExtras = {
   > | null>;
 };
 
+type LinkedRefMap = Map<
+  string,
+  { space: string; externalId: string; resourceType: "asset" | "timeseries" | "file" }
+>;
+
+function buildLinkedRefs(
+  bp: BlueprintDefinition | undefined,
+  stage: Konva.Stage | undefined,
+  spaces: { assetSpace?: string; timeSeriesSpace?: string; fileSpace?: string }
+): LinkedRefMap {
+  const shapeLinkedRefByShapeKey: LinkedRefMap = new Map();
+  for (const raw of flattenOrnateExport(bp?.ornateShapes)) {
+    const attrs = raw.attrs as LinkedShapeAttrs & { id?: string };
+    if (!attrs?.id) continue;
+    const linkedRef = linkedRefFromShapeAttrs(attrs, spaces);
+    if (linkedRef) shapeLinkedRefByShapeKey.set(String(attrs.id), linkedRef);
+  }
+  enrichShapeLinkedRefFromKonvaStage(stage, shapeLinkedRefByShapeKey, bp?.shapeRuleGroups);
+  return shapeLinkedRefByShapeKey;
+}
+
+function buildEvalContext(
+  bp: BlueprintDefinition | undefined,
+  stage: Konva.Stage | undefined,
+  bindingViewKinds: ReadonlyMap<string, ResourceKind | undefined> | undefined,
+  linkedRefByShapeKey: LinkedRefMap | null
+): EvalRuleGroupContext {
+  const ruleGroups = bp?.ruleGroups ?? [];
+  return {
+    blueprint: bp,
+    effectiveShapeRuleGroups: inheritDiagramAnnotationShapeRuleGroups({
+      ornateShapes: bp?.ornateShapes ?? [],
+      shapeRuleGroups: bp?.shapeRuleGroups ?? {},
+      ruleGroups,
+      ruleBundles: bp?.ruleBundles,
+    }),
+    stage,
+    targeting: buildRuleTargeting({ ruleGroups, ruleBundles: bp?.ruleBundles }, bindingViewKinds),
+    linkedRefByShapeKey,
+  };
+}
+
 /** A link change that never gets values for its shape is evaluated after this long anyway. */
 const LINK_PAINT_MAX_WAIT_MS = 10_000;
 
 export const useRuleGroupEvaluation = (
   blueprint?: BlueprintDefinition,
-  onSuccess?: (shapeKey: string, output: RuleOutput[]) => void,
-  onError?: (shapeKey: string, error: string) => void,
   enabled = true,
   onBatchSuccess?: (
     outputs: Record<string, RuleOutput[]>,
@@ -368,12 +386,8 @@ export const useRuleGroupEvaluation = (
     [ruleGroups]
   );
 
-  // Store callbacks in refs to avoid dependency issues
-  const onSuccessRef = useRef(onSuccess);
-  const onErrorRef = useRef(onError);
+  // Store callback in ref to avoid dependency issues
   const onBatchSuccessRef = useRef(onBatchSuccess);
-  /** Wall time when the latest queryFn finished — used for accurate B1 scheduling-gap logs. */
-  const queryFnEndedAtRef = useRef<number>(0);
   /** Survives React Query refetch clears — used for incremental binding fetch + cache hits. */
   const lastSuccessfulAttributeDataRef = useRef<AttributeData | null>(null);
   const lastSuccessfulBindingsKeyRef = useRef<string | null>(null);
@@ -438,10 +452,8 @@ export const useRuleGroupEvaluation = (
     return keys;
   };
   useEffect(() => {
-    onSuccessRef.current = onSuccess;
-    onErrorRef.current = onError;
     onBatchSuccessRef.current = onBatchSuccess;
-  }, [onSuccess, onError, onBatchSuccess]);
+  }, [onBatchSuccess]);
 
   const lastEvalBlueprintIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -485,26 +497,11 @@ export const useRuleGroupEvaluation = (
       const tsViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Time Series");
       const fileViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "File");
 
-      const shapeLinkedRefByShapeKey = new Map<
-        string,
-        { space: string; externalId: string; resourceType: "asset" | "timeseries" | "file" }
-      >();
-      for (const raw of flattenOrnateExport(bp?.ornateShapes)) {
-        const attrs = raw.attrs as LinkedShapeAttrs & { id?: string };
-        if (!attrs?.id) continue;
-        const linkedRef = linkedRefFromShapeAttrs(attrs, {
-          assetSpace: assetViewCfg?.space,
-          timeSeriesSpace: tsViewCfg?.space,
-          fileSpace: fileViewCfg?.space,
-        });
-        if (linkedRef) shapeLinkedRefByShapeKey.set(String(attrs.id), linkedRef);
-      }
-
-      enrichShapeLinkedRefFromKonvaStage(
-        ornateViewerRef?.current?.stage,
-        shapeLinkedRefByShapeKey,
-        bp?.shapeRuleGroups
-      );
+      const shapeLinkedRefByShapeKey = buildLinkedRefs(bp, ornateViewerRef?.current?.stage, {
+        assetSpace: assetViewCfg?.space,
+        timeSeriesSpace: tsViewCfg?.space,
+        fileSpace: fileViewCfg?.space,
+      });
 
       const eagerCatalog = await buildDataSourceCatalog(client, {
         kind: "asset",
@@ -555,18 +552,12 @@ export const useRuleGroupEvaluation = (
       const prefetchBindingsKey = buildRuleBindingsKey(bp.ruleGroups);
       lastRelationPrefetchBindingsKeyRef.current = prefetchBindingsKey;
 
-      const eagerContext: EvalRuleGroupContext = {
-        blueprint: bp,
-        effectiveShapeRuleGroups: inheritDiagramAnnotationShapeRuleGroups({
-          ornateShapes: bp.ornateShapes ?? [],
-          shapeRuleGroups: bp.shapeRuleGroups ?? {},
-          ruleGroups: bp.ruleGroups ?? [],
-          ruleBundles: bp.ruleBundles,
-        }),
-        stage: eagerPrefetchStage,
-        targeting: buildRuleTargeting(bp, eagerCatalog.bindingViewKinds),
-        linkedRefByShapeKey: shapeLinkedRefByShapeKey,
-      };
+      const eagerContext = buildEvalContext(
+        bp,
+        eagerPrefetchStage,
+        eagerCatalog.bindingViewKinds,
+        shapeLinkedRefByShapeKey
+      );
 
       const uniqueAssetCount = countUniqueLinkedAssetRefs(shapeLinkedRefByShapeKey);
       const eagerPrefetchAllAssets = uniqueAssetCount <= EAGER_RELATION_PREFETCH_MAX_UNIQUE_ASSETS;
@@ -711,37 +702,19 @@ export const useRuleGroupEvaluation = (
         cachedAgeMs: Date.now() - lastSuccessfulFetchAtRef.current,
       })
     ) {
-      log.debug("Rule eval fetch skipped — bindings unchanged (cache hit)");
       return cachedAttributeData!;
     }
 
-    // request→start is logged in runPass("fetch") in the eval useEffect, not here.
-    log.debug("Rule eval fetch starting");
     const assetViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Asset");
     const tsViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "Time Series");
     const fileViewCfg = resolvedAppView(appDmConfig ?? getAppSettingsFromNode(), "File");
 
     /** Linked DMS instance (space + externalId) per shape — required for correct instances.retrieve. */
-    const shapeLinkedRefByShapeKey = new Map<
-      string,
-      { space: string; externalId: string; resourceType: "asset" | "timeseries" | "file" }
-    >();
-    for (const raw of flattenOrnateExport(bp?.ornateShapes)) {
-      const attrs = raw.attrs as LinkedShapeAttrs & { id?: string };
-      if (!attrs?.id) continue;
-      const linkedRef = linkedRefFromShapeAttrs(attrs, {
-        assetSpace: assetViewCfg?.space,
-        timeSeriesSpace: tsViewCfg?.space,
-        fileSpace: fileViewCfg?.space,
-      });
-      if (linkedRef) shapeLinkedRefByShapeKey.set(String(attrs.id), linkedRef);
-    }
-
-    enrichShapeLinkedRefFromKonvaStage(
-      ornateViewerRef?.current?.stage,
-      shapeLinkedRefByShapeKey,
-      bp?.shapeRuleGroups
-    );
+    const shapeLinkedRefByShapeKey = buildLinkedRefs(bp, ornateViewerRef?.current?.stage, {
+      assetSpace: assetViewCfg?.space,
+      timeSeriesSpace: tsViewCfg?.space,
+      fileSpace: fileViewCfg?.space,
+    });
 
     applyLinkOverrides(shapeLinkedRefByShapeKey, linkOverridesRef.current, bp?.ornateShapes, {
       assetSpace: assetViewCfg?.space,
@@ -776,21 +749,12 @@ export const useRuleGroupEvaluation = (
 
     const ruleGroupById = new Map(evalRuleGroups.map((ruleSet) => [ruleSet.id, ruleSet]));
     // Fetch for every group whatever its on/off state, so the cache is complete for any toggle.
-    const fetchContext: EvalRuleGroupContext = {
-      blueprint: bp,
-      effectiveShapeRuleGroups: inheritDiagramAnnotationShapeRuleGroups({
-        ornateShapes: bp?.ornateShapes ?? [],
-        shapeRuleGroups: evalShapeRuleGroups ?? {},
-        ruleGroups: evalRuleGroups,
-        ruleBundles: bp?.ruleBundles,
-      }),
-      stage: ornateViewerRef?.current?.stage,
-      targeting: buildRuleTargeting(
-        { ruleGroups: evalRuleGroups, ruleBundles: bp?.ruleBundles },
-        bindingViewKinds
-      ),
-      linkedRefByShapeKey: shapeLinkedRefByShapeKey,
-    };
+    const fetchContext = buildEvalContext(
+      bp,
+      ornateViewerRef?.current?.stage,
+      bindingViewKinds,
+      shapeLinkedRefByShapeKey
+    );
     const bindingsByShape = new Map<string, PropertyBinding[]>();
     const shapeKeysForBindings = new Set<string>([
       ...Object.keys(evalShapeRuleGroups || {}),
@@ -897,7 +861,16 @@ export const useRuleGroupEvaluation = (
       })
     );
 
-    queryFnEndedAtRef.current = performance.now();
+    const commitSuccessfulFetch = (result: AttributeData, incomplete: boolean): AttributeData => {
+      lastSuccessfulAttributeDataRef.current = result;
+      lastSuccessfulBindingsKeyRef.current = currentBindingsKey;
+      lastSuccessfulSrgSigRef.current = currentSrgSig;
+      lastSuccessfulEnabledSigRef.current = currentEnabledSig;
+      lastSuccessfulDmKeyRef.current = currentDmKey;
+      lastSuccessfulFetchAtRef.current = Date.now();
+      scheduleIncompleteRetry(incomplete);
+      return result;
+    };
 
     if (useIncrementalFetch && priorFetchData) {
       const mergedBindings: Record<string, Record<string, RuleValue>> = {
@@ -928,14 +901,10 @@ export const useRuleGroupEvaluation = (
         incompleteByShape: mergedIncomplete,
         fetchedAt: Date.now(),
       };
-      lastSuccessfulAttributeDataRef.current = mergedResult;
-      lastSuccessfulBindingsKeyRef.current = currentBindingsKey;
-      lastSuccessfulSrgSigRef.current = currentSrgSig;
-      lastSuccessfulEnabledSigRef.current = currentEnabledSig;
-      lastSuccessfulDmKeyRef.current = currentDmKey;
-      lastSuccessfulFetchAtRef.current = Date.now();
-      scheduleIncompleteRetry(fetchIncomplete || Object.keys(mergedIncomplete).length > 0);
-      return mergedResult;
+      return commitSuccessfulFetch(
+        mergedResult,
+        fetchIncomplete || Object.keys(mergedIncomplete).length > 0
+      );
     }
 
     const fullResult: AttributeData = {
@@ -958,14 +927,7 @@ export const useRuleGroupEvaluation = (
       incompleteByShape,
       fetchedAt: Date.now(),
     };
-    lastSuccessfulAttributeDataRef.current = fullResult;
-    lastSuccessfulBindingsKeyRef.current = currentBindingsKey;
-    lastSuccessfulSrgSigRef.current = currentSrgSig;
-    lastSuccessfulEnabledSigRef.current = currentEnabledSig;
-    lastSuccessfulDmKeyRef.current = currentDmKey;
-    lastSuccessfulFetchAtRef.current = Date.now();
-    scheduleIncompleteRetry(fetchIncomplete);
-    return fullResult;
+    return commitSuccessfulFetch(fullResult, fetchIncomplete);
   };
 
   const ruleEvalQueryEnabled = enabled && !isAppConfigLoading;
@@ -1087,18 +1049,12 @@ export const useRuleGroupEvaluation = (
         isRuleGroupEffectivelyOff(rg, bpRuleBundles);
 
       const passKinds = bindingViewKindsRef.current;
-      const passContext: EvalRuleGroupContext = {
-        blueprint: bp,
-        effectiveShapeRuleGroups: inheritDiagramAnnotationShapeRuleGroups({
-          ornateShapes: bp?.ornateShapes ?? [],
-          shapeRuleGroups: shapeRuleGroups ?? {},
-          ruleGroups,
-          ruleBundles: bp?.ruleBundles,
-        }),
-        stage: ornateViewerRef?.current?.stage,
-        targeting: buildRuleTargeting({ ruleGroups, ruleBundles: bp?.ruleBundles }, passKinds),
-        linkedRefByShapeKey: shapeLinkedRefByShapeKeyRef.current,
-      };
+      const passContext = buildEvalContext(
+        bp,
+        ornateViewerRef?.current?.stage,
+        passKinds,
+        shapeLinkedRefByShapeKeyRef.current
+      );
       const ruleGroupIdsForShape = (key: string) =>
         resolveEvalRuleGroupIdsForShape(key, passContext);
       const linkedShapeKeySetEarly = linkedKeysWithOverrides(bp);
@@ -1127,19 +1083,8 @@ export const useRuleGroupEvaluation = (
         lastRelationPrefetchBindingsKeyRef.current = relationBindingsKey;
 
         // "toggle → eval loop start": set by scheduleRefetch in Blueprint.tsx, consumed once here.
-        // Measured in the eval useEffect (not queryFn) so it covers the dedup case: when React
-        // Query returns the in-flight promise for a refetch() called during an ongoing fetch,
-        // no new queryFn starts, but this effect still fires when that fetch completes.
-        const requestedAt = lastEvalRequestedAtRef?.current ?? 0;
-        if (requestedAt > 0) {
-          log.debug(`Rule eval request→eval: ${(performance.now() - requestedAt).toFixed(0)}ms`);
-          lastEvalRequestedAtRef!.current = 0;
-        }
-        if (queryFnEndedAtRef.current > 0) {
-          const schedulingGapMs = performance.now() - queryFnEndedAtRef.current;
-          if (schedulingGapMs < 10_000) {
-            log.debug(`Rule eval scheduling gap: ${schedulingGapMs.toFixed(0)}ms`);
-          }
+        if (lastEvalRequestedAtRef && lastEvalRequestedAtRef.current > 0) {
+          lastEvalRequestedAtRef.current = 0;
         }
 
         const shapeLinkedRef = shapeLinkedRefByShapeKeyRef.current;
@@ -1165,13 +1110,11 @@ export const useRuleGroupEvaluation = (
         bumpRelationCacheEpoch();
       }
       if (pass === "assignments") {
-        log.debug("Rule eval assignments-only pass");
         // Annotation inheritance can populate shapeRuleGroups AFTER the initial
         // runPass("fetch") already ran and found no assignments. If relation rules
         // exist and the cache is empty, fetch now so the eval loop has data.
         const hasRelation = hasReverseRelationRules(bp);
         if (hasRelation && relationDataCacheRef.current.size === 0) {
-          log.debug("Rule eval assignments pass: relation cache empty, fetching relation data");
           const shapeLinkedRef = shapeLinkedRefByShapeKeyRef.current;
           const currentBlueprintId = bp?.externalId ?? bp?.id;
           await executeRelationPrefetch({
@@ -1344,7 +1287,6 @@ export const useRuleGroupEvaluation = (
               return;
             }
             selfHealRef.current = { sig: missingSig, at: Date.now() };
-            log.debug(`Rule eval: ${analysis.missing.size} shape(s) lack values — fetching`);
             forceRuleEvalFetchRef.current = true;
             void refetchRuleEvalRef.current();
           }, SELF_HEAL_DELAY_MS);
@@ -1675,14 +1617,7 @@ export const useRuleGroupEvaluation = (
       // Build batch outputs for canvas callback
       const batchOutputs: Record<string, RuleOutput[]> = {};
       result.forEach((x) => {
-        if (x.errors && x.errors.length > 0 && onErrorRef.current) {
-          x.errors.forEach((error) => {
-            onErrorRef.current!(x.shapeKey, error);
-          });
-        } else {
-          if (onSuccessRef.current) onSuccessRef.current(x.shapeKey, x.output); // keep compat
-          batchOutputs[x.shapeKey] = x.output;
-        }
+        batchOutputs[x.shapeKey] = x.output;
       });
       // Canvas first — Blueprint runs scheduleSidebarPublish only after visible paint completes.
       const publishSidebarEval = () => {
@@ -1701,9 +1636,6 @@ export const useRuleGroupEvaluation = (
         }
         if (skipSidebarPublishCountRef.current > 0) {
           skipSidebarPublishCountRef.current -= 1;
-          log.debug(
-            `Rule eval sidebar publish skipped (structural defer, ${skipSidebarPublishCountRef.current} remaining)`
-          );
           return;
         }
 
@@ -1765,9 +1697,6 @@ export const useRuleGroupEvaluation = (
           queryResult.data
         );
         if (hasNewKeys) {
-          log.debug(
-            "Rule eval fetchChanged inside suppress window has new shape keys — running immediately"
-          );
           if (deferredFetchPassTimerRef.current !== undefined) {
             window.clearTimeout(deferredFetchPassTimerRef.current);
             deferredFetchPassTimerRef.current = undefined;
@@ -1785,15 +1714,9 @@ export const useRuleGroupEvaluation = (
         const dataSigChanged =
           lastPassDataSigRef.current !== null && lastPassDataSigRef.current !== currentDataSig;
         if (dataSigChanged && deferredFetchPassTimerRef.current === undefined) {
-          log.debug(
-            "Rule eval fetchChanged inside suppress window has changed content — scheduling deferred fetch pass"
-          );
           scheduleDeferredFetchPass(Math.max(0, TOGGLE_FETCH_SUPPRESS_MS - msSinceToggle));
         }
 
-        log.debug(
-          `Rule eval fetchChanged suppressed — ${msSinceToggle.toFixed(0)}ms since toggle (cached pass is sufficient)`
-        );
         if (!srgChanged) return;
       } else {
         // A toggle cached pass is already scheduled (~100ms). Do not cancel it or run a redundant
@@ -1820,9 +1743,6 @@ export const useRuleGroupEvaluation = (
         if (deferredFetchPassTimerRef.current !== undefined) {
           window.clearTimeout(deferredFetchPassTimerRef.current);
           deferredFetchPassTimerRef.current = undefined;
-        }
-        if (ruleStateEvalTimerRef.current !== undefined) {
-          log.debug("[main eval effect] fetchChanged — CANCELLING ruleState timer");
         }
         window.clearTimeout(ruleStateEvalTimerRef.current);
         ruleStateEvalTimerRef.current = undefined;
@@ -2077,7 +1997,6 @@ export const useRuleGroupEvaluation = (
     // New groups need a fresh CDF fetch — skip cached pass. Eager-fetch with the persist()
     // blueprint so eval starts before the Recoil cascade updates ruleEvaluationQueryKey.
     if (hasNewRuleGroupsInSig(prevSig, capturedNewSig)) {
-      log.debug("Rule eval new rule groups — skipping cached pass, eager fetch");
       lastProcessedRuleEnabledSigRef.current = capturedNewSig;
       if (bp) {
         const eagerKey = buildRuleEvaluationQueryKey(bp, appDmConfig);
@@ -2111,9 +2030,6 @@ export const useRuleGroupEvaluation = (
       lastProcessedRuleEnabledSigRef.current = capturedNewSig;
       lastCachedRuleStatePassAtRef.current = performanceNow;
       setOverlayRulesEpoch((n) => n + 1);
-      const requestedAt = lastEvalRequestedAtRef?.current ?? 0;
-      const lagMs = requestedAt > 0 ? (performanceNow - requestedAt).toFixed(0) : "—";
-      log.debug(`Rule eval rule-state pass (cached data) — request→pass: ${lagMs}ms`);
       runPassSourceRef.current = immediate ? "ruleState-immediate" : "ruleState-timer";
       runPassRef.current?.("fetch", affectedGroupIds);
     };

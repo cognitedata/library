@@ -2,7 +2,11 @@ import {
   type RuleOperator,
   SYMBOL_TO_OPERATOR,
 } from "@/Blueprint/RuleGroupDrawer/ruleGroupRuleOperators";
-import { needsBracketedRuleProperty } from "@/Blueprint/utils/compileRuleExpression";
+import { normaliseRuleExpression } from "@/Blueprint/utils/compileRuleExpression";
+import {
+  extractSingleComparison,
+  tryParseRuleExpression,
+} from "@/Blueprint/utils/ruleExpressionAst";
 
 function unquoteString(raw: string): string {
   let t = raw.trim();
@@ -10,17 +14,6 @@ function unquoteString(raw: string): string {
     t = t.slice(1, -1);
   }
   return t;
-}
-
-function escapeRegExp(raw: string): string {
-  return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-export function propertyReferencePattern(property: string): string {
-  if (needsBracketedRuleProperty(property)) {
-    return `\\[${escapeRegExp(property)}\\]`;
-  }
-  return escapeRegExp(property);
 }
 
 /** Parse a comparison operand: quoted string, or remainder up to `and`/`or`/end. */
@@ -55,22 +48,31 @@ export function parsePropertyComparison(
   expr: string,
   property: string
 ): { operator: RuleOperator; value: string; valueMax?: string } | null {
-  const propPat = propertyReferencePattern(property);
-  const betweenPart = expr.match(
-    new RegExp(`^${propPat}\\s*>=\\s*(.+?)\\s*(?:&&|and)\\s*${propPat}\\s*<=\\s*(.+)$`, "i")
-  );
-  if (betweenPart) {
-    const low = parseComparisonOperandToken(betweenPart[1] ?? "");
-    const high = parseComparisonOperandToken(betweenPart[2] ?? "");
-    if (!low || !high) return null;
-    return { operator: "between", value: low, valueMax: high };
+  const ast = tryParseRuleExpression(expr) ?? tryParseRuleExpression(normaliseRuleExpression(expr));
+  if (!ast) return null;
+
+  if (ast.kind === "binary" && ast.op === "and") {
+    const left = extractSingleComparison(ast.left);
+    const right = extractSingleComparison(ast.right);
+    if (
+      left &&
+      right &&
+      left.property === property &&
+      right.property === property &&
+      left.op === ">=" &&
+      right.op === "<="
+    ) {
+      const low = String(left.value);
+      const high = String(right.value);
+      if (low && high) return { operator: "between", value: low, valueMax: high };
+    }
+    return null;
   }
-  const m = expr.match(new RegExp(`^${propPat}\\s*(===|==|>=|<=|>|<|!=)\\s*(.*)$`, "i"));
-  if (!m) return null;
-  const sym = m[1] === "===" ? "==" : m[1];
-  const op = SYMBOL_TO_OPERATOR[sym];
+
+  const cmp = extractSingleComparison(ast);
+  if (!cmp || cmp.property !== property) return null;
+  const op = SYMBOL_TO_OPERATOR[cmp.op];
   if (!op) return null;
-  const value = parseComparisonOperandToken(m[2] ?? "");
-  if (!value) return null;
-  return { operator: op, value };
+  const value = String(cmp.value);
+  return value ? { operator: op, value } : null;
 }

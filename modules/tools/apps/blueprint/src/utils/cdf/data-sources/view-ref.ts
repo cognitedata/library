@@ -23,32 +23,18 @@ export type BindingViewParts = {
   version?: unknown;
 };
 
-/**
- * The view a rule binding reads from, or undefined when the binding doesn't name a full view.
- *
- * Older bindings stored the view as `cdf_cdm/CogniteTimeSeries` (space folded into the view name,
- * with the app's own space in `space`); that form is read as space `cdf_cdm`.
- */
+/** The view a rule binding reads from, or undefined when the binding doesn't name a full view. */
 export function bindingViewRef(binding: BindingViewParts): ViewReference | undefined {
-  let space = clean(binding.space);
-  let externalId = clean(binding.view);
+  const space = clean(binding.space);
+  const externalId = clean(binding.view);
   const version = clean(binding.version);
-  const slash = externalId.indexOf("/");
-  if (slash > 0 && slash < externalId.length - 1) {
-    space = externalId.slice(0, slash);
-    externalId = externalId.slice(slash + 1);
-  }
   if (!space || !externalId || !version || externalId === "RELATION") return undefined;
   return { space, externalId, version };
 }
 
 /** The view's externalId as rules name it, also for bindings without a full view reference. */
 export function bindingViewName(binding: BindingViewParts): string {
-  const ref = bindingViewRef(binding);
-  if (ref) return ref.externalId;
-  const raw = clean(binding.view);
-  const slash = raw.indexOf("/");
-  return slash > 0 ? raw.slice(slash + 1) : raw;
+  return bindingViewRef(binding)?.externalId ?? clean(binding.view);
 }
 
 /** Ordered, de-duplicated view list (first occurrence wins). */

@@ -1,18 +1,13 @@
 import { latestRuleEvaluationAtom } from "@/Blueprint/Blueprint/state";
 import { cleanAgentResponse } from "@/Blueprint/agent/agentResponseFormatter";
 import type { PreambleIntent, PreambleTargetHint } from "@/Blueprint/agent/blueprintAgentIntent";
-import { classifyIntent } from "@/Blueprint/agent/blueprintAgentIntent";
-import {
-  dispatchBlueprintClientTool,
-  prefetchReportDisplayNames,
-} from "@/Blueprint/agent/blueprintToolHandlers";
-import { buildAgentMessageBody } from "@/Blueprint/agent/buildAgentMessageBody";
+import { dispatchBlueprintClientTool } from "@/Blueprint/agent/blueprintToolHandlers";
 import { activeBlueprintAtom } from "@/Blueprint/state";
 import type { BlueprintComment } from "@/Blueprint/typings";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import type { OrnateExport } from "@/ornate";
 import type { ClientTool } from "@/services/atlas-agent/agentTools";
-import { AtlasAgentService } from "@/services/atlas-agent/atlasAgent";
+import { runAgentTurn } from "@/services/atlas-agent/cdfHelper";
 import type { ToolExecutionResult } from "@/services/atlas-agent/toolHandlers";
 import type { CogniteClient } from "@cognite/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -68,9 +63,6 @@ export function useAgentChat(options: {
       getCommentResourceLabel,
     };
   });
-  const reportCacheRef = useRef<{ ts: Map<string, string>; assets: Map<string, string> } | null>(
-    null
-  );
 
   const routeBlueprintClientTool = useCallback(
     async (
@@ -87,7 +79,6 @@ export function useAgentChat(options: {
         getLiveOrnateExport,
         getOpenCommentRootsByShapeId: () => current.getOpenCommentRootsByShapeId?.() ?? new Map(),
         getCommentResourceLabel: (shapeId) => current.getCommentResourceLabel?.(shapeId) ?? "",
-        reportDisplayNameCache: reportCacheRef.current,
       });
     },
     [sdk, getLiveOrnateExport]
@@ -95,9 +86,12 @@ export function useAgentChat(options: {
 
   /** Each session sends the blueprint context preamble with its first message only. */
   const createSession = useCallback(
-    (tools: ClientTool[]): AgentSession => {
+    (
+      tools: ClientTool[],
+      intent: PreambleIntent = tools.length > 0 ? "report" : "default"
+    ): AgentSession => {
       let preambleSent = false;
-      let service: AtlasAgentService | null = null;
+      let cursor: string | undefined;
 
       const sendRawMessage = async (rawText: string): Promise<AgentSessionReply> => {
         const raw = rawText.trim();
@@ -105,23 +99,19 @@ export function useAgentChat(options: {
           return { success: false, error: "Cannot send message right now." };
         }
         try {
-          const intent = classifyIntent(raw);
-          const currentBlueprint = latest.current.blueprint;
-          if (intent === "report" && currentBlueprint) {
-            reportCacheRef.current = await prefetchReportDisplayNames(
-              currentBlueprint,
-              sdk,
-              latest.current.appDmConfig
-            );
-          }
-          const body = buildAgentMessageBody(raw, intent, preambleSent, buildContextPreamble);
-          preambleSent = body.preambleSent;
-          service ??= new AtlasAgentService(sdk, agentId, {
+          const messageBody = preambleSent ? raw : `${buildContextPreamble(intent)}\n\n${raw}`;
+          preambleSent = true;
+          const res = await runAgentTurn({
+            client: sdk,
+            agentId,
+            userMessage: messageBody,
+            cursor,
+            onProgress: setProgress,
             extraClientTools: tools,
             routeClientTool: routeBlueprintClientTool,
           });
-          const res = await service.sendMessageStreaming(body.messageBody, undefined, setProgress);
-          const text = cleanAgentResponse(res.response.messages[0]?.content?.text ?? "");
+          cursor = res.cursor;
+          const text = cleanAgentResponse(res.text);
           if (!text.trim()) return { success: false, error: EMPTY_AGENT_REPLY_ERROR };
           return { success: true, text };
         } catch (e) {

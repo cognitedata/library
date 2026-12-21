@@ -173,15 +173,7 @@ describe("an autosave after a rule toggle keeps what was edited since", () => {
     vi.mocked(appSdk.useCogniteSdk).mockReturnValue(client);
     const hook = renderHookWithProviders(
       ({ bp }: { bp: BlueprintDefinition }) => {
-        const query = useRuleGroupEvaluation(
-          bp,
-          undefined,
-          undefined,
-          true,
-          vi.fn(),
-          { current: 0 },
-          { current: 0 }
-        );
+        const query = useRuleGroupEvaluation(bp, true, vi.fn(), { current: 0 }, { current: 0 });
         return { query, rows: useRecoilValue(latestRuleEvaluationAtom) };
       },
       { mockClient: client, initialProps: { bp: initial } }

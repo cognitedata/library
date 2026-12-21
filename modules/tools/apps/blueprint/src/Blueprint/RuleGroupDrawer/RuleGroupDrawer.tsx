@@ -44,7 +44,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import ColorPicker from "react-best-gradient-color-picker";
 import { ReactSortable } from "react-sortablejs";
 import { useRecoilValue } from "recoil";
-import styled from "styled-components";
 import { v4 as uuid } from "uuid";
 
 import {
@@ -53,7 +52,6 @@ import {
   expandRelationConditionsFromCompoundFilter,
   formatRelationFilterClause,
   mergeRelationFilterConditions,
-  parseRelationRuleExpression,
   parseRelationRuleExpressions,
   resolveFilterPropertyOption,
 } from "@/Blueprint/utils/relation-rule-parse";
@@ -191,31 +189,13 @@ function parsePartExpression(
       };
     }
   }
-  const looseBracket = expr.match(/^\[([^\]]+)\]\s*(===|==|>=|<=|>|<|!=)\s*(.*)$/i);
-  if (looseBracket) {
-    const prop = looseBracket[1].trim();
-    const sym = looseBracket[2] === "===" ? "==" : looseBracket[2];
-    const op = SYMBOL_TO_OPERATOR[sym];
-    if (!op) return null;
-    const value = parseComparisonOperandToken(looseBracket[3] ?? "");
-    if (!value) return null;
-    return {
-      dataSourceKey:
-        binding && binding.property === prop
-          ? findDataSourceKeyForBinding(binding, config)
-          : (APP_SETTINGS_VIEW_KEYS.find((key) => config[key]) ?? "Asset"),
-      property: prop === "latest_value" ? "__latest_value__" : prop,
-      operator: op,
-      value,
-    };
-  }
-  const loose = expr.match(/^(\w+)\s*(===|==|>=|<=|>|<|!=)\s*(.*)$/);
+  const loose = expr.match(/^(?:\[([^\]]+)\]|(\w+))\s*(===|==|>=|<=|>|<|!=)\s*(.*)$/i);
   if (loose) {
-    const prop = loose[1];
-    const sym = loose[2] === "===" ? "==" : loose[2];
+    const prop = (loose[1] ?? loose[2]).trim();
+    const sym = loose[3] === "===" ? "==" : loose[3];
     const op = SYMBOL_TO_OPERATOR[sym];
     if (!op) return null;
-    const value = parseComparisonOperandToken(loose[3] ?? "");
+    const value = parseComparisonOperandToken(loose[4] ?? "");
     if (!value) return null;
     return {
       dataSourceKey:
@@ -298,32 +278,12 @@ function parseExpressionIntoConditions(
   return { combinator, rows };
 }
 
-const RuleFormWrapper = styled.div`
-  padding: 16px;
-  background: #fafafa;
-  input {
-    width: 100%;
-  }
-  label.field-label {
-    display: block;
-    padding-top: 8px;
-    padding-bottom: 4px;
-    font-size: 14px;
-    font-weight: 700;
-
-    color: var(--cogs-text-color-secondary);
-    text-transform: uppercase;
-  }
-  .section-label {
-    padding-top: 8px;
-    padding-bottom: 4px;
-    font-size: 14px;
-    font-weight: 700;
-
-    color: var(--cogs-text-color-secondary);
-    text-transform: uppercase;
-  }
-`;
+const RuleFormWrapper = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`bg-[#fafafa] p-4 [&_input]:w-full [&_label.field-label]:block [&_label.field-label]:pt-2 [&_label.field-label]:pb-1 [&_label.field-label]:text-sm [&_label.field-label]:font-bold [&_label.field-label]:uppercase [&_label.field-label]:text-[var(--cogs-text-color-secondary)] [&_.section-label]:pt-2 [&_.section-label]:pb-1 [&_.section-label]:text-sm [&_.section-label]:font-bold [&_.section-label]:uppercase [&_.section-label]:text-[var(--cogs-text-color-secondary)] ${className}`}
+    {...props}
+  />
+);
 
 const STYLE_DEFAULT = {
   fill: new Color("#22c55e").alpha(DEFAULT_RULE_FILL_ALPHA).string(),
@@ -355,187 +315,146 @@ function getDefaultBinding(): PropertyBinding {
   };
 }
 
-const BindingRow = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 8px;
-
-  & > * {
-    min-width: 0;
-  }
-`;
-
-const BindingActions = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
-`;
-
-const BindingSection = styled.div`
-  margin-top: 12px;
-`;
-
-const BindingLabel = styled.div`
-  padding-top: 8px;
-  padding-bottom: 4px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--cogs-text-color-secondary);
-  text-transform: uppercase;
-`;
-
-const BindingHelper = styled.div`
-  margin-bottom: 8px;
-  color: var(--cogs-text-color-secondary);
-  font-size: 12px;
-`;
-
-const RelationSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background-color: #f0f4ff;
-  border-radius: 4px;
-  border-left: 3px solid #0055cc;
-  margin-top: 8px;
-`;
-
-const RelationSectionTitle = styled.div`
-  font-size: 11px;
-  font-weight: 700;
-  color: #0055cc;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-`;
-
-const RelationFieldLabel = styled.label`
-  display: block;
-  font-size: 11px;
-  color: #555;
-  margin-bottom: 3px;
-`;
-
-const ConditionAccordion = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-`;
-
-const OperatorButtonRow = styled(Flex)`
-  flex-wrap: wrap;
-  gap: 6px;
-
-  button {
-    min-width: 36px;
-    white-space: nowrap;
-  }
-`;
-
-const ConditionCombinatorBar = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background: #f3f4f6;
-  border-bottom: 1px solid #e5e7eb;
-  font-size: 12px;
-  color: var(--cogs-text-color-secondary);
-`;
-
-const ConditionCombinatorLabel = styled.span`
-  flex-shrink: 0;
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 11px;
-  letter-spacing: 0.02em;
-`;
-
-const RuleStyleSelectorWrap = styled.div`
-  width: 100%;
-`;
-
-const ConditionAccordionList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
-const ConditionAccordionItem = styled.div<{ $expanded?: boolean }>`
-  border: 1px solid ${({ $expanded }) => ($expanded ? "#7dd3fc" : "#e5e7eb")};
-  border-radius: 6px;
-  background: ${({ $expanded }) => ($expanded ? "#f8fafc" : "#fff")};
-  overflow: hidden;
-`;
-
-const ConditionSummaryRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 4px 8px;
-  cursor: pointer;
-
-  &:hover {
-    background: #f3f4f6;
-  }
-`;
-
-const ConditionExpandedBody = styled.div`
-  padding: 0 12px 12px;
-  border-top: 1px solid #e5e7eb;
-`;
-
-const ConditionExpandedHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
-`;
-
-const ConditionExpandedTitle = styled.span`
-  flex: 1;
-  font-size: 12px;
-  font-weight: 600;
-  color: #374151;
-`;
-
-const ConditionSummaryText = styled.span`
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const ConditionDragHandle = styled(Button)`
-  flex-shrink: 0;
-  cursor: grab;
-  padding: 2px;
-`;
-
-const ConditionSummaryEditButton = styled(Button)`
-  flex-shrink: 0;
-  padding: 2px;
-`;
-
-const ExpressionPreview = styled.div`
-  font-size: 11px;
-  color: #888;
-  font-family: monospace;
-  padding: 4px 6px;
-  background: #f5f5f5;
-  border-radius: 3px;
-  margin-top: 4px;
-`;
+const BindingRow = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mb-2 grid grid-cols-2 gap-2 [&>*]:min-w-0 ${className}`} {...props} />
+);
+const BindingActions = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mt-2 flex items-center justify-end gap-2 ${className}`} {...props} />
+);
+const BindingSection = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mt-3 ${className}`} {...props} />
+);
+const BindingLabel = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`pt-2 pb-1 text-sm font-bold uppercase text-[var(--cogs-text-color-secondary)] ${className}`}
+    {...props}
+  />
+);
+const BindingHelper = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mb-2 text-xs text-[var(--cogs-text-color-secondary)] ${className}`} {...props} />
+);
+const RelationSection = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`mt-2 flex flex-col gap-2.5 rounded border-l-[3px] border-l-[#0055cc] bg-[#f0f4ff] p-3 ${className}`}
+    {...props}
+  />
+);
+const RelationSectionTitle = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`text-[11px] font-bold tracking-[0.5px] uppercase text-[#0055cc] ${className}`}
+    {...props}
+  />
+);
+const RelationFieldLabel = ({
+  className = "",
+  ...props
+}: React.LabelHTMLAttributes<HTMLLabelElement>) => (
+  // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is passed via props at call sites
+  <label className={`mb-[3px] block text-[11px] text-[#555] ${className}`} {...props} />
+);
+const ConditionAccordion = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mt-3 flex flex-col gap-2 ${className}`} {...props} />
+);
+const OperatorButtonRow = ({ className = "", ...props }: React.ComponentProps<typeof Flex>) => (
+  <Flex
+    className={`flex-wrap gap-1.5 [&_button]:min-w-9 [&_button]:whitespace-nowrap ${className}`}
+    {...props}
+  />
+);
+const ConditionCombinatorBar = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`flex items-center gap-2 border-b border-gray-200 bg-gray-100 px-2.5 py-1.5 text-xs text-[var(--cogs-text-color-secondary)] ${className}`}
+    {...props}
+  />
+);
+const ConditionCombinatorLabel = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement>) => (
+  <span
+    className={`shrink-0 text-[11px] font-semibold tracking-[0.02em] uppercase ${className}`}
+    {...props}
+  />
+);
+const RuleStyleSelectorWrap = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => <div className={`w-full ${className}`} {...props} />;
+const ConditionAccordionList = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`flex flex-col gap-1 ${className}`} {...props} />
+);
+const ConditionAccordionItem = ({
+  $expanded,
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { $expanded?: boolean }) => (
+  <div
+    className={`overflow-hidden rounded-md border ${
+      $expanded ? "border-sky-300 bg-slate-50" : "border-gray-200 bg-white"
+    } ${className}`}
+    {...props}
+  />
+);
+const ConditionSummaryRow = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`flex min-h-10 cursor-pointer items-center gap-1.5 px-2 py-1 hover:bg-gray-100 ${className}`}
+    {...props}
+  />
+);
+const ConditionExpandedBody = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`border-t border-gray-200 px-3 pb-3 ${className}`} {...props} />
+);
+const ConditionExpandedHeader = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`flex items-center gap-2 border-b border-gray-200 bg-slate-50 px-3 py-2 ${className}`}
+    {...props}
+  />
+);
+const ConditionExpandedTitle = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement>) => (
+  <span className={`flex-1 text-xs font-semibold text-gray-700 ${className}`} {...props} />
+);
+const ConditionSummaryText = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement>) => (
+  <span className={`min-w-0 flex-1 truncate text-xs leading-[1.3] ${className}`} {...props} />
+);
+const ConditionDragHandle = ({ className = "", ...props }: React.ComponentProps<typeof Button>) => (
+  <Button className={`shrink-0 cursor-grab p-0.5 ${className}`} {...props} />
+);
+const ConditionSummaryEditButton = ({
+  className = "",
+  ...props
+}: React.ComponentProps<typeof Button>) => (
+  <Button className={`shrink-0 p-0.5 ${className}`} {...props} />
+);
+const ExpressionPreview = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`mt-1 rounded-[3px] bg-[#f5f5f5] px-1.5 py-1 font-mono text-[11px] text-[#888] ${className}`}
+    {...props}
+  />
+);
 
 const AGG_SUFFIX_MAP: Record<string, string> = {
   COUNT: "_count",
@@ -621,24 +540,12 @@ function anyAllEditorLabel(row: {
   }
 }
 
-const NotEqualSign = styled.span`
-  position: relative;
-  display: inline-block;
-  font-weight: 600;
-  line-height: 1;
-  padding: 0 1px;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -1px 0;
-    top: 50%;
-    height: 2px;
-    background: currentColor;
-    transform: translateY(-50%) rotate(-45deg);
-    pointer-events: none;
-  }
-`;
+const NotEqualSign = ({ className = "", ...props }: React.HTMLAttributes<HTMLSpanElement>) => (
+  <span
+    className={`relative inline-block px-px leading-none font-semibold after:pointer-events-none after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2 after:-rotate-45 after:bg-current after:content-[''] ${className}`}
+    {...props}
+  />
+);
 
 function operatorButtonLabel(op: RuleOperator): ReactNode {
   if (op === "equal to") return "=";
@@ -1328,31 +1235,25 @@ export const RuleForm = ({
   const firstDataKey = RULE_DATA_SOURCE_VIEW_KEYS.find((key) => config[key]) ?? "Asset";
 
   const buildInitialRows = useCallback((): { combinator: "and" | "or"; rows: ConditionRow[] } => {
+    const toRows = <T extends Record<string, unknown>>(
+      items: T[],
+      map: (item: T) => Omit<ConditionRow, "id">
+    ): ConditionRow[] => items.map((item) => ({ id: uuid(), ...map(item) }));
+
     if (existingRule) {
       const relationParsedMulti = parseRelationRuleExpressions(existingRule, config);
       if (relationParsedMulti) {
-        if (relationParsedMulti.conditions.length === 1) {
-          const expanded = expandRelationConditionsFromCompoundFilter(
-            existingRule,
-            relationParsedMulti.conditions[0]
-          );
-          if (expanded) {
-            return {
-              combinator: expanded.combinator,
-              rows: expanded.conditions.map((c) => ({
-                id: uuid(),
-                ...c,
-                operator: c.thresholdOperator,
-                value: c.thresholdValue,
-                valueMax: "",
-              })),
-            };
-          }
-        }
+        const expanded =
+          relationParsedMulti.conditions.length === 1
+            ? expandRelationConditionsFromCompoundFilter(
+                existingRule,
+                relationParsedMulti.conditions[0]
+              )
+            : null;
+        const source = expanded ?? relationParsedMulti;
         return {
-          combinator: relationParsedMulti.combinator,
-          rows: relationParsedMulti.conditions.map((c) => ({
-            id: uuid(),
+          combinator: source.combinator,
+          rows: toRows(source.conditions, (c) => ({
             ...c,
             operator: c.thresholdOperator,
             value: c.thresholdValue,
@@ -1360,55 +1261,18 @@ export const RuleForm = ({
           })),
         };
       }
-      const relationParsed = parseRelationRuleExpression(existingRule, config);
-      if (relationParsed) {
-        const expanded = expandRelationConditionsFromCompoundFilter(existingRule, relationParsed);
-        return expanded
-          ? {
-              combinator: expanded.combinator,
-              rows: expanded.conditions.map((c) => ({
-                id: uuid(),
-                ...c,
-                operator: c.thresholdOperator,
-                value: c.thresholdValue,
-                valueMax: "",
-              })),
-            }
-          : {
-              combinator: "and" as const,
-              rows: [
-                {
-                  id: uuid(),
-                  ...relationParsed,
-                  operator: relationParsed.thresholdOperator,
-                  value: relationParsed.thresholdValue,
-                  valueMax: "",
-                },
-              ],
-            };
-      }
       const multi = parseExpressionIntoConditions(existingRule, config);
       if (multi) {
         return {
           combinator: multi.combinator,
-          rows: multi.rows.map((r) => ({
-            id: uuid(),
-            ...r,
-            valueMax: r.valueMax ?? "",
-          })),
+          rows: toRows(multi.rows, (r) => ({ ...r, valueMax: r.valueMax ?? "" })),
         };
       }
       const single = parseExistingSingleRule(existingRule, config);
       if (single) {
         return {
           combinator: "and",
-          rows: [
-            {
-              id: uuid(),
-              ...single,
-              valueMax: single.valueMax ?? "",
-            },
-          ],
+          rows: toRows([single], (r) => ({ ...r, valueMax: r.valueMax ?? "" })),
         };
       }
     }
@@ -1845,43 +1709,63 @@ export const RuleForm = ({
         />
       </RuleStyleSelectorWrap>
 
-      {onCancel ? (
-        <Flex gap={8} style={{ marginTop: 8, flexWrap: "wrap" }}>
-          <Button type="secondary" onClick={onCancel}>
-            {embedded ? "Discard changes" : "Cancel"}
-          </Button>
-          <DisabledReasonTooltip
-            reason={explicitSaveInProgress && canApply && "Saving…"}
-            className="flex min-w-[120px] flex-1"
-          >
-            <Button
-              type="primary"
-              style={{ flex: 1, minWidth: 120 }}
-              disabled={!canApply || explicitSaveInProgress}
-              onClick={apply}
-            >
-              {saveRuleLabel}
-            </Button>
-          </DisabledReasonTooltip>
-        </Flex>
-      ) : (
-        <DisabledReasonTooltip
-          reason={explicitSaveInProgress && canApply && "Saving…"}
-          className="mt-2 flex w-full"
-        >
-          <Button
-            type="primary"
-            block
-            disabled={!canApply || explicitSaveInProgress}
-            onClick={apply}
-          >
-            {saveRuleLabel}
-          </Button>
-        </DisabledReasonTooltip>
-      )}
+      <RuleFormFooter
+        onCancel={onCancel}
+        cancelLabel={embedded ? "Discard changes" : "Cancel"}
+        submitLabel={saveRuleLabel}
+        disabled={!canApply || explicitSaveInProgress}
+        savingReason={explicitSaveInProgress && canApply && "Saving…"}
+        onSubmit={apply}
+      />
     </RuleFormWrapper>
   );
 };
+
+function RuleFormFooter({
+  onCancel,
+  cancelLabel = "Cancel",
+  submitLabel,
+  disabled,
+  savingReason,
+  onSubmit,
+}: {
+  onCancel?: () => void;
+  cancelLabel?: string;
+  submitLabel: string;
+  disabled: boolean;
+  savingReason: string | false;
+  onSubmit: () => void;
+}) {
+  if (onCancel) {
+    return (
+      <Flex gap={8} style={{ marginTop: 8, flexWrap: "wrap" }}>
+        <Button type="secondary" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+        <DisabledReasonTooltip reason={savingReason} className="flex min-w-[120px] flex-1">
+          <Button
+            type="primary"
+            style={{ flex: 1, minWidth: 120 }}
+            disabled={disabled}
+            onClick={onSubmit}
+          >
+            {submitLabel}
+          </Button>
+        </DisabledReasonTooltip>
+      </Flex>
+    );
+  }
+  return (
+    <DisabledReasonTooltip reason={savingReason} className="mt-2 flex w-full">
+      <Button type="primary" block disabled={disabled} onClick={onSubmit}>
+        {submitLabel}
+      </Button>
+    </DisabledReasonTooltip>
+  );
+}
+
+const DEFAULT_GRADIENT_COLORS = ["#ffffff", "#000000"];
+const DEFAULT_GRADIENT_DOMAIN = [0, 1];
 
 export const GradientRuleForm = ({ existingRule, onDone, onCancel }: RuleFormProps) => {
   const explicitSaveInProgress = useRecoilValue(explicitSaveInProgressAtom);
@@ -1904,43 +1788,32 @@ export const GradientRuleForm = ({ existingRule, onDone, onCancel }: RuleFormPro
   const [max, setMax] = useState(rule.expression.split(" <= ")[2]);
   const [color, setColor] = useState(rule.gradient);
 
-  // Simplified gradient parsing since useColorPicker is not exported
-  const getNewColorAndDomain = () => {
-    // Fallback to simple color array if gradient parsing fails
-    const colors = ["#ffffff", "#000000"];
-    const domainRange = [0, 1];
-    return { colors, domainRange };
-  };
-
   const handleChange = (partial: Partial<Rule<RuleOutput>>) =>
     setRule((prev) => ({ ...prev, ...partial }));
 
   const onFinish = () => {
-    const { colors, domainRange } = getNewColorAndDomain();
-
     const finalRule: Rule<RuleOutput> = {
       ...rule,
       gradient: rule.gradient,
       output: {
         ...rule.output,
         fill: rule.output.fill,
-        colorScale: colors,
-        colorDomain: domainRange,
+        colorScale: DEFAULT_GRADIENT_COLORS,
+        colorDomain: DEFAULT_GRADIENT_DOMAIN,
       },
     };
     onDone(finalRule);
   };
 
   const handleColorPickerChange = (nextColor: string) => {
-    const { colors, domainRange } = getNewColorAndDomain();
     setColor(nextColor);
     handleChange({
       gradient: nextColor,
       output: {
         ...rule.output,
         fill: nextColor,
-        colorScale: colors,
-        colorDomain: domainRange,
+        colorScale: DEFAULT_GRADIENT_COLORS,
+        colorDomain: DEFAULT_GRADIENT_DOMAIN,
       },
     });
   };
@@ -2008,35 +1881,13 @@ export const GradientRuleForm = ({ existingRule, onDone, onCancel }: RuleFormPro
         bindings={rule.propertyBinding}
         onChange={(nextBindings) => handleChange({ propertyBinding: nextBindings })}
       />
-      {onCancel ? (
-        <Flex gap={8} style={{ marginTop: 8, flexWrap: "wrap" }}>
-          <Button type="secondary" onClick={onCancel}>
-            Cancel
-          </Button>
-          <DisabledReasonTooltip
-            reason={explicitSaveInProgress && "Saving…"}
-            className="flex min-w-[120px] flex-1"
-          >
-            <Button
-              type="primary"
-              style={{ flex: 1, minWidth: 120 }}
-              disabled={explicitSaveInProgress}
-              onClick={onFinish}
-            >
-              Apply
-            </Button>
-          </DisabledReasonTooltip>
-        </Flex>
-      ) : (
-        <DisabledReasonTooltip
-          reason={explicitSaveInProgress && "Saving…"}
-          className="mt-2 flex w-full"
-        >
-          <Button type="primary" block disabled={explicitSaveInProgress} onClick={onFinish}>
-            Apply
-          </Button>
-        </DisabledReasonTooltip>
-      )}
+      <RuleFormFooter
+        onCancel={onCancel}
+        submitLabel="Apply"
+        disabled={explicitSaveInProgress}
+        savingReason={explicitSaveInProgress && "Saving…"}
+        onSubmit={onFinish}
+      />
     </RuleFormWrapper>
   );
 };
@@ -2058,47 +1909,30 @@ type RuleDisplayProps = {
 /** A library group's rules are written only through the Rule Library. */
 export const LIBRARY_RULE_READ_ONLY_REASON = "Edit in the Rule Library";
 
-const RuleDisplayWrapper = styled.div`
-  display: block;
-  background: #fafafa;
-  border-radius: 6px;
-  padding: 12px 16px;
-  margin-top: 0;
-  min-width: 0;
-`;
-
-const SortableRuleRow = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 8px;
-  min-width: 0;
-
-  &:first-child {
-    margin-top: 0;
-  }
-`;
-
-const SortableRuleRowMain = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const DragRuleHandle = styled(Button)`
-  flex-shrink: 0;
-  margin-top: 4px;
-  cursor: grab;
-`;
-
-const RuleExpressionReadout = styled.div`
-  font-size: 12px;
-  font-weight: 400;
-  color: #6b7280;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  min-width: 0;
-`;
+const RuleDisplayWrapper = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mt-0 block min-w-0 rounded-md bg-[#fafafa] px-4 py-3 ${className}`} {...props} />
+);
+const SortableRuleRow = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`mt-2 flex min-w-0 items-start gap-1 first:mt-0 ${className}`} {...props} />
+);
+const SortableRuleRowMain = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`min-w-0 flex-1 ${className}`} {...props} />
+);
+const DragRuleHandle = ({ className = "", ...props }: React.ComponentProps<typeof Button>) => (
+  <Button className={`mt-1 shrink-0 cursor-grab ${className}`} {...props} />
+);
+const RuleExpressionReadout = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`min-w-0 break-words text-xs leading-[1.45] font-normal text-gray-500 [overflow-wrap:anywhere] ${className}`}
+    {...props}
+  />
+);
 
 export const RuleDisplay = ({
   rule,
@@ -2119,39 +1953,28 @@ export const RuleDisplay = ({
     }
   }, [expandRuleId, rule.id, rule.type]);
 
+  const closeEditor = () => {
+    setRuleType("");
+    onEditClosed?.();
+  };
+  const handleDone = (next: Rule<RuleOutput>) => {
+    onUpdate(next);
+    closeEditor();
+  };
+
   if (ruleType === "single") {
     return (
       <RuleForm
         existingRule={rule}
         selectedShape={selectedShape}
         embedded={embedded}
-        onCancel={() => {
-          setRuleType("");
-          onEditClosed?.();
-        }}
-        onDone={(next) => {
-          onUpdate(next);
-          setRuleType("");
-          onEditClosed?.();
-        }}
+        onCancel={closeEditor}
+        onDone={handleDone}
       />
     );
   }
   if (ruleType === "gradient") {
-    return (
-      <GradientRuleForm
-        existingRule={rule}
-        onCancel={() => {
-          setRuleType("");
-          onEditClosed?.();
-        }}
-        onDone={(next) => {
-          onUpdate(next);
-          setRuleType("");
-          onEditClosed?.();
-        }}
-      />
-    );
+    return <GradientRuleForm existingRule={rule} onCancel={closeEditor} onDone={handleDone} />;
   }
 
   return (
@@ -2220,60 +2043,24 @@ export const RuleDisplay = ({
   );
 };
 
-const EditableInputWrapper = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  width: max-content;
-  min-width: 0;
-  vertical-align: top;
-
-  input {
-    flex: 0 1 auto;
-    min-width: 3ch;
-    max-width: 100%;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid transparent;
-    border-radius: 0;
-    padding: 2px 0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.3;
-    box-sizing: content-box;
-    cursor: text;
-    outline: none;
-    transition: border-color 0.15s;
-    field-sizing: content;
-
-    &:hover {
-      border-bottom-color: #d1d5db;
-    }
-
-    &:focus {
-      border-bottom-color: #6366f1;
-    }
-  }
-`;
-
-const EditablePencilButton = styled.button`
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  border: none;
-  background: transparent;
-  color: #9ca3af;
-  cursor: pointer;
-  border-radius: 4px;
-
-  &:hover {
-    color: #6b7280;
-    background: #f3f4f6;
-  }
-`;
+const EditableInputWrapper = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`inline-flex w-max max-w-full min-w-0 items-center gap-1 align-top [&_input]:box-content [&_input]:max-w-full [&_input]:min-w-[3ch] [&_input]:flex-initial [&_input]:cursor-text [&_input]:rounded-none [&_input]:border-0 [&_input]:border-b [&_input]:border-b-transparent [&_input]:bg-transparent [&_input]:py-0.5 [&_input]:text-base [&_input]:leading-[1.3] [&_input]:font-semibold [&_input]:outline-none [&_input]:transition-colors [&_input]:duration-150 [&_input]:[field-sizing:content] [&_input:hover]:border-b-gray-300 [&_input:focus]:border-b-indigo-500 ${className}`}
+    {...props}
+  />
+);
+const EditablePencilButton = ({
+  className = "",
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button
+    className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-500 ${className}`}
+    {...props}
+  />
+);
 
 export const EditableInput = ({
   value,
@@ -2339,75 +2126,56 @@ export const EditableInput = ({
   );
 };
 
-const RuleGroupWrapper = styled.div<{ $embedded?: boolean }>`
-  display: flex;
-  flex-direction: column;
-  align-items: ${({ $embedded }) => ($embedded ? "stretch" : "center")};
-  padding: ${({ $embedded }) => ($embedded ? "0" : "0 12px 16px")};
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-
-  > * {
-    width: 100%;
-    max-width: ${({ $embedded }) => ($embedded ? "none" : "560px")};
-  }
-
-  h3 {
-    margin-bottom: 0;
-  }
-`;
-
-const RuleGroupHeader = styled.div`
-  padding: 0;
-  text-align: left;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-`;
-
-const RuleGroupActions = styled(Flex)<{ $embedded?: boolean }>`
-  justify-content: ${({ $embedded }) => ($embedded ? "flex-start" : "center")};
-  gap: 12px;
-  margin: ${({ $embedded }) => ($embedded ? "0" : "16px 0")};
-  width: 100%;
-  align-items: center;
-`;
-
-const EmbeddedRulesSection = styled.div`
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 12px;
-  background: #f9fafb;
-`;
-
-const EmbeddedRulesHeader = styled.div`
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--cogs-text-color-primary, #111827);
-  margin-bottom: 8px;
-`;
-
-const EmbeddedRulesHint = styled.div`
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--cogs-text-color-secondary, #6b7280);
-
-  p {
-    margin: 0;
-  }
-
-  p + p {
-    margin-top: 6px;
-  }
-
-  strong {
-    font-weight: 600;
-    color: var(--cogs-text-color-primary, #374151);
-  }
-`;
+const RuleGroupWrapper = ({
+  $embedded,
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { $embedded?: boolean }) => (
+  <div
+    className={`box-border flex w-full min-w-0 flex-col gap-3 [&>*]:w-full [&_h3]:mb-0 ${
+      $embedded
+        ? "items-stretch p-0 [&>*]:max-w-none"
+        : "items-center px-3 pb-4 [&>*]:max-w-[560px]"
+    } ${className}`}
+    {...props}
+  />
+);
+const RuleGroupHeader = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`box-border w-full min-w-0 p-0 text-left ${className}`} {...props} />
+);
+const RuleGroupActions = ({
+  $embedded,
+  className = "",
+  ...props
+}: React.ComponentProps<typeof Flex> & { $embedded?: boolean }) => (
+  <Flex
+    className={`w-full items-center gap-3 ${
+      $embedded ? "m-0 justify-start" : "my-4 justify-center"
+    } ${className}`}
+    {...props}
+  />
+);
+const EmbeddedRulesSection = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`rounded-lg border border-gray-200 bg-gray-50 p-3 ${className}`} {...props} />
+);
+const EmbeddedRulesHeader = ({
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`mb-2 text-[13px] font-semibold text-[var(--cogs-text-color-primary,#111827)] ${className}`}
+    {...props}
+  />
+);
+const EmbeddedRulesHint = ({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={`mb-3 text-xs leading-[1.45] text-[var(--cogs-text-color-secondary,#6b7280)] [&_p]:m-0 [&_p+p]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--cogs-text-color-primary,#374151)] ${className}`}
+    {...props}
+  />
+);
 
 /**
  * "Applies to" for a library group in the Rule Library (superusers only). There is no canvas, so
@@ -2662,39 +2430,33 @@ export const RuleGroupDrawer = ({
           ruleListContent
         ))}
       {addRuleActions}
-      {ruleType === "single" && (
-        <RuleForm
-          selectedShape={selectedShape}
-          embedded={embedded}
-          prefillFrom={
-            (ruleGroup.rules || []).length > 0
-              ? ruleGroup.rules[ruleGroup.rules.length - 1]
-              : undefined
-          }
-          defaultName={`Rule ${(ruleGroup.rules || []).length + 1}`}
-          onDone={(nextRule) => {
+      {ruleType &&
+        (() => {
+          const defaultName = `Rule ${(ruleGroup.rules || []).length + 1}`;
+          const onAddRuleDone = (nextRule: Rule<RuleOutput>) => {
             const prev = ruleGroup.rules || [];
             onUpdate({
               ...ruleGroup,
               rules: [...prev, { ...nextRule, priority: prev.length }],
             });
             setRuleType("");
-          }}
-        />
-      )}
-      {ruleType === "gradient" && (
-        <GradientRuleForm
-          defaultName={`Rule ${(ruleGroup.rules || []).length + 1}`}
-          onDone={(nextRule) => {
-            const prev = ruleGroup.rules || [];
-            onUpdate({
-              ...ruleGroup,
-              rules: [...prev, { ...nextRule, priority: prev.length }],
-            });
-            setRuleType("");
-          }}
-        />
-      )}
+          };
+          return ruleType === "single" ? (
+            <RuleForm
+              selectedShape={selectedShape}
+              embedded={embedded}
+              prefillFrom={
+                (ruleGroup.rules || []).length > 0
+                  ? ruleGroup.rules[ruleGroup.rules.length - 1]
+                  : undefined
+              }
+              defaultName={defaultName}
+              onDone={onAddRuleDone}
+            />
+          ) : (
+            <GradientRuleForm defaultName={defaultName} onDone={onAddRuleDone} />
+          );
+        })()}
     </>
   );
 

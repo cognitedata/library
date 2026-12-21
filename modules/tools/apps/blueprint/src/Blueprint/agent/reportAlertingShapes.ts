@@ -36,9 +36,6 @@ export const REPORT_ASSET_ALERTING_SHAPES_CAP = 1000;
 /** Max time-series rows — independent of asset cap. */
 export const REPORT_TIMESERIES_ALERTING_SHAPES_CAP = 2000;
 
-/** @deprecated Use REPORT_ASSET_ALERTING_SHAPES_CAP */
-export const REPORT_ALERTING_SHAPES_CAP = REPORT_ASSET_ALERTING_SHAPES_CAP;
-
 export type ReportAlertingSegment = Record<string, unknown>;
 
 export type AssetAlertingShapeRow = {
@@ -50,9 +47,6 @@ export type TimeseriesAlertingShapeRow = {
   timeseries: string;
   segments: ReportAlertingSegment[];
 };
-
-/** @deprecated Use AssetAlertingShapeRow — kept for sort helper compatibility */
-export type ReportAlertingShapeRow = AssetAlertingShapeRow;
 
 export type ReportAlertingShapeBuckets = {
   assetAlertingShapes: AssetAlertingShapeRow[];

@@ -1,6 +1,5 @@
 import { CollapseHeaderRow } from "@/Blueprint/Collapse/elements";
-import { SidebarMenuRow, SidebarMenuText } from "@/Blueprint/Sidebar/elements";
-import { Menu } from "@cognite/cogs.js";
+import { Flex, Menu } from "@cognite/cogs.js";
 import type { CSSProperties, ReactNode } from "react";
 
 /** Shared Menu.Item chrome for Data sidebar rows (documents, assets, timeseries). */
@@ -37,10 +36,15 @@ export const NavigatorListItem = ({
     }}
   >
     <CollapseHeaderRow>
-      <SidebarMenuRow justifyContent="flex-start">
+      <Flex
+        justifyContent="flex-start"
+        className="w-full min-w-0 items-center !justify-start gap-2 [&_.cogs-icon]:shrink-0"
+      >
         {icon}
-        <SidebarMenuText title={label}>{label}</SidebarMenuText>
-      </SidebarMenuRow>
+        <span title={label} className="min-w-0 flex-1 truncate text-sm leading-5 font-normal">
+          {label}
+        </span>
+      </Flex>
       {trailing}
     </CollapseHeaderRow>
   </Menu.Item>

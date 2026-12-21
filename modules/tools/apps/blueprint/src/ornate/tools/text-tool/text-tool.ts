@@ -11,7 +11,6 @@ import { HISTORY_LABELS } from "../../history/labels";
 import type { CogniteOrnate } from "../../ornate";
 import { Text } from "../../shapes";
 import { savedFrameValue } from "../../shapes/text/text-frame";
-import { insertStyles } from "../../utils";
 import { resolveTextFillColor } from "../../utils/colors";
 import { textSizeForZoom } from "../../utils/text-resize";
 import { selectDrawnNode } from "../draw-utils";
@@ -89,20 +88,6 @@ export class TextTool implements Tool {
 
   constructor(ornateInstance: CogniteOrnate) {
     this.ornate = ornateInstance;
-    insertStyles(
-      `
-        .div-textbox-placeholder {
-          display: none;
-        }
-        .div-textbox, .div-textbox * {
-          -webkit-text-fill-color: transparent;
-        }
-        .div-textbox:empty + .div-textbox-placeholder {
-          display: block;
-        }
-      `,
-      { id: "div-textbox-style" }
-    );
   }
 
   onTextEdit = (textNode: Konva.Text) => {

@@ -1,56 +1,9 @@
-import { CodeBlock, CodeBlockCopyButton } from "@/components/aura/code-block";
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 import type { ComponentProps, ReactNode } from "react";
-import { isValidElement, memo } from "react";
-import type { BundledLanguage } from "shiki";
+import { memo } from "react";
 import { Streamdown } from "streamdown";
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
-
-// Custom code component that uses the aura CodeBlock for code blocks
-type MessageResponseCodeProps = {
-  className?: string;
-  children?: ReactNode;
-};
-
-const MessageResponseCode = ({ className, children }: MessageResponseCodeProps) => {
-  // Extract language from className (e.g., "language-typescript" -> "typescript")
-  const languageMatch = className?.match(/language-(\w+)/);
-  const language = languageMatch?.[1] as BundledLanguage | undefined;
-
-  // Extract code text - Streamdown passes either a string or a single nested element
-  let codeText = "";
-  if (typeof children === "string") {
-    codeText = children;
-  } else if (isValidElement(children)) {
-    const props = children.props as { children?: string };
-    if (typeof props.children === "string") {
-      codeText = props.children;
-    }
-  }
-
-  // Check if this is a code block (has language) or inline code
-  const isCodeBlock = !!language;
-
-  if (isCodeBlock) {
-    return (
-      <CodeBlock
-        code={codeText}
-        language={language}
-        className="my-4 rounded-md border border-border"
-      >
-        <CodeBlockCopyButton />
-      </CodeBlock>
-    );
-  }
-
-  // Inline code - render with standard styling
-  return (
-    <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">
-      {children}
-    </code>
-  );
-};
 
 // Shared list typography for markdown lists in assistant messages
 const MARKDOWN_LIST_CLASS = "ml-8.25 mb-3 pt-2 pl-0 pb-0 text-base font-normal tracking-tightest";
@@ -132,8 +85,6 @@ const messageResponseComponents = {
   td: ({ children }: { children?: ReactNode }) => (
     <td className="border px-4 py-2 text-left">{children}</td>
   ),
-  // Code - uses custom CodeBlock component for code blocks, standard styling for inline code
-  code: MessageResponseCode,
 } satisfies StreamdownComponents;
 
 export const MessageResponse = memo(

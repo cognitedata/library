@@ -7,25 +7,19 @@ import Color from "color";
 
 import type { SparklineBand, SparklineThreshold } from "@/Blueprint/utils/sparkline-chart";
 import { RELATION_AGG_SUFFIX_MAP, isRelationRuleGroup } from "./relation-rule-parse";
+import { extractRangeBounds, extractSingleNumericBound } from "./ruleExpressionAst";
 
-const RANGE_EXCEEDANCE_RE =
-  /^latest_value\s*<\s*(-?[\d.]+(?:e[-+]?\d+)?)\s*\|\|\s*latest_value\s*>\s*(-?[\d.]+(?:e[-+]?\d+)?)\s*$/i;
-const RANGE_IN_RANGE_RE =
-  /^latest_value\s*>=\s*(-?[\d.]+(?:e[-+]?\d+)?)\s*&&\s*latest_value\s*<=\s*(-?[\d.]+(?:e[-+]?\d+)?)\s*$/i;
-
-function normalizeRangeExpression(expression: string): string {
-  return expression
-    .trim()
-    .replace(/\s+or\s+/gi, " || ")
-    .replace(/\s+and\s+/gi, " && ");
+function parseLatestValueRange(expression: string) {
+  const bounds = extractRangeBounds(expression);
+  return bounds && bounds.property.toLowerCase() === "latest_value" ? bounds : null;
 }
 
 function isRangeExceedanceExpression(expression: string): boolean {
-  return RANGE_EXCEEDANCE_RE.test(normalizeRangeExpression(expression));
+  return parseLatestValueRange(expression)?.kind === "exceedance";
 }
 
 function isRangeInRangeExpression(expression: string): boolean {
-  return RANGE_IN_RANGE_RE.test(normalizeRangeExpression(expression));
+  return parseLatestValueRange(expression)?.kind === "inRange";
 }
 
 /** Sparkline band fill aligned with rule output fill (same alpha rules as canvas apply). */
@@ -532,43 +526,12 @@ export function isComplementaryTsThresholdPair(group: {
 export function parseRangeExpressionBoundaries(
   expression: string
 ): { min: number; max: number } | null {
-  const trimmed = expression
-    .trim()
-    .replace(/\s+or\s+/gi, " || ")
-    .replace(/\s+and\s+/gi, " && ");
-  const exceedance = trimmed.match(RANGE_EXCEEDANCE_RE);
-  if (exceedance) {
-    const min = Number.parseFloat(exceedance[1]);
-    const max = Number.parseFloat(exceedance[2]);
-    if (Number.isFinite(min) && Number.isFinite(max) && min < max) {
-      return { min, max };
-    }
-    return null;
-  }
-  const inRange = trimmed.match(RANGE_IN_RANGE_RE);
-  if (inRange) {
-    const min = Number.parseFloat(inRange[1]);
-    const max = Number.parseFloat(inRange[2]);
-    if (Number.isFinite(min) && Number.isFinite(max) && min < max) {
-      return { min, max };
-    }
-  }
-  return null;
+  const bounds = parseLatestValueRange(expression);
+  return bounds ? { min: bounds.min, max: bounds.max } : null;
 }
 
 export function parseNumericThresholdFromExpression(expression: string): number | null {
-  const trimmed = expression.trim();
-  const forward = trimmed.match(/^([\w.]+)\s*(>=|<=|>|<|==|!=)\s*(-?[\d.]+(?:e[-+]?\d+)?)\s*$/i);
-  if (forward) {
-    const v = Number.parseFloat(forward[3]);
-    return Number.isFinite(v) ? v : null;
-  }
-  const reverse = trimmed.match(/^(-?[\d.]+(?:e[-+]?\d+)?)\s*(>=|<=|>|<|==|!=)\s*([\w.]+)\s*$/i);
-  if (reverse) {
-    const v = Number.parseFloat(reverse[1]);
-    return Number.isFinite(v) ? v : null;
-  }
-  return null;
+  return extractSingleNumericBound(expression)?.value ?? null;
 }
 
 function singleThresholdLine(value: number): SparklineThreshold {

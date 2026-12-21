@@ -6,7 +6,7 @@ import {
   updateRowEntries,
 } from "@/Blueprint/updates/blueprint-updates";
 import { createFileVersionSource } from "@/Blueprint/updates/file-version-source";
-import { maintainSheetCopies, notifyRemovedOnce } from "@/Blueprint/updates/sheet-copy-maintenance";
+import { notifyRemovedOnce } from "@/Blueprint/updates/sheet-copy-maintenance";
 import {
   addTestSheet,
   boxIdsOf,
@@ -14,7 +14,7 @@ import {
   fakeCdfReads,
   hydrateTestBox,
 } from "@/Blueprint/updates/test-fixtures";
-import { sheetCopyView } from "@/ornate/shapes/file-url/sheet-copy-view";
+import { sheetCopyView } from "@/utils/cdf/blueprint-views";
 import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -146,64 +146,6 @@ it("still reports annotation updates for a sheet whose version check failed", as
   expect(report.sheets).toHaveLength(1);
   expect(report.sheets[0].errors).toEqual(["Couldn't check for a new version of this document."]);
   expect(report.sheets[0].groups.map((group) => group.id)).toEqual(["annotations:removed"]);
-});
-it("checks a legacy sheet without writing; a copy denial still applies from source", async () => {
-  const { api, check, sources } = setup();
-  const node = addTestSheet(ornate, { id: "s", file: old });
-  const before = { ...node.attrs };
-  ornate.history.rebase();
-  const report = await check();
-  expect(api.instances.upsert).not.toHaveBeenCalled();
-  expect(node.attrs).toEqual(before);
-  api.instances.upsert.mockRejectedValue({ status: 403 });
-  await report.sheets[0].changes[0].prepare?.();
-  const result = applyBlueprintUpdates({
-    ornate,
-    sources,
-    sheets: report.sheets,
-    getBlueprint: () => undefined,
-    commitBlueprint: () => {},
-  });
-  expect(result).toMatchObject({ sheetCount: 1, failedSheetCount: 0 });
-  expect(node.attrs.fileReference.externalId).toBe(next);
-  expect(node.attrs.sheetCopyReference).toBeUndefined();
-  expect(boxIdsOf(ornate, "s")).toEqual(["s-added-shape-s"]);
-});
-it("backfills on open and add but leaves a source-only sheet unchanged on copy denial", async () => {
-  const { api, client } = setup();
-  const sheet = addTestSheet(ornate, { id: "s", file: old });
-  ornate.history.rebase();
-  const stop = maintainSheetCopies(client, ornate, true, vi.fn());
-  await vi.waitFor(() => expect(sheet.attrs.sheetCopyReference).toBeDefined());
-  sheet.x(90);
-  ornate.emitSaveEvent({ history: "Move" });
-  ornate.history.undo();
-  expect(sheet.attrs.sheetCopyReference).toBeDefined();
-  const another = addTestSheet(ornate, { id: "added", file: old });
-  await vi.waitFor(() =>
-    expect(another.attrs.sheetCopyReference).toEqual(sheet.attrs.sheetCopyReference)
-  );
-  api.files.retrieve.mockClear().mockImplementation(async ([{ instanceId }]) => {
-    if (instanceId?.externalId.startsWith("sheet-copy-")) throw { status: 403 };
-    return [{ uploaded: true, uploadedTime: 1000, name: "other.pdf" }];
-  });
-  const denied = addTestSheet(ornate, { id: "denied", file: "other.pdf" });
-  await vi.waitFor(() =>
-    expect(api.files.retrieve).toHaveBeenCalledWith(
-      [
-        {
-          instanceId: {
-            space: expect.anything(),
-            externalId: expect.stringMatching(/^sheet-copy-/),
-          },
-        },
-      ],
-      expect.anything()
-    )
-  );
-  expect(denied.attrs.sheetCopyReference).toBeUndefined();
-  expect(denied.attrs.fileReference.externalId).toBe("other.pdf");
-  stop();
 });
 it("applies nothing from a declined version, and only the accepted annotation changes of an accepted one", async () => {
   const { check, sources } = setup();

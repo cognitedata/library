@@ -7,8 +7,9 @@
  * - Building queries and filters for the DM API
  */
 
+import { chunk, retrieveNodes, src } from "@/Blueprint/service/dms-io";
 import { createLogger } from "@/utils/logger";
-import type { Asset, CogniteClient, FileInfo, IdEither, Timeseries } from "@cognite/sdk";
+import type { Asset, CogniteClient, FileInfo, Timeseries } from "@cognite/sdk";
 import type {
   CogniteAssetInstance,
   CogniteFileInstance,
@@ -52,7 +53,7 @@ async function resolveAssetInstanceSpaceViaViewList(
 }
 
 /** Batch-resolve custom asset view instance spaces — one list call per chunk. */
-export async function resolveAssetInstanceSpacesViaViewList(
+async function resolveAssetInstanceSpacesViaViewList(
   sdk: CogniteClient,
   externalIds: string[],
   view: ViewReference
@@ -61,32 +62,21 @@ export async function resolveAssetInstanceSpacesViaViewList(
   const unique = [...new Set(externalIds.filter(Boolean))];
   if (unique.length === 0) return result;
 
-  const chunkSize = 100;
-  for (let offset = 0; offset < unique.length; offset += chunkSize) {
-    const chunk = unique.slice(offset, offset + chunkSize);
+  for (const batch of chunk(unique, 100)) {
     try {
       const response = await withDmsLeafRetry(
-        `resolve asset instance spaces (${chunk.length})`,
+        `resolve asset instance spaces (${batch.length})`,
         () =>
           sdk.instances.list({
             instanceType: "node",
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: view.space,
-                  externalId: view.externalId,
-                  version: view.version,
-                },
-              },
-            ],
+            sources: [{ source: src(view) }],
             filter: {
               in: {
                 property: ["node", "externalId"],
-                values: chunk,
+                values: batch,
               },
             },
-            limit: chunk.length,
+            limit: batch.length,
           })
       );
       for (const item of response.items ?? []) {
@@ -98,36 +88,10 @@ export async function resolveAssetInstanceSpacesViaViewList(
       }
     } catch (error) {
       log.warn("[resolveAssetInstanceSpacesViaViewList] Failed", {
-        chunkSize: chunk.length,
+        chunkSize: batch.length,
         error,
       });
     }
-  }
-  return result;
-}
-
-/**
- * Resolve asset instance spaces by trying multiple candidate views in order.
- * Stops resolving each externalId once a view returns a space (first match wins).
- */
-export async function resolveAssetInstanceSpacesAcrossCandidateViews(
-  sdk: CogniteClient,
-  externalIds: string[],
-  candidateViews: ViewReference[]
-): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  let remaining = [...new Set(externalIds.filter(Boolean))];
-  if (remaining.length === 0 || candidateViews.length === 0) return result;
-
-  for (const view of candidateViews) {
-    if (remaining.length === 0) break;
-    const resolved = await resolveAssetInstanceSpacesViaViewList(sdk, remaining, view);
-    for (const [extId, space] of resolved) {
-      if (!result.has(extId)) {
-        result.set(extId, space);
-      }
-    }
-    remaining = remaining.filter((id) => !result.has(id));
   }
   return result;
 }
@@ -280,40 +244,16 @@ export async function retrieveAssets(
 
   for (const instanceSpace of spacesToTry) {
     try {
-      for (let i = 0; i < externalIds.length; i += chunkSize) {
-        const chunk = externalIds.slice(i, i + chunkSize);
-        if (chunk.length === 0) continue;
-
-        const response = await withDmsLeafRetry(`retrieve assets chunk (${instanceSpace})`, () =>
-          sdk.instances.retrieve({
-            sources: [
-              {
-                source: {
-                  type: "view",
-                  space: view.space,
-                  externalId: view.externalId,
-                  version: view.version,
-                },
-              },
-            ],
-            items: chunk.map((externalId) => ({
-              externalId,
-              space: instanceSpace, // This is where the instance is stored
-              instanceType: "node" as const,
-            })),
-          })
-        );
-
-        const results = (response.items || []).map(
-          (node) => mergeAllNodeViewProps(assertCDFNode(node), view) as CogniteAssetInstance
-        );
-
-        allResults.push(...results);
-
-        if (allResults.length === externalIds.length) {
-          break;
-        }
-      }
+      const items = await retrieveNodes(
+        sdk,
+        view,
+        externalIds.map((externalId) => ({ externalId, space: instanceSpace })),
+        { chunkSize, label: `retrieve assets chunk (${instanceSpace})` }
+      );
+      const results = items.map(
+        (node) => mergeAllNodeViewProps(assertCDFNode(node), view) as CogniteAssetInstance
+      );
+      allResults.push(...results);
 
       // If we found all assets, no need to try other spaces
       if (allResults.length === externalIds.length) {
@@ -364,42 +304,16 @@ export async function retrieveTimeSeries(
 
   for (const instanceSpace of spacesToTry) {
     try {
-      for (let i = 0; i < externalIds.length; i += chunkSize) {
-        const chunk = externalIds.slice(i, i + chunkSize);
-        if (chunk.length === 0) continue;
-
-        const response = await withDmsLeafRetry(
-          `retrieve timeseries chunk (${instanceSpace})`,
-          () =>
-            sdk.instances.retrieve({
-              sources: [
-                {
-                  source: {
-                    type: "view",
-                    space: view.space,
-                    externalId: view.externalId,
-                    version: view.version,
-                  },
-                },
-              ],
-              items: chunk.map((externalId) => ({
-                externalId,
-                space: instanceSpace, // This is where the instance is stored
-                instanceType: "node" as const,
-              })),
-            })
-        );
-
-        const results = (response.items || []).map((node) =>
-          extractInstanceProps<CogniteTimeSeriesInstance>(assertCDFNode(node), view)
-        );
-
-        allResults.push(...results);
-
-        if (allResults.length === externalIds.length) {
-          break;
-        }
-      }
+      const items = await retrieveNodes(
+        sdk,
+        view,
+        externalIds.map((externalId) => ({ externalId, space: instanceSpace })),
+        { chunkSize, label: `retrieve timeseries chunk (${instanceSpace})` }
+      );
+      const results = items.map((node) =>
+        extractInstanceProps<CogniteTimeSeriesInstance>(assertCDFNode(node), view)
+      );
+      allResults.push(...results);
 
       // If we found all time series, no need to try other spaces
       if (allResults.length === externalIds.length) {
@@ -508,7 +422,7 @@ export async function retrieveTimeSeries_single(
  * const files = await retrieveFiles(sdk, ['file-1.pdf', 'file-2.pdf']);
  * ```
  */
-export async function retrieveFiles(
+async function retrieveFiles(
   sdk: CogniteClient,
   externalIds: string[],
   options?: { viewOverride?: Partial<ViewReference>; instanceSpace?: string }
@@ -521,41 +435,15 @@ export async function retrieveFiles(
   const instanceSpace = options?.instanceSpace?.trim() || view.space;
 
   try {
-    const chunkSize = 1000;
-    const allResults: CogniteFileInstance[] = [];
-
-    for (let i = 0; i < externalIds.length; i += chunkSize) {
-      const chunk = externalIds.slice(i, i + chunkSize);
-      if (chunk.length === 0) continue;
-
-      const response = await withDmsLeafRetry(`retrieve files chunk (${instanceSpace})`, () =>
-        sdk.instances.retrieve({
-          sources: [
-            {
-              source: {
-                type: "view",
-                space: view.space,
-                externalId: view.externalId,
-                version: view.version,
-              },
-            },
-          ],
-          items: chunk.map((externalId) => ({
-            externalId,
-            space: instanceSpace,
-            instanceType: "node" as const,
-          })),
-        })
-      );
-
-      const results = (response.items || []).map((node) =>
-        extractInstanceProps<CogniteFileInstance>(assertCDFNode(node), view)
-      );
-
-      allResults.push(...results);
-    }
-
-    return allResults;
+    const items = await retrieveNodes(
+      sdk,
+      view,
+      externalIds.map((externalId) => ({ externalId, space: instanceSpace })),
+      { label: `retrieve files chunk (${instanceSpace})` }
+    );
+    return items.map((node) =>
+      extractInstanceProps<CogniteFileInstance>(assertCDFNode(node), view)
+    );
   } catch (error) {
     log.error("Error retrieving files:", error);
     throw error;
@@ -740,19 +628,4 @@ export function cdmTimeSeriesToLegacy(instance: CogniteTimeSeriesInstance): Time
     createdTime: new Date(),
     lastUpdatedTime: new Date(),
   } as Timeseries;
-}
-
-/**
- * Convert IdEither reference to external ID string
- *
- * Handles both id and externalId references
- */
-export function idEitherToExternalId(reference: IdEither): string {
-  if ("externalId" in reference && reference.externalId) {
-    return reference.externalId;
-  }
-  if ("id" in reference && reference.id) {
-    return String(reference.id);
-  }
-  throw new Error("Invalid reference: must have either id or externalId");
 }

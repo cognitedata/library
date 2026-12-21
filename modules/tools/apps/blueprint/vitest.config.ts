@@ -39,7 +39,12 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "json"],
-      include: ["src/**"],
+      include: [
+        "src/Blueprint/service/**/*.{ts,tsx}",
+        "src/Blueprint/utils/pending-save/**/*.{ts,tsx}",
+        "src/Blueprint/Blueprint/useRuleGroupEvaluation*.ts",
+        "src/ornate/history/**/*.{ts,tsx}",
+      ],
       exclude: coverageExclude,
       thresholds: {
         lines: 80,

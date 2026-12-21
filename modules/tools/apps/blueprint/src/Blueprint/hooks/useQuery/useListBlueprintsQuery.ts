@@ -10,21 +10,72 @@ import { useServiceContext } from "@/Blueprint/providers/ServiceProvider";
 
 export { useListBlueprintsName };
 
-const CREATED_REGISTRY_TTL_MS = 60_000;
+const REGISTRY_TTL_MS = 60_000;
 
 type RememberedEntry = {
   rememberedAt: number;
-  /** The create or delete is still running: kept until it settles, whatever its age. */
+  /** The mutation is still running: kept until it settles, whatever its age. */
   pending: boolean;
 };
 
-type RememberedBlueprint = RememberedEntry & { ref: BlueprintReference };
+/**
+ * Session-level overlay for DMS blueprint lists that lag behind writes.
+ * Pending rows stay until settled; settled rows hold for 60 seconds.
+ */
+export function createLaggingListRegistry() {
+  const added = new Map<string, RememberedEntry & { ref: BlueprintReference }>();
+  const removed = new Map<string, RememberedEntry>();
 
-const sessionCreatedBlueprints = new Map<string, RememberedBlueprint>();
-const sessionDeletedBlueprints = new Map<string, RememberedEntry>();
+  const isExpired = (entry: RememberedEntry, now: number) =>
+    !entry.pending && now - entry.rememberedAt > REGISTRY_TTL_MS;
 
-const isExpired = (entry: RememberedEntry, now: number) =>
-  !entry.pending && now - entry.rememberedAt > CREATED_REGISTRY_TTL_MS;
+  return {
+    rememberAdded(ref: BlueprintReference, options?: { pending?: boolean }) {
+      removed.delete(ref.externalId);
+      added.set(ref.externalId, {
+        ref,
+        rememberedAt: Date.now(),
+        pending: options?.pending === true,
+      });
+    },
+    forgetAdded(externalId: string) {
+      added.delete(externalId);
+    },
+    rememberRemoved(externalId: string, options?: { pending?: boolean }) {
+      added.delete(externalId);
+      removed.set(externalId, {
+        rememberedAt: Date.now(),
+        pending: options?.pending === true,
+      });
+    },
+    forgetRemoved(externalId: string) {
+      removed.delete(externalId);
+    },
+    clear() {
+      added.clear();
+      removed.clear();
+    },
+    reconcile(fetched: BlueprintReference[]): BlueprintReference[] {
+      const now = Date.now();
+      for (const [id, entry] of added) {
+        if (isExpired(entry, now)) added.delete(id);
+      }
+      for (const [id, entry] of removed) {
+        if (isExpired(entry, now)) removed.delete(id);
+      }
+      const visible = fetched.filter((bp) => !removed.has(bp.externalId));
+      const missing = [...added.values()]
+        .map((entry) => entry.ref)
+        .filter(
+          (ref) =>
+            !removed.has(ref.externalId) && !visible.some((bp) => bp.externalId === ref.externalId)
+        );
+      return missing.length > 0 ? [...missing, ...visible] : visible;
+    },
+  };
+}
+
+const activeListRegistry = createLaggingListRegistry();
 
 /**
  * Registers a newly created/duplicated blueprint reference in a session-level registry.
@@ -35,15 +86,11 @@ export function rememberCreatedBlueprint(
   ref: BlueprintReference,
   options?: { pending?: boolean }
 ): void {
-  sessionCreatedBlueprints.set(ref.externalId, {
-    ref,
-    rememberedAt: Date.now(),
-    pending: options?.pending === true,
-  });
+  activeListRegistry.rememberAdded(ref, options);
 }
 
 export function forgetCreatedBlueprint(externalId: string): void {
-  sessionCreatedBlueprints.delete(externalId);
+  activeListRegistry.forgetAdded(externalId);
 }
 
 /** A blueprint this session is deleting (or just deleted) is left out of lagging list fetches. */
@@ -51,20 +98,16 @@ export function rememberDeletedBlueprint(
   externalId: string,
   options?: { pending?: boolean }
 ): void {
-  sessionDeletedBlueprints.set(externalId, {
-    rememberedAt: Date.now(),
-    pending: options?.pending === true,
-  });
+  activeListRegistry.rememberRemoved(externalId, options);
 }
 
 export function forgetDeletedBlueprint(externalId: string): void {
-  sessionDeletedBlueprints.delete(externalId);
+  activeListRegistry.forgetRemoved(externalId);
 }
 
 /** Test hook: clear remembered session-created and deleted blueprints. */
 export function clearRememberedCreatedBlueprintsForTests(): void {
-  sessionCreatedBlueprints.clear();
-  sessionDeletedBlueprints.clear();
+  activeListRegistry.clear();
 }
 
 const useListBlueprints = () => {
@@ -75,29 +118,7 @@ const useListBlueprints = () => {
     queryKey: [useListBlueprintsName],
     queryFn: async () => {
       const svc = requireBlueprintService(blueprintService);
-      const now = Date.now();
-      for (const [id, entry] of sessionCreatedBlueprints.entries()) {
-        if (isExpired(entry, now)) sessionCreatedBlueprints.delete(id);
-      }
-      for (const [id, entry] of sessionDeletedBlueprints.entries()) {
-        if (isExpired(entry, now)) sessionDeletedBlueprints.delete(id);
-      }
-      const fetched = (await svc.list()).filter(
-        (bp) => !sessionDeletedBlueprints.has(bp.externalId)
-      );
-
-      const missingRemembered: BlueprintReference[] = [];
-      for (const entry of sessionCreatedBlueprints.values()) {
-        if (
-          !sessionDeletedBlueprints.has(entry.ref.externalId) &&
-          !fetched.some((bp) => bp.externalId === entry.ref.externalId)
-        ) {
-          missingRemembered.push(entry.ref);
-        }
-      }
-
-      const mergedList =
-        missingRemembered.length > 0 ? [...missingRemembered, ...fetched] : fetched;
+      const mergedList = activeListRegistry.reconcile(await svc.list());
 
       // DMS lists lag behind writes: never let "Last edited" move back past a save or rename this
       // session already recorded, or the row jumps down and back up.

@@ -10,16 +10,6 @@ import { activeBlueprintAtom } from "@/Blueprint/state";
 import { type OrnateShapeObject, flattenOrnateExport } from "@/ornate/ornate";
 
 import { SearchResultTooltip } from "./SearchResultTooltip";
-import {
-  SearchNavigatorWrapper,
-  SearchResultAddSlot,
-  SearchResultList,
-  SearchResultMenuRow,
-  SearchResultRow,
-  SearchResultSubtitle,
-  SearchResultTextSlot,
-  SearchResultTitle,
-} from "./elements";
 import type { SearchNavigatorProps } from "./types";
 
 const ICON_MUTED = "var(--cogs-text-icon--muted, #6b7280)";
@@ -358,19 +348,21 @@ export const SearchNavigator = ({
   };
 
   return (
-    <SearchNavigatorWrapper>
-      <SearchResultList>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <div className="flex min-w-0 shrink-0 flex-col gap-px overflow-x-hidden px-2 pb-2">
         {resultRows.map((row) => {
           // Documents not on the blueprint show an Add button.
           // Assets and timeseries are only shown when inBlueprint=true, so they never need Add.
           const showAdd = canAddDocuments && row.kind === "document" && !row.inBlueprint;
           const isInteractive = row.kind !== "document" || row.inBlueprint || canAddDocuments;
           return (
-            <SearchResultRow
+            <div
               key={row.key}
               role={isInteractive ? "button" : undefined}
               tabIndex={isInteractive ? 0 : undefined}
-              $interactive={isInteractive}
+              className={`block min-h-[36px] w-full min-w-0 overflow-x-hidden rounded border-none bg-transparent p-0 text-left transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-indigo-500 focus-visible:-outline-offset-2 ${
+                isInteractive ? "cursor-pointer hover:bg-gray-50" : "cursor-default"
+              }`}
               onClick={isInteractive ? () => handleRowClick(row) : undefined}
               onKeyDown={
                 isInteractive
@@ -383,38 +375,40 @@ export const SearchNavigator = ({
                   : undefined
               }
             >
-              <SearchResultMenuRow style={{ padding: "4px 8px" }}>
+              <div className="flex w-full min-w-0 items-start justify-start gap-2 px-2 py-1 [&_.cogs-icon]:mt-0.5 [&_.cogs-icon]:shrink-0">
                 <Icon
                   type={iconTypeForKind(row.kind)}
                   size={16}
                   style={{ color: ICON_MUTED, flexShrink: 0 }}
                 />
-                <SearchResultTextSlot>
+                <div className="min-w-0 flex-1 overflow-x-hidden">
                   <SearchResultTooltip content={searchResultTooltipContent(row.name, row.subtitle)}>
-                    <SearchResultTitle>{row.name}</SearchResultTitle>
+                    <span className="block min-w-0 truncate text-sm leading-5">{row.name}</span>
                     {row.subtitle ? (
-                      <SearchResultSubtitle>{row.subtitle}</SearchResultSubtitle>
+                      <span className="block min-w-0 truncate text-[11px] leading-[14px] text-gray-400">
+                        {row.subtitle}
+                      </span>
                     ) : null}
                   </SearchResultTooltip>
-                </SearchResultTextSlot>
+                </div>
                 {showAdd && (
-                  <SearchResultAddSlot>
+                  <div className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center">
                     <Button
                       type="ghost"
                       size="small"
                       aria-label="Add document to blueprint"
                       onClick={handleAddClick(row)}
-                      style={{ padding: "2px", minWidth: 24, minHeight: 24 }}
+                      className="min-h-6 min-w-6 p-0.5"
                     >
                       <Icon type="Add" size={16} />
                     </Button>
-                  </SearchResultAddSlot>
+                  </div>
                 )}
-              </SearchResultMenuRow>
-            </SearchResultRow>
+              </div>
+            </div>
           );
         })}
-      </SearchResultList>
-    </SearchNavigatorWrapper>
+      </div>
+    </div>
   );
 };

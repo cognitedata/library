@@ -49,14 +49,6 @@ export const toolDisplay: Record<ToolReference, { icon: IconType; name: string }
     icon: "ToolText",
     name: "Text",
   },
-  STAMP: {
-    icon: "Certificate",
-    name: "Stamp",
-  },
-  LIST: {
-    icon: "List",
-    name: "List",
-  },
 };
 
 export const Toolbar = ({

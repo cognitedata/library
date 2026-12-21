@@ -3,20 +3,18 @@ import { DisabledReasonTooltip } from "@/components/DisabledReasonTooltip";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { Tooltip } from "@cognite/cogs.js";
 import { IconArrowLeft, IconPencil } from "@tabler/icons-react";
-import type { CSSProperties, MutableRefObject, ReactNode } from "react";
+import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SaveStatusIndicator, type SaveStatusView } from "./SaveStatusIndicator";
 
 type TopBarComponentProps = {
   title?: string;
-  style?: CSSProperties;
   onTitleChange?: (nextTitle: string) => void;
   isEditable?: boolean;
   /** Why the blueprint is view only; shows the "View only" chip. */
   viewOnlyReason?: string;
   lastSavedAt?: Date | null;
-  isSaving?: boolean;
   isExplicitSavePending?: boolean;
   /** Autosave state; when given it replaces the plain "Saving…" / "Saved …" text. */
   saveStatus?: SaveStatusView;
@@ -49,12 +47,10 @@ function formatLastSaved(date: Date): string {
 
 const TopBarComponent = ({
   title,
-  style,
   onTitleChange,
   isEditable,
   viewOnlyReason,
   lastSavedAt,
-  isSaving,
   isExplicitSavePending,
   saveStatus,
   actions,
@@ -62,7 +58,7 @@ const TopBarComponent = ({
   trailingActions,
   startRenameRef,
 }: TopBarComponentProps) => {
-  const showSaving = Boolean(isExplicitSavePending || isSaving);
+  const showSaving = Boolean(isExplicitSavePending);
   const titleLocked = showSaving;
   const { user } = useServiceContext();
   const { navigate } = useNavigation();
@@ -121,46 +117,14 @@ const TopBarComponent = ({
   const avatarInitials = useMemo(() => initialsFromEmail(email), [email]);
 
   return (
-    <header
-      style={{
-        display: "flex",
-        alignItems: "center",
-        height: 48,
-        padding: "0 16px",
-        gap: 12,
-        background: "white",
-        borderBottom: "1px solid #e5e7eb",
-        width: "100%",
-        flexShrink: 0,
-        boxSizing: "border-box",
-        ...style,
-      }}
-    >
+    <header className="box-border flex h-12 w-full shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4">
       {/* Left: back arrow + title */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <Tooltip content="Back" position="bottom">
           <button
             type="button"
             onClick={() => navigate("home")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 32,
-              height: 32,
-              flexShrink: 0,
-              borderRadius: 6,
-              border: "none",
-              background: "transparent",
-              cursor: "pointer",
-              color: "#6b7280",
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background = "#f3f4f6";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background = "transparent";
-            }}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-gray-500 hover:bg-gray-100"
             aria-label="Back to home"
           >
             <IconArrowLeft size={16} stroke={1.75} />
@@ -260,20 +224,7 @@ const TopBarComponent = ({
         {saveButton}
         {trailingActions}
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 32,
-            height: 32,
-            flexShrink: 0,
-            borderRadius: "50%",
-            background: "#f3f4f6",
-            fontSize: 12,
-            fontWeight: 600,
-            color: "#374151",
-            userSelect: "none",
-          }}
+          className="flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-700"
           aria-label={email}
           title={email}
         >

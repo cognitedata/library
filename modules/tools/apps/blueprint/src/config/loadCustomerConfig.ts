@@ -1,6 +1,5 @@
 import type { DomainVocabulary } from "@/Blueprint/agent/customerVocabulary";
 import { getAppConfig } from "@/app-config";
-import { type CustomerConfig, DEFAULT_CUSTOMER_CONFIG } from "./customerConfig.types";
 import {
   EMPTY_DOMAIN_VOCABULARY,
   loadReportTemplate,
@@ -8,7 +7,6 @@ import {
 } from "./loadCustomerFiles";
 
 export type LoadedCustomerConfig = Readonly<{
-  config: CustomerConfig;
   vocabulary: DomainVocabulary;
   reportTemplate: string;
 }>;
@@ -21,7 +19,6 @@ export function getLoadedCustomerConfig(): LoadedCustomerConfig {
   if (cached) return cached;
   const { vocabulary, reportTemplate } = node.customer;
   const loaded: LoadedCustomerConfig = {
-    config: DEFAULT_CUSTOMER_CONFIG,
     vocabulary: vocabulary ? parseVocabularyMarkdown(vocabulary) : { ...EMPTY_DOMAIN_VOCABULARY },
     reportTemplate: reportTemplate ? loadReportTemplate(reportTemplate) : "",
   };
@@ -35,20 +32,4 @@ export function getCustomerVocabulary(): DomainVocabulary {
 
 export function loadCustomerReportGenerationPrompt(): string {
   return getLoadedCustomerConfig().reportTemplate;
-}
-
-/** Test helper — build config from explicit markdown strings. */
-export function loadCustomerConfigForTest(
-  paths: CustomerConfig,
-  files: Record<string, string>
-): LoadedCustomerConfig {
-  const vocabularyRaw = files[paths.vocabularyFile] ?? "";
-  const reportRaw = files[paths.reportTemplateFile] ?? "";
-  return {
-    config: paths,
-    vocabulary: vocabularyRaw
-      ? parseVocabularyMarkdown(vocabularyRaw)
-      : { ...EMPTY_DOMAIN_VOCABULARY },
-    reportTemplate: reportRaw ? loadReportTemplate(reportRaw) : "",
-  };
 }

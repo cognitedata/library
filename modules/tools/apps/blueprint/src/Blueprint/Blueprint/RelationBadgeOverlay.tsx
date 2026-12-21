@@ -61,8 +61,6 @@ export type RelationBadgeOverlayProps = {
     ruleGroupName?: string,
     assetName?: string
   ) => void;
-  /** @deprecated Prefer onBadgeOutputsBatchReady — per-shape updates trigger React re-renders during paint. */
-  onBadgeOutputsReady?: (shapeKey: string, outputs: RuleOutput[]) => void;
   /** Batched report outputs — one Recoil publish per paint chunk instead of per shape. */
   onBadgeOutputsBatchReady?: (updates: ReadonlyMap<string, RuleOutput[]>) => void;
 };
@@ -163,7 +161,6 @@ export function RelationBadgeOverlay({
   relationDataByDedupeRef,
   shapeLinkedRefByShapeKeyRef,
   openRelationCard,
-  onBadgeOutputsReady,
   onBadgeOutputsBatchReady,
 }: RelationBadgeOverlayProps) {
   const queryClient = useQueryClient();
@@ -171,8 +168,6 @@ export function RelationBadgeOverlay({
   const paintRafRef = useRef(0);
   const openRelationCardRef = useRef(openRelationCard);
   openRelationCardRef.current = openRelationCard;
-  const onBadgeOutputsReadyRef = useRef(onBadgeOutputsReady);
-  onBadgeOutputsReadyRef.current = onBadgeOutputsReady;
   const onBadgeOutputsBatchReadyRef = useRef(onBadgeOutputsBatchReady);
   onBadgeOutputsBatchReadyRef.current = onBadgeOutputsBatchReady;
   const pendingBadgeOutputsRef = useRef<Map<string, RuleOutput[]>>(new Map());
@@ -240,14 +235,7 @@ export function RelationBadgeOverlay({
     if (pending.size === 0) return;
     const batch = new Map(pending);
     pending.clear();
-    const batchHandler = onBadgeOutputsBatchReadyRef.current;
-    if (batchHandler) {
-      batchHandler(batch);
-    } else {
-      for (const [shapeKey, outputs] of batch) {
-        onBadgeOutputsReadyRef.current?.(shapeKey, outputs);
-      }
-    }
+    onBadgeOutputsBatchReadyRef.current?.(batch);
   }, []);
 
   const cancelDeferredReportPass = useCallback(

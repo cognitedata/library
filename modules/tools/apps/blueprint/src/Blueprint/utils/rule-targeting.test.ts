@@ -6,7 +6,6 @@ import {
   buildRuleTargeting,
   deriveShapeRuleGroups,
   removeFromRuleGroupScope,
-  repairRuleGroupTags,
   ruleGroupScope,
   ruleGroupsForShape,
   ruleKinds,
@@ -190,45 +189,11 @@ describe("deriveShapeRuleGroups", () => {
   });
 });
 
-describe("repairRuleGroupTags", () => {
-  it("tags an untagged group stored only on shapes of one resource", () => {
-    const g = group("g", [ASSET_VIEW]);
-    const bp = blueprint(
-      [g],
-      [assetDrawing("d1", "P-1"), assetDrawing("d2", "P-1"), assetDrawing("d3", "P-2")],
-      { d1: ["g"], d2: ["g"] }
-    );
-    expect(repairRuleGroupTags(bp, kinds)).toEqual(new Map([["g", ["P-1"]]]));
-  });
-
-  it("leaves an 'all' group alone: its assignments include the sheet or unlinked shapes", () => {
-    const g = group("g", [TS_VIEW]);
-    const bp = blueprint([g], [sheet, chip("c1", "TS-1"), chip("c2", "TS-2")], {
-      "sheet-1": ["g"],
-      c1: ["g"],
-      c2: ["g"],
-    });
-    expect(repairRuleGroupTags(bp, kinds).size).toBe(0);
-  });
-
-  it("leaves tagged groups, bulk-apply groups and asset groups over several assets alone", () => {
-    const tagged = group("tagged", [ASSET_VIEW], ["P-1"]);
-    const bulk = group("bulk", [ASSET_VIEW]);
-    const spread = group("spread", [ASSET_VIEW]);
-    const bp = blueprint(
-      [tagged, bulk, spread],
-      [assetDrawing("d1", "P-1"), assetDrawing("d2", "P-2")],
-      { d1: ["tagged", "bulk", "spread"], d2: ["spread"] },
-      [{ id: "b", name: "b", bulkApply: true, ruleGroupIds: ["bulk"] }]
-    );
-    expect(repairRuleGroupTags(bp, kinds).size).toBe(0);
-  });
-
-  it("applyRuleScope returns the same groups when nothing is repaired", () => {
+describe("applyRuleScope", () => {
+  it("returns the same groups and derived shapeRuleGroups", () => {
     const groups = [group("g", [TS_VIEW], ["TS-1"])];
     const result = applyRuleScope(blueprint(groups, [chip("c1", "TS-1")]), kinds);
     expect(result.ruleGroups).toBe(groups);
-    expect(result.repaired).toEqual([]);
     expect(result.shapeRuleGroups).toEqual({ c1: ["g"] });
   });
 });

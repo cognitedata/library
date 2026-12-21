@@ -9,7 +9,7 @@ import type {
   BlueprintRuleOutputInstance,
 } from "@/utils/cdf/blueprint-types";
 import {
-  BLUEPRINT_COMMENT_VIEW,
+  BLUEPRINT_COMMENT_VIEW_V4,
   BLUEPRINT_RULE_BINDING_VIEW,
   BLUEPRINT_RULE_BUNDLE_CONFIG_VIEW,
   BLUEPRINT_RULE_BUNDLE_VIEW,
@@ -125,34 +125,8 @@ export function resolveCreatedByUser(
   return { email: UNRESOLVED_BLUEPRINT_USER_EXTERNAL_ID, role: "viewer" as const };
 }
 
-/**
- * Legacy: output / ruleType / gradient were packed into `name` after this delimiter.
- * Current: `name` holds the user-visible rule label; `output` / `ruleType` / `gradient`
- * are stored as separate view properties when BlueprintRule/v2 exposes them.
- */
-export const BLUEPRINT_RULE_PAYLOAD_DELIM = "\n---bp_rule_v1---\n";
-
-/**
- * Older versions saved a rule's on/off switch in BlueprintRule.metadata. It is view state now and
- * never written; the key is still read (and dropped from `Rule.metadata`) so old data loads clean.
- */
-const BLUEPRINT_RULE_ENABLED_META_KEY = "ruleEnabled";
-
 /** JSON array of relation binding extensions — DMS binding nodes lack relation fields. */
 export const BLUEPRINT_RELATION_BINDINGS_META_KEY = "relationBindingsJson";
-
-/** Strip persisted disabled-flag from metadata and map to Rule.enabled for the view model. */
-export function ruleFieldsFromDmsMetadata(metadata: Record<string, string> | undefined): {
-  metadata?: Record<string, string>;
-  enabled?: boolean;
-} {
-  if (!metadata || Object.keys(metadata).length === 0) return {};
-  const { [BLUEPRINT_RULE_ENABLED_META_KEY]: flag, ...rest } = metadata;
-  const out: { metadata?: Record<string, string>; enabled?: boolean } = {};
-  if (Object.keys(rest).length > 0) out.metadata = rest;
-  if (flag === "false") out.enabled = false;
-  return out;
-}
 
 function relationBindingsMetadataJson(rule: Rule<RuleOutput>): string | undefined {
   const relationBinds = (rule.propertyBinding ?? []).filter(
@@ -196,98 +170,17 @@ export function enrichPropertyBindingsWithRelationMetadata(
   }
 }
 
-/** Rule metadata for a DMS upsert: the user's metadata and the relation bindings, never the on/off switch. */
+/** Rule metadata for a DMS upsert: the user's metadata and the relation bindings. */
 export function mergeRuleMetadataForDmsUpsert(
   rule: Rule<RuleOutput>
 ): Record<string, string> | undefined {
   const base = { ...(rule.metadata ?? {}) };
-  delete base[BLUEPRINT_RULE_ENABLED_META_KEY];
   delete base[BLUEPRINT_RELATION_BINDINGS_META_KEY];
   const relationJson = relationBindingsMetadataJson(rule);
   if (relationJson) {
     base[BLUEPRINT_RELATION_BINDINGS_META_KEY] = relationJson;
   }
   return Object.keys(base).length > 0 ? base : undefined;
-}
-
-/**
- * Legacy + current decode paths for BlueprintRule visuals from DMS fields.
- */
-export function decodeBlueprintRuleVisuals(
-  name: string | undefined,
-  storedOutput: unknown,
-  storedRuleType: string | undefined,
-  storedGradient: string | undefined
-): {
-  output: RuleOutput;
-  propertyBinding?: PropertyBinding[];
-  isGradient: boolean;
-  gradient?: string;
-  displayName?: string;
-} {
-  const plainName =
-    name && !name.includes(BLUEPRINT_RULE_PAYLOAD_DELIM) ? name.trim() || undefined : undefined;
-
-  if (storedOutput && typeof storedOutput === "object") {
-    const storedOutputRecord = storedOutput as Record<string, unknown>;
-    const propertyBinding = Array.isArray(storedOutputRecord.propertyBinding)
-      ? (storedOutputRecord.propertyBinding as PropertyBinding[])
-      : undefined;
-    const { propertyBinding: _ignored, ...outputPayload } = storedOutputRecord;
-    const output: RuleOutput = propertyBinding
-      ? (outputPayload as RuleOutput)
-      : (storedOutput as RuleOutput);
-    let label = plainName;
-    if (!label && name?.includes(BLUEPRINT_RULE_PAYLOAD_DELIM)) {
-      try {
-        const jsonPart = name.split(BLUEPRINT_RULE_PAYLOAD_DELIM).pop();
-        const p = JSON.parse(jsonPart || "{}") as { displayName?: string };
-        if (typeof p.displayName === "string" && p.displayName.trim()) {
-          label = p.displayName.trim();
-        }
-      } catch {
-        /* ignore */
-      }
-    }
-    return {
-      output,
-      propertyBinding,
-      isGradient: storedRuleType === "gradient",
-      gradient: storedGradient,
-      displayName: label,
-    };
-  }
-  if (name?.includes(BLUEPRINT_RULE_PAYLOAD_DELIM)) {
-    const jsonPart = name.split(BLUEPRINT_RULE_PAYLOAD_DELIM).pop();
-    try {
-      const p = JSON.parse(jsonPart || "{}") as {
-        output?: RuleOutput;
-        ruleType?: string;
-        gradient?: string;
-        displayName?: string;
-        propertyBinding?: PropertyBinding[];
-      };
-      const out = (p.output && typeof p.output === "object" ? p.output : {}) as RuleOutput;
-      const legacyLabel =
-        typeof p.displayName === "string" && p.displayName.trim()
-          ? p.displayName.trim()
-          : plainName;
-      return {
-        output: out,
-        propertyBinding: p.propertyBinding,
-        isGradient: p.ruleType === "gradient",
-        gradient: p.gradient ?? storedGradient,
-        displayName: legacyLabel,
-      };
-    } catch {
-      /* ignore */
-    }
-  }
-  return {
-    output: {},
-    isGradient: false,
-    displayName: plainName,
-  };
 }
 
 export function blueprintRuleBindingRuleFilterPath(): string[] {
@@ -380,7 +273,7 @@ export function canvasShapeViewPropertyPath(property: string): string[] {
 
 export function blueprintCommentViewPropertyPath(
   property: string,
-  view: ViewReference = BLUEPRINT_COMMENT_VIEW
+  view: ViewReference = BLUEPRINT_COMMENT_VIEW_V4
 ): string[] {
   return [BLUEPRINT_SPACE, `${view.externalId}/${view.version}`, property];
 }

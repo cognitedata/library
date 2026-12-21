@@ -2,16 +2,7 @@ import type { KonvaEventObject } from "konva/lib/Node";
 
 import type { CogniteOrnate } from "../ornate";
 
-export type ToolType =
-  | "HAND"
-  | "SELECT"
-  | "CIRCLE"
-  | "RECT"
-  | "LINE"
-  | "PATH"
-  | "TEXT"
-  | "STAMP"
-  | "LIST";
+export type ToolType = "HAND" | "SELECT" | "CIRCLE" | "RECT" | "LINE" | "PATH" | "TEXT";
 
 export type ToolNodeStyle = {
   textBackground?: string;

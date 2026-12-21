@@ -3,7 +3,6 @@ import type { Node } from "konva/lib/Node";
 import { useCallback, useEffect, useState } from "react";
 import { v4 as uuid } from "uuid";
 
-import { createLogger } from "@/utils/logger";
 import { perfSpan } from "@/utils/perf";
 
 import { VIEW_ONLY_REASON } from "../../../../actions/availability";
@@ -14,8 +13,6 @@ import { FileURL } from "../../../../shapes";
 import { isSplitPage, savedDocumentAttrs } from "../../../../split-pages";
 
 import type { ControlProps } from "./types";
-
-const log = createLogger("DocumentControl");
 
 export const DocumentControl: React.FC<ControlProps> = ({ nodes, instance }) => {
   const [currentPage, setCurrentPage] = useState<number>();
@@ -54,8 +51,6 @@ export const DocumentControl: React.FC<ControlProps> = ({ nodes, instance }) => 
     // Gap between exploded pages
     const GAP = 50;
 
-    log.debug("Starting explode with maxPages:", maxPages);
-
     // Capture external state (rule groups) before it changes so undo can restore it.
     instance.history.refreshMeta();
 
@@ -74,7 +69,6 @@ export const DocumentControl: React.FC<ControlProps> = ({ nodes, instance }) => 
 
     // Destroy the original FileURL group
     fileGroup.destroy();
-    log.debug("Destroyed original FileURL");
 
     // Create new FileURL shapes for each page — each gets a unique id so DMS
     // externalIds don't collide (they're derived from blueprintId + shape.attrs.id).
@@ -110,7 +104,6 @@ export const DocumentControl: React.FC<ControlProps> = ({ nodes, instance }) => 
     // Add all new FileURL shapes to canvas
     instance.addShape(newShapes);
     instance.syncDrawingGroupRegistryFromMainLayer();
-    log.debug("Added", newShapes.length, "new FileURL shapes");
     // Linked shapes are recreated asynchronously by each FileURL's onAnnotationsLoad;
     // that callback calls moveToTop() so they appear above the PDF groups.
 
@@ -134,7 +127,6 @@ export const DocumentControl: React.FC<ControlProps> = ({ nodes, instance }) => 
 
     // Reset state
     setCurrentPage(1);
-    log.debug("Explode complete");
   };
 
   if (!maxPages || maxPages <= 1) return null;

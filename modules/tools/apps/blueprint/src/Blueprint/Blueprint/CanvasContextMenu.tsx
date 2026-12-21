@@ -11,9 +11,9 @@ import { onViewportChange } from "@/ornate/canvas-motion";
 import { CONTEXT_MENU_REQUEST_EVENT, type ContextMenuRequest } from "@/ornate/ornate-interactions";
 import { ActionMenuItem } from "@/ornate/react/components/actions/action-ui";
 
-import { cn } from "@/utils";
 import { useDismissOnEscape } from "@/utils/blocking-surfaces";
 import { LAYER_CLASS } from "@/utils/layers";
+import { cn } from "@/utils/ui";
 import type { DeleteCanvasShapesOptions } from "../hooks/useDeleteCanvasShapes";
 import { useSheetUpdateCheck } from "../updates/sheet-update-check";
 import { selectableFor, selectableUnderPointer } from "./context-menu-target";

@@ -1,4 +1,4 @@
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 import { useMemo } from "react";
 
 export type ReportMarkdownEditorProps = {

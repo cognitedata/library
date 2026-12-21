@@ -57,7 +57,7 @@ Blueprint combines **app-level roles** (who can author at all) with **blueprint-
 
 ### App-level roles
 
-Resolved at login by matching the user's CDF group membership (name, source ID, or numeric ID) against `accessControl.superuserGroupIds` and `accessControl.editorGroupIds` in `app.json`, overridable in DMS `AppSettings`. Priority: superuser → editor → viewer (default). Group changes take effect on the **next login** (role is not re-resolved mid-session).
+Resolved at login by matching the user's CDF group membership (name, source ID, or numeric ID) against `accessControl.superuserGroupIds` and `accessControl.editorGroupIds` on `blueprint_config`. Priority: superuser → editor → viewer (default). Group changes take effect on the **next login** (role is not re-resolved mid-session).
 
 | Role | Assignment | Capabilities |
 |---|---|---|
@@ -104,7 +104,7 @@ The central product experience. A full-screen interactive workspace that loads a
 
 **Acceptance criteria:**
 - Asset and time series shapes link to at most one CDF resource each (`coreAssetExternalId` or `coreTimeseriesExternalId`); file-backed diagram shapes (`FILE_URL`) reference a separate file instance
-- Diagram files and annotation-linked resources are resolved via DMS using the Asset, Time Series, and File view triplets from `blueprint_config` (`dataModel.views`, optionally overridden in DMS `AppSettings`); diagram annotation positions are loaded from DMS diagram annotation edges
+- Diagram files and annotation-linked resources are resolved via DMS using the Asset, Time Series, and File view triplets from `blueprint_config` (`dataModel.views`); diagram annotation positions are loaded from DMS diagram annotation edges
 - Blueprint state (shapes, rule assignments, visibility) persists to DMS when a save runs
 - Shape edits set a dirty flag on `SAVE_EVENT`; DMS persist runs on a **30-second interval** and on **tab blur / visibility hidden** (not immediately per event). Auto-save is skipped while rule evaluation is in flight or the user lacks app-level `canEdit` or blueprint-level `WRITE`
 
@@ -312,7 +312,7 @@ The app requires the following to be present in the target CDF project:
 
 | Requirement | Details |
 |---|---|
-| Blueprint data model | DMS space `sp_blueprint_datamodel` (composed model `BlueprintAppDataModel` **v10**; without its newer views the app works as on v8: no comment link fields, no sheet copies, and the file inspector and asset card field lists come from `app.json`). Key views and current versions: `DigitalBlueprint` v3, `CanvasShape` v3, `CanvasShapeAttribute` v2, `BackgroundFile` v1, `BlueprintRule` v2, `BlueprintRuleBinding` v1, `BlueprintRuleGroup` v1, `BlueprintRuleGroupConfig` v1, `BlueprintRuleBundle` v1, `BlueprintRuleBundleConfig` v1, `BlueprintReport` v3, `BlueprintComment` v4 (v3 stays deployed for older app versions), `BlueprintSheetCopy` v1, `AppSettings` v2 (saves write v2; reads use v3 when it is deployed), `AccessRight` v1, `BlueprintUser` v1, `SmartTag` v1 |
+| Blueprint data model | DMS space `sp_blueprint_datamodel` (composed model `BlueprintAppDataModel` **v11**). Key views and current versions: `DigitalBlueprint` v3, `CanvasShape` v3, `BackgroundFile` v1, `BlueprintRule` v2, `BlueprintRuleBinding` v1, `BlueprintRuleGroup` v1, `BlueprintRuleGroupConfig` v1, `BlueprintRuleBundle` v1, `BlueprintRuleBundleConfig` v1, `BlueprintReport` v3, `BlueprintComment` v4, `BlueprintSheetCopy` v1, `AccessRight` v1, `BlueprintUser` v1, `SmartTag` v1 |
 | Assets | Configurable Asset view triplet in data model settings (default `cdf_cdm / CogniteAsset / v1`) |
 | Time series | Configurable Time Series view triplet (default `cdf_cdm / CogniteTimeSeries / v1`) |
 | Files (P&IDs, diagrams) | Configurable File view triplet (default `cdf_cdm / CogniteFile / v1`); diagram annotation positions via DMS diagram annotation edges, with linked resource types resolved using the Asset, Time Series, and File view triplets from the same settings |
@@ -340,7 +340,7 @@ The app requires the following to be present in the target CDF project:
 
 ### Data model settings
 
-View triplets for Asset, Time Series, and File are defined on `blueprint_config` (`dataModel.views`, defaults in `app-settings.service.ts`), optionally overridden in DMS `AppSettings`. It also stores `superuserGroupIds` and `editorGroupIds`, and, from view v3 (data model v10), `fileInspectorFields` and `assetCardFields`, which the app reads but never writes. Version may be omitted to resolve the latest deployed view at startup.
+View triplets for Asset, Time Series, and File are defined on `blueprint_config` (`dataModel.views`, defaults in `app-settings.service.ts`). Version may be omitted to resolve the latest deployed view at startup.
 
 | Identifier | Default |
 |---|---|

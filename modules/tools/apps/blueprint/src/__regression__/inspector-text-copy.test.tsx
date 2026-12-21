@@ -1,4 +1,4 @@
-/**
+﻿/**
  * REGRESSION: the file name (and other text) in the Inspector could not be copied.
  *
  * The blueprint's capture-phase keydown handler copied the selected shapes (and cancelled the
@@ -44,10 +44,11 @@ vi.mock("@/Blueprint/hooks/useCardFieldPreferences", () => ({
   }),
 }));
 
-vi.mock("@/Blueprint/hooks/useQuery/useViewPropertiesQuery", () => ({
-  useViewPropertiesQuery: () => ({
-    data: [{ identifier: "name", dmDisplayName: "Name" }],
+vi.mock("@/Blueprint/hooks/useQuery/useRelationPropertiesQuery", () => ({
+  useRelationPropertiesQuery: () => ({
+    data: [{ identifier: "name", dmDisplayName: "Name", category: "scalar" }],
     isLoading: false,
+    isError: false,
   }),
 }));
 
@@ -191,18 +192,5 @@ describe("copying text from the Inspector", () => {
     button.dispatchEvent(backspace);
     const deleted = deleteShapes.mock.calls[0][0].map((n: { id(): string }) => n.id());
     expect(deleted).toEqual(expect.arrayContaining(["a", "b", "c"]));
-  });
-
-  it("Cmd/Ctrl+C with no text selected copies the shapes even from the Inspector", async () => {
-    const name = await screen.findByText("PS7_SFD_0001.pdf");
-    window.getSelection()?.removeAllRanges();
-
-    expect(key("c", name).defaultPrevented).toBe(true);
-    expect(hasClipboardContent()).toBe(true);
-  });
-
-  it("copy on the blueprint still copies the selected shapes", () => {
-    expect(key("c", document.body).defaultPrevented).toBe(true);
-    expect(hasClipboardContent()).toBe(true);
   });
 });

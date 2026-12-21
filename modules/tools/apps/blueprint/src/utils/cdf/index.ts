@@ -71,57 +71,6 @@ export async function paginateInstancesList<T>(
   return all;
 }
 
-/**
- * Safely extracts a string property from an object
- *
- * CRITICAL GOTCHA: String(null) returns "null", not empty string!
- *
- * @example
- * ```typescript
- * // ❌ WRONG - null becomes "null"
- * const value = String(props.value || "");
- *
- * // ✅ CORRECT - Use this utility
- * const value = extractStringProperty(props, 'name', '');
- * ```
- */
-export function extractStringProperty(
-  obj: Record<string, unknown>,
-  key: string,
-  defaultValue = ""
-): string {
-  const value = obj[key];
-  if (value == null) return defaultValue;
-  return String(value);
-}
-
-/**
- * Safely extracts a number property from an object
- */
-export function extractNumberProperty(
-  obj: Record<string, unknown>,
-  key: string,
-  defaultValue = 0
-): number {
-  const value = obj[key];
-  if (value == null) return defaultValue;
-  const num = Number(value);
-  return Number.isNaN(num) ? defaultValue : num;
-}
-
-/**
- * Safely extracts a boolean property from an object
- */
-export function extractBooleanProperty(
-  obj: Record<string, unknown>,
-  key: string,
-  defaultValue = false
-): boolean {
-  const value = obj[key];
-  if (value == null) return defaultValue;
-  return Boolean(value);
-}
-
 // ============================================================================
 // Instance Property Extraction
 // ============================================================================
@@ -129,39 +78,14 @@ export function extractBooleanProperty(
 /**
  * Extracts properties from a CDF instance using the view reference
  *
- * CRITICAL GOTCHAS:
- * 1. Properties Structure: properties[space][externalId/version] (slash, not colon)
- * 2. Multiple fallback formats are handled automatically
- *
- * @example
- * ```typescript
- * const props = extractInstanceProps<MyType>(instance, viewRef);
- * const name = props.name != null ? String(props.name) : "";
- * ```
+ * Properties Structure: properties[space][externalId/version] (slash, not colon)
  */
 export function extractInstanceProps<T extends Record<string, unknown>>(
   node: CDFInstanceLike,
   view: ViewReference
 ): T & { externalId: string; space: string } {
-  // Primary format: properties[space][externalId/version]
   const viewKey = `${view.externalId}/${view.version}`;
-  let props = node.properties?.[view.space]?.[viewKey];
-
-  // Fallback 1: properties[space:externalId:version] (legacy format)
-  if (!props) {
-    const legacyKey = `${view.space}:${view.externalId}:${view.version}`;
-    props = node.properties?.[view.space]?.[legacyKey];
-  }
-
-  // Fallback 2: properties[externalId/version] (direct)
-  if (!props) {
-    props = node.properties?.[viewKey];
-  }
-
-  // Fallback 3: properties[externalId] (no version)
-  if (!props) {
-    props = node.properties?.[view.externalId];
-  }
+  const props = node.properties?.[view.space]?.[viewKey];
 
   const extractedProps = props || {};
   if (!props) {
@@ -360,42 +284,10 @@ export function createInFilter(property: string[], values: unknown[]): Record<st
 }
 
 /**
- * Creates a range filter
- *
- * @example
- * ```typescript
- * const filter = createRangeFilter(['value'], { gte: 0, lt: 100 });
- * ```
- */
-export function createRangeFilter(
-  property: string[],
-  range: { gte?: unknown; gt?: unknown; lte?: unknown; lt?: unknown }
-): Record<string, unknown> {
-  return {
-    range: { property, ...range },
-  };
-}
-
-/**
  * Combines filters with AND logic
- *
- * @example
- * ```typescript
- * const filter = createAndFilter([
- *   createEqualsFilter(['status'], 'active'),
- *   createRangeFilter(['value'], { gte: 0 }),
- * ]);
- * ```
  */
 export function createAndFilter(filters: Record<string, unknown>[]): Record<string, unknown> {
   return { and: filters };
-}
-
-/**
- * Combines filters with OR logic
- */
-export function createOrFilter(filters: Record<string, unknown>[]): Record<string, unknown> {
-  return { or: filters };
 }
 
 // ============================================================================

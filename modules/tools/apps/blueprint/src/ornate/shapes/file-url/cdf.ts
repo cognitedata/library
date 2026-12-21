@@ -5,7 +5,7 @@ import {
   getCogniteFileView,
   getCogniteTimeSeriesView,
 } from "@/utils/cdf/cdm-views";
-import { withDmsLeafRetry } from "@/utils/cdf/dms-concurrency";
+import { withDmsLeafRetry, withDmsRetry } from "@/utils/cdf/dms-concurrency";
 import type { InstanceReference } from "@/utils/cdf/instance-reference";
 import { type AnnotationEdge, isAnnotationEdge } from "@/utils/cdf/type-guards";
 import { createLogger } from "@/utils/logger";
@@ -13,7 +13,6 @@ import type { CogniteClient } from "@cognite/sdk";
 
 import { filterAnnotationsForDiagramDisplay } from "./annotation-filters";
 import type { OrnateFileURLConfig } from "./file-url";
-import { sheetCopiesEnabled } from "./sheet-copy-view";
 import type { OrnateFileAnnotation } from "./types";
 
 const log = createLogger("file-url/cdf");
@@ -84,14 +83,6 @@ export function resetFileDataCacheMaxBytesForTesting(): void {
   fileDataCacheMaxBytes = FILE_DATA_CACHE_MAX_BYTES_DEFAULT;
 }
 
-export function getFileDataCacheByteSizeForTesting(): number {
-  return fileDataCacheCurrentBytes;
-}
-
-export function getFileDataCacheEntryCountForTesting(): number {
-  return fileDataCache.size;
-}
-
 /** View triplets used to resolve annotation endNode type via instances.retrieve (matches app.json dataModelSettings defaults). */
 export type DiagramAnnotationViewConfig = {
   assetView: { space: string; externalId: string; version: string };
@@ -108,7 +99,6 @@ function getDefaultDiagramViews(): DiagramAnnotationViewConfig {
 }
 
 type NodeRef = { space: string; externalId: string };
-
 const nodeRefKey = (r: NodeRef) => `${r.space}:${r.externalId}`;
 
 const RETRIEVE_CHUNK = 500;
@@ -232,33 +222,9 @@ async function resolveMembershipRefKeys(
   nodeRefs: NodeRef[],
   views: DiagramAnnotationViewConfig,
   strict = false
-): Promise<{ assetKeys: Set<string>; tsKeys: Set<string>; fileKeys: Set<string> }> {
-  if (nodeRefs.length === 0) {
-    return { assetKeys: new Set(), tsKeys: new Set(), fileKeys: new Set() };
-  }
-  // Run all three per-view membership queries concurrently. The combined-retrieve path was
-  // consistently returning 0 classified items for enterprise asset/file views, causing
-  // the fallback to fire every time (1 wasted call + 3 sequential = 4 calls per file).
-  // Three concurrent calls through dmsLeafSemaphore (cap 3) is faster and avoids the wasted
-  // combined call.
-  const [assetKeys, tsKeys, fileKeys] = await Promise.all([
-    retrieveMembershipRefKeys(sdk, nodeRefs, views.assetView, strict),
-    retrieveMembershipRefKeys(sdk, nodeRefs, views.timeSeriesView, strict),
-    retrieveMembershipRefKeys(sdk, nodeRefs, views.fileView, strict),
-  ]);
-  return { assetKeys, tsKeys, fileKeys };
-}
-
-function resolveResourceType(
-  refKey: string,
-  assetKeys: Set<string>,
-  tsKeys: Set<string>,
-  fileKeys: Set<string>
-): "Asset" | "TimeSeries" | "File" | "Unknown" {
-  if (assetKeys.has(refKey)) return "Asset";
-  if (tsKeys.has(refKey)) return "TimeSeries";
-  if (fileKeys.has(refKey)) return "File";
-  return "Unknown";
+): Promise<Set<string>> {
+  if (nodeRefs.length === 0) return new Set();
+  return retrieveMembershipRefKeys(sdk, nodeRefs, views.assetView, strict);
 }
 
 function cogniteErrCode(error: unknown): number | string | undefined {
@@ -273,41 +239,6 @@ function cogniteErrCode(error: unknown): number | string | undefined {
   return undefined;
 }
 
-/**
- * Helper function to retry an async operation with exponential backoff
- */
-async function retryWithBackoff<T>(
-  operation: () => Promise<T>,
-  maxRetries = 3,
-  initialDelayMs = 500
-): Promise<T> {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      return await operation();
-    } catch (error: unknown) {
-      lastError = error;
-
-      // Don't retry on permanent errors — 400 Bad Request and 403 Forbidden are not transient
-      if (cogniteErrCode(error) === 403 || cogniteErrCode(error) === 400) {
-        throw error;
-      }
-
-      // If this is the last attempt, throw the error
-      if (attempt === maxRetries - 1) {
-        throw error;
-      }
-
-      // Wait with exponential backoff before retrying
-      const delayMs = initialDelayMs * 2 ** attempt;
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-  }
-
-  throw lastError || new Error("Retry failed");
-}
-
 type CopyChoice = { copy: InstanceReference | undefined; copiesEnabled: boolean };
 
 const loadFile =
@@ -319,19 +250,8 @@ const loadFile =
   ) => {
     const fileRef = copy ?? config.fileReference;
 
-    if (!fileRef) {
-      log.warn(
-        "[file-url/cdf] Shape has no fileReference — PDF will not render. Re-save the blueprint to restore the link.",
-        { shapeId: config.id }
-      );
-      // Return a blank/placeholder URL instead of throwing - allows blueprint to load
-      // The shape will render as empty but won't crash the app
-      return "about:blank";
-    }
-
     try {
-      // FDM-aware retrieval using instanceId (DMS approach)
-      if (!fileRef.space || !fileRef.externalId) {
+      if (!fileRef?.space || !fileRef.externalId) {
         throw new Error(
           "File reference must include space and externalId for data modeling instances"
         );
@@ -358,23 +278,16 @@ const loadFile =
           if (signedHit && Date.now() < signedHit.expiresAt) {
             downloadUrl = signedHit.url;
           } else {
-            const downloadUrlResponse = await retryWithBackoff(
+            const downloadUrlResponse = await withDmsRetry(
+              `getDownloadUrls ${fileRef.space}:${fileRef.externalId}`,
               async () => {
                 const target = { space: fileRef.space!, externalId: fileRef.externalId };
-                const response = await sdk.files
-                  .getDownloadUrls([{ instanceId: target }])
-                  // Copies an older build uploaded as classic files are addressed by externalId.
-                  .catch((error: unknown) =>
-                    copy
-                      ? sdk.files.getDownloadUrls([{ externalId: copy.externalId }])
-                      : Promise.reject(error)
-                  );
+                const response = await sdk.files.getDownloadUrls([{ instanceId: target }]);
                 if (!response || response.length === 0) throw new Error("FILE_NOT_FOUND");
                 if (!response[0].downloadUrl) throw new Error("NO_DOWNLOAD_URL");
                 return response;
               },
-              copy ? 1 : 5,
-              800
+              copy ? 1 : 5
             );
             downloadUrl = downloadUrlResponse[0].downloadUrl;
             fileUrlCache.set(cacheKey, {
@@ -398,14 +311,13 @@ const loadFile =
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
       log.error("Error loading file", {
-        externalId: fileRef.externalId,
-        id: fileRef.id,
-        space: fileRef.space,
+        externalId: fileRef?.externalId,
+        id: fileRef?.id,
+        space: fileRef?.space,
         errorType: msg,
         errorCode: cogniteErrCode(error),
       });
 
-      // User-friendly error messages
       if (
         msg === "FILE_NOT_FOUND" ||
         cogniteErrCode(error) === 400 ||
@@ -435,7 +347,6 @@ const loadFile =
         );
       }
 
-      // Generic error
       throw new Error(
         `Unable to load file: ${msg || "Unknown error"}. Please try again or contact support if the problem persists.`
       );
@@ -448,9 +359,7 @@ const loadFile =
  */
 export const getFileFromCDF =
   (sdk: CogniteClient) => async (config: OrnateFileURLConfig, sourceVersion?: string) => {
-    const copiesEnabled = Boolean(
-      (config.sheetCopyReference || config.sheetSourceVersion) && (await sheetCopiesEnabled(sdk))
-    );
+    const copiesEnabled = Boolean(config.sheetCopyReference || config.sheetSourceVersion);
     const load = loadFile(sdk);
     const copy = copiesEnabled ? config.sheetCopyReference : undefined;
     if (!copy || !config.fileReference) return load(config, sourceVersion, { copy, copiesEnabled });
@@ -482,13 +391,6 @@ function isDiagramAnnotationQueryEdge(edge: unknown): edge is AnnotationEdge & {
   );
 }
 
-export type RawCDFBox = {
-  xMax: string;
-  yMax: string;
-  xMin: string;
-  yMin: string;
-};
-
 function getCogniteDiagramAnnotationView() {
   return {
     type: "view" as const,
@@ -501,47 +403,12 @@ function getCogniteDiagramAnnotationView() {
 const ANNOTATION_LIST_PAGE_SIZE = 1000;
 const MAX_ANNOTATION_LIST_PAGES = 500;
 
-function getAnnotationStartNodeSpaces(): readonly string[] {
-  return [getCdmSpace()];
-}
-
-/**
- * Build startNode filters for diagram annotation edges.
- * DMS requires full `{ space, externalId }` on direct-relation filters — partial refs 400.
- * Asset annotations may reference the file from cdf_cdm even when the shape's file lives elsewhere.
- */
 function diagramAnnotationStartNodeFilter(fileRef: { space: string; externalId: string }) {
-  const candidates: Array<{ space: string; externalId: string }> = [];
-  const seen = new Set<string>();
-
-  const add = (space: string, externalId: string) => {
-    const key = `${space}:${externalId}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    candidates.push({ space, externalId });
-  };
-
-  add(fileRef.space, fileRef.externalId);
-  for (const space of getAnnotationStartNodeSpaces()) {
-    add(space, fileRef.externalId);
-  }
-
-  if (candidates.length === 1) {
-    return {
-      equals: {
-        property: ["edge", "startNode"],
-        value: candidates[0],
-      },
-    };
-  }
-
   return {
-    or: candidates.map((value) => ({
-      equals: {
-        property: ["edge", "startNode"],
-        value,
-      },
-    })),
+    equals: {
+      property: ["edge", "startNode"],
+      value: { space: fileRef.space, externalId: fileRef.externalId },
+    },
   };
 }
 
@@ -638,24 +505,7 @@ async function mapDiagramAnnotationEdgesToOrnate(
     uniqueRefs.push({ space, externalId });
   }
 
-  const { assetKeys, tsKeys, fileKeys } = await resolveMembershipRefKeys(
-    sdk,
-    uniqueRefs,
-    views,
-    strict
-  );
-
-  log.debug("[getAnnotationsFromCDF] Membership keys resolved", {
-    uniqueRefsCount: uniqueRefs.length,
-    assetKeysCount: assetKeys.size,
-    tsKeysCount: tsKeys.size,
-    fileKeysCount: fileKeys.size,
-    views: {
-      assetView: `${views.assetView.space}/${views.assetView.externalId}@${views.assetView.version}`,
-      timeSeriesView: `${views.timeSeriesView.space}/${views.timeSeriesView.externalId}@${views.timeSeriesView.version}`,
-      fileView: `${views.fileView.space}/${views.fileView.externalId}@${views.fileView.version}`,
-    },
-  });
+  const assetKeys = await resolveMembershipRefKeys(sdk, uniqueRefs, views, strict);
 
   return filteredEdges.map((edge) => {
     const props = edge.properties!.cdf_cdm["CogniteDiagramAnnotation/v1"];
@@ -666,20 +516,14 @@ async function mapDiagramAnnotationEdgesToOrnate(
     const refKey =
       nodeSpace && nodeExt ? nodeRefKey({ space: nodeSpace, externalId: nodeExt }) : "";
     const fromEdgeType = resourceTypeFromDiagramEdgeType(edgeTypeExternalId(edge));
-    const fromMembership = refKey
-      ? resolveResourceType(refKey, assetKeys, tsKeys, fileKeys)
-      : "Unknown";
-    const resourceType =
-      fromEdgeType ?? (fromMembership !== "Unknown" ? fromMembership : "Unknown");
+    const resourceType: "Asset" | "TimeSeries" | "File" | "Unknown" =
+      fromEdgeType ?? (refKey && assetKeys.has(refKey) ? "Asset" : "Unknown");
 
     if (resourceType === "Unknown" && nodeExt) {
-      log.warn("Annotation endNode not found in configured asset/timeSeries/file views", {
+      log.warn("Annotation endNode not found in configured asset view", {
         externalId: nodeExt,
         space: nodeSpace,
         refKey,
-        isInAssetKeys: assetKeys.has(refKey),
-        isInTsKeys: tsKeys.has(refKey),
-        isInFileKeys: fileKeys.has(refKey),
       });
     }
 
@@ -714,44 +558,11 @@ async function fetchAnnotationsForFileRef(
   sdk: CogniteClient,
   fileRef: { space: string; externalId: string },
   views: DiagramAnnotationViewConfig,
-  _numericFileId?: number,
   strict = false
 ): Promise<OrnateFileAnnotation[]> {
   const allAnnotationEdges = await listDiagramAnnotationEdgesForFile(sdk, fileRef);
-
-  log.debug(`[getAnnotationsFromCDF] DMS list returned ${allAnnotationEdges.length} edges`);
-
   const filteredEdges = allAnnotationEdges.filter(isDiagramAnnotationQueryEdge);
-
-  log.debug(
-    `[getAnnotationsFromCDF] Filtered to ${filteredEdges.length} valid annotations with geometry`
-  );
-
-  if (filteredEdges.length > 0) {
-    const edgesWithEndNodes = filteredEdges.filter((e) => e.endNode);
-    const first = filteredEdges[0];
-    log.debug(
-      `[getAnnotationsFromCDF] Edges with endNode: ${edgesWithEndNodes.length}/${filteredEdges.length}`,
-      {
-        sampleEdge: first?.endNode
-          ? {
-              space: first.endNode.space,
-              externalId: first.endNode.externalId,
-            }
-          : "NO_END_NODE",
-      }
-    );
-  }
-
   const annotations = await mapDiagramAnnotationEdgesToOrnate(sdk, filteredEdges, views, strict);
-
-  log.debug("[getAnnotationsFromCDF] Created annotations", {
-    count: annotations.length,
-    withAssets: annotations.filter((a) => a.metadata.assetExternalId).length,
-    withTimeSeries: annotations.filter((a) => a.metadata.timeseriesExternalId).length,
-    withFiles: annotations.filter((a) => a.metadata.fileExternalId).length,
-  });
-
   return filterAnnotationsForDiagramDisplay(annotations);
 }
 
@@ -786,23 +597,41 @@ export const getAnnotationsFromCDF =
       );
     }
 
+    const ref = { space: fileRef.space, externalId: fileRef.externalId };
     const views = diagramViews ?? getDefaultDiagramViews();
-    const cacheKey = fileAnnotationCacheKey(
-      { space: fileRef.space, externalId: fileRef.externalId },
-      views
-    );
+    const cacheKey = fileAnnotationCacheKey(ref, views);
+
+    const fetchAndCache = (errorMessage: string): Promise<OrnateFileAnnotation[]> => {
+      const promise = withAnnotationFetchLock(() => fetchAnnotationsForFileRef(sdk, ref, views))
+        .then((annotations) => {
+          annotationCache.set(cacheKey, {
+            annotations,
+            expiresAt: Date.now() + ANNOTATION_CACHE_TTL_MS,
+            fetchedAt: Date.now(),
+          });
+          return annotations;
+        })
+        .catch((error: unknown) => {
+          const msg = error instanceof Error ? error.message : String(error);
+          log.error(errorMessage, {
+            error: msg,
+            errorCode: cogniteErrCode(error),
+            fileRef,
+          });
+          return [] as OrnateFileAnnotation[];
+        })
+        .finally(() => {
+          annotationInflight.delete(cacheKey);
+        });
+      annotationInflight.set(cacheKey, promise);
+      return promise;
+    };
 
     if (options?.fresh) {
       const { signal } = options;
       const annotations = await withAnnotationFetchLock(() => {
         signal?.throwIfAborted();
-        return fetchAnnotationsForFileRef(
-          sdk,
-          { space: fileRef.space, externalId: fileRef.externalId },
-          views,
-          config.fileId,
-          true
-        );
+        return fetchAnnotationsForFileRef(sdk, ref, views, true);
       });
       annotationCache.set(cacheKey, {
         annotations,
@@ -826,73 +655,13 @@ export const getAnnotationsFromCDF =
       const fetchedAt = cached.fetchedAt ?? cached.expiresAt - ANNOTATION_CACHE_TTL_MS;
       if (maxStaleMs > 0 && now - fetchedAt <= maxStaleMs) {
         if (!annotationInflight.has(cacheKey)) {
-          const bgRefresh = withAnnotationFetchLock(() =>
-            fetchAnnotationsForFileRef(
-              sdk,
-              { space: fileRef.space, externalId: fileRef.externalId },
-              views,
-              config.fileId
-            )
-          )
-            .then((annotations) => {
-              annotationCache.set(cacheKey, {
-                annotations,
-                expiresAt: Date.now() + ANNOTATION_CACHE_TTL_MS,
-                fetchedAt: Date.now(),
-              });
-              return annotations;
-            })
-            .catch((error: unknown) => {
-              const msg = error instanceof Error ? error.message : String(error);
-              log.error("Error refreshing annotations in background", {
-                error: msg,
-                errorCode: cogniteErrCode(error),
-                fileRef,
-              });
-              return [] as OrnateFileAnnotation[];
-            })
-            .finally(() => {
-              annotationInflight.delete(cacheKey);
-            });
-          annotationInflight.set(cacheKey, bgRefresh);
+          fetchAndCache("Error refreshing annotations in background");
         }
         return applyShapeIdToAnnotations(cached.annotations, config.id);
       }
     }
 
-    let inflight = annotationInflight.get(cacheKey);
-    if (!inflight) {
-      inflight = withAnnotationFetchLock(() =>
-        fetchAnnotationsForFileRef(
-          sdk,
-          { space: fileRef.space, externalId: fileRef.externalId },
-          views,
-          config.fileId
-        )
-      )
-        .then((annotations) => {
-          annotationCache.set(cacheKey, {
-            annotations,
-            expiresAt: Date.now() + ANNOTATION_CACHE_TTL_MS,
-            fetchedAt: Date.now(),
-          });
-          return annotations;
-        })
-        .catch((error: unknown) => {
-          const msg = error instanceof Error ? error.message : String(error);
-          log.error("Error loading annotations", {
-            error: msg,
-            errorCode: cogniteErrCode(error),
-            fileRef,
-          });
-          return [] as OrnateFileAnnotation[];
-        })
-        .finally(() => {
-          annotationInflight.delete(cacheKey);
-        });
-      annotationInflight.set(cacheKey, inflight);
-    }
-
+    const inflight = annotationInflight.get(cacheKey) ?? fetchAndCache("Error loading annotations");
     const annotations = await inflight;
     return applyShapeIdToAnnotations(annotations, config.id);
   };

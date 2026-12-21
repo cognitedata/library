@@ -17,13 +17,12 @@ export const BLUEPRINT_SPACE = "sp_blueprint_datamodel";
  * Bump when `data_modeling/BlueprintAppDataModel.DataModel.yaml` `version:` changes.
  * This is **not** the same as per-view versions (`BLUEPRINT_VERSION`).
  */
-export const BLUEPRINT_APP_DATA_MODEL_VERSION = "v10";
+export const BLUEPRINT_APP_DATA_MODEL_VERSION = "v11";
 
 /**
- * Data model versions the app accepts. v8 is the minimum; features from newer views (comment
- * links, sheet copies, AppSettings v3) switch on when their view is deployed.
+ * Data model versions the app accepts.
  */
-export const SUPPORTED_BLUEPRINT_APP_DATA_MODEL_VERSIONS = ["v10", "v9", "v8"] as const;
+export const SUPPORTED_BLUEPRINT_APP_DATA_MODEL_VERSIONS = ["v11"] as const;
 
 /**
  * Current version of the blueprint views
@@ -36,14 +35,8 @@ export const CANVAS_SHAPE_VIEW_VERSION = "v3";
 /** DigitalBlueprint view version (bumped when shapes relation targets CanvasShape/v3). */
 export const DIGITAL_BLUEPRINT_VIEW_VERSION = "v3";
 
-/** BlueprintComment view version (bumped with DigitalBlueprint/CanvasShape relation targets). */
-export const BLUEPRINT_COMMENT_VIEW_VERSION = "v3";
-
 /** BlueprintReport view version (bumped when blueprint relation targets DigitalBlueprint/v3). */
 export const BLUEPRINT_REPORT_VIEW_VERSION = "v3";
-
-/** CanvasShapeAttribute view version (bumped when canvasShape relation targets CanvasShape/v3). */
-export const CANVAS_SHAPE_ATTRIBUTE_VIEW_VERSION = "v2";
 
 /**
  * View reference for DigitalBlueprint
@@ -73,16 +66,6 @@ export const CANVAS_SHAPE_VIEW: ViewReference = {
   space: BLUEPRINT_SPACE,
   externalId: "CanvasShape",
   version: CANVAS_SHAPE_VIEW_VERSION,
-};
-
-/**
- * View reference for CanvasShapeAttribute
- * Per-shape rule attribute bindings (timeseries / asset + extractor)
- */
-export const CANVAS_SHAPE_ATTRIBUTE_VIEW: ViewReference = {
-  space: BLUEPRINT_SPACE,
-  externalId: "CanvasShapeAttribute",
-  version: CANVAS_SHAPE_ATTRIBUTE_VIEW_VERSION,
 };
 
 /**
@@ -116,44 +99,7 @@ export const BLUEPRINT_USER_VIEW: ViewReference = {
 };
 
 /**
- * View reference for AppSettings v2
- * Singleton configuration node for the Blueprint app (v2 adds superuserGroupIds + editorGroupIds)
- */
-export const APP_SETTINGS_VIEW: ViewReference = {
-  space: BLUEPRINT_SPACE,
-  externalId: "AppSettings",
-  version: "v2",
-};
-
-/**
- * AppSettings v3 (data model v10): adds `fileInspectorFields` and `assetCardFields`. Read only
- * once deployed (see `resolveAppSettingsView`); writes go through v2, which every project has.
- */
-export const APP_SETTINGS_VIEW_V3: ViewReference = {
-  space: BLUEPRINT_SPACE,
-  externalId: "AppSettings",
-  version: "v3",
-};
-
-/**
- * External ID of the singleton AppSettings node
- */
-export const APP_SETTINGS_INSTANCE_EXTERNAL_ID = "app_settings_global";
-
-/**
- * View reference for BlueprintRuleSet (legacy container; kept for reading old blueprints)
- */
-export const BLUEPRINT_RULE_SET_LEGACY_VIEW: ViewReference = {
-  space: BLUEPRINT_SPACE,
-  externalId: "BlueprintRuleSet",
-  version: BLUEPRINT_VERSION,
-};
-
-/** @deprecated Use BLUEPRINT_RULE_SET_LEGACY_VIEW */
-export const BLUEPRINT_RULE_SET_VIEW = BLUEPRINT_RULE_SET_LEGACY_VIEW;
-
-/**
- * View reference for BlueprintRuleGroup (replaces BlueprintRuleSet for new saves)
+ * View reference for BlueprintRuleGroup
  */
 export const BLUEPRINT_RULE_GROUP_VIEW: ViewReference = {
   space: BLUEPRINT_SPACE,
@@ -229,19 +175,11 @@ export const BLUEPRINT_HAS_RULE_BUNDLE_EDGE = {
 };
 
 /**
- * Edge type for canvas shape -> rule group assignment (replaces shapeRuleSets JSON)
+ * Edge type for canvas shape -> rule group assignment
  */
 export const SHAPE_HAS_RULE_GROUP_EDGE = {
   space: BLUEPRINT_SPACE,
   externalId: "shape.hasRuleGroup",
-};
-
-/**
- * Edge type for blueprint -> rule set connections (legacy)
- */
-export const BLUEPRINT_HAS_RULE_SET_EDGE = {
-  space: BLUEPRINT_SPACE,
-  externalId: "blueprint.hasRuleSet",
 };
 
 /**
@@ -254,22 +192,23 @@ export const BLUEPRINT_REPORT_VIEW: ViewReference = {
   version: BLUEPRINT_REPORT_VIEW_VERSION,
 };
 
-/** Comments anchored to canvas shapes */
-export const BLUEPRINT_COMMENT_VIEW: ViewReference = {
-  space: BLUEPRINT_SPACE,
-  externalId: "BlueprintComment",
-  version: BLUEPRINT_COMMENT_VIEW_VERSION,
-};
-
 /**
- * BlueprintComment v4 (data model v9 or later): adds the linked resource, sheet file, blueprint name and
- * `archivedAt`. Used only once deployed (see `resolveCommentView`).
+ * BlueprintComment v4: comments anchored to canvas shapes with linked resource, sheet file,
+ * blueprint name, and `archivedAt`.
  */
 export const BLUEPRINT_COMMENT_VIEW_V4: ViewReference = {
   space: BLUEPRINT_SPACE,
   externalId: "BlueprintComment",
   version: "v4",
 };
+
+/** Saved sheet file copy view. */
+export const sheetCopyView = {
+  type: "view",
+  space: BLUEPRINT_SPACE,
+  externalId: "BlueprintSheetCopy",
+  version: "v1",
+} as const;
 
 /**
  * Helper to build the full 3-element property path for BlueprintReport view properties
@@ -280,14 +219,6 @@ export function blueprintReportViewPropertyPath(property: string): [string, stri
   return [
     BLUEPRINT_SPACE,
     `${BLUEPRINT_REPORT_VIEW.externalId}/${BLUEPRINT_REPORT_VIEW.version}`,
-    property,
-  ];
-}
-
-export function blueprintCommentViewPropertyPath(property: string): [string, string, string] {
-  return [
-    BLUEPRINT_SPACE,
-    `${BLUEPRINT_COMMENT_VIEW.externalId}/${BLUEPRINT_COMMENT_VIEW.version}`,
     property,
   ];
 }

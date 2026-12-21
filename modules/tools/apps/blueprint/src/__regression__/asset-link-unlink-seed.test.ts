@@ -22,10 +22,8 @@ import * as appSdk from "@cognite/app-sdk/react";
 import { act, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  RULE_EVAL_STAGE_HYDRATED_EVENT,
-  useRuleGroupEvaluation,
-} from "@/Blueprint/Blueprint/useRuleGroupEvaluation";
+import { useRuleGroupEvaluation } from "@/Blueprint/Blueprint/useRuleGroupEvaluation";
+import { RULE_EVAL_STAGE_HYDRATED_EVENT } from "@/Blueprint/Blueprint/useRuleGroupEvaluation.lib";
 
 const retrieveAssets = vi.hoisted(() => vi.fn());
 const retrieveTimeSeries = vi.hoisted(() => vi.fn());
@@ -201,8 +199,7 @@ describe("a link to an asset already on the blueprint colors at once", () => {
     vi.mocked(appSdk.useCogniteSdk).mockReturnValue(client);
     const onBatchSuccess = vi.fn();
     const { result, rerender } = renderHookWithProviders(
-      ({ bp }: { bp: BlueprintDefinition }) =>
-        useRuleGroupEvaluation(bp, undefined, undefined, true, onBatchSuccess),
+      ({ bp }: { bp: BlueprintDefinition }) => useRuleGroupEvaluation(bp, true, onBatchSuccess),
       { mockClient: client, initialProps: { bp: initial ?? evalBlueprint() } }
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 20_000 });

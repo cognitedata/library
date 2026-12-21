@@ -28,20 +28,8 @@ export type DuplicateIdMaps = {
 };
 
 /**
- * A copy of a blueprint under a new id. The blueprint's own rule groups, rules and bundles get new
- * ids (their ids are DMS externalIds, so sharing them would make both blueprints edit the same
- * rules); library groups and bundles stay linked by id, the way an import links them. Shape ids
- * stay as they are: their DMS ids already include the blueprint id. Comments are not part of the
- * definition, so they are not copied.
+ * A copy of a blueprint under a new id, plus which new id each re-created group, rule and bundle got.
  */
-export function duplicateBlueprintDefinition(
-  source: BlueprintDefinition,
-  options: DuplicateBlueprintOptions
-): BlueprintDefinition {
-  return duplicateBlueprintWithIds(source, options).definition;
-}
-
-/** `duplicateBlueprintDefinition`, plus which new id each re-created group, rule and bundle got. */
 export function duplicateBlueprintWithIds(
   source: BlueprintDefinition,
   options: DuplicateBlueprintOptions

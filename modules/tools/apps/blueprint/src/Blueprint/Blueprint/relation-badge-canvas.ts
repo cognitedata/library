@@ -98,42 +98,6 @@ export function isPointerOverRelationBadge(
   return false;
 }
 
-/** Apply or clear relation rule fill on a Konva drawing node (overlay path — instant on toggle). */
-export function applyRelationFillToKonvaNode(node: Konva.Node, fill: string | undefined): void {
-  const original = node.attrs._originalAttrs as
-    | { fill?: string; stroke?: string; strokeWidth?: number }
-    | undefined;
-
-  if (!fill) {
-    if (original) {
-      node.setAttrs({
-        fill: original.fill,
-        stroke: original.stroke,
-        strokeWidth: original.strokeWidth,
-      });
-      node.getLayer()?.batchDraw();
-    }
-    return;
-  }
-
-  if (!original) {
-    node.attrs._originalAttrs = {
-      fill: node.attrs.fill,
-      stroke: node.attrs.stroke,
-      strokeWidth: node.attrs.strokeWidth,
-    };
-  }
-
-  let konvaFill = fill;
-  try {
-    konvaFill = applyRelationFillForCanvas(fill) ?? fill;
-  } catch {
-    /* keep raw fill */
-  }
-  node.setAttrs({ fill: konvaFill });
-  node.getLayer()?.batchDraw();
-}
-
 function resolveDrawingShapeKey(shape: Konva.Node, fallbackKey: string): string {
   const rawId = shape.id();
   if (rawId?.startsWith("rbadge_")) {
@@ -227,19 +191,6 @@ function destroyRelationBadgeGroup(
   }
   destroyBadgeGroupInParent(drawId, parent, badgeGroupIndex);
   badgeClickMetaIndex?.delete(drawId);
-}
-
-/** Remove relation badge overlay(s) for a canvas shape being deleted. */
-export function destroyRelationBadgeForShapeNode(
-  stage: Konva.Stage | undefined,
-  shape: Konva.Node,
-  shapeKey?: string,
-  badgeGroupIndex?: RelationBadgeGroupIndex
-): void {
-  if (!stage) return;
-  const drawId = shapeKey ?? resolveDrawingShapeKey(shape, konvaNodeRuleKey(shape));
-  const index = badgeGroupIndex ?? new Map<string, Konva.Group>();
-  destroyRelationBadgeGroup(drawId, index, shape.getParent());
 }
 
 /**

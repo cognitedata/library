@@ -8,7 +8,7 @@ import { ShapeLinkPanel } from "@/Blueprint/components/ShapeLinkPanel/ShapeLinkP
 import { SELECTED_TEXT_NATIVE_SELECT_PROPS } from "@/Blueprint/components/cardNativeSelect";
 import { useCanEditBlueprint } from "@/Blueprint/hooks/useCanEditBlueprint";
 import { useCardFieldPreferences } from "@/Blueprint/hooks/useCardFieldPreferences";
-import { useViewPropertiesQuery } from "@/Blueprint/hooks/useQuery/useViewPropertiesQuery";
+import { useRelationPropertiesQuery } from "@/Blueprint/hooks/useQuery/useRelationPropertiesQuery";
 import { useBlueprintContext } from "@/Blueprint/providers/BlueprintContextProvider";
 import { useServiceContext } from "@/Blueprint/providers/ServiceProvider";
 import {
@@ -52,7 +52,6 @@ import { useRecoilValue } from "recoil";
 
 import { AttachmentSelector } from "./AttachmentSelector";
 import { InspectorHeading } from "./InspectorHeading";
-import { AssetRow, FileMetaRow } from "./elements";
 import { describeAttached, describeSelection, summarizeSelection } from "./selection-summary";
 
 function shapeRuleGroupIdsForInspector(
@@ -97,23 +96,24 @@ export const Inspector = ({ onShapeClicked }: InspectorProps) => {
     () => buildViewCardFieldStorageKey("file-inspector-fields", fileView),
     [fileView]
   );
-  const filePropsQuery = useViewPropertiesQuery(
+  const filePropsQuery = useRelationPropertiesQuery(
     fileView.space,
     fileView.externalId,
     fileView.version
   );
+  const fileProps = filePropsQuery.isError ? [] : (filePropsQuery.data ?? []);
   const fileRecordForFields = cogniteFile as Record<string, unknown> | null | undefined;
   const fileAvailableFieldKeys = useMemo(
     () =>
       unionCardFieldKeys(
-        (filePropsQuery.data ?? []).map((p) => p.identifier),
+        fileProps.map((p) => p.identifier),
         fileRecordForFields
       ),
-    [filePropsQuery.data, fileRecordForFields]
+    [fileProps, fileRecordForFields]
   );
   const fileFieldLabelByKey = useMemo(() => {
     const labels = new Map<string, string>();
-    for (const prop of filePropsQuery.data ?? []) {
+    for (const prop of fileProps) {
       if (prop.dmDisplayName) labels.set(prop.identifier, prop.dmDisplayName);
     }
     return labels;
@@ -279,29 +279,35 @@ export const Inspector = ({ onShapeClicked }: InspectorProps) => {
             Located in blueprint {existingNodesOfSameAsset.length} times
           </Overline>
         </Flex>
-        {existingNodesOfSameAsset.map((existingNode, i) => (
-          <AssetRow
-            key={existingNode.attrs.id}
-            onClick={() => {
-              onShapeClicked(existingNode.attrs.id);
-              const foundNode = ornateViewer?.current?.stage.findOne(`#${existingNode.attrs.id}`);
-              if (foundNode?.attrs.id) {
-                ornateViewer?.current?.transformer.setSelectedNodes([
-                  foundNode as Node<OrnateShapeConfig>,
-                ]);
-              }
-            }}
-            $isActive={nodes.some((node) => node.attrs.id === existingNode.attrs.id)}
-          >
-            <Icon type="Document" />
-            <div className="asset-row__content">
-              <span className="asset-row__title">
-                {getShapeFileOverlap(existingNode.attrs.id, ornateViewer?.current)?.[0]?.attrs
-                  ?.fileName || `Position ${i + 1}`}
-              </span>
-            </div>
-          </AssetRow>
-        ))}
+        {existingNodesOfSameAsset.map((existingNode, i) => {
+          const isActive = nodes.some((node) => node.attrs.id === existingNode.attrs.id);
+          return (
+            <button
+              type="button"
+              key={existingNode.attrs.id}
+              className={`mb-2 flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-md border-none p-3 text-left transition-colors duration-150 hover:bg-[#f3f4f6] ${
+                isActive ? "bg-[#e0e7ff]" : "bg-[#f9fafb]"
+              }`}
+              onClick={() => {
+                onShapeClicked(existingNode.attrs.id);
+                const foundNode = ornateViewer?.current?.stage.findOne(`#${existingNode.attrs.id}`);
+                if (foundNode?.attrs.id) {
+                  ornateViewer?.current?.transformer.setSelectedNodes([
+                    foundNode as Node<OrnateShapeConfig>,
+                  ]);
+                }
+              }}
+            >
+              <Icon type="Document" />
+              <div className="min-w-0 flex-1">
+                <span className="block min-w-0 break-words [overflow-wrap:anywhere]">
+                  {getShapeFileOverlap(existingNode.attrs.id, ornateViewer?.current)?.[0]?.attrs
+                    ?.fileName || `Position ${i + 1}`}
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </>
     );
   };
@@ -369,12 +375,17 @@ export const Inspector = ({ onShapeClicked }: InspectorProps) => {
           {!fileLoading &&
             fileRecord &&
             fileInspectorFieldKeys.map((key) => (
-              <FileMetaRow key={key}>
-                <span className="file-meta__label">{fileFieldLabel(key)}</span>
-                <span className="file-meta__value">
+              <div
+                key={key}
+                className="flex items-baseline justify-between gap-2 py-[3px] text-[13px]"
+              >
+                <span className="shrink-0 whitespace-nowrap text-[#6b7280]">
+                  {fileFieldLabel(key)}
+                </span>
+                <span className="break-words text-right text-[#111827]">
                   {formatCardFieldValue(fileRecord[key]) ?? EMPTY_CARD_FIELD_VALUE}
                 </span>
-              </FileMetaRow>
+              </div>
             ))}
         </div>
       </>

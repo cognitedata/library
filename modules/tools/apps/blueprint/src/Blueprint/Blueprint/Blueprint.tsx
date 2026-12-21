@@ -103,10 +103,7 @@ import { TimeSeriesCard } from "@/Blueprint/TimeSeriesCard";
 import type { CogniteTimeSeriesInstance } from "@/Blueprint/hooks/useQuery/useAssetCardQuery";
 import {
   type CardAttachment,
-  type CardPin,
   floatingCardAtom,
-  pinnedAssetCardsAtom,
-  pinnedTimeSeriesCardsAtom,
   resolveRuleGraphBlueprint,
 } from "@/Blueprint/state";
 import { selectionKeyOf } from "@/Blueprint/utils/floating-card";
@@ -149,14 +146,11 @@ import {
   latestRuleEvaluationAtom,
   ruleEvaluationRequestedAtom,
 } from "./state";
-import {
-  RULE_TOGGLE_CANVAS_VISIBLE_EVENT,
-  TOGGLE_FETCH_SUPPRESS_MS,
-  collectEnabledAssetScalarBindingPropertyKeys,
-  useRuleGroupEvaluation,
-} from "./useRuleGroupEvaluation";
+import { RULE_TOGGLE_CANVAS_VISIBLE_EVENT, useRuleGroupEvaluation } from "./useRuleGroupEvaluation";
 import type { RuleGroupEvaluationExtras } from "./useRuleGroupEvaluation";
 import {
+  TOGGLE_FETCH_SUPPRESS_MS,
+  collectEnabledAssetScalarBindingPropertyKeys,
   endUndoRulesPaintSpan,
   ruleFieldValuesByProperty,
   withUnevaluatedResultsCleared,
@@ -255,7 +249,6 @@ const Blueprint = ({
   const [toolStyles, setToolStyles] =
     useState<Record<StyleFamily, ToolNodeStyle>>(getDefaultToolStyles);
   const [isReady, setIsReady] = useState(false);
-  const [loadedBlueprint, setLoadedBlueprint] = useState<BlueprintDefinition>();
   const [activeTool, setActiveTool] = useState<ToolType>("SELECT"); // Start with SELECT for easier shape selection
   const activeToolRef = useRef(activeTool);
   activeToolRef.current = activeTool;
@@ -267,11 +260,11 @@ const Blueprint = ({
   const setCanvasRuleGroupResults = useSetRecoilState(canvasRuleGroupResultsAtom);
   const selectedNodes = useRecoilValue(selectedShapesAtom);
   const setSelectedShapes = useSetRecoilState(selectedShapesAtom);
-  const [pinnedCards, setPinnedCards] = useRecoilState(pinnedAssetCardsAtom);
-  const [pinnedTsCards, setPinnedTsCards] = useRecoilState(pinnedTimeSeriesCardsAtom);
   const [floatingCard, setFloatingCard] = useRecoilState(floatingCardAtom);
   const floatingCardRef = useRef(floatingCard);
   floatingCardRef.current = floatingCard;
+  const pinnedCard =
+    floatingCard?.kind === "asset" || floatingCard?.kind === "timeseries" ? floatingCard : null;
   const resetFloatingCard = useResetRecoilState(floatingCardAtom);
   const resetSelection = useResetRecoilState(selectedShapesAtom);
   const canEdit = useCanEditBlueprint(blueprint);
@@ -284,16 +277,13 @@ const Blueprint = ({
 
   const isCardVisibleForSelection = useMemo(() => {
     const node = cardTargetNode(selectedNodes);
-    if (!node?.id()) return false;
+    if (!node?.id() || !pinnedCard) return false;
     const shapeId = konvaNodeRuleKey(node);
-    if (node.attrs?.coreAssetExternalId && pinnedCards.some((c) => c.shapeId === shapeId)) {
-      return true;
-    }
-    if (node.attrs?.coreTimeseriesExternalId && pinnedTsCards.some((c) => c.shapeId === shapeId)) {
-      return true;
-    }
-    return false;
-  }, [selectedNodes, pinnedCards, pinnedTsCards]);
+    const matchesKind =
+      (pinnedCard.kind === "asset" && Boolean(node.attrs?.coreAssetExternalId)) ||
+      (pinnedCard.kind === "timeseries" && Boolean(node.attrs?.coreTimeseriesExternalId));
+    return matchesKind && pinnedCard.card.shapeId === shapeId;
+  }, [selectedNodes, pinnedCard]);
 
   // The same view kinds the evaluator uses, so the card lists exactly the rules that run on assets.
   const ruleViewKinds = useRuleViewKinds(blueprint?.ruleGroups);
@@ -452,8 +442,7 @@ const Blueprint = ({
     const selectedNode = cardTargetNode(selectedNodes);
 
     if (!selectedNode) {
-      setPinnedCards([]);
-      setPinnedTsCards([]);
+      setFloatingCard(null);
       return;
     }
 
@@ -467,9 +456,9 @@ const Blueprint = ({
       const stage = ornateViewer.current?.stage;
       const { position, attachment } = placeCard(rect, stage, ASSET_CARD_SIZE);
 
-      setPinnedTsCards([]);
-      setPinnedCards([
-        {
+      setFloatingCard({
+        kind: "asset",
+        card: {
           id: uuid(),
           assetExternalId,
           assetSpace,
@@ -478,7 +467,7 @@ const Blueprint = ({
           position,
           attachment,
         },
-      ]);
+      });
       return;
     }
 
@@ -500,9 +489,9 @@ const Blueprint = ({
       };
       const linkAnchor = nearestPointOnRect(cardCenter, rect);
 
-      setPinnedCards([]);
-      setPinnedTsCards([
-        {
+      setFloatingCard({
+        kind: "timeseries",
+        card: {
           id: uuid(),
           timeSeriesExternalId,
           timeSeriesSpace,
@@ -512,24 +501,22 @@ const Blueprint = ({
           attachment,
           linkAnchor,
         },
-      ]);
+      });
       return;
     }
 
-    setPinnedCards([]);
-    setPinnedTsCards([]);
-  }, [selectedNodes, setFloatingCard, setPinnedCards, setPinnedTsCards]);
+    setFloatingCard(null);
+  }, [selectedNodes, setFloatingCard]);
 
   useEffect(() => {
     if (!isReady || !ornateViewer.current?.stage) return;
     const container = ornateViewer.current.stage.container();
     const handler = () => {
-      setPinnedCards([]);
-      setPinnedTsCards([]);
+      setFloatingCard(null);
     };
     container.addEventListener("contextmenu", handler);
     return () => container.removeEventListener("contextmenu", handler);
-  }, [isReady, setPinnedCards, setPinnedTsCards]);
+  }, [isReady, setFloatingCard]);
 
   /** Clear Recoil selection when canvas resets (ContextMenu may not be mounted to hear nodes-update). */
   useEffect(() => {
@@ -546,194 +533,107 @@ const Blueprint = ({
   }, [isReady, setSelectedShapes]);
 
   // Refs mirroring Recoil state so the pinned-card callbacks keep a stable identity
-  // — otherwise their useCallback deps would flip on every pinned-card change.
-  const pinnedCardsRef = useRef(pinnedCards);
-  pinnedCardsRef.current = pinnedCards;
-  const pinnedTsCardsRef = useRef(pinnedTsCards);
-  pinnedTsCardsRef.current = pinnedTsCards;
   const tsCardSizesRef = useRef<Map<string, { width: number; height: number }>>(new Map());
 
   /**
-   * Full placement: picks a side for each pinned card (avoiding shapes, other cards and the
-   * toolbars) and records where it sits relative to its shape. Runs once after a card is pinned.
+   * Positions the pinned asset or time series card relative to its shape.
+   * - `"place"`: full placement (picks a side avoiding shapes/toolbars) once after pinning.
+   * - `"follow"`: keeps the card attached to its shape as the canvas moves.
    */
-  const placePinnedCards = useCallback(() => {
-    const stage = ornateViewer.current?.stage;
-    if (!stage) return;
-    if (pinnedCardsRef.current.length === 0 && pinnedTsCardsRef.current.length === 0) {
-      return;
-    }
+  const relocateCard = useCallback(
+    (mode: "place" | "follow") => {
+      const stage = ornateViewer.current?.stage;
+      const current = floatingCardRef.current;
+      if (!stage || !current || current.kind === "relation") return;
 
-    if (pinnedCardsRef.current.length > 0) {
-      setPinnedCards((prev) => {
-        let changed = false;
-        const next = prev.map((card) => {
-          const node = findKonvaNodeById(stage, card.shapeId);
-          if (!node) return card;
-          const rect = node.getClientRect();
-          const otherPins: CardPin[] = [
-            ...prev
-              .filter((entry) => entry.id !== card.id)
-              .map((c) => ({ id: c.id, position: c.position })),
-            ...pinnedTsCardsRef.current.map((c) => ({ id: c.id, position: c.position })),
-          ];
-          const { position, attachment } = placeCard(rect, stage, ASSET_CARD_SIZE, otherPins);
+      setFloatingCard((prev) => {
+        if (!prev || prev.kind === "relation") return prev;
+        const node = findKonvaNodeById(stage, prev.card.shapeId);
+        if (!node) return prev;
+        const rect = node.getClientRect();
+
+        if (prev.kind === "asset") {
+          const { card } = prev;
+          const attachment =
+            mode === "place"
+              ? undefined
+              : (card.attachment ??
+                attachmentFor(rect, card.position, inferAnchor(rect, card.position)));
+          const placed =
+            mode === "place"
+              ? placeCard(rect, stage, ASSET_CARD_SIZE, [])
+              : { position: positionFromAttachment(rect, attachment!), attachment: attachment! };
           const raw = node.attrs?.coreAssetSpace;
           const assetSpaceFromShape =
             raw != null && String(raw).trim() !== "" ? String(raw) : undefined;
+          const nextSpace = assetSpaceFromShape ?? card.assetSpace;
           if (
             card.attachment &&
-            samePoint(position, card.position) &&
-            (assetSpaceFromShape ?? card.assetSpace) === card.assetSpace
+            samePoint(placed.position, card.position) &&
+            nextSpace === card.assetSpace
           ) {
-            return card;
+            return prev;
           }
-          changed = true;
           return {
-            ...card,
-            position,
-            attachment,
-            assetSpace: assetSpaceFromShape ?? card.assetSpace,
+            kind: "asset",
+            card: {
+              ...card,
+              position: placed.position,
+              attachment: placed.attachment,
+              assetSpace: nextSpace,
+            },
           };
-        });
-        return changed ? next : prev;
-      });
-    }
+        }
 
-    if (pinnedTsCardsRef.current.length > 0) {
-      setPinnedTsCards((prev) => {
-        let changed = false;
-        const next = prev.map((card) => {
-          const node = findKonvaNodeById(stage, card.shapeId);
-          if (!node) return card;
-          const rect = node.getClientRect();
-          const otherPins: CardPin[] = [
-            ...pinnedCardsRef.current.map((c) => ({ id: c.id, position: c.position })),
-            ...prev
-              .filter((entry) => entry.id !== card.id)
-              .map((c) => ({ id: c.id, position: c.position })),
-          ];
-          const cardSize = tsCardSizesRef.current.get(card.id) ?? timeSeriesCardSize();
-          const avoid = buildTimeSeriesCardAvoidRects(stage, node);
-          const { position, attachment } = placeCard(rect, stage, cardSize, otherPins, avoid);
-          const rawTs = node.attrs?.coreTimeseriesSpace;
-          const tsSpaceFromShape =
-            rawTs != null && String(rawTs).trim() !== "" ? String(rawTs) : undefined;
-          const cardCenter = {
-            x: position.x + cardSize.width / 2,
-            y: position.y + cardSize.height / 2,
-          };
-          const linkAnchor = nearestPointOnRect(cardCenter, rect);
-          if (
-            card.attachment &&
-            samePoint(position, card.position) &&
-            card.linkAnchor &&
-            samePoint(linkAnchor, card.linkAnchor) &&
-            (tsSpaceFromShape ?? card.timeSeriesSpace) === card.timeSeriesSpace
-          ) {
-            return card;
-          }
-          changed = true;
-          return {
+        const { card } = prev;
+        const cardSize = tsCardSizesRef.current.get(card.id) ?? timeSeriesCardSize();
+        const placed =
+          mode === "place"
+            ? placeCard(rect, stage, cardSize, [], buildTimeSeriesCardAvoidRects(stage, node))
+            : (() => {
+                const att =
+                  card.attachment ??
+                  attachmentFor(rect, card.position, inferAnchor(rect, card.position));
+                const rawPosition = positionFromAttachment(rect, att);
+                return {
+                  position: clampCardPositionToViewport(rawPosition, cardSize, stage, rect),
+                  attachment: att,
+                };
+              })();
+        const rawTs = node.attrs?.coreTimeseriesSpace;
+        const tsSpaceFromShape =
+          rawTs != null && String(rawTs).trim() !== "" ? String(rawTs) : undefined;
+        const nextSpace = tsSpaceFromShape ?? card.timeSeriesSpace;
+        const cardCenter = {
+          x: placed.position.x + cardSize.width / 2,
+          y: placed.position.y + cardSize.height / 2,
+        };
+        const linkAnchor = nearestPointOnRect(cardCenter, rect);
+        if (
+          card.attachment &&
+          samePoint(placed.position, card.position) &&
+          card.linkAnchor &&
+          samePoint(linkAnchor, card.linkAnchor) &&
+          nextSpace === card.timeSeriesSpace
+        ) {
+          return prev;
+        }
+        return {
+          kind: "timeseries",
+          card: {
             ...card,
-            position,
-            attachment,
-            timeSeriesSpace: tsSpaceFromShape ?? card.timeSeriesSpace,
+            position: placed.position,
+            attachment: placed.attachment,
+            timeSeriesSpace: nextSpace,
             linkAnchor,
-          };
-        });
-        return changed ? next : prev;
+          },
+        };
       });
-    }
-  }, [setPinnedCards, setPinnedTsCards]);
+    },
+    [setFloatingCard]
+  );
 
-  /**
-   * Keeps each pinned card positioned next to its shape as the canvas moves.
-   * Time series cards are clamped to remain visible within the canvas viewport while their shape is on screen.
-   */
-  const followPinnedCards = useCallback(() => {
-    const stage = ornateViewer.current?.stage;
-    if (!stage) return;
-    // Fast path: nothing pinned → skip all work. Without this, every redraw would call
-    // setPinnedCards(prev => prev.map(...)) and re-render Blueprint.tsx.
-    if (pinnedCardsRef.current.length === 0 && pinnedTsCardsRef.current.length === 0) {
-      return;
-    }
-
-    if (pinnedCardsRef.current.length > 0) {
-      setPinnedCards((prev) => {
-        let changed = false;
-        const next = prev.map((card) => {
-          const node = findKonvaNodeById(stage, card.shapeId);
-          if (!node) return card;
-          const rect = node.getClientRect();
-          const attachment =
-            card.attachment ?? attachmentFor(rect, card.position, inferAnchor(rect, card.position));
-          const position = positionFromAttachment(rect, attachment);
-          const raw = node.attrs?.coreAssetSpace;
-          const assetSpaceFromShape =
-            raw != null && String(raw).trim() !== "" ? String(raw) : undefined;
-          if (
-            card.attachment &&
-            samePoint(position, card.position) &&
-            (assetSpaceFromShape ?? card.assetSpace) === card.assetSpace
-          ) {
-            return card;
-          }
-          changed = true;
-          return {
-            ...card,
-            position,
-            attachment,
-            assetSpace: assetSpaceFromShape ?? card.assetSpace,
-          };
-        });
-        return changed ? next : prev;
-      });
-    }
-
-    if (pinnedTsCardsRef.current.length > 0) {
-      setPinnedTsCards((prev) => {
-        let changed = false;
-        const next = prev.map((card) => {
-          const node = findKonvaNodeById(stage, card.shapeId);
-          if (!node) return card;
-          const rect = node.getClientRect();
-          const attachment =
-            card.attachment ?? attachmentFor(rect, card.position, inferAnchor(rect, card.position));
-          const rawPosition = positionFromAttachment(rect, attachment);
-          const cardSize = tsCardSizesRef.current.get(card.id) ?? timeSeriesCardSize();
-          const position = clampCardPositionToViewport(rawPosition, cardSize, stage, rect);
-          const rawTs = node.attrs?.coreTimeseriesSpace;
-          const tsSpaceFromShape =
-            rawTs != null && String(rawTs).trim() !== "" ? String(rawTs) : undefined;
-          const cardCenter = {
-            x: position.x + cardSize.width / 2,
-            y: position.y + cardSize.height / 2,
-          };
-          const linkAnchor = nearestPointOnRect(cardCenter, rect);
-          if (
-            card.attachment &&
-            samePoint(position, card.position) &&
-            card.linkAnchor &&
-            samePoint(linkAnchor, card.linkAnchor) &&
-            (tsSpaceFromShape ?? card.timeSeriesSpace) === card.timeSeriesSpace
-          ) {
-            return card;
-          }
-          changed = true;
-          return {
-            ...card,
-            position,
-            attachment,
-            timeSeriesSpace: tsSpaceFromShape ?? card.timeSeriesSpace,
-            linkAnchor,
-          };
-        });
-        return changed ? next : prev;
-      });
-    }
-  }, [setPinnedCards, setPinnedTsCards]);
+  const followPinnedCards = useCallback(() => relocateCard("follow"), [relocateCard]);
 
   /** Records a card the user dragged as a new offset from its shape, so it stays there while following. */
   const attachmentForDraggedCard = useCallback(
@@ -747,10 +647,7 @@ const Blueprint = ({
     []
   );
 
-  const pinnedTargetShapeKey = [
-    ...pinnedCards.map((c) => c.shapeId),
-    ...pinnedTsCards.map((c) => c.shapeId),
-  ].join("|");
+  const pinnedTargetShapeKey = pinnedCard ? pinnedCard.card.shapeId : "";
 
   /** `.ornate-context-menu` layout often lands one frame after pin placement; refresh positions when chrome can be measured. */
   useLayoutEffect(() => {
@@ -761,14 +658,14 @@ const Blueprint = ({
     let raf2 = 0;
     raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
-        placePinnedCards();
+        relocateCard("place");
       });
     });
     return () => {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
     };
-  }, [isReady, pinnedTargetShapeKey, placePinnedCards]);
+  }, [isReady, pinnedTargetShapeKey, relocateCard]);
 
   useCanvasRedraw(isReady ? ornateViewer.current : undefined, followPinnedCards);
 
@@ -876,12 +773,6 @@ const Blueprint = ({
     },
     [runLargeEvalCommitChunked]
   );
-
-  useEffect(() => {
-    const onFlush = () => flushPendingLargeEvalCommit("background-request");
-    document.addEventListener("flush-deferred-eval-commit", onFlush);
-    return () => document.removeEventListener("flush-deferred-eval-commit", onFlush);
-  }, [flushPendingLargeEvalCommit]);
 
   useEffect(() => {
     const onNavigatorSectionOpen = () => {
@@ -1220,8 +1111,6 @@ const Blueprint = ({
 
   const evaluationQuery = useRuleGroupEvaluation(
     blueprint,
-    undefined,
-    undefined,
     isCanvasContentReady,
     (allOutputs, scheduleSidebarPublish, evalPropertyBindings, applyOptions) => {
       if (evalPropertyBindings) {
@@ -1392,11 +1281,6 @@ const Blueprint = ({
     };
   }, [setRuleEvaluationRequested]);
 
-  useEffect(() => {
-    if (blueprint && loadedBlueprint?.id !== blueprint.id) {
-      setLoadedBlueprint(blueprint);
-    }
-  }, [blueprint, loadedBlueprint]);
   // Style bar: shown for the style-bearing drawing tools, and for SELECT when the selection is
   // one kind of drawn shape. Edits update the default for new drawings and the selected shapes.
   const [styleRevision, setStyleRevision] = useState(0);
@@ -1724,42 +1608,40 @@ const Blueprint = ({
       <DeleteLockedItemsDialog />
       {/* Hidden, not unmounted, while a surface is open: a dialog opened from a card stays up. */}
       <div className={surfaceOpen ? "hidden" : "contents"} data-testid="floating-cards">
-        {pinnedCards.map((card) => (
-          <AssetCard
-            key={card.id}
-            assetExternalId={card.assetExternalId}
-            assetSpace={card.assetSpace}
-            assetName={card.assetName}
-            position={card.position}
-            blueprint={blueprint}
-            ruleOutputs={ruleOutputsForCard(card.shapeId)}
-            ruleContextFieldKeys={enabledAssetRuleContextFieldKeys}
-            ruleFieldValues={ruleFieldValuesForCard(card.shapeId)}
-            parentShapeId={card.shapeId}
-            addedTimeSeriesIds={addedTimeSeriesIds}
-            onAddTimeSeriesToCanvas={
-              canEdit ? (ts) => addTimeSeriesToCanvas(ts, card.shapeId) : undefined
-            }
-            onPositionChange={(position) => {
-              // Kept inside the canvas, like the time series card.
-              const stage = ornateViewer.current?.stage;
-              const clampedPos = stage
-                ? clampDragPosition(position, ASSET_CARD_SIZE, stage)
-                : position;
-              setPinnedCards((prev) =>
-                prev.map((c) =>
-                  c.id === card.id
-                    ? {
-                        ...c,
+        {pinnedCard &&
+          (() => {
+            const { kind, card } = pinnedCard;
+            const stage = ornateViewer.current?.stage;
+            const handlePositionChange = (position: { x: number; y: number }) => {
+              const cardSize =
+                kind === "asset"
+                  ? ASSET_CARD_SIZE
+                  : (tsCardSizesRef.current.get(card.id) ?? timeSeriesCardSize());
+              const clampedPos = stage ? clampDragPosition(position, cardSize, stage) : position;
+              setFloatingCard((prev) =>
+                prev && prev.kind === kind && prev.card.id === card.id
+                  ? ({
+                      kind,
+                      card: {
+                        ...prev.card,
                         position: clampedPos,
-                        attachment: attachmentForDraggedCard(c.shapeId, clampedPos, c.attachment),
-                      }
-                    : c
-                )
+                        attachment: attachmentForDraggedCard(
+                          prev.card.shapeId,
+                          clampedPos,
+                          prev.card.attachment
+                        ),
+                      },
+                    } as typeof prev)
+                  : prev
               );
-            }}
-            onClose={() => setPinnedCards((prev) => prev.filter((entry) => entry.id !== card.id))}
-            headerActions={({ onChooseFields }) =>
+            };
+            const handleClose = () => {
+              if (kind === "timeseries") tsCardSizesRef.current.delete(card.id);
+              setFloatingCard((prev) =>
+                prev && prev.kind === kind && prev.card.id === card.id ? null : prev
+              );
+            };
+            const renderHeaderActions = ({ onChooseFields }: { onChooseFields?: () => void }) =>
               card.shapeId ? (
                 <PinnedShapeCardHeaderActions
                   shapeId={card.shapeId}
@@ -1771,70 +1653,60 @@ const Blueprint = ({
                   deleteShapes={deleteShapes}
                   onChooseFields={onChooseFields}
                 />
-              ) : undefined
+              ) : undefined;
+
+            if (kind === "asset") {
+              return (
+                <AssetCard
+                  key={card.id}
+                  assetExternalId={card.assetExternalId}
+                  assetSpace={card.assetSpace}
+                  assetName={card.assetName}
+                  position={card.position}
+                  blueprint={blueprint}
+                  ruleOutputs={ruleOutputsForCard(card.shapeId)}
+                  ruleContextFieldKeys={enabledAssetRuleContextFieldKeys}
+                  ruleFieldValues={ruleFieldValuesForCard(card.shapeId)}
+                  parentShapeId={card.shapeId}
+                  addedTimeSeriesIds={addedTimeSeriesIds}
+                  onAddTimeSeriesToCanvas={
+                    canEdit ? (ts) => addTimeSeriesToCanvas(ts, card.shapeId) : undefined
+                  }
+                  onPositionChange={handlePositionChange}
+                  onClose={handleClose}
+                  headerActions={renderHeaderActions}
+                />
+              );
             }
-          />
-        ))}
-        {pinnedTsCards.map((card) => {
-          const stage = ornateViewer.current?.stage;
-          const node = stage && card.shapeId ? findKonvaNodeById(stage, card.shapeId) : undefined;
-          const shapeRect = node ? node.getClientRect() : null;
-          const isShapeHidden = Boolean(
-            node &&
-              (isUserHidden(node) || (typeof node.isVisible === "function" && !node.isVisible()))
-          );
-          const stageBounds = stage ? { width: stage.width(), height: stage.height() } : null;
-          return (
-            <TimeSeriesCard
-              key={card.id}
-              card={card}
-              ornateViewerRef={ornateViewer}
-              blueprint={blueprint}
-              ruleOutputs={ruleOutputsForCard(card.shapeId)}
-              shapeRect={shapeRect}
-              isShapeHidden={isShapeHidden}
-              stageBounds={stageBounds}
-              maxHeight={stage ? stage.height() : undefined}
-              onCardSizeChange={(size) => {
-                tsCardSizesRef.current.set(card.id, size);
-                followPinnedCards();
-              }}
-              onPositionChange={(position) => {
-                const cardSize = tsCardSizesRef.current.get(card.id) ?? timeSeriesCardSize();
-                const clampedPos = stage ? clampDragPosition(position, cardSize, stage) : position;
-                setPinnedTsCards((prev) =>
-                  prev.map((c) =>
-                    c.id === card.id
-                      ? {
-                          ...c,
-                          position: clampedPos,
-                          attachment: attachmentForDraggedCard(c.shapeId, clampedPos, c.attachment),
-                        }
-                      : c
-                  )
-                );
-              }}
-              onClose={() => {
-                tsCardSizesRef.current.delete(card.id);
-                setPinnedTsCards((prev) => prev.filter((entry) => entry.id !== card.id));
-              }}
-              headerActions={({ onChooseFields }) =>
-                card.shapeId ? (
-                  <PinnedShapeCardHeaderActions
-                    shapeId={card.shapeId}
-                    ornateViewerRef={ornateViewer}
-                    canDelete={canDelete}
-                    canEdit={canEdit}
-                    onOpenCommentPanel={onOpenCommentPanel}
-                    resolveCommentCount={resolveCommentCount}
-                    deleteShapes={deleteShapes}
-                    onChooseFields={onChooseFields}
-                  />
-                ) : undefined
-              }
-            />
-          );
-        })}
+
+            const node = stage && card.shapeId ? findKonvaNodeById(stage, card.shapeId) : undefined;
+            const shapeRect = node ? node.getClientRect() : null;
+            const isShapeHidden = Boolean(
+              node &&
+                (isUserHidden(node) || (typeof node.isVisible === "function" && !node.isVisible()))
+            );
+            const stageBounds = stage ? { width: stage.width(), height: stage.height() } : null;
+            return (
+              <TimeSeriesCard
+                key={card.id}
+                card={card}
+                ornateViewerRef={ornateViewer}
+                blueprint={blueprint}
+                ruleOutputs={ruleOutputsForCard(card.shapeId)}
+                shapeRect={shapeRect}
+                isShapeHidden={isShapeHidden}
+                stageBounds={stageBounds}
+                maxHeight={stage ? stage.height() : undefined}
+                onCardSizeChange={(size) => {
+                  tsCardSizesRef.current.set(card.id, size);
+                  followPinnedCards();
+                }}
+                onPositionChange={handlePositionChange}
+                onClose={handleClose}
+                headerActions={renderHeaderActions}
+              />
+            );
+          })()}
       </div>
       {isReady && (
         <TimeSeriesShapeOverlay

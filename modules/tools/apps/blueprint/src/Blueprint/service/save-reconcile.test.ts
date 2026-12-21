@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   type BaselineItem,
   blueprintOwnedDeletePredicate,
-  loadedOnlyBaselineEntry,
   planSaveReconcile,
   withNullClears,
 } from "./save-reconcile";
@@ -132,22 +131,6 @@ describe("planSaveReconcile", () => {
       canDelete: () => true,
     });
     expect([...clears.values()]).toEqual([{ "sp/CanvasShape/v1": ["stroke"] }]);
-  });
-
-  it("deletes a legacy id the load read, but never clears it", () => {
-    const legacy = {
-      instanceType: "node" as const,
-      space: SPACE,
-      externalId: "rule-1_binding_pressure",
-      sources: [{ source: BINDING, properties: { rule: { space: SPACE, externalId: "rule-1" } } }],
-    };
-    const { deletes } = planSaveReconcile({
-      baseline: new Map([[key(legacy), loadedOnlyBaselineEntry(legacy)]]),
-      current: [],
-      itemKey: key,
-      canDelete: predicate(),
-    });
-    expect(deletes.map((d) => d.externalId)).toEqual(["rule-1_binding_pressure"]);
   });
 });
 

@@ -9,8 +9,6 @@ type BlueprintAgentResource = Parameters<typeof createAgentServer>[0]["resources
 
 type BuildBlueprintAgentResourcesDeps = {
   getSummaryInput: () => BlueprintSummaryInput;
-  /** The project the app runs in (its id names the resource); the current one by default. */
-  project?: string;
 };
 
 export function buildBlueprintAgentResources(
@@ -18,7 +16,7 @@ export function buildBlueprintAgentResources(
 ): BlueprintAgentResource[] {
   return [
     createAgentResource({
-      uri: blueprintAgentResourceUri(deps.project),
+      uri: blueprintAgentResourceUri(),
       name: "Open blueprint summary",
       description:
         "JSON summary of the blueprint open in the app: name, sheet count, linked asset and time series counts, rule bundles and rule groups (exact names to pass to the blueprint actions), the latest rule evaluation summary, and the shapes the user has selected. Read it before answering questions about the open blueprint.",

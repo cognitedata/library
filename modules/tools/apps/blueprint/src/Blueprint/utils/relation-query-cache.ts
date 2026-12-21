@@ -1,7 +1,6 @@
 import { waitWhileNavigatorInteractionPaused } from "@/Blueprint/Navigator/navigator-interaction-gate";
 import {
   type RelationQueryResult,
-  queryReverseRelations,
   queryReverseRelationsBatch,
   relationFetchDedupeKey,
 } from "@/Blueprint/utils/relation-query";
@@ -45,24 +44,6 @@ export function readRelationReverseFromQueryCache(
   return queryClient.getQueryData<RelationQueryResult>(
     buildRelationReverseQueryKey(assetRef, relationView, linkProperty)
   );
-}
-
-/** Fetch one asset's reverse relations via React Query (dedupes in-flight + cache hits). */
-export async function fetchRelationReverseCached(
-  queryClient: QueryClient,
-  client: CogniteClient,
-  assetRef: AssetRef,
-  relationView: RelationViewRef,
-  linkProperty: string
-): Promise<RelationQueryResult> {
-  return queryClient.fetchQuery({
-    queryKey: buildRelationReverseQueryKey(assetRef, relationView, linkProperty),
-    queryFn: () =>
-      withAnnotationFetchLock(() =>
-        queryReverseRelations(client, assetRef, relationView, linkProperty)
-      ),
-    staleTime: RELATION_REVERSE_STALE_MS,
-  });
 }
 
 const batchInflight = new Map<string, Promise<Map<string, RelationQueryResult>>>();

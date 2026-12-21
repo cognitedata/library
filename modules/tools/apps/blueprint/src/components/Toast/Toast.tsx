@@ -1,4 +1,4 @@
-import { LAYERS } from "@/utils/layers";
+import { LAYER_CLASS } from "@/utils/layers";
 import { Button, Icon } from "@cognite/cogs.js";
 import {
   IconAlertCircle,
@@ -7,8 +7,7 @@ import {
   IconInfoCircle,
   IconTrash,
 } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import { type ComponentPropsWithoutRef, useEffect, useRef, useState } from "react";
 
 export type ToastVariant = "error" | "success" | "info" | "warning" | "delete";
 
@@ -17,244 +16,58 @@ export function defaultToastDuration(variant: ToastVariant): number {
   return variant === "error" ? 8000 : 6000;
 }
 
-const countdown = keyframes`
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
-`;
-
-const CountdownBar = styled.div<{ $variant: ToastVariant; $duration: number; $paused: boolean }>`
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  transform-origin: left center;
-  background: ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#DC2626";
-      case "success":
-        return "#16A34A";
-      case "warning":
-        return "#D97706";
-      default:
-        return "#2563EB";
-    }
-  }};
-  opacity: 0.5;
-  animation: ${countdown} ${(props) => props.$duration}ms linear forwards;
-  animation-play-state: ${(props) => (props.$paused ? "paused" : "running")};
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+const VARIANT_STYLES: Record<
+  ToastVariant,
+  {
+    wrapper: string;
+    icon: string;
+    title: string;
+    message: string;
+    fileName: string;
+    bar: string;
   }
-`;
-
-const RepeatBadge = styled.span`
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-  background: rgba(0, 0, 0, 0.08);
-`;
-
-const ToastContainer = styled.div<{ $obscured?: boolean }>`
-  position: fixed;
-  top: 80px;
-  right: 24px;
-  /* Below page overlays (LAYERS.overlay), so their backdrop blurs an obscured toast. */
-  z-index: ${LAYERS.toast};
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 420px;
-  opacity: ${(props) => (props.$obscured ? 0.6 : 1)};
-  pointer-events: ${(props) => (props.$obscured ? "none" : "auto")};
-  transition: opacity 0.2s ease-out;
-`;
-
-const ToastWrapper = styled.div<{ $variant: ToastVariant; $compact: boolean }>`
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: ${(props) => (props.$compact ? "center" : "flex-start")};
-  gap: ${(props) => (props.$compact ? "8px" : "12px")};
-  padding: ${(props) => (props.$compact ? "8px 12px" : "16px")};
-  background: ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#FEF2F2";
-      case "success":
-        return "#F0FDF4";
-      case "warning":
-        return "#FFFBEB";
-      default:
-        return "#F0F9FF";
-    }
-  }};
-  border: 1px solid ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#FCA5A5";
-      case "success":
-        return "#86EFAC";
-      case "warning":
-        return "#FDE68A";
-      default:
-        return "#93C5FD";
-    }
-  }};
-  border-radius: 8px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  animation: slideIn 0.3s ease-out;
-
-  @keyframes slideIn {
-    from {
-      transform: translateX(100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
-`;
-
-const IconWrapper = styled.div<{ $variant: ToastVariant; $compact: boolean }>`
-  flex-shrink: 0;
-  width: ${(props) => (props.$compact ? "20px" : "24px")};
-  height: ${(props) => (props.$compact ? "20px" : "24px")};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#DC2626";
-      case "success":
-        return "#16A34A";
-      case "warning":
-        return "#D97706";
-      default:
-        return "#2563EB";
-    }
-  }};
-  
-  svg {
-    width: ${(props) => (props.$compact ? "13px" : "16px")};
-    height: ${(props) => (props.$compact ? "13px" : "16px")};
-    color: white;
-  }
-`;
-
-const Content = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const Title = styled.div<{ $variant: ToastVariant; $compact: boolean }>`
-  font-weight: 600;
-  font-size: ${(props) => (props.$compact ? "13px" : "14px")};
-  margin-bottom: ${(props) => (props.$compact ? "0" : "4px")};
-  color: ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#991B1B";
-      case "success":
-        return "#166534";
-      case "warning":
-        return "#92400E";
-      default:
-        return "#1E40AF";
-    }
-  }};
-`;
-
-const Message = styled.div<{ $variant: ToastVariant }>`
-  font-size: 13px;
-  line-height: 1.5;
-  color: ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#7F1D1D";
-      case "success":
-        return "#14532D";
-      case "warning":
-        return "#78350F";
-      default:
-        return "#1E3A8A";
-    }
-  }};
-  word-wrap: break-word;
-`;
-
-const CompactAction = styled.button<{ $variant: ToastVariant }>`
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #b91c1c;
-
-  &:hover {
-    background: rgba(220, 38, 38, 0.12);
-  }
-`;
-
-const CloseButton = styled.button`
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.5;
-  transition: opacity 0.2s;
-
-  &:hover {
-    opacity: 1;
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
-const FileName = styled.div<{ $variant: ToastVariant }>`
-  font-size: 12px;
-  font-style: italic;
-  margin-top: 4px;
-  color: ${(props) => {
-    switch (props.$variant) {
-      case "error":
-      case "delete":
-        return "#991B1B";
-      case "success":
-        return "#166534";
-      case "warning":
-        return "#92400E";
-      default:
-        return "#1E40AF";
-    }
-  }};
-  opacity: 0.8;
-`;
+> = {
+  error: {
+    wrapper: "border-[#FCA5A5] bg-[#FEF2F2]",
+    icon: "bg-[#DC2626]",
+    title: "text-[#991B1B]",
+    message: "text-[#7F1D1D]",
+    fileName: "text-[#991B1B]",
+    bar: "bg-[#DC2626]",
+  },
+  delete: {
+    wrapper: "border-[#FCA5A5] bg-[#FEF2F2]",
+    icon: "bg-[#DC2626]",
+    title: "text-[#991B1B]",
+    message: "text-[#7F1D1D]",
+    fileName: "text-[#991B1B]",
+    bar: "bg-[#DC2626]",
+  },
+  success: {
+    wrapper: "border-[#86EFAC] bg-[#F0FDF4]",
+    icon: "bg-[#16A34A]",
+    title: "text-[#166534]",
+    message: "text-[#14532D]",
+    fileName: "text-[#166534]",
+    bar: "bg-[#16A34A]",
+  },
+  warning: {
+    wrapper: "border-[#FDE68A] bg-[#FFFBEB]",
+    icon: "bg-[#D97706]",
+    title: "text-[#92400E]",
+    message: "text-[#78350F]",
+    fileName: "text-[#92400E]",
+    bar: "bg-[#D97706]",
+  },
+  info: {
+    wrapper: "border-[#93C5FD] bg-[#F0F9FF]",
+    icon: "bg-[#2563EB]",
+    title: "text-[#1E40AF]",
+    message: "text-[#1E3A8A]",
+    fileName: "text-[#1E40AF]",
+    bar: "bg-[#2563EB]",
+  },
+};
 
 export type ToastProps = {
   id: string;
@@ -333,19 +146,20 @@ export const Toast = ({
   };
 
   const compact = !message && !fileName;
+  const styles = VARIANT_STYLES[variant];
 
   const actionButton = action ? (
     compact ? (
-      <CompactAction
+      <button
         type="button"
-        $variant={variant}
+        className="shrink-0 cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-[13px] font-semibold text-[#b91c1c] hover:bg-[rgba(220,38,38,0.12)]"
         onClick={() => {
           action.onClick();
           onClose(id);
         }}
       >
         {action.label}
-      </CompactAction>
+      </button>
     ) : (
       <Button
         type="ghost"
@@ -361,44 +175,89 @@ export const Toast = ({
   ) : null;
 
   return (
-    <ToastWrapper
-      $variant={variant}
-      $compact={compact}
+    <div
+      className={`animate-in slide-in-from-right relative flex overflow-hidden rounded-lg border shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-2px_rgba(0,0,0,0.05)] duration-300 ${
+        compact ? "items-center gap-2 px-3 py-2" : "items-start gap-3 p-4"
+      } ${styles.wrapper}`}
       role={variant === "error" ? "alert" : "status"}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <IconWrapper $variant={variant} $compact={compact}>
+      <div
+        className={`flex shrink-0 items-center justify-center rounded-full [&_svg]:text-white ${
+          compact ? "h-5 w-5 [&_svg]:h-[13px] [&_svg]:w-[13px]" : "h-6 w-6 [&_svg]:h-4 [&_svg]:w-4"
+        } ${styles.icon}`}
+      >
         {getIcon()}
-      </IconWrapper>
-      <Content>
-        <Title $variant={variant} $compact={compact}>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div
+          className={`font-semibold ${
+            compact ? "mb-0 text-[13px]" : "mb-1 text-sm"
+          } ${styles.title}`}
+        >
           {title}
           {count > 1 ? (
-            <RepeatBadge aria-label={`Shown ${count} times`}>×{count}</RepeatBadge>
+            <span
+              className="ml-1.5 rounded-full bg-black/[0.08] px-1.5 text-[11px] font-semibold"
+              aria-label={`Shown ${count} times`}
+            >
+              ×{count}
+            </span>
           ) : null}
-        </Title>
-        {message ? <Message $variant={variant}>{message}</Message> : null}
-        {fileName && <FileName $variant={variant}>File: {fileName}</FileName>}
+        </div>
+        {message ? (
+          <div className={`break-words text-[13px] leading-[1.5] ${styles.message}`}>{message}</div>
+        ) : null}
+        {fileName && (
+          <div className={`mt-1 text-xs italic opacity-80 ${styles.fileName}`}>
+            File: {fileName}
+          </div>
+        )}
         {compact ? null : actionButton}
-      </Content>
+      </div>
       {compact ? actionButton : null}
       {dismissible ? (
-        <CloseButton onClick={() => onClose(id)} aria-label="Close notification">
+        <button
+          type="button"
+          className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 opacity-50 transition-opacity duration-200 hover:opacity-100 [&_svg]:h-4 [&_svg]:w-4"
+          onClick={() => onClose(id)}
+          aria-label="Close notification"
+        >
           <Icon type="Close" />
-        </CloseButton>
+        </button>
       ) : null}
       {duration > 0 ? (
-        <CountdownBar
+        <div
           key={restartKey}
           data-testid="toast-countdown"
-          $variant={variant}
-          $duration={duration}
-          $paused={paused}
+          className={`toast-countdown-bar absolute right-0 bottom-0 left-0 h-[3px] origin-left opacity-50 ${styles.bar}`}
+          style={{
+            animation: `toast-countdown ${duration}ms linear forwards`,
+            animationPlayState: paused ? "paused" : "running",
+          }}
         />
       ) : null}
-    </ToastWrapper>
+    </div>
   );
 };
 
-export const ToastList = styled(ToastContainer)``;
+export type ToastListProps = ComponentPropsWithoutRef<"div"> & {
+  $obscured?: boolean;
+};
+
+export const ToastList = ({ $obscured, className = "", children, ...rest }: ToastListProps) => (
+  <div
+    className={`fixed top-20 right-6 flex max-w-[420px] flex-col gap-3 transition-opacity duration-200 ease-out ${
+      LAYER_CLASS.toast
+    } ${$obscured ? "pointer-events-none opacity-60" : "pointer-events-auto opacity-100"} ${className}`}
+    {...rest}
+  >
+    <style>
+      {
+        "@keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } } @media (prefers-reduced-motion: reduce) { .toast-countdown-bar { animation: none !important; } }"
+      }
+    </style>
+    {children}
+  </div>
+);

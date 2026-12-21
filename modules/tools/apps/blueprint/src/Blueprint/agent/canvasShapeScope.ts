@@ -98,15 +98,6 @@ export function collectTimeseriesExternalIdsFromNodes(nodes: Iterable<OrnateNode
   return [...timeseries].sort((a, b) => a.localeCompare(b));
 }
 
-export type CanvasScopeSummary = {
-  totalShapes: number;
-  equipmentShapeRows: number;
-  equipmentShapesWithAssetId: number;
-  uniqueEquipmentAssetIds: number;
-  timeseriesShapeRows: number;
-  uniqueTimeseriesExternalIds: number;
-};
-
 export function flattenBlueprintOrnate(
   blueprint: BlueprintDefinition | undefined,
   liveOrnate?: OrnateExport
@@ -115,55 +106,6 @@ export function flattenBlueprintOrnate(
   const ornate =
     liveOrnate !== undefined && liveOrnate !== null ? liveOrnate : blueprint.ornateShapes;
   return flattenOrnateExport(ornate) as OrnateNode[];
-}
-
-export function summarizeCanvasScope(
-  blueprint: BlueprintDefinition | undefined,
-  liveOrnate?: OrnateExport
-): CanvasScopeSummary {
-  const empty: CanvasScopeSummary = {
-    totalShapes: 0,
-    equipmentShapeRows: 0,
-    equipmentShapesWithAssetId: 0,
-    uniqueEquipmentAssetIds: 0,
-    timeseriesShapeRows: 0,
-    uniqueTimeseriesExternalIds: 0,
-  };
-  if (!blueprint) return empty;
-
-  const flat = flattenBlueprintOrnate(blueprint, liveOrnate);
-  let equipmentShapeRows = 0;
-  let equipmentShapesWithAssetId = 0;
-  let timeseriesShapeRows = 0;
-  const tsIds = new Set<string>();
-
-  for (const n of flat) {
-    const attrs = ornateAttrs(n);
-    if (canvasTimeseriesExternalId(attrs)) {
-      timeseriesShapeRows += 1;
-      tsIds.add(canvasTimeseriesExternalId(attrs)!);
-    }
-    if (!isEquipmentCanvasShape(n)) continue;
-    equipmentShapeRows += 1;
-    if (isEquipmentCanvasShapeWithAsset(n)) equipmentShapesWithAssetId += 1;
-  }
-
-  for (const tag of blueprint.timeSeriesTags || []) {
-    const ref = tag.timeSeriesReference as { externalId?: unknown } | undefined;
-    const ext = ref?.externalId;
-    if (ext != null && String(ext).trim()) tsIds.add(String(ext).trim());
-  }
-
-  const uniqueEquipmentAssetIds = collectEquipmentAssetExternalIds(flat).length;
-
-  return {
-    totalShapes: flat.length,
-    equipmentShapeRows,
-    equipmentShapesWithAssetId,
-    uniqueEquipmentAssetIds,
-    timeseriesShapeRows,
-    uniqueTimeseriesExternalIds: tsIds.size,
-  };
 }
 
 export function blueprintCanvasResourceAllowLists(

@@ -11,7 +11,6 @@ import { buildBlueprintAgentResources } from "@/Blueprint/agent/host/buildBluepr
 import { useServiceContext } from "@/Blueprint/providers/ServiceProvider";
 import { activeBlueprintAtom } from "@/Blueprint/state";
 import type { BlueprintComment, BlueprintDefinition } from "@/Blueprint/typings";
-import { getRuntimeProject } from "@/config/deployment";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useHostAppApi } from "@/contexts/NavigationContext";
 import type { CogniteOrnate } from "@/ornate";
@@ -99,8 +98,7 @@ export function useBlueprintAgentServer({
 
     const getOrnateViewer = () => ornateViewer?.current;
     // Named after the app's id in this project; the same name unregisters it.
-    const project = getRuntimeProject();
-    const serverUri = blueprintAgentServerUri(project);
+    const serverUri = blueprintAgentServerUri();
     const server = createAgentServer({
       uri: serverUri,
       actions: buildBlueprintAgentActions({
@@ -121,7 +119,6 @@ export function useBlueprintAgentServer({
         requestSaveReport: (report) => latest.current.requestSaveReport(report),
       }),
       resources: buildBlueprintAgentResources({
-        project,
         getSummaryInput: () => {
           const { blueprint, evaluation, selectedShapeIds } = readBlueprintState();
           return {

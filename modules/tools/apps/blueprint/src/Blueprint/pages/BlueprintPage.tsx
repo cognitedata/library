@@ -85,7 +85,7 @@ import { OpenAtlasButton } from "@/components/layout/OpenAtlasButton";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { useProfilesMap } from "@/contexts/ProfilesContext";
-import type { CogniteOrnate, OrnateExport, OrnateShapeType } from "@/ornate";
+import type { CogniteOrnate, OrnateShapeType } from "@/ornate";
 import {
   type Rect,
   flattenOrnateExport,
@@ -180,7 +180,6 @@ import {
   inheritedAnnotationRuleGroups,
   isDiagramAnnotationSuppressed,
   mergeSuppressedDiagramAnnotationIdsIntoExport,
-  migrateLegacyAnnotationDefaultStyles,
   restyleLegacyDiagramAnnotationMarkersOnStage,
   setDiagramAnnotationSelection,
   stampAnnotationLinkAttrs,
@@ -206,8 +205,8 @@ import {
 } from "@/utils/commentReadState";
 import { createLogger } from "@/utils/logger";
 
+import { LAYER_CLASS } from "@/utils/layers";
 import { BlueprintLoadingOverlay } from "./BlueprintLoadingOverlay";
-import { FullScreenOverlay, PageWrapper } from "./elements";
 import useBlueprint, { MAX_BACKGROUND_FILES, PAGE_LIMIT_EXCEEDED_ERROR } from "./useBlueprint";
 
 /** Which comment drawer is open: none, hub (all threads + general compose), or one shape thread. */
@@ -364,10 +363,8 @@ const BlueprintPage: React.FC = () => {
   const [pdfRenderGeneration, setPdfRenderGeneration] = useState(0);
   /** True after `loadIfNeeded` / empty-canvas branch completes for the current server shapes signature (not only Ornate onReady). */
   const [canvasHydrationComplete, setCanvasHydrationComplete] = useState(false);
-  /** When React Query cache is poisoned with fewer TS shapes than the last network load, refetch once. */
-  const poisonedTsCacheRefetchAttemptedRef = useRef(false);
-  /** When React Query cache has fewer canvas shapes than the last network load, refetch once. */
-  const poisonedFlatCacheRefetchAttemptedRef = useRef(false);
+  /** When React Query cache is poisoned with fewer shapes/TS than the last network load, refetch once. */
+  const poisonedCacheRefetchAttemptedRef = useRef(false);
   const prevBlueprintExternalIdRef = useRef<string | undefined>(undefined);
   /** Only replace Recoil blueprint from server when React Query actually fetched a new snapshot — not on annotationLoadGeneration / ornateReady bumps (those would wipe unsaved shapeRuleGroups after explode). */
   const lastAppliedServerDefinitionDataUpdatedAtRef = useRef<number>(0);
@@ -477,7 +474,6 @@ const BlueprintPage: React.FC = () => {
     if (mintedBlueprintIdRef.current != null) return;
     const newId = uuid();
     mintedBlueprintIdRef.current = newId;
-    log.debug("Minting new blueprint id for URL", { newId });
     navigate("blueprint", { blueprintId: newId, replace: true });
   }, [activeBlueprintId, navigate]);
 
@@ -544,20 +540,11 @@ const BlueprintPage: React.FC = () => {
               ornateViewer?.current?.stage
             )
           : new Set<string>();
-        log.debug(
-          `[blueprintOnAnnotationsLoad] Processing ${nextAnnotations.length} annotations, ${annotationShapes.length} shapes`
-        );
         nextAnnotations.forEach((annotation, i) => {
           if (isDiagramAnnotationSuppressed(suppressedForFile, String(annotation.id), fileId)) {
-            log.debug(`[Skip] Annotation ${annotation.id} suppressed after user delete`);
             return;
           }
           if (!annotationPassesFilters(annotation)) {
-            log.debug(`[Skip] Annotation ${annotation.id} failed filter:`, {
-              status: annotation.metadata?.status,
-              resourceType: annotation.resourceType,
-              assetExternalId: annotation.metadata?.assetExternalId,
-            });
             return;
           }
 
@@ -576,7 +563,6 @@ const BlueprintPage: React.FC = () => {
               configureDefaultDiagramAnnotationMarker(existing, stage, annotation);
               adoptedExisting.push(existing);
             }
-            log.debug(`[Skip] Annotation ${annotation.id} already has shape ${shapeId}`);
             return;
           }
 
@@ -593,8 +579,6 @@ const BlueprintPage: React.FC = () => {
             );
             return;
           }
-
-          log.debug(`[Adding] Annotation ${annotation.id} → shape ${shapeId}`);
 
           const newShape = createDiagramAnnotationRect({
             annotation,
@@ -647,7 +631,6 @@ const BlueprintPage: React.FC = () => {
             );
           }
         }
-        log.debug(`[blueprintOnAnnotationsLoad] Created ${shapesToAdd.length} shapes`);
       } catch (err) {
         log.error("Error in onAnnotationsLoad", err);
       } finally {
@@ -815,12 +798,6 @@ const BlueprintPage: React.FC = () => {
       }
       setBlueprint(patch);
     },
-  });
-
-  log.debug("About to call useFetchBlueprintDefinition", {
-    externalId,
-    hasExternalId: !!externalId,
-    hasBlueprintService: !!blueprintService,
   });
 
   const {
@@ -1165,20 +1142,9 @@ const BlueprintPage: React.FC = () => {
     postCanvasResourcesReady,
   ]);
 
-  log.debug("Query result", {
-    hasData: !!data,
-    isLoading,
-    hasError: !!queryError,
-    error: queryError,
-    hasBlueprintDefinition: !!blueprintDefinition,
-    externalId,
-  });
-
   // Check for access error
   const isAccessError = queryError?.message?.includes("do not have access");
   // Might need to use this later
-  const [_, setShapes] = useState<OrnateExport>();
-
   // Track dirty state when blueprint changes due to user edits.
   // lastSavedBlueprintRef is kept in sync with the server-loaded value so
   // the initial CDF load does NOT incorrectly mark the blueprint as dirty.
@@ -1244,26 +1210,8 @@ const BlueprintPage: React.FC = () => {
     viewer.transformer.setSelectedNodes([node as never]);
   };
 
-  const onExistingFileClicked = (fileReference: string | number) => {
-    if (typeof fileReference === "string") {
-      focusShapeOnCanvas(fileReference, { fileDocument: true });
-      return;
-    }
-    if (!blueprint) return;
-    const fileShape = blueprint.ornateShapes.find((shape) => {
-      if (shape.attrs?.type !== "FILE_URL") {
-        return false;
-      }
-      const ref = shape.attrs?.fileReference;
-      if (!ref) {
-        return false;
-      }
-      const refId = Number(ref.id);
-      return Number.isFinite(refId) && refId !== 0 && refId === fileReference;
-    });
-    if (fileShape !== undefined) {
-      focusShapeOnCanvas(String(fileShape.attrs.id), { fileDocument: true });
-    }
+  const onExistingFileClicked = (fileReference: string) => {
+    focusShapeOnCanvas(fileReference, { fileDocument: true });
   };
   const onShapeClicked = (shapeId: string) => {
     focusShapeOnCanvas(shapeId);
@@ -1288,7 +1236,6 @@ const BlueprintPage: React.FC = () => {
 
   useEffect(() => {
     if (!blueprintDefinition) {
-      log.debug("No blueprint definition yet");
       return;
     }
 
@@ -1299,8 +1246,7 @@ const BlueprintPage: React.FC = () => {
       doLoadInProgressRef.current = false;
       setIsDoLoadInProgress(false);
       fileUrlSkipHydrationAttemptedRef.current = false;
-      poisonedTsCacheRefetchAttemptedRef.current = false;
-      poisonedFlatCacheRefetchAttemptedRef.current = false;
+      poisonedCacheRefetchAttemptedRef.current = false;
       prevBlueprintExternalIdRef.current = blueprintKey;
       lastAppliedServerDefinitionDataUpdatedAtRef.current = 0;
       canvasEmptiedByEditRef.current = false;
@@ -1318,32 +1264,14 @@ const BlueprintPage: React.FC = () => {
     const ornateFlatInDefinition = flattenOrnateExport(ornateShapesForLoad).length;
     const networkTsCount = latestBlueprintNetworkTsCount(blueprintKey);
     const networkFlatCount = latestBlueprintNetworkFlatShapeCount(blueprintKey);
-    if (
-      networkTsCount != null &&
-      networkTsCount > ornateTsInDefinition &&
-      !poisonedTsCacheRefetchAttemptedRef.current
-    ) {
-      poisonedTsCacheRefetchAttemptedRef.current = true;
+    const cacheHasFewerShapes =
+      (networkTsCount != null && networkTsCount > ornateTsInDefinition) ||
+      (networkFlatCount != null && networkFlatCount > ornateFlatInDefinition);
+    if (cacheHasFewerShapes && !poisonedCacheRefetchAttemptedRef.current) {
+      poisonedCacheRefetchAttemptedRef.current = true;
       void refetch();
       return;
     }
-    if (
-      networkFlatCount != null &&
-      networkFlatCount > ornateFlatInDefinition &&
-      !poisonedFlatCacheRefetchAttemptedRef.current
-    ) {
-      poisonedFlatCacheRefetchAttemptedRef.current = true;
-      void refetch();
-      return;
-    }
-
-    log.debug("Loading blueprint definition into state", {
-      name: blueprintDefinition.name,
-      externalId: blueprintDefinition.externalId,
-      shapesCount: blueprintDefinition.ornateShapes?.length || 0,
-      tagsCount: blueprintDefinition.timeSeriesTags?.length || 0,
-      hasViewer: !!ornateViewer?.current,
-    });
 
     // Prime the "last saved" ref so the initial load is not treated as a
     // user edit — autosave must not fire 30 s after the first page load.
@@ -1481,7 +1409,6 @@ const BlueprintPage: React.FC = () => {
         setBlueprint(snapshotToApply);
         // These are the switches this tab shows now: what it stores later is what the user changes.
         rememberRuleToggles(toggleScope, snapshotToApply);
-        setShapes(snapshotToApply.ornateShapes);
         // What DMS holds, for the local draft's "who changed what" comparison. After a restore
         // that is the server state the changes were merged onto, not the merged result.
         const restoring = restoreInfoRef.current;
@@ -1508,7 +1435,6 @@ const BlueprintPage: React.FC = () => {
     }
 
     if (!ornateViewer?.current) {
-      log.debug("Ornate viewer not ready yet, will load shapes when viewer is ready");
       return;
     }
 
@@ -1541,18 +1467,55 @@ const BlueprintPage: React.FC = () => {
       return;
     }
 
+    const liveIds = (v: CogniteOrnate): Set<string> =>
+      new Set(
+        v.layers.main
+          .getChildren()
+          .filter((c) => !c.attrs.preventSerialize)
+          .map((c) => String(c.id()))
+          .filter((id) => id.length > 0)
+      );
+    const importMissingTsShapes = (
+      v: CogniteOrnate,
+      shapes: typeof ornateShapes,
+      existing: Set<string>
+    ) => {
+      const missing = flattenOrnateExport(shapes).filter((node) => {
+        const ext = node.attrs?.coreTimeseriesExternalId;
+        const id = node.attrs?.id;
+        if (ext == null || String(ext).trim() === "") return false;
+        if (typeof id !== "string" || id.length === 0) return true;
+        return !existing.has(id);
+      });
+      if (missing.length > 0) {
+        v.import(missing);
+      }
+    };
+    const fileUrlLoadOptions = (opts: {
+      getAnnotationsFunc: ReturnType<typeof getAnnotationsFromCDF>;
+      fileCount: number;
+      skipAnnotationsOnLoad: boolean;
+    }) => ({
+      fileUrl: {
+        getURLFunc: getFileFromCDF(client),
+        getAnnotationsFunc: opts.getAnnotationsFunc,
+        onAnnotationsLoad: blueprintOnAnnotationsLoad,
+        onAnnotationClick: handleAnnotationClick,
+        onLoadListeners: [onFileUrlRenderSettled],
+        onErrorListeners: [() => onFileUrlRenderSettled()],
+        initialCap: initialCapForBackgroundFileCount(opts.fileCount),
+        skipAnnotationsOnLoad: opts.skipAnnotationsOnLoad,
+      },
+    });
+
     if (lastLoadedOrnateShapesSignatureRef.current !== ornateShapesSignature) {
       if (annotationLoadsPendingRef.current > 0) {
         setCanvasHydrationComplete(false);
       } else {
         if (ornateShapes.length > 0) {
           if (doLoadInProgressRef.current) {
-            log.debug("doLoad already in progress — skipping concurrent execution");
             return;
           }
-          log.debug("Loading shapes into canvas", {
-            shapesCount: ornateShapes.length,
-          });
 
           const doLoad = async () => {
             const ornateTsCount = collectCanvasTsExternalIds(ornateShapes).size;
@@ -1598,10 +1561,6 @@ const BlueprintPage: React.FC = () => {
               for (const { key, annotations } of results) {
                 prefetchedAnnotations.set(key, annotations);
               }
-              log.debug("Pre-fetched annotations for unique files", {
-                fileShapeCount: fileShapes.length,
-                uniqueFileCount: uniqueFileConfigs.size,
-              });
             }
 
             /** Synchronous lookup so each FileURL shape skips its own HTTP call. */
@@ -1624,13 +1583,7 @@ const BlueprintPage: React.FC = () => {
                 .map((s: { attrs: Record<string, unknown> }) => s.attrs?.id as string | undefined)
                 .filter((id): id is string => typeof id === "string" && id.length > 0)
             );
-            const existingIds = new Set(
-              viewer.layers.main
-                .getChildren()
-                .filter((c) => !c.attrs.preventSerialize)
-                .map((c) => String(c.id()))
-                .filter((id) => id.length > 0)
-            );
+            const existingIds = liveIds(viewer);
             const fileUrlShapes = ornateShapes.filter(
               (s: { attrs: Record<string, unknown> }) => (s.attrs?.type as string) === "FILE_URL"
             );
@@ -1639,18 +1592,11 @@ const BlueprintPage: React.FC = () => {
             );
             const skipAnnotationsOnLoad = skipAnnotationsOnLoadEarly;
             skipServerDrawingHydrateRef.current = skipAnnotationsOnLoad;
-            const fileUrlSpecifics = {
-              fileUrl: {
-                getURLFunc: getFileFromCDF(client),
-                getAnnotationsFunc: prefetchedGetAnnotationsFunc,
-                onAnnotationsLoad: blueprintOnAnnotationsLoad,
-                onAnnotationClick: handleAnnotationClick,
-                onLoadListeners: [onFileUrlRenderSettled],
-                onErrorListeners: [() => onFileUrlRenderSettled()],
-                initialCap: initialCapForBackgroundFileCount(fileUrlShapes.length),
-                skipAnnotationsOnLoad,
-              },
-            };
+            const fileUrlSpecifics = fileUrlLoadOptions({
+              getAnnotationsFunc: prefetchedGetAnnotationsFunc,
+              fileCount: fileUrlShapes.length,
+              skipAnnotationsOnLoad,
+            });
 
             const allDrawableIdsPresent =
               incomingIds.size > 0 && [...incomingIds].every((id) => existingIds.has(id));
@@ -1716,16 +1662,7 @@ const BlueprintPage: React.FC = () => {
                 setPdfRenderGeneration((n) => n + 1);
               }
             } else if (!tsShapesHydrated) {
-              const missingTsShapes = flattenOrnateExport(ornateShapes).filter((node) => {
-                const ext = node.attrs?.coreTimeseriesExternalId;
-                const id = node.attrs?.id;
-                if (ext == null || String(ext).trim() === "") return false;
-                if (typeof id !== "string" || id.length === 0) return true;
-                return !existingIds.has(id);
-              });
-              if (missingTsShapes.length > 0) {
-                viewer.import(missingTsShapes);
-              }
+              importMissingTsShapes(viewer, ornateShapes, existingIds);
             }
 
             warnIfShapesMissingTypeAfterLoad(viewer);
@@ -1800,8 +1737,6 @@ const BlueprintPage: React.FC = () => {
 
             // Rule eval refetches when `ruleEvaluationQueryKey` changes (shapes export above).
             // Do not dispatch trigger-evaluation here — it caused a redundant second fetch on load.
-
-            log.debug("Successfully loaded shapes into canvas");
           }; // end doLoad
 
           doLoadInProgressRef.current = true;
@@ -1824,7 +1759,6 @@ const BlueprintPage: React.FC = () => {
               setCanvasHydrationComplete(true);
             });
         } else {
-          log.debug("No shapes to load (empty or new blueprint)");
           const canvasHasShapes = viewer.layers.main
             .getChildren()
             .some((child) => !child.attrs.preventSerialize);
@@ -1885,21 +1819,13 @@ const BlueprintPage: React.FC = () => {
             (s: { attrs?: Record<string, unknown> }) =>
               (s.attrs?.type as string) !== "FILE_URL" && s.attrs?.name === "drawing"
           );
-          const fileUrlSpecificsOnSkip = {
-            fileUrl: {
-              getURLFunc: getFileFromCDF(client),
-              getAnnotationsFunc: getAnnotationsFromCDF(client, diagramViews),
-              onAnnotationsLoad: blueprintOnAnnotationsLoad,
-              onAnnotationClick: handleAnnotationClick,
-              onLoadListeners: [onFileUrlRenderSettled],
-              onErrorListeners: [() => onFileUrlRenderSettled()],
-              initialCap: initialCapForBackgroundFileCount(fileUrlShapesOnSkip.length),
-              skipAnnotationsOnLoad: skipAnnotationsOnSkip,
-            },
-          };
           const hydrateCount = viewer.importFileUrlShapesNeedingHydration(
             fileUrlShapesOnSkip,
-            fileUrlSpecificsOnSkip
+            fileUrlLoadOptions({
+              getAnnotationsFunc: getAnnotationsFromCDF(client, diagramViews),
+              fileCount: fileUrlShapesOnSkip.length,
+              skipAnnotationsOnLoad: skipAnnotationsOnSkip,
+            })
           );
           if (hydrateCount > 0) {
             pdfRendersPendingRef.current = hydrateCount;
@@ -1914,39 +1840,18 @@ const BlueprintPage: React.FC = () => {
         canvasTsOnSkip < ornateTsOnSkip &&
         !doLoadInProgressRef.current
       ) {
-        const existingIdsOnSkip = new Set(
-          viewer.layers.main
-            .getChildren()
-            .filter((c) => !c.attrs.preventSerialize)
-            .map((c) => String(c.id()))
-            .filter((id) => id.length > 0)
-        );
-        const missingTsOnSkip = flattenOrnateExport(ornateShapes).filter((node) => {
-          const ext = node.attrs?.coreTimeseriesExternalId;
-          const id = node.attrs?.id;
-          if (ext == null || String(ext).trim() === "") return false;
-          if (typeof id !== "string" || id.length === 0) return true;
-          return !existingIdsOnSkip.has(id);
-        });
-        if (missingTsOnSkip.length > 0) {
-          viewer.import(missingTsOnSkip);
-        }
+        importMissingTsShapes(viewer, ornateShapes, liveIds(viewer));
       }
 
       setCanvasHydrationComplete(true);
     }
 
     if (blueprintDefinition?.defaultStyleAttributesByOrnateShapeId !== undefined) {
-      const migratedDefaultStyles = migrateLegacyAnnotationDefaultStyles(
-        blueprintDefinition.defaultStyleAttributesByOrnateShapeId
-      );
-      log.debug("Applying default style attributes", {
-        count: Object.keys(migratedDefaultStyles ?? {}).length,
-      });
+      const defaultStyles = blueprintDefinition.defaultStyleAttributesByOrnateShapeId;
 
       restyleLegacyDiagramAnnotationMarkersOnStage(ornateViewer.current?.stage);
 
-      Object.entries(migratedDefaultStyles ?? {}).forEach(([shapeId, style]: [string, any]) => {
+      Object.entries(defaultStyles).forEach(([shapeId, style]: [string, any]) => {
         ornateViewer.current?.updateDefaultStyleAttribute(shapeId, style);
       });
     }
@@ -1973,6 +1878,38 @@ const BlueprintPage: React.FC = () => {
   // useEffect removed - externalId is now always defined
 
   // Last-saved tick moved into TopBarComponent to avoid re-rendering all of BlueprintPage every 30s.
+
+  const prepareSavePayload = useCallback(
+    (saveBase: BlueprintDefinition, viewer: CogniteOrnate, mode: "save" | "draft") => {
+      const exportedShapes = viewer.export();
+      const exportFailedIds =
+        (mode === "save" ? viewer.takeExportFailedIds?.() : viewer.peekExportFailedIds?.()) ?? [];
+      const base = dropRemovedRuleGroups(withPendingRuleGraphForSave(saveBase, externalId));
+      const ruleLoadComplete = blueprintService?.isRuleLoadComplete?.(externalId) === true;
+      // Completeness guards (empty export, shrunken flat count, dropped time series, zero-rule
+      // graph) live in export-guard.ts so the local draft writer applies the very same rules.
+      const guard = checkExportComplete({
+        externalId,
+        exportedShapes,
+        exportFailedCount: exportFailedIds.length,
+        base,
+        lastSaved: lastSavedBlueprintRef.current,
+        canvasLoadSettled: canvasLoadSettledRef.current,
+        canUndo: viewer.history?.canUndo === true,
+        ruleLoadComplete,
+      });
+      if (!guard.ok) {
+        return { ok: false as const, guard };
+      }
+      const mergedOrnateShapes = mergeSuppressedDiagramAnnotationIdsIntoExport(
+        exportedShapes,
+        base.ornateShapes
+      );
+      const cleaned = sanitizeShapesForSave(mergedOrnateShapes);
+      return { ok: true as const, base, ruleLoadComplete, cleaned, exportFailedIds };
+    },
+    [blueprintService, externalId]
+  );
 
   const onSave = useCallback(
     async (nextBlueprint?: BlueprintDefinition, options?: OnSaveOptions): Promise<boolean> => {
@@ -2021,23 +1958,10 @@ const BlueprintPage: React.FC = () => {
       if (!canWriteBlueprintRef.current) {
         return blocked(NO_EDIT_ACCESS_REASON);
       }
-      const exportedShapes = ornateViewer.current.export();
-      const exportFailedIds = ornateViewer.current.takeExportFailedIds?.() ?? [];
       const saveBase = (nextBlueprint || latestBlueprint) as BlueprintDefinition;
-      const base = dropRemovedRuleGroups(withPendingRuleGraphForSave(saveBase, externalId));
-      // Completeness guards (empty export, shrunken flat count, dropped time series, zero-rule
-      // graph) live in export-guard.ts so the local draft writer applies the very same rules.
-      const guard = checkExportComplete({
-        externalId,
-        exportedShapes,
-        exportFailedCount: exportFailedIds.length,
-        base,
-        lastSaved: lastSavedBlueprintRef.current,
-        canvasLoadSettled: canvasLoadSettledRef.current,
-        canUndo: ornateViewer.current.history?.canUndo === true,
-        ruleLoadComplete: blueprintService?.isRuleLoadComplete?.(externalId) === true,
-      });
-      if (!guard.ok) {
+      const prepared = prepareSavePayload(saveBase, ornateViewer.current, "save");
+      if (!prepared.ok) {
+        const { guard } = prepared;
         if (guard.kind === "empty") return blocked(loadingReason());
         if (guard.kind === "incomplete-count") {
           log.warn("Skipping save: canvas export looks incomplete (flat shape count)", {
@@ -2059,11 +1983,7 @@ const BlueprintPage: React.FC = () => {
         );
         return blocked("Getting rules ready");
       }
-      const mergedOrnateShapes = mergeSuppressedDiagramAnnotationIdsIntoExport(
-        exportedShapes,
-        base.ornateShapes
-      );
-      const cleaned = sanitizeShapesForSave(mergedOrnateShapes);
+      const { base, cleaned, exportFailedIds } = prepared;
       if (cleaned.fixes > 0) {
         log.warn(`Cleaned ${cleaned.fixes} value(s) that can't be saved (functions, NaN)`);
       }
@@ -2259,27 +2179,12 @@ const BlueprintPage: React.FC = () => {
     const viewer = ornateViewer?.current;
     const latest = blueprintForSaveRef.current;
     if (!viewer || !latest || !externalId || blueprintDeletedRef.current) return undefined;
-    const exported = viewer.export();
-    const failedIds = viewer.peekExportFailedIds?.() ?? [];
-    const base = dropRemovedRuleGroups(withPendingRuleGraphForSave(latest, externalId));
-    const ruleLoadComplete = blueprintService?.isRuleLoadComplete?.(externalId) === true;
-    const guard = checkExportComplete({
-      externalId,
-      exportedShapes: exported,
-      exportFailedCount: failedIds.length,
-      base,
-      lastSaved: lastSavedBlueprintRef.current,
-      canvasLoadSettled: canvasLoadSettledRef.current,
-      canUndo: viewer.history?.canUndo === true,
-      ruleLoadComplete,
-    });
-    if (!guard.ok) return undefined;
-    const cleaned = sanitizeShapesForSave(
-      mergeSuppressedDiagramAnnotationIdsIntoExport(exported, base.ornateShapes)
-    );
+    const prepared = prepareSavePayload(latest, viewer, "draft");
+    if (!prepared.ok) return undefined;
+    const { base, ruleLoadComplete, cleaned, exportFailedIds } = prepared;
     const partition = partitionSaveableShapes(cleaned.shapes);
     // Shapes the draft cannot hold: DMS keeps its version of them when the draft is restored.
-    const keepServerIds = new Set<string>(failedIds);
+    const keepServerIds = new Set<string>(exportFailedIds);
     for (const s of partition.unsaved) if (s.id) keepServerIds.add(s.id);
     for (const id of leftOutOfSaveIdsRef.current) keepServerIds.add(id);
     for (const id of rejectedShapesRef.current.keys()) keepServerIds.add(id);
@@ -2486,35 +2391,12 @@ const BlueprintPage: React.FC = () => {
   // Debug switch on: log main-thread tasks over 200 ms.
   useEffect(() => watchLongTasks(), []);
 
-  // Auto-save interval: runs every 30 seconds
-  useEffect(() => {
-    // Skip auto-save if user lacks app-level edit permission or blueprint-level WRITE access
-    if (
-      !canEditAppRole ||
-      !blueprintReference ||
-      blueprintService?.getAccessRights(blueprintReference) !== "WRITE"
-    )
-      return;
-    const interval = setInterval(() => {
-      if (isDirtyRef.current && !savePendingRef.current && !ruleEvaluationInProgressRef.current) {
-        onSave();
-      }
-    }, 30_000);
-    return () => clearInterval(interval);
-  }, [canEditAppRole, blueprintReference, blueprintService, onSave]);
-
   // Save-on-blur: flush unsaved edits before the tab goes to background.
-  // Browsers throttle setInterval for backgrounded tabs so the 30s auto-save
-  // may not fire. This ensures dirty state is persisted before React Query's
-  // staleTime elapses, preventing the dirty-guard in the load effect from
-  // permanently blocking the next refetch-after-save.
+  // Ensures dirty state is persisted before React Query's staleTime elapses,
+  // preventing the dirty-guard in the load effect from permanently blocking
+  // the next refetch-after-save.
   useEffect(() => {
-    if (
-      !canEditAppRole ||
-      !blueprintReference ||
-      blueprintService?.getAccessRights(blueprintReference) !== "WRITE"
-    )
-      return;
+    if (!canWriteBlueprint) return;
     const handler = () => {
       if (isDirtyRef.current && !savePendingRef.current && !ruleEvaluationInProgressRef.current) {
         onSave();
@@ -2529,15 +2411,10 @@ const BlueprintPage: React.FC = () => {
       window.removeEventListener("blur", handler);
       document.removeEventListener("visibilitychange", visibilityHandler);
     };
-  }, [canEditAppRole, blueprintReference, blueprintService, onSave]);
+  }, [canWriteBlueprint, onSave]);
 
   useEffect(() => {
-    if (
-      !canEditAppRole ||
-      !blueprintReference ||
-      blueprintService?.getAccessRights(blueprintReference) !== "WRITE"
-    )
-      return;
+    if (!canWriteBlueprint) return;
     const handler = (event: BeforeUnloadEvent) => {
       if (isDirtyRef.current || savePendingRef.current) {
         // Everything DMS has not confirmed is already stored locally and comes back after the
@@ -2549,7 +2426,7 @@ const BlueprintPage: React.FC = () => {
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [canEditAppRole, blueprintReference, blueprintService]);
+  }, [canWriteBlueprint]);
 
   const [navigationSaveInProgress, setNavigationSaveInProgress] = useState(false);
   /** Open while leaving with changes that could not be saved; resolves with the user's choice. */
@@ -2783,7 +2660,8 @@ const BlueprintPage: React.FC = () => {
     blueprint?.externalId === externalId ? blueprint.name : (blueprintReference?.name ?? undefined);
 
   return (
-    <PageWrapper
+    <div
+      className="relative flex h-full w-full min-w-0 flex-col overflow-hidden bg-[#f8f9fa] font-['Inter',-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,sans-serif]"
       onKeyDown={(e) => {
         e.stopPropagation();
       }}
@@ -2982,43 +2860,35 @@ const BlueprintPage: React.FC = () => {
         ) : null}
       </Modal>
 
-      {isAccessError && (
-        <FullScreenOverlay>
+      {(isAccessError || queryError) && (
+        <div
+          className={`fixed top-0 left-0 flex h-screen w-screen items-center justify-center bg-black/75 text-white ${LAYER_CLASS.overlay}`}
+        >
           <StatusMessage
             type="Error"
-            message="You don't have permission to view this blueprint. It may be private or you may need to request access from the owner."
+            message={
+              isAccessError
+                ? "You don't have permission to view this blueprint. It may be private or you may need to request access from the owner."
+                : `Error loading blueprint: ${queryError?.message}`
+            }
           />
-          <div style={{ marginTop: "24px", textAlign: "center" }}>
+          <div className="mt-6 text-center">
+            {!isAccessError && (
+              <Button type="primary" onClick={() => refetch()}>
+                Retry
+              </Button>
+            )}
             <Button
-              type="primary"
+              type={isAccessError ? "primary" : "ghost"}
               onClick={() => {
                 navigate("home");
               }}
+              className={isAccessError ? undefined : "ml-3"}
             >
               Go to Home
             </Button>
           </div>
-        </FullScreenOverlay>
-      )}
-
-      {queryError && !isAccessError && (
-        <FullScreenOverlay>
-          <StatusMessage type="Error" message={`Error loading blueprint: ${queryError.message}`} />
-          <div style={{ marginTop: "24px", textAlign: "center" }}>
-            <Button type="primary" onClick={() => refetch()}>
-              Retry
-            </Button>
-            <Button
-              type="ghost"
-              onClick={() => {
-                navigate("home");
-              }}
-              style={{ marginLeft: "12px" }}
-            >
-              Go to Home
-            </Button>
-          </div>
-        </FullScreenOverlay>
+        </div>
       )}
 
       <PopulateTimeSeriesModal
@@ -3309,8 +3179,6 @@ const BlueprintPage: React.FC = () => {
                   onOpenPopulateDocuments={
                     canWriteBlueprint ? () => setIsPopulateDocumentsOpen(true) : undefined
                   }
-                  onOpenAssetCard={() => {}}
-                  onOpenTimeSeriesCard={() => {}}
                   onHide={() => setIsBlueprintSidebarOpen(false)}
                   updates={canWriteBlueprint ? blueprintUpdates : undefined}
                   isVisible={isBlueprintSidebarOpen}
@@ -3429,7 +3297,6 @@ const BlueprintPage: React.FC = () => {
                       }
                       const v = viewer.current;
                       const exp = v?.export();
-                      setShapes(exp);
                       setCanvasTick((n) => n + 1);
                       if (exp) {
                         canvasEmptiedByEditRef.current =
@@ -3530,7 +3397,6 @@ const BlueprintPage: React.FC = () => {
                         setBlueprint((prev) => (prev ? migrate(prev) : prev));
                       }
                     );
-                    setShapes(viewer.current?.export());
                     setOrnateReadyGeneration((n) => n + 1);
                   }}
                   onTimeSeriesShapeAdded={onTimeSeriesShapeAdded}
@@ -3593,7 +3459,7 @@ const BlueprintPage: React.FC = () => {
           </div>
         </BlueprintAgentChatProvider>
       </RelationCardProvider>
-    </PageWrapper>
+    </div>
   );
 };
 

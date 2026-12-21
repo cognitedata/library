@@ -53,7 +53,6 @@ export function buildNodeIndex(ornate: Pick<CogniteOrnate, "layers">): NodeIndex
 
 function hostCandidates(node: Konva.Node, index: NodeIndex): Konva.Node[] {
   const out: Konva.Node[] = [];
-  const own = String(node.id() || "");
   for (const attr of ["parentAssetShapeId", "parentFileId", "groupId"] as const) {
     const hostId = node.attrs[attr];
     if (hostId === undefined || hostId === null || hostId === "") continue;
@@ -61,8 +60,9 @@ function hostCandidates(node: Konva.Node, index: NodeIndex): Konva.Node[] {
       if (c !== node) out.push(c);
     }
   }
-  // A tool wrapper group belongs to its document (older saves: the wrapper shares the id).
-  const wrapped = node.attrs.type === "GROUP" ? String(node.attrs.wrapsFileId ?? own) : "";
+  // A tool wrapper group belongs to its document.
+  const wrapped =
+    node.attrs.type === "GROUP" && node.attrs.wrapsFileId ? String(node.attrs.wrapsFileId) : "";
   if (wrapped) {
     for (const c of index.get(wrapped) ?? []) {
       if (c !== node && c.attrs.type === "FILE_URL") out.push(c);

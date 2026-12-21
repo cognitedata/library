@@ -114,25 +114,6 @@ export function formatCardFieldValue(
   return String(value);
 }
 
-/** Direct relation targets in `record[key]` for the given keys (arrays included), de-duplicated. */
-export function collectDirectRelationRefs(
-  record: Record<string, unknown> | null | undefined,
-  keys: readonly string[]
-): DirectRelationRef[] {
-  if (!record) return [];
-  const refs = new Map<string, DirectRelationRef>();
-  const add = (value: unknown) => {
-    const ref = asDirectRelationRef(value);
-    if (ref) refs.set(`${ref.space}:${ref.externalId}`, ref);
-  };
-  for (const key of keys) {
-    const value = record[key];
-    if (Array.isArray(value)) value.forEach(add);
-    else add(value);
-  }
-  return [...refs.values()];
-}
-
 export function labelForCardFieldKey(key: string, dmDisplayName?: string): string {
   if (dmDisplayName?.trim()) return dmDisplayName.trim();
   const spaced = key.replace(/([A-Z])/g, " $1").replace(/_/g, " ");

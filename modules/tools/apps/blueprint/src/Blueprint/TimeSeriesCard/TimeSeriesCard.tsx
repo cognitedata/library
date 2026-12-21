@@ -1,4 +1,4 @@
-import { Button, Icon, Tooltip } from "@cognite/cogs.js";
+import { Button, Icon } from "@cognite/cogs.js";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
@@ -27,13 +27,11 @@ import { readingUnitLabel } from "@/utils/cdf/unit-label";
 import { repairMisdecodedUtf8 } from "@/utils/text/repair-utf8";
 import { formatReading, formatTimestamp } from "@/utils/timeseries";
 
-import { CardDragGrip } from "@/Blueprint/AssetCard/CardDragGrip";
 import { MetaLabel, MetaRow, MetaValue, MetadataBlock } from "@/Blueprint/AssetCard/elements";
 import { type StageRect, computeLeaderLinePoints } from "@/Blueprint/AssetCard/positionCard";
 import {
   CardFieldPicker,
   type CardHeaderActionsProp,
-  CardHeaderActionsSlot,
 } from "@/Blueprint/components/CardFieldPicker/CardFieldPicker";
 import {
   AppliedRulesRecommendationsSection,
@@ -41,6 +39,8 @@ import {
 } from "@/Blueprint/components/RecommendationBlock/RecommendationBlock";
 import { CardTagDisplaySection } from "@/Blueprint/components/TagDisplaySection/TagDisplaySection";
 import { CARD_NATIVE_SELECT_PROPS } from "@/Blueprint/components/cardNativeSelect";
+import { CardHeaderRow } from "@/Blueprint/components/cards/CardHeaderRow";
+import { useCardDrag } from "@/Blueprint/components/cards/useCardDrag";
 import { useTimeSeriesCardFieldStorageKey } from "@/Blueprint/hooks/useBuiltInCardFields";
 import { useCardFieldPreferences } from "@/Blueprint/hooks/useCardFieldPreferences";
 import { useRelationPropertiesQuery } from "@/Blueprint/hooks/useQuery/useRelationPropertiesQuery";
@@ -69,11 +69,6 @@ import { useAppConfig } from "@/contexts/AppConfigContext";
 import type { CogniteOrnate } from "@/ornate/ornate";
 import {
   CardContent,
-  CardHeader,
-  CardHeaderBottomRow,
-  CardHeaderClose,
-  CardHeaderTopRow,
-  CardTitle,
   DescriptionBlock,
   LastUpdated,
   PeriodRow,
@@ -120,8 +115,6 @@ const PERIOD_EMPTY_COPY: Record<TrendPeriod, string> = {
   "1y": "No datapoints in the last year",
   "3y": "No datapoints in the last 3 years",
 };
-
-const DESCRIPTION_CHOICE_KEYS = [TIMESERIES_CARD_DESCRIPTION_VISIBLE_CHOICE];
 
 /**
  * Display text of a property row. Unit rows read like the current reading (catalog symbol, else
@@ -191,59 +184,7 @@ export const TimeSeriesCard = ({
     return () => ro.disconnect();
   }, []);
 
-  const dragRef = useRef<{
-    pointerId: number;
-    startClientX: number;
-    startClientY: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
-
-  const onHeaderPointerDown = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      if (!onPositionChange || e.button !== 0) return;
-      if (
-        (e.target as HTMLElement).closest(
-          "button, [role='button'], input, label, [data-card-title], .cogs-dropdown"
-        )
-      )
-        return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = {
-        pointerId: e.pointerId,
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startX: card.position.x,
-        startY: card.position.y,
-      };
-    },
-    [onPositionChange, card.position.x, card.position.y]
-  );
-
-  const onHeaderPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const d = dragRef.current;
-      if (!d || !onPositionChange || e.pointerId !== d.pointerId) return;
-      const dx = e.clientX - d.startClientX;
-      const dy = e.clientY - d.startClientY;
-      onPositionChange({
-        x: d.startX + dx,
-        y: d.startY + dy,
-      });
-    },
-    [onPositionChange]
-  );
-
-  const onHeaderPointerEnd = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.pointerId) return;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // already released
-    }
-    dragRef.current = null;
-  }, []);
+  const dragHandlers = useCardDrag({ position: card.position, onMove: onPositionChange });
 
   const detailQuery = useTimeSeriesDetailQuery(
     card.timeSeriesExternalId,
@@ -291,7 +232,6 @@ export const TimeSeriesCard = ({
       availableKeys: availableFieldKeys,
       availableLoaded: !viewPropsQuery.isLoading && !detailQuery.isLoading,
       builtInFields: TIMESERIES_CARD_BUILT_IN_FIELDS,
-      legacyListOptionalKeys: DESCRIPTION_CHOICE_KEYS,
     });
   const showPickerRef = useRef(showPicker);
   showPickerRef.current = showPicker;
@@ -485,34 +425,14 @@ export const TimeSeriesCard = ({
         data-testid="timeseries-card-wrapper"
         {...CARD_NATIVE_SELECT_PROPS}
       >
-        <CardHeader
-          onPointerDown={onHeaderPointerDown}
-          onPointerMove={onHeaderPointerMove}
-          onPointerUp={onHeaderPointerEnd}
-          onPointerCancel={onHeaderPointerEnd}
-        >
-          <CardHeaderTopRow>
-            <CardDragGrip />
-            <CardTitle title={displayName}>{displayName}</CardTitle>
-            <CardHeaderClose>
-              <Tooltip content="Close">
-                <Button
-                  type="ghost"
-                  size="small"
-                  aria-label="Close time series card"
-                  icon="Close"
-                  onClick={onClose}
-                />
-              </Tooltip>
-            </CardHeaderClose>
-          </CardHeaderTopRow>
-          <CardHeaderBottomRow>
-            <CardHeaderActionsSlot
-              headerActions={headerActions}
-              onChooseFields={toggleFieldPicker}
-            />
-          </CardHeaderBottomRow>
-        </CardHeader>
+        <CardHeaderRow
+          title={displayName}
+          closeAriaLabel="Close time series card"
+          onClose={onClose}
+          dragHandlers={dragHandlers}
+          headerActions={headerActions}
+          onChooseFields={toggleFieldPicker}
+        />
         {showPicker && (
           <CardFieldPicker
             title="Customize"

@@ -90,6 +90,8 @@ export type FloatingCard =
   | { kind: "timeseries"; card: PinnedTimeSeriesCard }
   | { kind: "relation"; card: FloatingRelationCard };
 
+export type PinnedShapeCard = Extract<FloatingCard, { kind: "asset" | "timeseries" }>;
+
 export const floatingCardAtom = atom<FloatingCard | null>({
   key: "floatingCard",
   default: null,

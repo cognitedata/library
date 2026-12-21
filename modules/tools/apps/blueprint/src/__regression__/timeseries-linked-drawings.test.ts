@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyRuleOutputToShape,
-  collectTimeseriesIdsFromOrnateExport,
   isTimeSeriesTagShape,
 } from "@/Blueprint/Blueprint/blueprint-canvas.lib";
 import { TIME_SERIES_CHIP_COLOR } from "@/Blueprint/utils/annotation-targets";
@@ -173,66 +172,6 @@ describe("drawings linked to a time series", () => {
     const before = { ...node.attrs };
     const linked = linkShapes([node], tsLink, { ruleGroups, shapeRuleGroups: {} });
     expect(unlinkShapes([node], { ruleGroups, shapeRuleGroups: linked })).toEqual({});
-    expect(node.attrs).toEqual(before);
-  });
-});
-
-describe("time series chips", () => {
-  const chip = () =>
-    onLayer(
-      new Konva.Rect({
-        id: "chip-1",
-        type: "RECT",
-        name: "drawing",
-        userGenerated: true,
-        x: 10,
-        y: 20,
-        width: 200,
-        height: 24,
-        fill: "#1A1A2E",
-        stroke: "#1A1A2E",
-        strokeWidth: 0,
-        coreTimeseriesExternalId: "ts-1",
-      })
-    );
-
-  it("keep their rectangle tint", () => {
-    const node = chip();
-    syncTsRuleTintOverlay(node, "chip-1", "#22c55e");
-    const tint = tintOf(node);
-    expect(tint?.getClassName()).toBe("Rect");
-    expect(tint?.attrs).toMatchObject({
-      x: 10,
-      y: 20,
-      width: 200,
-      height: 24,
-      fill: "rgb(34, 197, 94)",
-      strokeWidth: 0,
-      decorationOf: "chip-1",
-      preventSerialize: true,
-    });
-  });
-
-  it("are the only shapes that count as 'on the canvas' for a series", () => {
-    const ids = collectTimeseriesIdsFromOrnateExport([
-      {
-        className: "Rect",
-        attrs: { id: "chip-1", coreTimeseriesExternalId: "ts-chip" },
-        children: [],
-      },
-      {
-        className: "Circle",
-        attrs: { id: "drawn", coreTimeseriesExternalId: "ts-drawn", manualLink: "timeseries" },
-        children: [],
-      },
-    ]);
-    expect([...ids]).toEqual(["ts-chip"]);
-  });
-
-  it("are never linked or restyled by the drawing link path", () => {
-    const node = chip();
-    const before = { ...node.attrs };
-    expect(linkShapes([node], tsLink, { ruleGroups })).toEqual({});
     expect(node.attrs).toEqual(before);
   });
 });

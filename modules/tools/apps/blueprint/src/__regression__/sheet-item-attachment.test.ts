@@ -6,14 +6,8 @@ import {
   executeToggleLock,
 } from "@/ornate/actions/execute";
 import { applyStyleToNodes } from "@/ornate/actions/style";
-import { sortContainerByZOrder } from "@/ornate/arrange/z-order";
-import { attachmentDisabledReason, changeAttachment } from "@/ornate/attachment";
-import {
-  attachmentSheet,
-  buildNodeIndex,
-  isFrozenDrawTarget,
-  isNodeFrozen,
-} from "@/ornate/lock/frozen";
+import { changeAttachment } from "@/ornate/attachment";
+import { buildNodeIndex, isFrozenDrawTarget } from "@/ornate/lock/frozen";
 import { lockBadgeRect } from "@/ornate/lock/lock-badge";
 import { CogniteOrnate } from "@/ornate/ornate";
 import { Rect } from "@/ornate/shapes/rect/rect";
@@ -106,14 +100,6 @@ describe("item attachment and lock", () => {
     ).toBe(true);
   });
 
-  it("keeps a formerly keyed item above the destination drawings on reload", () => {
-    ornate.addShape([new Rect({ id: "under", groupId: "b" })]);
-    item.setAttr("zOrder", -100);
-    changeAttachment(ornate, item, "b");
-    sortContainerByZOrder(ornate.groups.b);
-    expect(ornate.groups.b.getChildren().map((node) => node.id())).toEqual(["under", "item"]);
-  });
-
   it("undoes and redoes sheet movement for independently locked document overlays", () => {
     const box = new Konva.Rect({
       id: "box",
@@ -132,31 +118,5 @@ describe("item attachment and lock", () => {
     ornate.history.redo();
     expect(box.position()).toEqual({ x: 23, y: 33 });
     expect(box.attrs.locked).toBe(true);
-  });
-
-  it("keeps document annotations and hosted chips attached, including inherited locks", () => {
-    const annotation = new Konva.Rect({ id: "box", type: "RECT", parentFileId: "a" });
-    const chip = new Konva.Rect({
-      id: "ts",
-      type: "RECT",
-      parentAssetShapeId: "item",
-      coreTimeseriesExternalId: "ts",
-    });
-    ornate.layers.main.add(annotation, chip);
-    expect(attachmentDisabledReason(annotation, buildNodeIndex(ornate))).toBe(
-      "Annotation boxes belong to their sheet"
-    );
-    expect(changeAttachment(ornate, annotation, "b")).toBe(false);
-    expect(changeAttachment(ornate, chip, "b")).toBe(false);
-    expect(changeAttachment(ornate, item, "b")).toBe(true);
-    expect(chip.attrs.parentFileId).toBe("b");
-    expect(attachmentSheet(chip, buildNodeIndex(ornate))).toBe(b);
-    executeToggleLock(ornate, [item]);
-    expect(isNodeFrozen(chip, buildNodeIndex(ornate))).toBe(true);
-    executeToggleLock(ornate, [b]);
-    expect(getActionAvailability(ornate, [item], "lock")).toEqual({
-      enabled: false,
-      reason: "Sheet is locked",
-    });
   });
 });

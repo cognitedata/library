@@ -26,17 +26,6 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /**
- * Converts a slug string to PascalCase.
- * @example "my-component" -> "MyComponent"
- */
-export function slugToPascalCase(slug: string): string {
-  return slug
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
-}
-
-/**
  * Gets or creates the portal container for Radix UI components.
  * Container is created in document.body to avoid positioning issues
  * from the shell app's container query context.

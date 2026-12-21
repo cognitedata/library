@@ -12,9 +12,7 @@ function makeClient(options: {
 }): CogniteClient {
   return {
     dataModels: {
-      list: vi.fn(() => ({
-        autoPagingToArray: vi.fn(async () => options.models ?? []),
-      })),
+      list: vi.fn(() => ({ autoPagingToArray: vi.fn(async () => options.models ?? []) })),
     },
     instances: {
       retrieve: vi.fn(async () => {
@@ -25,35 +23,23 @@ function makeClient(options: {
   } as unknown as CogniteClient;
 }
 
+const model = (version: string) => ({
+  space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
+  externalId: BLUEPRINT_CONFIG_LOCATION.dataModelExternalId,
+  version,
+  views: [
+    {
+      space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
+      externalId: BLUEPRINT_CONFIG_LOCATION.viewExternalId,
+      version,
+    },
+  ],
+});
+
 describe("DmsAppConfigService", () => {
-  it("lists data models with allVersions=false, picks latest BlueprintConfig_SOL, and retrieves the node", async () => {
+  it("picks latest BlueprintConfig_SOL and retrieves the config node", async () => {
     const client = makeClient({
-      models: [
-        {
-          space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-          externalId: BLUEPRINT_CONFIG_LOCATION.dataModelExternalId,
-          version: "v1",
-          views: [
-            {
-              space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-              externalId: BLUEPRINT_CONFIG_LOCATION.viewExternalId,
-              version: "v1",
-            },
-          ],
-        },
-        {
-          space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-          externalId: BLUEPRINT_CONFIG_LOCATION.dataModelExternalId,
-          version: "v2",
-          views: [
-            {
-              space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-              externalId: BLUEPRINT_CONFIG_LOCATION.viewExternalId,
-              version: "v2",
-            },
-          ],
-        },
-      ],
+      models: [model("v1"), model("v2")],
       retrieveResult: {
         items: [
           {
@@ -69,39 +55,16 @@ describe("DmsAppConfigService", () => {
         ],
       },
     });
-
-    const service = createDmsAppConfigService(client);
-    const config = await service.load();
+    const config = await createDmsAppConfigService(client).load();
     expect(config.app.externalId).toBe("blueprint");
-    expect(client.dataModels.list).toHaveBeenCalledWith(
-      expect.objectContaining({
-        space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-        allVersions: false,
-      })
-    );
   });
 
   it("maps 404 to notFound", async () => {
     const client = makeClient({
-      models: [
-        {
-          space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-          externalId: BLUEPRINT_CONFIG_LOCATION.dataModelExternalId,
-          version: "v1",
-          views: [
-            {
-              space: BLUEPRINT_CONFIG_LOCATION.schemaSpace,
-              externalId: BLUEPRINT_CONFIG_LOCATION.viewExternalId,
-              version: "v1",
-            },
-          ],
-        },
-      ],
+      models: [model("v1")],
       retrieveError: new CogniteError("not found", 404),
     });
-
-    const service = createDmsAppConfigService(client);
-    await expect(service.load()).rejects.toMatchObject({
+    await expect(createDmsAppConfigService(client).load()).rejects.toMatchObject({
       name: "AppConfigLoadError",
       kind: "notFound",
     } satisfies Partial<AppConfigLoadError>);

@@ -1,30 +1,16 @@
+import { FloatingCardWrapper } from "@/Blueprint/AssetCard/elements";
 import { LAYERS } from "@/utils/layers";
 import styled from "styled-components";
 
-export const TimeSeriesCardWrapper = styled.div<{
+export const TimeSeriesCardWrapper = styled(FloatingCardWrapper).attrs<{
   $x: number;
   $y: number;
-  $maxHeight?: number;
-}>`
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform: translate(${(props) => props.$x}px, ${(props) => props.$y}px);
-  z-index: ${LAYERS.card};
-  width: 380px;
-  max-height: ${(props) =>
-    props.$maxHeight != null ? `${props.$maxHeight}px` : "min(620px, calc(100% - 16px))"};
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.12);
-  border: 1px solid var(--cogs-greyscale-grey3);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  outline: none;
-  -webkit-user-select: text;
-  user-select: text;
-`;
+  $maxHeight?: number | string;
+}>((props) => ({
+  $width: 380,
+  $overflow: "hidden" as const,
+  $maxHeight: props.$maxHeight != null ? props.$maxHeight : "min(620px, calc(100% - 16px))",
+}))``;
 
 export const TimeSeriesConnectorOverlay = styled.div`
   position: absolute;
@@ -45,6 +31,7 @@ export {
   CardHeaderClose,
   CardHeaderTopRow,
   CardTitle,
+  SectionTitle,
 } from "@/Blueprint/AssetCard/elements";
 
 export const CardContent = styled.div`
@@ -58,17 +45,6 @@ export const CardContent = styled.div`
   overflow-x: hidden;
   min-height: 0;
   flex: 1 1 auto;
-`;
-
-export const SectionTitle = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--cogs-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
-  display: block;
 `;
 
 export const DescriptionBlock = styled.div`

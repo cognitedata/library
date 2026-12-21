@@ -189,14 +189,14 @@ export function RuleLibraryPage() {
 
   // ---- List view -----------------------------------------------------------
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px" }}>
+    <div className="mx-auto max-w-[1200px] px-6 py-8">
       {/* Header */}
-      <Flex alignItems="center" justifyContent="space-between" style={{ marginBottom: 24 }}>
+      <Flex alignItems="center" justifyContent="space-between" className="mb-6">
         <div>
           <Title level={2} className="text-xl font-semibold">
             Rule Library
           </Title>
-          <Overline level={2} style={{ color: "#6b7280", display: "block", marginTop: 4 }}>
+          <Overline level={2} className="mt-1 block text-gray-500">
             Global rule groups and bundles shared across all blueprints
           </Overline>
         </div>
@@ -206,7 +206,7 @@ export function RuleLibraryPage() {
               ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls,.csv"
-              style={{ display: "none" }}
+              className="hidden"
               onChange={handleSpreadsheetImport}
             />
             <Button
@@ -226,19 +226,11 @@ export function RuleLibraryPage() {
 
       {/* Import warnings */}
       {importWarnings.length > 0 && (
-        <div
-          style={{
-            marginBottom: 16,
-            padding: "10px 14px",
-            background: "#fffbeb",
-            border: "1px solid #fbbf24",
-            borderRadius: 6,
-          }}
-        >
+        <div className="mb-4 rounded-md border border-amber-400 bg-amber-50 px-3.5 py-2.5">
           {importWarnings.map((w, i) => (
             <p
               key={`import-warn|${importWarnings.slice(0, i + 1).join("|")}`}
-              style={{ margin: "2px 0", fontSize: 12, color: "#92400e" }}
+              className="my-0.5 text-xs text-amber-800"
             >
               ⚠ {w}
             </p>
@@ -246,14 +238,7 @@ export function RuleLibraryPage() {
           <button
             type="button"
             onClick={() => setImportWarnings([])}
-            style={{
-              fontSize: 11,
-              color: "#9ca3af",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              marginTop: 4,
-            }}
+            className="mt-1 cursor-pointer border-none bg-transparent text-[11px] text-gray-400"
           >
             Dismiss
           </button>
@@ -261,7 +246,7 @@ export function RuleLibraryPage() {
       )}
 
       {/* Search */}
-      <div style={{ marginBottom: 24 }}>
+      <div className="mb-6">
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -271,18 +256,18 @@ export function RuleLibraryPage() {
       </div>
 
       {/* Loading / error states */}
-      {isLoading && <p style={{ fontSize: 14, color: "#9ca3af", fontStyle: "italic" }}>Loading…</p>}
+      {isLoading && <p className="text-sm italic text-gray-400">Loading…</p>}
       {error && (
-        <p style={{ fontSize: 14, color: "#b91c1c" }}>
+        <p className="text-sm text-red-700">
           Failed to load the rule library. Check your CDF connection and permissions.
         </p>
       )}
 
       {!isLoading && !error && groups.length === 0 && bundles.length === 0 && (
-        <div style={{ textAlign: "center", padding: "48px 24px", color: "#9ca3af" }}>
-          <p style={{ fontSize: 14, margin: "0 0 8px" }}>No global rule groups or bundles yet.</p>
+        <div className="px-6 py-12 text-center text-gray-400">
+          <p className="m-0 mb-2 text-sm">No global rule groups or bundles yet.</p>
           {isSuperUser && (
-            <p style={{ fontSize: 13, margin: 0 }}>
+            <p className="m-0 text-[13px]">
               Create a rule group or import from a spreadsheet to get started.
             </p>
           )}
@@ -291,23 +276,17 @@ export function RuleLibraryPage() {
 
       {/* Bundles section */}
       {!isLoading && !error && filteredBundles.length > 0 && (
-        <section style={{ marginBottom: 32 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <section className="mb-8">
+          <div className="mb-3 flex items-center gap-2">
             <Title
               level={5}
-              style={{
-                margin: 0,
-                fontSize: 13,
-                color: "#374151",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
+              className="!m-0 !text-[13px] tracking-[0.05em] uppercase !text-gray-700"
             >
               Bundles
             </Title>
-            <span style={{ fontSize: 11, color: "#9ca3af" }}>{filteredBundles.length}</span>
+            <span className="text-[11px] text-gray-400">{filteredBundles.length}</span>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="flex flex-col gap-2">
             {filteredBundles.map((bundle) => (
               <BundleRow
                 key={bundle.id}
@@ -327,7 +306,7 @@ export function RuleLibraryPage() {
       {!isLoading && !error && filteredGroups.length > 0 && (
         <section>
           {/* Section header with select-all */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <div className="mb-3 flex items-center gap-2">
             {isSuperUser && (
               <input
                 type="checkbox"
@@ -341,55 +320,25 @@ export function RuleLibraryPage() {
                       selectedGroupIds.size > 0 && selectedGroupIds.size < filteredGroups.length;
                 }}
                 onChange={handleSelectAll}
-                style={{ width: 15, height: 15, cursor: "pointer", flexShrink: 0 }}
+                className="h-[15px] w-[15px] shrink-0 cursor-pointer"
               />
             )}
             <Title
               level={5}
-              style={{
-                margin: 0,
-                fontSize: 13,
-                color: "#374151",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
+              className="!m-0 !text-[13px] tracking-[0.05em] uppercase !text-gray-700"
             >
               Rule Groups
             </Title>
-            <span style={{ fontSize: 11, color: "#9ca3af" }}>{filteredGroups.length}</span>
+            <span className="text-[11px] text-gray-400">{filteredGroups.length}</span>
           </div>
 
           {/* Bulk action toolbar */}
           {isSuperUser && selectedGroupIds.size > 0 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                marginBottom: 12,
-                padding: "8px 14px",
-                background: "#fff",
-                border: "1px solid #e5e7eb",
-                borderRadius: 8,
-                boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
-                flexWrap: "wrap",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: "#1d4ed8",
-                  background: "#eff6ff",
-                  border: "1px solid #bfdbfe",
-                  borderRadius: 999,
-                  padding: "3px 10px",
-                  flexShrink: 0,
-                }}
-              >
+            <div className="mb-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-[3px] text-xs font-semibold text-blue-700">
                 {selectedGroupIds.size} selected
               </span>
-              <div style={{ flex: "1 1 auto" }} />
+              <div className="flex-1" />
               <Button type="secondary" size="small" icon="Add" onClick={handleBulkCreateBundle}>
                 Create New Bundle
               </Button>
@@ -414,7 +363,7 @@ export function RuleLibraryPage() {
               )}
               {bulkDeleteConfirm ? (
                 <>
-                  <span style={{ fontSize: 12, color: "#b91c1c", flexShrink: 0 }}>
+                  <span className="shrink-0 text-xs text-red-700">
                     Delete {selectedGroupIds.size} groups?
                   </span>
                   <Button
@@ -446,11 +395,9 @@ export function RuleLibraryPage() {
           )}
 
           {search.trim() && filteredGroups.length === 0 && (
-            <p style={{ fontSize: 14, color: "#9ca3af", fontStyle: "italic" }}>
-              No groups match "{search}".
-            </p>
+            <p className="text-sm italic text-gray-400">No groups match "{search}".</p>
           )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="flex flex-col gap-2">
             {filteredGroups.map((group) => (
               <GroupRow
                 key={group.id}
@@ -496,7 +443,7 @@ function BundleSelector({
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+    <div className="flex flex-wrap items-center gap-1.5">
       <select
         value={value}
         disabled={loading}
@@ -516,13 +463,7 @@ function BundleSelector({
         <button
           type="button"
           onClick={onCancel}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "#6b7280",
-            fontSize: 13,
-          }}
+          className="cursor-pointer border-none bg-transparent text-[13px] text-gray-500"
           aria-label="Cancel"
         >
           ×

@@ -16,7 +16,7 @@ import {
   selectAssignedRuleDetails,
 } from "@/Blueprint/utils/rule-detail-values";
 import { normalizeTsCanvasFill } from "@/Blueprint/utils/rule-thresholds";
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 
 const isUrl = (value: string) => value.startsWith("http://") || value.startsWith("https://");
 

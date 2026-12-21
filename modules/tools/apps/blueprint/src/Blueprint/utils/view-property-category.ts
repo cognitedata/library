@@ -31,16 +31,7 @@ export function categorizeViewProperty(def: unknown): PropertyCategory {
     }
   }
 
-  if (d.type === "direct") return "direct_relation";
-  if (d.reverse || d.reverseOf) return "reverse_direct";
-
   return "scalar";
-}
-
-export function isRelationPropertyCategory(category: PropertyCategory): boolean {
-  return (
-    category === "direct_relation" || category === "reverse_direct" || category === "edge_relation"
-  );
 }
 
 /**

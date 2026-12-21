@@ -9,11 +9,7 @@ import throttle from "lodash/throttle";
 import { isBlockingSurfaceOpen } from "@/utils/blocking-surfaces";
 import { moveOverlayToBandTop, raiseOverlaysAboveHosts } from "./arrange/arrange";
 import { hasStampedZOrder, sortContainerByZOrder } from "./arrange/z-order";
-import {
-  drawingWrapperId,
-  drawingWrapperKey,
-  migrateLegacyDrawingWrappers,
-} from "./drawing-wrapper";
+import { drawingWrapperId, drawingWrapperKey } from "./drawing-wrapper";
 import { fileUrlNodeHasPdfContent, fileUrlShapesFullyHydratedOnCanvas } from "./file-url-hydration";
 import { CanvasHistory } from "./history/canvas-history";
 import { OrnateInteractions } from "./ornate-interactions";
@@ -37,18 +33,9 @@ import {
 import { clearParkedRasters } from "./shapes/file-url/parked-raster-cache";
 import { isTypingTarget } from "./shortcuts/registry";
 import type { Tool, ToolNodeStyle, ToolType } from "./tools";
-import {
-  CircleTool,
-  HandTool,
-  LineTool,
-  ListTool,
-  RectTool,
-  SelectTool,
-  StampTool,
-  TextTool,
-} from "./tools";
+import { CircleTool, HandTool, LineTool, RectTool, SelectTool, TextTool } from "./tools";
 import { PathTool } from "./tools/path-tool";
-import { TEXT_EDIT_BORDER_NAME, withoutTextEditBorders } from "./tools/text-tool/text-edit-border";
+import { TEXT_EDIT_BORDER_NAME } from "./tools/text-tool/text-edit-border";
 import { renderBackgroundIntoLayer } from "./utils/background";
 import { getDefaultToolStyles } from "./utils/colors";
 import { downloadURL } from "./utils/download-url";
@@ -228,8 +215,6 @@ export class CogniteOrnate {
     LINE: new LineTool(this),
     TEXT: new TextTool(this),
     PATH: new PathTool(this),
-    STAMP: new StampTool(this),
-    LIST: new ListTool(this),
   } as const;
   public groups: Record<string, Konva.Group> = {};
   /**
@@ -662,12 +647,7 @@ export class CogniteOrnate {
       fileUrl?: Partial<OrnateFileURLConfig>;
     }
   ) {
-    // Older saves captured a culled / hidden `visible:false`; it is runtime state, load visible.
-    const migrated = migrateLegacyDrawingWrappers(
-      withoutTextEditBorders(importData),
-      this.fileUrlIdsOnCanvas()
-    );
-    const shapes = migrated.map((d) => toKonva(stripRuntimeAttrs(d), shapeSpecifics));
+    const shapes = importData.map((d) => toKonva(stripRuntimeAttrs(d), shapeSpecifics));
     this.layers.main.add(...shapes);
 
     // Mirror addShape(): register tool drawing wrapper groups (any depth) so
@@ -680,14 +660,6 @@ export class CogniteOrnate {
   }
 
   /** Registry key (the document id) for an id that may be a wrapper's own id. */
-  /** Ids of the documents currently on the canvas. */
-  private fileUrlIdsOnCanvas(): string[] {
-    return this.layers.main
-      .getChildren()
-      .filter((n) => n.attrs.type === "FILE_URL")
-      .map((n) => String(n.id()));
-  }
-
   private resolveWrapperKey(id: string): string {
     if (this.groups?.[id]) return id;
     for (const [key, group] of Object.entries(this.groups ?? {})) {
@@ -832,15 +804,11 @@ export class CogniteOrnate {
    * so dynamically added shapes (e.g. annotation rects) are not wiped by a redundant reload.
    */
   public loadIfNeeded(
-    rawImportData: OrnateExport,
+    importData: OrnateExport,
     shapeSpecifics?: {
       fileUrl?: Partial<OrnateFileURLConfig>;
     }
   ) {
-    const importData = migrateLegacyDrawingWrappers(
-      withoutTextEditBorders(rawImportData),
-      this.fileUrlIdsOnCanvas()
-    );
     const incomingIds = new Set(
       importData
         .map((d) => d.attrs?.id)

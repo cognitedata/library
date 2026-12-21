@@ -6,8 +6,8 @@
 /** DMS instance externalId max length (Cognite enforces 1–256 bytes; ASCII treated as bytes here). */
 export const DMS_MAX_EXTERNAL_ID_LEN = 256;
 
-/** Worst case: shapeExternalId + "_attr_" + sanitizeAttributeIdForExternalId (120). */
-export const MAX_CANVAS_SHAPE_EXTERNAL_ID_LEN = DMS_MAX_EXTERNAL_ID_LEN - "_attr_".length - 120;
+/** Max unhashed CanvasShape externalId length before switching to a SHA-256 suffix. */
+export const MAX_CANVAS_SHAPE_EXTERNAL_ID_LEN = 130;
 
 export async function sha256HexPrefix(input: string, hexChars: number): Promise<string> {
   const data = new TextEncoder().encode(input);
@@ -18,16 +18,7 @@ export async function sha256HexPrefix(input: string, hexChars: number): Promise<
   return hex.slice(0, hexChars);
 }
 
-/** Safe segment for CanvasShapeAttribute instance externalId suffix. */
-export function sanitizeAttributeIdForExternalId(clientId: string): string {
-  const s = clientId.replace(/[^a-zA-Z0-9_-]/g, "_");
-  return s.length > 120 ? s.slice(0, 120) : s;
-}
-
-/**
- * CanvasShape.externalId must stay short enough that attribute nodes can append
- * "_attr_" + up to 120 chars and still be <= 256.
- */
+/** Build a deterministic DMS externalId for a CanvasShape node. */
 export async function buildCanvasShapeDmsExternalId(
   blueprintExternalId: string,
   ornateShapeId: string
@@ -42,24 +33,6 @@ export async function buildCanvasShapeDmsExternalId(
     return compact;
   }
   return (await sha256HexPrefix(raw, 32)).slice(0, DMS_MAX_EXTERNAL_ID_LEN);
-}
-
-export async function buildCanvasShapeAttributeDmsExternalId(
-  shapeExternalId: string,
-  attrClientId: string
-): Promise<string> {
-  const suffix = sanitizeAttributeIdForExternalId(attrClientId);
-  let full = `${shapeExternalId}_attr_${suffix}`;
-  if (full.length <= DMS_MAX_EXTERNAL_ID_LEN) {
-    return full;
-  }
-  const h = await sha256HexPrefix(`${shapeExternalId}\0${attrClientId}\0cdf-canvas-shape-attr`, 32);
-  full = `${shapeExternalId}_attr_${h}`;
-  if (full.length <= DMS_MAX_EXTERNAL_ID_LEN) {
-    return full;
-  }
-  const fallback = await sha256HexPrefix(`bp_attr\0${shapeExternalId}\0${attrClientId}`, 48);
-  return `bp_attr_${fallback}`.slice(0, DMS_MAX_EXTERNAL_ID_LEN);
 }
 
 /** Clamp any blueprint-scoped node externalId to DMS limits (deterministic hash). */

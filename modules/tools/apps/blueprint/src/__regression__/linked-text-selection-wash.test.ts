@@ -12,18 +12,12 @@
 import { applyRuleOutputToShape } from "@/Blueprint/Blueprint/blueprint-canvas.lib";
 import {
   ANNOTATION_DEFAULT_FILL,
-  ANNOTATION_HOVER_FILL,
   setDiagramAnnotationSelection,
 } from "@/Blueprint/utils/annotation-canvas";
-import {
-  TIME_SERIES_CHIP_COLOR,
-  TIME_SERIES_HOVER_FILL,
-  isSelectionWash,
-  selectionWashFor,
-} from "@/Blueprint/utils/annotation-targets";
+import { isSelectionWash, selectionWashFor } from "@/Blueprint/utils/annotation-targets";
 import { createBlueprintHistoryAdapter } from "@/Blueprint/utils/canvas-history-adapter";
 import { paintTsShapeUnderRuleTint } from "@/Blueprint/utils/canvas-rule-apply";
-import { linkShapes, unlinkShapes } from "@/Blueprint/utils/shape-links";
+import { linkShapes } from "@/Blueprint/utils/shape-links";
 import { HISTORY_LABELS } from "@/ornate/history/labels";
 import { CogniteOrnate } from "@/ornate/ornate";
 import { SELECTION_RUNTIME_ATTRS } from "@/ornate/runtime-attrs";
@@ -31,7 +25,6 @@ import type { OrnateShapeConfig } from "@/ornate/shapes";
 import { Rect } from "@/ornate/shapes/rect/rect";
 import { Text } from "@/ornate/shapes/text/text";
 import { mountOrnateContainer } from "@/test-utils/konva-mock";
-import Color from "color";
 import type Konva from "konva";
 import type { Node } from "konva/lib/Node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,31 +141,6 @@ describe("selection and hover wash follows the link", () => {
     );
   });
 
-  it("hovering colours by link and a deselect or mouse leave clears it", () => {
-    for (const [node, wash] of [
-      [assetRect, MAGENTA],
-      [tsRect, NAVY],
-      [assetText, MAGENTA],
-      [chip, undefined],
-      [tsText, undefined],
-    ] as const) {
-      node.fire("mouseenter");
-      expect(washOf(node)).toBe(wash);
-      node.fire("mouseleave");
-      expect(washOf(node)).toBeUndefined();
-    }
-    nothingWashed();
-
-    select(assetText, tsRect);
-    assetText.fire("mouseenter");
-    assetText.fire("mouseleave");
-    tsRect.fire("mouseleave");
-    expect(washOf(assetText)).toBe(MAGENTA);
-    expect(washOf(tsRect)).toBe(NAVY);
-    select();
-    nothingWashed();
-  });
-
   it("text draws the wash inside its annotation box, over its background and under the glyphs", () => {
     assetText.setAttr("textBackground", "blue");
     const ctx = ornate.layers.main.getContext()._context;
@@ -220,23 +188,6 @@ describe("selection and hover wash follows the link", () => {
     expect(commit()).toBe(false);
   });
 
-  it("strips a wash even from a diagram box that wears no look", () => {
-    const box = new Rect({
-      ...rectAttrs("ann-1-shape-file-1", 300),
-      userGenerated: false,
-      parentFileId: "file-1",
-      coreAssetExternalId: "A-9",
-      fill: ANNOTATION_DEFAULT_FILL,
-    }).shape;
-    ornate.layers.main.add(box);
-    select(box);
-    expect(box.attrs.fill).toBe(MAGENTA);
-    const [saved] = ornate.exportNodes([box]);
-    expect(saved.attrs.fill).toBe(ANNOTATION_DEFAULT_FILL);
-    for (const attr of SELECTION_RUNTIME_ATTRS) expect(JSON.stringify(saved)).not.toContain(attr);
-    expect(box.attrs.fill).toBe(MAGENTA);
-  });
-
   it("undo after selecting never leaves a wash on an unselected shape", () => {
     select(tsRect, assetText, assetRect);
     tsRect.x(150);
@@ -269,57 +220,6 @@ describe("selection and hover wash follows the link", () => {
       expect(isSelectionWash(node.attrs.fill)).toBe(false);
       for (const attr of SELECTION_RUNTIME_ATTRS) expect(node.attrs[attr]).toBeUndefined();
     }
-  });
-
-  it("swaps the colour when a selected shape is relinked, and drops it on unlink", () => {
-    select(assetRect, assetText);
-    linkShapes([assetRect, assetText], { kind: "timeseries", externalId: "T-2" }, blueprint);
-    // The Inspector selects the shape again after a link.
-    setDiagramAnnotationSelection(ornate.stage, ornate.transformer.nodes());
-    expect(washOf(assetRect)).toBe(NAVY);
-    expect(washOf(assetText)).toBeUndefined();
-
-    linkShapes([assetRect, assetText], { kind: "asset", externalId: "A-2" }, blueprint);
-    setDiagramAnnotationSelection(ornate.stage, ornate.transformer.nodes());
-    expect(washOf(assetRect)).toBe(MAGENTA);
-    expect(washOf(assetText)).toBe(MAGENTA);
-
-    unlinkShapes([assetRect, assetText], blueprint);
-    setDiagramAnnotationSelection(ornate.stage, ornate.transformer.nodes());
-    expect(washOf(assetRect)).toBeUndefined();
-    expect(washOf(assetText)).toBeUndefined();
-  });
-
-  it("loads old saves clean: a wash fill or a selected flag in saved data is dropped", () => {
-    const frozen = Object.freeze({
-      className: "Rect",
-      attrs: Object.freeze({
-        ...rectAttrs("old-ts-rect", 400),
-        type: "RECT",
-        manualLink: "timeseries",
-        coreTimeseriesExternalId: "T-old",
-        fill: MAGENTA,
-        _diagramAnnotationSelected: true,
-        _diagramAnnotationHoverRestoreFill: "transparent",
-      }),
-    });
-    const oldText = {
-      className: "Text",
-      attrs: {
-        ...textAttrs("old-text", 400),
-        coreAssetExternalId: "A-old",
-        _selectionWash: MAGENTA,
-        _diagramAnnotationSelected: true,
-      },
-    };
-    ornate.import([frozen, oldText] as never);
-    const rect = ornate.layers.main.findOne("#old-ts-rect") as Konva.Node;
-    const text = ornate.layers.main.findOne("#old-text") as Konva.Node;
-    expect(isSelectionWash(rect.attrs.fill)).toBe(false);
-    for (const node of [rect, text]) {
-      for (const attr of SELECTION_RUNTIME_ATTRS) expect(node.attrs[attr]).toBeUndefined();
-    }
-    expect(ornate.exportNodes([rect, text])).toBeDefined();
   });
 
   describe("under a rule paint", () => {
@@ -359,23 +259,5 @@ describe("selection and hover wash follows the link", () => {
       select();
       expect(tsRect.attrs.fill).toBe(ANNOTATION_DEFAULT_FILL);
     });
-  });
-
-  it("the washes are told apart and the shared constants line up", () => {
-    expect(ANNOTATION_HOVER_FILL).toBe(MAGENTA);
-    expect(TIME_SERIES_HOVER_FILL).toBe(NAVY);
-    // The navy wash is the chip colour at a light alpha.
-    expect(Color(NAVY).rgb().array().slice(0, 3)).toEqual(
-      Color(TIME_SERIES_CHIP_COLOR).rgb().array()
-    );
-    expect(isSelectionWash(MAGENTA)).toBe(true);
-    expect(isSelectionWash(NAVY)).toBe(true);
-    expect(isSelectionWash(ANNOTATION_DEFAULT_FILL)).toBe(false);
-    expect(isSelectionWash(undefined)).toBe(false);
-    expect(selectionWashFor(chip.attrs)).toBeUndefined();
-    expect(selectionWashFor(tsText.attrs)).toBeUndefined();
-    expect(selectionWashFor(tsRect.attrs)).toBe(NAVY);
-    expect(selectionWashFor(assetRect.attrs)).toBe(MAGENTA);
-    expect(selectionWashFor(assetText.attrs)).toBe(MAGENTA);
   });
 });

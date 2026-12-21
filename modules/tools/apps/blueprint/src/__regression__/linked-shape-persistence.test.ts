@@ -28,9 +28,8 @@ import {
 } from "@/Blueprint/utils/canvas-history-adapter";
 import { inheritDiagramAnnotationShapeRuleGroups } from "@/Blueprint/utils/getBulkRuleGroupIds";
 import { resolveExplicitRuleGroupIdsForShape } from "@/Blueprint/utils/relation-badge-from-cache";
-import { applyRuleScope } from "@/Blueprint/utils/rule-targeting";
 import { linkShapes, unlinkShapes } from "@/Blueprint/utils/shape-links";
-import { CogniteOrnate, type OrnateFileAnnotation, type OrnateShapeObject } from "@/ornate";
+import { CogniteOrnate, type OrnateFileAnnotation } from "@/ornate";
 import { clearClipboard, copyNodes, pasteClipboard } from "@/ornate/actions/clipboard";
 import { HISTORY_LABELS } from "@/ornate/history/labels";
 import { SELECTION_RUNTIME_ATTRS } from "@/ornate/runtime-attrs";
@@ -197,87 +196,6 @@ describe("linked shapes and saving", () => {
       expect(rect.shape.getAttr("fill")).toBe(ANNOTATION_HOVER_FILL);
       setDiagramAnnotationSelection(ornate.stage, []);
       expect(rect.shape.getAttr("fill")).toBe(ANNOTATION_DEFAULT_FILL);
-    });
-  });
-
-  describe("shapes linked before links were marked", () => {
-    const legacyRect: OrnateShapeObject = {
-      className: "Rect",
-      attrs: {
-        id: "legacy-1",
-        type: "RECT",
-        name: "drawing",
-        userGenerated: true,
-        x: 0,
-        y: 0,
-        width: 40,
-        height: 20,
-        fill: "transparent",
-        stroke: ANNOTATION_DEFAULT_STROKE,
-        strokeWidth: 3,
-        cornerRadius: 4,
-        strokeScaleEnabled: false,
-        coreAssetExternalId: "pump-1",
-        coreAssetName: "Pump 1",
-        _diagramAnnotationHoverBound: true,
-      },
-      children: [],
-    };
-    const legacyLine: OrnateShapeObject = {
-      className: "Line",
-      attrs: {
-        id: "legacy-line",
-        type: "LINE",
-        name: "drawing",
-        userGenerated: true,
-        points: [0, 0, 30, 30],
-        stroke: "black",
-        strokeWidth: 8,
-        coreAssetExternalId: "pump-1",
-      },
-      children: [],
-    };
-
-    it("get the linked look on load without changing what they save, idempotently", () => {
-      ornate.import([legacyRect, legacyLine]);
-      ornate.addShape([diagramBox()]);
-      const saved = JSON.stringify(ornate.export());
-
-      expect(restyleLegacyDiagramAnnotationMarkersOnStage(ornate.stage)).toBeGreaterThan(0);
-      const rect = ornate.stage.findOne("#legacy-1") as Konva.Rect;
-      const line = ornate.stage.findOne("#legacy-line") as Konva.Line;
-      expect(lookNameOf(rect)).toBe("asset");
-      expect(lookNameOf(line)).toBe("asset");
-      expect(line.stroke()).toBe(ANNOTATION_DEFAULT_STROKE);
-      expect(line.strokeWidth()).toBe(3);
-      expect(JSON.stringify(ornate.export())).toBe(saved);
-
-      const restyledAgain = restyleLegacyDiagramAnnotationMarkersOnStage(ornate.stage);
-      expect(restyledAgain).toBe(1);
-      expect(lookNameOf(rect)).toBe("asset");
-      expect(JSON.stringify(ornate.export())).toBe(saved);
-    });
-
-    it("bind the hover wash even when an old save carries the bound flag", () => {
-      ornate.import([legacyRect]);
-      restyleLegacyDiagramAnnotationMarkersOnStage(ornate.stage);
-      const rect = ornate.stage.findOne("#legacy-1") as Konva.Rect;
-      rect.fire("mouseenter");
-      expect(rect.fill()).toBe(ANNOTATION_HOVER_FILL);
-    });
-
-    it("get their rule groups from scope on load, once", () => {
-      const definition = makeBlueprintDefinition({
-        ornateShapes: [legacyRect],
-        ruleGroups,
-        shapeRuleGroups: { "legacy-1": ["rg-manual"] },
-      });
-      // A linked shape's groups are derived from scope (tags), whatever its stored entry said.
-      const scoped = applyRuleScope(definition, undefined);
-      expect(scoped.shapeRuleGroups).toEqual({ "legacy-1": ["rg-sheet", "rg-pump"] });
-      expect(scoped.repaired).toEqual([]);
-      const again = { ...definition, shapeRuleGroups: scoped.shapeRuleGroups };
-      expect(applyRuleScope(again, undefined).shapeRuleGroups).toBe(scoped.shapeRuleGroups);
     });
   });
 

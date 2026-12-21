@@ -11,13 +11,14 @@ import { useCallback, useMemo, useRef } from "react";
 import {
   CardFieldPicker,
   type CardHeaderActionsProp,
-  CardHeaderActionsSlot,
 } from "@/Blueprint/components/CardFieldPicker/CardFieldPicker";
 import {
   AppliedRulesRecommendationsSection,
   hasVisibleRuleDetail,
 } from "@/Blueprint/components/RecommendationBlock/RecommendationBlock";
 import { CARD_NATIVE_SELECT_PROPS } from "@/Blueprint/components/cardNativeSelect";
+import { CardHeaderRow } from "@/Blueprint/components/cards/CardHeaderRow";
+import { useCardDrag } from "@/Blueprint/components/cards/useCardDrag";
 import { useCardFieldPreferences } from "@/Blueprint/hooks/useCardFieldPreferences";
 import {
   useAssetDetailsQuery,
@@ -51,15 +52,9 @@ import { SparklineChart } from "@/Blueprint/utils/sparkline-chart";
 import { isListableCardPropertyCategory } from "@/Blueprint/utils/view-property-category";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 
-import { CardDragGrip } from "./CardDragGrip";
 import {
   AssetCardWrapper,
   CardContent,
-  CardHeader,
-  CardHeaderBottomRow,
-  CardHeaderClose,
-  CardHeaderTopRow,
-  CardTitle,
   EmptyState,
   MetaLabel,
   MetaRow,
@@ -298,59 +293,7 @@ export const AssetCard = ({
     assetView?.version ?? ""
   );
 
-  const dragRef = useRef<{
-    pointerId: number;
-    startClientX: number;
-    startClientY: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
-
-  const onHeaderPointerDown = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      if (!onPositionChange || e.button !== 0) return;
-      if (
-        (e.target as HTMLElement).closest(
-          "button, [role='button'], input, label, [data-card-title], .cogs-dropdown"
-        )
-      )
-        return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = {
-        pointerId: e.pointerId,
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startX: position.x,
-        startY: position.y,
-      };
-    },
-    [onPositionChange, position.x, position.y]
-  );
-
-  const onHeaderPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const d = dragRef.current;
-      if (!d || !onPositionChange || e.pointerId !== d.pointerId) return;
-      const dx = e.clientX - d.startClientX;
-      const dy = e.clientY - d.startClientY;
-      onPositionChange({
-        x: d.startX + dx,
-        y: d.startY + dy,
-      });
-    },
-    [onPositionChange]
-  );
-
-  const onHeaderPointerEnd = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.pointerId) return;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // already released
-    }
-    dragRef.current = null;
-  }, []);
+  const dragHandlers = useCardDrag({ position, onMove: onPositionChange });
 
   const assetQuery = useAssetDetailsQuery(assetExternalId, assetSpace);
   const timeSeriesQuery = useAssetTimeSeriesQuery(
@@ -469,31 +412,14 @@ export const AssetCard = ({
 
   return (
     <AssetCardWrapper $x={position.x} $y={position.y} {...CARD_NATIVE_SELECT_PROPS}>
-      <CardHeader
-        onPointerDown={onHeaderPointerDown}
-        onPointerMove={onHeaderPointerMove}
-        onPointerUp={onHeaderPointerEnd}
-        onPointerCancel={onHeaderPointerEnd}
-      >
-        <CardHeaderTopRow>
-          <CardDragGrip />
-          <CardTitle title={displayName}>{displayName}</CardTitle>
-          <CardHeaderClose>
-            <Tooltip content="Close">
-              <Button
-                type="ghost"
-                size="small"
-                aria-label="Close asset card"
-                icon="Close"
-                onClick={onClose}
-              />
-            </Tooltip>
-          </CardHeaderClose>
-        </CardHeaderTopRow>
-        <CardHeaderBottomRow>
-          <CardHeaderActionsSlot headerActions={headerActions} onChooseFields={toggleFieldPicker} />
-        </CardHeaderBottomRow>
-      </CardHeader>
+      <CardHeaderRow
+        title={displayName}
+        closeAriaLabel="Close asset card"
+        onClose={onClose}
+        dragHandlers={dragHandlers}
+        headerActions={headerActions}
+        onChooseFields={toggleFieldPicker}
+      />
       {showPicker && (
         <CardFieldPicker
           title="Customize"

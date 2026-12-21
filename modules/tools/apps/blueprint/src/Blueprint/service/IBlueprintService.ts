@@ -19,23 +19,11 @@ import type {
 import type { CanvasShapeInstance, DigitalBlueprintInstance } from "@/utils/cdf/blueprint-types";
 import type { CogniteClient } from "@cognite/sdk";
 
-/** Mirrors {@link SetupValidation} from blueprint.service (avoid circular import). */
-export type BlueprintServiceSetupValidation = {
-  errorCode?: "DS-404" | "BP-403";
-  dataSetId?: number;
-  datasetAccess: "NONE" | "READ" | "WRITE";
-  filesAccess: "NONE" | "READ" | "WRITE";
-};
-
 export type GlobalRuleGroupStub = { id: string; name: string; tags?: string[] };
-export type GlobalRuleBundleStub = {
-  id: string;
-  name: string;
-  description?: string;
-};
 export type GlobalRuleBundleWithGroupsStub = {
   id: string;
   name: string;
+  description?: string;
   ruleGroupIds: string[];
 };
 
@@ -45,15 +33,12 @@ export type GlobalRuleBundleWithGroupsStub = {
 export interface IBlueprintService {
   client: CogniteClient;
   user: User;
-  validateSetup(): Promise<BlueprintServiceSetupValidation>;
-  isValidBlueprint(blueprint: BlueprintDefinition): boolean;
   isOwner(blueprint: BlueprintReference | BlueprintDefinition): boolean;
   getAccessRights(blueprint: BlueprintReference | BlueprintDefinition): AccessRightType;
   /** Blueprints not in Recently deleted. */
   list(): Promise<BlueprintReference[]>;
   /** Blueprints in Recently deleted, with `deletedAt` / `deletedBy`. */
   listRecentlyDeleted(): Promise<BlueprintReference[]>;
-  listOne(externalId: string): Promise<BlueprintReference | null>;
   load(blueprintId: string): Promise<{
     definition: BlueprintDefinition;
     reference: BlueprintReference;
@@ -85,8 +70,6 @@ export interface IBlueprintService {
   markRuleGroupsRemoved?(blueprintExternalId: string, ruleGroupIds: string[]): void;
   /** These rule groups are on the blueprint again: the next save must not delete their link by id. */
   markRuleGroupsRestored?(blueprintExternalId: string, ruleGroupIds: string[]): void;
-  /** Saves BlueprintComment v4 context on the blueprint's older comments. Never throws. */
-  backfillCommentContext?(blueprintId: string, blueprint: BlueprintDefinition): Promise<void>;
   /** Shapes left out of the next save whose previously saved version must be kept. */
   setShapesToKeepOnSave?(blueprintExternalId: string, ornateShapeIds: string[]): void;
   /** True when the last rule load read every group's rules, so empty groups are real. */
@@ -97,10 +80,6 @@ export interface IBlueprintService {
     blueprintExternalId: string,
     alreadyLinkedGroupExternalIds: string[]
   ): Promise<GlobalRuleGroupStub[]>;
-  listGlobalImportableRuleBundles(
-    blueprintExternalId: string,
-    alreadyLinkedBundleExternalIds: string[]
-  ): Promise<GlobalRuleBundleStub[]>;
   listGlobalImportableRuleBundlesWithGroupIds(
     blueprintExternalId: string,
     alreadyLinkedBundleExternalIds: string[]
@@ -149,5 +128,4 @@ export interface IBlueprintService {
     blueprintExternalIds: string[],
     since: Date
   ): Promise<BlueprintComment[]>;
-  touchLastOpened(blueprintExternalId: string): Promise<void>;
 }

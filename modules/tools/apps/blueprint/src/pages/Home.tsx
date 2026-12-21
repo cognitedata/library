@@ -46,173 +46,18 @@ import {
 import dayjs from "dayjs";
 import { type FC, Fragment, useRef, useState } from "react";
 import { useRecoilValue } from "recoil";
-import { styled } from "styled-components";
 import { v4 as uuid } from "uuid";
 
 import { resolveProfileDisplayName, useProfilesMap } from "@/contexts/ProfilesContext";
-import { cn } from "@/utils";
 import {
   getActivityLastChecked,
   getBlueprintCommentsLastSeen,
   isCommentAcknowledged,
 } from "@/utils/commentReadState";
+import { cn } from "@/utils/ui";
 
-const PageWrapper = styled.div`
-  width: 100%;
-  min-height: 100%;
-`;
-
-const BlueprintTable = styled.table`
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  
-  thead {
-    tr {
-      height: 40px;
-      border-bottom: 2px solid var(--cogs-greyscale-grey4);
-    }
-    th {
-      text-align: left;
-      font-weight: 600;
-      padding: 8px 16px;
-      cursor: pointer;
-      user-select: none;
-      position: relative;
-      
-      &:hover {
-        background: var(--cogs-greyscale-grey2);
-      }
-      
-      &.sortable::after {
-        content: '⇅';
-        margin-left: 8px;
-        opacity: 0.3;
-      }
-      
-      &.sorted-asc::after {
-        content: '↑';
-        opacity: 1;
-      }
-      
-      &.sorted-desc::after {
-        content: '↓';
-        opacity: 1;
-      }
-    }
-  }
-  
-  tbody {
-    tr {
-      height: 48px;
-    }
-    tr.blueprint-row {
-      cursor: pointer;
-      transition: background 0.15s ease;
-      
-      &:hover {
-        background: #f9fafb;
-      }
-    }
-    td {
-      border-bottom: 1px solid var(--cogs-greyscale-grey3);
-      padding: 8px 16px;
-      
-      &:first-child {
-        border-radius: 8px 0 0 8px;
-      }
-      &:last-child {
-        border-radius: 0 8px 8px 0;
-      }
-    }
-  }
-`;
-
-const PaginationWrapper = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 24px;
-  padding: 16px 0;
-  
-  .pagination-info {
-    color: var(--cogs-greyscale-grey7);
-    font-size: 14px;
-  }
-  
-  .pagination-controls {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-`;
-
-const SearchInputWrapper = styled.div`
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 200px;
-  height: 32px;
-  
-  input {
-    width: 100%;
-    height: 100%;
-    padding: 0 28px 0 28px;
-    border: 1px solid var(--cogs-greyscale-grey4);
-    border-radius: 4px;
-    font-size: 14px;
-    background: var(--cogs-greyscale-white);
-    font-family: inherit;
-    
-    &:hover {
-      border-color: var(--cogs-greyscale-grey5);
-    }
-    
-    &:focus {
-      outline: none;
-      border-color: var(--cogs-brand-primary);
-      box-shadow: 0 0 0 3px rgba(0, 112, 244, 0.1);
-    }
-    
-    &::placeholder {
-      color: var(--cogs-greyscale-grey6);
-    }
-  }
-  
-  .search-icon {
-    position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--cogs-greyscale-grey6);
-    pointer-events: none;
-    flex-shrink: 0;
-  }
-  
-  .clear-btn {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    color: var(--cogs-greyscale-grey6);
-    cursor: pointer;
-    padding: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    
-    &:hover {
-      color: var(--cogs-greyscale-grey7);
-    }
-    
-    &:active {
-      color: var(--cogs-greyscale-grey8);
-    }
-  }
-`;
+const BLUEPRINT_TABLE_CLASS =
+  "w-full table-fixed border-collapse [&_thead_tr]:h-10 [&_thead_tr]:border-b-2 [&_thead_tr]:border-[var(--cogs-greyscale-grey4)] [&_thead_th]:relative [&_thead_th]:cursor-pointer [&_thead_th]:select-none [&_thead_th]:px-4 [&_thead_th]:py-2 [&_thead_th]:text-left [&_thead_th]:font-semibold [&_thead_th:hover]:bg-[var(--cogs-greyscale-grey2)] [&_thead_th.sortable::after]:ml-2 [&_thead_th.sortable::after]:opacity-30 [&_thead_th.sortable::after]:content-['⇅'] [&_thead_th.sorted-asc::after]:opacity-100 [&_thead_th.sorted-asc::after]:content-['↑'] [&_thead_th.sorted-desc::after]:opacity-100 [&_thead_th.sorted-desc::after]:content-['↓'] [&_tbody_tr]:h-12 [&_tbody_tr.blueprint-row]:cursor-pointer [&_tbody_tr.blueprint-row]:transition-colors [&_tbody_tr.blueprint-row]:duration-150 [&_tbody_tr.blueprint-row:hover]:bg-[#f9fafb] [&_tbody_td]:border-b [&_tbody_td]:border-[var(--cogs-greyscale-grey3)] [&_tbody_td]:px-4 [&_tbody_td]:py-2 [&_tbody_td:first-child]:rounded-l-lg [&_tbody_td:last-child]:rounded-r-lg";
 
 const OWNER_FILTER_OPTIONS: { label: string; value: HomeOwnerFilter }[] = [
   { label: "All owners", value: "all" },
@@ -384,7 +229,7 @@ export const Home: FC = () => {
 
     return (
       <>
-        <BlueprintTable className="table-fixed">
+        <table className={BLUEPRINT_TABLE_CLASS}>
           <colgroup>
             <col />
             <col className="w-[22%]" />
@@ -669,10 +514,10 @@ export const Home: FC = () => {
               );
             })}
           </tbody>
-        </BlueprintTable>
+        </table>
 
         {totalPages > 1 && (
-          <PaginationWrapper>
+          <div className="mt-6 flex items-center justify-between py-4 [&_.pagination-controls]:flex [&_.pagination-controls]:items-center [&_.pagination-controls]:gap-2 [&_.pagination-info]:text-sm [&_.pagination-info]:text-[var(--cogs-greyscale-grey7)]">
             <div className="pagination-info">
               Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
               {Math.min(currentPage * itemsPerPage, filteredBlueprintsCount)} of{" "}
@@ -717,14 +562,14 @@ export const Home: FC = () => {
                 />
               </Tooltip>
             </div>
-          </PaginationWrapper>
+          </div>
         )}
       </>
     );
   };
 
   return (
-    <PageWrapper>
+    <div className="min-h-full w-full">
       {sharing ? (
         <BlueprintShareModal
           visible={sharing !== null}
@@ -782,21 +627,25 @@ export const Home: FC = () => {
         <div className="flex flex-col gap-4 pb-4 px-6 lg:col-start-1 lg:row-start-1 lg:pt-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-xl font-semibold text-foreground">Blueprints</h1>
-            <Flex gap={12} alignItems="center" style={{ flexWrap: "wrap" }}>
-              <SearchInputWrapper>
-                <IconSearch className="search-icon" size={14} />
+            <Flex gap={12} alignItems="center" className="flex-wrap">
+              <div className="relative flex h-8 w-[200px] items-center">
+                <IconSearch
+                  className="pointer-events-none absolute top-1/2 left-2 shrink-0 -translate-y-1/2 text-[var(--cogs-greyscale-grey6)]"
+                  size={14}
+                />
                 <input
                   type="text"
                   placeholder="Search blueprints..."
                   value={searchQuery}
                   onChange={(e) => setSearchQueryAndResetPage(e.currentTarget.value)}
                   aria-label="Search blueprints"
+                  className="h-full w-full rounded border border-[var(--cogs-greyscale-grey4)] bg-[var(--cogs-greyscale-white)] px-7 font-inherit text-sm placeholder:text-[var(--cogs-greyscale-grey6)] hover:border-[var(--cogs-greyscale-grey5)] focus:border-[var(--cogs-brand-primary)] focus:shadow-[0_0_0_3px_rgba(0,112,244,0.1)] focus:outline-none"
                 />
                 {searchQuery && (
                   <Tooltip content="Clear search">
                     <button
                       type="button"
-                      className="clear-btn"
+                      className="absolute top-1/2 right-1.5 flex shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center border-none bg-transparent p-1 text-[var(--cogs-greyscale-grey6)] hover:text-[var(--cogs-greyscale-grey7)] active:text-[var(--cogs-greyscale-grey8)]"
                       onClick={clearSearch}
                       aria-label="Clear search"
                     >
@@ -804,7 +653,7 @@ export const Home: FC = () => {
                     </button>
                   </Tooltip>
                 )}
-              </SearchInputWrapper>
+              </div>
               <Select
                 className="home-toolbar-select"
                 value={
@@ -837,23 +686,13 @@ export const Home: FC = () => {
         </div>
 
         <aside
-          className="min-h-0 w-full shrink-0 overflow-hidden bg-muted/30 lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:h-full lg:min-h-0 lg:w-[400px] lg:self-start lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] lg:border-l lg:border-border"
-          style={{
-            display: "grid",
-            gridTemplateRows: "auto minmax(0, 1fr)",
-          }}
+          className="grid min-h-0 w-full shrink-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-muted/30 lg:sticky lg:top-16 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:h-full lg:max-h-[calc(100vh-4rem)] lg:min-h-0 lg:w-[400px] lg:self-start lg:border-l lg:border-border"
           aria-label="Comment activity"
         >
           <div className="flex shrink-0 items-center border-b-2 border-[var(--cogs-greyscale-grey4)] px-4 py-2 text-sm font-semibold text-foreground lg:px-6">
             Recent comments
           </div>
-          <div
-            style={{
-              overflowY: "auto",
-              overscrollBehaviorY: "contain",
-              WebkitOverflowScrolling: "touch",
-            }}
-          >
+          <div className="overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]">
             {activityCommentsGroupedByBlueprint.length === 0 ? (
               <div className="px-3 py-6 text-sm text-muted-foreground">
                 No recent comments in the last 90 days.
@@ -976,6 +815,6 @@ export const Home: FC = () => {
           </div>
         </aside>
       </div>
-    </PageWrapper>
+    </div>
   );
 };

@@ -39,13 +39,6 @@ interface FusionUrlOptions {
   workspace?: string;
 }
 
-interface FileUrlOptions extends FusionUrlOptions {
-  /** Search query to highlight (e.g., file name) */
-  searchQuery?: string;
-  /** Whether to auto-open the preview panel */
-  openPreview?: boolean;
-}
-
 // ============================================================================
 // Constants
 // ============================================================================
@@ -209,102 +202,6 @@ export function generateBlueprintShareUrl(
 }
 
 /**
- * Generates a Cognite Fusion URL for a file by its numeric ID
- *
- * URL Format: https://{subdomain}.fusion.cognite.com/{project}/search/file/{fileId}?cluster={cluster}&workspace={workspace}#searchQuery=...&preview_instance=...
- *
- * @param fileId - The numeric ID of the file
- * @param options - Optional URL configuration including search query and preview options
- * @returns Full Fusion URL to the file
- *
- * @example
- * ```typescript
- * const url = generateFileFusionUrl(6633667263104505, {
- *   searchQuery: "ME-P-0153-001.pdf",
- *   openPreview: true
- * });
- * // Returns: https://acme.fusion.cognite.com/acme-prod/search/file/6633667263104505?cluster=...#searchQuery="ME-P-0153-001.pdf"&searchCategory="file"&preview_instance={"id":6633667263104505,"type":"file"}
- * ```
- */
-export function generateFileFusionUrl(
-  fileId: number | string,
-  options: FileUrlOptions = {}
-): string {
-  // Ensure fileId is used as a number in the URL path and JSON
-  const numericFileId = typeof fileId === "string" ? Number.parseInt(fileId, 10) : fileId;
-  const baseUrl = buildFusionUrl(`/search/file/${numericFileId}`, options);
-
-  // Build hash fragment for search and preview
-  const hashParts: string[] = [];
-
-  // Add searchCategory first (matching expected URL format)
-  if (options.searchQuery) {
-    hashParts.push(`searchCategory=${encodeURIComponent('"file"')}`);
-    // Encode the search query with quotes
-    hashParts.push(`searchQuery=${encodeURIComponent(`"${options.searchQuery}"`)}`);
-  }
-
-  if (options.openPreview !== false) {
-    // Default to opening preview - id must be numeric for Fusion to recognize it
-    const previewInstance = JSON.stringify({
-      id: numericFileId,
-      type: "file",
-    });
-    hashParts.push(`preview_instance=${encodeURIComponent(previewInstance)}`);
-  }
-
-  if (hashParts.length > 0) {
-    return `${baseUrl}#${hashParts.join("&")}`;
-  }
-
-  return baseUrl;
-}
-
-/**
- * Generates a Cognite Fusion URL for a DMS file instance
- *
- * This function uses the DMS explorer URL format for file instances.
- * When a numeric fileId is provided, it can also generate the search/file URL
- * with preview support.
- *
- * @param externalId - The external ID of the file instance
- * @param instanceSpace - The space where the instance is stored (used for reference)
- * @param viewSpace - The space containing the view definition (optional, for DMS explorer fallback)
- * @param viewVersion - The version of the view (optional)
- * @param viewExternalId - The external ID of the view (optional)
- * @param options - Optional URL configuration
- * @returns Full Fusion URL to the file
- *
- * @example
- * ```typescript
- * const url = generateDmsFileFusionUrl(
- *   "my-file-001",
- *   "ORG-COR-ALL-DAT"
- * );
- * ```
- */
-export function generateDmsFileFusionUrl(
-  externalId: string,
-  instanceSpace: string,
-  viewSpace = "ORG-COR-ALL-DMD",
-  viewVersion = "v4",
-  viewExternalId = "File_ext",
-  options: FusionUrlOptions = {}
-): string {
-  // URL encode the components
-  const encodedInstanceSpace = encodeURIComponent(instanceSpace);
-  const encodedExternalId = encodeURIComponent(externalId);
-  const encodedViewSpace = encodeURIComponent(viewSpace);
-  const encodedViewVersion = encodeURIComponent(viewVersion);
-  const encodedViewExternalId = encodeURIComponent(viewExternalId);
-
-  // Build DMS explorer URL path
-  const path = `/data-management/explorer/${encodedViewSpace}/${encodedViewExternalId}/${encodedViewVersion}/${encodedInstanceSpace}/${encodedExternalId}`;
-
-  return buildFusionUrl(path, options);
-}
-
-/**
  * Fusion **DMS search** deep link to a file instance, following the unified search pattern.
  *
  * URL shape (Fusion unified search for DMS file resources):
@@ -377,53 +274,6 @@ export function generateDmsAssetFusionUrl(
 }
 
 /**
- * Generates a Cognite Fusion file URL with full preview support
- *
- * This is the preferred function when you have a numeric file ID.
- * It generates a URL that:
- * - Opens directly to the file in the search view
- * - Optionally highlights the search query
- * - Automatically opens the preview panel
- *
- * @param fileId - The numeric ID of the file
- * @param fileName - The file name (used for search query highlighting)
- * @param options - Optional URL configuration
- * @returns Full Fusion URL with preview support
- *
- * @example
- * ```typescript
- * const url = generateFilePreviewUrl(6633667263104505, "ME-P-0153-001.pdf");
- * // Opens file with preview panel visible
- * ```
- */
-export function generateFilePreviewUrl(
-  fileId: number | string,
-  fileName?: string,
-  options: FusionUrlOptions = {}
-): string {
-  return generateFileFusionUrl(fileId, {
-    ...options,
-    searchQuery: fileName,
-    openPreview: true,
-  });
-}
-
-/**
- * Generates a Cognite Fusion URL for a time series (classic search, numeric ID)
- *
- * @param timeseriesId - The numeric ID of the time series
- * @param options - Optional URL configuration
- * @returns Full Fusion URL to the time series
- */
-export function generateTimeseriesFusionUrl(
-  timeseriesId: number | string,
-  options: FusionUrlOptions = {}
-): string {
-  const encodedId = encodeURIComponent(timeseriesId.toString());
-  return buildFusionUrl(`/search/timeSeries/${encodedId}`, options);
-}
-
-/**
  * Fusion **DMS search** deep link to a timeseries instance (unified search pattern).
  *
  * URL shape: `/search/timeseries/{viewSpace}/{viewVersion}/{viewExternalId}/{instanceSpace}/{instanceExternalId}`
@@ -455,27 +305,6 @@ export function generateDmsTimeseriesFusionUrl(
   const encodedViewExternalId = encodeURIComponent(viewExternalId);
 
   const path = `/search/timeseries/${encodedViewSpace}/${encodedViewVersion}/${encodedViewExternalId}/${encodedInstanceSpace}/${encodedExternalId}`;
-
-  return buildFusionUrl(path, options);
-}
-
-/**
- * Generates a Cognite Fusion URL for a 3D model
- *
- * @param modelId - The numeric ID of the 3D model
- * @param revisionId - Optional revision ID
- * @param options - Optional URL configuration
- * @returns Full Fusion URL to the 3D model
- */
-export function generate3DModelFusionUrl(
-  modelId: number,
-  revisionId?: number,
-  options: FusionUrlOptions = {}
-): string {
-  let path = `/explore/3d/${modelId}`;
-  if (revisionId) {
-    path += `/${revisionId}`;
-  }
 
   return buildFusionUrl(path, options);
 }

@@ -12,7 +12,6 @@ import { AppConfigGate } from "@/app-config";
 import { CanvasErrorFallback, ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToastProvider } from "@/components/Toast";
 import { Navigation } from "@/components/layout";
-import { CustomerConfigProvider } from "@/config/customerConfigContext";
 import { AppConfigProvider } from "@/contexts/AppConfigContext";
 import { FeedbackProvider } from "@/contexts/FeedbackContext";
 import { NavigationProvider, useNavigation } from "@/contexts/NavigationContext";
@@ -113,19 +112,17 @@ function App() {
           <AppConfigGate>
             <ServiceProvider>
               <FeedbackProvider>
-                <CustomerConfigProvider>
-                  <AppConfigProvider>
-                    <AgentAvailabilityProvider>
-                      <RecoilRoot>
-                        <NavigationProvider>
-                          <ProfilesProvider>
-                            <AppContent />
-                          </ProfilesProvider>
-                        </NavigationProvider>
-                      </RecoilRoot>
-                    </AgentAvailabilityProvider>
-                  </AppConfigProvider>
-                </CustomerConfigProvider>
+                <AppConfigProvider>
+                  <AgentAvailabilityProvider>
+                    <RecoilRoot>
+                      <NavigationProvider>
+                        <ProfilesProvider>
+                          <AppContent />
+                        </ProfilesProvider>
+                      </NavigationProvider>
+                    </RecoilRoot>
+                  </AgentAvailabilityProvider>
+                </AppConfigProvider>
               </FeedbackProvider>
             </ServiceProvider>
           </AppConfigGate>

@@ -9,7 +9,6 @@ import { getAttachmentHostId } from "./attachment";
 import { HISTORY_LABELS } from "./history/labels";
 import { buildNodeIndex, isNodeFrozen } from "./lock/frozen";
 import type { CogniteOrnate } from "./ornate";
-import { isOrnateSelectionDebugEnabled } from "./selection-debug";
 import type { OrnateShapeConfig } from "./shapes";
 import { applyTextResize, roundTextFontSize } from "./utils/text-resize";
 
@@ -489,16 +488,6 @@ export class OrnateTransformer extends Konva.Transformer {
   }
 
   setSelectedNodes = (highlightedNodes: Node<OrnateShapeConfig>[], additive = false) => {
-    if (isOrnateSelectionDebugEnabled()) {
-      log.debug(
-        "setSelectedNodes input:",
-        highlightedNodes.map((n) => ({
-          id: n.id(),
-          type: n.attrs?.type,
-          className: n.getClassName(),
-        }))
-      );
-    }
     const parsedHighlightedNodes = highlightedNodes.map((node) => {
       if (node.attrs.forceSelectGroup && node.attrs.groupId) {
         const groupNodeInStage = this.ornateInstance?.stage.find(`#${node.attrs.groupId}`)[0];
@@ -592,13 +581,6 @@ export class OrnateTransformer extends Konva.Transformer {
     } else {
       this.resizeEnabled(!anyFrozen);
       this.rotateEnabled(!anyFrozen);
-    }
-
-    if (isOrnateSelectionDebugEnabled()) {
-      log.debug(
-        "setSelectedNodes accepted:",
-        acceptedNodes.map((n) => ({ id: n.id(), type: n.attrs?.type }))
-      );
     }
 
     this.fire("nodes-update");

@@ -1,3 +1,4 @@
+import { patchListAndInvalidate } from "@/Blueprint/hooks/useMutation/optimisticListMutation";
 import { recordBlueprintNetworkShapeCountsFromOrnate } from "@/Blueprint/hooks/useQuery/blueprintNetworkFetchMeta";
 import {
   getFetchBlueprintDefinitionQueryKey,
@@ -67,9 +68,7 @@ export async function applyAccessCacheUpdates(
       bp.externalId === variables.externalId ? patchBlueprintReferenceAccess(bp, variables) : bp
     );
 
-  queryClient.setQueryData([useListBlueprintsName], updateList);
-  await queryClient.invalidateQueries({ queryKey: [useListBlueprintsName] });
-  queryClient.setQueryData([useListBlueprintsName], updateList);
+  await patchListAndInvalidate(queryClient, [useListBlueprintsName], updateList);
 
   queryClient.setQueryData(
     getFetchBlueprintDefinitionQueryKey(variables.externalId),
@@ -125,9 +124,7 @@ export async function applySaveBlueprintCacheUpdates(
         : bp
     );
 
-  queryClient.setQueryData([useListBlueprintsName], updateListName);
-  await queryClient.invalidateQueries({ queryKey: [useListBlueprintsName] });
-  queryClient.setQueryData([useListBlueprintsName], updateListName);
+  await patchListAndInvalidate(queryClient, [useListBlueprintsName], updateListName);
 
   // A definition fetch still in flight started before this save: its answer would overwrite the
   // saved graph (and bring back what the save removed).

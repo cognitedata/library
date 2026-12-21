@@ -83,23 +83,6 @@ import { RuleBundleDrawer } from "./RuleBundleDrawer";
 import { sortRulesByPriority } from "./RuleGroupDrawer";
 import { RuleStylePreview } from "./RuleStylePreview";
 import {
-  BundleCardBody,
-  BundleCardHeader,
-  BundleCardTitle,
-  CardRowActions,
-  DrawerWrapper,
-  GroupCardBody,
-  GroupCardHeader,
-  GroupCardTitle,
-  NestedRulesIndent,
-  RuleGroupHighlightWrapper,
-  SectionInfoButton,
-  SectionLabel,
-  SectionLabelRow,
-  SidebarCompactNewButton,
-  SidebarSectionHeader,
-} from "./elements";
-import {
   type RemovedRuleGroup,
   forgetRemovedRuleGroups,
   markRemovedRuleGroupsSaved,
@@ -207,7 +190,10 @@ export const RuleEvalIssuesPanel = () => {
       </Flex>
       {!isHidingIssues &&
         [...new Set(issues)].map((issue) => (
-          <Button key={issue} className="rule-set--issue">
+          <Button
+            key={issue}
+            className="mb-2 block h-auto w-full rounded-md bg-[#fef2f2] px-3 py-2 text-left text-[13px] whitespace-pre-wrap text-[#991b1b]"
+          >
             {issue} ({issues.filter((i) => i === issue).length})
           </Button>
         ))}
@@ -359,14 +345,20 @@ function SectionHeaderLabel({
   ariaLabel: string;
 }) {
   return (
-    <SectionLabelRow>
-      <SectionLabel>{label}</SectionLabel>
+    <div className="inline-flex min-w-0 items-center gap-1">
+      <span className="text-[11px] font-bold tracking-[0.06em] uppercase text-[#6b7280]">
+        {label}
+      </span>
       <Tooltip content={help} wrapped maxWidth={280}>
-        <SectionInfoButton role="img" aria-label={ariaLabel}>
+        <span
+          role="img"
+          aria-label={ariaLabel}
+          className="inline-flex shrink-0 cursor-help items-center justify-center leading-none text-[var(--cogs-text-color-secondary,#6b7280)]"
+        >
           <Icon type="Info" size={12} />
-        </SectionInfoButton>
+        </span>
       </Tooltip>
-    </SectionLabelRow>
+    </div>
   );
 }
 
@@ -459,7 +451,10 @@ function withImportedScope(groups: readonly RuleGroup[]): RuleGroup[] {
 }
 
 /** The group's saved scope under its name: "All time series", or the resources it is limited to. */
-function GroupScopeLine({ group, scopeView }: { group: RuleGroup; scopeView?: RuleScopeView }) {
+export function GroupScopeLine({
+  group,
+  scopeView,
+}: { group: RuleGroup; scopeView?: RuleScopeView }) {
   return (
     <RuleGroupScopeSummary
       group={group}
@@ -494,18 +489,27 @@ export const BundleRow = memo(
         : bundleNorm.enabled !== false;
     const a = actionsRef.current;
     return (
-      <div style={{ marginBottom: 8 }}>
-        <BundleCardHeader style={{ opacity: bundleEnabled ? 1 : 0.55 }}>
+      <div className="mb-2">
+        <div
+          className={`flex min-w-0 flex-nowrap items-center gap-2 rounded-t-lg border border-gray-200 bg-gray-100 px-3 py-2.5 ${
+            bundleEnabled ? "opacity-100" : "opacity-55"
+          }`}
+        >
           <Button
             type="ghost"
             size="small"
             icon={isOpen ? "ChevronDown" : "ChevronRight"}
             aria-label={isOpen ? "Collapse bundle" : "Expand bundle"}
-            style={{ flexShrink: 0 }}
+            className="shrink-0"
             onClick={() => a.setOpenBundles((o) => ({ ...o, [bundle.id]: !isOpen }))}
           />
-          <BundleCardTitle title={bundle.name}>{bundle.name}</BundleCardTitle>
-          <CardRowActions>
+          <span
+            title={bundle.name}
+            className="line-clamp-2 min-w-0 flex-1 break-words whitespace-normal text-sm leading-tight font-semibold"
+          >
+            {bundle.name}
+          </span>
+          <div className="flex shrink-0 items-center gap-0.5">
             <SwitchSlot
               saving={explicitSaveInProgress}
               flipped={evaluatingId === bundle.id}
@@ -553,10 +557,10 @@ export const BundleRow = memo(
                 </Tooltip>
               </>
             )}
-          </CardRowActions>
-        </BundleCardHeader>
+          </div>
+        </div>
         {isOpen && (
-          <BundleCardBody>
+          <div className="rounded-b-lg border border-t-0 border-gray-200 bg-[#fafafa] pt-2 pr-2 pb-3 pl-3">
             {(bundle.ruleGroupIds || []).map((gid) => {
               const g = groups.find((x) => x.id === gid);
               if (!g) return null;
@@ -565,28 +569,36 @@ export const BundleRow = memo(
               const effectiveGroupOff = !groupEnabled;
               const rules = sortRulesByPriority(g.rules || []);
               return (
-                <RuleGroupHighlightWrapper
+                <div
                   key={g.id}
                   data-rule-group-id={g.id}
-                  className={highlightedGroupId === g.id ? "rule-group--just-applied" : undefined}
-                  style={{ marginBottom: 8 }}
+                  className={`mb-2 rounded-lg transition-colors duration-1000 ${
+                    highlightedGroupId === g.id ? "rule-group--just-applied bg-green-500/25" : ""
+                  }`}
                 >
-                  <GroupCardHeader style={{ opacity: !groupEnabled ? 0.55 : 1 }}>
+                  <div
+                    className={`flex min-w-0 flex-nowrap items-start gap-2 rounded-t-md border border-gray-200 bg-white px-2.5 py-2 [&>div:first-of-type]:pt-[3px] ${
+                      !groupEnabled ? "opacity-55" : "opacity-100"
+                    }`}
+                  >
                     <Button
                       type="ghost"
                       size="small"
                       icon={gOpen ? "ChevronDown" : "ChevronRight"}
                       aria-label={gOpen ? "Collapse group" : "Expand group"}
-                      style={{ flexShrink: 0 }}
+                      className="shrink-0"
                       onClick={() => a.setOpenGroups((o) => ({ ...o, [g.id]: !gOpen }))}
                     />
-                    <div style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden" }}>
-                      <GroupCardTitle title={g.name} style={{ flex: "none" }}>
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <span
+                        title={g.name}
+                        className="line-clamp-2 min-w-0 flex-none break-words whitespace-normal text-sm leading-tight font-medium"
+                      >
                         {g.name}
-                      </GroupCardTitle>
+                      </span>
                       <GroupScopeLine group={g} scopeView={scopeView} />
                     </div>
-                    <CardRowActions>
+                    <div className="flex shrink-0 items-center gap-0.5">
                       <SwitchSlot
                         saving={explicitSaveInProgress}
                         flipped={evaluatingId === g.id}
@@ -638,14 +650,15 @@ export const BundleRow = memo(
                           </Tooltip>
                         </>
                       )}
-                    </CardRowActions>
-                  </GroupCardHeader>
+                    </div>
+                  </div>
                   {gOpen && (
-                    <GroupCardBody>
+                    <div className="rounded-b-md border border-t-0 border-gray-200 bg-gray-50 pt-2 pr-2 pb-2.5 pl-3.5">
                       {rules.map((rule) => {
                         const ruleEnabled = rule.enabled !== false;
                         return (
-                          <NestedRulesIndent
+                          <div
+                            className="mb-1.5 flex min-w-0 items-start gap-2 pl-1 [&>*:first-child]:mt-0.5 [&>*:first-child]:shrink-0"
                             key={rule.id}
                             style={{
                               opacity: !ruleEnabled || effectiveGroupOff ? 0.55 : 1,
@@ -667,7 +680,7 @@ export const BundleRow = memo(
                                 </span>
                               )}
                               <span
-                                className="rule-expression-label"
+                                className="min-w-0 flex-1 break-words text-[13px] leading-[1.45] text-gray-700 [overflow-wrap:anywhere]"
                                 title={rule.expression}
                                 style={{
                                   display: "block",
@@ -707,7 +720,7 @@ export const BundleRow = memo(
                                 }
                               />
                             </SwitchSlot>
-                          </NestedRulesIndent>
+                          </div>
                         );
                       })}
                       {hasEditAccess && (
@@ -720,12 +733,12 @@ export const BundleRow = memo(
                           New rule
                         </Button>
                       )}
-                    </GroupCardBody>
+                    </div>
                   )}
-                </RuleGroupHighlightWrapper>
+                </div>
               );
             })}
-          </BundleCardBody>
+          </div>
         )}
       </div>
     );
@@ -749,27 +762,35 @@ export const UngroupedGroupRow = memo(
     const rules = sortRulesByPriority(r.rules || []);
     const groupEnabled = r.enabled !== false;
     return (
-      <RuleGroupHighlightWrapper
+      <div
         data-rule-group-id={r.id}
-        className={highlightedGroupId === r.id ? "rule-group--just-applied" : undefined}
-        style={{ marginBottom: 8 }}
+        className={`mb-2 rounded-lg transition-colors duration-1000 ${
+          highlightedGroupId === r.id ? "rule-group--just-applied bg-green-500/25" : ""
+        }`}
       >
-        <GroupCardHeader style={{ opacity: groupEnabled ? 1 : 0.55 }}>
+        <div
+          className={`flex min-w-0 flex-nowrap items-start gap-2 rounded-t-md border border-gray-200 bg-white px-2.5 py-2 [&>div:first-of-type]:pt-[3px] ${
+            groupEnabled ? "opacity-100" : "opacity-55"
+          }`}
+        >
           <Button
             type="ghost"
             size="small"
             icon={isOpen ? "ChevronDown" : "ChevronRight"}
             aria-label={isOpen ? "Collapse group" : "Expand group"}
-            style={{ flexShrink: 0 }}
+            className="shrink-0"
             onClick={() => a.setOpenGroups((o) => ({ ...o, [r.id]: !isOpen }))}
           />
-          <div style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden" }}>
-            <GroupCardTitle title={r.name} style={{ flex: "none" }}>
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <span
+              title={r.name}
+              className="line-clamp-2 min-w-0 flex-none break-words whitespace-normal text-sm leading-tight font-medium"
+            >
               {r.name}
-            </GroupCardTitle>
+            </span>
             <GroupScopeLine group={r} scopeView={scopeView} />
           </div>
-          <CardRowActions>
+          <div className="flex shrink-0 items-center gap-0.5">
             <SwitchSlot
               saving={explicitSaveInProgress}
               flipped={evaluatingId === r.id}
@@ -817,14 +838,15 @@ export const UngroupedGroupRow = memo(
                 </Tooltip>
               </>
             )}
-          </CardRowActions>
-        </GroupCardHeader>
+          </div>
+        </div>
         {isOpen && (
-          <GroupCardBody>
+          <div className="rounded-b-md border border-t-0 border-gray-200 bg-gray-50 pt-2 pr-2 pb-2.5 pl-3.5">
             {rules.map((rule) => {
               const ruleEnabled = rule.enabled !== false;
               return (
-                <NestedRulesIndent
+                <div
+                  className="mb-1.5 flex min-w-0 items-start gap-2 pl-1 [&>*:first-child]:mt-0.5 [&>*:first-child]:shrink-0"
                   key={rule.id}
                   style={{ opacity: !ruleEnabled || !groupEnabled ? 0.55 : 1 }}
                 >
@@ -844,7 +866,7 @@ export const UngroupedGroupRow = memo(
                       </span>
                     )}
                     <span
-                      className="rule-expression-label"
+                      className="min-w-0 flex-1 break-words text-[13px] leading-[1.45] text-gray-700 [overflow-wrap:anywhere]"
                       title={rule.expression}
                       style={{
                         display: "block",
@@ -876,7 +898,7 @@ export const UngroupedGroupRow = memo(
                       onChange={(checked) => a.handleToggleRuleSwitch(r, rule.id, checked)}
                     />
                   </SwitchSlot>
-                </NestedRulesIndent>
+                </div>
               );
             })}
             {hasEditAccess && (
@@ -889,9 +911,9 @@ export const UngroupedGroupRow = memo(
                 New rule
               </Button>
             )}
-          </GroupCardBody>
+          </div>
         )}
-      </RuleGroupHighlightWrapper>
+      </div>
     );
   },
   areUngroupedGroupRowPropsEqual
@@ -942,9 +964,7 @@ const RuleGroupsDrawerInner = () => {
     if (!v) return undefined;
     return v.export();
   }, [ornateViewer]);
-  const { buildContextPreamble } = useBlueprintAgentContext({
-    getLiveOrnateExport,
-  });
+  const { buildContextPreamble } = useBlueprintAgentContext();
   const blueprintAgentId = useBlueprintAgentId();
 
   type RuleGroupModalConfig = {
@@ -1491,21 +1511,30 @@ const RuleGroupsDrawerInner = () => {
     });
   };
 
-  const onDeleteRuleGroup = (ruleGroup: RuleGroup) => {
-    const bp = getLatestBlueprint();
-    if (!bp) return;
-    const nextRuleGroups = bp.ruleGroups?.filter((r) => r.id !== ruleGroup.id);
-    const nextBundles = (bp.ruleBundles || []).map((b) => ({
-      ...b,
-      ruleGroupIds: (b.ruleGroupIds || []).filter((id) => id !== ruleGroup.id),
-    }));
-    const nextShapeRuleGroups = pruneRuleGroupIdFromShapeRuleGroups(
-      bp.shapeRuleGroups ?? {},
-      ruleGroup.id
-    );
+  const removeFromBlueprint = (params: {
+    bp: BlueprintDefinition;
+    removedIds: string[];
+    nextRuleGroups: RuleGroup[] | undefined;
+    nextBundles: RuleBundle[];
+    nextShapeRuleGroups: Record<string, string[]>;
+    label: string;
+    dedupeId: string;
+    restoreSpec: Parameters<typeof restoreRemovedRuleGraph>[2];
+    onRetry: () => void;
+  }) => {
+    const {
+      bp,
+      removedIds,
+      nextRuleGroups,
+      nextBundles,
+      nextShapeRuleGroups,
+      label,
+      dedupeId,
+      restoreSpec,
+      onRetry,
+    } = params;
     // Remembered until DMS agrees: a save already running, or a refetch that started before this
     // delete, still carries the group and must not bring it back.
-    const removedIds = [ruleGroup.id];
     updateRemovedGroups((entries) => recordRemovedRuleGroups(entries, removedIds));
     blueprintService?.markRuleGroupsRemoved?.(bp.externalId, removedIds);
     const confirmed = persistStructuralChange({
@@ -1519,7 +1548,7 @@ const RuleGroupsDrawerInner = () => {
       () => {
         updateRemovedGroups((entries) => markRemovedRuleGroupsSaved(entries, removedIds));
         toast?.showToast({
-          title: `Removed "${ruleGroup.name}" from this blueprint`,
+          title: `Removed "${label}" from this blueprint`,
           variant: "delete",
         });
       },
@@ -1528,17 +1557,33 @@ const RuleGroupsDrawerInner = () => {
         const latest = getLatestBlueprint();
         blueprintService?.markRuleGroupsRestored?.(bp.externalId, removedIds);
         if (latest) {
-          persistRestore(
-            ruleGroup.name,
-            ruleGroup.id,
-            restoreRemovedRuleGraph(bp, latest, { groupIds: [ruleGroup.id] })
-          );
+          persistRestore(label, dedupeId, restoreRemovedRuleGraph(bp, latest, restoreSpec));
         }
-        reportStructuralFailure(`Couldn't remove "${ruleGroup.name}"`, error, () =>
-          onDeleteRuleGroupRef.current(ruleGroup)
-        );
+        reportStructuralFailure(`Couldn't remove "${label}"`, error, onRetry);
       }
     );
+  };
+
+  const onDeleteRuleGroup = (ruleGroup: RuleGroup) => {
+    const bp = getLatestBlueprint();
+    if (!bp) return;
+    removeFromBlueprint({
+      bp,
+      removedIds: [ruleGroup.id],
+      nextRuleGroups: bp.ruleGroups?.filter((r) => r.id !== ruleGroup.id),
+      nextBundles: (bp.ruleBundles || []).map((b) => ({
+        ...b,
+        ruleGroupIds: (b.ruleGroupIds || []).filter((id) => id !== ruleGroup.id),
+      })),
+      nextShapeRuleGroups: pruneRuleGroupIdFromShapeRuleGroups(
+        bp.shapeRuleGroups ?? {},
+        ruleGroup.id
+      ),
+      label: ruleGroup.name,
+      dedupeId: ruleGroup.id,
+      restoreSpec: { groupIds: [ruleGroup.id] },
+      onRetry: () => onDeleteRuleGroupRef.current(ruleGroup),
+    });
   };
   const onDeleteRuleGroupRef = useRef(onDeleteRuleGroup);
   onDeleteRuleGroupRef.current = onDeleteRuleGroup;
@@ -1587,48 +1632,41 @@ const RuleGroupsDrawerInner = () => {
       nextShapeRuleGroups = pruneRuleGroupIdFromShapeRuleGroups(nextShapeRuleGroups, gid);
     }
 
-    const nextRuleGroups = latestGroups.filter((r) => !idsToRemoveFromBlueprint.has(r.id));
-    const nextBundles = latestBundles.filter((b) => b.id !== bundleId);
-
-    const removedIds = [...idsToRemoveFromBlueprint];
-    updateRemovedGroups((entries) => recordRemovedRuleGroups(entries, removedIds));
-    blueprintService?.markRuleGroupsRemoved?.(bp.externalId, removedIds);
-    const confirmed = persistStructuralChange({
-      ...bp,
-      ruleGroups: nextRuleGroups,
-      ruleBundles: nextBundles,
-      shapeRuleGroups: nextShapeRuleGroups,
+    removeFromBlueprint({
+      bp,
+      removedIds: [...idsToRemoveFromBlueprint],
+      nextRuleGroups: latestGroups.filter((r) => !idsToRemoveFromBlueprint.has(r.id)),
+      nextBundles: latestBundles.filter((b) => b.id !== bundleId),
+      nextShapeRuleGroups,
+      label: bundle.name,
+      dedupeId: bundleId,
+      restoreSpec: { groupIds: idsToRemoveFromBlueprint, bundleIds: [bundleId] },
+      onRetry: () => handleDeleteBundleRef.current(bundleId),
     });
-    confirmed.then(
-      () => {
-        updateRemovedGroups((entries) => markRemovedRuleGroupsSaved(entries, removedIds));
-        toast?.showToast({
-          title: `Removed "${bundle.name}" from this blueprint`,
-          variant: "delete",
-        });
-      },
-      (error: Error) => {
-        updateRemovedGroups((entries) => forgetRemovedRuleGroups(entries, removedIds));
-        const latest = getLatestBlueprint();
-        blueprintService?.markRuleGroupsRestored?.(bp.externalId, removedIds);
-        if (latest) {
-          persistRestore(
-            bundle.name,
-            bundleId,
-            restoreRemovedRuleGraph(bp, latest, {
-              groupIds: idsToRemoveFromBlueprint,
-              bundleIds: [bundleId],
-            })
-          );
-        }
-        reportStructuralFailure(`Couldn't remove "${bundle.name}"`, error, () =>
-          handleDeleteBundleRef.current(bundleId)
-        );
-      }
-    );
   };
   const handleDeleteBundleRef = useRef(handleDeleteBundle);
   handleDeleteBundleRef.current = handleDeleteBundle;
+
+  // Switching a group on brings all of its rules on; individual rules were left off
+  // while it was off, and a group with every rule off counts as off.
+  const turnOn = (g: RuleGroup): RuleGroup => ({
+    ...g,
+    enabled: true,
+    rules: (g.rules || []).map((r) => ({ ...r, enabled: true })),
+  });
+
+  const applyReconciled = (
+    bp: BlueprintDefinition,
+    nextGroups: RuleGroup[],
+    nextBundles: RuleBundle[]
+  ) => {
+    const reconciled = reconcileToggleHierarchy(nextGroups, nextBundles);
+    applyToggle(bp, {
+      ...bp,
+      ruleGroups: reconciled.ruleGroups,
+      ruleBundles: reconciled.ruleBundles,
+    });
+  };
 
   const handleToggleBundleSwitch = (bundle: RuleBundle, on: boolean) => {
     if (explicitSaveInProgress) return;
@@ -1640,26 +1678,13 @@ const RuleGroupsDrawerInner = () => {
     const latestBundles = bp.ruleBundles || [];
     const gset = new Set(bundle.ruleGroupIds || []);
 
-    let nextGroups = latestGroups;
-    if (gset.size > 0) {
-      nextGroups = latestGroups.map((g) => {
-        if (!gset.has(g.id)) return g;
-        return {
-          ...g,
-          enabled: on,
-          rules: on ? (g.rules || []).map((r) => ({ ...r, enabled: true })) : g.rules,
-        };
-      });
-    }
+    const nextGroups =
+      gset.size > 0
+        ? latestGroups.map((g) => (!gset.has(g.id) ? g : on ? turnOn(g) : { ...g, enabled: false }))
+        : latestGroups;
 
     const nextBundles = latestBundles.map((b) => (b.id === bundle.id ? toggled : b));
-    const reconciled = reconcileToggleHierarchy(nextGroups, nextBundles);
-
-    applyToggle(bp, {
-      ...bp,
-      ruleBundles: reconciled.ruleBundles,
-      ruleGroups: reconciled.ruleGroups,
-    });
+    applyReconciled(bp, nextGroups, nextBundles);
   };
 
   const handleToggleBundle = (bundle: RuleBundle, e: React.MouseEvent) => {
@@ -1681,19 +1706,8 @@ const RuleGroupsDrawerInner = () => {
       }
 
       const nextGroups = latestGroups.map((g) => {
-        if (targetGroupIds.has(g.id)) {
-          return {
-            ...g,
-            enabled: true,
-            rules: (g.rules || []).map((r) => ({ ...r, enabled: true })),
-          };
-        }
-        if (otherBundledGroupIds.has(g.id)) {
-          return {
-            ...g,
-            enabled: false,
-          };
-        }
+        if (targetGroupIds.has(g.id)) return turnOn(g);
+        if (otherBundledGroupIds.has(g.id)) return { ...g, enabled: false };
         return g;
       });
 
@@ -1702,13 +1716,7 @@ const RuleGroupsDrawerInner = () => {
         enabled: b.id === bundle.id,
       }));
 
-      const reconciled = reconcileToggleHierarchy(nextGroups, nextBundles);
-
-      applyToggle(bp, {
-        ...bp,
-        ruleBundles: reconciled.ruleBundles,
-        ruleGroups: reconciled.ruleGroups,
-      });
+      applyReconciled(bp, nextGroups, nextBundles);
       return;
     }
     handleToggleBundleSwitch(bundle, bundle.enabled === false);
@@ -1726,24 +1734,10 @@ const RuleGroupsDrawerInner = () => {
     const latestGroups = bp.ruleGroups || [];
     const latestBundles = bp.ruleBundles || [];
     const nextGroups = latestGroups.map((g) =>
-      g.id !== group.id
-        ? g
-        : {
-            ...g,
-            enabled: on,
-            // Switching a group on brings all of its rules on; individual rules were left off
-            // while it was off, and a group with every rule off counts as off.
-            rules: on ? (g.rules || []).map((r) => ({ ...r, enabled: true })) : g.rules,
-          }
+      g.id !== group.id ? g : on ? turnOn(g) : { ...g, enabled: false }
     );
 
-    const reconciled = reconcileToggleHierarchy(nextGroups, latestBundles);
-
-    applyToggle(bp, {
-      ...bp,
-      ruleGroups: reconciled.ruleGroups,
-      ruleBundles: reconciled.ruleBundles,
-    });
+    applyReconciled(bp, nextGroups, latestBundles);
   };
 
   const handleToggleRuleSwitch = (
@@ -1774,15 +1768,7 @@ const RuleGroupsDrawerInner = () => {
           }
         : undefined,
     });
-    const reconciled = reconcileToggleHierarchy(
-      result.ruleGroups as RuleGroup[],
-      result.ruleBundles as RuleBundle[]
-    );
-    applyToggle(bp, {
-      ...bp,
-      ruleGroups: reconciled.ruleGroups,
-      ruleBundles: reconciled.ruleBundles,
-    });
+    applyReconciled(bp, result.ruleGroups as RuleGroup[], result.ruleBundles as RuleBundle[]);
   };
 
   const handleToggleGroup = (group: RuleGroup, e: React.MouseEvent, clickedBundle?: RuleBundle) => {
@@ -1801,19 +1787,8 @@ const RuleGroupsDrawerInner = () => {
         // Solo within targetBundle only
         const sameBundleGroupIds = new Set(targetBundle.ruleGroupIds ?? []);
         nextGroups = latestGroups.map((g) => {
-          if (g.id === group.id) {
-            return {
-              ...g,
-              enabled: true,
-              rules: (g.rules || []).map((r) => ({ ...r, enabled: true })),
-            };
-          }
-          if (sameBundleGroupIds.has(g.id)) {
-            return {
-              ...g,
-              enabled: false,
-            };
-          }
+          if (g.id === group.id) return turnOn(g);
+          if (sameBundleGroupIds.has(g.id)) return { ...g, enabled: false };
           // Other bundles and their groups are untouched
           return g;
         });
@@ -1821,32 +1796,14 @@ const RuleGroupsDrawerInner = () => {
         // Group not in any bundle: solo among ungrouped groups only; bundled groups untouched
         const inBundleSet = groupIdsInBundles(latestBundles);
         nextGroups = latestGroups.map((g) => {
-          if (g.id === group.id) {
-            return {
-              ...g,
-              enabled: true,
-              rules: (g.rules || []).map((r) => ({ ...r, enabled: true })),
-            };
-          }
-          if (!inBundleSet.has(g.id)) {
-            // Other ungrouped group
-            return {
-              ...g,
-              enabled: false,
-            };
-          }
+          if (g.id === group.id) return turnOn(g);
+          if (!inBundleSet.has(g.id)) return { ...g, enabled: false };
           // Bundled groups untouched
           return g;
         });
       }
 
-      const reconciled = reconcileToggleHierarchy(nextGroups, latestBundles);
-
-      applyToggle(bp, {
-        ...bp,
-        ruleGroups: reconciled.ruleGroups,
-        ruleBundles: reconciled.ruleBundles,
-      });
+      applyReconciled(bp, nextGroups, latestBundles);
     } else {
       handleToggleGroupSwitch(group, clickedBundle, group.enabled === false);
     }
@@ -2286,16 +2243,7 @@ const RuleGroupsDrawerInner = () => {
         {ruleGroupModalElement}
         {deleteConfirmDialogsElement}
         <EvalCompleteSaveTrigger onEvalComplete={handleEvalComplete} />
-        <DrawerWrapper
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            flex: 1,
-            minHeight: 0,
-            height: "100%",
-            overflow: "hidden",
-          }}
-        >
+        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
           <ImportRulesTabbedPanel
             blueprintExternalId={blueprint.externalId}
             linkedGroupIds={ruleGroups.map((g) => g.id)}
@@ -2310,7 +2258,7 @@ const RuleGroupsDrawerInner = () => {
             onImportBundle={handleImportBundle}
             onClose={() => setImportModalOpen(false)}
           />
-        </DrawerWrapper>
+        </div>
       </>
     );
   }
@@ -2323,22 +2271,16 @@ const RuleGroupsDrawerInner = () => {
           {ruleGroupModalElement}
           {deleteConfirmDialogsElement}
           <EvalCompleteSaveTrigger onEvalComplete={handleEvalComplete} />
-          <DrawerWrapper>
+          <div>
             <Flex
               alignItems="center"
               justifyContent="center"
-              style={{
-                width: "100%",
-                minHeight: 120,
-                padding: 24,
-                color: "var(--cogs-text-color-secondary)",
-                gap: 8,
-              }}
+              className="min-h-[120px] w-full gap-2 p-6 text-[var(--cogs-text-color-secondary)]"
             >
               <Icon type="Loader" />
               <span>Loading bundle…</span>
             </Flex>
-          </DrawerWrapper>
+          </div>
         </>
       );
     }
@@ -2347,7 +2289,7 @@ const RuleGroupsDrawerInner = () => {
         {ruleGroupModalElement}
         {deleteConfirmDialogsElement}
         <EvalCompleteSaveTrigger onEvalComplete={handleEvalComplete} />
-        <DrawerWrapper>
+        <div>
           <RuleBundleDrawer
             bundle={bundle}
             allRuleGroups={ruleGroups}
@@ -2362,7 +2304,7 @@ const RuleGroupsDrawerInner = () => {
             }
             onFinish={() => setSelectedBundleId(undefined)}
           />
-        </DrawerWrapper>
+        </div>
       </>
     );
   }
@@ -2372,9 +2314,9 @@ const RuleGroupsDrawerInner = () => {
       {ruleGroupModalElement}
       {deleteConfirmDialogsElement}
       <EvalCompleteSaveTrigger onEvalComplete={handleEvalComplete} />
-      <DrawerWrapper>
+      <div>
         <div className="relative">
-          <Title level={3} style={{ padding: "24px 16px 8px" }}>
+          <Title level={3} className="px-4 pt-6 pb-2">
             Manage Rules
           </Title>
           <RuleStatus saving={explicitSaveInProgress} />
@@ -2382,27 +2324,31 @@ const RuleGroupsDrawerInner = () => {
         <p className="m-0 px-4 pb-3 text-xs text-muted-foreground">{soloHint}</p>
 
         {hasEditAccess && blueprintService && (
-          <Flex gap={8} style={{ padding: "0 16px 12px", flexWrap: "wrap" }}>
+          <Flex gap={8} className="flex-wrap px-4 pb-3">
             <Button type="secondary" size="small" onClick={() => setImportModalOpen(true)}>
               Import
             </Button>
           </Flex>
         )}
 
-        <SidebarSectionHeader>
+        <div className="mb-2.5 flex min-h-5 items-center justify-between gap-2 px-4 pt-1">
           <SectionHeaderLabel
             label="Bundles"
             help={RULE_BUNDLE_SECTION_HELP}
             ariaLabel="About rule bundles"
           />
           {hasEditAccess && (
-            <SidebarCompactNewButton
+            <Button
+              type="primary"
+              size="small"
+              icon="Add"
               aria-label="New bundle"
               title="New bundle"
+              className="!inline-flex !h-[22px] !min-h-0 !w-[22px] !min-w-0 !items-center !justify-center !rounded-full !border-none !p-0 !text-[0px] transition-colors duration-150 [&_.cogs-icon]:!w-[14px] [&_svg]:h-[14px] [&_svg]:w-[14px]"
               onClick={handleNewBundle}
             />
           )}
-        </SidebarSectionHeader>
+        </div>
         <EmptyState visible={ruleBundles.length === 0} message="No bundles" icon="Folder" />
         {ruleBundles.map((bundle) => (
           <BundleRow
@@ -2420,20 +2366,24 @@ const RuleGroupsDrawerInner = () => {
           />
         ))}
 
-        <SidebarSectionHeader style={{ marginTop: 12 }}>
+        <div className="mt-3 mb-2.5 flex min-h-5 items-center justify-between gap-2 px-4 pt-1">
           <SectionHeaderLabel
             label="Rule groups"
             help={RULE_GROUP_SECTION_HELP}
             ariaLabel="About rule groups"
           />
           {hasEditAccess && (
-            <SidebarCompactNewButton
+            <Button
+              type="primary"
+              size="small"
+              icon="Add"
               aria-label="New rule group"
               title="New rule group"
+              className="!inline-flex !h-[22px] !min-h-0 !w-[22px] !min-w-0 !items-center !justify-center !rounded-full !border-none !p-0 !text-[0px] transition-colors duration-150 [&_.cogs-icon]:!w-[14px] [&_svg]:h-[14px] [&_svg]:w-[14px]"
               onClick={handleNewRuleGroup}
             />
           )}
-        </SidebarSectionHeader>
+        </div>
         <EmptyState
           visible={ungroupedGroups.length === 0}
           message="No rule groups"
@@ -2454,7 +2404,7 @@ const RuleGroupsDrawerInner = () => {
         ))}
 
         <RuleEvalIssuesPanel />
-      </DrawerWrapper>
+      </div>
     </>
   );
 };

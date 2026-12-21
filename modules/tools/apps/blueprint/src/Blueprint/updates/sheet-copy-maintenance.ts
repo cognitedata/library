@@ -6,7 +6,6 @@ import {
 } from "@/Blueprint/service/sheet-copy.service";
 import type { CogniteOrnate } from "@/ornate/ornate";
 import { pinDisplayedVersion } from "@/ornate/shapes/file-url/file-url";
-import { sheetCopiesEnabled } from "@/ornate/shapes/file-url/sheet-copy-view";
 import { getHttpStatus } from "@/utils/cdf/dms-concurrency";
 import { createLogger } from "@/utils/logger";
 import type { CogniteClient } from "@cognite/sdk";
@@ -64,7 +63,6 @@ export function maintainSheetCopies(
   notifyDenied?: () => void
 ) {
   let active = true;
-  let listening = false;
   let deniedShown = false;
   const seen = new WeakSet<Konva.Node>();
   let retries = 0;
@@ -148,17 +146,13 @@ export function maintainSheetCopies(
   const add = (event: { child?: Konva.Node }) => {
     if (event.child?.attrs.type === "FILE_URL") run(event.child);
   };
-  void sheetCopiesEnabled(client).then((enabled) => {
-    if (!active || !enabled) return;
-    ornate.layers.main.on("add.sheetCopies", add);
-    ornate.stage.on("fileUrlRasterReady.sheetCopies", scan);
-    listening = true;
-    scan();
-  });
+  if (typeof ornate.layers?.main?.on !== "function") return () => {};
+  ornate.layers.main.on("add.sheetCopies", add);
+  ornate.stage.on("fileUrlRasterReady.sheetCopies", scan);
+  scan();
   return () => {
     active = false;
     if (retryTimer) clearTimeout(retryTimer);
-    if (!listening) return;
     ornate.layers.main.off("add.sheetCopies", add);
     ornate.stage.off("fileUrlRasterReady.sheetCopies", scan);
   };

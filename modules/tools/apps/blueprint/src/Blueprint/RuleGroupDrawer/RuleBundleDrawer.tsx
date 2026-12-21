@@ -1,127 +1,13 @@
 import { useIsSuperUser } from "@/Blueprint/hooks/useIsSuperUser";
-import type { RuleBundle, RuleGroup, RuleOutput } from "@/Blueprint/typings";
+import type { RuleBundle, RuleGroup } from "@/Blueprint/typings";
 import { normalizeRuleBundle } from "@/Blueprint/utils/normalize-rule-bundle";
 import { DisabledReasonTooltip } from "@/components/DisabledReasonTooltip";
+import { RuleRow } from "@/pages/RuleLibrary/ruleLibraryRowUi";
 import { Button, Flex, Select, Switch, Title, Tooltip } from "@cognite/cogs.js";
 import { useMemo, useState } from "react";
-import styled from "styled-components";
 
 import { EditableInput } from "./RuleGroupDrawer";
-
-const BundleMemberCard = styled.div`
-  margin-bottom: 8px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
-  overflow: hidden;
-`;
-
-function resolveColor(output: RuleOutput | undefined): { fill?: string; stroke?: string } {
-  if (!output) return {};
-  return { fill: output.fill, stroke: output.stroke };
-}
-
-function BundleMemberScopeSummary({ group }: { group: RuleGroup }) {
-  /** Rule-group `tags` are historian time series external IDs only — never asset ids. */
-  const linkedTsExternalIds = (group.tags ?? []).map((t) => t.trim()).filter((t) => t.length > 0);
-  const hasLinkedTs = linkedTsExternalIds.length > 0;
-
-  return (
-    <div
-      style={{
-        marginBottom: 10,
-        paddingBottom: 10,
-        borderBottom: "1px solid #e5e7eb",
-        fontSize: 12,
-      }}
-    >
-      <div style={{ marginBottom: 8 }}>
-        <div style={{ fontWeight: 600, color: "#374151", marginBottom: 4 }}>Time series</div>
-        {hasLinkedTs ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-            {linkedTsExternalIds.map((externalId) => (
-              <span
-                key={externalId}
-                title={externalId}
-                style={{
-                  maxWidth: "100%",
-                  fontSize: 11,
-                  fontFamily: "monospace",
-                  background: "#e0e7ff",
-                  color: "#1e3a8a",
-                  borderRadius: 4,
-                  padding: "2px 8px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {externalId}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span style={{ color: "#6b7280" }}>No linked time series tags.</span>
-        )}
-      </div>
-      <div>
-        <div style={{ fontWeight: 600, color: "#374151", marginBottom: 4 }}>Assets</div>
-        {hasLinkedTs ? (
-          <span style={{ color: "#6b7280", fontStyle: "italic" }}>
-            Does not apply to asset shapes (time-series–scoped group).
-          </span>
-        ) : (
-          <span style={{ color: "#6b7280" }}>
-            Applies to asset shapes on a blueprint when imported.
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function BundleRuleRow({ rule, idx }: { rule: RuleGroup["rules"][number]; idx: number }) {
-  const { fill, stroke } = resolveColor(rule.output);
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, minHeight: 24 }}>
-      <span style={{ color: "#9ca3af", minWidth: 20, flexShrink: 0 }}>{idx + 1}.</span>
-      {fill ? (
-        <span
-          title={`Fill: ${fill}${stroke ? ` / Outline: ${stroke}` : ""}`}
-          style={{
-            display: "inline-block",
-            width: 12,
-            height: 12,
-            borderRadius: 3,
-            background: fill,
-            border: `2px solid ${stroke ?? fill}`,
-            flexShrink: 0,
-          }}
-        />
-      ) : null}
-      <code
-        style={{
-          flex: "1 1 auto",
-          fontFamily: "monospace",
-          fontSize: 12,
-          background: "#f3f4f6",
-          borderRadius: 4,
-          padding: "2px 8px",
-          color: "#374151",
-          whiteSpace: "pre-wrap",
-          wordBreak: "break-all",
-        }}
-      >
-        {rule.expression}
-      </code>
-      {rule.output?.text ? (
-        <span style={{ fontSize: 11, color: "#6b7280", flexShrink: 0 }}>
-          → "{rule.output.text}"
-        </span>
-      ) : null}
-    </div>
-  );
-}
+import { GroupScopeLine } from "./RuleGroupsDrawer";
 
 type BundleMemberGroupRowProps = {
   group: RuleGroup;
@@ -174,29 +60,16 @@ function BundleMemberGroupRow({
   };
 
   return (
-    <BundleMemberCard>
-      <div style={{ display: "flex", alignItems: "center", padding: "10px 12px", gap: 8 }}>
+    <div className="mb-2 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+      <div className="flex items-center gap-2 px-3 py-2.5">
         <button
           type="button"
           onClick={handleToggle}
           title={expanded ? "Collapse conditions" : "Expand conditions"}
           aria-expanded={expanded}
-          style={{
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 24,
-            height: 24,
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "#6b7280",
-            transform: expanded ? "rotate(90deg)" : "rotate(0deg)",
-            transition: "transform 150ms ease",
-            borderRadius: 4,
-            padding: 0,
-          }}
+          className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent p-0 text-gray-500 transition-transform duration-150 ${
+            expanded ? "rotate-90" : "rotate-0"
+          }`}
         >
           ▶
         </button>
@@ -204,38 +77,20 @@ function BundleMemberGroupRow({
         <button
           type="button"
           onClick={handleToggle}
-          style={{
-            flex: "1 1 auto",
-            minWidth: 0,
-            cursor: "pointer",
-            border: "none",
-            background: "none",
-            padding: 0,
-            font: "inherit",
-            textAlign: "left",
-          }}
+          className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left [font:inherit]"
         >
-          <span style={{ fontSize: 14, fontWeight: 500, color: "#111827" }} title={group.name}>
+          <span className="text-sm font-medium text-gray-900" title={group.name}>
             {group.name}
           </span>
           {ruleCount !== null && (
-            <span
-              style={{
-                marginLeft: 8,
-                fontSize: 11,
-                color: "#6b7280",
-                background: "#f3f4f6",
-                borderRadius: 10,
-                padding: "1px 7px",
-              }}
-            >
+            <span className="ml-2 rounded-[10px] bg-gray-100 px-[7px] py-px text-[11px] text-gray-500">
               {ruleCount} {ruleCount === 1 ? "rule" : "rules"}
             </span>
           )}
         </button>
 
         {hasEditAccess && (
-          <Flex gap={8} alignItems="center" style={{ flexShrink: 0 }}>
+          <Flex gap={8} alignItems="center" className="shrink-0">
             {onEditRuleGroupInBundle ? (
               <Tooltip content="Edit">
                 <Button
@@ -279,32 +134,24 @@ function BundleMemberGroupRow({
       </div>
 
       {expanded && (
-        <div
-          style={{
-            borderTop: "1px solid #f3f4f6",
-            background: "#fafafa",
-            padding: "8px 16px 12px 44px",
-          }}
-        >
-          <BundleMemberScopeSummary group={scopeGroup} />
+        <div className="border-t border-gray-100 bg-[#fafafa] pt-2 pr-4 pb-3 pl-11">
+          <div className="mb-2.5 border-b border-gray-200 pb-2.5">
+            <GroupScopeLine group={scopeGroup} />
+          </div>
           {loading ? (
-            <p style={{ margin: 0, fontSize: 13, color: "#9ca3af", fontStyle: "italic" }}>
-              Loading conditions…
-            </p>
+            <p className="m-0 text-[13px] italic text-gray-400">Loading conditions…</p>
           ) : rules.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13, color: "#9ca3af", fontStyle: "italic" }}>
-              No conditions defined.
-            </p>
+            <p className="m-0 text-[13px] italic text-gray-400">No conditions defined.</p>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="flex flex-col gap-1.5">
               {rules.map((rule, idx) => (
-                <BundleRuleRow key={rule.id} rule={rule} idx={idx} />
+                <RuleRow key={rule.id} rule={rule} idx={idx} />
               ))}
             </div>
           )}
         </div>
       )}
-    </BundleMemberCard>
+    </div>
   );
 }
 
@@ -363,45 +210,24 @@ export const RuleBundleDrawer = ({
   }, [allRuleGroups, bundle.ruleGroupIds]);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        padding: "0 12px 24px",
-        maxWidth: 560,
-        width: "100%",
-        margin: "0 auto",
-      }}
-    >
-      <Flex alignItems="center" justifyContent="space-between" style={{ padding: "16px 0" }}>
+    <div className="mx-auto flex w-full max-w-[560px] flex-col px-3 pb-6">
+      <Flex alignItems="center" justifyContent="space-between" className="py-4">
         <Tooltip content="Back">
           <Button type="ghost" icon="ArrowLeft" aria-label="Back" onClick={onBack} />
         </Tooltip>
-        <Title level={3} style={{ flex: 1, textAlign: "center", margin: 0 }}>
+        <Title level={3} className="!m-0 flex-1 text-center">
           <EditableInput
             value={bundle.name}
             onValueChange={(name) => onUpdate({ ...bundle, name })}
             pencilAriaLabel="Edit bundle name"
           />
         </Title>
-        <span style={{ width: 40 }} />
+        <span className="w-10" />
       </Flex>
 
       {isSuperUser && !libraryMode && (
-        <Flex
-          alignItems="center"
-          justifyContent="space-between"
-          gap={12}
-          style={{ marginTop: 16, minWidth: 0 }}
-        >
-          <span
-            style={{
-              flex: "1 1 auto",
-              minWidth: 0,
-              fontSize: 13,
-              color: "var(--cogs-text-color-secondary)",
-            }}
-          >
+        <Flex alignItems="center" justifyContent="space-between" gap={12} className="mt-4 min-w-0">
+          <span className="min-w-0 flex-1 text-[13px] text-[var(--cogs-text-color-secondary)]">
             Available to all blueprints (shows in Import from library)
           </span>
           <DisabledReasonTooltip reason={!hasEditAccess && "View only"}>
@@ -416,19 +242,9 @@ export const RuleBundleDrawer = ({
         </Flex>
       )}
 
-      <span
-        style={{
-          display: "block",
-          marginTop: 20,
-          marginBottom: 8,
-          fontWeight: 600,
-          fontSize: 13,
-        }}
-      >
-        Rule groups in bundle
-      </span>
+      <span className="mt-5 mb-2 block text-[13px] font-semibold">Rule groups in bundle</span>
       {memberGroups.length === 0 && (
-        <span style={{ fontSize: 13, opacity: 0.7 }}>
+        <span className="text-[13px] opacity-70">
           No groups yet. Add an existing group or create a new one.
         </span>
       )}
@@ -445,10 +261,8 @@ export const RuleBundleDrawer = ({
       ))}
 
       {hasEditAccess && assignableOptions.length > 0 && (
-        <div style={{ marginTop: 16 }}>
-          <span style={{ display: "block", marginBottom: 6, fontSize: 13 }}>
-            Add existing rule group
-          </span>
+        <div className="mt-4">
+          <span className="mb-1.5 block text-[13px]">Add existing rule group</span>
           <Select<string>
             placeholder="Choose a group…"
             options={assignableOptions}
@@ -460,17 +274,12 @@ export const RuleBundleDrawer = ({
       )}
 
       {hasEditAccess && (
-        <Button
-          type="secondary"
-          icon="Add"
-          style={{ marginTop: 16 }}
-          onClick={onCreateNewRuleGroupInBundle}
-        >
+        <Button type="secondary" icon="Add" className="mt-4" onClick={onCreateNewRuleGroupInBundle}>
           Create new rule group
         </Button>
       )}
 
-      <Flex justifyContent="center" gap={12} style={{ marginTop: 24 }}>
+      <Flex justifyContent="center" gap={12} className="mt-6">
         <Button type="primary" onClick={onFinish}>
           Finish
         </Button>

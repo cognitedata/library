@@ -33,14 +33,13 @@ import { TooltipScopeClass } from "@/cogs-compat/legacy-tooltip";
 import { DisabledReasonTooltip } from "@/components/DisabledReasonTooltip";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import type { OrnateExport } from "@/ornate";
-import { AtlasAgentService } from "@/services/atlas-agent/atlasAgent";
+import { runAgentTurn } from "@/services/atlas-agent/cdfHelper";
 import type { ToolExecutionResult } from "@/services/atlas-agent/toolHandlers";
 import { Button, Flex, Icon, Modal, Switch, Tooltip } from "@cognite/cogs.js";
 import type { CogniteClient } from "@cognite/sdk";
 import { IconSparkles } from "@tabler/icons-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRecoilValue } from "recoil";
-import styled, { createGlobalStyle } from "styled-components";
 
 import {
   type AiApplyMeta,
@@ -51,124 +50,15 @@ import {
   pendingActionToDrafts,
   scopeDraftFromAiMeta,
 } from "./ruleGroupAiUtils";
-const ModalBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-height: min(85vh, 820px);
-  overflow-y: auto;
-`;
-
-const ModalNameRow = styled(Flex)`
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-width: 0;
-`;
-
-const ModalNameField = styled.div`
-  flex: 1 1 auto;
-  min-width: 0;
-`;
-
-const GlobalToggleLabel = styled.span`
-  font-size: 12px;
-  line-height: 1;
-  color: var(--cogs-text-color-secondary);
-  white-space: nowrap;
-`;
-
-const GlobalToggleLabelGroup = styled(Flex)`
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-`;
-
-const GlobalToggleInfoButton = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  line-height: 1;
-  color: var(--cogs-text-color-secondary, #6b7280);
-  cursor: help;
-`;
 
 const GLOBAL_LIBRARY_TOGGLE_HELP =
   "When enabled, this rule group is saved to the global rule library. Other blueprints can import and reuse it from Import from library in the Rules sidebar.";
-
-const GuidanceText = styled.p`
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--cogs-text-color-secondary);
-`;
-
-const AiSection = styled.div`
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 12px;
-  background: #f9fafb;
-`;
-
-const AiExpandedBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
-`;
-
-const AiPromptTextarea = styled.textarea`
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  font-size: 14px;
-  border-radius: 4px;
-  border: 1px solid #d1d5db;
-  resize: vertical;
-  min-height: 72px;
-  font-family: inherit;
-`;
-
-const AiPromptTips = styled.div`
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--cogs-text-color-secondary, #6b7280);
-
-  strong {
-    font-weight: 600;
-    color: var(--cogs-text-color-primary, #374151);
-  }
-
-  ul {
-    margin: 6px 0 0;
-    padding-left: 18px;
-  }
-
-  li + li {
-    margin-top: 4px;
-  }
-
-  p {
-    margin: 8px 0 0;
-  }
-`;
-
-const ErrorBox = styled.div`
-  padding: 10px 12px;
-  border-radius: 4px;
-  background: #fee2e2;
-  border-left: 4px solid #ef4444;
-  font-size: 13px;
-  color: #991b1b;
-`;
 
 const RULE_GROUP_MODAL_CLASS = "rule-group-modal";
 /** Given to this modal's tooltips, which render in the tooltip layer outside the modal. */
 const RULE_GROUP_MODAL_TOOLTIP_CLASS = "rule-group-modal-tooltip";
 
-const RuleGroupModalHeaderStyle = createGlobalStyle`
+const RULE_GROUP_MODAL_GLOBAL_CSS = `
   .${RULE_GROUP_MODAL_CLASS} .cogs-modal-header {
     font-size: var(--cogs-t3-font-size, 24px);
     font-weight: 600;
@@ -176,7 +66,6 @@ const RuleGroupModalHeaderStyle = createGlobalStyle`
     letter-spacing: normal;
     color: var(--cogs-text-color-primary, #111827);
   }
-
   .${RULE_GROUP_MODAL_TOOLTIP_CLASS} .cogs-tooltip__content {
     display: inline-flex;
     align-items: center;
@@ -284,7 +173,6 @@ export function RuleGroupModal({
   const draftRuleGroups = useMemo(() => [draftGroup], [draftGroup]);
   const viewKinds = useRuleViewKinds(draftRuleGroups);
 
-  const agentServiceRef = useRef<AtlasAgentService | null>(null);
   const generateAbortedRef = useRef(false);
   const lastAiPreviewRef = useRef<BlueprintActionPreviewSpec | null>(null);
   const ctxRef = useRef({
@@ -318,7 +206,6 @@ export function RuleGroupModal({
     openingScopeRef.current = opening;
     setScopeDraft(opening);
     generateAbortedRef.current = false;
-    agentServiceRef.current = null;
   }, [visible, initialDraftGroup, expandAiOnOpen, isNew]);
 
   const handleClose = useCallback(() => {
@@ -342,31 +229,30 @@ export function RuleGroupModal({
     const targetHint = detectTargetHint(raw);
     const messageBody = `${buildContextPreamble("write", targetHint)}\n\n${CREATE_RULE_AI_TASK_PREFIX}\n\n---\n\n${raw}`;
 
-    agentServiceRef.current ??= new AtlasAgentService(sdk, agentId, {
-      extraClientTools: BLUEPRINT_CREATE_RULE_TOOLS,
-      routeClientTool: async (
-        toolName: string,
-        args: Record<string, unknown>
-      ): Promise<ToolExecutionResult | null> => {
-        const c = ctxRef.current;
-        const result = await dispatchBlueprintClientTool(toolName, args, {
-          blueprint: c.blueprint,
-          evaluation: c.evaluation,
-          appDmConfig: c.appDmConfig,
-          sdk,
-          getLiveOrnateExport,
-        });
-        const d = result?.data?.[0];
-        if (result && isBlueprintActionPreview(d) && d.actionType === "createRuleGroup") {
-          lastAiPreviewRef.current = d;
-        }
-        return result;
-      },
-    });
-
     try {
-      await agentServiceRef.current.sendMessageStreaming(messageBody, undefined, undefined, () => {
-        // optional stream chunks
+      await runAgentTurn({
+        client: sdk,
+        agentId,
+        userMessage: messageBody,
+        extraClientTools: BLUEPRINT_CREATE_RULE_TOOLS,
+        routeClientTool: async (
+          toolName: string,
+          args: Record<string, unknown>
+        ): Promise<ToolExecutionResult | null> => {
+          const c = ctxRef.current;
+          const result = await dispatchBlueprintClientTool(toolName, args, {
+            blueprint: c.blueprint,
+            evaluation: c.evaluation,
+            appDmConfig: c.appDmConfig,
+            sdk,
+            getLiveOrnateExport,
+          });
+          const d = result?.data?.[0];
+          if (result && isBlueprintActionPreview(d) && d.actionType === "createRuleGroup") {
+            lastAiPreviewRef.current = d;
+          }
+          return result;
+        },
       });
     } catch (e) {
       if (!generateAbortedRef.current) {
@@ -489,7 +375,7 @@ export function RuleGroupModal({
 
   return (
     <TooltipScopeClass.Provider value={RULE_GROUP_MODAL_TOOLTIP_CLASS}>
-      <RuleGroupModalHeaderStyle />
+      <style>{RULE_GROUP_MODAL_GLOBAL_CSS}</style>
       <Modal
         visible={visible}
         onCancel={handleClose}
@@ -513,28 +399,31 @@ export function RuleGroupModal({
           </DisabledReasonTooltip>,
         ]}
       >
-        <ModalBody>
-          <ModalNameRow>
-            <ModalNameField>
+        <div className="flex max-h-[min(85vh,820px)] flex-col gap-4 overflow-y-auto">
+          <div className="flex min-w-0 items-center justify-between gap-4">
+            <div className="min-w-0 flex-auto">
               <EditableInput
                 value={draftGroup.name}
                 onValueChange={(nextName) => setDraftGroup((g) => ({ ...g, name: nextName }))}
                 pencilAriaLabel="Edit rule group name"
               />
-            </ModalNameField>
+            </div>
             {showGlobalToggle && (
-              <Flex alignItems="center" gap={8} style={{ flexShrink: 0 }}>
-                <GlobalToggleLabelGroup>
-                  <GlobalToggleLabel>Add to global library</GlobalToggleLabel>
+              <Flex alignItems="center" gap={8} className="shrink-0">
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className="whitespace-nowrap text-xs leading-none text-[var(--cogs-text-color-secondary)]">
+                    Add to global library
+                  </span>
                   <Tooltip content={GLOBAL_LIBRARY_TOGGLE_HELP} wrapped maxWidth={280}>
-                    <GlobalToggleInfoButton
+                    <span
+                      className="inline-flex shrink-0 cursor-help items-center justify-center leading-none text-[var(--cogs-text-color-secondary,#6b7280)]"
                       role="img"
                       aria-label="About the add to global library toggle"
                     >
                       <Icon type="Info" size={12} />
-                    </GlobalToggleInfoButton>
+                    </span>
                   </Tooltip>
-                </GlobalToggleLabelGroup>
+                </div>
                 <Switch
                   name="rule-group-is-global"
                   size="small"
@@ -543,20 +432,20 @@ export function RuleGroupModal({
                 />
               </Flex>
             )}
-          </ModalNameRow>
+          </div>
 
           {showAiSection ? (
-            <GuidanceText>
+            <p className="m-0 text-[13px] leading-[1.5] text-[var(--cogs-text-color-secondary)]">
               Describe your rule in plain language to generate conditions with AI, then review and
               edit them in the Rules section below.
-            </GuidanceText>
+            </p>
           ) : null}
 
           {showAiSection && (
-            <AiSection>
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
               <Flex alignItems="center" justifyContent="space-between">
                 <Flex alignItems="center" gap={6}>
-                  <span style={{ fontWeight: 600, fontSize: 13 }}>Describe your rule with AI</span>
+                  <span className="text-[13px] font-semibold">Describe your rule with AI</span>
                   <IconSparkles size={16} color="#2563eb" aria-hidden />
                 </Flex>
                 <Button
@@ -568,16 +457,17 @@ export function RuleGroupModal({
                 />
               </Flex>
               {aiExpanded && (
-                <AiExpandedBody>
-                  <AiPromptTextarea
+                <div className="mt-2.5 flex flex-col gap-2.5">
+                  <textarea
                     id="rule-group-ai-prompt"
                     rows={3}
+                    className="box-border min-h-[72px] w-full resize-y rounded border border-gray-300 p-2.5 font-[inherit] text-sm"
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     placeholder='e.g. "Color asset shapes red when criticalRisk > 5 and green when criticalRisk ≤ 5"'
                     disabled={aiLoading}
                   />
-                  <AiPromptTips>
+                  <div className="m-0 text-xs leading-[1.45] text-[var(--cogs-text-color-secondary,#6b7280)] [&_li+li]:mt-1 [&_p]:mt-2 [&_p]:mb-0 [&_strong]:font-semibold [&_strong]:text-[var(--cogs-text-color-primary,#374151)] [&_ul]:mt-1.5 [&_ul]:mb-0 [&_ul]:pl-[18px]">
                     <strong>How to structure your prompt</strong>
                     <ul>
                       <li>
@@ -606,11 +496,11 @@ export function RuleGroupModal({
                       <strong>Relation:</strong> Color asset tags red if any linked work order has
                       status COMP, else green.
                     </p>
-                  </AiPromptTips>
+                  </div>
                   {aiLoading ? (
-                    <Flex alignItems="center" gap={8} style={{ padding: "8px 0" }}>
+                    <Flex alignItems="center" gap={8} className="py-2">
                       <Icon type="Loader" />
-                      <span style={{ fontSize: 13, color: "#374151" }}>Generating rule…</span>
+                      <span className="text-[13px] text-gray-700">Generating rule…</span>
                       <Button type="ghost" size="small" onClick={cancelAiGenerate}>
                         Cancel
                       </Button>
@@ -625,17 +515,21 @@ export function RuleGroupModal({
                       Generate
                     </Button>
                   )}
-                  {aiError ? <ErrorBox>{aiError}</ErrorBox> : null}
-                </AiExpandedBody>
+                  {aiError ? (
+                    <div className="rounded border-l-4 border-red-500 bg-red-100 px-3 py-2.5 text-[13px] text-red-800">
+                      {aiError}
+                    </div>
+                  ) : null}
+                </div>
               )}
-            </AiSection>
+            </div>
           )}
 
-          <GuidanceText>
+          <p className="m-0 text-[13px] leading-[1.5] text-[var(--cogs-text-color-secondary)]">
             {showAiSection
               ? "Or build rules manually in the Rules section below."
               : "Build rules manually in the Rules section below."}
-          </GuidanceText>
+          </p>
 
           <RuleGroupScopeEditor
             group={draftGroup}
@@ -665,7 +559,7 @@ export function RuleGroupModal({
             onUpdate={handleDrawerUpdate}
             onFinish={handleClose}
           />
-        </ModalBody>
+        </div>
       </Modal>
     </TooltipScopeClass.Provider>
   );

@@ -46,7 +46,3 @@ export function collectCanvasTsTags(source: OrnateShapeObject[] | undefined): Se
   }
   return tags;
 }
-
-export function normalizeTsExternalId(externalId: string | undefined | null): string {
-  return externalId != null ? String(externalId).trim() : "";
-}

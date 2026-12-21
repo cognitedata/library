@@ -128,23 +128,15 @@ function TagOverrideInput({
 
   if (value) {
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        <span style={{ color: "#065f46" }} title={value.externalId}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-emerald-800" title={value.externalId}>
           ✓ {value.name ?? value.externalId}
         </span>
         <Tooltip content="Clear">
           <button
             type="button"
             onClick={onClear}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: "#6b7280",
-              fontSize: 14,
-              lineHeight: 1,
-              padding: 0,
-            }}
+            className="cursor-pointer border-none bg-transparent p-0 text-sm leading-none text-gray-500"
             aria-label="Clear manual timeseries"
           >
             ×
@@ -155,7 +147,7 @@ function TagOverrideInput({
   }
 
   return (
-    <div ref={containerRef} style={{ position: "relative", minWidth: 180, maxWidth: 280 }}>
+    <div ref={containerRef} className="relative min-w-[180px] max-w-[280px]">
       <input
         type="search"
         placeholder="Search timeseries…"
@@ -168,36 +160,11 @@ function TagOverrideInput({
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
         }}
-        style={{
-          width: "100%",
-          fontSize: 12,
-          padding: "4px 8px",
-          border: "1px solid #d1d5db",
-          borderRadius: 4,
-          fontFamily: "inherit",
-        }}
+        className="w-full rounded border border-gray-300 px-2 py-1 font-inherit text-xs"
         autoComplete="off"
       />
       {open && filtered.length > 0 && (
-        <ul
-          style={{
-            position: "absolute",
-            zIndex: 5,
-            left: 0,
-            right: 0,
-            top: "100%",
-            margin: "2px 0 0",
-            padding: 0,
-            listStyle: "none",
-            maxHeight: 200,
-            overflowY: "auto",
-            background: "#fff",
-            border: "1px solid #e5e7eb",
-            borderRadius: 4,
-            boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-            fontSize: 11,
-          }}
-        >
+        <ul className="absolute top-full right-0 left-0 z-[5] m-0 mt-0.5 max-h-[200px] list-none overflow-y-auto rounded border border-gray-200 bg-white p-0 text-[11px] shadow-[0_4px_12px_rgba(0,0,0,0.1)]">
           {filtered.map((ts) => (
             <li key={ts.externalId}>
               <button
@@ -207,23 +174,11 @@ function TagOverrideInput({
                   setQ("");
                   setOpen(false);
                 }}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "6px 8px",
-                  border: "none",
-                  background: "none",
-                  cursor: "pointer",
-                  fontSize: 11,
-                  color: "#374151",
-                }}
+                className="block w-full cursor-pointer border-none bg-transparent px-2 py-1.5 text-left text-[11px] text-gray-700"
                 title={ts.externalId}
               >
                 {ts.name ?? ts.externalId}
-                <span style={{ color: "#9ca3af", display: "block", fontSize: 10 }}>
-                  {ts.externalId}
-                </span>
+                <span className="block text-[10px] text-gray-400">{ts.externalId}</span>
               </button>
             </li>
           ))}
@@ -308,177 +263,79 @@ export function ImportConfirmModal({
   }, [matched, ambiguousRemovals, manualOverrides]);
 
   return (
-    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "32px 24px" }}>
+    <div className="mx-auto max-w-[1100px] px-6 py-8">
       {/* Back button */}
       <button
         type="button"
         onClick={onCancel}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 20,
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontSize: 13,
-          color: "#6b7280",
-        }}
+        className="mb-5 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent text-[13px] text-gray-500"
       >
         ← Back to Rule Library
       </button>
 
-      <Title level={3} style={{ marginBottom: 4 }}>
+      <Title level={3} className="mb-1">
         Confirm Spreadsheet Import
       </Title>
-      <p style={{ margin: "0 0 20px", fontSize: 13, color: "#6b7280" }}>
+      <p className="m-0 mb-5 text-[13px] text-gray-500">
         {parsed.rows.length} rows parsed · {matchedCount} timeseries matched · {ambiguousCount}{" "}
         ambiguous · {unmatchedCount} unmatched
       </p>
 
       {/* Match summary bar */}
-      <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
-        <span
-          style={{
-            fontSize: 12,
-            padding: "4px 10px",
-            borderRadius: 12,
-            background: "#d1fae5",
-            color: "#065f46",
-            fontWeight: 600,
-          }}
-        >
+      <div className="mb-5 flex flex-wrap gap-4">
+        <span className="rounded-xl bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
           ✓ {matchedCount} matched
         </span>
         {ambiguousCount > 0 && (
-          <span
-            style={{
-              fontSize: 12,
-              padding: "4px 10px",
-              borderRadius: 12,
-              background: "#fed7aa",
-              color: "#92400e",
-              fontWeight: 600,
-            }}
-          >
+          <span className="rounded-xl bg-orange-200 px-2.5 py-1 text-xs font-semibold text-amber-800">
             ⚠ {ambiguousCount} ambiguous
           </span>
         )}
         {unmatchedCount > 0 && (
-          <span
-            style={{
-              fontSize: 12,
-              padding: "4px 10px",
-              borderRadius: 12,
-              background: "#fef3c7",
-              color: "#92400e",
-              fontWeight: 600,
-            }}
-          >
+          <span className="rounded-xl bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
             — {unmatchedCount} unmatched
           </span>
         )}
       </div>
 
       {/* Column Overview (collapsible) */}
-      <div
-        style={{
-          marginBottom: 20,
-          border: "1px solid #e5e7eb",
-          borderRadius: 8,
-          overflow: "hidden",
-        }}
-      >
+      <div className="mb-5 overflow-hidden rounded-lg border border-gray-200">
         <button
           type="button"
           onClick={() => setSchemaOpen((v) => !v)}
-          style={{
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "10px 16px",
-            background: "#f9fafb",
-            border: "none",
-            cursor: "pointer",
-            fontSize: 13,
-            fontWeight: 600,
-            color: "#374151",
-          }}
+          className="flex w-full cursor-pointer items-center justify-between border-none bg-gray-50 px-4 py-2.5 text-[13px] font-semibold text-gray-700"
         >
           <span>Schema Overview</span>
           <span
-            style={{
-              transform: schemaOpen ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 150ms",
-            }}
+            className={`transition-transform duration-150 ${schemaOpen ? "rotate-180" : "rotate-0"}`}
           >
             ▼
           </span>
         </button>
         {schemaOpen && (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
               <thead>
-                <tr style={{ background: "#f3f4f6" }}>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "6px 12px",
-                      fontWeight: 600,
-                      color: "#374151",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
+                <tr className="bg-gray-100">
+                  <th className="px-3 py-1.5 text-left font-semibold whitespace-nowrap text-gray-700">
                     Field
                   </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "6px 12px",
-                      fontWeight: 600,
-                      color: "#374151",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
+                  <th className="px-3 py-1.5 text-left font-semibold whitespace-nowrap text-gray-700">
                     Display Label
                   </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "6px 12px",
-                      fontWeight: 600,
-                      color: "#374151",
-                    }}
-                  >
-                    Description
-                  </th>
+                  <th className="px-3 py-1.5 text-left font-semibold text-gray-700">Description</th>
                 </tr>
               </thead>
               <tbody>
                 {RULE_SHEET_COLUMNS.map((col) => (
-                  <tr key={col.field} style={{ borderTop: "1px solid #f3f4f6" }}>
-                    <td
-                      style={{
-                        padding: "6px 12px",
-                        fontFamily: "monospace",
-                        color: "#6b7280",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
+                  <tr key={col.field} className="border-t border-gray-100">
+                    <td className="px-3 py-1.5 font-mono whitespace-nowrap text-gray-500">
                       {col.field}
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 12px",
-                        fontWeight: 600,
-                        color: "#111827",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
+                    <td className="px-3 py-1.5 font-semibold whitespace-nowrap text-gray-900">
                       {col.label}
                     </td>
-                    <td style={{ padding: "6px 12px", color: "#374151" }}>{col.description}</td>
+                    <td className="px-3 py-1.5 text-gray-700">{col.description}</td>
                   </tr>
                 ))}
               </tbody>
@@ -488,22 +345,14 @@ export function ImportConfirmModal({
       </div>
 
       {/* Full rules table */}
-      <div style={{ marginBottom: 24 }}>
-        <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 600, color: "#374151" }}>
+      <div className="mb-6">
+        <p className="m-0 mb-2 text-[13px] font-semibold text-gray-700">
           Rules to be created ({matched.length})
         </p>
-        <div
-          style={{
-            overflowX: "auto",
-            overflowY: "auto",
-            maxHeight: 480,
-            border: "1px solid #e5e7eb",
-            borderRadius: 8,
-          }}
-        >
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-            <thead style={{ position: "sticky", top: 0, zIndex: 1 }}>
-              <tr style={{ background: "#f9fafb" }}>
+        <div className="max-h-[480px] overflow-x-auto overflow-y-auto rounded-lg border border-gray-200">
+          <table className="w-full border-collapse text-xs">
+            <thead className="sticky top-0 z-[1]">
+              <tr className="bg-gray-50">
                 {[
                   "ID",
                   "Description",
@@ -521,14 +370,7 @@ export function ImportConfirmModal({
                 ].map((h) => (
                   <th
                     key={h}
-                    style={{
-                      textAlign: "left",
-                      padding: "6px 10px",
-                      fontWeight: 600,
-                      color: "#374151",
-                      whiteSpace: "nowrap",
-                      borderBottom: "1px solid #e5e7eb",
-                    }}
+                    className="border-b border-gray-200 px-2.5 py-1.5 text-left font-semibold whitespace-nowrap text-gray-700"
                   >
                     {h}
                   </th>
@@ -549,7 +391,7 @@ export function ImportConfirmModal({
                       row.matchedTsCandidates.length > 0 &&
                       keptAmbiguous.length === 0));
                 const isAmbiguous = !hasOverride && row.matchAmbiguous && keptAmbiguous.length > 1;
-                const rowBg = isUnmatched ? "#fffbeb" : isAmbiguous ? "#fff7ed" : undefined;
+                const rowBgClass = isUnmatched ? "bg-amber-50" : isAmbiguous ? "bg-orange-50" : "";
                 const threshold = formatSpreadsheetImportThreshold(row);
                 return (
                   <tr
@@ -557,74 +399,36 @@ export function ImportConfirmModal({
                       .slice(0, idx + 1)
                       .map((r) => r.ruleId)
                       .join("|")}`}
-                    style={{ borderTop: "1px solid #f3f4f6", background: rowBg }}
+                    className={`border-t border-gray-100 ${rowBgClass}`}
                   >
-                    <td
-                      style={{ padding: "6px 10px", fontFamily: "monospace", whiteSpace: "nowrap" }}
-                    >
-                      {row.ruleId}
-                    </td>
-                    <td
-                      style={{
-                        padding: "6px 10px",
-                        maxWidth: 200,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                      title={row.description}
-                    >
+                    <td className="px-2.5 py-1.5 font-mono whitespace-nowrap">{row.ruleId}</td>
+                    <td className="max-w-[200px] truncate px-2.5 py-1.5" title={row.description}>
                       {row.description}
                     </td>
-                    <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>
-                      {row.equipmentTag}
-                    </td>
-                    <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>{row.component}</td>
-                    <td style={{ padding: "6px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>
+                    <td className="px-2.5 py-1.5 whitespace-nowrap">{row.equipmentTag}</td>
+                    <td className="px-2.5 py-1.5 whitespace-nowrap">{row.component}</td>
+                    <td className="px-2.5 py-1.5 font-semibold whitespace-nowrap">
                       {threshold.typeLabel}
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 10px",
-                        textAlign: "right",
-                        whiteSpace: "nowrap",
-                        fontFamily: "monospace",
-                      }}
-                    >
+                    <td className="px-2.5 py-1.5 text-right font-mono whitespace-nowrap">
                       {threshold.min}
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 10px",
-                        textAlign: "right",
-                        whiteSpace: "nowrap",
-                        fontFamily: "monospace",
-                      }}
-                    >
+                    <td className="px-2.5 py-1.5 text-right font-mono whitespace-nowrap">
                       {threshold.max}
                     </td>
                     <td
-                      style={{
-                        padding: "6px 10px",
-                        textAlign: "right",
-                        whiteSpace: "nowrap",
-                        fontFamily: "monospace",
-                      }}
+                      className="px-2.5 py-1.5 text-right font-mono whitespace-nowrap"
                       title={threshold.range}
                     >
                       {threshold.range}
                     </td>
-                    <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>{row.units}</td>
-                    <td
-                      style={{ padding: "6px 10px", fontFamily: "monospace", whiteSpace: "nowrap" }}
-                    >
-                      {row.singleTag}
-                    </td>
-                    <td style={{ padding: "6px 10px", whiteSpace: "nowrap", verticalAlign: "top" }}>
+                    <td className="px-2.5 py-1.5 whitespace-nowrap">{row.units}</td>
+                    <td className="px-2.5 py-1.5 font-mono whitespace-nowrap">{row.singleTag}</td>
+                    <td className="px-2.5 py-1.5 align-top whitespace-nowrap">
                       {hasOverride ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <div className="flex flex-col gap-1.5">
                           <span
-                            style={{ color: "#065f46" }}
+                            className="text-emerald-800"
                             title={manualOverrides.get(idx)?.externalId}
                           >
                             ✓{" "}
@@ -633,23 +437,14 @@ export function ImportConfirmModal({
                           <button
                             type="button"
                             onClick={() => setOverride(idx, null)}
-                            style={{
-                              alignSelf: "flex-start",
-                              fontSize: 11,
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              border: "1px solid #e5e7eb",
-                              background: "#fff",
-                              cursor: "pointer",
-                              color: "#6b7280",
-                            }}
+                            className="cursor-pointer self-start rounded border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-500"
                           >
                             Clear manual selection
                           </button>
                         </div>
                       ) : isUnmatched ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                          <span style={{ color: "#b45309" }}>⚠ no match</span>
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-amber-700">⚠ no match</span>
                           <TagOverrideInput
                             allTimeseries={allTimeseries}
                             value={manualOverrides.get(idx)}
@@ -658,38 +453,24 @@ export function ImportConfirmModal({
                           />
                         </div>
                       ) : row.matchAmbiguous && keptAmbiguous.length > 0 ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                          <span style={{ fontSize: 11, color: "#9a3412", fontWeight: 600 }}>
+                        <div className="flex flex-col gap-2">
+                          <span className="text-[11px] font-semibold text-orange-800">
                             {keptAmbiguous.length > 1
                               ? "Multiple matches — remove unwanted:"
                               : "Matched timeseries:"}
                           </span>
-                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                          <div className="flex flex-wrap gap-1.5">
                             {keptAmbiguous.map((ts) => (
                               <span
                                 key={ts.externalId}
                                 title={ts.externalId}
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                  padding: "4px 8px",
-                                  borderRadius: 6,
-                                  background: keptAmbiguous.length > 1 ? "#ffedd5" : "#d1fae5",
-                                  border: `1px solid ${keptAmbiguous.length > 1 ? "#fdba74" : "#6ee7b7"}`,
-                                  fontSize: 11,
-                                  color: keptAmbiguous.length > 1 ? "#9a3412" : "#065f46",
-                                  maxWidth: "100%",
-                                }}
+                                className={`inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-[11px] ${
+                                  keptAmbiguous.length > 1
+                                    ? "border-orange-300 bg-orange-100 text-orange-800"
+                                    : "border-emerald-300 bg-emerald-100 text-emerald-800"
+                                }`}
                               >
-                                <span
-                                  style={{
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis",
-                                    whiteSpace: "nowrap",
-                                    maxWidth: 220,
-                                  }}
-                                >
+                                <span className="max-w-[220px] truncate">
                                   {ts.name ?? ts.externalId}
                                 </span>
                                 <Tooltip content="Unlink">
@@ -697,16 +478,7 @@ export function ImportConfirmModal({
                                     type="button"
                                     onClick={() => removeAmbiguousCandidate(idx, ts.externalId)}
                                     aria-label={`Unlink timeseries ${ts.name ?? ts.externalId}`}
-                                    style={{
-                                      flexShrink: 0,
-                                      border: "none",
-                                      background: "transparent",
-                                      cursor: "pointer",
-                                      padding: 0,
-                                      fontSize: 14,
-                                      lineHeight: 1,
-                                      color: "inherit",
-                                    }}
+                                    className="shrink-0 cursor-pointer border-none bg-transparent p-0 text-sm leading-none text-inherit"
                                   >
                                     ×
                                   </button>
@@ -716,31 +488,13 @@ export function ImportConfirmModal({
                           </div>
                         </div>
                       ) : (
-                        <span style={{ color: "#065f46" }}>✓ {row.matchedTs?.name}</span>
+                        <span className="text-emerald-800">✓ {row.matchedTs?.name}</span>
                       )}
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 10px",
-                        maxWidth: 160,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                      title={row.reason}
-                    >
+                    <td className="max-w-[160px] truncate px-2.5 py-1.5" title={row.reason}>
                       {row.reason}
                     </td>
-                    <td
-                      style={{
-                        padding: "6px 10px",
-                        maxWidth: 160,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                      title={row.reference}
-                    >
+                    <td className="max-w-[160px] truncate px-2.5 py-1.5" title={row.reference}>
                       {row.reference}
                     </td>
                   </tr>
@@ -752,7 +506,7 @@ export function ImportConfirmModal({
       </div>
 
       {/* Action buttons */}
-      <div style={{ display: "flex", gap: 12 }}>
+      <div className="flex gap-3">
         <Button
           type="primary"
           loading={loading}

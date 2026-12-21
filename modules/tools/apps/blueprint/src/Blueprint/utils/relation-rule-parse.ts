@@ -150,11 +150,9 @@ function unquoteString(raw: string): string {
 function parseFilterCondition(
   condition: string
 ): { filterProperty: string; filterOperator: RuleOperator; filterValue: string } | null {
-  const m = condition.trim().match(/^(\w+)\s*(===|==|>=|<=|>|<|!=)\s*(.+)$/);
+  const m = condition.trim().match(/^(\w+)\s*(==|>=|<=|>|<|!=)\s*(.+)$/);
   if (!m) return null;
-  const rawOp = m[2] ?? "";
-  const sym = rawOp === "===" ? "==" : rawOp;
-  const op = SYMBOL_TO_OPERATOR[sym];
+  const op = SYMBOL_TO_OPERATOR[m[2] ?? ""];
   if (!op) return null;
   return {
     filterProperty: m[1] ?? "",
@@ -228,62 +226,7 @@ function findDataSourceKeyForBinding(b: PropertyBinding, config: AppSettings): s
 }
 
 /**
- * Parse a saved relation rule expression (e.g. `activities_count > 2`) back into form fields.
- */
-export function parseRelationRuleExpression(
-  rule: Rule<RuleOutput>,
-  config: AppSettings
-): ParsedRelationCondition | null {
-  const binding = primaryRelationBindingForRule(rule);
-  if (!binding || !bindingHasRelationSemantics(binding)) return null;
-
-  const expr = rule.expression?.trim() ?? "";
-  if (!expr) return null;
-
-  for (const [fn, suffix] of Object.entries(RELATION_AGG_SUFFIX_MAP)) {
-    const contextKey = `${binding.property}${suffix}`;
-    const escaped = contextKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const m = expr.match(new RegExp(`^${escaped}\\s*(===|==|>=|<=|>|<|!=)\\s*(\\S+)(?=\\s|$)`));
-    if (!m) continue;
-
-    const sym = m[1] === "===" ? "==" : m[1];
-    const thresholdOperator = SYMBOL_TO_OPERATOR[sym];
-    if (!thresholdOperator) return null;
-
-    const compoundFilter = binding.relationFilterCondition
-      ? splitRelationFilterConditions(binding.relationFilterCondition)
-      : null;
-    const filterParts =
-      compoundFilter?.parts[0] ??
-      (binding.relationFilterCondition
-        ? parseFilterCondition(binding.relationFilterCondition)
-        : null);
-
-    const aggFn = fn as ParsedRelationCondition["aggregationFn"];
-    const aggregationMatch =
-      aggFn === "ANY" || aggFn === "ALL"
-        ? parseAnyAllAggregationMatch(expr, binding.property ?? "", aggFn)
-        : undefined;
-
-    return {
-      dataSourceKey: findDataSourceKeyForBinding(binding, config),
-      property: binding.property,
-      isRelationMode: true,
-      relationView: binding.relationView,
-      relationLinkProperty: binding.relationLinkProperty,
-      aggregationFn: aggFn,
-      thresholdOperator,
-      thresholdValue: unquoteString(m[2] ?? ""),
-      ...(aggregationMatch ? { aggregationMatch } : {}),
-      ...(filterParts ?? {}),
-    };
-  }
-
-  return null;
-}
-
-/**
- * Parse a saved relation rule expression with multiple conditions (e.g. `activities_count > 2 and workOrders_any == true`)
+ * Parse a saved relation rule expression with one or more conditions (e.g. `activities_count > 2 and workOrders_any == true`)
  * back into separate ParsedRelationCondition objects.
  */
 export function parseRelationRuleExpressions(
@@ -326,12 +269,11 @@ export function parseRelationRuleExpressions(
       for (const [fn, suffix] of Object.entries(RELATION_AGG_SUFFIX_MAP)) {
         const contextKey = `${binding.property}${suffix}`;
         const escaped = contextKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const m = part.match(new RegExp(`^${escaped}\\s*(===|==|>=|<=|>|<|!=)\\s*(\\S+)(?=\\s|$)`));
+        const m = part.match(new RegExp(`^${escaped}\\s*(==|>=|<=|>|<|!=)\\s*(\\S+)(?=\\s|$)`));
 
         if (!m) continue;
 
-        const sym = m[1] === "===" ? "==" : m[1];
-        const thresholdOperator = SYMBOL_TO_OPERATOR[sym];
+        const thresholdOperator = SYMBOL_TO_OPERATOR[m[1]];
         if (!thresholdOperator) continue;
 
         const filterParts = binding.relationFilterCondition
@@ -370,19 +312,6 @@ export function parseRelationRuleExpressions(
   }
 
   return conditions.length > 0 ? { conditions, combinator } : null;
-}
-
-/** Infer aggregation suffix used in a relation rule expression. */
-export function inferRelationAggregationFn(
-  binding: PropertyBinding,
-  expression: string
-): "COUNT" | "ANY" | "ALL" | "NONE" | "MIN" | "MAX" {
-  for (const [fn, suffix] of Object.entries(RELATION_AGG_SUFFIX_MAP)) {
-    if (expression.includes(`${binding.property}${suffix}`)) {
-      return fn as "COUNT" | "ANY" | "ALL" | "NONE" | "MIN" | "MAX";
-    }
-  }
-  return "COUNT";
 }
 
 /** Context key for a relation binding in an expression (e.g. activities_count). */
@@ -431,52 +360,8 @@ export function bindingHasResolvableRelationSemantics(binding: PropertyBinding):
   return false;
 }
 
-type RuleRelationLegacyFields = Rule<RuleOutput> & {
-  relationView?: PropertyBinding["relationView"];
-  relationLinkProperty?: string;
-  relationFilterCondition?: string;
-};
-
-function legacyRelationFieldsFromRule(rule: Rule<RuleOutput>): {
-  relationView?: PropertyBinding["relationView"];
-  relationLinkProperty?: string;
-  relationFilterCondition?: string;
-} {
-  const legacy = rule as RuleRelationLegacyFields;
-  if (legacy.relationView && legacy.relationLinkProperty) {
-    return {
-      relationView: legacy.relationView,
-      relationLinkProperty: legacy.relationLinkProperty,
-      ...(legacy.relationFilterCondition
-        ? { relationFilterCondition: legacy.relationFilterCondition }
-        : {}),
-    };
-  }
-  return {};
-}
-
-function synthesizeRelationBindingFromLegacy(
-  rule: Rule<RuleOutput>,
-  enriched: PropertyBinding[]
-): PropertyBinding | undefined {
-  const legacy = legacyRelationFieldsFromRule(rule);
-  if (!legacy.relationView || !legacy.relationLinkProperty) return undefined;
-  const base = enriched[0] ?? rule.propertyBinding?.[0];
-  if (!base) return undefined;
-  return {
-    ...base,
-    relationType: "reverse_direct",
-    relationView: legacy.relationView,
-    relationLinkProperty: legacy.relationLinkProperty,
-    ...(legacy.relationFilterCondition
-      ? { relationFilterCondition: legacy.relationFilterCondition }
-      : {}),
-  };
-}
-
-/** True when a rule item carries relation metadata on bindings or top-level fields. */
+/** True when a rule item carries relation metadata on bindings. */
 export function ruleHasRelationBinding(rule: Rule<RuleOutput>): boolean {
-  if (legacyRelationFieldsFromRule(rule).relationView) return true;
   if (enrichedPropertyBindingsForRule(rule).some(bindingHasResolvableRelationSemantics)) {
     return true;
   }
@@ -490,8 +375,5 @@ export function isRelationRuleGroup(group: RuleGroup): boolean {
 
 /** Primary relation binding on a rule — matches eval / badge resolution order. */
 export function primaryRelationBindingForRule(rule: Rule<RuleOutput>): PropertyBinding | undefined {
-  const enriched = enrichedPropertyBindingsForRule(rule);
-  const fromBinding = enriched.find(bindingHasResolvableRelationSemantics);
-  if (fromBinding) return fromBinding;
-  return synthesizeRelationBindingFromLegacy(rule, enriched);
+  return enrichedPropertyBindingsForRule(rule).find(bindingHasResolvableRelationSemantics);
 }

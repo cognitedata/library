@@ -496,3 +496,14 @@ select {
   justify-content: center;
   pointer-events: none;
 }
+
+.div-textbox-placeholder {
+  display: none;
+}
+.div-textbox,
+.div-textbox * {
+  -webkit-text-fill-color: transparent;
+}
+.div-textbox:empty + .div-textbox-placeholder {
+  display: block;
+}

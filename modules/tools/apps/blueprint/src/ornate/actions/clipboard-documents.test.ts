@@ -2,7 +2,6 @@ import { mountOrnateContainer } from "@/test-utils/konva-mock";
 import type Konva from "konva";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// PDF rasterizer requires canvas/PDF.js; stubbed to keep clipboard tests fast and headless.
 vi.mock("../shapes/file-url/pdf-to-image", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../shapes/file-url/pdf-to-image")>();
   return {
@@ -17,27 +16,18 @@ import { drawingWrapperId } from "../drawing-wrapper";
 import { CogniteOrnate } from "../ornate";
 import { FileURL, Rect } from "../shapes";
 import { pdfToImage } from "../shapes/file-url/pdf-to-image";
-
 import { clearClipboard } from "./clipboard";
 import { executeCopy, executePaste } from "./execute";
-
-function mockImage(width = 100, height = 100): HTMLImageElement {
-  const image = new Image();
-  for (const key of ["naturalWidth", "width"]) {
-    Object.defineProperty(image, key, { value: width, configurable: true });
-  }
-  for (const key of ["naturalHeight", "height"]) {
-    Object.defineProperty(image, key, { value: height, configurable: true });
-  }
-  return image;
-}
 
 describe("copy / paste of a document with its drawings", () => {
   let ornate: CogniteOrnate;
 
   beforeEach(() => {
+    const image = new Image();
+    Object.defineProperty(image, "naturalWidth", { value: 100, configurable: true });
+    Object.defineProperty(image, "naturalHeight", { value: 100, configurable: true });
     vi.mocked(pdfToImage).mockResolvedValue({
-      image: mockImage(),
+      image,
       pdf: { numPages: 1 } as never,
       injectedStyleEls: [],
       rasterWidth: 100,
@@ -61,7 +51,7 @@ describe("copy / paste of a document with its drawings", () => {
     vi.clearAllMocks();
   });
 
-  const setup = () => {
+  it("pastes a document copy with a fresh drawing wrapper id", () => {
     ornate.addShape([
       new FileURL({
         id: "doc-1",
@@ -78,40 +68,22 @@ describe("copy / paste of a document with its drawings", () => {
     ornate.addShape([
       new Rect({
         id: "rect-1",
-        x: 5,
-        y: 5,
+        x: 10,
+        y: 10,
         width: 20,
         height: 20,
         groupId: "doc-1",
         userGenerated: true,
       }),
     ]);
-  };
 
-  const wrappers = () =>
-    ornate.layers.main.getChildren().filter((n) => n.attrs.type === "GROUP") as Konva.Group[];
+    const doc = ornate.stage.findOne("#doc-1") as Konva.Node;
+    executeCopy(ornate, [doc]);
+    executePaste(ornate);
 
-  it("gives the copy its own wrapper keyed to the new document id", () => {
-    setup();
-    ornate.getNodeById("rect-1")!.setAttr("locked", true);
-    const doc = ornate.getNodeById("doc-1", { silent: true }) as Konva.Node;
-    expect(executeCopy(ornate, [doc, ornate.getNodeById("rect-1")!])).toBe(2);
-    const pasted = executePaste(ornate);
-    const copy = pasted.find((n) => n.attrs.type === "FILE_URL");
-    expect(copy).toBeDefined();
-    const newId = copy?.id() as string;
-    expect(newId).not.toBe("doc-1");
-
-    const byWrapsId = new Map(wrappers().map((w) => [String(w.attrs.wrapsFileId), w]));
-    // Original wrapper is untouched; the copy has a wrapper of its own.
-    expect(byWrapsId.get("doc-1")?.id()).toBe(drawingWrapperId("doc-1"));
-    expect(byWrapsId.get(newId)?.id()).toBe(drawingWrapperId(newId));
-    expect(wrappers()).toHaveLength(2);
-    // Wrapper ids are unique and never equal to a document id.
-    const ids = ornate.layers.main.getChildren().map((n) => n.id());
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(byWrapsId.get(newId)?.getChildren()).toHaveLength(1);
-    expect(byWrapsId.get(newId)?.getChildren()[0].attrs.locked).toBe(true);
-    expect(byWrapsId.get("doc-1")?.getChildren()).toHaveLength(1);
+    const docs = ornate.layers.main.getChildren().filter((n) => n.attrs.type === "FILE_URL");
+    expect(docs).toHaveLength(2);
+    const pastedDoc = docs.find((n) => n.id() !== "doc-1")!;
+    expect(ornate.groups[pastedDoc.id()]?.id()).toBe(drawingWrapperId(pastedDoc.id()));
   });
 });

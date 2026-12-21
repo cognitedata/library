@@ -1,5 +1,4 @@
 import type { OrnateShapeObject } from "@/ornate/ornate";
-import type { CanvasShapeInstance } from "@/utils/cdf/blueprint-types";
 
 /** Konva attrs.name for relation rule badge container groups (`rbadge_*`). */
 export const RELATION_BADGE_GROUP_NAME = "relation-badge-group";
@@ -23,19 +22,6 @@ export function isEphemeralOrnateExportShape(shape: OrnateShapeObject): boolean 
   return false;
 }
 
-export function isEphemeralCanvasShapeInstance(shape: CanvasShapeInstance): boolean {
-  const cfg = shape.shapeConfig as
-    | { id?: string; attrs?: { id?: string; name?: string } }
-    | undefined;
-  const ornateId = String(cfg?.attrs?.id ?? cfg?.id ?? shape.externalId ?? "");
-  if (ornateId.startsWith(RELATION_BADGE_ID_PREFIX)) return true;
-  if (ornateId.startsWith(TS_RULE_TINT_ID_PREFIX)) return true;
-  if (shape.attrsName === RELATION_BADGE_GROUP_NAME) return true;
-  if (cfg?.attrs?.name === RELATION_BADGE_GROUP_NAME) return true;
-  if (cfg?.attrs?.name === "ts-rule-tint") return true;
-  return false;
-}
-
 /** Remove ephemeral overlay nodes from an ornate export tree (depth-first). */
 export function stripEphemeralOrnateExportNodes(
   nodes: OrnateShapeObject[] | undefined
@@ -47,24 +33,4 @@ export function stripEphemeralOrnateExportNodes(
     out.push({ ...node, children });
   }
   return out;
-}
-
-/**
- * Drop persisted relation-badge / ts-tint CanvasShape rows and any rows parented under them.
- * Repairs historical saves that leaked overlay nodes into DMS.
- */
-export function stripEphemeralCanvasShapeInstances(
-  shapes: CanvasShapeInstance[]
-): CanvasShapeInstance[] {
-  const ephemeralExternalIds = new Set(
-    shapes.filter(isEphemeralCanvasShapeInstance).map((s) => s.externalId)
-  );
-  if (ephemeralExternalIds.size === 0) return shapes;
-
-  return shapes.filter((shape) => {
-    if (isEphemeralCanvasShapeInstance(shape)) return false;
-    const parentId = shape.parentShapeId;
-    if (parentId && ephemeralExternalIds.has(parentId)) return false;
-    return true;
-  });
 }

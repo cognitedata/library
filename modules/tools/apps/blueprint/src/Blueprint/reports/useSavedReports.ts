@@ -33,11 +33,6 @@ export const RECENT_REPORT_KEEP_MS = 60_000;
 /** Reports saved in this session in the last `RECENT_REPORT_KEEP_MS`, by id. */
 const recentlySaved = new Map<string, { report: SavedBlueprintReport; at: number }>();
 
-/** Test hook: forget the just-saved reports. */
-export function clearRecentlySavedReports(): void {
-  recentlySaved.clear();
-}
-
 /** A report as a list row: lists never hold the markdown (it loads on demand). */
 const asListRow = (report: SavedBlueprintReport): SavedBlueprintReport => ({
   ...report,

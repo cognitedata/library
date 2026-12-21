@@ -16,14 +16,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { dropHiddenDuplicateCopies } from "@/Blueprint/utils/timeSeriesSource";
-import useConfig from "../useConfig";
 
 const log = createLogger("useSearchQuery");
 
 export const useSearchQuery = (query: string) => {
   const client = useCogniteSdk();
-  // Note: useConfig is kept for potential future use but currently unused
-  useConfig(client?.project);
   const { config } = useAppConfig();
   const configKey = useMemo(() => JSON.stringify(config), [config]);
 

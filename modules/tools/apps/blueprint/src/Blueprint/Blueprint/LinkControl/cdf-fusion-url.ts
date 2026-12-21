@@ -53,9 +53,3 @@ export function fusionUrlForCdfResource(
     views.file.externalId
   );
 }
-
-export function cdfResourceAriaLabel(resource: CdfResource): string {
-  if (resource.type === "asset") return "Open asset in Search";
-  if (resource.type === "timeSeries") return "Open time series in Search";
-  return "Open file in Search";
-}

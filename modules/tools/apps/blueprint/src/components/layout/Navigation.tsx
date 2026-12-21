@@ -19,7 +19,7 @@ import {
 } from "@/components/aura/dropdown-menu";
 import { OpenAtlasButton } from "@/components/layout/OpenAtlasButton";
 import { type Page, useNavigation } from "@/contexts/NavigationContext";
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 import { useMemo, useState } from "react";
 
 function initialsFromEmail(email: string): string {

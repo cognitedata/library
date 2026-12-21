@@ -15,8 +15,8 @@ import {
 } from "@/components/aura/dropdown-menu";
 import { ReportComparisonPanel } from "@/pages/ReportComparisonPanel";
 import { ReportMarkdownColumn } from "@/pages/ReportComparisonPanel";
-import { cn } from "@/utils";
 import { formatSavedAt } from "@/utils/datetime";
+import { cn } from "@/utils/ui";
 import { Button, Input, Modal, Tooltip } from "@cognite/cogs.js";
 import { IconDots, IconFilter, IconInfoCircle, IconSearch, IconX } from "@tabler/icons-react";
 import { useCallback, useMemo, useState } from "react";

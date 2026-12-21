@@ -10,27 +10,14 @@ import {
   flattenCommentThreadForSummarize,
 } from "@/Blueprint/utils/commentThreadSummarize";
 import { MessageResponse } from "@/components/markdown/MessageResponse";
-import { resolveProfileDisplayName } from "@/contexts/ProfilesContext";
 import type { CogniteOrnate } from "@/ornate";
 import { BLUEPRINT_LEVEL_COMMENT_MAP_KEY, markShapeSeen } from "@/utils/commentReadState";
 import { Button, Drawer, Tooltip } from "@cognite/cogs.js";
 import type { CogniteClient } from "@cognite/sdk";
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import styled from "styled-components";
-
-const DrawerStyled = styled(Drawer)`
-  .cogs-drawer-header {
-    display: none !important;
-  }
-`;
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { AuthorLine } from "./AuthorLine";
+import { CommentComposer } from "./CommentComposer";
+import { CommentThread } from "./CommentThread";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -60,16 +47,7 @@ export function renderCommentText(text: string, profileMap?: Map<string, string>
       return (
         <span
           key={`mention-email|${parts.slice(0, i + 1).join("|")}`}
-          style={{
-            display: "inline-block",
-            background: "#d1fae5",
-            color: "#065f46",
-            borderRadius: 4,
-            padding: "1px 5px",
-            fontSize: 12,
-            fontWeight: 500,
-            lineHeight: "1.5",
-          }}
+          className="inline-block rounded bg-emerald-100 px-[5px] py-px text-xs font-medium leading-[1.5] text-emerald-800"
         >
           {label}
         </span>
@@ -79,16 +57,7 @@ export function renderCommentText(text: string, profileMap?: Map<string, string>
       return (
         <span
           key={`mention-partial|${parts.slice(0, i + 1).join("|")}`}
-          style={{
-            display: "inline-block",
-            background: "#ecfdf5",
-            color: "#059669",
-            borderRadius: 4,
-            padding: "1px 5px",
-            fontSize: 12,
-            fontWeight: 500,
-            lineHeight: "1.5",
-          }}
+          className="inline-block rounded bg-emerald-50 px-[5px] py-px text-xs font-medium leading-[1.5] text-emerald-600"
         >
           {part}
         </span>
@@ -245,52 +214,22 @@ function MentionTextarea({
   };
 
   return (
-    <div style={{ position: "relative" }}>
+    <div className="relative">
       <textarea
         ref={ref}
         id={id}
-        style={{
-          width: "100%",
-          minHeight: 88,
-          resize: "vertical",
-          borderRadius: 6,
-          border: "1px solid #d1d5db",
-          padding: "8px 10px",
-          fontSize: 13,
-          color: "#111827",
-          outline: "none",
-          boxSizing: "border-box",
-          fontFamily: "inherit",
-          lineHeight: "1.5",
-        }}
+        className="box-border min-h-[88px] w-full resize-y rounded-md border border-gray-300 px-2.5 py-2 font-[inherit] text-[13px] leading-[1.5] text-gray-900 outline-none focus:border-emerald-600"
         placeholder={placeholder}
         value={value}
         onChange={(e) => handleChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        onFocus={(e) => {
-          e.currentTarget.style.borderColor = "#059669";
-        }}
-        onBlur={(e) => {
-          e.currentTarget.style.borderColor = "#d1d5db";
+        onBlur={() => {
           // Delay so click on suggestion registers before blur hides it
           setTimeout(closeSuggestions, 150);
         }}
       />
       {suggestions.length > 0 && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: "calc(100% + 4px)",
-            left: 0,
-            right: 0,
-            background: "#fff",
-            border: "1px solid #d1d5db",
-            borderRadius: 6,
-            boxShadow: "0 4px 12px rgba(0,0,0,0.10)",
-            zIndex: 100,
-            overflow: "hidden",
-          }}
-        >
+        <div className="absolute right-0 bottom-[calc(100%+4px)] left-0 z-[100] overflow-hidden rounded-md border border-gray-300 bg-white shadow-[0_4px_12px_rgba(0,0,0,0.10)]">
           {suggestions.map((opt, idx) => (
             <button
               key={`${opt.email}|${idx}`}
@@ -299,21 +238,12 @@ function MentionTextarea({
                 e.preventDefault(); // prevent textarea blur before click fires
                 insertSuggestion(opt);
               }}
-              style={{
-                display: "block",
-                width: "100%",
-                textAlign: "left",
-                padding: "7px 12px",
-                fontSize: 12,
-                color: "#111827",
-                background: idx === selectedIdx ? "#ecfdf5" : "transparent",
-                border: "none",
-                cursor: "pointer",
-                borderBottom: idx < suggestions.length - 1 ? "1px solid #f3f4f6" : "none",
-              }}
+              className={`block w-full cursor-pointer border-0 px-3 py-[7px] text-left text-xs text-gray-900 ${
+                idx === selectedIdx ? "bg-emerald-50" : "bg-transparent"
+              } ${idx < suggestions.length - 1 ? "border-b border-gray-100" : ""}`}
               onMouseEnter={() => setSelectedIdx(idx)}
             >
-              <span style={{ color: "#059669", fontWeight: 500, marginRight: 2 }}>@</span>
+              <span className="mr-0.5 font-medium text-emerald-600">@</span>
               {opt.displayName}
             </button>
           ))}
@@ -330,23 +260,14 @@ function MentionTextarea({
 function CommentBody({
   text,
   profileMap,
-  style,
+  className = "my-2",
 }: {
   text: string;
   profileMap?: Map<string, string>;
-  style?: CSSProperties;
+  className?: string;
 }) {
   return (
-    <p
-      style={{
-        margin: "8px 0 8px",
-        fontSize: 13,
-        color: "#1f2937",
-        lineHeight: "1.5",
-        whiteSpace: "pre-wrap",
-        ...style,
-      }}
-    >
+    <p className={`whitespace-pre-wrap text-[13px] leading-[1.5] text-gray-800 ${className}`}>
       {renderCommentText(text, profileMap)}
     </p>
   );
@@ -591,37 +512,19 @@ export function ShapeCommentPanel({
   const resolveTargetShapeId = isHub ? null : shapeId;
 
   return (
-    <DrawerStyled
+    <Drawer
       visible={open}
       width={width}
       footer={null}
       hideHeader
       onClose={onClose}
       onCancel={onClose}
-      className="comments-drawer-no-header"
+      className="comments-drawer-no-header [&_.cogs-drawer-header]:!hidden"
     >
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          height: "100%",
-          padding: "16px 16px 16px",
-          gap: 16,
-          boxSizing: "border-box",
-          minHeight: 0,
-        }}
-      >
+      <div className="box-border flex h-full min-h-0 flex-col gap-4 p-4">
         {/* Header with title and close button */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ fontSize: 15, fontWeight: 600, color: "#111827" }}>{threadTitle}</div>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <div className="text-[15px] font-semibold text-gray-900">{threadTitle}</div>
           <Tooltip content="Close">
             <Button
               type="ghost"
@@ -629,54 +532,34 @@ export function ShapeCommentPanel({
               icon="Close"
               aria-label="Close"
               onClick={onClose}
-              style={{ marginRight: "-8px" }}
+              className="-mr-2"
             />
           </Tooltip>
         </div>
 
         {/* Description and subtitle */}
-        <div style={{ flexShrink: 0, marginTop: "-12px" }}>
+        <div className="-mt-3 shrink-0">
           {!isHub && onNavigateToHub ? (
-            <div style={{ marginBottom: 8 }}>
+            <div className="mb-2">
               <Button type="ghost" size="small" onClick={onNavigateToHub}>
                 ← All comments
               </Button>
             </div>
           ) : null}
-          {isHub ? <div style={{ fontSize: 12, color: "#6b7280" }}>{hubSubtitle}</div> : null}
+          {isHub ? <div className="text-xs text-gray-500">{hubSubtitle}</div> : null}
           {!isHub && resourceDescLoading && (
-            <div
-              style={{
-                height: 10,
-                maxWidth: 220,
-                borderRadius: 4,
-                background: "#e5e7eb",
-              }}
-              aria-hidden
-            />
+            <div className="h-2.5 max-w-[220px] rounded bg-gray-200" aria-hidden />
           )}
           {!isHub && !resourceDescLoading && resourceDescription ? (
-            <p
-              style={{
-                margin: "0",
-                fontSize: 12,
-                color: "#6b7280",
-                fontStyle: "italic",
-                lineHeight: 1.45,
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-              }}
-            >
+            <p className="m-0 line-clamp-2 text-xs italic leading-[1.45] text-gray-500">
               {resourceDescription}
             </p>
           ) : null}
           {!isHub && agentAvailable && summarizeError ? (
-            <p style={{ margin: "8px 0 0", fontSize: 12, color: "#b91c1c" }}>{summarizeError}</p>
+            <p className="mt-2 mb-0 text-xs text-red-700">{summarizeError}</p>
           ) : null}
           {!isHub && agentAvailable ? (
-            <div style={{ marginTop: "8px" }}>
+            <div className="mt-2">
               <Button
                 type="ghost"
                 size="small"
@@ -692,26 +575,14 @@ export function ShapeCommentPanel({
         </div>
 
         {!isHub && agentAvailable && summaryText ? (
-          <div
-            style={{
-              flexShrink: 0,
-              borderRadius: 8,
-              border: "1px solid #bfdbfe",
-              background: "#eff6ff",
-              padding: "12px 12px",
-              color: "#1e3a8a",
-              lineHeight: 1.6,
-            }}
-          >
-            <div style={{ fontWeight: 600, marginBottom: 8, color: "#1e40af", fontSize: 13 }}>
-              Summary
-            </div>
-            <div style={{ fontSize: 13 }}>
+          <div className="shrink-0 rounded-lg border border-blue-200 bg-blue-50 p-3 leading-[1.6] text-blue-900">
+            <div className="mb-2 text-[13px] font-semibold text-blue-800">Summary</div>
+            <div className="text-[13px]">
               <MessageResponse className="prose-sm max-w-none [&_p]:m-0 [&_p]:mb-2 [&_ul]:m-0 [&_ul]:mb-2 [&_ol]:m-0 [&_ol]:mb-2">
                 {summaryText}
               </MessageResponse>
             </div>
-            <div style={{ marginTop: 8 }}>
+            <div className="mt-2">
               <Button type="ghost" size="small" onClick={() => setSummaryText(null)}>
                 Dismiss
               </Button>
@@ -721,137 +592,32 @@ export function ShapeCommentPanel({
 
         {isHub ? (
           <>
-            <div
-              style={{
-                flex: 1,
-                overflowY: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                minHeight: 0,
-              }}
-            >
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>Blueprint-wide</div>
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+              <div className="text-xs font-semibold text-gray-700">Blueprint-wide</div>
               {blueprintThreadLoading && (
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>Loading comments…</p>
+                <p className="m-0 text-[13px] text-gray-500">Loading comments…</p>
               )}
               {!blueprintThreadLoading && roots.length === 0 && (
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>
-                  No blueprint-wide comments yet.
-                </p>
+                <p className="m-0 text-[13px] text-gray-500">No blueprint-wide comments yet.</p>
               )}
-              {roots.map((root) => (
-                <div
-                  key={root.externalId}
-                  style={{
-                    borderRadius: 8,
-                    border: "1px solid #e5e7eb",
-                    padding: "10px 12px",
-                    background: root.resolved ? "#f9fafb" : "#fff",
-                    opacity: root.resolved ? 0.75 : 1,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 500,
-                        color: "#374151",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                      title={root.authorEmail}
-                    >
-                      {resolveProfileDisplayName(root.authorEmail, profileMap)}
-                    </span>
-                    <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>
-                      {new Date(root.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <CommentBody text={root.text} profileMap={profileMap} />
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <Button
-                      type="ghost"
-                      size="small"
-                      onClick={() => setReplyParentId(root.externalId)}
-                    >
-                      Reply
-                    </Button>
-                    {!root.resolved && (
-                      <Button
-                        type="ghost"
-                        size="small"
-                        onClick={() =>
-                          resolveMu.mutate({
-                            commentExternalId: root.externalId,
-                            shapeId: resolveTargetShapeId,
-                          })
-                        }
-                      >
-                        Resolve
-                      </Button>
-                    )}
-                  </div>
-                  {(repliesByParent.get(root.externalId) ?? []).slice(0, 50).map((r) => (
-                    <div
-                      key={r.externalId}
-                      style={{
-                        marginTop: 10,
-                        marginLeft: 12,
-                        borderLeft: "2px solid #e5e7eb",
-                        paddingLeft: 12,
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                        <span
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 500,
-                            color: "#4b5563",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                          title={r.authorEmail}
-                        >
-                          {resolveProfileDisplayName(r.authorEmail, profileMap)}
-                        </span>
-                        <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>
-                          {new Date(r.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                      <CommentBody
-                        text={r.text}
-                        profileMap={profileMap}
-                        style={{ margin: "6px 0 6px" }}
-                      />
-                      <Button
-                        type="ghost"
-                        size="small"
-                        onClick={() => setReplyParentId(root.externalId)}
-                      >
-                        Reply
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              ))}
+              <CommentThread
+                roots={roots}
+                repliesByParent={repliesByParent}
+                profileMap={profileMap}
+                onReply={setReplyParentId}
+                onResolve={(commentExternalId) =>
+                  resolveMu.mutate({ commentExternalId, shapeId: resolveTargetShapeId })
+                }
+                renderBody={(text, className) => (
+                  <CommentBody text={text} profileMap={profileMap} className={className} />
+                )}
+              />
 
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: "#374151",
-                  marginTop: 4,
-                  paddingTop: 8,
-                  borderTop: "1px solid #e5e7eb",
-                }}
-              >
+              <div className="mt-1 border-t border-gray-200 pt-2 text-xs font-semibold text-gray-700">
                 On tags
               </div>
               {shapeThreads.length === 0 && (
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>
+                <p className="m-0 text-[13px] text-gray-500">
                   No open tag threads. Select a tag on the blueprint to comment on it.
                 </p>
               )}
@@ -862,83 +628,33 @@ export function ShapeCommentPanel({
                     key={sid}
                     type="button"
                     onClick={() => onSelectShapeThread?.(sid)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                      background: "#fff",
-                      cursor: "pointer",
-                      transition: "background 120ms",
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLButtonElement).style.background = "#f9fafb";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLButtonElement).style.background = "#fff";
-                    }}
+                    className="block w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-left transition-colors duration-120 hover:bg-gray-50"
                   >
                     {resourceLabelThread ? (
                       <div
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: "#111827",
-                          marginBottom: 6,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
+                        className="mb-1.5 truncate text-xs font-semibold text-gray-900"
                         title={resourceLabelThread}
                       >
                         {resourceLabelThread}
                       </div>
                     ) : null}
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: 8,
-                        marginBottom: 6,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 11,
-                          color: "#6b7280",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
+                    <div className="mb-1.5 flex justify-between gap-2">
+                      <span className="truncate text-[11px] text-gray-500">
                         {count} comment{count !== 1 ? "s" : ""}
                       </span>
-                      <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>
+                      <span className="shrink-0 text-[11px] text-gray-400">
                         {new Date(latest.createdAt).toLocaleString()}
                       </span>
                     </div>
-                    <div
-                      style={{ fontSize: 12, fontWeight: 500, color: "#374151", marginBottom: 3 }}
-                      title={latest.authorEmail}
-                    >
-                      {resolveProfileDisplayName(latest.authorEmail, profileMap)}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        color: "#1f2937",
-                        overflow: "hidden",
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        lineHeight: "1.4",
-                      }}
-                    >
+                    <AuthorLine
+                      authorEmail={latest.authorEmail}
+                      profileMap={profileMap}
+                      className="mb-[3px]"
+                    />
+                    <div className="line-clamp-2 text-[13px] leading-[1.4] text-gray-800">
                       {latest.text}
                     </div>
-                    <div style={{ marginTop: 8, fontSize: 11, color: "#059669", fontWeight: 500 }}>
+                    <div className="mt-2 text-[11px] font-medium text-emerald-600">
                       View thread →
                     </div>
                   </button>
@@ -946,259 +662,73 @@ export function ShapeCommentPanel({
               })}
             </div>
 
-            <div
-              style={{
-                flexShrink: 0,
-                borderTop: "1px solid #e5e7eb",
-                paddingTop: 12,
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-              }}
-            >
-              {!canComment ? (
-                <p style={{ margin: 0, fontSize: 13, color: "#6b7280" }}>
-                  You don&apos;t have access to comment on this blueprint.
-                </p>
-              ) : (
-                <>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>
-                    Blueprint-wide comment
-                  </div>
-                  {replyParentId && (
-                    <div style={{ fontSize: 12, color: "#374151" }}>
-                      Replying to thread —{" "}
-                      <button
-                        type="button"
-                        style={{
-                          color: "#059669",
-                          textDecoration: "underline",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          padding: 0,
-                          fontSize: 12,
-                        }}
-                        onClick={() => setReplyParentId(null)}
-                      >
-                        cancel
-                      </button>
-                    </div>
-                  )}
-                  {mentionOptions.length > 0 && (
-                    <div style={{ fontSize: 11, color: "#9ca3af" }}>
-                      Type <span style={{ color: "#059669", fontWeight: 600 }}>@</span> to mention a
-                      collaborator
-                    </div>
-                  )}
-                  <label htmlFor="shape-comment-general" className="sr-only">
-                    Write a general comment
-                  </label>
-                  <MentionTextarea
-                    id="shape-comment-general"
-                    value={draft}
-                    onChange={setDraft}
-                    mentionOptions={mentionOptions}
-                    placeholder="Write a general comment… (@ to mention)"
-                    sdk={sdk}
-                  />
-                  <Button
-                    type="primary"
-                    loading={saveMu.isPending}
-                    busyLabel="Posting…"
-                    disabled={!draft.trim() || !canComment}
-                    onClick={() => void handleSubmit()}
-                  >
-                    Post
-                  </Button>
-                </>
-              )}
-            </div>
+            <CommentComposer
+              canComment={canComment}
+              heading="Blueprint-wide comment"
+              replyParentId={replyParentId}
+              onCancelReply={() => setReplyParentId(null)}
+              hasMentionOptions={mentionOptions.length > 0}
+              textareaId="shape-comment-general"
+              label="Write a general comment"
+              textarea={
+                <MentionTextarea
+                  id="shape-comment-general"
+                  value={draft}
+                  onChange={setDraft}
+                  mentionOptions={mentionOptions}
+                  placeholder="Write a general comment… (@ to mention)"
+                  sdk={sdk}
+                />
+              }
+              isPending={saveMu.isPending}
+              submitDisabled={!draft.trim() || !canComment}
+              onSubmit={() => void handleSubmit()}
+            />
           </>
         ) : (
           <>
-            <div
-              style={{
-                flex: 1,
-                overflowY: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                minHeight: 0,
-              }}
-            >
-              {isLoading && (
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>Loading comments…</p>
-              )}
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+              {isLoading && <p className="m-0 text-[13px] text-gray-500">Loading comments…</p>}
               {!isLoading && roots.length === 0 && (
-                <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>
+                <p className="m-0 text-[13px] text-gray-500">
                   No comments yet. Be the first to comment.
                 </p>
               )}
-              {roots.map((root) => (
-                <div
-                  key={root.externalId}
-                  style={{
-                    borderRadius: 8,
-                    border: "1px solid #e5e7eb",
-                    padding: "10px 12px",
-                    background: root.resolved ? "#f9fafb" : "#fff",
-                    opacity: root.resolved ? 0.75 : 1,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 500,
-                        color: "#374151",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                      title={root.authorEmail}
-                    >
-                      {resolveProfileDisplayName(root.authorEmail, profileMap)}
-                    </span>
-                    <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>
-                      {new Date(root.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <CommentBody text={root.text} profileMap={profileMap} />
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <Button
-                      type="ghost"
-                      size="small"
-                      onClick={() => setReplyParentId(root.externalId)}
-                    >
-                      Reply
-                    </Button>
-                    {!root.resolved && (
-                      <Button
-                        type="ghost"
-                        size="small"
-                        onClick={() =>
-                          resolveMu.mutate({
-                            commentExternalId: root.externalId,
-                            shapeId: resolveTargetShapeId,
-                          })
-                        }
-                      >
-                        Resolve
-                      </Button>
-                    )}
-                  </div>
-                  {(repliesByParent.get(root.externalId) ?? []).slice(0, 50).map((r) => (
-                    <div
-                      key={r.externalId}
-                      style={{
-                        marginTop: 10,
-                        marginLeft: 12,
-                        borderLeft: "2px solid #e5e7eb",
-                        paddingLeft: 12,
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                        <span
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 500,
-                            color: "#4b5563",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                          title={r.authorEmail}
-                        >
-                          {resolveProfileDisplayName(r.authorEmail, profileMap)}
-                        </span>
-                        <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>
-                          {new Date(r.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                      <CommentBody
-                        text={r.text}
-                        profileMap={profileMap}
-                        style={{ margin: "6px 0 6px" }}
-                      />
-                      <Button
-                        type="ghost"
-                        size="small"
-                        onClick={() => setReplyParentId(root.externalId)}
-                      >
-                        Reply
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              ))}
+              <CommentThread
+                roots={roots}
+                repliesByParent={repliesByParent}
+                profileMap={profileMap}
+                onReply={setReplyParentId}
+                onResolve={(commentExternalId) =>
+                  resolveMu.mutate({ commentExternalId, shapeId: resolveTargetShapeId })
+                }
+                renderBody={(text, className) => (
+                  <CommentBody text={text} profileMap={profileMap} className={className} />
+                )}
+              />
             </div>
 
-            <div
-              style={{
-                flexShrink: 0,
-                borderTop: "1px solid #e5e7eb",
-                paddingTop: 12,
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-              }}
-            >
-              {!canComment ? (
-                <p style={{ margin: 0, fontSize: 13, color: "#6b7280" }}>
-                  You don&apos;t have access to comment on this blueprint.
-                </p>
-              ) : (
-                <>
-                  {replyParentId && (
-                    <div style={{ fontSize: 12, color: "#374151" }}>
-                      Replying to thread —{" "}
-                      <button
-                        type="button"
-                        style={{
-                          color: "#059669",
-                          textDecoration: "underline",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          padding: 0,
-                          fontSize: 12,
-                        }}
-                        onClick={() => setReplyParentId(null)}
-                      >
-                        cancel
-                      </button>
-                    </div>
-                  )}
-                  {mentionOptions.length > 0 && (
-                    <div style={{ fontSize: 11, color: "#9ca3af" }}>
-                      Type <span style={{ color: "#059669", fontWeight: 600 }}>@</span> to mention a
-                      collaborator
-                    </div>
-                  )}
-                  <label htmlFor="shape-comment-reply" className="sr-only">
-                    Write a comment
-                  </label>
-                  <MentionTextarea
-                    id="shape-comment-reply"
-                    value={draft}
-                    onChange={setDraft}
-                    mentionOptions={mentionOptions}
-                    placeholder="Write a comment… (@ to mention)"
-                    sdk={sdk}
-                  />
-                  <Button
-                    type="primary"
-                    loading={saveMu.isPending}
-                    busyLabel="Posting…"
-                    disabled={!draft.trim() || !canComment}
-                    onClick={() => void handleSubmit()}
-                  >
-                    Post
-                  </Button>
-                </>
-              )}
-            </div>
+            <CommentComposer
+              canComment={canComment}
+              replyParentId={replyParentId}
+              onCancelReply={() => setReplyParentId(null)}
+              hasMentionOptions={mentionOptions.length > 0}
+              textareaId="shape-comment-reply"
+              label="Write a comment"
+              textarea={
+                <MentionTextarea
+                  id="shape-comment-reply"
+                  value={draft}
+                  onChange={setDraft}
+                  mentionOptions={mentionOptions}
+                  placeholder="Write a comment… (@ to mention)"
+                  sdk={sdk}
+                />
+              }
+              isPending={saveMu.isPending}
+              submitDisabled={!draft.trim() || !canComment}
+              onSubmit={() => void handleSubmit()}
+            />
           </>
         )}
       </div>
@@ -1220,25 +750,9 @@ export function ShapeCommentPanel({
           document.addEventListener("mousemove", handleMove);
           document.addEventListener("mouseup", handleUp);
         }}
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: "4px",
-          cursor: "col-resize",
-          backgroundColor: "#e5e7eb",
-          transition: "backgroundColor 150ms",
-          zIndex: 1000,
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = "#9ca3af";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = "#e5e7eb";
-        }}
+        className="absolute top-0 bottom-0 left-0 z-[1000] w-1 cursor-col-resize bg-gray-200 transition-colors duration-150 hover:bg-gray-400"
       />
-    </DrawerStyled>
+    </Drawer>
   );
 }
 
@@ -1256,8 +770,4 @@ export function accessRightsToMentionOptions(
     });
   }
   return out.sort((a, b) => a.displayName.localeCompare(b.displayName));
-}
-
-export function accessRightsToMentionEmails(accessRights: AccessRight[] | undefined): string[] {
-  return accessRightsToMentionOptions(accessRights).map((o) => o.email);
 }

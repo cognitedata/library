@@ -94,25 +94,6 @@ export function tier1PropertiesForUpsert(
   return out;
 }
 
-export function tier1NeedsBackfill(
-  shape: CanvasShapeInstance,
-  resolved: CanvasShapeTier1FilterColumns
-): boolean {
-  const hasResolved =
-    Boolean(resolved.coreAssetExternalId) ||
-    Boolean(resolved.coreTimeseriesExternalId) ||
-    Boolean(resolved.attrsName);
-  if (!hasResolved) return false;
-  const colAsset = trimOptionalText(shape.coreAssetExternalId);
-  const colTs = trimOptionalText(shape.coreTimeseriesExternalId);
-  const colName = trimOptionalText(shape.attrsName);
-  return (
-    colAsset !== resolved.coreAssetExternalId ||
-    colTs !== resolved.coreTimeseriesExternalId ||
-    colName !== resolved.attrsName
-  );
-}
-
 /** Merge Tier 1 columns into ornate attrs for canvas load (column precedence). */
 export function mergeTier1IntoOrnateAttrs<T extends Record<string, unknown>>(
   attrs: T,

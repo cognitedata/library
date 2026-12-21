@@ -1,6 +1,6 @@
 import type { ReviewRow, ReviewSheet } from "@/Blueprint/updates/updates-review";
 import type { BlueprintUpdates } from "@/Blueprint/updates/useBlueprintUpdates";
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 import { Button, Icon } from "@cognite/cogs.js";
 import { IconRefresh } from "@tabler/icons-react";
 import { useEffect, useRef } from "react";

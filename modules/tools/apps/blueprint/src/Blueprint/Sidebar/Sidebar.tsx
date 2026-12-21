@@ -14,13 +14,7 @@ import {
   useBuiltInCardFields,
   useTimeSeriesCardFieldStorageKey,
 } from "@/Blueprint/hooks/useBuiltInCardFields";
-import type { PinnedAssetCard, PinnedTimeSeriesCard } from "@/Blueprint/state";
-import {
-  activeBlueprintAtom,
-  pinnedAssetCardsAtom,
-  pinnedTimeSeriesCardsAtom,
-  resolveRuleGraphBlueprint,
-} from "@/Blueprint/state";
+import { activeBlueprintAtom, resolveRuleGraphBlueprint } from "@/Blueprint/state";
 import {
   effectiveFillForAlertSegment,
   findMatchingRuleForAlertSegment,
@@ -32,9 +26,8 @@ import {
   isTsThresholdRuleGroupForSidebarAlerts,
   resolveTsDisplayRuleGroupIds,
 } from "@/Blueprint/utils/rule-thresholds";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/aura/collapsible";
 import { selectedShapesAtom } from "@/ornate/state";
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 import { Button, Tooltip } from "@cognite/cogs.js";
 import {
   IconAlertTriangle,
@@ -45,10 +38,8 @@ import {
   IconRefresh,
 } from "@tabler/icons-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRecoilValue, useSetRecoilState } from "recoil";
+import { useRecoilValue } from "recoil";
 
-import { v4 as uuid } from "uuid";
-import { SidebarInnerContent, SidebarTabBar, SidebarTabSlot, SidebarWrapper } from "./elements";
 import {
   type AssetAlertRow,
   type GroupedAssetAlert,
@@ -56,7 +47,7 @@ import {
   sortTimeSeriesAlertRows,
 } from "./groupAssetAlertsByResource";
 import { type UpdatesTabRequest, updatesTabRequestAtom } from "./state";
-import type { SidebarContentProps, SidebarProps } from "./types";
+import type { SidebarProps } from "./types";
 
 type AlertRow = AssetAlertRow;
 type SidebarTab = "data" | "rules" | "alerts" | "updates";
@@ -84,7 +75,12 @@ function SidebarTabButton({
   onClick: () => void;
 }) {
   return (
-    <SidebarTabSlot $active={active}>
+    <div
+      className={cn(
+        "flex min-w-0 [&>.cogs-tooltip__anchor-el]:flex [&>.cogs-tooltip__anchor-el]:min-w-0 [&>.cogs-tooltip__anchor-el]:flex-1",
+        active ? "flex-1" : "flex-none"
+      )}
+    >
       <Tooltip content={label} position="bottom" enterDelay={0} disabled={active}>
         <button
           type="button"
@@ -103,22 +99,8 @@ function SidebarTabButton({
           <span className={cn(TAB_BADGE_CLASS, badgeClassName)}>{badge}</span>
         </button>
       </Tooltip>
-    </SidebarTabSlot>
+    </div>
   );
-}
-
-function findShapeAttrs(
-  shapeId: string,
-  ornateShapes: unknown[] | undefined
-): Record<string, unknown> | undefined {
-  if (!Array.isArray(ornateShapes)) return undefined;
-  const nodes = ornateShapes as Array<{ attrs?: Record<string, unknown> }>;
-  for (const node of nodes) {
-    if (node.attrs?.id === shapeId) {
-      return node.attrs;
-    }
-  }
-  return undefined;
 }
 
 export const Sidebar = ({
@@ -131,56 +113,14 @@ export const Sidebar = ({
   onShapeClicked,
   onOpenPopulateTimeSeries,
   onOpenPopulateDocuments,
-  onOpenAssetCard,
-  onOpenTimeSeriesCard,
-  onHide,
-  updates,
-  isVisible,
-}: SidebarProps) => {
-  return (
-    <SidebarWrapper>
-      <SidebarContent
-        shapes={shapes}
-        externalId={externalId}
-        onAddFile={onAddFile}
-        canAddDocuments={canAddDocuments}
-        onExistingFileClicked={onExistingFileClicked}
-        onExistingAssetClicked={onExistingAssetClicked}
-        onShapeClicked={onShapeClicked}
-        onOpenPopulateTimeSeries={onOpenPopulateTimeSeries}
-        onOpenPopulateDocuments={onOpenPopulateDocuments}
-        onOpenAssetCard={onOpenAssetCard}
-        onOpenTimeSeriesCard={onOpenTimeSeriesCard}
-        onHide={onHide}
-        updates={updates}
-        isVisible={isVisible}
-      />
-    </SidebarWrapper>
-  );
-};
-
-const SidebarContent = ({
-  shapes,
-  externalId,
-  onAddFile,
-  canAddDocuments,
-  onExistingFileClicked,
-  onExistingAssetClicked,
-  onShapeClicked,
-  onOpenPopulateTimeSeries,
-  onOpenPopulateDocuments,
-  onOpenAssetCard,
-  onOpenTimeSeriesCard,
   onHide,
   updates,
   isVisible = true,
-}: SidebarContentProps) => {
+}: SidebarProps) => {
   const selectedShapes = useRecoilValue(selectedShapesAtom);
   const latestRuleEvaluation = useRecoilValue(latestRuleEvaluationAtom);
   const canvasRuleGroupResults = useRecoilValue(canvasRuleGroupResultsAtom);
   const activeBlueprint = useRecoilValue(activeBlueprintAtom);
-  const setPinnedTsCards = useSetRecoilState(pinnedTimeSeriesCardsAtom);
-  const setPinnedAssetCards = useSetRecoilState(pinnedAssetCardsAtom);
   const [activeTab, setActiveTab] = useState<SidebarTab>("data");
   const updatesTabRequest = useRecoilValue(updatesTabRequestAtom);
   const handledTabRequestRef = useRef(updatesTabRequest?.nonce);
@@ -438,7 +378,7 @@ const SidebarContent = ({
         onShapeClicked={onShapeClicked}
         onAddFile={onAddFile}
         canAddDocuments={canAddDocuments}
-        onExistingFileClicked={onExistingFileClicked}
+        onExistingFileClicked={(ref) => onExistingFileClicked(String(ref))}
         onExistingAssetClicked={onExistingAssetClicked}
         onOpenPopulateTimeSeries={onOpenPopulateTimeSeries}
         onOpenPopulateDocuments={onOpenPopulateDocuments}
@@ -447,54 +387,6 @@ const SidebarContent = ({
 
   const subsectionTriggerClass =
     "flex w-full shrink-0 items-center justify-between gap-1 border-0 bg-white px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 hover:bg-gray-50";
-
-  const openAlertShape = useCallback(
-    (shapeKey: string) => {
-      onShapeClicked(shapeKey);
-      if (!activeBlueprint) return;
-      const attrs = findShapeAttrs(shapeKey, activeBlueprint.ornateShapes);
-      if (attrs?.coreTimeseriesExternalId) {
-        const tsCard: PinnedTimeSeriesCard = {
-          id: uuid(),
-          shapeId: shapeKey,
-          timeSeriesExternalId: String(attrs.coreTimeseriesExternalId),
-          timeSeriesSpace:
-            typeof attrs.coreTimeseriesSpace === "string" ? attrs.coreTimeseriesSpace : undefined,
-          timeSeriesName:
-            typeof attrs.coreTimeseriesName === "string"
-              ? attrs.coreTimeseriesName
-              : String(attrs.coreTimeseriesExternalId),
-          position: { x: 100, y: 100 },
-        };
-        setPinnedAssetCards([]);
-        setPinnedTsCards([tsCard]);
-        onOpenTimeSeriesCard?.(tsCard);
-      } else if (attrs?.coreAssetExternalId) {
-        const assetCard: PinnedAssetCard = {
-          id: uuid(),
-          assetExternalId: String(attrs.coreAssetExternalId),
-          assetSpace: typeof attrs.coreAssetSpace === "string" ? attrs.coreAssetSpace : undefined,
-          assetName:
-            typeof attrs.coreAssetName === "string"
-              ? attrs.coreAssetName
-              : String(attrs.coreAssetExternalId),
-          shapeId: shapeKey,
-          position: { x: 100, y: 100 },
-        };
-        setPinnedTsCards([]);
-        setPinnedAssetCards([assetCard]);
-        onOpenAssetCard?.(assetCard);
-      }
-    },
-    [
-      activeBlueprint,
-      onShapeClicked,
-      onOpenAssetCard,
-      onOpenTimeSeriesCard,
-      setPinnedAssetCards,
-      setPinnedTsCards,
-    ]
-  );
 
   const toggleAssetResourceExpanded = useCallback((groupKey: string) => {
     setExpandedAssetResourceKeys((prev) => {
@@ -515,7 +407,7 @@ const SidebarContent = ({
             <button
               type="button"
               className="flex w-full min-w-0 cursor-pointer items-start gap-2 rounded px-0.5 py-0.5 text-left text-xs text-gray-800 hover:bg-gray-50"
-              onClick={() => openAlertShape(a.shapeKey)}
+              onClick={() => onShapeClicked(a.shapeKey)}
             >
               <span
                 className={cn(
@@ -615,7 +507,7 @@ const SidebarContent = ({
                         <button
                           type="button"
                           className="flex w-full min-w-0 cursor-pointer items-center gap-2 px-3 py-2 pl-8 text-left text-xs text-gray-800 hover:bg-gray-50"
-                          onClick={() => openAlertShape(a.shapeKey)}
+                          onClick={() => onShapeClicked(a.shapeKey)}
                         >
                           <span
                             className={cn(
@@ -640,138 +532,160 @@ const SidebarContent = ({
     );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <SidebarTabBar className="items-center gap-1 p-1.5">
-        {onHide ? (
-          <Button type="ghost" aria-label="Hide sidebar" aria-expanded onClick={onHide}>
-            <IconLayoutSidebar className="size-4" aria-hidden />
-          </Button>
-        ) : null}
-        <SidebarTabButton
-          label="Data"
-          icon={<IconFile className="size-3.5 shrink-0" aria-hidden />}
-          active={activeTab === "data"}
-          badge={fileShapeCount}
-          badgeClassName="bg-gray-200 text-gray-800"
-          onClick={() => setActiveTab("data")}
-        />
-        <SidebarTabButton
-          label="Rules"
-          icon={<IconFilter className="size-3.5 shrink-0" aria-hidden />}
-          active={activeTab === "rules"}
-          badge={rulesCount}
-          badgeClassName="bg-gray-200 text-gray-800"
-          onClick={() => setActiveTab("rules")}
-        />
-        <SidebarTabButton
-          label="Alerts"
-          icon={<IconAlertTriangle className="size-3.5 shrink-0" aria-hidden />}
-          active={activeTab === "alerts"}
-          badge={alertsCount}
-          badgeClassName={
-            alertsCount > 0
-              ? hasHighRiskAlerts
-                ? "bg-red-600 text-white"
-                : "bg-amber-600 text-white"
-              : "bg-gray-200 text-gray-800"
-          }
-          onClick={() => {
-            document.dispatchEvent(new CustomEvent("flush-deferred-sidebar-eval"));
-            setActiveTab("alerts");
-          }}
-        />
-        {updates ? (
-          <SidebarTabButton
-            label="Updates"
-            icon={<IconRefresh className="size-3.5 shrink-0" aria-hidden />}
-            active={activeTab === "updates"}
-            badge={updates.newCount}
-            badgeClassName={
-              updates.newCount > 0 ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-800"
-            }
-            onClick={() => setActiveTab("updates")}
-          />
-        ) : null}
-      </SidebarTabBar>
-
+    <aside className="relative z-[9] flex h-full min-h-0 w-[var(--blueprint-sidebar-width,280px)] flex-[0_0_var(--blueprint-sidebar-width,280px)] flex-col border-r border-gray-100 bg-white">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {activeTab === "data" ? (
-          <SidebarInnerContent $scroll={selectedShapes.length > 0 ? "auto" : "hidden"}>
-            {dataBody}
-          </SidebarInnerContent>
-        ) : null}
-        <SidebarInnerContent $hidden={activeTab !== "rules"}>
-          <RuleGroupsDrawer />
-        </SidebarInnerContent>
-        {activeTab === "updates" && updates && isVisible ? (
-          <SidebarInnerContent $scroll="hidden">
-            <BlueprintUpdatesTab
-              updates={updates}
-              scrollTo={updatesScrollTo}
-              onScrollHandled={clearUpdatesScrollTo}
+        <div className="flex shrink-0 items-center gap-1 border-b border-gray-200 bg-white p-1.5">
+          {onHide ? (
+            <Button type="ghost" aria-label="Hide sidebar" aria-expanded onClick={onHide}>
+              <IconLayoutSidebar className="size-4" aria-hidden />
+            </Button>
+          ) : null}
+          <SidebarTabButton
+            label="Data"
+            icon={<IconFile className="size-3.5 shrink-0" aria-hidden />}
+            active={activeTab === "data"}
+            badge={fileShapeCount}
+            badgeClassName="bg-gray-200 text-gray-800"
+            onClick={() => setActiveTab("data")}
+          />
+          <SidebarTabButton
+            label="Rules"
+            icon={<IconFilter className="size-3.5 shrink-0" aria-hidden />}
+            active={activeTab === "rules"}
+            badge={rulesCount}
+            badgeClassName="bg-gray-200 text-gray-800"
+            onClick={() => setActiveTab("rules")}
+          />
+          <SidebarTabButton
+            label="Alerts"
+            icon={<IconAlertTriangle className="size-3.5 shrink-0" aria-hidden />}
+            active={activeTab === "alerts"}
+            badge={alertsCount}
+            badgeClassName={
+              alertsCount > 0
+                ? hasHighRiskAlerts
+                  ? "bg-red-600 text-white"
+                  : "bg-amber-600 text-white"
+                : "bg-gray-200 text-gray-800"
+            }
+            onClick={() => {
+              document.dispatchEvent(new CustomEvent("flush-deferred-sidebar-eval"));
+              setActiveTab("alerts");
+            }}
+          />
+          {updates ? (
+            <SidebarTabButton
+              label="Updates"
+              icon={<IconRefresh className="size-3.5 shrink-0" aria-hidden />}
+              active={activeTab === "updates"}
+              badge={updates.newCount}
+              badgeClassName={
+                updates.newCount > 0 ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-800"
+              }
+              onClick={() => setActiveTab("updates")}
             />
-          </SidebarInnerContent>
-        ) : null}
-        {activeTab === "alerts" ? (
-          <SidebarInnerContent className="flex min-h-0 flex-col px-0 pb-0 pt-0">
-            <Collapsible
-              open={tsAlertsOpen}
-              onOpenChange={setTsAlertsOpen}
-              className={cn(
-                "flex min-h-0 flex-col overflow-hidden border-b border-gray-100",
-                tsAlertsOpen ? "min-h-0 flex-1" : "shrink-0"
-              )}
-            >
-              <CollapsibleTrigger className={cn(subsectionTriggerClass, "group")} type="button">
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <IconChevronRight
-                    className={cn(
-                      "size-3.5 shrink-0 text-gray-500 transition-transform",
-                      tsAlertsOpen && "rotate-90"
-                    )}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 truncate">
-                    {TIME_SERIES_LABEL_TITLE} ({tsExceedances.length})
-                  </span>
-                </span>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="flex min-h-0 flex-1 flex-col overflow-hidden data-[state=closed]:hidden">
-                <SidebarInnerContent className="px-2">
-                  {renderAlertList(tsExceedances)}
-                </SidebarInnerContent>
-              </CollapsibleContent>
-            </Collapsible>
+          ) : null}
+        </div>
 
-            <Collapsible
-              open={assetAlertsOpen}
-              onOpenChange={setAssetAlertsOpen}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {activeTab === "data" ? (
+            <div
               className={cn(
-                "flex min-h-0 flex-col overflow-hidden",
-                assetAlertsOpen ? "min-h-0 flex-1" : "shrink-0"
+                "relative flex min-h-0 flex-1 flex-col overflow-x-hidden",
+                selectedShapes.length > 0 ? "overflow-y-auto" : "overflow-y-hidden"
               )}
             >
-              <CollapsibleTrigger className={cn(subsectionTriggerClass, "group")} type="button">
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <IconChevronRight
-                    className={cn(
-                      "size-3.5 shrink-0 text-gray-500 transition-transform",
-                      assetAlertsOpen && "rotate-90"
-                    )}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 truncate">Assets ({groupedAssetAlerts.length})</span>
-                </span>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="flex min-h-0 flex-1 flex-col overflow-hidden data-[state=closed]:hidden">
-                <SidebarInnerContent className="px-2">
-                  {renderGroupedAssetAlerts(groupedAssetAlerts)}
-                </SidebarInnerContent>
-              </CollapsibleContent>
-            </Collapsible>
-          </SidebarInnerContent>
-        ) : null}
+              {dataBody}
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              "relative min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto",
+              activeTab !== "rules" ? "hidden" : "flex"
+            )}
+          >
+            <RuleGroupsDrawer />
+          </div>
+          {activeTab === "updates" && updates && isVisible ? (
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+              <BlueprintUpdatesTab
+                updates={updates}
+                scrollTo={updatesScrollTo}
+                onScrollHandled={clearUpdatesScrollTo}
+              />
+            </div>
+          ) : null}
+          {activeTab === "alerts" ? (
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-0 pt-0 pb-0">
+              <div
+                className={cn(
+                  "flex min-h-0 flex-col overflow-hidden border-b border-gray-100",
+                  tsAlertsOpen ? "min-h-0 flex-1" : "shrink-0"
+                )}
+              >
+                <button
+                  type="button"
+                  aria-expanded={tsAlertsOpen}
+                  onClick={() => setTsAlertsOpen((v) => !v)}
+                  className={cn(subsectionTriggerClass, "group")}
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <IconChevronRight
+                      className={cn(
+                        "size-3.5 shrink-0 text-gray-500 transition-transform",
+                        tsAlertsOpen && "rotate-90"
+                      )}
+                      aria-hidden
+                    />
+                    <span className="min-w-0 truncate">
+                      {TIME_SERIES_LABEL_TITLE} ({tsExceedances.length})
+                    </span>
+                  </span>
+                </button>
+                {tsAlertsOpen ? (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <div className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-2">
+                      {renderAlertList(tsExceedances)}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div
+                className={cn(
+                  "flex min-h-0 flex-col overflow-hidden",
+                  assetAlertsOpen ? "min-h-0 flex-1" : "shrink-0"
+                )}
+              >
+                <button
+                  type="button"
+                  aria-expanded={assetAlertsOpen}
+                  onClick={() => setAssetAlertsOpen((v) => !v)}
+                  className={cn(subsectionTriggerClass, "group")}
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <IconChevronRight
+                      className={cn(
+                        "size-3.5 shrink-0 text-gray-500 transition-transform",
+                        assetAlertsOpen && "rotate-90"
+                      )}
+                      aria-hidden
+                    />
+                    <span className="min-w-0 truncate">Assets ({groupedAssetAlerts.length})</span>
+                  </span>
+                </button>
+                {assetAlertsOpen ? (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <div className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-2">
+                      {renderGroupedAssetAlerts(groupedAssetAlerts)}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </aside>
   );
 };

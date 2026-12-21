@@ -17,17 +17,17 @@ export type KnownViewKinds = NonNullable<ViewKinds> | null | undefined;
 export function normalizeAsLoaded<D extends BlueprintDefinition>(
   definition: D,
   kinds?: KnownViewKinds
-): { definition: D; repaired: string[] } {
+): D {
   const ordered = numberRuleGraph(definition.ruleGroups, definition.ruleBundles);
   let next: D =
     ordered.ruleGroups === definition.ruleGroups && ordered.ruleBundles === definition.ruleBundles
       ? definition
       : { ...definition, ruleGroups: ordered.ruleGroups, ruleBundles: ordered.ruleBundles };
-  if (!kinds) return { definition: next, repaired: [] };
+  if (!kinds) return next;
 
   const scoped = applyRuleScope(next, kinds);
   if (scoped.ruleGroups !== next.ruleGroups || scoped.shapeRuleGroups !== next.shapeRuleGroups) {
     next = { ...next, ruleGroups: scoped.ruleGroups, shapeRuleGroups: scoped.shapeRuleGroups };
   }
-  return { definition: next, repaired: scoped.repaired };
+  return next;
 }

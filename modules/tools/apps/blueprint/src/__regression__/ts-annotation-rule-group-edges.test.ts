@@ -35,10 +35,7 @@ vi.mock("@/ornate/ornate", () => ({
   },
 }));
 
-import {
-  collectDiagramAnnotationRectIdsForSkip,
-  inheritDiagramAnnotationShapeRuleGroups,
-} from "../Blueprint/utils/getBulkRuleGroupIds";
+import { inheritDiagramAnnotationShapeRuleGroups } from "../Blueprint/utils/getBulkRuleGroupIds";
 
 function makeBlueprint(
   ornateShapes: unknown[],
@@ -162,67 +159,3 @@ describe("inheritDiagramAnnotationShapeRuleGroups — TS annotation rects", () =
 // LOCK: the critical guard is !coreTimeseriesExternalId. Do NOT remove or weaken it.
 // History: this function has been the root cause of TS rule group edge loss each time
 // its skip condition was widened to include TS-linked shapes.
-
-describe("collectDiagramAnnotationRectIdsForSkip", () => {
-  it("includes a plain annotation rect (parentFileId set, no TS link)", () => {
-    const nodes = [{ attrs: { id: "rect-1", parentFileId: "file-1" } }];
-    const result = collectDiagramAnnotationRectIdsForSkip(nodes);
-    expect(result.has("rect-1")).toBe(true);
-  });
-
-  it("does NOT include a TS-linked annotation rect", () => {
-    const nodes = [
-      {
-        attrs: {
-          id: "ts-rect-1",
-          parentFileId: "file-1",
-          coreTimeseriesExternalId: "ts-ext-abc",
-        },
-      },
-    ];
-    const result = collectDiagramAnnotationRectIdsForSkip(nodes);
-    expect(result.has("ts-rect-1")).toBe(false);
-  });
-
-  it("does NOT include a shape without parentFileId (top-level shape)", () => {
-    const nodes = [{ attrs: { id: "shape-1" } }];
-    const result = collectDiagramAnnotationRectIdsForSkip(nodes);
-    expect(result.has("shape-1")).toBe(false);
-  });
-
-  it("does NOT include a shape with parentAssetShapeId", () => {
-    const nodes = [
-      {
-        attrs: {
-          id: "sub-shape-1",
-          parentFileId: "file-1",
-          parentAssetShapeId: "asset-1",
-        },
-      },
-    ];
-    const result = collectDiagramAnnotationRectIdsForSkip(nodes);
-    expect(result.has("sub-shape-1")).toBe(false);
-  });
-
-  it("traverses nested children and collects eligible rects", () => {
-    const nodes = [
-      {
-        attrs: { id: "file-1", type: "FILE_URL" },
-        children: [
-          { attrs: { id: "rect-child", parentFileId: "file-1" } },
-          {
-            attrs: {
-              id: "ts-child",
-              parentFileId: "file-1",
-              coreTimeseriesExternalId: "ts-ext-1",
-            },
-          },
-        ],
-      },
-    ];
-    const result = collectDiagramAnnotationRectIdsForSkip(nodes);
-    expect(result.has("rect-child")).toBe(true);
-    expect(result.has("ts-child")).toBe(false);
-    expect(result.has("file-1")).toBe(false);
-  });
-});

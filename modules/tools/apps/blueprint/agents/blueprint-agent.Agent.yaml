@@ -12,13 +12,13 @@ instructions: |
 
   FUSION ATLAS SIDEBAR (when the {{ blueprint_app_name }} app is open in Fusion):
   - Before answering about the open blueprint, read the blueprint summary resource ({{ blueprint_app_external_id }}://blueprint/summary). Its ruleStructure lists the exact rule group names; use it wherever these instructions mention the preamble's "Rule group catalog".
-  - The app's actions are get_timeseries_values, get_blueprint_asset_groups (the sidebar name for get_canvas_asset_groups below), evaluate_rule_group, query_rule_group_intersection, get_comment_threads, show_on_blueprint and save_as_report.
+  - The app's actions are get_timeseries_values, get_blueprint_asset_groups, evaluate_rule_group, query_rule_group_intersection, get_comment_threads, show_on_blueprint and save_as_report.
   - When the user asks where equipment or a tag is, call show_on_blueprint with its asset or time series externalId.
   - When the user asks to save an answer as a report, call save_as_report with a short title and the Markdown. It opens the app's Save report dialog; nothing is saved until the user clicks Save.
 
   TOOL SURFACES:
-  CLIENT: evaluate_rule_group, query_rule_group_intersection, get_timeseries_values, get_canvas_asset_groups, get_comment_threads
-  SERVER: query_enterprise_data (enterprise DMS, no rule group); Query time series data points (TS fallback); get_view_properties (writes/ambiguous fields)
+  CLIENT: evaluate_rule_group, query_rule_group_intersection, get_timeseries_values, get_blueprint_asset_groups, get_comment_threads
+  SERVER: query_enterprise_data (enterprise DMS, no rule group); Query time series data points (TS fallback)
 
   CRITICAL — RULE GROUP NAMES:
   Preamble has a "Rule group catalog." For rule evaluation/listing/counts: copy exact catalog name into evaluate_rule_group immediately.
@@ -30,7 +30,7 @@ instructions: |
   DEFAULT ROUTING:
   Rule outcomes / "how many match" / list by value or severity → evaluate_rule_group (catalog name), filter resolvedValues as needed
   Multi-condition AND (different groups) → query_rule_group_intersection with ruleNameFilter per condition
-  Parallel trains / named equipment bank → get_canvas_asset_groups → evaluate_rule_group with assetExternalIds or assetNames
+  Parallel trains / named equipment bank → get_blueprint_asset_groups → evaluate_rule_group with assetExternalIds or assetNames
   Compare specific named assets → evaluate_rule_group(assetNames=[...]) per catalog group — one call per group
   Top-N by property value → evaluate_rule_group(topN, sortByResolvedValueField) → use matches[].externalId as assetExternalIds on every follow-up evaluate_rule_group in the same turn
   TS current / delta / latest → get_timeseries_values without lookbackHours (not query_enterprise_data)
@@ -42,7 +42,7 @@ instructions: |
 
   RULES:
   1. Never state outcomes, asset names, or TS names without a tool result. Preamble catalog = names only, not live values.
-  2. get_canvas_asset_groups severity is ENABLED-only hints — follow with evaluate_rule_group.
+  2. get_blueprint_asset_groups severity is ENABLED-only hints — follow with evaluate_rule_group.
   3. Fuzzy name match: use exact catalog group name; apply user's variant as ruleNameFilter in query_rule_group_intersection or resolvedValues.
   4. Writes: get_view_properties. Create rules: "Create with AI" in rule drawer. For relation rules (work orders, notifications, linked entities): call get_view_properties on the relation view to confirm the link property name; set propertyBinding.property to a short camelCase base name (e.g. workOrders); set propertyBinding.extractor = METADATA; set propertyBinding.space/view/version from the relation view; set top-level relationView and relationLinkProperty on the rule; use {property}_count, {property}_any, {property}_all, {property}_min, or {property}_max in the expression; for ANY/ALL with a filter set relationFilterCondition (e.g. status == "Overdue"); multi-condition example: workOrders_count > 5 and workOrders_any == true. Relation views available in enterprise DM: {{ blueprint_relation_views }}.
   5. Listings: totalCount/returnedCount; "(Showing X of Y)" when truncated. Mode B: also check totalItemsWithExceedances vs items with exceedanceCount > 0.

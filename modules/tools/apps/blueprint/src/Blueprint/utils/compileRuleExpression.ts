@@ -112,18 +112,6 @@ export function bracketizeKnownProperties(
   return segments.map((s) => s.value).join("");
 }
 
-function parseComparisonOperandTokens(raw: string): string[] {
-  const trimmed = raw.trim();
-  const bracketed = trimmed.match(/^\[([^\]]*)\]$/);
-  if (bracketed) return [bracketed[1].trim()];
-  const doubleQuoted = trimmed.match(/^"([^"]*)"$/);
-  if (doubleQuoted) return [doubleQuoted[1]];
-  const singleQuoted = trimmed.match(/^'([^']*)'$/);
-  if (singleQuoted) return [singleQuoted[1]];
-  const identRe = new RegExp(`\\b${RULE_EXPRESSION_IDENT}\\b`, "g");
-  return trimmed.match(identRe) || [];
-}
-
 function quoteUnquotedComparisonOperands(expr: string): string {
   let result = expr;
   for (const op of COMPARISON_OPERATORS) {
@@ -219,57 +207,6 @@ function collectComparisonLiteralFromSides(
   }
 }
 
-/** Regex fallback when AST parse fails (legacy layered comparison scan). */
-function collectComparisonLiteralOperandsRegex(
-  expression: string,
-  bindingPropertyNames: ReadonlySet<string>
-): Set<string> {
-  const literals = new Set<string>();
-  const normalized = normaliseRuleExpression(expression);
-  const bracketIdent = String.raw`\[([^\]]*)\]`;
-  const comparisonRe = new RegExp(
-    `(?:(\\b${RULE_EXPRESSION_IDENT}\\b)|${bracketIdent}|"([^"]*)"|'([^']*)')\\s*(==|!=|>=|<=|>|<)\\s*(?:${bracketIdent}|"([^"]*)"|'([^']*)'|((?:\\b${RULE_EXPRESSION_IDENT}\\b\\s*)+))`,
-    "g"
-  );
-
-  for (const m of normalized.matchAll(comparisonRe)) {
-    const leftIdent = m[1];
-    const leftBracket = m[2];
-    const leftQuoted = m[3] ?? m[4];
-    const rightBracket = m[6];
-    const rightQuoted = m[7] ?? m[8];
-    const rightIdentGroup = m[9];
-
-    const leftTokens = leftIdent
-      ? [leftIdent]
-      : leftBracket != null
-        ? [leftBracket.trim()]
-        : leftQuoted != null
-          ? [leftQuoted]
-          : [];
-    const rightTokens =
-      rightBracket != null
-        ? [rightBracket.trim()]
-        : rightQuoted != null
-          ? [rightQuoted]
-          : parseComparisonOperandTokens(rightIdentGroup ?? "");
-
-    if (leftTokens.length === 1 && bindingPropertyNames.has(leftTokens[0])) {
-      for (const token of rightTokens) {
-        if (!bindingPropertyNames.has(token)) literals.add(token);
-      }
-    } else if (
-      rightTokens.length === 1 &&
-      bindingPropertyNames.has(rightTokens[0]) &&
-      leftTokens.length === 1
-    ) {
-      if (!bindingPropertyNames.has(leftTokens[0])) literals.add(leftTokens[0]);
-    }
-  }
-
-  return literals;
-}
-
 /** Unquoted / quoted comparison literals (e.g. `Active`, `N/A`, `"EDD N/A"`). */
 export function collectComparisonLiteralOperands(
   expression: string,
@@ -288,7 +225,7 @@ export function collectComparisonLiteralOperands(
     collectComparisonLiteralsFromAst(ast, bindingPropertyNames, literals);
     return literals;
   } catch {
-    return collectComparisonLiteralOperandsRegex(expression, bindingPropertyNames);
+    return new Set<string>();
   }
 }
 

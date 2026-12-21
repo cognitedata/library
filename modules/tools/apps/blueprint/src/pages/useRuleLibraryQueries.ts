@@ -44,7 +44,7 @@ export function useRuleLibraryQueries() {
     queryKey: ruleLibraryKeys.bundleStubs(),
     queryFn: () =>
       blueprintService
-        ? blueprintService.listGlobalImportableRuleBundles("", [])
+        ? blueprintService.listGlobalImportableRuleBundlesWithGroupIds("", [])
         : Promise.resolve([]),
     enabled: Boolean(blueprintService),
   });

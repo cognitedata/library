@@ -1,10 +1,9 @@
-import { ruleNameLineClampStyle } from "@/Blueprint/RuleGroupDrawer/elements";
 import type { RuleBundle, RuleGroup } from "@/Blueprint/typings";
 import { useOptionalToast } from "@/components/Toast/ToastProvider";
 import { Button, Flex, Tooltip } from "@cognite/cogs.js";
 import { useState } from "react";
 
-import { RuleRow, resolveColor } from "./ruleLibraryRowUi";
+import { ExpandableGroupRow } from "./ruleLibraryRowUi";
 
 type BundleRowProps = {
   bundle: { id: string; name: string; description?: string };
@@ -97,95 +96,43 @@ export function BundleRow({
   };
 
   return (
-    <div
-      style={{
-        border: "1px solid #d1d5db",
-        borderRadius: 8,
-        background: "white",
-        overflow: "hidden",
-      }}
-    >
+    <div className="overflow-hidden rounded-lg border border-gray-300 bg-white">
       {/* Bundle header — slightly different accent */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          padding: "12px 16px",
-          gap: 8,
-          background: "#f9fafb",
-        }}
-      >
+      <div className="flex items-center gap-2 bg-gray-50 px-4 py-3">
         <button
           type="button"
           onClick={handleToggle}
           title={expanded ? "Collapse" : "Expand bundle"}
-          style={{
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 24,
-            height: 24,
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "#6b7280",
-            transform: expanded ? "rotate(90deg)" : "rotate(0deg)",
-            transition: "transform 150ms ease",
-            borderRadius: 4,
-            padding: 0,
-          }}
+          className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent p-0 text-gray-500 transition-transform duration-150 ${
+            expanded ? "rotate-90" : "rotate-0"
+          }`}
         >
           ▶
         </button>
 
         <button
           type="button"
-          style={{
-            flex: "1 1 auto",
-            minWidth: 0,
-            cursor: "pointer",
-            border: "none",
-            background: "none",
-            padding: 0,
-            font: "inherit",
-            textAlign: "left",
-          }}
+          className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left [font:inherit]"
           onClick={handleToggle}
         >
           <span
-            style={{
-              fontSize: 13,
-              fontWeight: 700,
-              color: "#111827",
-              letterSpacing: "0.01em",
-              ...ruleNameLineClampStyle,
-            }}
+            className="line-clamp-2 break-words whitespace-normal text-[13px] font-bold tracking-[0.01em] text-gray-900"
             title={bundle.name}
           >
             {bundle.name}
           </span>
           {groupCount !== null && (
-            <span
-              style={{
-                marginLeft: 8,
-                fontSize: 11,
-                color: "#6b7280",
-                background: "#e5e7eb",
-                borderRadius: 10,
-                padding: "1px 7px",
-              }}
-            >
+            <span className="ml-2 rounded-[10px] bg-gray-200 px-[7px] py-px text-[11px] text-gray-500">
               {groupCount} {groupCount === 1 ? "group" : "groups"}
             </span>
           )}
         </button>
 
         {isSuperUser && (
-          <Flex gap={8} alignItems="center" style={{ flexShrink: 0 }}>
+          <Flex gap={8} alignItems="center" className="shrink-0">
             {confirmDelete ? (
               <>
-                <span style={{ fontSize: 12, color: "#b91c1c" }}>Delete?</span>
+                <span className="text-xs text-red-700">Delete?</span>
                 <Button type="danger" size="small" loading={deleting} onClick={handleDelete}>
                   Yes
                 </Button>
@@ -215,125 +162,26 @@ export function BundleRow({
 
       {/* Expanded member groups */}
       {expanded && (
-        <div style={{ borderTop: "1px solid #e5e7eb", padding: "8px 16px 12px 16px" }}>
+        <div className="border-t border-gray-200 px-4 pt-2 pb-3">
           {loading ? (
-            <p style={{ margin: 0, fontSize: 13, color: "#9ca3af", fontStyle: "italic" }}>
-              Loading groups…
-            </p>
+            <p className="m-0 text-[13px] italic text-gray-400">Loading groups…</p>
           ) : !memberGroups || memberGroups.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13, color: "#9ca3af", fontStyle: "italic" }}>
-              No rule groups in this bundle.
-            </p>
+            <p className="m-0 text-[13px] italic text-gray-400">No rule groups in this bundle.</p>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="flex flex-col gap-1.5">
               {memberGroups.map((group) => (
-                <div
+                <ExpandableGroupRow
                   key={group.id}
-                  style={{ border: "1px solid #e5e7eb", borderRadius: 6, overflow: "hidden" }}
-                >
-                  {/* Nested group header */}
-                  <MemberGroupRow group={group} />
-                </div>
+                  name={group.name}
+                  rules={group.rules ?? []}
+                  ruleCount={(group.rules ?? []).length}
+                  compact
+                />
               ))}
             </div>
           )}
         </div>
       )}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// MemberGroupRow — collapsible group inside a bundle
-// ---------------------------------------------------------------------------
-
-function MemberGroupRow({ group }: { group: RuleGroup }) {
-  const [expanded, setExpanded] = useState(false);
-  const rules = group.rules ?? [];
-
-  return (
-    <>
-      <button
-        type="button"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          width: "100%",
-          padding: "8px 14px",
-          gap: 8,
-          cursor: "pointer",
-          background: "#fafafa",
-          border: "none",
-          font: "inherit",
-          textAlign: "left",
-        }}
-        onClick={() => setExpanded((v) => !v)}
-      >
-        <span
-          style={{
-            flexShrink: 0,
-            fontSize: 10,
-            color: "#6b7280",
-            display: "inline-block",
-            transform: expanded ? "rotate(90deg)" : "rotate(0deg)",
-            transition: "transform 120ms ease",
-          }}
-        >
-          ▶
-        </span>
-        <span
-          style={{
-            fontSize: 13,
-            fontWeight: 600,
-            color: "#374151",
-            flex: "1 1 auto",
-            minWidth: 0,
-            ...ruleNameLineClampStyle,
-          }}
-          title={group.name}
-        >
-          {group.name}
-        </span>
-        <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>
-          {rules.length} {rules.length === 1 ? "rule" : "rules"}
-        </span>
-        {/* Color chips */}
-        <span style={{ display: "inline-flex", gap: 3, flexShrink: 0 }}>
-          {rules.slice(0, 6).map((r) => {
-            const { fill, stroke } = resolveColor(r.output);
-            return fill ? (
-              <span
-                key={r.id}
-                title={r.expression}
-                style={{
-                  display: "inline-block",
-                  width: 11,
-                  height: 11,
-                  borderRadius: 2,
-                  background: fill,
-                  border: `1.5px solid ${stroke ?? fill}`,
-                  flexShrink: 0,
-                }}
-              />
-            ) : null;
-          })}
-        </span>
-      </button>
-      {expanded && rules.length > 0 && (
-        <div
-          style={{
-            padding: "6px 14px 10px 36px",
-            borderTop: "1px solid #f3f4f6",
-            display: "flex",
-            flexDirection: "column",
-            gap: 5,
-          }}
-        >
-          {rules.map((rule, idx) => (
-            <RuleRow key={rule.id} rule={rule} idx={idx} />
-          ))}
-        </div>
-      )}
-    </>
   );
 }

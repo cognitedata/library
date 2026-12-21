@@ -1,7 +1,7 @@
 import type { ReviewRow } from "@/Blueprint/updates/updates-review";
-import { cn } from "@/utils";
 import { useDismissOnEscape } from "@/utils/blocking-surfaces";
 import { LAYERS } from "@/utils/layers";
+import { cn } from "@/utils/ui";
 import { Button } from "@cognite/cogs.js";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";

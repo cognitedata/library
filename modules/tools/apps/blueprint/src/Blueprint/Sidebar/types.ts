@@ -1,7 +1,6 @@
 import type { Asset, FileInfo } from "@cognite/sdk";
 import type { Shape } from "konva/lib/Shape";
 
-import type { PinnedAssetCard, PinnedTimeSeriesCard } from "@/Blueprint/state";
 import type { BlueprintUpdates } from "@/Blueprint/updates/useBlueprintUpdates";
 
 export type ActiveSidebarTab = "Inspector" | "Rules";
@@ -11,13 +10,11 @@ export type SidebarProps = {
   externalId: string;
   onAddFile: (file: FileInfo) => void;
   canAddDocuments?: boolean;
-  onExistingFileClicked: (fileReference: string | number) => void;
+  onExistingFileClicked: (fileReference: string) => void;
   onExistingAssetClicked: (asset: Asset) => void;
   onShapeClicked: (shapeId: string) => void;
   onOpenPopulateTimeSeries?: () => void;
   onOpenPopulateDocuments?: () => void;
-  onOpenAssetCard?: (card: PinnedAssetCard) => void;
-  onOpenTimeSeriesCard?: (card: PinnedTimeSeriesCard) => void;
   onHide?: () => void;
   /** The blueprint's updates from CDF; editors only. Without it there is no Updates tab. */
   updates?: BlueprintUpdates;
@@ -36,8 +33,6 @@ export type SidebarContentProps = Pick<
   | "onShapeClicked"
   | "onOpenPopulateTimeSeries"
   | "onOpenPopulateDocuments"
-  | "onOpenAssetCard"
-  | "onOpenTimeSeriesCard"
   | "onHide"
   | "updates"
   | "isVisible"

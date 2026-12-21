@@ -34,9 +34,3 @@ export async function withPdfRenderSlot<T>(
     }
   }
 }
-
-export function resetPdfRenderSlotForTesting(): void {
-  activePdfRenders = 0;
-  mountWaiters.length = 0;
-  backgroundWaiters.length = 0;
-}

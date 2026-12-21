@@ -49,10 +49,7 @@ export const toKonva = (
       }).shape;
 
     case "GROUP": {
-      // A sheet's wrapper group is never lockable (the sheet itself is); a lock saved on one by
-      // an earlier bug froze everything on the sheet with no way to undo it.
-      const { locked: _staleLock, ...groupAttrs } = obj.attrs;
-      const group = new Konva.Group(obj.attrs.wrapsFileId ? groupAttrs : obj.attrs);
+      const group = new Konva.Group(obj.attrs);
 
       if (obj.children.length > 0) {
         group.add(...obj.children.map((c) => toKonva(c, shapeSpecifics)));

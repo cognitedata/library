@@ -1,6 +1,6 @@
 import { ensureSheetCopy, readSource } from "@/Blueprint/service/sheet-copy.service";
 import { clearFileDataCache, getFileFromCDF } from "@/ornate/shapes/file-url/cdf";
-import { sheetCopyView } from "@/ornate/shapes/file-url/sheet-copy-view";
+import { sheetCopyView } from "@/utils/cdf/blueprint-views";
 import type { InstanceReference } from "@/utils/cdf/instance-reference";
 import type { CogniteClient } from "@cognite/sdk";
 import { afterEach, expect, it, vi } from "vitest";
@@ -136,15 +136,4 @@ it("retries a copy whose node was created but whose upload failed", async () => 
   const copy = await ensureSheetCopy(cdf.client, src);
   expect(cdf.content.has(key(copy))).toBe(true);
   expect(cdf.nodes.get(key(copy))?.sheetCopy).toBe(true);
-});
-
-it("repairs a copy an older build left as a node plus a classic file without content", async () => {
-  const cdf = fakeCdf();
-  const src = (await readSource(cdf.client, source))!;
-  const first = await ensureSheetCopy(cdf.client, src);
-  cdf.content.clear();
-  cdf.classic.add(first.externalId);
-  const repaired = await ensureSheetCopy(cdf.client, src);
-  expect(repaired).toEqual(first);
-  expect(cdf.content.has(key(first))).toBe(true);
 });

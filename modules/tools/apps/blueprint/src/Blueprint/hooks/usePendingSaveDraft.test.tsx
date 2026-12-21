@@ -341,8 +341,4 @@ describe("draftsHoldUserEdit", () => {
     expect(draftsHoldUserEdit([draftWith(false), draftWith(true)])).toBe(true);
     expect(draftsHoldUserEdit([])).toBe(false);
   });
-
-  it("counts a draft from an older build (no mark) as a user edit, as before", () => {
-    expect(draftsHoldUserEdit([draftWith(undefined)])).toBe(true);
-  });
 });

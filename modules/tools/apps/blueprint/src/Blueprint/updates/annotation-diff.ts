@@ -50,13 +50,9 @@ export function sheetPage(sheet: Konva.Node): number {
   return Number(sheet.getAttr("pageNumber")) || 1;
 }
 
-/** Ids a rect of `annotationId` on `sheetId` can have: current, legacy prefixed and primary. */
+/** Ids a rect of `annotationId` on `sheetId` can have: current and legacy prefixed. */
 export function diagramRectIdCandidates(annotationId: string, sheetId: string): string[] {
-  return [
-    `${annotationId}-shape-${sheetId}`,
-    `${sheetId}-${annotationId}-shape-${sheetId}`,
-    `${annotationId}-shape`,
-  ];
+  return [`${annotationId}-shape-${sheetId}`, `${sheetId}-${annotationId}-shape-${sheetId}`];
 }
 
 /** The CDF edge a diagram box shows. */
@@ -147,23 +143,6 @@ export type SheetDiffInput = {
   canvasIds: ReadonlySet<string>;
 };
 
-/** A sheet id (UUID) and its dash at the start of an annotation id. */
-const SHEET_ID_PREFIX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i;
-
-/**
- * The CDF edge a box stands for. Pages split by 1.0.x kept boxes whose id starts with ANOTHER
- * page's sheet id (`<otherSheet>-<edge>-shape-<sheet>`); without this every such box read as
- * removed and its annotation as new.
- */
-function matchingEdgeId(
-  edgeId: string | undefined,
-  byEdge: ReadonlyMap<string, unknown>
-): string | undefined {
-  if (!edgeId || byEdge.has(edgeId)) return edgeId;
-  const withoutSheet = edgeId.replace(SHEET_ID_PREFIX, "");
-  return withoutSheet !== edgeId && byEdge.has(withoutSheet) ? withoutSheet : edgeId;
-}
-
 /** How the sheet's diagram boxes differ from its annotations in CDF. */
 export function diffSheetAnnotations({
   sheet,
@@ -183,7 +162,7 @@ export function diffSheetAnnotations({
   const diff: SheetAnnotationDiff = { added: [], removed: [], assetChanged: [], moved: [] };
   const onSheet = new Set<string>();
   for (const box of boxes) {
-    const edgeId = matchingEdgeId(boxEdgeId(box, sheetId), byEdge);
+    const edgeId = boxEdgeId(box, sheetId);
     if (!edgeId) continue;
     onSheet.add(edgeId);
     const annotation = byEdge.get(edgeId);

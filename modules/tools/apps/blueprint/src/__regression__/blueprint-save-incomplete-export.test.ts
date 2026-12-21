@@ -17,7 +17,7 @@ import BlueprintDMSService from "@/Blueprint/service/blueprint-dms.service";
 import { BlueprintSaveSkippedError } from "@/Blueprint/service/cdf-error-utils";
 import { makeBlueprintDefinition } from "@/test-utils/factories";
 import { createMockCogniteClient } from "@/test-utils/mockClient";
-import type { CanvasShapeInstance, DirectRelation } from "@/utils/cdf/blueprint-types";
+import type { DirectRelation } from "@/utils/cdf/blueprint-types";
 import { BLUEPRINT_SPACE } from "@/utils/cdf/blueprint-views";
 import type { CogniteClient } from "@cognite/sdk";
 import { describe, expect, it, vi } from "vitest";
@@ -44,7 +44,6 @@ function rects(count: number, prefix = "s") {
 
 type GuardInternals = {
   listCanvasShapeRefsByBlueprintRelation(id: string): Promise<DirectRelation[]>;
-  rememberLoadedShapeRows(blueprintId: string, shapes: CanvasShapeInstance[]): void;
 };
 
 /** A service whose "DMS" holds exactly the shapes it was last asked to save. */
@@ -97,44 +96,6 @@ async function setup(initialShapes: ReturnType<typeof rect>[]) {
   listRefs.mockClear();
   deleted.length = 0;
   return { service, blueprint, deleted, upsert, listRefs, stored };
-}
-
-/** DMS also holds one leaked relation-badge row per shape, as a 1.0.x save left them; load saw them. */
-async function withLeakedBadges(
-  ctx: Awaited<ReturnType<typeof setup>>,
-  shapes: ReturnType<typeof rect>[]
-) {
-  const rows: CanvasShapeInstance[] = [];
-  for (const shape of shapes) {
-    rows.push({
-      externalId: await buildCanvasShapeDmsExternalId(BP, shape.attrs.id),
-      space: BLUEPRINT_SPACE,
-      shapeType: "RECT",
-      shapeConfig: { id: shape.attrs.id, ...shape },
-    } as unknown as CanvasShapeInstance);
-  }
-  const leaked: string[] = [];
-  for (const shape of shapes) {
-    const id = `rbadge_${shape.attrs.id}`;
-    const externalId = await buildCanvasShapeDmsExternalId(BP, id);
-    ctx.stored.add(externalId);
-    leaked.push(externalId);
-    rows.push({
-      externalId,
-      space: BLUEPRINT_SPACE,
-      shapeType: "RECT",
-      attrsName: "relation-badge-group",
-      shapeConfig: {
-        id,
-        className: "Group",
-        attrs: { id, name: "relation-badge-group" },
-        children: [],
-      },
-    } as unknown as CanvasShapeInstance);
-  }
-  // What load records from the rows it read, badges included.
-  (ctx.service as unknown as GuardInternals).rememberLoadedShapeRows(BP, rows);
-  return leaked;
 }
 
 describe("BlueprintDMSService.save: export completeness guard", () => {
@@ -257,28 +218,6 @@ describe("BlueprintDMSService.save: export completeness guard", () => {
       // a transient read failure of the guard itself.
       const result = await service.save(blueprint(all)).catch((e: unknown) => e);
       expect(result).not.toBeInstanceOf(BlueprintSaveSkippedError);
-    });
-  });
-
-  describe("leaked relation-badge rows from older saves", () => {
-    it("do not count as shapes: the housekeeping save goes through and deletes them", async () => {
-      const all = rects(100);
-      const ctx = await setup(all);
-      const leaked = await withLeakedBadges(ctx, all);
-      // The housekeeping save after sheet copies: one sheet attribute changes, no user edit.
-      const housekeeping = [{ ...all[0], attrs: { ...all[0].attrs, x: 11 } }, ...all.slice(1)];
-      await expect(ctx.service.save(ctx.blueprint(housekeeping))).resolves.toBeDefined();
-      expect(new Set(ctx.deleted)).toEqual(new Set(leaked));
-    });
-
-    it("an export that really lost shapes is still refused", async () => {
-      const all = rects(100);
-      const ctx = await setup(all);
-      await withLeakedBadges(ctx, all);
-      await expect(ctx.service.save(ctx.blueprint(all.slice(0, 20)))).rejects.toThrow(
-        "canvas export looks incomplete (20 flat shapes vs 100 in DMS)"
-      );
-      expect(ctx.deleted).toHaveLength(0);
     });
   });
 });

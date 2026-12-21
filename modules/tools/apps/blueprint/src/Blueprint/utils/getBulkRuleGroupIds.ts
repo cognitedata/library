@@ -1,4 +1,4 @@
-import type { BlueprintDefinition, RuleGroup } from "@/Blueprint/typings";
+import type { BlueprintDefinition } from "@/Blueprint/typings";
 import {
   isAssetAnnotationTarget,
   isAssetLinkedDrawing,
@@ -267,23 +267,6 @@ export function addShapeRuleGroupIds(
   const missing = ruleGroupIds.filter((id) => !existing.includes(id));
   if (missing.length === 0) return shapeRuleGroups;
   return { ...shapeRuleGroups, [shapeKey]: [...existing, ...missing] };
-}
-
-/**
- * When a rule group is scoped to a resource-linked shape, persist the resource externalId
- * as a tag so inheritance resolution can exclude it (mirrors TS tag pattern).
- */
-export function tagRuleGroupForResourceScope(
-  group: RuleGroup,
-  assignToResourceId?: { type: "asset" | "timeseries" | "file"; externalId: string }
-): RuleGroup {
-  if (!assignToResourceId) return group;
-  const { type, externalId } = assignToResourceId;
-  if ((type !== "asset" && type !== "timeseries") || !externalId.trim()) return group;
-  const tags = [...(group.tags ?? [])];
-  if (!tags.includes(externalId)) tags.push(externalId);
-  const tagged = { ...group, tags };
-  return tagged;
 }
 
 /**

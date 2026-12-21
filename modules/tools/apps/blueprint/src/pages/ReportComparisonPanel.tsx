@@ -6,8 +6,8 @@ import {
 } from "@/Blueprint/reports/reportMarkdownClassName";
 import { useReportMarkdown } from "@/Blueprint/reports/useSavedReports";
 import { MessageResponse } from "@/components/markdown/MessageResponse";
-import { cn } from "@/utils";
 import { formatSavedAt } from "@/utils/datetime";
+import { cn } from "@/utils/ui";
 import { useMemo } from "react";
 
 function deltaCellClass(trend: "worse" | "better" | "neutral"): string {

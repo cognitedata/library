@@ -432,31 +432,6 @@ export function applyResolvedValueFilter(
   });
 }
 
-export function intersectMatchesByName(sets: RuleGroupShapeMatch[][]): RuleGroupShapeMatch[] {
-  if (sets.length === 0) return [];
-  if (sets.length === 1) return [...sets[0]];
-
-  const countByName = new Map<string, { match: RuleGroupShapeMatch; count: number }>();
-  for (const set of sets) {
-    const seenInSet = new Set<string>();
-    for (const m of set) {
-      if (seenInSet.has(m.name)) continue;
-      seenInSet.add(m.name);
-      const prev = countByName.get(m.name);
-      if (prev) {
-        prev.count += 1;
-      } else {
-        countByName.set(m.name, { match: m, count: 1 });
-      }
-    }
-  }
-  const need = sets.length;
-  return Array.from(countByName.values())
-    .filter((e) => e.count >= need)
-    .map((e) => e.match)
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
 function shapeIdFromOrnateNode(n: { attrs?: Record<string, unknown> }): string | undefined {
   const id = n.attrs?.id;
   return id != null ? String(id) : undefined;

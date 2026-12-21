@@ -1,25 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
-import { visibleBuiltInFieldKeys } from "@/Blueprint/hooks/useBuiltInCardFields";
+import {
+  useCardFieldChoices,
+  visibleBuiltInFieldKeys,
+} from "@/Blueprint/hooks/useBuiltInCardFields";
 import type { BuiltInCardField } from "@/Blueprint/utils/card-field-groups";
 import {
   type CardFieldChoices,
-  type ResolveCardFieldChoicesOptions,
   isPropertyCardFieldKey,
   readStoredCardFieldChoices,
-  resolveCardFieldChoices,
-  subscribeToCardFieldChoices,
   writeStoredCardFieldChoices,
 } from "@/Blueprint/utils/card-field-storage";
 
 const NO_BUILT_IN_FIELDS: readonly BuiltInCardField[] = [];
-const NO_KEYS: readonly string[] = [];
 
 export type UseCardFieldPreferencesOptions = {
-  /** Version-less key (`buildViewCardFieldStorageKey`); older per-version keys are read too. */
+  /** Version-less key (`buildViewCardFieldStorageKey`). */
   storageKey: string;
-  /** Older keys whose saved property list is used when nothing newer exists. */
-  legacyStorageKeys?: readonly string[];
   /** Properties shown until the user hides them, in display order. */
   defaultFields: readonly string[];
   /** Properties the card can show right now; nothing else is listed as visible. */
@@ -30,11 +27,9 @@ export type UseCardFieldPreferencesOptions = {
   builtInFields?: readonly BuiltInCardField[];
   /** Hiding a property is refused when fewer than this many would stay visible. */
   minVisibleProperties?: number;
-  /** Defaults an old saved property list could leave out while they still showed. */
-  legacyListOptionalKeys?: readonly string[];
   /**
    * False while the inputs choices depend on are still loading (the deployment's default fields,
-   * the card's fields). Until then nothing is migrated or written and every field is blocked, so a
+   * the card's fields). Until then nothing is written and every field is blocked, so a
    * default can't be recorded as hidden from built-in defaults. Defaults to `availableLoaded`.
    */
   ready?: boolean;
@@ -54,10 +49,6 @@ function minVisibleReason(min: number): string {
   return min === 1
     ? "At least one column must stay visible"
     : `At least ${min} columns must stay visible`;
-}
-
-function sameChoices(a: CardFieldChoices, b: CardFieldChoices): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 /**
@@ -93,53 +84,18 @@ function visiblePropertyKeys(
  */
 export function useCardFieldPreferences({
   storageKey,
-  legacyStorageKeys = NO_KEYS,
   defaultFields,
   availableKeys,
   availableLoaded,
   builtInFields = NO_BUILT_IN_FIELDS,
   minVisibleProperties = 0,
-  legacyListOptionalKeys = NO_KEYS,
   ready = availableLoaded,
 }: UseCardFieldPreferencesOptions): UseCardFieldPreferencesResult {
-  const resolveOptions: ResolveCardFieldChoicesOptions = {
-    storageKey,
-    legacyStorageKeys,
-    defaultFields,
-    legacyListOptionalKeys,
-  };
-  const resolveOptionsRef = useRef(resolveOptions);
-  resolveOptionsRef.current = resolveOptions;
-  const legacyKeysSignature = legacyStorageKeys.join("\0");
-
-  const [state, setState] = useState(() => ({
-    key: storageKey,
-    choices: resolveCardFieldChoices(resolveOptions).choices,
-  }));
-  let choices = state.choices;
-  if (state.key !== storageKey) {
-    choices = resolveCardFieldChoices(resolveOptions).choices;
-    setState({ key: storageKey, choices });
-  }
+  const choices = useCardFieldChoices(storageKey);
   const choicesRef = useRef(choices);
   choicesRef.current = choices;
 
   const [showPicker, setShowPicker] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToCardFieldChoices(storageKey, (next) =>
-      setState({ key: storageKey, choices: next })
-    );
-    // Picks up a write that landed between render and subscribing, and stores an old saved list
-    // as choices once: only when the defaults it is compared with are the deployment's own.
-    const resolved = resolveCardFieldChoices(resolveOptionsRef.current);
-    if (resolved.migrated && ready) {
-      writeStoredCardFieldChoices(storageKey, resolved.choices);
-    } else if (!sameChoices(resolved.choices, choicesRef.current)) {
-      setState({ key: storageKey, choices: resolved.choices });
-    }
-    return unsubscribe;
-  }, [storageKey, legacyKeysSignature, ready]);
 
   const defaultsSignature = defaultFields.join("\0");
   const availableSignature = availableKeys.join("\0");

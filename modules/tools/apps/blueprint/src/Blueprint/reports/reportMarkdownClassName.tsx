@@ -1,4 +1,4 @@
-import { cn } from "@/utils";
+import { cn } from "@/utils/ui";
 import type { ReactNode } from "react";
 
 /** Wrapper class for scoped report typography in style.css */

@@ -14,16 +14,6 @@ export interface DirectRelation {
   externalId: string;
 }
 
-/** DMS node / instance reference (space + externalId); same shape as {@link DirectRelation}. */
-export type DmsInstanceRef = DirectRelation;
-
-/** DMS view reference including semantic version. */
-export type DmsViewRef = {
-  space: string;
-  externalId: string;
-  version: string;
-};
-
 /**
  * DigitalBlueprint instance from DMS
  * Implements: CogniteDescribable (cdf_cdm) + Creatable (cdf_apps_shared)
@@ -50,8 +40,6 @@ export interface DigitalBlueprintInstance extends Record<string, unknown> {
   backgroundFiles?: DirectRelation[]; // Direct relation list to BackgroundFile
   shapes?: DirectRelation[]; // Direct relation list to CanvasShape
   accessRights?: DirectRelation[]; // Direct relation list to AccessRight
-  /** @deprecated Prefer shape.hasRuleGroup edges; may still exist on older instances */
-  shapeRuleSets?: string | Record<string, string[]>;
 }
 
 /**
@@ -132,24 +120,6 @@ export interface CanvasShapeInstance extends Record<string, unknown> {
 }
 
 /**
- * CanvasShapeAttribute instance — persisted rule binding for a shape (sidebar Attributes).
- */
-export interface CanvasShapeAttributeInstance extends Record<string, unknown> {
-  externalId: string;
-  space: string;
-  clientAttributeId: string;
-  name: string;
-  attributeType: string;
-  resourceExternalId: string;
-  resourceSpace?: string;
-  extractor: string;
-  subExtractor?: string;
-  url?: string;
-  sortOrder?: number;
-  canvasShape?: DirectRelation;
-}
-
-/**
  * SmartTag instance from DMS
  * Interactive tag linking to CDF resources with full FDM reference
  */
@@ -192,42 +162,6 @@ export interface AccessRightInstance extends Record<string, unknown> {
 }
 
 /**
- * AppSettings instance from sp_blueprint_datamodel
- * Singleton configuration for the Blueprint app
- */
-export interface AppSettingsInstance {
-  externalId: string;
-  space: string;
-
-  assetViewSpace?: string;
-  assetViewExternalId?: string;
-  assetViewVersion?: string;
-  timeSeriesViewSpace?: string;
-  timeSeriesViewExternalId?: string;
-  timeSeriesViewVersion?: string;
-  fileViewSpace?: string;
-  fileViewExternalId?: string;
-  fileViewVersion?: string;
-  /** Ordered file view property keys for the file inspector (global). */
-  fileInspectorFields?: string[];
-  /** Ordered asset view property keys for pinned asset cards (global). */
-  assetCardFields?: string[];
-}
-
-/**
- * BlueprintUser instance from sp_blueprint_datamodel
- * Implements CDF_User from cdf_apps_shared
- */
-export interface BlueprintUserInstance extends Record<string, unknown> {
-  externalId: string;
-  space: string;
-
-  email: string; // Non-nullable in our schema
-  name?: string;
-  preferences?: Record<string, unknown>; // JSON
-}
-
-/**
  * CDF_User instance from cdf_apps_shared
  * Note: BlueprintUser implements this interface
  */
@@ -238,14 +172,6 @@ export interface CDFUserInstance extends Record<string, unknown> {
   email?: string;
   name?: string;
   preferences?: Record<string, unknown>; // JSON
-}
-
-/** Legacy BlueprintRuleSet container (read-only migration path) */
-export interface BlueprintRuleSetInstance extends Record<string, unknown> {
-  externalId: string;
-  space: string;
-  name?: string;
-  createdBy?: string;
 }
 
 /** BlueprintRuleGroup container */
@@ -329,126 +255,15 @@ export interface BlueprintRuleInstance extends Record<string, unknown> {
   expression: string;
   priority?: number;
   createdBy?: string;
-  /** Legacy parent rule set */
-  ruleSet?: DirectRelation;
-  /** Parent rule group (new model) */
+  /** Parent rule group */
   ruleGroup?: DirectRelation;
   ruleType?: string;
   gradient?: string;
-  /** Serialized RuleOutput (legacy migration) */
-  output?: Record<string, unknown>;
-  /** Direct relation to BlueprintRuleOutput (new model) */
+  /** Direct relation to BlueprintRuleOutput */
   outputTyped?: DirectRelation;
   /** Enriched metadata from spreadsheet import */
   metadata?: Record<string, string>;
 }
-
-/**
- * CogniteRuleSet instance from cdf_apps_shared
- */
-export interface CogniteRuleSetInstance {
-  externalId: string;
-  space: string;
-
-  name?: string;
-  description?: string;
-  createdBy?: DirectRelation; // CDF_User
-  isEnabled?: boolean;
-  priority?: number;
-}
-
-/**
- * CogniteRule instance from cdf_apps_shared
- */
-export interface CogniteRuleInstance {
-  externalId: string;
-  space: string;
-
-  name?: string;
-  description?: string;
-  createdBy?: DirectRelation; // CDF_User
-  expression?: string; // Filtrex expression
-  isEnabled?: boolean;
-  priority?: number;
-}
-
-/**
- * CogniteRuleOutput instance from cdf_apps_shared
- */
-export interface CogniteRuleOutputInstance {
-  externalId: string;
-  space: string;
-
-  type?: "canvasAnnotation" | "color";
-  targetId?: string;
-  fill?: string;
-  outline?: string;
-  text?: string;
-}
-
-/**
- * CogniteResourceAttribute instance from cdf_apps_shared
- */
-export interface CogniteResourceAttributeInstance {
-  externalId: string;
-  space: string;
-
-  name?: string;
-  resourceType?: "timeSeries" | "asset" | "fdmInstance";
-  resourceExternalId?: string;
-  extractor?: "property" | "latestValue";
-  subExtractor?: string;
-}
-
-/**
- * CogniteAssignedRuleTarget instance from cdf_apps_shared
- */
-export interface CogniteAssignedRuleTargetInstance {
-  externalId: string;
-  space: string;
-
-  targetId?: string;
-}
-
-/**
- * Extended DigitalBlueprintInstance with relationships loaded
- * This is what gets returned by the load() method
- */
-export interface DigitalBlueprintWithRelations extends DigitalBlueprintInstance {
-  // Child nodes loaded via direct relations
-  smartTagsData?: SmartTagInstance[];
-  backgroundFilesData?: BackgroundFileInstance[];
-  shapesData?: CanvasShapeInstance[];
-  accessRightsData?: AccessRightInstance[];
-
-  // Rule sets loaded via edge traversal
-  ruleSetsData?: CogniteRuleSetInstance[];
-}
-
-/**
- * Helper type for creating new blueprint instances
- */
-export type CreateDigitalBlueprintInput = Omit<DigitalBlueprintInstance, "space">;
-
-/**
- * Helper type for creating new smart tag instances
- */
-export type CreateSmartTagInput = Omit<SmartTagInstance, "space">;
-
-/**
- * Helper type for creating new background file instances
- */
-export type CreateBackgroundFileInput = Omit<BackgroundFileInstance, "space">;
-
-/**
- * Helper type for creating new canvas shape instances
- */
-export type CreateCanvasShapeInput = Omit<CanvasShapeInstance, "space">;
-
-/**
- * Helper type for creating new access right instances
- */
-export type CreateAccessRightInput = Omit<AccessRightInstance, "space">;
 
 /**
  * BlueprintComment instance (shape-threaded comments)

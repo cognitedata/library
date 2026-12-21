@@ -39,7 +39,6 @@ export interface InternalAgentResponse {
 
 export interface SSECallbacks {
   onProgress?: (progress: string) => void;
-  onChunk?: (chunk: string) => void;
 }
 
 // ============================================================================
@@ -83,12 +82,6 @@ function processSSEData(
     case "progress":
       if (sseResponse.content) {
         callbacks.onProgress?.(String(sseResponse.content));
-      }
-      break;
-
-    case "responseChunk":
-      if (sseResponse.content) {
-        callbacks.onChunk?.(String(sseResponse.content));
       }
       break;
 

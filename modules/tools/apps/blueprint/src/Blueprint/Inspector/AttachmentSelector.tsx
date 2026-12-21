@@ -7,7 +7,6 @@ import type Konva from "konva";
 import { useEffect, useReducer } from "react";
 
 import { InspectorHeading } from "./InspectorHeading";
-import { AttachmentSelectSlot } from "./elements";
 
 type Props = { ornate: CogniteOrnate; node: Konva.Node; canEdit: boolean };
 
@@ -30,7 +29,7 @@ export function AttachmentSelector({ ornate, node, canEdit }: Props) {
   return (
     <div className="flex w-full flex-col gap-2 px-4 py-2">
       <InspectorHeading htmlFor="inspector-attachment">Attached to</InspectorHeading>
-      <AttachmentSelectSlot>
+      <div className="w-full min-w-0 [&_.cogs-tooltip__anchor-el]:block [&_.cogs-tooltip__anchor-el]:w-full [&_.cogs-tooltip__anchor-el]:min-w-0">
         <DisabledReasonTooltip reason={reason} className="block w-full min-w-0">
           <Select<string>
             inputId="inspector-attachment"
@@ -44,7 +43,7 @@ export function AttachmentSelector({ ornate, node, canEdit }: Props) {
             }}
           />
         </DisabledReasonTooltip>
-      </AttachmentSelectSlot>
+      </div>
     </div>
   );
 }

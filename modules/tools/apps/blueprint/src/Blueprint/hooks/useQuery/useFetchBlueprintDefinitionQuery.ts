@@ -48,14 +48,9 @@ async function asLoaded(
     }
   }
   const normalized = normalizeAsLoaded(definition, kinds);
-  if (normalized.repaired.length > 0) {
-    log.info(
-      `Recovered the scope of ${normalized.repaired.length} rule group(s) from their assignments`
-    );
-  }
-  definition.ruleGroups = normalized.definition.ruleGroups;
-  definition.ruleBundles = normalized.definition.ruleBundles;
-  definition.shapeRuleGroups = normalized.definition.shapeRuleGroups;
+  definition.ruleGroups = normalized.ruleGroups;
+  definition.ruleBundles = normalized.ruleBundles;
+  definition.shapeRuleGroups = normalized.shapeRuleGroups;
 }
 
 /** The route has already fetched this definition before mounting the editable page. */

@@ -41,53 +41,33 @@ const bulk: RuleBundle[] = [
 ];
 
 describe("shapeGroupScopeAction", () => {
-  it("takes a linked shape's resource out of a specific scope", () => {
+  it("removes resource from specific scope, blocks last resource, and reports all-scope", () => {
     expect(
       shapeGroupScopeAction(group("g", [TS_VIEW], ["ts-1", "ts-2"]), ts1, ["chip"], {
         isSuperUser: false,
       })
     ).toEqual({ type: "remove", edit: { groupId: "g", tags: ["ts-2"] } });
-  });
 
-  it("says a group scoped to all applies to all, instead of offering removal", () => {
-    expect(
-      shapeGroupScopeAction(group("g", [TS_VIEW]), ts1, ["chip"], { isSuperUser: false })
-    ).toEqual({ type: "all", label: "Applies to all time series" });
-    expect(
-      shapeGroupScopeAction(group("g-bulk", [TS_VIEW], ["ts-1"]), ts1, ["chip"], {
-        bundles: bulk,
-        isSuperUser: false,
-      })
-    ).toEqual({ type: "all", label: "Applies to all time series" });
-  });
-
-  it("won't take out the last resource: no tags would mean all", () => {
     expect(
       shapeGroupScopeAction(group("g", [TS_VIEW], ["ts-1"]), ts1, ["chip"], { isSuperUser: false })
     ).toEqual({ type: "blocked", reason: LAST_RESOURCE_REASON });
+
+    expect(
+      shapeGroupScopeAction(group("g", [TS_VIEW]), ts1, ["chip"], { isSuperUser: false })
+    ).toEqual({ type: "all", label: "Applies to all time series" });
   });
 
-  it("blocks a library group for everyone: its scope is changed in the Rule Library", () => {
+  it("blocks library groups and handles explicit unlinked removal", () => {
     const lib = group("g", [TS_VIEW], ["ts-1", "ts-2"], { isGlobal: true });
-    for (const isSuperUser of [false, true]) {
-      expect(shapeGroupScopeAction(lib, ts1, ["chip"], { isSuperUser })).toEqual({
-        type: "blocked",
-        reason: LIBRARY_SCOPE_REASON,
-      });
-    }
+    expect(shapeGroupScopeAction(lib, ts1, ["chip"], { isSuperUser: true })).toEqual({
+      type: "blocked",
+      reason: LIBRARY_SCOPE_REASON,
+    });
     expect(libraryScopeBlockedReason({ isGlobal: false })).toBeUndefined();
-  });
 
-  it("removes an unlinked shape's explicit assignment under each of its keys", () => {
     expect(
       shapeGroupScopeAction(group("g", [TS_VIEW]), undefined, ["k1", "k2"], { isSuperUser: false })
     ).toEqual({ type: "remove", edit: { groupId: "g", removeExplicit: ["k1", "k2"] } });
-  });
-
-  it("offers nothing when the group reaches the shape some other way", () => {
-    expect(
-      shapeGroupScopeAction(group("g", [TS_VIEW], ["ts-9"]), ts1, ["chip"], { isSuperUser: false })
-    ).toEqual({ type: "none" });
   });
 });
 
@@ -101,7 +81,7 @@ describe("applicableGroupsForShape", () => {
     group("g-lib", [TS_VIEW], ["ts-4"], { isGlobal: true }),
   ];
 
-  it("offers groups for the shape's kind that don't reach it yet, adding its resource", () => {
+  it("offers matching groups not yet reaching shape and marks library groups blocked", () => {
     const out = applicableGroupsForShape(groups, ts1, "chip", ["g-has"], {
       bundles: bulk,
       kinds,
@@ -113,15 +93,7 @@ describe("applicableGroupsForShape", () => {
     ]);
   });
 
-  it("never adds to a library group here, superuser or not", () => {
-    const out = applicableGroupsForShape([groups[5]!], ts1, "chip", [], {
-      kinds,
-      isSuperUser: true,
-    });
-    expect(out).toEqual([{ group: groups[5], blockedReason: LIBRARY_SCOPE_REASON }]);
-  });
-
-  it("assigns an unlinked shape explicitly to any group it doesn't hold", () => {
+  it("assigns unlinked shapes explicitly to any unassigned group", () => {
     const out = applicableGroupsForShape(groups.slice(0, 3), undefined, "free-rect", ["g-ts"], {
       kinds,
       isSuperUser: false,

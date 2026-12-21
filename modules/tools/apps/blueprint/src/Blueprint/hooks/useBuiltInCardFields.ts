@@ -27,21 +27,44 @@ export function visibleBuiltInFieldKeys(
   return fields.filter((field) => choices[field.key] ?? field.defaultVisible).map((f) => f.key);
 }
 
+function sameChoices(a: CardFieldChoices, b: CardFieldChoices): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Shared card-field choice subscription for a storage key. */
+export function useCardFieldChoices(storageKey: string): CardFieldChoices {
+  const [state, setState] = useState(() => ({
+    key: storageKey,
+    choices: readCardFieldChoicesWithFallback(storageKey),
+  }));
+  let choices = state.choices;
+  if (state.key !== storageKey) {
+    choices = readCardFieldChoicesWithFallback(storageKey);
+    setState({ key: storageKey, choices });
+  }
+  const choicesRef = useRef(choices);
+  choicesRef.current = choices;
+
+  useEffect(() => {
+    const unsubscribe = subscribeToCardFieldChoices(storageKey, (next) =>
+      setState({ key: storageKey, choices: next })
+    );
+    const current = readCardFieldChoicesWithFallback(storageKey);
+    if (!sameChoices(current, choicesRef.current)) {
+      setState({ key: storageKey, choices: current });
+    }
+    return unsubscribe;
+  }, [storageKey]);
+
+  return choices;
+}
+
 /** Sections and rule details a card shows. Every hook on the same storage key updates together. */
 export function useBuiltInCardFields(
   storageKey: string,
   fields: readonly BuiltInCardField[] = NO_BUILT_IN_FIELDS
 ): UseBuiltInCardFieldsResult {
-  const [choices, setChoices] = useState(() => readCardFieldChoicesWithFallback(storageKey));
-  const choicesKeyRef = useRef(storageKey);
-
-  useEffect(() => {
-    if (choicesKeyRef.current !== storageKey) {
-      choicesKeyRef.current = storageKey;
-      setChoices(readCardFieldChoicesWithFallback(storageKey));
-    }
-    return subscribeToCardFieldChoices(storageKey, setChoices);
-  }, [storageKey]);
+  const choices = useCardFieldChoices(storageKey);
 
   const visibleBuiltInFields = useMemo(
     () => visibleBuiltInFieldKeys(fields, choices),

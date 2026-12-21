@@ -80,7 +80,9 @@ export function applyRelationFillForCanvas(fill: string | undefined): string | u
   }
 }
 
-export const TS_RULE_TINT_ID_PREFIX = "ts-rule-tint-";
+import { TS_RULE_TINT_ID_PREFIX } from "./ephemeral-canvas-shapes";
+
+export { TS_RULE_TINT_ID_PREFIX };
 
 export function tsRuleTintOverlayId(shapeKey: string): string {
   return `${TS_RULE_TINT_ID_PREFIX}${shapeKey}`;

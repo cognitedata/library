@@ -39,11 +39,7 @@ import {
 
 export { handleGetBlueprintTimeseriesValues };
 import { BLUEPRINT_SPACE } from "@/utils/cdf/blueprint-views";
-import {
-  encodeTabularRows,
-  formatAgentQueryResult,
-  simplifyViewPropertyType,
-} from "./agentCompactFormat";
+import { encodeTabularRows, simplifyViewPropertyType } from "./agentCompactFormat";
 import {
   getBlueprintReportEquipmentRiskSlot,
   getBlueprintReportEquipmentRiskSlots,
@@ -52,7 +48,6 @@ import {
 import {
   blueprintCanvasResourceAllowLists,
   resolveShapeMatchDisplayName,
-  summarizeCanvasScope,
 } from "./canvasShapeScope";
 import { buildTerminologyPreambleLines } from "./customerVocabulary";
 import {
@@ -61,7 +56,6 @@ import {
   applyListCap,
   buildListTruncationMeta,
 } from "./listTruncation";
-import { queryCanvasAssetProperties } from "./queryCanvasAssetProperties";
 import {
   type AssetAlertingShapeRow,
   type TimeseriesAlertingShapeRow,
@@ -123,47 +117,18 @@ function parseAssignResourceExternalIds(v: unknown): string[] {
   return [...new Set(v.map((x) => String(x ?? "").trim()).filter(Boolean))];
 }
 
-export async function prefetchReportDisplayNames(
-  blueprint: BlueprintDefinition | undefined,
+type DisplayNameRetrieveFn = (
   sdk: CogniteClient,
-  appSettings: AppSettings = getAppSettingsFromNode()
-): Promise<{ ts: Map<string, string>; assets: Map<string, string> }> {
-  if (!blueprint?.ornateShapes) {
-    return { ts: new Map(), assets: new Map() };
-  }
-  const flat = flattenOrnateExport(blueprint.ornateShapes);
-  const tsRefs = new Map<string, { externalId: string; space: string }>();
-  const tsView = resolvedAppView(appSettings, "Time Series");
-  const assetRefs = new Map<string, { externalId: string; space: string }>();
-  const assetView = resolvedAppView(appSettings, "Asset");
-  for (const n of flat) {
-    const ext = n.attrs?.coreTimeseriesExternalId;
-    if (typeof ext !== "string" || !String(ext).trim()) continue;
-    const rawSpace = n.attrs?.coreTimeseriesSpace;
-    const space = typeof rawSpace === "string" && rawSpace.trim() ? rawSpace.trim() : tsView.space;
-    const eid = String(ext).trim();
-    tsRefs.set(`${space}\0${eid}`, { externalId: eid, space });
-  }
-  for (const n of flat) {
-    const ext = n.attrs?.coreAssetExternalId;
-    if (typeof ext !== "string" || !String(ext).trim()) continue;
-    const rawSpace = n.attrs?.coreAssetSpace;
-    const space =
-      typeof rawSpace === "string" && rawSpace.trim() ? rawSpace.trim() : assetView.space;
-    const eid = String(ext).trim();
-    assetRefs.set(`${space}\0${eid}`, { externalId: eid, space });
-  }
-  const [ts, assets] = await Promise.all([
-    fetchTimeseriesDisplayNames(sdk, tsRefs, tsView),
-    fetchAssetDisplayNames(sdk, assetRefs, assetView),
-  ]);
-  return { ts, assets };
-}
+  externalIds: string[],
+  space: string,
+  view: { space: string; externalId: string; version: string }
+) => Promise<Array<{ externalId?: string | null; name?: string | null }>>;
 
-async function fetchTimeseriesDisplayNames(
+async function fetchDisplayNames(
   sdk: CogniteClient,
   refsByKey: Map<string, { externalId: string; space: string }>,
-  tsView: { space: string; externalId: string; version: string }
+  view: { space: string; externalId: string; version: string },
+  retrieveFn: DisplayNameRetrieveFn
 ): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   const bySpace = new Map<string, string[]>();
@@ -177,7 +142,7 @@ async function fetchTimeseriesDisplayNames(
     for (let i = 0; i < unique.length; i += getLimits().resourceRetrieveChunk) {
       const chunk = unique.slice(i, i + getLimits().resourceRetrieveChunk);
       try {
-        const instances = await retrieveTimeSeries(sdk, chunk, space, tsView);
+        const instances = await retrieveFn(sdk, chunk, space, view);
         for (const row of instances) {
           const id = row.externalId != null ? String(row.externalId) : "";
           const label = row.name != null ? String(row.name).trim() : "";
@@ -187,50 +152,7 @@ async function fetchTimeseriesDisplayNames(
         await Promise.allSettled(
           chunk.map(async (externalId) => {
             try {
-              const instances = await retrieveTimeSeries(sdk, [externalId], space, tsView);
-              const row = instances[0];
-              const id = row?.externalId != null ? String(row.externalId) : "";
-              const label = row?.name != null ? String(row.name).trim() : "";
-              if (id && label) map.set(externalId, label);
-            } catch {
-              /* skip */
-            }
-          })
-        );
-      }
-    }
-  }
-  return map;
-}
-
-async function fetchAssetDisplayNames(
-  sdk: CogniteClient,
-  refsByKey: Map<string, { externalId: string; space: string }>,
-  assetView: { space: string; externalId: string; version: string }
-): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  const bySpace = new Map<string, string[]>();
-  for (const { externalId, space } of refsByKey.values()) {
-    const list = bySpace.get(space) ?? [];
-    list.push(externalId);
-    bySpace.set(space, list);
-  }
-  for (const [space, externalIds] of bySpace) {
-    const unique = [...new Set(externalIds.filter(Boolean))];
-    for (let i = 0; i < unique.length; i += getLimits().resourceRetrieveChunk) {
-      const chunk = unique.slice(i, i + getLimits().resourceRetrieveChunk);
-      try {
-        const instances = await retrieveAssets(sdk, chunk, space, assetView);
-        for (const row of instances) {
-          const id = row.externalId != null ? String(row.externalId) : "";
-          const label = row.name != null ? String(row.name).trim() : "";
-          if (id && label) map.set(id, label);
-        }
-      } catch {
-        await Promise.allSettled(
-          chunk.map(async (externalId) => {
-            try {
-              const instances = await retrieveAssets(sdk, [externalId], space, assetView);
+              const instances = await retrieveFn(sdk, [externalId], space, view);
               const row = instances[0];
               const id = row?.externalId != null ? String(row.externalId) : "";
               const label = row?.name != null ? String(row.name).trim() : "";
@@ -302,42 +224,6 @@ export function blueprintCanvasShapeStats(blueprint: BlueprintDefinition | undef
 }
 
 export { blueprintCanvasResourceAllowLists } from "./canvasShapeScope";
-
-/** Complete canvas-scoped asset/TS counts — IDs stay internal; use query_canvas_asset_properties for values. */
-export function handleGetCanvasScopedResourceIds(
-  blueprint: BlueprintDefinition | undefined,
-  liveOrnate?: OrnateExport
-): ToolExecutionResult {
-  if (!blueprint) {
-    return { ok: false, text: "No blueprint loaded." };
-  }
-  const scope = summarizeCanvasScope(blueprint, liveOrnate);
-  const allow = blueprintCanvasResourceAllowLists(blueprint, liveOrnate);
-  const text = formatAgentQueryResult(
-    {
-      totalShapes: scope.totalShapes,
-      equipmentShapeRows: scope.equipmentShapeRows,
-      equipmentShapesWithAssetId: scope.equipmentShapesWithAssetId,
-      uniqueEquipmentAssetIds: scope.uniqueEquipmentAssetIds,
-      timeseriesShapeRows: scope.timeseriesShapeRows,
-      uniqueTimeseriesExternalIds: scope.uniqueTimeseriesExternalIds,
-      note: "Equipment scope: attrs.name drawing or coreAssetExternalId; FILE_URL/PDF rows excluded. Dedupe key is coreAssetExternalId. Use query_canvas_asset_properties for enterprise Asset values — do not paginate CanvasShape just to collect IDs.",
-    },
-    [],
-    ["space", "externalId"]
-  );
-  return {
-    ok: true,
-    text,
-    data: [
-      {
-        ...scope,
-        assetCount: allow.assetExternalIds.length,
-        timeseriesCount: allow.timeseriesExternalIds.length,
-      },
-    ],
-  };
-}
 
 function assignmentCountForGroup(
   blueprint: BlueprintDefinition | undefined,
@@ -511,7 +397,7 @@ function validateCreateRuleGroupRules(
       version: bound.version,
       property: bound.property,
     });
-    const isVirtualLatestValue = property === "latest_value" || property === "__latest_value__";
+    const isVirtualLatestValue = property === "latest_value";
     if (!knownTuples.has(tupleKey) && !isVirtualLatestValue) {
       novelWarnings.push(
         `Rule ${i + 1}: binding ${space}/${view}/${version} property="${property}" does not appear on any existing rule — you must have called get_view_properties for that view and confirmed this property name matches a JSON "name" exactly before the user confirms this preview.`
@@ -536,14 +422,11 @@ function previewSpec(
   };
 }
 
-export function handleGetBlueprintContext(
+export function getBlueprintContextData(
   blueprint: BlueprintDefinition | undefined,
-  evaluation: EvalRow[] | undefined,
-  _appDmConfig: AppSettings
-): ToolExecutionResult {
-  if (!blueprint) {
-    return { ok: false, text: "No blueprint loaded." };
-  }
+  evaluation: EvalRow[] | undefined
+) {
+  if (!blueprint) return null;
   const stats = blueprintCanvasShapeStats(blueprint);
   const ruleGroups = blueprint.ruleGroups || [];
   const ruleBundles = blueprint.ruleBundles || [];
@@ -587,7 +470,7 @@ export function handleGetBlueprintContext(
     };
   });
 
-  const payload = {
+  return {
     blueprintName: blueprint.name,
     shapeCount: stats.total,
     shapesWithAssets: stats.withAsset,
@@ -597,11 +480,20 @@ export function handleGetBlueprintContext(
     ruleGroups: groupDetail,
     latestEvaluationShapeCount: evaluation?.length ?? 0,
   };
+}
 
+export function handleGetBlueprintContext(
+  blueprint: BlueprintDefinition | undefined,
+  evaluation: EvalRow[] | undefined,
+  _appDmConfig: AppSettings
+): ToolExecutionResult {
+  const payload = getBlueprintContextData(blueprint, evaluation);
+  if (!payload) {
+    return { ok: false, text: "No blueprint loaded." };
+  }
   return {
     ok: true,
     text: JSON.stringify(payload),
-    data: [payload],
   };
 }
 
@@ -688,16 +580,19 @@ function labelForOutput(outputs: RuleOutput[], groups: RuleGroup[]): string {
   return "unknown";
 }
 
-export function handleGetRuleEvaluationSummary(
+export type RuleEvaluationSummary = {
+  byFill: Record<string, { count: number; alerting: boolean; triggeredBy: string[] }>;
+  byRuleGroup?: Record<string, { alerting: number; other: number; total: number }>;
+  unevaluatedShapeCount?: number;
+  note?: string;
+};
+
+export function getRuleEvaluationSummary(
   blueprint: BlueprintDefinition | undefined,
   evaluation: EvalRow[] | undefined
-): ToolExecutionResult {
+): RuleEvaluationSummary {
   if (!evaluation?.length) {
-    return {
-      ok: true,
-      text: JSON.stringify({ byFill: [], note: "No evaluation data yet." }),
-      data: [{ byFill: [], unevaluated: blueprintCanvasShapeStats(blueprint).shapeIds }],
-    };
+    return { byFill: {}, note: "No evaluation data yet." };
   }
   const groups = blueprint?.ruleGroups || [];
   const groupById = new Map(groups.map((g) => [g.id, g]));
@@ -706,7 +601,6 @@ export function handleGetRuleEvaluationSummary(
     {
       count: number;
       alerting: boolean;
-      shapeIds: string[];
       triggeredBy: string[];
     }
   > = {};
@@ -731,12 +625,10 @@ export function handleGetRuleEvaluationSummary(
       byFill[fill] = {
         count: 0,
         alerting: rowAlerting,
-        shapeIds: [],
         triggeredBy: [],
       };
     }
     byFill[fill].count += 1;
-    byFill[fill].shapeIds.push(row.shapeKey);
     byFill[fill].alerting = byFill[fill].alerting || rowAlerting;
     if (!byFill[fill].triggeredBy.includes(label)) {
       byFill[fill].triggeredBy.push(label);
@@ -752,14 +644,9 @@ export function handleGetRuleEvaluationSummary(
 
   const allIds = new Set(evaluation.map((e) => e.shapeKey));
   const stats = blueprintCanvasShapeStats(blueprint);
-  const unevaluated = stats.shapeIds.filter((id) => !allIds.has(id));
+  const unevaluatedShapeCount = stats.shapeIds.filter((id) => !allIds.has(id)).length;
 
-  const summary = { byFill, byRuleGroup, unevaluatedShapeIds: unevaluated };
-  return {
-    ok: true,
-    text: JSON.stringify(summary, null, 2),
-    data: [summary],
-  };
+  return { byFill, byRuleGroup, unevaluatedShapeCount };
 }
 
 export async function handleGetViewProperties(
@@ -794,7 +681,6 @@ export async function handleGetViewProperties(
     return {
       ok: true,
       text: `${header}${syntheticNote}\`\`\`toon\n${table}\n\`\`\``,
-      data: [list],
     };
   } catch (e) {
     return {
@@ -907,260 +793,6 @@ export function handleCreateRuleGroup(
   };
 }
 
-export function handleCreateRuleBundle(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined
-): ToolExecutionResult {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const name = String(args.name || "").trim();
-  if (!name) return { ok: false, text: "name is required." };
-  const description = args.description != null ? String(args.description) : undefined;
-  const bulkApply = args.bulkApply === true;
-  const ruleGroupNames = Array.isArray(args.ruleGroupNames)
-    ? (args.ruleGroupNames as unknown[]).map((x) => String(x))
-    : [];
-  const resolved: { id: string; name: string }[] = [];
-  for (const nm of ruleGroupNames) {
-    const g = findGroupByName(blueprint.ruleGroups, nm);
-    if (!g) {
-      return { ok: false, text: `Rule group "${nm}" not found on this blueprint.` };
-    }
-    resolved.push({ id: g.id, name: g.name });
-  }
-
-  const spec = previewSpec(
-    "createRuleBundle",
-    `Create bundle "${name}"${resolved.length ? ` with ${resolved.length} group(s)` : ""}`,
-    { name, description, bulkApply, members: resolved },
-    {
-      kind: "createRuleBundle",
-      name,
-      description,
-      bulkApply,
-      ruleGroupIds: resolved.map((r) => r.id),
-    }
-  );
-  return { ok: true, text: spec.summary, data: [spec] };
-}
-
-export function handleAssignRuleGroup(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined,
-  liveOrnateShapes?: OrnateExport | undefined
-): ToolExecutionResult {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const ruleGroupName = String(args.ruleGroupName || "").trim();
-  const target = String(args.target || "") as
-    | "all_asset_shapes"
-    | "all_timeseries_shapes"
-    | "all"
-    | "specific";
-  const g = findGroupByName(blueprint.ruleGroups, ruleGroupName);
-  if (!g) return { ok: false, text: `Rule group "${ruleGroupName}" not found.` };
-  if (!["all_asset_shapes", "all_timeseries_shapes", "all", "specific"].includes(target)) {
-    return {
-      ok: false,
-      text: "target must be all_asset_shapes | all_timeseries_shapes | all | specific",
-    };
-  }
-  const resourceExternalIds = parseAssignResourceExternalIds(args.resourceExternalIds);
-  if (target === "specific" && resourceExternalIds.length === 0) {
-    return { ok: false, text: "target specific needs resourceExternalIds (at least one)." };
-  }
-  const specificIds = new Set(resourceExternalIds);
-  const shapeSource =
-    liveOrnateShapes !== undefined && liveOrnateShapes !== null
-      ? liveOrnateShapes
-      : blueprint.ornateShapes;
-  const flat = flattenOrnateExport(shapeSource);
-  let assetN = 0;
-  let tsN = 0;
-  let specificAssetN = 0;
-  let specificTsN = 0;
-  const targetIds: string[] = [];
-  for (const n of flat) {
-    const sid = shapeIdFromOrnateNode(n);
-    if (!sid) continue;
-    const hasA = Boolean(n.attrs?.coreAssetExternalId);
-    const hasTs = Boolean(n.attrs?.coreTimeseriesExternalId);
-    if (hasA) assetN += 1;
-    if (hasTs) tsN += 1;
-    if (target === "specific") {
-      // The shapes linked to one of the named resources (a time series link wins, as in scope).
-      const tsId = String(n.attrs?.coreTimeseriesExternalId ?? "").trim();
-      const assetId = String(n.attrs?.coreAssetExternalId ?? "").trim();
-      if (tsId ? specificIds.has(tsId) : specificIds.has(assetId)) {
-        targetIds.push(sid);
-        if (tsId) specificTsN += 1;
-        else specificAssetN += 1;
-      }
-    } else if (target === "all") {
-      targetIds.push(sid);
-    } else if (target === "all_asset_shapes" && hasA) {
-      targetIds.push(sid);
-    } else if (target === "all_timeseries_shapes" && hasTs) {
-      targetIds.push(sid);
-    }
-  }
-  const total = targetIds.length;
-
-  const spec = previewSpec(
-    "assignRuleGroup",
-    `Assign "${g.name}" to ${total} tag(s)`,
-    {
-      ruleGroupName: g.name,
-      target,
-      total,
-      assetLinked:
-        target === "all"
-          ? assetN
-          : target === "all_asset_shapes"
-            ? total
-            : target === "specific"
-              ? specificAssetN
-              : 0,
-      timeseriesLinked:
-        target === "all"
-          ? tsN
-          : target === "all_timeseries_shapes"
-            ? total
-            : target === "specific"
-              ? specificTsN
-              : 0,
-      ...(target === "specific" ? { resourceExternalIds } : {}),
-    },
-    {
-      kind: "assignRuleGroup",
-      ruleGroupId: g.id,
-      target,
-      ...(target === "specific" ? { resourceExternalIds } : {}),
-    }
-  );
-  return { ok: true, text: spec.summary, data: [spec] };
-}
-
-export function handleToggleRuleGroup(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined
-): ToolExecutionResult {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const ruleGroupName = String(args.ruleGroupName || "").trim();
-  const enabled = Boolean(args.enabled);
-  const g = findGroupByName(blueprint.ruleGroups, ruleGroupName);
-  if (!g) return { ok: false, text: `Rule group "${ruleGroupName}" not found.` };
-  const affected = assignmentCountForGroup(blueprint, g.id);
-  const current = g.enabled !== false;
-  const spec = previewSpec(
-    "toggleRuleGroup",
-    `${enabled ? "Enable" : "Disable"} rule group "${g.name}"`,
-    { name: g.name, currentEnabled: current, nextEnabled: enabled, shapesAssigned: affected },
-    { kind: "toggleRuleGroup", ruleGroupId: g.id, enabled }
-  );
-  return { ok: true, text: spec.summary, data: [spec] };
-}
-
-export function handleToggleRuleBundle(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined
-): ToolExecutionResult {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const bundleName = String(args.bundleName || "").trim();
-  const enabled = Boolean(args.enabled);
-  const b = findBundleByName(blueprint.ruleBundles, bundleName);
-  if (!b) return { ok: false, text: `Bundle "${bundleName}" not found.` };
-  const current = b.enabled !== false;
-  const spec = previewSpec(
-    "toggleRuleBundle",
-    `${enabled ? "Enable" : "Disable"} bundle "${b.name}"`,
-    {
-      name: b.name,
-      currentEnabled: current,
-      nextEnabled: enabled,
-      bulkApply: b.bulkApply === true,
-      memberCount: (b.ruleGroupIds || []).length,
-    },
-    { kind: "toggleRuleBundle", bundleId: b.id, enabled }
-  );
-  return { ok: true, text: spec.summary, data: [spec] };
-}
-
-export function handleUnlinkRuleGroup(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined
-): ToolExecutionResult {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const ruleGroupName = String(args.ruleGroupName || "").trim();
-  const g = findGroupByName(blueprint.ruleGroups, ruleGroupName);
-  if (!g) return { ok: false, text: `Rule group "${ruleGroupName}" not found.` };
-  const n = assignmentCountForGroup(blueprint, g.id);
-  const spec = previewSpec(
-    "unlinkRuleGroup",
-    `Unlink rule group "${g.name}" from this blueprint`,
-    {
-      name: g.name,
-      shapesLosingRule: n,
-      note: "The rule group remains globally available for other blueprints.",
-    },
-    { kind: "unlinkRuleGroup", ruleGroupId: g.id }
-  );
-  return { ok: true, text: spec.summary, data: [spec] };
-}
-
-export function handleUpdateRule(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined
-): ToolExecutionResult {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-  const ruleGroupName = String(args.ruleGroupName || "").trim();
-  const ruleIndex = Number(args.ruleIndex);
-  if (!Number.isInteger(ruleIndex) || ruleIndex < 0) {
-    return { ok: false, text: "ruleIndex must be a non-negative integer." };
-  }
-  const g = findGroupByName(blueprint.ruleGroups, ruleGroupName);
-  if (!g) return { ok: false, text: `Rule group "${ruleGroupName}" not found.` };
-  if (g.isGlobal === true) {
-    return {
-      ok: false,
-      text: `"${g.name}" is a Rule Library group. Its rules can only be changed in the Rule Library.`,
-    };
-  }
-  const rules = g.rules || [];
-  const current = rules[ruleIndex];
-  if (!current) {
-    return {
-      ok: false,
-      text: `Rule index ${ruleIndex} out of range (group has ${rules.length} rules).`,
-    };
-  }
-  const nextExpr = args.expression !== undefined ? String(args.expression) : current.expression;
-  const nextFill = args.fill !== undefined ? String(args.fill) : (current.output?.fill ?? "");
-  const nextText = args.text !== undefined ? String(args.text) : current.output?.text;
-
-  const spec = previewSpec(
-    "updateRule",
-    `Update rule ${ruleIndex + 1} in "${g.name}"`,
-    {
-      current: {
-        expression: current.expression,
-        fill: current.output?.fill,
-        text: current.output?.text,
-      },
-      proposed: { expression: nextExpr, fill: nextFill, text: nextText },
-    },
-    {
-      kind: "updateRule",
-      ruleGroupId: g.id,
-      ruleIndex,
-      patch: {
-        expression: args.expression !== undefined ? String(args.expression) : undefined,
-        fill: args.fill !== undefined ? String(args.fill) : undefined,
-        text: args.text !== undefined ? String(args.text) : undefined,
-      },
-    }
-  );
-  return { ok: true, text: spec.summary, data: [spec] };
-}
-
 type ReportCommentThreadRow = {
   resource: string;
   threadText: string;
@@ -1204,32 +836,14 @@ function buildEquipmentRiskSummary(
   return out;
 }
 
-function buildReportCommentThreads(
-  getOpenRoots?: () => Map<string, BlueprintComment[]>,
-  getResourceLabel?: (shapeId: string) => string
-): {
-  commentThreads: ReportCommentThreadRow[];
-  commentThreadsTruncated: boolean;
-  commentThreadsOmitted: number;
-} & ListTruncationMeta {
-  if (!getOpenRoots || !getResourceLabel) {
-    return {
-      commentThreads: [],
-      commentThreadsTruncated: false,
-      commentThreadsOmitted: 0,
-      ...buildListTruncationMeta(0, 0, REPORT_COMMENT_THREADS_CAP),
-    };
-  }
-  type Acc = {
-    sortKey: number;
-    resource: string;
-    threadText: string;
-    rootCreatedAt: string;
-    replyCount: number;
-  };
-  const acc: Acc[] = [];
-  const map = getOpenRoots();
-  map.forEach((comments, shapeId) => {
+function buildCommentThreadRows(
+  getOpenComments: () => Map<string, BlueprintComment[]>,
+  getResourceLabel: (shapeId: string) => string,
+  shapeFilter?: (shapeId: string) => boolean
+): ReportCommentThreadRow[] {
+  const acc: Array<ReportCommentThreadRow & { sortKey: number }> = [];
+  getOpenComments().forEach((comments, shapeId) => {
+    if (shapeFilter && !shapeFilter(shapeId)) return;
     const resource = (getResourceLabel(shapeId) ?? "").trim() || "Unknown";
     const roots = comments.filter((c) => !c.parentCommentExternalId && !c.resolved);
     if (roots.length === 0) return;
@@ -1259,15 +873,35 @@ function buildReportCommentThreads(
     }
   });
   acc.sort((a, b) => b.sortKey - a.sortKey);
-  const { items: sliced, ...threadMeta } = applyListCap(acc, REPORT_COMMENT_THREADS_CAP);
+  return acc.map(({ resource, threadText, rootCreatedAt, replyCount }) => ({
+    resource,
+    threadText,
+    rootCreatedAt,
+    replyCount,
+  }));
+}
+
+function buildReportCommentThreads(
+  getOpenRoots?: () => Map<string, BlueprintComment[]>,
+  getResourceLabel?: (shapeId: string) => string
+): {
+  commentThreads: ReportCommentThreadRow[];
+  commentThreadsTruncated: boolean;
+  commentThreadsOmitted: number;
+} & ListTruncationMeta {
+  if (!getOpenRoots || !getResourceLabel) {
+    return {
+      commentThreads: [],
+      commentThreadsTruncated: false,
+      commentThreadsOmitted: 0,
+      ...buildListTruncationMeta(0, 0, REPORT_COMMENT_THREADS_CAP),
+    };
+  }
+  const rows = buildCommentThreadRows(getOpenRoots, getResourceLabel);
+  const { items: sliced, ...threadMeta } = applyListCap(rows, REPORT_COMMENT_THREADS_CAP);
   const omitted = Math.max(0, threadMeta.totalCount - threadMeta.returnedCount);
   return {
-    commentThreads: sliced.map(({ resource, threadText, rootCreatedAt, replyCount }) => ({
-      resource,
-      threadText,
-      rootCreatedAt,
-      replyCount,
-    })),
+    commentThreads: sliced,
     commentThreadsTruncated: threadMeta.truncated,
     commentThreadsOmitted: omitted,
     ...threadMeta,
@@ -1282,7 +916,6 @@ export async function handleGetBlueprintReportData(
     getOpenCommentRootsByShapeId?: () => Map<string, BlueprintComment[]>;
     getCommentResourceLabel?: (shapeId: string) => string;
   },
-  displayNameCache?: { ts: Map<string, string>; assets: Map<string, string> } | null,
   liveOrnate?: OrnateExport,
   appSettings: AppSettings = getAppSettingsFromNode()
 ): Promise<ToolExecutionResult> {
@@ -1365,12 +998,10 @@ export async function handleGetBlueprintReportData(
     assetRefsForReport.set(`${space}\0${ext}`, { externalId: ext, space });
   }
 
-  const [tsNameByExternalId, assetNameByExternalId] = displayNameCache
-    ? [displayNameCache.ts, displayNameCache.assets]
-    : await Promise.all([
-        fetchTimeseriesDisplayNames(sdk, tsRefsForReport, tsViewForReport),
-        fetchAssetDisplayNames(sdk, assetRefsForReport, assetViewForReport),
-      ]);
+  const [tsNameByExternalId, assetNameByExternalId] = await Promise.all([
+    fetchDisplayNames(sdk, tsRefsForReport, tsViewForReport, retrieveTimeSeries),
+    fetchDisplayNames(sdk, assetRefsForReport, assetViewForReport, retrieveAssets),
+  ]);
 
   const resolveTimeseriesName = (ext?: string, canvasName?: string): string | undefined => {
     const c = canvasName?.trim();
@@ -1470,62 +1101,13 @@ export async function handleGetBlueprintReportData(
   // whose containing bundles are all off has g.enabled !== false but is still excluded from
   // latestRuleEvaluationAtom, exactly as evaluation decides it (isRuleGroupEffectivelyOff).
   const _reportRuleBundles = liveRuleGraph?.ruleBundles ?? blueprint.ruleBundles ?? [];
-  const _isBundleSuppressed = (g: RuleGroup): boolean =>
-    g.enabled !== false && isRuleGroupEffectivelyOff(g, _reportRuleBundles);
   const disabledGroups = liveRuleGroups.filter((g) =>
     isRuleGroupEffectivelyOff(g, _reportRuleBundles)
   );
 
   let disabledRelationGroupsSkipped: Array<{ name: string; reason: string }> = [];
-  const reportEvalDiagnostics: {
-    enabledEvalRowCount: number;
-    enabledAssetRowsBeforeDisabledEval: number;
-    enabledTimeseriesRowsBeforeDisabledEval: number;
-    disabledGroupCount: number;
-    disabledGroups: Array<{ name: string; enabled: boolean; bundleSuppressed: boolean }>;
-    disabledScalarEval: Array<{
-      internalTool: "evaluate_rule_group";
-      input: { ruleGroupName: string };
-      ok: boolean;
-      output: {
-        shapesAssigned?: number;
-        shapesWithData?: number;
-        expressionMatchCount?: number;
-        normalizedMatchCount?: number;
-        matchCount: number;
-        bindings?: Array<{ property: string; extractor?: string; view?: string }>;
-        sampleMatches: Array<{
-          name: string;
-          externalId?: string;
-          matchedRule: string | null;
-          resolvedValues?: Record<string, string | number>;
-        }>;
-        parseError?: string;
-      };
-    }>;
-    mergeAfterDisabledEval: {
-      assetRowsOut: number;
-      timeseriesRowsOut: number;
-      groupsEvaluated: string[];
-      groupsSkipped: Array<{ name: string; reason: string }>;
-    } | null;
-  } = {
-    enabledEvalRowCount: (evaluation ?? []).length,
-    enabledAssetRowsBeforeDisabledEval: assetAlertingShapes.length,
-    enabledTimeseriesRowsBeforeDisabledEval: timeseriesAlertingShapes.length,
-    disabledGroupCount: 0,
-    disabledGroups: [],
-    disabledScalarEval: [],
-    mergeAfterDisabledEval: null,
-  };
 
   if (disabledGroups.length > 0) {
-    reportEvalDiagnostics.disabledGroupCount = disabledGroups.length;
-    reportEvalDiagnostics.disabledGroups = disabledGroups.map((g) => ({
-      name: g.name,
-      enabled: g.enabled !== false,
-      bundleSuppressed: _isBundleSuppressed(g),
-    }));
     const seenNames = new Set<string>();
     const uniqueDisabled = disabledGroups.filter((g) => {
       const key = g.name.trim().toLowerCase();
@@ -1545,7 +1127,7 @@ export async function handleGetBlueprintReportData(
     );
 
     const relationDisabledResults = await runWithPool(relationDisabled, 3, (g) =>
-      handleEvaluateRelationRuleGroup(
+      evaluateOneRelationRuleGroup(
         { ruleGroupName: g.name },
         { ...blueprint, ruleGroups: liveRuleGroups },
         sdk,
@@ -1556,70 +1138,6 @@ export async function handleGetBlueprintReportData(
 
     const mergeInput = scalarDisabled.map((group, di) => {
       const result = disabledResults[di];
-      let parsed:
-        | (DisabledGroupEvalPayload & {
-            shapesAssigned?: number;
-            shapesWithData?: number;
-            expressionMatchCount?: number;
-            normalizedMatchCount?: number;
-          })
-        | undefined;
-      if (result.ok && result.text) {
-        try {
-          parsed = JSON.parse(result.text) as typeof parsed;
-        } catch {
-          parsed = undefined;
-        }
-      }
-      const bindings = (group.rules ?? []).flatMap((r) =>
-        (r.propertyBinding ?? []).map((b) => ({
-          property: b.property,
-          extractor: b.extractor,
-          view: b.view,
-        }))
-      );
-      reportEvalDiagnostics.disabledScalarEval.push({
-        internalTool: "evaluate_rule_group",
-        input: { ruleGroupName: group.name },
-        ok: result.ok,
-        output: {
-          shapesAssigned: parsed?.shapesAssigned,
-          shapesWithData: parsed?.shapesWithData,
-          expressionMatchCount: parsed?.expressionMatchCount,
-          normalizedMatchCount: parsed?.normalizedMatchCount,
-          matchCount: parsed?.matches?.length ?? 0,
-          bindings: bindings.slice(0, 6),
-          sampleMatches: (parsed?.matches ?? []).slice(0, 5).map((m) => ({
-            name: m.name,
-            externalId: m.externalId,
-            matchedRule: m.matchedRule,
-            resolvedValues: m.resolvedValues,
-          })),
-          ...(!parsed && result.text ? { parseError: "JSON parse failed" } : {}),
-        },
-      });
-      return { group, ok: result.ok, text: result.text, parsed };
-    });
-
-    const merged = mergeDisabledGroupEvalIntoAlertingShapes(
-      { assetAlertingShapes, timeseriesAlertingShapes },
-      scalarDisabled,
-      mergeInput,
-      tsViewForReport
-    );
-    reportEvalDiagnostics.mergeAfterDisabledEval = {
-      assetRowsOut: merged.assetAlertingShapes.length,
-      timeseriesRowsOut: merged.timeseriesAlertingShapes.length,
-      groupsEvaluated: merged.disabledGroupsEvaluated,
-      groupsSkipped: merged.disabledGroupsSkipped,
-    };
-    assetAlertingShapes.length = 0;
-    assetAlertingShapes.push(...merged.assetAlertingShapes);
-    timeseriesAlertingShapes.length = 0;
-    timeseriesAlertingShapes.push(...merged.timeseriesAlertingShapes);
-
-    const relationMergeInput = relationDisabled.map((group, di) => {
-      const result = relationDisabledResults[di];
       let parsed: DisabledGroupEvalPayload | undefined;
       if (result.ok && result.text) {
         try {
@@ -1629,6 +1147,27 @@ export async function handleGetBlueprintReportData(
         }
       }
       return { group, ok: result.ok, text: result.text, parsed };
+    });
+
+    const merged = mergeDisabledGroupEvalIntoAlertingShapes(
+      { assetAlertingShapes, timeseriesAlertingShapes },
+      scalarDisabled,
+      mergeInput,
+      tsViewForReport
+    );
+    assetAlertingShapes.length = 0;
+    assetAlertingShapes.push(...merged.assetAlertingShapes);
+    timeseriesAlertingShapes.length = 0;
+    timeseriesAlertingShapes.push(...merged.timeseriesAlertingShapes);
+
+    const relationMergeInput = relationDisabled.map((group, di) => {
+      const result = relationDisabledResults[di];
+      return {
+        group,
+        ok: result.ok,
+        text: result.ok ? "" : result.text,
+        parsed: result.ok ? (result.data as DisabledGroupEvalPayload) : undefined,
+      };
     });
 
     const relationMerged = mergeDisabledGroupEvalIntoAlertingShapes(
@@ -1721,13 +1260,9 @@ export async function handleGetBlueprintReportData(
     },
   };
 
-  // The agent gets the report data only. The evaluation diagnostics (per-group sample values for
-  // every group that is off in this user's view) stay in `data` for debugging: in the agent's
-  // context they made it go query the off groups again through a server tool.
   return {
     ok: true,
     text: JSON.stringify(payload),
-    data: [{ ...payload, _reportEvalDiagnostics: reportEvalDiagnostics }],
   };
 }
 
@@ -2073,7 +1608,7 @@ export function handleGetCanvasAssetGroups(
         }
       : {}),
   };
-  return { ok: true, text: JSON.stringify(payload, null, 2), data: [payload] };
+  return { ok: true, text: JSON.stringify(payload, null, 2) };
 }
 
 export function handleGetCommentThreads(
@@ -2103,44 +1638,7 @@ export function handleGetCommentThreads(
     return nm.includes(assetFilter) || ext.includes(assetFilter) || nameAttr.includes(assetFilter);
   };
 
-  const map = getOpenComments();
-  const rows: Array<{
-    resource: string;
-    threadText: string;
-    rootCreatedAt: string;
-    replyCount: number;
-  }> = [];
-
-  map.forEach((comments, shapeId) => {
-    if (!shapeMatchesAsset(shapeId)) return;
-    const resource = (getResourceLabel(shapeId) ?? "").trim() || "Unknown";
-    const roots = comments.filter((c) => !c.parentCommentExternalId && !c.resolved);
-    if (roots.length === 0) return;
-
-    const repliesByParent = new Map<string, BlueprintComment[]>();
-    for (const c of comments) {
-      const pid = c.parentCommentExternalId;
-      if (!pid) continue;
-      const arr = repliesByParent.get(pid) ?? [];
-      arr.push(c);
-      repliesByParent.set(pid, arr);
-    }
-
-    for (const root of roots) {
-      const createdAt =
-        typeof root.createdAt === "string" ? root.createdAt : String(root.createdAt);
-      const replies = repliesByParent.get(root.externalId) ?? [];
-      const threadText = flattenCommentThreadForSummarize([root], repliesByParent, resource);
-      rows.push({
-        resource,
-        threadText,
-        rootCreatedAt: createdAt,
-        replyCount: replies.length,
-      });
-    }
-  });
-
-  rows.sort((a, b) => new Date(b.rootCreatedAt).getTime() - new Date(a.rootCreatedAt).getTime());
+  const rows = buildCommentThreadRows(getOpenComments, getResourceLabel, shapeMatchesAsset);
 
   const { items: threads, ...listMeta } = applyListCap(rows, LIST_RESULT_CAPS.getCommentThreads);
   const payload = { threads, ...listMeta };
@@ -2148,7 +1646,6 @@ export function handleGetCommentThreads(
   return {
     ok: true,
     text: JSON.stringify(payload, null, 2),
-    data: [payload],
   };
 }
 
@@ -2195,35 +1692,6 @@ function groupSortPriority(
 function formatBindingCompact(b: PropertyBinding): string {
   const sub = b.subExtractor != null ? `:${b.subExtractor}` : "";
   return `${b.space}/${b.view}/${b.version}/${b.property} ${b.extractor}${sub}`;
-}
-
-/**
- * Evaluates a rule group's expressions against live DMS + CDF data for all assigned shapes.
- * Works for both enabled and disabled groups. Returns per-shape results with risk levels and resolved values.
- */
-export async function handleEvaluateRelationRuleGroup(
-  args: Record<string, unknown>,
-  blueprint: BlueprintDefinition | undefined,
-  sdk: CogniteClient,
-  liveOrnate?: OrnateExport,
-  appSettings: AppSettings = getAppSettingsFromNode()
-): Promise<ToolExecutionResult> {
-  if (!blueprint) return { ok: false, text: "No blueprint loaded." };
-
-  const evalResult = await evaluateOneRelationRuleGroup(
-    { ruleGroupName: String(args.ruleGroupName || "") },
-    blueprint,
-    sdk,
-    liveOrnate,
-    appSettings
-  );
-  if (!evalResult.ok) return { ok: false, text: evalResult.text };
-
-  return {
-    ok: true,
-    text: JSON.stringify(evalResult.data),
-    data: [evalResult.data],
-  };
 }
 
 export async function handleEvaluateRuleGroup(
@@ -2282,8 +1750,39 @@ export async function handleEvaluateRuleGroup(
   return {
     ok: true,
     text: JSON.stringify(result, null, 2),
-    data: [result],
   };
+}
+
+function conditionPasses(
+  match: import("./ruleGroupEvaluation").RuleGroupShapeMatch,
+  ruleNameFilter: string | undefined,
+  resolvedValueFilter: Record<string, unknown> | undefined
+): boolean {
+  if (ruleNameFilter && !ruleLabelMatchesValue(match.matchedRule ?? "", ruleNameFilter)) {
+    return false;
+  }
+  if (!resolvedValueFilter || Object.keys(resolvedValueFilter).length === 0) {
+    return true;
+  }
+  if (
+    typeof resolvedValueFilter.propertyKey === "string" &&
+    resolvedValueFilter.propertyKey.trim()
+  ) {
+    const propertyKey = resolvedValueFilter.propertyKey.trim();
+    const gt = typeof resolvedValueFilter.gt === "number" ? resolvedValueFilter.gt : undefined;
+    const gte = typeof resolvedValueFilter.gte === "number" ? resolvedValueFilter.gte : undefined;
+    const lt = typeof resolvedValueFilter.lt === "number" ? resolvedValueFilter.lt : undefined;
+    const lte = typeof resolvedValueFilter.lte === "number" ? resolvedValueFilter.lte : undefined;
+    const value = match.resolvedValues?.[propertyKey];
+    if (value === undefined) return false;
+    const numValue = typeof value === "number" ? value : Number(value);
+    if (gt !== undefined && numValue <= gt) return false;
+    if (gte !== undefined && numValue < gte) return false;
+    if (lt !== undefined && numValue >= lt) return false;
+    if (lte !== undefined && numValue > lte) return false;
+    return true;
+  }
+  return applyResolvedValueFilter([match], resolvedValueFilter).length === 1;
 }
 
 /**
@@ -2343,13 +1842,12 @@ export async function handleQueryRuleGroupIntersection(
         : undefined;
     const ruleNameFilter =
       typeof c.ruleNameFilter === "string" ? c.ruleNameFilter.trim() : undefined;
-    const unfilteredMatches = applyResolvedValueFilter(evalResult.data.matches, filter);
-    let groupMatches = unfilteredMatches;
-    if (ruleNameFilter) {
-      groupMatches = groupMatches.filter((m) =>
-        ruleLabelMatchesValue(m.matchedRule ?? "", ruleNameFilter)
-      );
-    }
+    const unfilteredMatches = evalResult.data.matches.filter((m) =>
+      conditionPasses(m, undefined, filter)
+    );
+    const groupMatches = evalResult.data.matches.filter((m) =>
+      conditionPasses(m, ruleNameFilter, filter)
+    );
     groupSets.push(groupMatches);
 
     const availableRuleNames = evalResult.data.ruleNames ?? [];
@@ -2408,61 +1906,7 @@ export async function handleQueryRuleGroupIntersection(
     }
   }
 
-  const filteredByExternalId: Set<string> = new Set(intersectedByExternalId);
-  for (let ci = 0; ci < conditions.length; ci++) {
-    const c = conditions[ci] as Record<string, unknown>;
-    const groupName = groupsEvaluated[ci];
-    const ruleNameFilter =
-      typeof c.ruleNameFilter === "string" ? c.ruleNameFilter.trim() : undefined;
-    const resolvedValueFilter =
-      c.resolvedValueFilter && typeof c.resolvedValueFilter === "object"
-        ? (c.resolvedValueFilter as Record<string, unknown>)
-        : undefined;
-
-    const toRemove: string[] = [];
-    for (const extId of filteredByExternalId) {
-      const groupData = extIdToGroupData.get(extId)?.[groupName];
-      if (!groupData) {
-        toRemove.push(extId);
-        continue;
-      }
-
-      if (ruleNameFilter) {
-        if (!ruleLabelMatchesValue(groupData.matchedRule ?? "", ruleNameFilter)) {
-          toRemove.push(extId);
-          continue;
-        }
-      }
-
-      if (resolvedValueFilter) {
-        const propertyKey = String(resolvedValueFilter.propertyKey || "").trim();
-        const gt = typeof resolvedValueFilter.gt === "number" ? resolvedValueFilter.gt : undefined;
-        const gte =
-          typeof resolvedValueFilter.gte === "number" ? resolvedValueFilter.gte : undefined;
-        const lt = typeof resolvedValueFilter.lt === "number" ? resolvedValueFilter.lt : undefined;
-        const lte =
-          typeof resolvedValueFilter.lte === "number" ? resolvedValueFilter.lte : undefined;
-
-        const value = groupData.resolvedValues?.[propertyKey];
-        if (value === undefined) {
-          toRemove.push(extId);
-          continue;
-        }
-
-        const numValue = typeof value === "number" ? value : Number(value);
-        let passes = true;
-        if (gt !== undefined && numValue <= gt) passes = false;
-        if (gte !== undefined && numValue < gte) passes = false;
-        if (lt !== undefined && numValue >= lt) passes = false;
-        if (lte !== undefined && numValue > lte) passes = false;
-
-        if (!passes) toRemove.push(extId);
-      }
-    }
-    for (const extId of toRemove) filteredByExternalId.delete(extId);
-  }
-
-  const matchedShapes = Array.from(filteredByExternalId).map((extId) => {
+  const matchedShapes = Array.from(intersectedByExternalId).map((extId) => {
     const groupData = extIdToGroupData.get(extId);
     const name = groupData ? Object.values(groupData)[0]?.name : "";
     const resolvedValues: Record<
@@ -2520,7 +1964,6 @@ export async function handleQueryRuleGroupIntersection(
   return {
     ok: true,
     text: JSON.stringify(payload, null, 2),
-    data: [payload],
   };
 }
 
@@ -2660,10 +2103,9 @@ export function buildBlueprintRichPreamble(
   out.push("");
 
   const stats = blueprintCanvasShapeStats(bp);
-  const scope = summarizeCanvasScope(bp);
   const allow = blueprintCanvasResourceAllowLists(bp);
   out.push(
-    `Shapes: ${stats.withAsset} asset-linked, ${stats.withTimeseries} TS, ${scope.uniqueEquipmentAssetIds} unique assets`
+    `Shapes: ${stats.withAsset} asset-linked, ${stats.withTimeseries} TS, ${allow.assetExternalIds.length} unique assets`
   );
   if (intent === "write") {
     out.push(
@@ -2748,29 +2190,14 @@ export function buildBlueprintRichPreamble(
     return na.localeCompare(nb);
   });
 
-  type SummaryParsed = {
-    byFill?: Record<string, { count?: number; alerting?: boolean; triggeredBy?: string[] }>;
-    byRuleGroup?: Record<string, { alerting: number; other: number; total: number }>;
-  };
-
-  let summaryParsed: SummaryParsed = {};
-  if (intent === "write") {
-    const summaryEval = handleGetRuleEvaluationSummary(bp, evaluation);
-    try {
-      if (summaryEval?.text) {
-        summaryParsed = JSON.parse(summaryEval.text) as SummaryParsed;
-      }
-    } catch {
-      summaryParsed = {};
-    }
-  }
+  const summaryParsed = intent === "write" ? getRuleEvaluationSummary(bp, evaluation) : null;
 
   // For write intent, include rule detail section; for chat/read, skip it (on-demand via tools)
   if (intent === "write") {
     const baseLen = out.join("\n").length;
     const reservedTail =
       600 +
-      (summaryParsed.byFill && Object.keys(summaryParsed.byFill).length > 0
+      (summaryParsed?.byFill && Object.keys(summaryParsed.byFill).length > 0
         ? JSON.stringify(summaryParsed.byFill).length + 400
         : 200);
     let tier3Budget = Math.max(0, getLimits().preambleMaxChars - baseLen - reservedTail);
@@ -2816,7 +2243,7 @@ export function buildBlueprintRichPreamble(
     if (!evaluation?.length) {
       out.push("  (no evaluation snapshot yet)");
     } else {
-      const bf = summaryParsed.byFill || {};
+      const bf = summaryParsed?.byFill ?? {};
       const parts: string[] = [];
       for (const [fill, meta] of Object.entries(bf)) {
         const alert = meta.alerting ? "alert" : "ok";
@@ -2824,7 +2251,7 @@ export function buildBlueprintRichPreamble(
         parts.push(`${fill}×${meta.count ?? 0} ${alert}${trig ? ` tg:${trig}` : ""}`);
       }
       out.push(`  fills: ${parts.join("; ") || "(none)"}`);
-      const brg = summaryParsed.byRuleGroup || {};
+      const brg = summaryParsed?.byRuleGroup ?? {};
       const groupCount = Object.keys(brg).length;
       let totalAlerting = 0;
       for (const x of Object.values(brg)) {
@@ -2864,8 +2291,6 @@ export async function dispatchBlueprintClientTool(
     getLiveOrnateExport?: () => OrnateExport | undefined;
     getOpenCommentRootsByShapeId?: () => Map<string, BlueprintComment[]>;
     getCommentResourceLabel?: (shapeId: string) => string;
-    /** Pre-warmed display names from CDF for report tool (skips fetches). */
-    reportDisplayNameCache?: { ts: Map<string, string>; assets: Map<string, string> } | null;
   }
 ): Promise<ToolExecutionResult | null> {
   const {
@@ -2876,13 +2301,10 @@ export async function dispatchBlueprintClientTool(
     getLiveOrnateExport,
     getOpenCommentRootsByShapeId,
     getCommentResourceLabel,
-    reportDisplayNameCache,
   } = ctx;
   switch (toolName) {
     case "get_blueprint_context":
       return handleGetBlueprintContext(blueprint, evaluation, appDmConfig);
-    case "get_rule_evaluation_summary":
-      return handleGetRuleEvaluationSummary(blueprint, evaluation);
     case "get_blueprint_report_data":
       return handleGetBlueprintReportData(
         blueprint,
@@ -2892,7 +2314,6 @@ export async function dispatchBlueprintClientTool(
           getOpenCommentRootsByShapeId,
           getCommentResourceLabel,
         },
-        reportDisplayNameCache ?? null,
         getLiveOrnateExport?.(),
         appDmConfig
       );
@@ -2905,37 +2326,10 @@ export async function dispatchBlueprintClientTool(
         getOpenCommentRootsByShapeId,
         getCommentResourceLabel
       );
-    case "get_canvas_scoped_resource_ids":
-      return handleGetCanvasScopedResourceIds(blueprint, getLiveOrnateExport?.());
-    case "query_canvas_asset_properties":
-      return await queryCanvasAssetProperties(
-        {
-          properties: (args.properties as string[]) ?? [],
-          filterProperty: args.filterProperty != null ? String(args.filterProperty) : undefined,
-          filterValue: args.filterValue as string | number | boolean | undefined,
-          limit: args.limit != null ? Number(args.limit) : undefined,
-        },
-        blueprint,
-        sdk,
-        appDmConfig,
-        getLiveOrnateExport?.()
-      );
     case "get_view_properties":
       return handleGetViewProperties(args, sdk);
     case "create_rule_group":
       return handleCreateRuleGroup(args, blueprint, await bindingIndexForRules(sdk, args.rules));
-    case "create_rule_bundle":
-      return handleCreateRuleBundle(args, blueprint);
-    case "assign_rule_group_to_shapes":
-      return handleAssignRuleGroup(args, blueprint, getLiveOrnateExport?.());
-    case "toggle_rule_group":
-      return handleToggleRuleGroup(args, blueprint);
-    case "toggle_rule_bundle":
-      return handleToggleRuleBundle(args, blueprint);
-    case "unlink_rule_group":
-      return handleUnlinkRuleGroup(args, blueprint);
-    case "update_rule":
-      return handleUpdateRule(args, blueprint);
     case "evaluate_rule_group":
       return await handleEvaluateRuleGroup(
         args,

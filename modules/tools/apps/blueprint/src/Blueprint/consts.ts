@@ -32,20 +32,3 @@ export const PRESET_COLORS = [
 ];
 
 export const defaultColor = Colors["yellow-5"];
-
-export const defaultColorTransparent = Colors["yellow-5"];
-
-export const defaultShapeSettings = {
-  circle: {
-    strokeWidth: 10,
-    stroke: defaultColor.string(),
-    fill: defaultColorTransparent.string(),
-  },
-  line: { strokeWidth: 10, stroke: defaultColor.string() },
-  rect: {
-    strokeWidth: 10,
-    stroke: defaultColor.string(),
-    fill: defaultColorTransparent.string(),
-  },
-  text: { fill: defaultColor.string(), fontSize: 32 },
-};

@@ -1,13 +1,4 @@
 - space: sp_blueprint_datamodel
-  externalId: blueprint.hasRuleSet
-  sources:
-    - source:
-        space: sp_blueprint_datamodel
-        externalId: DigitalBlueprint
-        version: v3
-        type: view
-      properties: {}
-- space: sp_blueprint_datamodel
   externalId: shape.hasRuleGroup
   sources:
     - source:

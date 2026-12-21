@@ -128,6 +128,12 @@ async function waitUntilAttached(group: Konva.Group, isDestroyed: () => boolean)
   return !isDestroyed();
 }
 
+function closeBitmap(image: CanvasImageSource | null | undefined): void {
+  if (image && typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
+    image.close();
+  }
+}
+
 export type OrnateFileURLConfig = OrnateShapeConfig & {
   fileReference?: InstanceReference;
   sheetCopyReference?: InstanceReference;
@@ -135,8 +141,6 @@ export type OrnateFileURLConfig = OrnateShapeConfig & {
   fileId?: number;
   fileName?: string;
   pageNumber?: number;
-  shouldCenterOnDoubleClick?: boolean;
-  zoomAfterLoad?: boolean;
   loadAnnotations?: boolean;
   getURLFunc: (config: OrnateFileURLConfig) => Promise<FileDownloadPayload>;
   onLoadListeners?: ((shape: FileURL) => void)[];
@@ -151,8 +155,6 @@ export type OrnateFileURLConfig = OrnateShapeConfig & {
   mimeType?: string;
   /** Cap for fast first-load raster width — lower when many background files load together. */
   initialCap?: number;
-  /** @deprecated Use initialCap — kept for BlueprintPage hydration. */
-  minDocSize?: number;
   /** Skip CDF annotation fetch + canvas mutation when server hydrate already imported drawing rects. */
   skipAnnotationsOnLoad?: boolean;
   /** Accept annotation cache entries older than standard TTL (up to 30 min on parked raster hit). */
@@ -294,7 +296,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     }
     if (!image) return;
     if (this.destroyed || generation !== this.copyGeneration) {
-      if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) image.close();
+      closeBitmap(image);
       return;
     }
     this.renderGeneration++;
@@ -356,33 +358,27 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     }
   };
 
+  private notifyListeners<Args extends unknown[]>(
+    listeners: ((...args: Args) => void)[] | undefined,
+    ...args: Args
+  ): void {
+    for (const fn of listeners ?? []) {
+      if (typeof fn === "function") fn(...args);
+    }
+  }
+
   private settleDetachedLoad = () => {
-    const { onLoadListeners, onAnnotationsLoad } = this.config;
-    if (onLoadListeners && onLoadListeners.length > 0) {
-      onLoadListeners.forEach((onLoad) => {
-        if (onLoad && typeof onLoad === "function") {
-          onLoad(this);
-        }
-      });
-    }
-    if (onAnnotationsLoad) {
-      onAnnotationsLoad([], [], this.config.id);
-    }
+    this.notifyListeners(this.config.onLoadListeners, this);
+    this.config.onAnnotationsLoad?.([], [], this.config.id);
   };
 
   private disposeCurrentImageSource = (): void => {
-    const image = this.currentImageSource;
-    if (image && typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-      image.close();
-    }
+    closeBitmap(this.currentImageSource);
     this.currentImageSource = null;
   };
 
   private disposeDetailImageSource = (): void => {
-    const image = this.detailImageSource;
-    if (image && typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-      image.close();
-    }
+    closeBitmap(this.detailImageSource);
     this.detailImageSource = null;
   };
 
@@ -398,28 +394,18 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
 
   hideDetailIfViewportEscaped = (viewport: ViewportWorldRect): void => {
     if (!this.detailRegionDisplay || !this.detailImage?.visible()) return;
-
-    const group = this.shape as Konva.Group;
-    const gx = group.x();
-    const gy = group.y();
-    const ix = Math.max(viewport.x, gx);
-    const iy = Math.max(viewport.y, gy);
-    const ir = Math.min(viewport.x + viewport.w, gx + this.displayLayoutW);
-    const ib = Math.min(viewport.y + viewport.h, gy + this.displayLayoutH);
-    const lw = ir - ix;
-    const lh = ib - iy;
-    if (lw <= 0 || lh <= 0) {
+    const visible = this.intersectViewportWithFile(viewport);
+    if (!visible) {
       this.hideDetail();
       return;
     }
-
-    const viewL = ix - gx;
-    const viewT = iy - gy;
-    const viewR = viewL + lw;
-    const viewB = viewT + lh;
     const pad = this.detailRegionDisplay;
-
-    if (viewL < pad.x || viewT < pad.y || viewR > pad.x + pad.w || viewB > pad.y + pad.h) {
+    if (
+      visible.x < pad.x ||
+      visible.y < pad.y ||
+      visible.x + visible.w > pad.x + pad.w ||
+      visible.y + visible.h > pad.y + pad.h
+    ) {
       this.hideDetail();
     }
   };
@@ -518,17 +504,8 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
         });
       }
 
-      if (this.destroyed) {
-        if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-          image.close();
-        }
-        return;
-      }
-
-      if (generation !== this.detailGeneration) {
-        if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-          image.close();
-        }
+      if (this.destroyed || generation !== this.detailGeneration) {
+        closeBitmap(image);
         return;
       }
 
@@ -564,7 +541,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
   };
 
   private resolveInitialCap = (): number =>
-    this.config.initialCap ?? this.config.minDocSize ?? initialCapForBackgroundFileCount(1);
+    this.config.initialCap ?? initialCapForBackgroundFileCount(1);
 
   private computeInitialRasterTarget = (displayW?: number): number => {
     const initialCap = this.resolveInitialCap();
@@ -673,17 +650,8 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
         });
       }
 
-      if (this.destroyed) {
-        if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-          image.close();
-        }
-        return;
-      }
-
-      if (generation !== this.renderGeneration) {
-        if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-          image.close();
-        }
+      if (this.destroyed || generation !== this.renderGeneration) {
+        closeBitmap(image);
         return;
       }
 
@@ -723,9 +691,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
   ): Konva.Group | null => {
     // Destroyed mid-load still settles: BlueprintPage counts pending renders via onLoadListeners.
     if (this.destroyed) {
-      if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-        image.close();
-      }
+      closeBitmap(image);
       this.settleDetachedLoad();
       return null;
     }
@@ -735,9 +701,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
       log.warn(
         "[FileURL] Image decoded but group is detached — settling load without mounting pdf-content"
       );
-      if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-        image.close();
-      }
+      closeBitmap(image);
       this.settleDetachedLoad();
       return null;
     }
@@ -838,15 +802,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     setZIndexClamped(labelText, 3);
 
     layer.batchDraw();
-
-    const { onLoadListeners } = this.config;
-    if (onLoadListeners && onLoadListeners.length > 0) {
-      onLoadListeners.forEach((onLoad) => {
-        if (onLoad && typeof onLoad === "function") {
-          onLoad(this);
-        }
-      });
-    }
+    this.notifyListeners(this.config.onLoadListeners, this);
 
     this.shape.getStage()?.fire("fileUrlRasterReady");
     return pdfContentGroup;
@@ -864,17 +820,24 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     return () => this.loadAnnotationsIntoGroup(container, displayW, displayH, options);
   };
 
-  getBase64 = async (fileDownloadLink: FileDownloadPayload) => {
+  getBase64 = async (
+    fileDownloadLink: FileDownloadPayload,
+    options?: { targetRasterWidth?: number; priority?: "mount" | "background" }
+  ) => {
     const { pageNumber = 1, mimeType = "pdf" } = this.config;
     if (mimeType.includes("pdf")) {
-      const targetRasterWidth = this.computeInitialRasterTarget(this.config.width);
-      const { image, pdf, injectedStyleEls, rasterWidth, unscaledPageWidth, unscaledPageHeight } =
-        await pdfToImage(
-          fileDownloadLink,
-          pageNumber,
-          { targetRasterWidth, priority: "background" },
-          "background"
-        );
+      const targetRasterWidth =
+        options?.targetRasterWidth ?? this.computeInitialRasterTarget(this.config.width);
+      const priority = options?.priority ?? "background";
+      const {
+        image,
+        pdf,
+        injectedStyleEls,
+        rasterWidth,
+        rasterHeight,
+        unscaledPageWidth,
+        unscaledPageHeight,
+      } = await pdfToImage(fileDownloadLink, pageNumber, { targetRasterWidth, priority }, priority);
       let pdfMaxPages: number | undefined;
       if (pdf) {
         pdfMaxPages = pdf.numPages;
@@ -884,7 +847,15 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
           }
         });
       }
-      return { image, pdf: null, pdfMaxPages, rasterWidth, unscaledPageWidth, unscaledPageHeight };
+      return {
+        image,
+        pdf: null,
+        pdfMaxPages,
+        rasterWidth,
+        rasterHeight,
+        unscaledPageWidth,
+        unscaledPageHeight,
+      };
     }
     if (mimeType.includes("image")) {
       const base64 = await toDataUrl(fileDownloadLink, mimeType);
@@ -921,8 +892,8 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     const key = this.parkKey();
     if (key) {
       parkRaster(key, entry);
-    } else if (typeof ImageBitmap !== "undefined" && entry.image instanceof ImageBitmap) {
-      entry.image.close();
+    } else {
+      closeBitmap(entry.image);
     }
   };
 
@@ -1002,14 +973,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     this.hideDetail();
     this.renderGeneration++;
 
-    const {
-      pageNumber = 1,
-      getURLFunc,
-      onLoadListeners,
-      onErrorListeners,
-      fileReference: _fileReference,
-      mimeType: _mimeType,
-    } = this.config;
+    const { getURLFunc, onErrorListeners } = this.config;
     try {
       const mimeType = this.config.mimeType ?? "pdf";
 
@@ -1020,82 +984,28 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
       }
       this.pdfSource = fileDownloadLink;
 
-      // Handle blank/placeholder URL (file reference missing)
-      if (fileDownloadLink === "about:blank") {
-        log.warn("[FileURL] Skipping file load — unresolved fileReference", {
-          shapeId: this.config.id,
-          fileReference: this.config.fileReference,
-        });
-        const fileName = this.config.fileName || "Unknown";
-
-        // Show toast notification
-        if (globalShowToast) {
-          globalShowToast({
-            title: "File Reference Missing",
-            message:
-              "This file background was saved before file references were stored. Please re-save the blueprint to restore this link.",
-            variant: "warning",
-            fileName,
-            duration: 15000,
-          });
-        }
-
-        // Still call onLoadListeners so the component doesn't hang
-        if (onLoadListeners && onLoadListeners.length > 0) {
-          onLoadListeners.forEach((onLoad) => {
-            if (onLoad && typeof onLoad === "function") {
-              onLoad(this);
-            }
-          });
-        }
-
-        return;
-      }
-
       if (mimeType.includes("pdf")) {
         const layout = this.resolveDisplayDimensions(group);
         const targetRasterWidth = this.computeInitialRasterTarget(layout?.displayW);
-        const {
-          image,
-          pdf,
-          injectedStyleEls,
-          rasterWidth,
-          rasterHeight,
-          unscaledPageWidth,
-          unscaledPageHeight,
-        } = await pdfToImage(
-          fileDownloadLink,
-          pageNumber,
-          {
-            targetRasterWidth,
-            priority: "mount",
-          },
-          "mount"
-        );
+        const page = await this.getBase64(fileDownloadLink, {
+          targetRasterWidth,
+          priority: "mount",
+        });
+        if (!page.image) throw new Error("Failed to render PDF page");
 
-        let pdfMaxPages: number | undefined;
-        if (pdf) {
-          pdfMaxPages = pdf.numPages;
-          void releaseOwnedPdfDocument(pdf).then(() => {
-            for (const el of injectedStyleEls) {
-              el.remove();
-            }
-          });
-        }
-
-        const dims = getRasterImageDimensions(image);
+        const dims = getRasterImageDimensions(page.image);
         const usePersistedLayout = layout?.usePersistedLayout ?? false;
         const displayW = layout?.displayW ?? dims.width;
         const displayH = layout?.displayH ?? dims.height;
-        this.pageUnscaledW = unscaledPageWidth;
-        this.pageUnscaledH = unscaledPageHeight;
+        this.pageUnscaledW = page.unscaledPageWidth ?? 0;
+        this.pageUnscaledH = page.unscaledPageHeight ?? 0;
 
         const content = this.mountPdfContent(
           group,
-          image,
-          rasterWidth ?? dims.width,
-          rasterHeight ?? dims.height,
-          pdfMaxPages,
+          page.image,
+          page.rasterWidth ?? dims.width,
+          page.rasterHeight ?? dims.height,
+          page.pdfMaxPages,
           displayW,
           displayH,
           usePersistedLayout
@@ -1109,133 +1019,27 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
         let imageFollowUp: AnnotationFollowUp | undefined;
         await new Promise<void>((resolve, reject) => {
           image.onload = () => {
-            void (async () => {
-              try {
-                const layer = group.getLayer();
-                if (!layer) {
-                  log.warn(
-                    "[FileURL] Image decoded but group is detached — settling load without mounting pdf-content"
-                  );
-                  this.settleDetachedLoad();
-                  resolve();
-                  return;
-                }
-
-                const naturalW = image.naturalWidth || image.width;
-                const naturalH = image.naturalHeight || image.height;
-                const layout = this.resolveDisplayDimensions(group);
-                const usePersistedLayout = layout?.usePersistedLayout ?? false;
-                const displayW = layout?.displayW ?? naturalW;
-                const displayH = layout?.displayH ?? naturalH;
-                this.displayLayoutW = displayW;
-                this.displayLayoutH = displayH;
-
-                if (!usePersistedLayout) {
-                  group.width(naturalW);
-                  group.height(naturalH);
-                }
-
-                const pdfContentGroup = new Konva.Group({
-                  x: 0,
-                  y: 0,
-                  width: displayW,
-                  height: displayH,
-                  name: "pdf-content",
-                  groupId: group.id(),
-                  forceSelectGroup: true,
-                  preventSerialize: true,
-                });
-
-                const kBaseImage = new Konva.Image({
-                  image,
-                  width: displayW,
-                  height: displayH,
-                  stroke: "black",
-                  strokeWidth: 1,
-                  groupId: group.id(),
-                  forceSelectGroup: true,
-                  preventSerialize: true,
-                });
-                this.kBaseImage = kBaseImage;
-                this.currentImageSource = image;
-                this.currentRasterWidth = naturalW;
-
-                pdfContentGroup.add(kBaseImage);
-                setZIndexClamped(kBaseImage, 1);
-
-                const baseRect = new Konva.Rect({
-                  x: 0,
-                  y: 0,
-                  width: displayW,
-                  height: displayH,
-                  fill: "#E8E8E8",
-                  groupId: group.id(),
-                  forceSelectGroup: true,
-                  preventSerialize: true,
-                });
-                pdfContentGroup.add(baseRect);
-                setZIndexClamped(baseRect, 0);
-
-                group.add(pdfContentGroup);
-                setZIndexClamped(pdfContentGroup, 0);
-
-                group.setAttr("PDFCurrentPage", pageNumber);
-
-                const fileName =
-                  this.config.fileName || this.config.fileReference?.externalId || "Unnamed File";
-                const labelHeight = 40;
-                const labelPadding = 4;
-                const labelOffset = 20;
-
-                const labelBg = new Konva.Rect({
-                  x: 0,
-                  y: -(labelHeight + labelOffset),
-                  width: displayW,
-                  height: labelHeight,
-                  fill: "transparent",
-                  stroke: "transparent",
-                  strokeWidth: 0,
-                  groupId: group.id(),
-                  forceSelectGroup: true,
-                  preventSerialize: true,
-                });
-                group.add(labelBg);
-                setZIndexClamped(labelBg, 2);
-
-                const labelText = new Konva.Text({
-                  x: labelPadding,
-                  y: -(labelHeight + labelOffset) + labelPadding,
-                  text: fileName,
-                  fontSize: 18,
-                  fontFamily:
-                    "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                  fontWeight: "bold",
-                  fill: "#333333",
-                  width: displayW - labelPadding * 2,
-                  ellipsis: true,
-                  groupId: group.id(),
-                  forceSelectGroup: true,
-                  preventSerialize: true,
-                });
-                group.add(labelText);
-                setZIndexClamped(labelText, 3);
-
-                layer.batchDraw();
-
-                if (onLoadListeners && onLoadListeners.length > 0) {
-                  onLoadListeners.forEach((onLoad) => {
-                    if (onLoad && typeof onLoad === "function") {
-                      onLoad(this);
-                    }
-                  });
-                }
-
-                imageFollowUp = this.annotationFollowUp(pdfContentGroup, displayW, displayH);
-                resolve();
-              } catch (loadErr) {
-                reject(loadErr);
-              }
-            })();
+            try {
+              const naturalW = image.naturalWidth || image.width;
+              const naturalH = image.naturalHeight || image.height;
+              const layout = this.resolveDisplayDimensions(group);
+              const displayW = layout?.displayW ?? naturalW;
+              const displayH = layout?.displayH ?? naturalH;
+              const content = this.mountPdfContent(
+                group,
+                image,
+                naturalW,
+                naturalH,
+                undefined,
+                displayW,
+                displayH,
+                layout?.usePersistedLayout ?? false
+              );
+              imageFollowUp = this.annotationFollowUp(content, displayW, displayH);
+              resolve();
+            } catch (loadErr) {
+              reject(loadErr);
+            }
           };
           image.onerror = (err) => {
             log.error("FileURL: Image load error", err);
@@ -1254,13 +1058,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
               });
             }
 
-            if (onErrorListeners && onErrorListeners.length > 0) {
-              onErrorListeners.forEach((onError) => {
-                if (onError && typeof onError === "function") {
-                  onError(this, error);
-                }
-              });
-            }
+            this.notifyListeners(onErrorListeners, this, error);
             reject(error);
           };
           image.src = base64;
@@ -1278,7 +1076,6 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
       const fileName = this.config.fileName || "Unknown";
       const error = e instanceof Error ? e : new Error(errorMessage);
 
-      // Show toast notification
       if (globalShowToast) {
         globalShowToast({
           title: "File Load Error",
@@ -1289,14 +1086,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
         });
       }
 
-      // Call error listeners
-      if (onErrorListeners && onErrorListeners.length > 0) {
-        onErrorListeners.forEach((onError) => {
-          if (onError && typeof onError === "function") {
-            onError(this, error);
-          }
-        });
-      }
+      this.notifyListeners(onErrorListeners, this, error);
     }
   };
 
@@ -1307,65 +1097,33 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
     options?: AnnotationLoadOptions
   ) => {
     const { onAnnotationClick, getAnnotationsFunc, onAnnotationsLoad } = this.config;
-    if (!getAnnotationsFunc) {
-      log.debug("[FileURL] No getAnnotationsFunc provided, skipping annotation load");
-      return;
-    }
+    if (!getAnnotationsFunc) return;
     if (this.destroyed) {
       onAnnotationsLoad?.([], [], this.config.id);
       return;
     }
     try {
-      log.debug("[FileURL] Loading annotations for file", {
-        fileId: this.config.id,
-        fileName: this.config.fileName,
-        fileReference: this.config.fileReference,
-      });
-
       const configForAnnotations = options?.acceptStaleAnnotations
         ? { ...this.config, acceptStaleAnnotations: true }
         : this.config;
       const annotations = options?.preloaded ?? (await getAnnotationsFunc(configForAnnotations));
       this.lastLoadedAnnotations = annotations;
 
-      // The document can be removed (undo, delete) while the annotation query is in flight.
-      // Its rects would be orphans, so settle the load without handing them over.
       if (this.destroyed || !annotationContainer.getLayer() || !this.shape.getLayer()) {
-        log.debug("[FileURL] Document removed while annotations loaded; dropping them", {
-          fileId: this.config.id,
-        });
-        if (onAnnotationsLoad) {
-          onAnnotationsLoad([], [], this.config.id);
-        }
+        onAnnotationsLoad?.([], [], this.config.id);
         return;
       }
 
-      log.debug("[FileURL] Received annotations", {
-        count: annotations.length,
-        layoutWidth: layoutW,
-        layoutHeight: layoutH,
-      });
-
       if (annotations.length === 0) {
-        log.debug("[FileURL] No annotations to display");
-        if (onAnnotationsLoad) {
-          onAnnotationsLoad([], [], this.config.id);
-        }
+        onAnnotationsLoad?.([], [], this.config.id);
         return;
       }
 
       // Filter to only the current page — cdf.ts returns all pages, but we render one at a time.
-      // Using forEach instead of spread (group.add(...N)) avoids call-stack overflow for large annotation counts.
       const currentPage = this.config.pageNumber ?? 1;
       const currentPageAnnotations = annotations
         .filter((a) => ((a.metadata?.page as number) ?? 1) === currentPage)
         .filter(isDiagramDisplayAnnotation);
-
-      log.debug("[FileURL] Rendering annotations for page", {
-        currentPage,
-        total: annotations.length,
-        onPage: currentPageAnnotations.length,
-      });
 
       const annotationShapes = currentPageAnnotations.map((a) => {
         const x = a.x * layoutW;
@@ -1389,7 +1147,7 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
         });
         if (onAnnotationClick) {
           newShape.on("click", () => {
-            if (onAnnotationClick) onAnnotationClick(a, newShape);
+            onAnnotationClick(a, newShape);
           });
         }
         return newShape;
@@ -1398,20 +1156,12 @@ export class FileURL extends Shape<OrnateFileURLConfig> {
       if (annotationShapes.length > 0) {
         // Use forEach to avoid call-stack overflow when spreading large arrays
         annotationShapes.forEach((shape) => annotationContainer.add(shape));
-        log.debug("[FileURL] Added annotation shapes to group", {
-          count: annotationShapes.length,
-        });
-        // Force redraw
         annotationContainer.getLayer()?.draw();
       }
-      if (onAnnotationsLoad) {
-        onAnnotationsLoad(currentPageAnnotations, annotationShapes, this.config.id);
-      }
+      onAnnotationsLoad?.(currentPageAnnotations, annotationShapes, this.config.id);
     } catch (e) {
       log.error("[FileURL] Error loading annotations", e);
-      if (onAnnotationsLoad) {
-        onAnnotationsLoad([], [], this.config.id);
-      }
+      onAnnotationsLoad?.([], [], this.config.id);
     }
   };
 }

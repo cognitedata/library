@@ -107,17 +107,6 @@ let drawingNodeIndexCache: {
 let explicitRuleGroupIdsCacheKey = "";
 const explicitRuleGroupIdsCache = new Map<string, string[]>();
 
-/** Test hook — clears module-level relation overlay lookup caches. */
-export function clearRelationOverlayLookupCaches(): void {
-  drawingNodeIndexCache = null;
-  explicitRuleGroupIdsCacheKey = "";
-  explicitRuleGroupIdsCache.clear();
-  _lastShapeRuleGroups = undefined;
-  _lastShapeRuleGroupsSig = "0";
-  _flatOrnateCache = null;
-  _flatOrnateResult = [];
-}
-
 function drawingNodeIndexForStage(
   stage: Konva.Stage,
   shapeRuleGroups?: BlueprintDefinition["shapeRuleGroups"]
@@ -811,28 +800,6 @@ export function computeRelationOverlayForNode(
   return { badgeOutputs, fill, alertOutputs };
 }
 
-/**
- * Build relation badge RuleOutputs from the prefetch cache.
- * Respects group + bundle enabled state (same gates as computeRelationFillForNode).
- */
-export function buildRelationBadgeOutputsFromCache(
-  shapeKey: string,
-  blueprint: BlueprintDefinition | undefined,
-  relationDataCache: Map<string, RelationCacheEntry>,
-  relationDataByDedupe: Map<string, RelationCacheEntry>,
-  assetRef: AssetRef | null,
-  options?: RelationOverlayOptions
-): RuleOutput[] {
-  return computeRelationOverlayForNode(
-    shapeKey,
-    blueprint,
-    relationDataCache,
-    relationDataByDedupe,
-    assetRef,
-    options
-  ).badgeOutputs;
-}
-
 /** Diagram annotation rect keys from blueprint export (parentFileId + asset link — not canvas asset boxes). */
 export function linkedDiagramAnnotationShapeKeysFromBlueprintExport(
   blueprint: BlueprintDefinition | undefined
@@ -886,54 +853,6 @@ export function timeseriesShapeKeysFromBlueprint(
     if (tsKey && attrs.coreTimeseriesExternalId) out.add(tsKey);
   }
   return out;
-}
-
-/**
- * Evaluate relation rule expressions for a node against the cache and return the fill color
- * from the first matching rule, or undefined when no rule fires.
- *
- * Mirrors the timeseries overlay pattern: fills are applied directly from the overlay,
- * not through the eval→canvas-apply path, so the Konva node reference is always exact.
- * Respects group + bundle enabled state (same gates as buildFiredRelationAlertOutputsFromCache).
- */
-export function computeRelationFillForNode(
-  shapeKey: string,
-  assetRef: AssetRef,
-  blueprint: BlueprintDefinition | undefined,
-  relationDataCache: Map<string, RelationCacheEntry>,
-  relationDataByDedupe: Map<string, RelationCacheEntry>,
-  options?: RelationOverlayOptions
-): string | undefined {
-  return computeRelationOverlayForNode(
-    shapeKey,
-    blueprint,
-    relationDataCache,
-    relationDataByDedupe,
-    assetRef,
-    options
-  ).fill;
-}
-
-/**
- * Relation segments for report / eval atom — only rules whose expression fired on cached
- * relation data. Respects group + bundle enabled state (unlike informational badge counts).
- */
-export function buildFiredRelationAlertOutputsFromCache(
-  shapeKey: string,
-  blueprint: BlueprintDefinition | undefined,
-  relationDataCache: Map<string, RelationCacheEntry>,
-  relationDataByDedupe: Map<string, RelationCacheEntry>,
-  assetRef: AssetRef | null,
-  options?: RelationOverlayOptions
-): RuleOutput[] {
-  return computeRelationOverlayForNode(
-    shapeKey,
-    blueprint,
-    relationDataCache,
-    relationDataByDedupe,
-    assetRef,
-    options
-  ).alertOutputs;
 }
 
 /** Linked keys for relation overlay — diagram annotation rects only (not canvas asset boxes). */

@@ -168,47 +168,6 @@ export function getShapeCommentResourceContext(
 }
 
 /**
- * Label for **rule alerts** on the sidebar: rules apply to **diagram / markup shapes**
- * (`.drawing` rects, P&ID overlays), not to the timeseries or asset display names stamped on those shapes.
- * Prefer `{parent PDF name} · markup` or `Diagram markup`, matching canvas semantics.
- */
-export function getRuleAlertShapeLabel(
-  shapeId: string,
-  ornateShapes: unknown[] | undefined
-): string {
-  const nodes = ornateShapes as OrnateShapeObject[] | undefined;
-  const attrs = findAttrsInExport(shapeId, nodes);
-  if (!attrs) return shapeId;
-
-  const rawName = typeof attrs.name === "string" ? attrs.name.trim() : "";
-  const type = attrs.type as string | undefined;
-
-  const isGeometricMarkup =
-    type === "RECT" || type === "LINE" || type === "CIRCLE" || type === "PATH";
-
-  /** TS/asset pills on the diagram still use `name: "drawing"` — alert copy should describe the markup anchor, not `coreTimeseriesName`. */
-  const isDiagramRuleAnchor =
-    rawName === "drawing" ||
-    (isGeometricMarkup && !attrs.coreTimeseriesExternalId && !attrs.coreAssetExternalId);
-
-  if (isDiagramRuleAnchor) {
-    const parentFileId = attrs.parentFileId;
-    if (parentFileId !== undefined && parentFileId !== null) {
-      const pid = String(parentFileId);
-      const parentAttrs = findAttrsInExport(pid, nodes);
-      if (parentAttrs?.type === "FILE_URL") {
-        const fn = parentAttrs.fileName;
-        const base = typeof fn === "string" && fn.trim() ? fn.trim() : "Document";
-        return `${base} · markup`;
-      }
-    }
-    return "Diagram markup";
-  }
-
-  return getShapeCommentResourceLabel(shapeId, ornateShapes);
-}
-
-/**
  * Human-readable label for the resource a comment thread is anchored to
  * (file name, asset / TS display name, text snippet, parent file for markup, etc.).
  */

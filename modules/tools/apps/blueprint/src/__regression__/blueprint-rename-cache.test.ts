@@ -10,11 +10,6 @@
 
 import { applySaveBlueprintCacheUpdates } from "@/Blueprint/hooks/useMutation/saveBlueprintCacheUpdates";
 import {
-  latestBlueprintNetworkFlatShapeCount,
-  latestBlueprintNetworkTsCount,
-  recordBlueprintNetworkShapeCounts,
-} from "@/Blueprint/hooks/useQuery/blueprintNetworkFetchMeta";
-import {
   getFetchBlueprintDefinitionQueryKey,
   useListBlueprintsName,
 } from "@/Blueprint/hooks/useQuery/blueprintQueryKeys";
@@ -94,54 +89,6 @@ describe("applySaveBlueprintCacheUpdates", () => {
     expect(cached?.reference.name).toBe("New Name");
   });
 
-  it("seeds fetchBlueprintDefinition cache with saved rule graph (AI create / structural save)", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    const fetchKey = getFetchBlueprintDefinitionQueryKey("bp-rename");
-    queryClient.setQueryData(fetchKey, {
-      definition: savedDefinition("Before"),
-      reference: listRef("Before"),
-    });
-
-    const saved = savedDefinition("After");
-    saved.ruleGroups = [
-      {
-        id: "rg-new",
-        name: "AI Rule",
-        enabled: true,
-        rules: [
-          {
-            id: "rule-1",
-            type: "single",
-            expression: 'name == "test"',
-            output: { fill: "#ff0000" },
-            propertyBinding: [
-              {
-                space: "s",
-                view: "Asset",
-                version: "v1",
-                property: "name",
-                extractor: "NAME",
-              },
-            ],
-          },
-        ],
-      },
-    ];
-    saved.shapeRuleGroups = { "shape-1": ["rg-new"] };
-
-    await applySaveBlueprintCacheUpdates(queryClient, saved);
-
-    const cached = queryClient.getQueryData<{
-      definition: BlueprintDefinition;
-      reference: BlueprintReference;
-    }>(fetchKey);
-    expect(cached?.definition.ruleGroups).toHaveLength(1);
-    expect(cached?.definition.ruleGroups?.[0]?.name).toBe("AI Rule");
-    expect(cached?.definition.shapeRuleGroups?.["shape-1"]).toEqual(["rg-new"]);
-  });
-
   it("trusts saved ornateShapes over stale cache (no shape-count merge heuristic)", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -180,34 +127,5 @@ describe("applySaveBlueprintCacheUpdates", () => {
     }>(fetchKey);
     expect(collectCanvasTsExternalIds(cached?.definition.ornateShapes).size).toBe(0);
     expect(cached?.definition.ornateShapes?.length).toBe(1);
-  });
-
-  it("updates network flat/TS baseline when save has fewer shapes (delete+save must not poison-cache refetch)", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    const bpId = "bp-delete-save";
-    const fetchKey = getFetchBlueprintDefinitionQueryKey(bpId);
-
-    // Simulate prior network load with more shapes than the post-delete save.
-    recordBlueprintNetworkShapeCounts(bpId, { tsCount: 0, flatShapeCount: 5 });
-    queryClient.setQueryData(fetchKey, {
-      definition: savedDefinition("Before delete"),
-      reference: listRef("Before delete"),
-    });
-
-    const afterDelete: BlueprintDefinition = {
-      ...savedDefinition("After delete"),
-      externalId: bpId,
-      ornateShapes: [
-        { className: "Rect", attrs: { id: "shape-1", type: "RECT" }, children: [] },
-        { className: "Rect", attrs: { id: "shape-2", type: "RECT" }, children: [] },
-      ],
-    };
-
-    await applySaveBlueprintCacheUpdates(queryClient, afterDelete);
-
-    expect(latestBlueprintNetworkFlatShapeCount(bpId)).toBe(2);
-    expect(latestBlueprintNetworkTsCount(bpId)).toBe(0);
   });
 });

@@ -90,24 +90,19 @@ export function stampAnnotationLinkAttrs(
   }
 }
 
-/**
- * @deprecated Import from `@/Blueprint/utils/rule-shape-keys` instead.
- */
-export { findKonvaNodeById, konvaNodeMatchesShapeKey } from "@/Blueprint/utils/rule-shape-keys";
+export { findKonvaNodeById } from "@/Blueprint/utils/rule-shape-keys";
 
 /**
  * Stable Konva id for diagram-linked `.drawing` rects.
  *
- * When `parentFileId` is set, **new** rects use `${annotationId}-shape-${parentFileId}` so
- * parallel `onAnnotationsLoad` callbacks never contend for `${annotationId}-shape`. After a
- * reload, imported rects may still use the legacy primary id for page 1 only — we skip if
- * that node matches this file or if it lacks `parentFileId` but matches `annotationPage`.
+ * When `parentFileId` is set, rects use `${annotationId}-shape-${parentFileId}` so
+ * parallel `onAnnotationsLoad` callbacks never contend for `${annotationId}-shape`.
  */
 export function allocateDiagramLinkedShapeId(
   stage: Konva.Stage | undefined,
   annotationId: string,
   parentFileId: string | undefined,
-  annotationPage?: number
+  _annotationPage?: number
 ): { shapeId: string; skip: boolean } {
   const primary = `${annotationId}-shape`;
   if (!stage) {
@@ -121,26 +116,12 @@ export function allocateDiagramLinkedShapeId(
   const canonical = `${annotationId}-shape-${parentFileId}`;
   /** Legacy persisted rects: `${parentFileId}-${annotationId}-shape-${parentFileId}` */
   const legacyPrefixed = `${parentFileId}-${annotationId}-shape-${parentFileId}`;
-  const ap = annotationPage ?? 1;
 
   if (findKonvaNodeById(stage, canonical)) {
     return { shapeId: canonical, skip: true };
   }
   if (findKonvaNodeById(stage, legacyPrefixed)) {
     return { shapeId: legacyPrefixed, skip: true };
-  }
-
-  const byPrimary = findKonvaNodeById(stage, primary);
-  if (byPrimary) {
-    const epf = byPrimary.getAttr("parentFileId");
-    if (epf != null && String(epf) === String(parentFileId)) {
-      return { shapeId: primary, skip: true };
-    }
-    const pageOnNode = Number(byPrimary.getAttr("pageNumber"));
-    if ((epf == null || epf === "") && Number.isFinite(pageOnNode) && pageOnNode === ap) {
-      byPrimary.setAttr("parentFileId", parentFileId);
-      return { shapeId: primary, skip: true };
-    }
   }
 
   return { shapeId: canonical, skip: false };
@@ -714,15 +695,6 @@ export function setDiagramAnnotationSelection(
   }
 }
 
-/** Migrate legacy annotation markers to CDF magenta outline. */
-export function restyleLegacyAnnotationMarkerIfNeeded(
-  shape: Konva.Node,
-  annotation: OrnateFileAnnotation,
-  stage?: Konva.Stage
-): void {
-  configureDefaultDiagramAnnotationMarker(shape, stage, annotation);
-}
-
 /** Restyle persisted diagram annotation rects after canvas import. */
 export function restyleLegacyDiagramAnnotationMarkersOnStage(
   stage: Konva.Stage | undefined
@@ -821,30 +793,6 @@ export function syncLinkedShapeLooks(nodes: Iterable<Konva.Node>): number {
     }
   }
   return count;
-}
-
-/** Rewrite yellow defaultStyle map entries so rule reset does not restore legacy fill. */
-export function migrateLegacyAnnotationDefaultStyles(
-  defaultStyleAttributesByOrnateShapeId:
-    | BlueprintDefinition["defaultStyleAttributesByOrnateShapeId"]
-    | undefined
-): BlueprintDefinition["defaultStyleAttributesByOrnateShapeId"] {
-  if (!defaultStyleAttributesByOrnateShapeId) return defaultStyleAttributesByOrnateShapeId;
-  let changed = false;
-  const next: NonNullable<BlueprintDefinition["defaultStyleAttributesByOrnateShapeId"]> = {};
-  for (const [shapeId, style] of Object.entries(defaultStyleAttributesByOrnateShapeId)) {
-    if (style?.fill != null && isLegacyYellowAnnotationFill(style.fill)) {
-      next[shapeId] = {
-        ...style,
-        fill: ANNOTATION_DEFAULT_FILL,
-        stroke: ANNOTATION_DEFAULT_STROKE,
-      };
-      changed = true;
-    } else {
-      next[shapeId] = style;
-    }
-  }
-  return changed ? next : defaultStyleAttributesByOrnateShapeId;
 }
 
 /** For manual click-to-canvas conversion (any linked type). */
