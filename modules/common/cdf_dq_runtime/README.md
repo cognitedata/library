@@ -52,7 +52,7 @@ flowchart LR
 
   RS --> DP
   SP --> DP
-  BOOT -->|`deploy_validation_infrastructure()`| FN
+  BOOT -->|"deploy_validation_infrastructure()"| FN
   BOOT --> CTR
   BOOT --> WF
   BOOT --> SET
