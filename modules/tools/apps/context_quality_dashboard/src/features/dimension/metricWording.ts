@@ -15,7 +15,6 @@ const OWN_WORDING = new Set([
   'metadataCompleteness/description',
   'metadataCompleteness/sourceId',
   'woCompletionRate',
-  'freshness',
   'bboxCompleteness',
 ]);
 

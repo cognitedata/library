@@ -89,7 +89,6 @@ const RATE_METRIC_IDS: ReadonlySet<MetricId> = new Set([
   'serialMfrCompleteness',
   'tsToAssetRate',
   'monitoringCoverage',
-  'freshness',
   'woToAssetRate',
   'woToNotificationRate',
   'notificationToAssetRate',
@@ -162,19 +161,6 @@ function computeRateMetricPool(metricId: MetricId, context: PoolContext): PoolRe
       );
       const passing = files.filter((file) => file.category !== null).length;
       return { eligibleCount: files.length, passingCount: passing };
-    }
-    case 'freshness': {
-      const series = sliceFilter(dataset.timeSeries, filters).filter((ts) =>
-        isEligibleTimeSeries(ts)
-      );
-      const referenceMs = Date.parse('2026-09-01T00:00:00.000Z');
-      const passing = series.filter((ts) => {
-        const daysSinceUpdate = Math.floor(
-          (referenceMs - Date.parse(ts.lastUpdatedAt)) / 86_400_000
-        );
-        return daysSinceUpdate <= 30;
-      }).length;
-      return { eligibleCount: series.length, passingCount: passing };
     }
     default:
       return defaultPoolForDimension(getMetricDimension(metricId), context);

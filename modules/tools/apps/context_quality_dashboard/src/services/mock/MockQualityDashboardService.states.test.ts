@@ -100,10 +100,10 @@ describe('mock demo: not applicable', () => {
   });
 
   it('shows the all-excluded and no-eligible reasons on their metrics', async () => {
-    const series = await serviceWith().getDimension('time-series', {});
+    const maintenance = await serviceWith().getDimension('maintenance', {});
     const model = await serviceWith().getDimension('model-3d', {});
 
-    expect(series.aggregateRows.find((row) => row.metricId === 'freshness')?.notApplicableReason?.kind).toBe('all-excluded');
+    expect(maintenance.aggregateRows.find((row) => row.metricId === 'woCompletionRate')?.notApplicableReason?.kind).toBe('all-excluded');
     expect(model.aggregateRows.find((row) => row.metricId === 'asset3dCoverage')?.notApplicableReason?.kind).toBe('no-eligible-entities');
   });
 

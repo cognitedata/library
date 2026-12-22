@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { isMetricId, STANDARD_METRIC_ID_COUNT } from './metricIds';
 
 describe('standard metric IDs', () => {
-  it('keeps the locked standard metric contract at 61 metric IDs', () => {
-    expect(STANDARD_METRIC_ID_COUNT).toBe(61);
+  it('keeps the locked standard metric contract at 59 metric IDs', () => {
+    expect(STANDARD_METRIC_ID_COUNT).toBe(59);
   });
 
   it('does not treat custom rule IDs as standard metric IDs', () => {

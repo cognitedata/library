@@ -153,25 +153,6 @@ export function buildQualityIssues(dataset: MockDataset, config: AppConfigDto): 
         detail: `Orphan time series with prefix ${ts.tagPrefix}`,
       });
     }
-    const daysSinceUpdate = Math.floor(
-      (Date.parse('2026-09-01T00:00:00.000Z') - Date.parse(ts.lastUpdatedAt)) / 86_400_000
-    );
-    if (daysSinceUpdate > 30) {
-      issues.push({
-        id: `issue-ts-stale-${ts.id}`,
-        kind: 'stale-timeseries',
-        dimensionId: 'time-series',
-        metricId: 'staleTimeSeries',
-        entityId: ts.id,
-        entityLabel: ts.externalId,
-        tier: ts.tier,
-        facilityId: ts.facilityId,
-        divisionId: ts.divisionId,
-        disciplineId: ts.disciplineId,
-        ownerId: ts.ownerId,
-        detail: `No update for ${daysSinceUpdate} days.`,
-      });
-    }
     if (ts.tier === 1 && ts.linkedAssetId === null && ts.inferredTag === null) {
       const asset = dataset.assets.find((item) => item.id === 'asset-001');
       if (asset !== undefined && asset.tier === 1) {

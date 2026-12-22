@@ -93,7 +93,7 @@ export const MOCK_STATE_FIXTURES: MockStateFixtures = {
   ],
   notApplicableMetrics: {
     monitoringCoverage: { kind: 'mapping-empty', mapping: 'tierByTypeCode' },
-    freshness: { kind: 'all-excluded', mapping: null },
+    woCompletionRate: { kind: 'all-excluded', mapping: null },
     asset3dCoverage: { kind: 'no-eligible-entities', mapping: null },
   },
   runWarnings: {
@@ -150,7 +150,7 @@ export const MOCK_STATE_FIXTURES: MockStateFixtures = {
       {
         code: 'metric-not-applicable',
         message: 'Nothing was eligible to measure.',
-        subject: 'freshness',
+        subject: 'woCompletionRate',
         reason: 'all-excluded',
         counts: { units: 1 },
         codes: [],

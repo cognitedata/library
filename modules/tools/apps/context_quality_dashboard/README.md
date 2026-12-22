@@ -42,8 +42,7 @@ Filter by **facility** (an instance space) or **location** (a Fusion location fi
 | **Files** | Are files tied to assets and described? | File to asset rate: linked ÷ all files |
 
 Each dimension also has **coverage** metrics (assets that have at least one linked item, for example time series),
-**completeness** metrics (a field is filled in, for example serial number or bounding box) and **freshness**
-(updated within `metricsFreshnessDays`, 30 by default).
+**completeness** metrics (a field is filled in, for example serial number or bounding box).
 
 Terms:
 

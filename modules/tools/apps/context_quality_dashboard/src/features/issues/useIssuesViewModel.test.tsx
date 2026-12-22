@@ -47,7 +47,7 @@ describe(useIssuesViewModel.name, () => {
     const services = createMockServices({ latency: 0 });
     const real = services.qualityDashboardService.getIssuesOfMetric.bind(services.qualityDashboardService);
     vi.spyOn(services.qualityDashboardService, 'getIssuesOfMetric').mockImplementation((metricId, filters) =>
-      metricId === 'staleTimeSeries' ? Promise.reject(new Error('x')) : real(metricId, filters)
+      metricId === 'tier1CoverageGaps' ? Promise.reject(new Error('x')) : real(metricId, filters)
     );
     const { result } = renderHook(() => useIssuesViewModel(), { wrapper: createWrapper(services) });
 

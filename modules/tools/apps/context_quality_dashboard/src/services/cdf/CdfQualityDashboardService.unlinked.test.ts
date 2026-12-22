@@ -9,11 +9,10 @@ const NOW = Date.parse('2026-10-12T07:00:00.000Z');
 const ROWS = [
   runRow(RUN_NEW, '2026-10-12T06:00:00.000Z'),
   aggregateRow({ metricId: 'tsToAssetRate', dimensionId: 'time-series', facilityId: 'north', eligible: 10, passing: 8 }),
-  aggregateRow({ metricId: 'freshness', dimensionId: 'time-series', facilityId: 'north', eligible: 10, passing: 9 }),
   aggregateRow({ metricId: 'hierarchyCompletionRate', dimensionId: 'asset-hierarchy', facilityId: 'north', eligible: 10, passing: 10 }),
   drilldownRow('orphansByPrefix', 'time-series', 'ts-1'),
   drilldownRow('orphansByPrefix', 'time-series', 'ts-2', { facilityId: 'south' }),
-  drilldownRow('staleTimeSeries', 'time-series', 'ts-3'),
+  drilldownRow('tier1CoverageGaps', 'time-series', 'ts-3'),
 ];
 
 function service(): CdfQualityDashboardService {
@@ -27,7 +26,6 @@ describe('listing the unlinked items of a link metric', () => {
     const hierarchy = await service().getDimension('asset-hierarchy', {});
 
     expect(dimension.aggregateRows.find((row) => row.metricId === 'tsToAssetRate')?.hasDrilldown).toBe(true);
-    expect(dimension.aggregateRows.find((row) => row.metricId === 'freshness')?.hasDrilldown).toBe(true);
     expect(hierarchy.aggregateRows.find((row) => row.metricId === 'hierarchyCompletionRate')?.hasDrilldown).toBe(false);
   });
 
@@ -46,8 +44,8 @@ describe('listing the unlinked items of a link metric', () => {
   });
 
   it('still opens a drill-down metric as itself', async () => {
-    const drilldown = await service().getDrilldown('staleTimeSeries', {});
+    const drilldown = await service().getDrilldown('tier1CoverageGaps', {});
 
-    expect(drilldown.rows.map((row) => row.id)).toEqual(['staleTimeSeries:ts-3']);
+    expect(drilldown.rows.map((row) => row.id)).toEqual(['tier1CoverageGaps:ts-3']);
   });
 });

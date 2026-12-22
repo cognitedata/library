@@ -107,9 +107,7 @@ const DIMENSION_METRICS: Record<DimensionId, MetricId[]> = {
   'time-series': [
     'tsToAssetRate',
     'monitoringCoverage',
-    'freshness',
     'orphansByPrefix',
-    'staleTimeSeries',
     'tier1CoverageGaps',
     'inferredTagsWithoutMatch',
   ],

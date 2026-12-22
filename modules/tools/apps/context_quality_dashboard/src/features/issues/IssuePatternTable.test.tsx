@@ -21,15 +21,15 @@ describe(IssuePatternTable.name, () => {
   it('shows a lower bound with a plus for a metric whose list was cut, and the plain count for the others', () => {
     render(
       <IssuePatternTable
-        rows={[row('stale-timeseries', 'staleTimeSeries', 200), row('orphan-timeseries', 'orphansByPrefix', 7)]}
-        cutMetricIds={['staleTimeSeries']}
+        rows={[row('tier1-ts-gap', 'tier1CoverageGaps', 200), row('orphan-timeseries', 'orphansByPrefix', 7)]}
+        cutMetricIds={['tier1CoverageGaps']}
         ownerLabels={{}}
         onSelect={() => undefined}
         t={(key) => translate(key, 'en')}
       />
     );
 
-    expect(screen.getByTestId('issue-pattern-at-least-stale-timeseries')).toHaveTextContent('200+');
+    expect(screen.getByTestId('issue-pattern-at-least-tier1-ts-gap')).toHaveTextContent('200+');
     expect(screen.queryByTestId('issue-pattern-at-least-orphan-timeseries')).not.toBeInTheDocument();
     expect(screen.getByTestId('issue-pattern-row-orphan-timeseries')).toHaveTextContent('7');
   });

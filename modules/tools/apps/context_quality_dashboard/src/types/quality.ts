@@ -19,7 +19,6 @@ export type QualityIssueKind =
   | 'unmatched-equipment'
   | 'manufacturer-gap'
   | 'orphan-timeseries'
-  | 'stale-timeseries'
   | 'tier1-ts-gap'
   | 'inferred-tag-gap'
   | 'unlinked-maintenance'

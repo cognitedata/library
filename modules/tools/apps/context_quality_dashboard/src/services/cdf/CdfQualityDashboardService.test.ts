@@ -324,7 +324,7 @@ describe(CdfQualityDashboardService.name, () => {
   describe('getIssues with many items', () => {
     function many(count: number, facilityId = 'north') {
       return Array.from({ length: count }, (_, i) =>
-        drilldownRow('staleTimeSeries', 'time-series', `${facilityId}-ts-${i}`, { facilityId })
+        drilldownRow('tier1CoverageGaps', 'time-series', `${facilityId}-ts-${i}`, { facilityId })
       );
     }
 
@@ -337,7 +337,7 @@ describe(CdfQualityDashboardService.name, () => {
 
       expect(issues.issues).toHaveLength(LIST_LIMIT_PER_METRIC);
       expect(issues.partial?.limitPerMetric).toBe(LIST_LIMIT_PER_METRIC);
-      expect(issues.partial?.cutMetricIds).toEqual(['staleTimeSeries']);
+      expect(issues.partial?.cutMetricIds).toEqual(['tier1CoverageGaps']);
     });
 
     it('is complete, with no notice, when every metric fits', async () => {
@@ -372,7 +372,7 @@ describe(CdfQualityDashboardService.name, () => {
 
   describe('a dimension and a drill-down with more items than a page', () => {
     const stale = Array.from({ length: LIST_LIMIT_PER_METRIC + 50 }, (_, i) =>
-      drilldownRow('staleTimeSeries', 'time-series', `ts-${i}`)
+      drilldownRow('tier1CoverageGaps', 'time-series', `ts-${i}`)
     );
     const rows = [
       runRow(RUN_NEW, '2026-10-12T06:00:00.000Z'),
@@ -392,7 +392,7 @@ describe(CdfQualityDashboardService.name, () => {
     });
 
     it('reads the first items of the list and says it is partial', async () => {
-      const drilldown = await svc().getDrilldown('staleTimeSeries', {});
+      const drilldown = await svc().getDrilldown('tier1CoverageGaps', {});
 
       expect(drilldown.rows).toHaveLength(LIST_LIMIT_PER_METRIC);
       expect(drilldown.partial).toEqual({ limit: LIST_LIMIT_PER_METRIC });
@@ -404,7 +404,7 @@ describe(CdfQualityDashboardService.name, () => {
         now: () => NOW,
       });
 
-      expect((await complete.getDrilldown('staleTimeSeries', {})).partial).toBeNull();
+      expect((await complete.getDrilldown('tier1CoverageGaps', {})).partial).toBeNull();
     });
   });
 

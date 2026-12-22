@@ -58,7 +58,7 @@ export const DIMENSIONS: readonly Dimension[] = [
   {
     id: 'time-series',
     name: 'Time Series',
-    description: 'TS-to-asset linkage, freshness, and monitoring coverage.',
+    description: 'TS-to-asset linkage and monitoring coverage.',
     optional: false,
   },
   {

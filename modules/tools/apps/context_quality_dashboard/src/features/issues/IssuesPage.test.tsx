@@ -207,7 +207,7 @@ describe(IssuesPage.name, () => {
       if (metricId === 'orphansByTier') {
         return real(metricId, filters);
       }
-      return metricId === 'staleTimeSeries' ? Promise.reject(new Error('x')) : new Promise(() => undefined);
+      return metricId === 'tier1CoverageGaps' ? Promise.reject(new Error('x')) : new Promise(() => undefined);
     });
 
     renderIssues({ page: 'issues' }, services);

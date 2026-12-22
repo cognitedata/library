@@ -101,7 +101,6 @@ export const ISSUE_KIND_BY_METRIC: Partial<Record<MetricId, QualityIssueKind>> =
   typeCoverageGaps: 'type-gap',
   unmatchedWithCandidates: 'unmatched-equipment',
   orphansByPrefix: 'orphan-timeseries',
-  staleTimeSeries: 'stale-timeseries',
   tier1CoverageGaps: 'tier1-ts-gap',
   woWithoutNotification: 'wo-without-notification',
   unlinkedMaintenance: 'unlinked-maintenance',

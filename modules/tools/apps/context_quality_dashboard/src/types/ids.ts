@@ -24,9 +24,7 @@ export type MetricId =
   // time-series
   | 'tsToAssetRate'
   | 'monitoringCoverage'
-  | 'freshness'
   | 'orphansByPrefix'
-  | 'staleTimeSeries'
   | 'tier1CoverageGaps'
   | 'inferredTagsWithoutMatch'
   // maintenance
