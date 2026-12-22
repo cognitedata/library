@@ -44,7 +44,7 @@ def test_a_default_run_assigns_no_discipline_and_no_owner() -> None:
 
     loaded = data(assets=[asset("sp_a", "root"), asset("sp_a", "x", parent=("sp_a", "root"), type_code="pump")])
 
-    result = compute(loaded, build_config(None), {}, now=NOW)  # type: ignore[arg-type]
+    result = compute(loaded, build_config(None), now=NOW)  # type: ignore[arg-type]
 
     assert {a["disc"] for a in loaded["assets"]} == {None}
     assert {key[5] for key in result["agg"]} == {None}  # discipline
@@ -73,7 +73,7 @@ def test_the_sample_rules_apply_when_the_sample_rules_is_supplied() -> None:
         equipment_=[equipment("sp_a", "e", ("sp_a", "x"))],
     )
 
-    result = compute(loaded, build_config(SAMPLE_RULES), {}, now=NOW)  # type: ignore[arg-type]
+    result = compute(loaded, build_config(SAMPLE_RULES), now=NOW)  # type: ignore[arg-type]
 
     assert {a["disc"] for a in loaded["assets"]} == {None}
     assert {key[6] for key in result["agg"] if key[1] == "asset-hierarchy"} == {"sap-steward"}

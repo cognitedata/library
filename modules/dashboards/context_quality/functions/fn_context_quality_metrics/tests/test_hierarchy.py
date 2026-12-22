@@ -10,7 +10,7 @@ A, B = "sp_a", "sp_b"
 
 
 def run(loaded: dict[str, Any]) -> dict[str, Any]:
-    return compute(loaded, build_config(None), {}, now=NOW)  # type: ignore[arg-type]
+    return compute(loaded, build_config(None), now=NOW)  # type: ignore[arg-type]
 
 
 def counts(result: dict[str, Any], metric: str, unit: str | None = None) -> list[int]:

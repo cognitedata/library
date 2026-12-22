@@ -50,8 +50,8 @@ def canned_run(monkeypatch: pytest.MonkeyPatch) -> Seen:
     def compute_run(_client: Any, cfg: Any, *args: object) -> tuple[Any, dict[str, Any]]:
         seen.run_args.append(args)
         rules = args[0] if args else None
-        data, latest, now = build_dataset()
-        return data, compute(data, cfg, latest, now=now, rules=rules)
+        data, now = build_dataset()
+        return data, compute(data, cfg, now=now, rules=rules)
 
     def core_catalog(_client: Any) -> FieldCatalog:
         seen.catalog_reads += 1

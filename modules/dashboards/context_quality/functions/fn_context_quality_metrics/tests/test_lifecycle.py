@@ -13,7 +13,7 @@ TAG = "lifecycle:decommissioned"
 
 
 def run(loaded: dict[str, Any], overrides: dict[str, Any] | None = None) -> dict[str, Any]:
-    return compute(loaded, build_config(overrides), {}, now=NOW)  # type: ignore[arg-type]
+    return compute(loaded, build_config(overrides), now=NOW)  # type: ignore[arg-type]
 
 
 def tagged() -> dict[str, Any]:

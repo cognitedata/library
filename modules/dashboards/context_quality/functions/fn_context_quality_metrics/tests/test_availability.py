@@ -17,10 +17,10 @@ from sample_rules import SAMPLE_RESOURCES, SAMPLE_RULES
 
 
 def run(overrides: dict[str, Any] | None = None, mutate: Any = None) -> tuple[dict[str, Any], dict[str, Any]]:
-    data, latest, now = build_dataset()
+    data, now = build_dataset()
     if mutate:
         mutate(data)
-    result = compute(data, build_config({**SAMPLE_RULES, **(overrides or {})}), latest, now=now)  # type: ignore[arg-type]
+    result = compute(data, build_config({**SAMPLE_RULES, **(overrides or {})}), now=now)  # type: ignore[arg-type]
     return data, result
 
 
@@ -264,7 +264,7 @@ def test_warnings_are_deterministic_whatever_the_input_order() -> None:
 def test_warnings_carry_no_entity_names_or_ids() -> None:
     _, result = run({"tierByTypeCode": {}, "drilldownCap": 1})
     text = availability.encode_warnings(result["warnings"]) or ""
-    data, _, _ = build_dataset()
+    data, _ = build_dataset()
     leaked = [
         e["id"] for key in ("assets", "equipment", "timeseries", "files") for e in data[key] if f'"{e["id"]}"' in text
     ]
@@ -324,8 +324,8 @@ def canned(monkeypatch: pytest.MonkeyPatch, overrides: dict[str, Any] | None = N
     cfg = build_config({**SAMPLE_RULES, **SAMPLE_RESOURCES, **(overrides or {})})
 
     def compute_run(_client: Any, run_cfg: Any) -> tuple[Any, dict[str, Any]]:
-        data, latest, now = build_dataset()
-        return data, compute(data, run_cfg, latest, now=now)
+        data, now = build_dataset()
+        return data, compute(data, run_cfg, now=now)
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
     return cfg  # type: ignore[return-value]
@@ -369,9 +369,9 @@ def test_a_run_without_warnings_writes_a_marker_without_the_property(monkeypatch
                 a["type"] = ("sp_ref", "type-pump")
 
     def compute_run(_client: Any, run_cfg: Any) -> tuple[Any, dict[str, Any]]:
-        data, latest, now = build_dataset()
+        data, now = build_dataset()
         clean(data)
-        return data, compute(data, run_cfg, latest, now=now)
+        return data, compute(data, run_cfg, now=now)
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
     client = RecordingClient()

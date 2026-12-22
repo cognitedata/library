@@ -46,12 +46,6 @@ capabilities:
         spaceIdScope:
           spaceIds:
             {{ metricsSourceSpaces }}
-  # read the latest datapoint of each time series (freshness). The scope is not validated against a deployment: see REFERENCE.md.
-  - timeSeriesAcl:
-      actions:
-        - READ
-      scope:
-        all: {}
   # the workbook of unlinked items: the pieces of a run upload their parts and the export step the workbook, to the
   # module's data set, and the data set is looked up by its external id
   - filesAcl:

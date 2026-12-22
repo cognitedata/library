@@ -39,13 +39,13 @@ def batched(config: dict[str, Any], batches_per_kind: int) -> list[dict[str, Any
         for piece in chunks(build_dataset()[0][kind], batches_per_kind):
             if not piece:
                 continue
-            data, latest, now = build_dataset()
+            data, now = build_dataset()
             ids = {(entity["space"], entity["id"]) for entity in piece}
             for other in KINDS:
                 data[other] = [e for e in data[other] if other == kind and (e["space"], e["id"]) in ids]
             # `cross` is built from the whole space, as the queries would answer for the batch
             parts.append(
-                compute(data, cfg, latest, now=now, kinds=frozenset({kind}), cross=full_cross(build_dataset()[0]))  # type: ignore[arg-type]
+                compute(data, cfg, now=now, kinds=frozenset({kind}), cross=full_cross(build_dataset()[0]))  # type: ignore[arg-type]
             )
     return parts
 
@@ -53,8 +53,8 @@ def batched(config: dict[str, Any], batches_per_kind: int) -> list[dict[str, Any
 @pytest.mark.parametrize("name", CONFIGS)
 @pytest.mark.parametrize("batches_per_kind", [1, 2, 3])
 def test_counting_in_batches_gives_the_numbers_of_counting_the_space_whole(name: str, batches_per_kind: int) -> None:
-    data, latest, now = build_dataset()
-    whole = compute(data, build_config(CONFIGS[name]), latest, now=now)  # type: ignore[arg-type]
+    data, now = build_dataset()
+    whole = compute(data, build_config(CONFIGS[name]), now=now)  # type: ignore[arg-type]
     parts = batched(CONFIGS[name], batches_per_kind)
 
     assert summed(parts, "agg", 4) == summed([whole], "agg", 4)
@@ -65,9 +65,9 @@ def test_counting_in_batches_gives_the_numbers_of_counting_the_space_whole(name:
 
 
 def test_a_batch_only_counts_the_kinds_it_is_responsible_for() -> None:
-    data, latest, now = build_dataset()
+    data, now = build_dataset()
 
-    result = compute(data, build_config({}), latest, now=now, kinds=frozenset({"equipment"}))  # type: ignore[arg-type]
+    result = compute(data, build_config({}), now=now, kinds=frozenset({"equipment"}))  # type: ignore[arg-type]
 
     dimensions = {key[1] for key in result["agg"]}
     assert dimensions == {"equipment-asset"}

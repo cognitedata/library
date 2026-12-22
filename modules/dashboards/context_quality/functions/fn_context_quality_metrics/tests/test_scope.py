@@ -19,8 +19,7 @@ ALL = frozenset(DIMENSIONS)
 
 @pytest.fixture(autouse=True)
 def datapoints(monkeypatch: pytest.MonkeyPatch) -> None:
-    _data, latest, _now = build_dataset()
-    monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: latest)
+    _data, _now = build_dataset()
 
 
 def reading(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
@@ -105,8 +104,8 @@ def test_the_configured_metrics_need_a_config_file() -> None:
 
 
 def test_filtering_a_result_keeps_only_the_dimensions_of_the_scope() -> None:
-    data, latest, now = build_dataset()
-    result = compute(data, CFG, latest, now=now)  # type: ignore[arg-type]
+    data, now = build_dataset()
+    result = compute(data, CFG, now=now)  # type: ignore[arg-type]
     scope = parse_scope({"dimensions": ["equipment-asset", "files"]}, None)
 
     kept = filter_result(result, scope)
@@ -301,11 +300,11 @@ def test_a_run_without_a_scope_is_marked_all() -> None:
 @pytest.mark.parametrize("dimension", DIMENSIONS)
 def test_counting_only_the_kinds_of_a_dimension_gives_the_rows_a_full_count_gives_for_it(dimension: str) -> None:
     """The kinds each dimension is said to need are enough: nothing it measures depends on a kind that is left out."""
-    data, latest, now = build_dataset()
-    full = compute(data, CFG, latest, now=now)  # type: ignore[arg-type]
+    data, now = build_dataset()
+    full = compute(data, CFG, now=now)  # type: ignore[arg-type]
     scope = parse_scope({"dimensions": [dimension]}, None)
 
-    scoped = filter_result(compute(data, CFG, latest, now=now, kinds=scope.kinds), scope)  # type: ignore[arg-type]
+    scoped = filter_result(compute(data, CFG, now=now, kinds=scope.kinds), scope)  # type: ignore[arg-type]
 
     for key in ("agg", "exclusions", "classifications"):
         position = {"agg": 1, "exclusions": 0, "classifications": 3}[key]

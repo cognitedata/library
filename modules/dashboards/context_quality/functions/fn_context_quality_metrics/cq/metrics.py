@@ -5,7 +5,7 @@ owner, tier). The app sums rows for the slice a user picks and does the division
 """
 
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 from cq.availability import build_warnings, population_counts, register_not_applicable
@@ -54,15 +54,12 @@ class Acc:
 def compute(
     data: LoadedData,
     cfg: RunConfig,
-    latest_ts: dict[EntityKey, datetime | None],
     now: datetime | None = None,
     kinds: frozenset[str] | None = None,
     cross: Cross | None = None,
     rules: ParsedRules | None = None,
 ) -> dict[str, Any]:
-    """latest_ts: {(space, externalId): datetime|None} last datapoint per time series.
-
-    `kinds` limits which entity kinds produce rows (every kind when None); a metric belongs to the kind it counts, so
+    """`kinds` limits which entity kinds produce rows (every kind when None); a metric belongs to the kind it counts, so
     batches of different kinds never count the same thing twice. `cross` answers what the entities in `data` link to
     but `data` does not hold (cq.cross); without it everything is resolved from `data`, which holds the whole space.
     """
@@ -223,15 +220,9 @@ def compute(
         if removed_by_rule("timeseries", t["space"], t["id"], dim, g):
             continue
         acc.add(key("tsToAssetRate", dim, g, owner=owner), True, link is not None)
-        last = latest_ts.get((t["space"], t["id"]))
-        fresh = last is not None and (now - last) <= timedelta(days=cfg["freshnessDays"])
-        acc.add(key("freshness", dim, g, owner=owner), True, fresh)
         if link is None:
             prefix = (t["name"] or "").replace("_", "-").split("-")[0]
             drilldown("orphansByPrefix", dim, g, t["id"], t["name"], f"prefix {prefix}", owner)
-        if not fresh:
-            age = "no datapoints" if last is None else f"last {last.date()}"
-            drilldown("staleTimeSeries", dim, g, t["id"], t["name"], age, owner)
     for k, a in A.items() if want("assets") else ():
         if a["root"] or (tiering and a["tier"] not in (1, 2)):
             continue

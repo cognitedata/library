@@ -350,8 +350,8 @@ def canned(monkeypatch: pytest.MonkeyPatch, core_loader_takes_fields: bool) -> L
 
     def compute_run(_client: Any, cfg: Any, *args: object) -> tuple[Any, dict[str, Any]]:
         rules = args[0] if args else None
-        data, latest, now = build_dataset()
-        return data, compute(data, cfg, latest, now=now, rules=rules)  # type: ignore[arg-type]
+        data, now = build_dataset()
+        return data, compute(data, cfg, now=now, rules=rules)  # type: ignore[arg-type]
 
     nodes: ViewNodes = {
         (MODEL, "Pump"): [

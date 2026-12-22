@@ -74,9 +74,9 @@ The two container external ids are fixed by the run log and are **not** variable
 | `metricsExclusionRules` | `'[]'` | exclusion rules for every run, as JSON text; see "Exclusion rules" |
 | `metricsFacilityNames`, `metricsTierByTypeCode`, `metricsDefaultOwners`, `metricsOwnerPrefixRules`, `metricsExclusions` | empty | the project's rules, as JSON text (Toolkit reads a mapping-valued variable as a namespace, so a mapping or list is written as a string such as `'{"pump": 1}'`) |
 | `metricsTieringEnabled` | `false` | tiering is off by default; set `true` together with `metricsTierByTypeCode` to turn it on |
-| `metricsDivisionTagPrefix`, `metricsRetiredTag`, `metricsFreshnessDays`, `metricsMaxDepth` | `""`, `""`, `30`, `8` | the project's settings |
+| `metricsDivisionTagPrefix`, `metricsRetiredTag`, `metricsMaxDepth` | `""`, `""`, `8` | the project's settings |
 | `metricsExportRetentionDays` | `30` | how many days the Excel files of unlinked items of a run stay in Files |
-| `metricsMaxShards`, `metricsShardTargetEntities`, `metricsShardTargetTimeSeries`, `metricsMaxConcurrentShards` | `150`, `100000`, `20000`, `2` | how a run is divided into parallel function calls, and how many run at once (see "Running in parallel shards") |
+| `metricsMaxShards`, `metricsShardTargetEntities`, `metricsMaxConcurrentShards` | `150`, `100000`, `2` | how a run is divided into parallel function calls, and how many run at once (see "Running in parallel shards") |
 
 A deployment that needs other names sets them in its own `config.<env>.yaml`. Nothing in the function or the workflow
 falls back to a name that is not passed to it.
@@ -207,7 +207,7 @@ Tests live beside the function and run with:
 uv run pytest modules/dashboards/context_quality/functions/fn_context_quality_metrics/ --rootdir=. -q
 ```
 
-They cover the discovery rules, the output against the baseline, the reader and the latest-datapoints lookup using
+They cover the discovery rules, the output against the baseline, the reader using
 real Cognite SDK data classes, and the write order. `tests/test_context_quality_function_records.py` checks that
 what the function writes fits the containers in this module.
 
@@ -216,12 +216,11 @@ what the function writes fits the containers in this module.
 | Metric | What it measures | Property it reads |
 |---|---|---|
 | `tsToAssetRate` | The share of time series that are linked to an asset. Time series whose name starts with a configured `exclusions.syntheticTsPrefixes` prefix (none by default) are not counted. | `assets` on the time series (`CogniteTimeSeries.assets`): linked when the list is not empty |
-| `freshness` | The share of time series that have a datapoint no older than `metricsFreshnessDays` (default 30) at the time of the run. A time series with no datapoints at all is stale. | the latest datapoint of each series, from the datapoints API (`retrieve_latest`); not a property of the node |
 | `monitoringCoverage` | The share of **assets** that have at least one time series. It counts assets, so its total is the number of assets in scope, not the number of time series. | an asset is covered when some time series lists it in its `assets` |
 
 An asset is **in scope** for `monitoringCoverage` unless it is a root asset, or tiering is on and it is not tier 1 or 2.
 A time series left out by a synthetic prefix still covers its assets. The drill-down `tier1CoverageGaps` lists the assets without a time series (only tier 1 assets while
-tiering is on), and `staleTimeSeries` lists each stale series as "no datapoints" or with the date of its last one.
+tiering is on).
 
 ### Compatibility
 
@@ -335,10 +334,7 @@ time, and each page is reduced to the instance's id, its link properties and its
 a call holds a page of full instances plus what it keeps of the rest, however many properties the view has or how many
 instances it holds. (An asset, equipment or other Core kind is read whole.)
 
-**Time series are cut smaller.** Reading the latest datapoint of every time series costs far more per series than
-reading an asset or a file, so a call gets at most `metricsShardTargetTimeSeries` of them (default 20,000), whatever
-`metricsShardTargetEntities` is. A space that holds more time series than that is split even when it is under the general
-target. Each task carries only the settings that differ from the function's defaults, which keeps the plan's output
+Each task carries only the settings that differ from the function's defaults, which keeps the plan's output
 (at most 180 KB of tasks) small enough for a run to have many tasks.
 
 The number of calls follows the size of the project, at most `metricsMaxShards` (default 150). A workflow execution
@@ -354,7 +350,7 @@ the one N places before it (`dependsOn`), so with `1` a run is a chain; a call t
 it to go easy on the project's data modeling and time series services, or to follow one run in order.
 
 **Making the shards smaller for one run.** The workflow input takes an optional `planning` object that replaces
-`shardTargetEntities`, `shardTargetTimeSeries`, `maxShards` and `maxConcurrentShards` for that run, without a deploy:
+`shardTargetEntities`, `maxShards` and `maxConcurrentShards` for that run, without a deploy:
 
 ```json
 {"extraLinks": [], "scope": "all", "planning": {"shardTargetEntities": 25000}}
@@ -669,14 +665,13 @@ locations and warns `locations-unavailable`.
 
 | Group | Capabilities | Why |
 |---|---|---|
-| `producer_context_quality_function_dev` (the identity the workflow runs as) | `projectsAcl` read and list, `groupsAcl` list, `sessionsAcl` create, `functionsAcl` read and write (library convention for a workflow identity); `dataModelsAcl` read on `cdf_cdm`, `cdf_idm` and the schema space; `dataModelInstancesAcl` **read** on `metricsSourceSpaces`; `timeSeriesAcl` read; `locationFiltersAcl` read; `streamRecordsAcl` **write** on the instance space | read the entities, datapoints and location filters, append records |
+| `producer_context_quality_function_dev` (the identity the workflow runs as) | `projectsAcl` read and list, `groupsAcl` list, `sessionsAcl` create, `functionsAcl` read and write (library convention for a workflow identity); `dataModelsAcl` read on `cdf_cdm`, `cdf_idm` and the schema space; `dataModelInstancesAcl` **read** on `metricsSourceSpaces`; `locationFiltersAcl` read; `streamRecordsAcl` **write** on the instance space | read the entities and location filters, append records |
 | `consumer_context_quality_dashboard_dev` | `projectsAcl` read and list, `groupsAcl` list, `streamRecordsAcl` **read** on the instance space, `dataModelsAcl` read on the schema space, `streamsAcl` read, `locationFiltersAcl` read, `appHostingAcl` read and run on the `context-quality-dashboard` app | read the run log, open the dashboard app, and let the runs they start read the location filters; the stream settings read is optional (the dashboard works without it) |
 
 Neither group can write instances or deploy anything, and the dashboard group cannot write at all. The scopes come from
-the module variables, never from `all` except where the capability has no narrower scope (`timeSeriesAcl`, `streamsAcl`).
-Not validated against a deployment: that `timeSeriesAcl` read with `all` scope is the narrowest that serves the latest-datapoint
-lookup for data-model time series, and that `functionsAcl` write is needed to call a function from a workflow. Both
-follow the library's other workflow groups; tighten them after the first dry run if the project allows it.
+the module variables, never from `all` except where the capability has no narrower scope (`streamsAcl`).
+Not validated against a deployment: that `functionsAcl` write is needed to call a function from a workflow. It
+follows the library's other workflow groups; tighten it after the first dry run if the project allows it.
 
 ### Deployment inputs
 

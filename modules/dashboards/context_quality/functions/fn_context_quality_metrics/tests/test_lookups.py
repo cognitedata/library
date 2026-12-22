@@ -143,7 +143,7 @@ def client_for(data: dict[str, Any]) -> Any:
 
 
 def data_of_kind(kind: str, space: str, take: Callable[[dict[str, Any]], bool] = lambda _e: True) -> dict[str, Any]:
-    data, _latest, _now = build_dataset()
+    data, _now = build_dataset()
     for other in KINDS:
         data[other] = [e for e in data[other] if other == kind and e["space"] == space and take(e)]
     data["facility_spaces"] = {space: space}
@@ -154,11 +154,11 @@ def data_of_kind(kind: str, space: str, take: Callable[[dict[str, Any]], bool] =
 @pytest.mark.parametrize("space", [A, B])
 def test_batches_with_looked_up_answers_give_the_numbers_of_counting_the_space_whole(name: str, space: str) -> None:
     cfg = build_config(CONFIGS[name])
-    whole_data, latest, now = build_dataset()
+    whole_data, now = build_dataset()
     for kind in KINDS:
         whole_data[kind] = [e for e in whole_data[kind] if e["space"] == space]
     whole_data["facility_spaces"] = {space: space}
-    whole = compute(whole_data, cfg, latest, now=now)  # type: ignore[arg-type]
+    whole = compute(whole_data, cfg, now=now)  # type: ignore[arg-type]
     client = client_for(build_dataset()[0])
     parts = []
     for kind in KINDS:
@@ -166,7 +166,7 @@ def test_batches_with_looked_up_answers_give_the_numbers_of_counting_the_space_w
         if not batch[kind]:
             continue
         cross = lookups.fetch_cross(client, batch, cfg, frozenset({kind}), space)  # type: ignore[arg-type]
-        parts.append(compute(batch, cfg, latest, now=now, kinds=frozenset({kind}), cross=cross))  # type: ignore[arg-type]
+        parts.append(compute(batch, cfg, now=now, kinds=frozenset({kind}), cross=cross))  # type: ignore[arg-type]
 
     assert summed(parts, "agg", 4) == summed([whole], "agg", 4)
     assert summed(parts, "exclusions", 1) == summed([whole], "exclusions", 1)

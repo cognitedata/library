@@ -26,8 +26,8 @@ def canned_run(monkeypatch: pytest.MonkeyPatch) -> None:
     from cq.metrics import compute
 
     def compute_run(_client: Any, cfg: Any) -> tuple[Any, dict[str, Any]]:
-        data, latest, now = build_dataset()
-        return data, compute(data, cfg, latest, now=now)
+        data, now = build_dataset()
+        return data, compute(data, cfg, now=now)
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
     monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
@@ -158,7 +158,7 @@ def test_the_handler_applies_the_payload_config_over_the_defaults(monkeypatch: p
 
     assert result == {"ok": True}
     assert seen["cfg"]["stream"] == "other"
-    assert seen["cfg"]["freshnessDays"] == DEFAULT_CONFIG["freshnessDays"]
+    assert seen["cfg"]["maxDepth"] == DEFAULT_CONFIG["maxDepth"]
     assert seen["payload"]["dry_run"] is True
 
 

@@ -63,9 +63,8 @@ def rules_of(*raw: dict[str, object]) -> ParsedRules:
 @pytest.fixture(autouse=True)
 def reads(monkeypatch: pytest.MonkeyPatch) -> None:
     """The parity dataset instead of CDF, a catalog of the Core kinds, and no waiting for a lagging stream."""
-    _data, latest, _now = build_dataset()
+    _data, _now = build_dataset()
     monkeypatch.setattr(runner, "load_shard", lambda _client, spaces, kinds=None, fields=None: data_of(spaces))
-    monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: latest)
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: CATALOG)
     monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: ({}, {}))
     monkeypatch.setattr(rule_store, "RULE_WAIT_SECONDS", 0.0)
@@ -284,8 +283,8 @@ def test_a_shard_applies_the_rules_it_reads_back_and_the_counts_are_those_of_cou
     for index, (space, name) in enumerate(FACILITIES.items()):
         piece(client, {space: name}, index, check)
 
-    whole, latest, now = build_dataset()
-    expected = compute(whole, CFG, latest, now=now, rules=parsed)  # type: ignore[arg-type]
+    whole, now = build_dataset()
+    expected = compute(whole, CFG, now=now, rules=parsed)  # type: ignore[arg-type]
     together: dict[tuple[str, str], int] = {}
     for (dimension, category, *_), count in expected["exclusions"].items():
         together[(dimension, category)] = together.get((dimension, category), 0) + count

@@ -24,7 +24,7 @@ CFG = build_config(SAMPLE_RESOURCES)
 
 def data_of(spaces: dict[str, str]) -> dict[str, Any]:
     """The parity dataset restricted to some facility spaces, as `load_shard` would return it."""
-    data, _latest, _now = build_dataset()
+    data, _now = build_dataset()
     for key in ENTITY_KEYS:
         data[key] = [entity for entity in data[key] if entity["space"] in spaces]
     data["facility_spaces"] = dict(spaces)
@@ -46,15 +46,14 @@ def shard_run(client: RecordingClient, spaces: dict[str, str], shard: int, **ext
 
 @pytest.fixture(autouse=True)
 def shard_reads(monkeypatch: pytest.MonkeyPatch) -> None:
-    _data, latest, _now = build_dataset()
+    _data, _now = build_dataset()
     monkeypatch.setattr(runner, "load_shard", lambda _client, spaces: data_of(spaces))
-    monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: latest)
 
 
 def test_counting_each_facility_space_alone_gives_the_numbers_of_counting_them_together() -> None:
-    whole_data, latest, now = build_dataset()
-    whole = compute(whole_data, CFG, latest, now=now)  # type: ignore[arg-type]
-    parts = [compute(data_of({space: name}), CFG, latest, now=now) for space, name in FACILITIES.items()]  # type: ignore[arg-type]
+    whole_data, now = build_dataset()
+    whole = compute(whole_data, CFG, now=now)  # type: ignore[arg-type]
+    parts = [compute(data_of({space: name}), CFG, now=now) for space, name in FACILITIES.items()]  # type: ignore[arg-type]
 
     for key in ("agg", "exclusions", "classifications"):
         together = {k: v for part in parts for k, v in part[key].items()}
@@ -226,11 +225,11 @@ def test_every_shard_carries_the_configuration_and_the_extra_links(monkeypatch: 
     plan_world(monkeypatch)
     links = [{"model": CORE, "links": ["CogniteAsset.type"]}]
 
-    out = plan(RecordingClient(), {"config": {"freshnessDays": 7}, "extraLinks": links}, shardTargetEntities=45)
+    out = plan(RecordingClient(), {"config": {"maxDepth": 7}, "extraLinks": links}, shardTargetEntities=45)
 
     for task in out["tasks"]:
         data = task["parameters"]["function"]["data"]
-        assert data["config"] == {"freshnessDays": 7}
+        assert data["config"] == {"maxDepth": 7}
         assert data["extraLinks"] == links
 
 

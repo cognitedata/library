@@ -31,7 +31,7 @@ def _ref(space: str, xid: str) -> tuple[str, str]:
     return (space, xid)
 
 
-def build_dataset() -> tuple[dict[str, Any], dict[tuple[str, str], datetime | None], datetime]:
+def build_dataset() -> tuple[dict[str, Any], datetime]:
     root = _ref(REF, "root")
     t_pump, t_sensor, t_valve, t_widget = (_ref(REF, f"type-{n}") for n in ("pump", "sensor", "valve", "widget"))
     c_rot, c_inst = _ref(REF, "class-rot"), _ref(REF, "class-inst")
@@ -138,13 +138,6 @@ def build_dataset() -> tuple[dict[str, Any], dict[tuple[str, str], datetime | No
         {"space": B, "id": "ts-5", "name": "TEMP_05", "description": "d", "assets": [_ref(B, "p-3")], "unit": "C"},
         {"space": B, "id": "ts-6", "name": None, "description": None, "assets": [], "unit": None},
     ]
-    latest = {
-        (A, "ts-1"): NOW - timedelta(days=1),
-        (A, "ts-2"): NOW - timedelta(days=45),
-        (A, "ts-3"): None,
-        (B, "ts-5"): NOW - timedelta(days=3),
-        (B, "ts-6"): NOW - timedelta(days=100),
-    }
     files = [
         {
             "space": A,
@@ -266,4 +259,4 @@ def build_dataset() -> tuple[dict[str, Any], dict[tuple[str, str], datetime | No
         "annotations": annotations,
         "facility_spaces": dict(FACILITIES),
     }
-    return data, latest, NOW
+    return data, NOW

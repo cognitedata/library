@@ -127,9 +127,9 @@ def test_the_counts_of_the_shards_add_up_and_the_type_codes_are_pooled_and_bound
 def test_not_applicable_and_truncation_warnings_add_up_per_metric_and_keep_one_limit() -> None:
     merged = merge_warnings(
         [
-            [warning("metric-not-applicable", "freshness", "all-excluded", units=1)],
-            [warning("metric-not-applicable", "freshness", "all-excluded", units=2)],
-            [warning("metric-not-applicable", "freshness", "no-eligible-entities", units=1)],
+            [warning("metric-not-applicable", "tsToAssetRate", "all-excluded", units=1)],
+            [warning("metric-not-applicable", "tsToAssetRate", "all-excluded", units=2)],
+            [warning("metric-not-applicable", "tsToAssetRate", "no-eligible-entities", units=1)],
             [warning("drilldown-truncated", "orphansByTier", limit=500, dropped=10, units=1)],
             [warning("drilldown-truncated", "orphansByTier", limit=500, dropped=5, units=2)],
         ]

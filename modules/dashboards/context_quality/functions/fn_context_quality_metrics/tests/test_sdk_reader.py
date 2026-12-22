@@ -1,7 +1,7 @@
-"""The reader and the latest-datapoints lookup, run against real Cognite SDK data classes.
+"""The reader, run against real Cognite SDK data classes.
 
 The client is a fake, but every value it returns is built from the SDK's own classes (Node, Edge, Properties,
-Datapoints, ViewId, NodeId), so a change in how the installed SDK 7.x shapes them shows up here.
+ViewId, NodeId), so a change in how the installed SDK 7.x shapes them shows up here.
 """
 
 import inspect
@@ -12,21 +12,17 @@ from typing import Any
 import pytest
 from cognite.client import ClientConfig, CogniteClient, global_config
 from cognite.client.credentials import Token
-from cognite.client.data_classes import Datapoints
-from cognite.client.data_classes.data_modeling import ContainerId, Edge, MappedProperty, Node, NodeId, View, ViewId
+from cognite.client.data_classes.data_modeling import ContainerId, Edge, MappedProperty, Node, View, ViewId
 from cognite.client.data_classes.data_modeling.data_types import Float64, PropertyType, Text
 from cognite.client.data_classes.data_modeling.instances import Properties
 from cognite.client.data_classes.data_modeling.views import ViewProperty
 from cognite.client.exceptions import CogniteAPIError
-from cq import resilience
 from cq.config import build_config
 from cq.discovery import ENTITY_KEYS
 from cq.reader import core_catalog, load_all, load_batch, load_shard
-from cq.runner import latest_datapoints
 
 CDM, IDM = "cdf_cdm", "cdf_idm"
 REF, PLANT = "ref_space", "plant_space"
-TS_MS = 1_760_000_000_000
 
 
 def view(space: str, xid: str) -> ViewId:
@@ -72,29 +68,13 @@ class FakeInstances:
         return [i for i in self.instances if isinstance(i, kind) and sources in (i.properties or {})]
 
 
-class FakeDatapoints:
-    def __init__(self, latest: dict[NodeId, list[int]]) -> None:
-        self.latest = latest
-        self.requested: list[list[NodeId]] = []
-
-    def retrieve_latest(self, instance_id: list[NodeId], ignore_unknown_ids: bool = False) -> list[Datapoints]:
-        self.requested.append(list(instance_id))
-        return [
-            Datapoints(instance_id=i, timestamp=self.latest[i], value=[1.0] * len(self.latest[i]))
-            for i in instance_id
-            if i in self.latest
-        ]
-
-
 class FakeClient:
     def __init__(
         self,
         instances: list[Node | Edge],
-        latest: dict[NodeId, list[int]] | None = None,
         errors: dict[str, CogniteAPIError] | None = None,
     ) -> None:
         self.data_modeling = type("DataModeling", (), {"instances": FakeInstances(instances, errors)})()
-        self.time_series = type("TimeSeries", (), {"data": FakeDatapoints(latest or {})})()
 
 
 def source_instances() -> list[Node | Edge]:
@@ -226,51 +206,6 @@ def test_entities_outside_the_facility_spaces_are_dropped() -> None:
     assert {a["space"] for a in data["assets"]} == {PLANT}
 
 
-def test_latest_datapoints_turns_sdk_timestamps_into_aware_utc_datetimes() -> None:
-    known, unknown, empty = NodeId(PLANT, "ts-1"), NodeId(PLANT, "ts-2"), NodeId(PLANT, "ts-3")
-    client = FakeClient([], {known: [TS_MS], empty: []})
-    data: Any = {
-        "timeseries": [{"space": PLANT, "id": "ts-1"}, {"space": PLANT, "id": "ts-2"}, {"space": PLANT, "id": "ts-3"}]
-    }
-
-    latest = latest_datapoints(client, data)  # type: ignore[arg-type]
-
-    assert latest == {
-        (PLANT, "ts-1"): datetime.fromtimestamp(TS_MS / 1000, tz=UTC),
-        (PLANT, "ts-2"): None,
-        (PLANT, "ts-3"): None,
-    }
-    assert unknown not in client.time_series.data.latest
-
-
-def test_latest_datapoints_asks_in_batches_of_500() -> None:
-    client = FakeClient([])
-    data: Any = {"timeseries": [{"space": PLANT, "id": f"ts-{i}"} for i in range(1201)]}
-
-    latest_datapoints(client, data)  # type: ignore[arg-type]
-
-    assert [len(batch) for batch in client.time_series.data.requested] == [500, 500, 201]
-
-
-def test_latest_datapoints_retries_a_busy_service(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(resilience, "sleep", lambda _seconds: None)
-    known = NodeId(PLANT, "ts-1")
-    client = FakeClient([], {known: [TS_MS]})
-    real = client.time_series.data.retrieve_latest
-    busy = [CogniteAPIError("busy", code=429)]
-
-    def retrieve_latest(**kwargs: Any) -> list[Datapoints]:
-        if busy:
-            raise busy.pop()
-        return real(**kwargs)
-
-    monkeypatch.setattr(client.time_series.data, "retrieve_latest", retrieve_latest)
-
-    latest = latest_datapoints(client, {"timeseries": [{"space": PLANT, "id": "ts-1"}]})  # type: ignore[arg-type]
-
-    assert latest[(PLANT, "ts-1")] == datetime.fromtimestamp(TS_MS / 1000, tz=UTC)
-
-
 def test_the_installed_sdk_offers_the_calls_the_function_makes() -> None:
     """The fakes above stand in for these real signatures, so check the real ones as well."""
     global_config.disable_pypi_version_check = True
@@ -283,9 +218,6 @@ def test_the_installed_sdk_offers_the_calls_the_function_makes() -> None:
     assert "json" in inspect.signature(client.post).parameters
     assert {"instance_type", "sources", "space", "sort", "limit"} <= set(
         inspect.signature(client.data_modeling.instances.list).parameters
-    )
-    assert {"instance_id", "ignore_unknown_ids"} <= set(
-        inspect.signature(client.time_series.data.retrieve_latest).parameters
     )
     assert client.config.project == "p"
 

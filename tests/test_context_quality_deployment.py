@@ -205,7 +205,6 @@ def test_the_task_config_is_accepted_by_the_function_as_it_is() -> None:
     cfg = build_config(config)
 
     assert cfg["tierByTypeCode"] == {}
-    assert cfg["freshnessDays"] == DEFAULT_CONFIG["freshnessDays"]
     assert cfg["maxDepth"] == DEFAULT_CONFIG["maxDepth"]
 
 
@@ -349,7 +348,7 @@ def test_the_mapping_variables_are_json_text_because_toolkit_reads_a_mapping_as_
 def test_the_function_task_variables_match_the_functions_own_scalar_defaults() -> None:
     cfg = build_config(function_task()["parameters"]["function"]["data"]["config"])
 
-    names = ("freshnessDays", "maxDepth", "maxShards", "shardTargetEntities", "maxConcurrentShards")
+    names = ("maxDepth", "maxShards", "shardTargetEntities", "maxConcurrentShards")
     assert [cfg[name] for name in names] == [DEFAULT_CONFIG[name] for name in names]  # type: ignore[literal-required]
 
 
@@ -461,8 +460,7 @@ def test_the_function_group_reads_what_the_function_loads() -> None:
     (models,) = group["dataModelsAcl"]
     assert models["actions"] == ["READ"]
     assert scope_spaces(models) == ["cdf_cdm", "cdf_idm", DEFAULTS["metricsSchemaSpace"]]
-    (time_series,) = group["timeSeriesAcl"]
-    assert time_series["actions"] == ["READ"]
+    assert "timeSeriesAcl" not in group
     assert {"projectsAcl", "groupsAcl", "sessionsAcl", "functionsAcl"} <= set(group)
 
 

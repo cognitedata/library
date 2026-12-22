@@ -165,7 +165,7 @@ def division_run(overrides: dict[str, Any]) -> list[Any]:
             asset("sp_a", "x", parent=("sp_a", "root"), tags=("division:north",)),
         ]
     )
-    compute(loaded, build_config(overrides), {}, now=NOW)  # type: ignore[arg-type]
+    compute(loaded, build_config(overrides), now=NOW)  # type: ignore[arg-type]
     return [a["div"] for a in loaded["assets"]]
 
 

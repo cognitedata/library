@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from cognite.client import CogniteClient
-from cognite.client.data_classes.data_modeling import NodeId, ViewId
+from cognite.client.data_classes.data_modeling import ViewId
 from cognite.client.exceptions import CogniteAPIError
 
 from cq import export, locations, measure, resilience, writer
@@ -49,7 +49,7 @@ from cq.rule_run import effective_rules, rule_records, rule_summary, rule_warnin
 from cq.rule_store import RuleCheck, check_of, rules_for_piece, store_rules, verify_stored
 from cq.run_rows import read_run_rows
 from cq.scope import filter_result, parse_scope
-from cq.types import EntityKey, LoadedData, Row, RowProps, RunConfig
+from cq.types import LoadedData, Row, RowProps, RunConfig
 
 # The plan is one function call, which has ten minutes. Cutting big kinds into slices stops after this long.
 PLAN_SPLIT_SECONDS = 360
@@ -58,27 +58,6 @@ PLAN_SPLIT_SECONDS = 360
 def _grain_needs_assets(cfg: RunConfig) -> bool:
     """Whether the grain of an entity comes from the asset it links to (only when tier or division is configured)."""
     return bool(cfg["tieringEnabled"] or cfg["divisionTagPrefix"])
-
-
-def latest_datapoints(client: CogniteClient, data: LoadedData) -> dict[EntityKey, datetime | None]:
-    ids = [NodeId(t["space"], t["id"]) for t in data["timeseries"]]
-    out = {(i.space, i.external_id): None for i in ids}
-    if ids:
-        phase(f"reading the latest datapoint of {len(ids)} time series")
-    retrieve = resilience.retrying(client.time_series.data.retrieve_latest)
-    for i in range(0, len(ids), 500):
-        res = retrieve(instance_id=ids[i : i + 500], ignore_unknown_ids=True)
-        for r in res:
-            ts = r.timestamp
-            if isinstance(ts, (list, tuple)) or hasattr(ts, "__len__"):
-                ts = ts[0] if len(ts) else None
-            if isinstance(ts, (int, float)):
-                ts = datetime.fromtimestamp(ts / 1000, tz=UTC)
-            iid = r.instance_id
-            if iid is not None and isinstance(ts, datetime):
-                out[(iid.space, iid.external_id)] = ts.astimezone(UTC)
-    phase("counting")
-    return out
 
 
 class MissingInputError(RuntimeError):
@@ -98,7 +77,7 @@ def compute_run(
             "No facility spaces were found: no instance space holds enough entities, or facilitySpaces is empty. "
             "Nothing was written, so the previous run stays current."
         )
-    result = compute(data, cfg, latest_datapoints(client, data), rules=rules)
+    result = compute(data, cfg, rules=rules)
     return data, result
 
 
@@ -304,10 +283,7 @@ def plan(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict
             space_, xid, edge = KIND_VIEWS[key]
             view_id, total = ViewId(space_, xid, "v1"), by_kind[key][space]
         count_leaves, sample_id = leaf_tools(client, view_id, space, edge=edge)
-        target = cfg["shardTargetEntities"]
-        if key == "timeseries":
-            target = min(target, cfg["shardTargetTimeSeries"])
-        return split_leaves(total, target, count_leaves, sample_id, plan_deadline)
+        return split_leaves(total, cfg["shardTargetEntities"], count_leaves, sample_id, plan_deadline)
 
     def tasks_for(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return finish_tasks(items, function_external_id, common, cfg["maxConcurrentShards"])
@@ -318,7 +294,6 @@ def plan(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict
         kind_counts=scoped_by_kind,
         link_counts=link_counts,
         target=cfg["shardTargetEntities"],
-        kind_targets={"timeseries": cfg["shardTargetTimeSeries"]},
         max_tasks=cfg["maxShards"],
         leaves_of=leaves_of,
         fits=lambda candidate: tasks_fit(tasks_for(candidate)),
@@ -388,8 +363,6 @@ def _non_default(config: dict[str, Any] | None, without: tuple[str, ...] = ()) -
 
 def _target_of(kinds: list[str], cfg: RunConfig) -> int:
     """The most instances a batch of these kinds should hold."""
-    if kinds == ["timeseries"]:
-        return min(cfg["shardTargetEntities"], cfg["shardTargetTimeSeries"])
     return cfg["shardTargetEntities"]
 
 
@@ -487,7 +460,7 @@ def compute_shard(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
                 phase("reading the shard's entities")
                 data = _shard_data(client, spaces, None, fields)
                 phase("counting")
-                result = compute(data, cfg, latest_datapoints(client, data), rules=rules)
+                result = compute(data, cfg, rules=rules)
                 left_to_the_plan: tuple[str, ...] = ("no-source-entities",)  # the plan says that, for the run
             else:
                 # some dimensions only: read their kinds (and the assets the grain of an entity comes from, when it
@@ -497,7 +470,7 @@ def compute_shard(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
                 phase("reading the shard's entities")
                 data = _shard_data(client, spaces, needed, fields)
                 phase("counting")
-                counted = compute(data, cfg, latest_datapoints(client, data), kinds=scope.kinds, rules=rules)
+                counted = compute(data, cfg, kinds=scope.kinds, rules=rules)
                 result = filter_result(counted, scope)
                 left_to_the_plan = _NOT_FROM_A_BATCH
             main_rows = build_rows(result, cfg)
@@ -576,7 +549,6 @@ def compute_batch(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
             result = compute(
                 data,  # type: ignore[arg-type]
                 counted,  # type: ignore[arg-type]
-                latest_datapoints(client, data),
                 kinds=kinds,
                 cross=cross,
                 rules=rules,

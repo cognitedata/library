@@ -131,8 +131,8 @@ def test_every_list_the_function_writes_has_a_sheet() -> None:
     from parity_dataset import build_dataset
     from sample_rules import SAMPLE_RESOURCES
 
-    data, latest, now = build_dataset()
-    lists = {d["metric"] for d in compute(data, build_config(SAMPLE_RESOURCES), latest, now=now)["drilldown"]}
+    data, now = build_dataset()
+    lists = {d["metric"] for d in compute(data, build_config(SAMPLE_RESOURCES), now=now)["drilldown"]}
 
     assert lists <= set(export.SHEETS)
     assert len({title for title, _ in export.SHEETS.values()}) == len(export.SHEETS)

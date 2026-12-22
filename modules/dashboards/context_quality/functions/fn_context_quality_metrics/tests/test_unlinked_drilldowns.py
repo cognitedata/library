@@ -10,7 +10,7 @@ SP = "sp_a"
 
 
 def run(loaded: dict[str, Any], overrides: dict[str, Any] | None = None) -> dict[str, Any]:
-    return compute(loaded, build_config(overrides), {}, now=NOW)  # type: ignore[arg-type]
+    return compute(loaded, build_config(overrides), now=NOW)  # type: ignore[arg-type]
 
 
 def listed(result: dict[str, Any], metric: str) -> dict[str, str]:

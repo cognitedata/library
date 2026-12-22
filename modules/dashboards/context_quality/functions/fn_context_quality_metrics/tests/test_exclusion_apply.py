@@ -28,7 +28,7 @@ def rule(
 
 def run(loaded: dict[str, Any], rules: ParsedRules | None, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = build_config(overrides)
-    return compute(loaded, cfg, {}, now=NOW, rules=rules)  # type: ignore[arg-type]
+    return compute(loaded, cfg, now=NOW, rules=rules)  # type: ignore[arg-type]
 
 
 def totals(result: dict[str, Any], metric: str) -> list[int]:
@@ -310,7 +310,7 @@ def test_a_call_for_some_kinds_applies_only_the_rules_of_those_kinds() -> None:
 
     cfg = build_config(None)
 
-    result = compute(loaded, cfg, {}, now=NOW, kinds=frozenset({"files"}), rules=rules)  # type: ignore[arg-type]
+    result = compute(loaded, cfg, now=NOW, kinds=frozenset({"files"}), rules=rules)  # type: ignore[arg-type]
 
     assert excluded(result) == {("files", "rule:Files"): 1}
 
@@ -323,22 +323,22 @@ def classification_eligible(result: dict[str, Any], kind: str) -> int:
 
 
 def test_the_classification_rows_leave_the_excluded_entities_too() -> None:
-    loaded, latest, now = build_dataset()
+    loaded, now = build_dataset()
     cfg = build_config({**SAMPLE_RESOURCES, **SAMPLE_RULES})
-    before = compute(loaded, cfg, latest, now=now)
+    before = compute(loaded, cfg, now=now)
     kinds = {
         kind: classification_eligible(before, kind)
         for kind in ("assetType", "assetClass", "equipmentType", "fileCategory")
     }
     assert all(kinds.values())
 
-    loaded, latest, now = build_dataset()
+    loaded, now = build_dataset()
     rules = rules_of(
         rule("Deep", "assets", value="deep-"),  # nine valve assets in space B
         rule("E", "equipment", value="e-1"),
         rule("F", "files", value="f-1"),
     )
-    after = compute(loaded, cfg, latest, now=now, rules=rules)
+    after = compute(loaded, cfg, now=now, rules=rules)
 
     assert classification_eligible(after, "assetType") == kinds["assetType"] - 9
     assert classification_eligible(after, "assetClass") == kinds["assetClass"] - 9  # unclassified ones are counted too
@@ -356,11 +356,11 @@ def test_the_classification_rows_leave_the_excluded_entities_too() -> None:
 )
 def test_a_run_without_matching_rules_gives_the_same_result(rules: ParsedRules | None) -> None:
     cfg = build_config({**SAMPLE_RESOURCES, **SAMPLE_RULES})
-    loaded, latest, now = build_dataset()
-    expected = compute(loaded, cfg, latest, now=now)
-    loaded, latest, now = build_dataset()
+    loaded, now = build_dataset()
+    expected = compute(loaded, cfg, now=now)
+    loaded, now = build_dataset()
 
-    result = compute(loaded, cfg, latest, now=now, rules=rules)
+    result = compute(loaded, cfg, now=now, rules=rules)
 
     assert result == expected
 

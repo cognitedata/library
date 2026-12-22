@@ -73,8 +73,8 @@ def write_a_run(
     monkeypatch: pytest.MonkeyPatch, overrides: dict[str, Any] | None = None
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     def compute_run(_client: Any, cfg: Any, rules: Any = None, _fields: Any = None) -> tuple[Any, dict[str, Any]]:
-        data, latest, now = build_dataset()
-        return data, compute(data, cfg, latest, now=now, rules=rules)
+        data, now = build_dataset()
+        return data, compute(data, cfg, now=now, rules=rules)
 
     def load_extra_links(_client: Any, _links: Any) -> dict[tuple[str, str], list[Any]]:
         return {
@@ -150,7 +150,6 @@ def write_a_fanned_out_run(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, An
     monkeypatch.setattr(runner, "load_shard", load_shard)
     monkeypatch.setattr(runner, "load_extra_links", load_extra_links)
     monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
-    monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: build_dataset()[1])
     client = ReadingClient()
     cfg = build_config(
         {
@@ -246,7 +245,6 @@ def write_a_batch(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     monkeypatch.setattr(runner, "fetch_cross", lambda *_a, **_k: full_cross(build_dataset()[0]))
     monkeypatch.setattr(runner, "load_extra_links", load_extra_links)
     monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
-    monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: build_dataset()[1])
     client = RecordingClient()
     cfg = build_config(
         {

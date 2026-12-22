@@ -13,7 +13,7 @@ MAPPING = {"pump": 1, "valve": 2}
 
 
 def run(loaded: dict[str, Any], overrides: dict[str, Any] | None = None) -> dict[str, Any]:
-    return compute(loaded, build_config(overrides), {}, now=NOW)  # type: ignore[arg-type]
+    return compute(loaded, build_config(overrides), now=NOW)  # type: ignore[arg-type]
 
 
 def loaded_assets() -> dict[str, Any]:

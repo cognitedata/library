@@ -52,10 +52,8 @@ If you change any of the four marked with *, copy the value into the app's `.env
 | Variable | Default | Change it when |
 |---|---|---|
 | `metricsShardTargetEntities` | `100000` | Shards time out: lower it (for one run, pass `"planning": {"shardTargetEntities": 25000}` instead) |
-| `metricsShardTargetTimeSeries` | `20000` | Time series shards time out |
 | `metricsMaxShards` | `150` | Rarely; the function rejects more than 190 |
 | `metricsMaxConcurrentShards` | `2` | The project can run more calls at once (0 = all) |
-| `metricsFreshnessDays` | `30` | "Fresh" means another window |
 | `metricsMaxDepth` | `8` | Asset hierarchies are deeper |
 | `metricsExportRetentionDays` | `30` | Keep the Excel workbook of unlinked items longer or shorter |
 | `metricsDivisionTagPrefix`, `metricsRetiredTag` | `""` | The project tags divisions or retired assets |

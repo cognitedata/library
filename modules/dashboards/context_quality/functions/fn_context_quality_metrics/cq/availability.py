@@ -59,7 +59,6 @@ METRIC_SPECS: tuple[MetricSpec, ...] = (
     MetricSpec("serialMfrCompleteness", "equipment-asset", "equipment", "serialNumber"),
     MetricSpec("serialMfrCompleteness", "equipment-asset", "equipment", "manufacturer"),
     MetricSpec("tsToAssetRate", "time-series", "timeseries"),
-    MetricSpec("freshness", "time-series", "timeseries"),
     MetricSpec("monitoringCoverage", "time-series", "assets", requires=TIER_MAPPING),
     MetricSpec("woToAssetRate", "maintenance", "work_orders"),
     MetricSpec("woToNotificationRate", "maintenance", "work_orders"),

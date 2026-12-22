@@ -67,11 +67,11 @@ def test_clearing_one_mapping_leaves_every_other_default_alone(key: str) -> None
 
 
 def test_lists_and_scalars_replace_the_defaults() -> None:
-    cfg = build_config({"excludeSpaces": ["only_this"], "ownerPrefixRules": [], "batchSize": 10, "freshnessDays": 7})
+    cfg = build_config({"excludeSpaces": ["only_this"], "ownerPrefixRules": [], "batchSize": 10, "lowConfidence": 0.7})
 
     assert cfg["excludeSpaces"] == ["only_this"]
     assert cfg["ownerPrefixRules"] == []
-    assert (cfg["batchSize"], cfg["freshnessDays"]) == (10, 7)
+    assert (cfg["batchSize"], cfg["lowConfidence"]) == (10, 0.7)
     assert cfg["maxDepth"] == DEFAULT_CONFIG["maxDepth"]
 
 
@@ -160,7 +160,7 @@ def test_the_task_payload_config_is_what_the_action_runs_with() -> None:
 
     assert seen["cfg"]["tierByTypeCode"] == {}
     assert seen["cfg"]["stream"] == "other"
-    assert seen["cfg"]["freshnessDays"] == DEFAULT_CONFIG["freshnessDays"]
+    assert seen["cfg"]["maxDepth"] == DEFAULT_CONFIG["maxDepth"]
     assert seen["payload"]["dry_run"] is True
 
 
@@ -173,7 +173,7 @@ def test_one_tasks_overrides_never_leak_into_the_next_task() -> None:
 
 
 def test_cleared_demo_rules_do_not_come_back_in_the_metrics() -> None:
-    data, latest, now = build_dataset()
+    data, now = build_dataset()
     cleared = {
         "tierByTypeCode": {},
         "exclusions": {},
@@ -181,7 +181,7 @@ def test_cleared_demo_rules_do_not_come_back_in_the_metrics() -> None:
         "defaultOwners": {},
     }
 
-    result = compute(data, build_config({**SAMPLE_RULES, **cleared}), latest, now=now)  # type: ignore[arg-type]
+    result = compute(data, build_config({**SAMPLE_RULES, **cleared}), now=now)  # type: ignore[arg-type]
 
     assert {a["tier"] for a in data["assets"]} == {None}  # no type code maps to a tier any more
     assert {a["disc"] for a in data["assets"]} == {None}
@@ -192,9 +192,9 @@ def test_cleared_demo_rules_do_not_come_back_in_the_metrics() -> None:
 
 
 def test_the_default_run_applies_no_demo_rules() -> None:
-    data, latest, now = build_dataset()
+    data, now = build_dataset()
 
-    result = compute(data, build_config(None), latest, now=now)  # type: ignore[arg-type]
+    result = compute(data, build_config(None), now=now)  # type: ignore[arg-type]
 
     assert {a["tier"] for a in data["assets"]} == {None}
     assert {key[1] for key in result["exclusions"]} == {  # the synthetic, file and category exclusions still default
@@ -206,9 +206,9 @@ def test_the_default_run_applies_no_demo_rules() -> None:
 
 
 def test_the_sample_rules_applies_the_sample_rules() -> None:
-    data, latest, now = build_dataset()
+    data, now = build_dataset()
 
-    result = compute(data, build_config(SAMPLE_RULES), latest, now=now)  # type: ignore[arg-type]
+    result = compute(data, build_config(SAMPLE_RULES), now=now)  # type: ignore[arg-type]
 
     assert {a["tier"] for a in data["assets"]} == {None, 1, 2}
     assert "user:decommissioned" in {key[1] for key in result["exclusions"]}
