@@ -1,0 +1,61 @@
+# Run config file for the CFIHOS Oil and Gas data model (module cfihos_oil_and_gas_extension, with its defaults:
+# space dm_dom_oil_and_gas, model dm_oil_and_gas_domain_model, version v1). If you changed space,
+# data_model_external_id or dm_version, change the model below to match.
+# The entities live in the project's instance spaces (a Foundation project: the list instanceSpaces of cdf_project_foundation
+# in config.<env>.yaml; the module's default is inst_cfihos_oil_and_gas): add them to metricsSourceSpaces.
+models:
+  - model: dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1
+    links:
+      # The tag hierarchy (a Tag is the asset)
+      - Tag.parent
+      - Tag.assetClass
+      - Tag.type
+      # Equipment, time series and files
+      - Equipment.asset
+      - Equipment.files
+      - TimeSeriesData.assets
+      - TimeSeriesData.equipment
+      - Files.assets
+      # Maintenance: work orders, operations, notifications, failure modes
+      - WorkOrder.mainAsset
+      - WorkOrder.assets
+      - WorkOrderOperation.assets
+      - WorkOrderOperation.maintenanceOrder
+      - Notification.asset
+      - Notification.maintenanceOrder
+      - Notification.failureMode
+      - FailureMode.assets
+
+exclusionRules:
+  # A rule covers one measurement: a built-in kind (assets) or the view of a link (Tag, WorkOrder). Write one for each to cover both
+  - label: Test tags
+    appliesTo: assets
+    field: name
+    operator: startsWith
+    value: TEST-
+  - label: Technically completed work orders
+    appliesTo: WorkOrder
+    field: systemStatusCode
+    operator: includes
+    value: TECO
+  - label: Work orders due before 2020
+    appliesTo: WorkOrder
+    field: dueDate
+    operator: before
+    value: "2020-01-01"
+  - label: Completed notifications
+    appliesTo: Notification
+    field: systemStatusCode
+    operator: includes
+    value: NOCO
+  - label: Notifications of one maintenance plant
+    appliesTo: Notification
+    field: maintPlant
+    operator: equals
+    value: "9999"
+  # A rule on `timeSeries` (a built-in kind) would not change the counts of TimeSeriesData links: name the view
+  - label: Simulated time series
+    appliesTo: TimeSeriesData
+    field: externalId
+    operator: startsWith
+    value: sim_
