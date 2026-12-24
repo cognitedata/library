@@ -111,7 +111,7 @@ models:
     breakdowns:
       - link: Sensor.assets
         by: Sensor.plant              # text: one bucket per value
-        top: 10                       # optional, default 20: the biggest 10 get a bucket, the rest are "Other"
+        top: 10                       # optional, default 20: the dashboard shows the biggest 10 and groups the rest as "Other"
       - link: Sensor.assets
         by: Sensor.sampleRate         # a number: the ranges between the thresholds
         boundaries: [10, 100]         # < 10, 10 to < 100, ≥ 100
@@ -121,10 +121,18 @@ models:
 ```
 
 - `link` is one of the model's `links`; `by` is a property of the same view that holds one value (text, number or
-  timestamp), not a relation and not a list.
-- Text is split by value. A number or a datetime needs `boundaries`, all numbers or all dates, in strictly ascending
-  order. A value on a boundary belongs to the range that starts there.
+  timestamp), not a relation and not a list. A link can be split by several properties, but not by the same property
+  twice: a repeated link and `by` is refused.
+- Text is split by value and takes no `boundaries`. A number or a datetime needs `boundaries`, all numbers or all dates,
+  in strictly ascending order, and the run checks them against the type of the property before it reads anything. A
+  value on a boundary belongs to the range that starts there.
 - An instance with no value for `by` is counted in `(not set)`, last. Text buckets come biggest first, then `Other`.
+- The function counts every text value and writes each bucket with an identity apart from its label (`v:<value>`,
+  `r:<index>` for a range, `s:notset`); a text bucket also carries `top`. A facility that is cut into batches therefore
+  adds up exactly: the dashboard combines the batches by identity, keeps the `top` biggest values of the slice it shows,
+  and groups the rest as `Other`. A real value that reads "Other" or "(not set)" is a bucket of its own, shown as
+  "Other (value)". A facility with more than 1000 distinct values of a text property in one call fails the run and
+  names the property: split by a property with fewer values, or give boundaries.
 - A bucket has the same three counts as the link, over the same instances: those in the facilities, except the ones that
   exclusion rules remove. The buckets of a breakdown add up to the link's own count.
 - A breakdown that does not fit fails the run before any instance is read, and the message names the property. The
