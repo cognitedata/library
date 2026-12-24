@@ -43,6 +43,7 @@ export type RunConfigErrorCode =
   | 'breakdown-view-differs'
   | 'breakdown-boundaries'
   | 'breakdown-top'
+  | 'breakdown-duplicate'
   | 'unknown-section'
   | 'section-not-a-list'
   | 'rule-not-a-mapping'
@@ -143,6 +144,7 @@ function readBreakdowns(section: unknown, links: readonly string[], model: strin
     return [];
   }
   const found: RunConfigBreakdown[] = [];
+  const seen = new Set<string>();
   for (const item of section) {
     if (!isRecord(item)) {
       errors.push({ code: 'breakdown-not-a-mapping', subject: String(item) });
@@ -161,7 +163,10 @@ function readBreakdowns(section: unknown, links: readonly string[], model: strin
       errors.push({ code: 'breakdown-boundaries', subject: `${subject} by ${by}` });
     } else if (item.top !== undefined && !(typeof item.top === 'number' && Number.isInteger(item.top) && item.top >= 1)) {
       errors.push({ code: 'breakdown-top', subject: `${subject} by ${by}` });
+    } else if (seen.has(`${link}|${by}`)) {
+      errors.push({ code: 'breakdown-duplicate', subject: `${link} by ${by}` });
     } else {
+      seen.add(`${link}|${by}`);
       found.push({
         link,
         by,
@@ -182,11 +187,14 @@ export function toPayloadModel(entry: RunConfigModel, only: readonly string[] = 
   return breakdowns.length === 0 ? { model: entry.model, links: [...links] } : { model: entry.model, links: [...links], breakdowns };
 }
 
-/** The models a run of some links sends: those links, each model carrying the file's breakdowns of them. */
+/**
+ * The models a run of some links sends: those links, each model carrying the file's breakdowns of them. A file can list a
+ * model more than once, so the breakdowns come from every entry of the model, and only those of the selected links stay.
+ */
 export function withFileBreakdowns(selected: readonly RunConfigModel[], file: readonly RunConfigModel[] | null): RunConfigModel[] {
   return selected.map((entry) => {
-    const named = file?.find((candidate) => candidate.model === entry.model);
-    return named === undefined ? toPayloadModel(entry) : toPayloadModel({ ...entry, breakdowns: named.breakdowns }, entry.links);
+    const breakdowns = (file ?? []).filter((candidate) => candidate.model === entry.model).flatMap((candidate) => candidate.breakdowns ?? []);
+    return toPayloadModel({ ...entry, breakdowns }, entry.links);
   });
 }
 
@@ -272,8 +280,16 @@ function readModels(section: unknown, errors: RunConfigError[]): RunConfigModel[
     errors.push({ code: 'section-not-a-list', subject: 'models' });
     return [];
   }
+  const seen = new Set<string>();
   return section.flatMap((entry): RunConfigModel[] => {
     const read = readEntry(entry, errors);
+    for (const item of read?.breakdowns ?? []) {
+      const key = `${read?.model}|${item.link}|${item.by}`;
+      if (seen.has(key)) {
+        errors.push({ code: 'breakdown-duplicate', subject: `${item.link} by ${item.by}` });
+      }
+      seen.add(key);
+    }
     return read === null ? [] : [read];
   });
 }

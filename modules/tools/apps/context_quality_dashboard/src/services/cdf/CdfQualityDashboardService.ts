@@ -63,6 +63,7 @@ import { TIER_TARGETS } from '../../types';
 import type { QualityDashboardService } from '../QualityDashboardService';
 
 import { BackendError, isBackendError } from './backendErrors';
+import { arrangeBuckets, type BucketSum } from './breakdownBuckets';
 import {
   ISSUE_KIND_BY_METRIC,
   TREND_HEADLINE_METRIC_IDS,
@@ -102,6 +103,8 @@ function isDimensionIn(dimensions: ReadonlySet<DimensionId>, dimensionId: string
 }
 
 const DAY_MS = 86_400_000;
+/** The records of a run are searched from a little before its start (clocks differ) up to a little after now. */
+const RUN_CLOCK_LEAD_MS = 5 * 60_000;
 const WINDOW_DAYS: Record<TrendWindow, number> = { '7d': 7, '30d': 30, '90d': 90 };
 const TIERS: readonly Tier[] = [1, 2, 3];
 
@@ -697,35 +700,31 @@ export class CdfQualityDashboardService implements QualityDashboardService {
 
   async getConfiguredBreakdowns(key: ConfiguredMetricKey, filters: SliceFilters): Promise<ConfiguredBreakdownDto[]> {
     const link = { model: key.modelId, view: key.view, property: key.property };
-    const run = (await this.reader.currentExtraLinks()).runOf.get(extraLinkKey(link));
+    const current = await this.reader.currentExtraLinks();
+    const run = current.runOf.get(extraLinkKey(link));
     if (run === undefined) {
       return [];
     }
-    const sums = new Map<string, Map<string, { order: number; total: number; linked: number }>>();
-    for (const row of await this.reader.linkBreakdowns(run.runId, link)) {
+    const counted = current.rows.filter(
+      (row) => row.model === link.model && row.view === link.view && row.property === link.property
+    );
+    const facilityIds = [...new Set(counted.map((row) => row.facilityId))];
+    const startMs = Date.parse(run.runTimestamp);
+    const span = { fromMs: startMs - RUN_CLOCK_LEAD_MS, toMs: this.now() + RUN_CLOCK_LEAD_MS };
+    const sums = new Map<string, Map<string, BucketSum>>();
+    for (const row of await this.reader.linkBreakdowns(run.runId, link, facilityIds, span)) {
       if (!matchesRowSlice(row, filters)) {
         continue;
       }
-      const buckets = sums.get(row.by) ?? new Map();
-      const sum = buckets.get(row.label) ?? { order: row.order, total: 0, linked: 0 };
+      const buckets = sums.get(row.by) ?? new Map<string, BucketSum>();
+      const sum = buckets.get(row.id) ?? { id: row.id, label: row.label, total: 0, linked: 0, top: null };
       sum.total += row.eligibleCount;
       sum.linked += row.passingCount;
-      sum.order = Math.min(sum.order, row.order);
-      buckets.set(row.label, sum);
+      sum.top = Math.max(sum.top ?? 0, row.top ?? 0) || null;
+      buckets.set(row.id, sum);
       sums.set(row.by, buckets);
     }
-    return [...sums].map(([by, buckets]) => ({
-      key,
-      by,
-      buckets: [...buckets]
-        .sort(([, left], [, right]) => left.order - right.order)
-        .map(([label, sum]) => ({
-          label,
-          totalCount: sum.total,
-          linkedCount: sum.linked,
-          coveragePercent: computeValuePercent(sum.linked, sum.total),
-        })),
-    }));
+    return [...sums].map(([by, buckets]) => ({ key, by, buckets: arrangeBuckets([...buckets.values()]) }));
   }
 
   async getConfiguredMetricTrends(

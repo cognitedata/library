@@ -98,12 +98,18 @@ export type ExtraLinkGapRow = {
   detail: string;
 };
 
-/** One bucket of a breakdown of a configured metric. `subKey` is the property split by, `entityLabel` the bucket. */
+/**
+ * One bucket of a breakdown of a configured metric. `subKey` is the property split by, `entityLabel` what the bucket is
+ * called and `entityId` its identity: `v:<value>` for a text value, `r:<index>` for a range (the index in the order of the
+ * boundaries) and `s:notset` for the instances without a value. A batch of a facility writes its own rows, so the rows
+ * of one identity are added up.
+ */
 export type LinkBreakdownRow = Omit<ExtraLinkRow, 'notApplicable'> & {
   by: string;
   label: string;
-  /** The bucket's place in the run's order. */
-  order: number;
+  id: string;
+  /** For a text value: how many text buckets the config file asked to keep (`top`); null for the other buckets. */
+  top: number | null;
 };
 
 /** A location filter the run wrote as a scope: the facilities it covers, and its parent when it has one. */
@@ -366,12 +372,14 @@ export function parseExtraLinkRow(bag: PropertyBag): ExtraLinkRow | null {
 export function parseLinkBreakdownRow(bag: PropertyBag): LinkBreakdownRow | null {
   const by = str(bag, 'subKey');
   const label = str(bag, 'entityLabel');
+  const id = str(bag, 'entityId');
   const parsed = parseExtraLinkRow(bag);
-  if (parsed === null || by === null || label === null) {
+  if (parsed === null || by === null || label === null || id === null) {
     return null;
   }
   const { notApplicable: _notApplicable, ...counts } = parsed;
-  return { ...counts, by, label, order: Number(str(bag, 'entityId') ?? 0) };
+  const top = num(bag, 'valueSum');
+  return { ...counts, by, label, id, top: id.startsWith('v:') && top > 0 ? top : null };
 }
 
 export function parseExtraLinkHistoryRow(bag: PropertyBag): ExtraLinkHistoryRow | null {

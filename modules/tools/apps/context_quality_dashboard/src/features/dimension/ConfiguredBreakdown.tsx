@@ -1,3 +1,4 @@
+import { Button } from '@cognite/aura/components/button';
 import { useState } from 'react';
 
 import { interpolate } from '../../i18n/interpolate';
@@ -18,8 +19,20 @@ type ConfiguredBreakdownProps = {
  * for a metric the file gave no breakdown.
  */
 export function ConfiguredBreakdown({ metricKey, filters, t }: ConfiguredBreakdownProps) {
-  const { data } = useConfiguredBreakdownsViewModel(metricKey, filters);
+  const { data, isError, refetch } = useConfiguredBreakdownsViewModel(metricKey, filters);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
+  if (isError) {
+    return (
+      <section aria-label={`${metricKey.property} ${t('configuredBreakdown.title')}`} className="space-y-2">
+        <p role="alert" className="text-sm text-destructive">
+          {t('configuredBreakdown.error')}
+        </p>
+        <Button type="secondary" onClick={() => void refetch()}>
+          {t('configuredBreakdown.retry')}
+        </Button>
+      </section>
+    );
+  }
   if (data === undefined || data.length === 0) {
     return null;
   }
@@ -45,7 +58,7 @@ export function ConfiguredBreakdown({ metricKey, filters, t }: ConfiguredBreakdo
       ) : (
         <ul className="space-y-2">
           {shown.buckets.map((bucket) => (
-            <li key={bucket.label} className="space-y-1">
+            <li key={bucket.id} className="space-y-1">
               <div className="flex justify-between gap-3 text-sm">
                 <span className="truncate">{bucket.label}</span>
                 <span className="shrink-0 text-muted-foreground">

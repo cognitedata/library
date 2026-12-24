@@ -282,6 +282,58 @@ ${breakdown}
     expect(result).toMatchObject({ ok: false, errors: [{ code }] });
   });
 
+  it('refuses the same link split by the same property twice, and names the pair', () => {
+    const twice = file(
+      '      - link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x\n        boundaries: [5]\n      - link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x\n        boundaries: [10]'
+    );
+
+    expect(parseRunConfigFile(twice)).toMatchObject({
+      ok: false,
+      errors: [{ code: 'breakdown-duplicate', subject: 'CogniteTimeSeries.assets by CogniteTimeSeries.x' }],
+    });
+  });
+
+  it('refuses the pair again when a second entry of the same model lists it', () => {
+    const again = `${file('      - link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x')}
+  - model: ${CORE}
+    links: [CogniteTimeSeries.assets]
+    breakdowns:
+      - link: CogniteTimeSeries.assets
+        by: CogniteTimeSeries.x
+`;
+
+    expect(parseRunConfigFile(again)).toMatchObject({ ok: false, errors: [{ code: 'breakdown-duplicate' }] });
+  });
+
+  it('accepts the same link split by different properties', () => {
+    const different = file(
+      '      - link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.x\n      - link: CogniteTimeSeries.assets\n        by: CogniteTimeSeries.y'
+    );
+
+    expect(parseRunConfigFile(different)).toMatchObject({ ok: true });
+  });
+
+  it('sends the breakdowns of every entry a model has in the file, for the links a run measures', () => {
+    const models = [
+      { model: CORE, links: ['A.assets'], breakdowns: [{ link: 'A.assets', by: 'A.plant' }] },
+      { model: CORE, links: ['B.assets'], breakdowns: [{ link: 'B.assets', by: 'B.plant' }] },
+    ];
+
+    expect(withFileBreakdowns([{ model: CORE, links: ['B.assets'] }], models)).toEqual([
+      { model: CORE, links: ['B.assets'], breakdowns: [{ link: 'B.assets', by: 'B.plant' }] },
+    ]);
+    expect(withFileBreakdowns([{ model: CORE, links: ['A.assets', 'B.assets'] }], models)).toEqual([
+      {
+        model: CORE,
+        links: ['A.assets', 'B.assets'],
+        breakdowns: [
+          { link: 'A.assets', by: 'A.plant' },
+          { link: 'B.assets', by: 'B.plant' },
+        ],
+      },
+    ]);
+  });
+
   it('sends the breakdowns of the links a run measures, and only those', () => {
     const models = [
       {

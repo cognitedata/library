@@ -438,6 +438,8 @@ export type ConfiguredDrilldownDto = {
 
 /** One bucket of a configured metric's breakdown: the instances with a value (or range) of the property split by. */
 export type ConfiguredBreakdownBucketDto = {
+  /** The bucket's identity, which stays apart from its label: a real value that reads "Other" is not the group. */
+  id: string;
   label: string;
   totalCount: number;
   linkedCount: number;
@@ -449,7 +451,7 @@ export type ConfiguredBreakdownDto = {
   key: ConfiguredMetricKey;
   /** The property split by. */
   by: string;
-  /** In the order the run wrote them: biggest first, "Other" and "(not set)" last; ranges from low to high. */
+  /** Ranges from low to high; or the biggest text values of the slice first, then "Other", then "(not set)". */
   buckets: ConfiguredBreakdownBucketDto[];
 };
 

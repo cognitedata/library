@@ -227,14 +227,22 @@ export class QualityStreamReader {
     return bags.map(parseExtraLinkGapRow).filter((row): row is ExtraLinkGapRow => row !== null);
   }
 
-  /** The buckets of the breakdowns one run wrote for a configured metric. */
+  /**
+   * The buckets of the breakdowns one run wrote for a configured metric. Every batch of a facility writes its own rows,
+   * so a page that fills up is split by facility, using the facilities the metric's own count rows name, and a
+   * facility that is still too big by the time the rows were written, which `span` bounds (the run's start and now).
+   */
   async linkBreakdowns(
     runId: string,
-    key: { model: string; view: string; property: string }
+    key: { model: string; view: string; property: string },
+    facilityIds: readonly (string | null)[],
+    span: { fromMs: number; toMs: number }
   ): Promise<LinkBreakdownRow[]> {
     const bags = await this.fetchRows(
       { rowKind: 'linkBreakdown', runId, dimensionId: `${key.model}/${key.view}`, metricId: key.property },
-      []
+      [{ property: 'facilityId', values: facilityIds }],
+      [],
+      span
     );
     return bags.map(parseLinkBreakdownRow).filter((row): row is LinkBreakdownRow => row !== null);
   }
@@ -287,26 +295,43 @@ export class QualityStreamReader {
       .filter((row): row is AggregateRow => row !== null && completed.has(row.runId));
   }
 
+  /**
+   * The rows that match `equals`. A page that fills up is split by the next splitter and, when there is none left, by
+   * halves of `span` (the time the rows were written in) down to one millisecond.
+   */
   private async fetchRows(
     equals: Readonly<Record<string, string | number>>,
     splitters: readonly Splitter[],
-    absent: readonly string[] = []
+    absent: readonly string[] = [],
+    span?: { fromMs: number; toMs: number }
   ): Promise<PropertyBag[]> {
-    const page = await this.client.query({ equals, ...(absent.length > 0 ? { absent } : {}) });
+    const page = await this.client.query({
+      equals,
+      ...(absent.length > 0 ? { absent } : {}),
+      ...(span === undefined ? {} : { updatedBetween: span }),
+    });
     if (!page.truncated) {
       return [...page.rows];
     }
     const [next, ...rest] = splitters;
-    if (next === undefined) {
+    if (next !== undefined) {
+      const parts = await Promise.all(
+        next.values.map((value) =>
+          value === null
+            ? this.fetchRows(equals, rest, [...absent, next.property], span)
+            : this.fetchRows({ ...equals, [next.property]: value }, rest, absent, span)
+        )
+      );
+      return parts.flat();
+    }
+    if (span === undefined || span.toMs - span.fromMs < 2) {
       throw new Error('A records query returned the maximum page size and cannot be split further.');
     }
-    const parts = await Promise.all(
-      next.values.map((value) =>
-        value === null
-          ? this.fetchRows(equals, rest, [...absent, next.property])
-          : this.fetchRows({ ...equals, [next.property]: value }, rest, absent)
-      )
-    );
-    return parts.flat();
+    const middle = Math.floor((span.fromMs + span.toMs) / 2);
+    const halves = await Promise.all([
+      this.fetchRows(equals, [], absent, { fromMs: span.fromMs, toMs: middle }),
+      this.fetchRows(equals, [], absent, { fromMs: middle, toMs: span.toMs }),
+    ]);
+    return halves.flat();
   }
 }

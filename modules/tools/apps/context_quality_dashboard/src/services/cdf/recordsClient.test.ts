@@ -88,6 +88,20 @@ describe(HttpRecordsClient.name, () => {
     expect(Date.parse(range.lt) - Date.parse(range.gt)).toBe(7 * 86_400_000);
   });
 
+  it('reads only the time span it is asked for, inside the window of the stream', async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => Response.json({ items: [] }));
+    const from = Date.parse('2026-10-12T06:00:00.000Z');
+    const to = Date.parse('2026-10-12T06:30:00.000Z');
+
+    await clientWith(fetchFn).query({ equals: {}, updatedBetween: { fromMs: from, toMs: to } });
+    await clientWith(fetchFn).query({ equals: {}, updatedBetween: { fromMs: 0, toMs: to } });
+
+    const bodies = fetchFn.mock.calls.map((call): unknown => JSON.parse(String(call[1]?.body)));
+    // from is included and to is not: the API's bounds are exclusive, so the start is one millisecond lower
+    expect(bodies[0]).toMatchObject({ lastUpdatedTime: { gt: '2026-10-12T05:59:59.999Z', lt: '2026-10-12T06:30:00.000Z' } });
+    expect(bodies[1]).toMatchObject({ lastUpdatedTime: { gt: '2026-10-05T07:05:00.000Z', lt: '2026-10-12T06:30:00.000Z' } });
+  });
+
   it('marks a full page as truncated', async () => {
     const items = Array.from({ length: RECORDS_PAGE_LIMIT }, () => itemFor({ a: 1 }));
     const fetchFn = vi.fn<typeof fetch>(async () => Response.json({ items }));

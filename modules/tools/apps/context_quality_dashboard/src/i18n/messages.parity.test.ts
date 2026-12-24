@@ -166,6 +166,7 @@ const NEW_KEYS = [
   'configuration.file.error.breakdown-view-differs',
   'configuration.file.error.breakdown-boundaries',
   'configuration.file.error.breakdown-top',
+  'configuration.file.error.breakdown-duplicate',
   'configuredBreakdown.title',
   'configuredBreakdown.metric',
   'configuredBreakdown.coverage',

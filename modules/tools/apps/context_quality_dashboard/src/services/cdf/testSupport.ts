@@ -1,22 +1,37 @@
 import type { PropertyBag, RecordsClient, RecordsPage, RecordsQuery } from './recordsClient';
 
-/** In-memory records client: exact-match filtering with an optional page limit to exercise truncation. */
+/**
+ * In-memory records client: exact-match filtering with an optional page limit to exercise truncation. `writtenAt` says
+ * when a row was written (epoch milliseconds), for a query that asks for a span of time; a row without it is always in.
+ */
 export class FakeRecordsClient implements RecordsClient {
   readonly queries: RecordsQuery[] = [];
   private readonly rows: readonly PropertyBag[];
   private readonly pageLimit: number;
+  private readonly writtenAt: ((row: PropertyBag, index: number) => number) | undefined;
 
-  constructor(rows: readonly PropertyBag[], pageLimit = Number.POSITIVE_INFINITY) {
+  constructor(
+    rows: readonly PropertyBag[],
+    pageLimit = Number.POSITIVE_INFINITY,
+    writtenAt?: (row: PropertyBag, index: number) => number
+  ) {
     this.rows = rows;
     this.pageLimit = pageLimit;
+    this.writtenAt = writtenAt;
+  }
+
+  private inSpan(at: number, span: { fromMs: number; toMs: number }): boolean {
+    return at >= span.fromMs && at < span.toMs;
   }
 
   async query(query: RecordsQuery): Promise<RecordsPage> {
     this.queries.push(query);
+    const span = query.updatedBetween;
     const matches = this.rows.filter(
-      (row) =>
+      (row, index) =>
         Object.entries(query.equals).every(([property, value]) => row[property] === value) &&
-        (query.absent ?? []).every((property) => row[property] === undefined)
+        (query.absent ?? []).every((property) => row[property] === undefined) &&
+        (span === undefined || this.writtenAt === undefined || this.inSpan(this.writtenAt(row, index), span))
     );
     const limit = Math.min(query.limit ?? Number.POSITIVE_INFINITY, this.pageLimit);
     return {
@@ -258,7 +273,10 @@ type LinkBreakdownInput = {
   property: string;
   by: string;
   label: string;
-  order: number;
+  /** The bucket's identity: `v:<value>`, `r:<index>` or `s:notset`. */
+  id: string;
+  /** The `top` a text bucket carries. */
+  top?: number;
   eligible: number;
   passing: number;
   facilityId?: string;
@@ -272,8 +290,9 @@ export function linkBreakdownRow(input: LinkBreakdownInput): PropertyBag {
     metricId: input.property,
     dimensionId: `cdf_cdm:CogniteCore:v1/${input.view}`,
     subKey: input.by,
-    entityId: String(input.order).padStart(3, '0'),
+    entityId: input.id,
     entityLabel: input.label,
+    ...(input.top === undefined ? {} : { valueSum: input.top }),
     reportingUnitId: input.facilityId ?? 'north',
     facilityId: input.facilityId ?? 'north',
     eligibleCount: input.eligible,
