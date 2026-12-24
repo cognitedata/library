@@ -11,6 +11,7 @@ from cognite.client import CogniteClient
 from cognite.client.data_classes.aggregations import Count
 from cognite.client.data_classes.data_modeling import DirectRelation, Edge, MappedProperty, Node, ViewId
 from cognite.client.data_classes.data_modeling import filters as f
+from cognite.client.data_classes.data_modeling.data_types import Date, Float32, Float64, Int32, Int64, Text, Timestamp
 from cognite.client.data_classes.data_modeling.instances import InstanceSort
 from cognite.client.data_classes.filters import Filter
 from cognite.client.exceptions import CogniteAPIError
@@ -809,7 +810,28 @@ def validate_extra_links(
                 raise ValueError(f"The property {name} to break down by does not exist in {model}")
             if not isinstance(by, MappedProperty) or isinstance(by.type, DirectRelation) or by.type.is_list:
                 raise ValueError(f"{name} cannot be broken down by: it must hold a single text, number or date")
+            _check_boundaries(spec, by.type, name)
     return view_ids
+
+
+def _check_boundaries(spec: Breakdown, kind: object, name: str) -> None:
+    """A breakdown's boundaries must fit the type of the property: numbers for a number, dates for a date or timestamp,
+    none for text. A number or a date cannot be split by value, so it needs boundaries."""
+    boundaries = spec["boundaries"]
+    if isinstance(kind, Text):
+        if boundaries is not None:
+            raise ValueError(f"{name} holds text, so it is split by value: remove its boundaries")
+        return
+    if isinstance(kind, Int32 | Int64 | Float32 | Float64):
+        wants, given = "numbers", boundaries is not None and all(isinstance(b, int | float) for b in boundaries)
+    elif isinstance(kind, Date | Timestamp):
+        wants, given = "dates", boundaries is not None and all(isinstance(b, str) for b in boundaries)
+    else:
+        raise ValueError(f"{name} cannot be broken down by: its type is not text, a number or a date")
+    if boundaries is None:
+        raise ValueError(f"{name} holds {wants}: give boundaries to split it into ranges")
+    if not given:
+        raise ValueError(f"{name} holds {wants}, so its boundaries must be {wants}")
 
 
 def count_extra_link_instances(

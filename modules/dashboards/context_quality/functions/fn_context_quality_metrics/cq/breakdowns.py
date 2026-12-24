@@ -4,7 +4,7 @@ A breakdown is written under a model of the config file, next to its links:
 
     breakdowns:
       - link: TimeSeries.assets
-        by: TimeSeries.plant          # text: one bucket per value (the `top` biggest, the rest as "Other")
+        by: TimeSeries.plant          # text: one bucket per value (a reader shows the `top` biggest, the rest as "Other")
       - link: TimeSeries.assets
         by: TimeSeries.size           # a number: the ranges between the thresholds in `boundaries`
         boundaries: [10, 100]
@@ -13,6 +13,12 @@ A breakdown is written under a model of the config file, next to its links:
         boundaries: ["2020-01-01", "2024-01-01"]
 
 An instance with no value for the property is counted in "(not set)". Each bucket has the same three counts as the link.
+
+A bucket has an identity, apart from its label: `v:<value>` for a text value, `r:<index>` for a range (the index in the
+order of the boundaries) and `s:notset` for the instances without a value. A real value that reads "Other" or "(not set)"
+is therefore a bucket of its own. This module counts every text value and never cuts at `top`: a facility can be counted
+in several batches, and the biggest values of one batch need not be those of the whole facility. The reader combines the
+batches by identity, then keeps the `top` biggest (the bucket rows of text carry it) and groups the rest as "Other".
 """
 
 from collections import defaultdict
@@ -24,10 +30,20 @@ from typing import Any, TypedDict
 from cq.extra_links import ExtraLink, LinkExcluded, ViewNodes, is_set
 
 NOT_SET = "(not set)"
-OTHER = "Other"
 DEFAULT_TOP = 20
+MAX_TEXT_BUCKETS = 1000  # the distinct values one facility may have in one call: more would be a row each
+TEXT_ID = "v:"
+RANGE_ID = "r:"
+NOT_SET_ID = "s:notset"
 
 type BreakdownKey = tuple[str, str, str, str, str]  # model, view, link property, `by` property, facility space
+
+
+class Bucket(TypedDict):
+    id: str  # the identity: TEXT_ID + value, RANGE_ID + index, or NOT_SET_ID
+    label: str
+    counts: list[int]  # eligible, passing, issue
+    top: int | None  # text buckets only: how many a reader keeps
 
 
 class Breakdown(TypedDict):
@@ -82,6 +98,7 @@ def _boundaries(model: str, raw: Any, where: str) -> list[Any] | None:
 def parse_breakdowns(raw: Any) -> list[Breakdown]:
     """The `breakdowns` under the models of the payload's `extraLinks`. A malformed one fails the run."""
     found: list[Breakdown] = []
+    seen: set[tuple[str, str, str, str]] = set()
     for entry in raw or []:
         if not isinstance(entry, dict) or not entry.get("breakdowns"):
             continue
@@ -103,6 +120,9 @@ def parse_breakdowns(raw: Any) -> list[Breakdown]:
                 raise ValueError(
                     f"A breakdown splits by a property of the same view as its link: {view}, not {by_view}"
                 )
+            if (model, view, prop, by) in seen:
+                raise ValueError(f"{model} lists the breakdown of {view}.{prop} by {view}.{by} more than once")
+            seen.add((model, view, prop, by))
             top = item.get("top", DEFAULT_TOP)
             if not isinstance(top, int) or isinstance(top, bool) or top < 1:
                 raise ValueError(f"top of a breakdown must be a whole number of at least 1, not {top!r} ({model})")
@@ -140,8 +160,8 @@ def _range_labels(boundaries: list[Any]) -> list[str]:
     ]
 
 
-def _bucket(spec: Breakdown, value: Any, labels: list[str]) -> str:
-    """The label of the bucket a value belongs to."""
+def _bucket(spec: Breakdown, value: Any, labels: list[str]) -> tuple[str, str]:
+    """The identity and the label of the bucket a value belongs to."""
     name = f"{spec['view']}.{spec['by']}"
     boundaries = spec["boundaries"]
     if boundaries is None:
@@ -149,14 +169,15 @@ def _bucket(spec: Breakdown, value: Any, labels: list[str]) -> str:
             raise ValueError(
                 f"{name} has a value that is not text: {value!r}. Give boundaries to split a number or date"
             )
-        return value
+        return f"{TEXT_ID}{value}", value
     if _is_number(boundaries[0]):
         if not _is_number(value):
             raise ValueError(f"{name} has a value that is not a number: {value!r}")
         point, edges = value, boundaries
     else:
         point, edges = _instant(value, name), [_instant(item, name) for item in boundaries]
-    return labels[sum(1 for edge in edges if point >= edge)]
+    index = sum(1 for edge in edges if point >= edge)
+    return f"{RANGE_ID}{index:03d}", labels[index]
 
 
 def _present(value: Any) -> bool:
@@ -168,37 +189,46 @@ def break_down(
     nodes: ViewNodes,
     facility_spaces: Mapping[str, str],
     excluded: LinkExcluded | None = None,
-) -> dict[BreakdownKey, dict[str, list[int]]]:
-    """-> {(model, view, link, by, facility space): {bucket: [eligible, passing, issue]}}, the buckets in order.
+) -> dict[BreakdownKey, list[Bucket]]:
+    """-> {(model, view, link, by, facility space): the buckets}, ranges in the order of the boundaries, text biggest
+    first, "(not set)" last.
 
     Counts like `extra_links.count_links`: the instances in the facilities, except those exclusion rules remove.
     """
-    result: dict[BreakdownKey, dict[str, list[int]]] = {}
+    result: dict[BreakdownKey, list[Bucket]] = {}
     for spec in specs:
         removed = (excluded or {}).get((spec["model"], spec["view"]), {})
         labels = _range_labels(spec["boundaries"]) if spec["boundaries"] else []
-        per_space: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
+        per_space: dict[str, dict[str, Bucket]] = defaultdict(dict)
         for space, external_id, props in nodes.get((spec["model"], spec["view"]), []):
             if space not in facility_spaces or (space, external_id) in removed:
                 continue
             value = props.get(spec["by"])
-            bucket = _bucket(spec, value, labels) if _present(value) else NOT_SET
-            counts = per_space[space][bucket]
-            counts[0] += 1
-            counts[1 if is_set(props.get(spec["property"])) else 2] += 1
+            identity, label = _bucket(spec, value, labels) if _present(value) else (NOT_SET_ID, NOT_SET)
+            bucket = per_space[space].setdefault(
+                identity,
+                {
+                    "id": identity,
+                    "label": label,
+                    "counts": [0, 0, 0],
+                    "top": spec["top"] if identity.startswith(TEXT_ID) else None,
+                },
+            )
+            bucket["counts"][0] += 1
+            bucket["counts"][1 if is_set(props.get(spec["property"])) else 2] += 1
         for space, buckets in per_space.items():
-            result[(spec["model"], spec["view"], spec["property"], spec["by"], space)] = _ordered(spec, buckets, labels)
+            if sum(1 for identity in buckets if identity.startswith(TEXT_ID)) > MAX_TEXT_BUCKETS:
+                raise ValueError(
+                    f"{spec['view']}.{spec['by']} has more than {MAX_TEXT_BUCKETS} distinct values in {space}. "
+                    "Split by a property with fewer values, or give boundaries"
+                )
+            result[(spec["model"], spec["view"], spec["property"], spec["by"], space)] = sorted(
+                buckets.values(), key=_order
+            )
     return result
 
 
-def _ordered(spec: Breakdown, buckets: dict[str, list[int]], labels: list[str]) -> dict[str, list[int]]:
-    if labels:  # ranges: in the order of the boundaries
-        return {label: buckets[label] for label in [*labels, NOT_SET] if label in buckets}
-    values = sorted((label for label in buckets if label != NOT_SET), key=lambda label: (-buckets[label][0], label))
-    ordered = {label: buckets[label] for label in values[: spec["top"]]}
-    rest = values[spec["top"] :]
-    if rest:
-        ordered[OTHER] = [sum(buckets[label][index] for label in rest) for index in range(3)]
-    if NOT_SET in buckets:
-        ordered[NOT_SET] = buckets[NOT_SET]
-    return ordered
+def _order(bucket: Bucket) -> tuple[bool, int, str]:
+    """Ranges by index, text by size (biggest first), the instances without a value last."""
+    text = bucket["id"].startswith(TEXT_ID)
+    return (bucket["id"] == NOT_SET_ID, -bucket["counts"][0] if text else 0, bucket["id"])

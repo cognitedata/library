@@ -158,12 +158,13 @@ def compute_metrics(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
     links = parse_extra_links(payload.get("extraLinks"))
     if parse_scope(payload.get("scope"), links_given=bool(links)).partial:
         raise ValueError("compute_metrics measures every dimension in one call. Use plan for a run of some of them.")
+    breakdowns = parse_breakdowns(payload.get("extraLinks"))
+    if links:  # a wrong name or boundary fails here, before the Core entities are read
+        validate_extra_links(client, links, **_split_by(breakdowns))
     rules = effective_rules(client, cfg, payload)
     data, result = _run_with(client, cfg, rules)
     main_rows = build_rows(result, cfg)
-    link_rows, link_warnings = extra_link_rows(
-        client, links, data, cfg, rules, parse_breakdowns(payload.get("extraLinks"))
-    )
+    link_rows, link_warnings = extra_link_rows(client, links, data, cfg, rules, breakdowns)
     main_rows += link_rows
     found, location_warnings = locations.read(client, data["facility_spaces"])
     main_rows += writer.location_rows(found)

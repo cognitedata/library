@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from cognite.client import CogniteClient
 
+from cq.breakdowns import Bucket
 from cq.extra_links import LinkGap
 from cq.types import DrillItem, Row, RowProps, RunConfig
 
@@ -337,24 +338,27 @@ def extra_link_rows(counts: dict[tuple[str, str, str, str], list[int]], facility
 
 
 def breakdown_rows(
-    counts: dict[tuple[str, str, str, str, str], dict[str, list[int]]], facility_spaces: dict[str, str]
+    counts: dict[tuple[str, str, str, str, str], list[Bucket]], facility_spaces: dict[str, str]
 ) -> list[Row]:
-    """One row per bucket of a breakdown. metricId is the link's property, subKey the property split by, entityLabel the
-    bucket and entityId its place in the order of the buckets."""
+    """One row per bucket of a breakdown. metricId is the link's property, subKey the property split by, entityId the
+    identity of the bucket (a real value and a synthetic bucket never share one), entityLabel what it is called and, for
+    a text value, valueSum how many text buckets the reader keeps (`top`)."""
     out: list[Row] = []
     for (model, view, prop, by, space), buckets in counts.items():
-        for index, (label, (elig, passing, issue)) in enumerate(buckets.items()):
+        for bucket in buckets:
+            elig, passing, issue = bucket["counts"]
             out.append(
                 (
-                    f"xbrk:{_digest('linkBreakdown', model, view, prop, by, space, label)}",
+                    f"xbrk:{_digest('linkBreakdown', model, view, prop, by, space, bucket['id'])}",
                     _clean(
                         {
                             "rowKind": "linkBreakdown",
                             "metricId": prop,
                             "dimensionId": f"{model}/{view}",
                             "subKey": by,
-                            "entityId": f"{index:03d}",
-                            "entityLabel": label,
+                            "entityId": bucket["id"],
+                            "entityLabel": bucket["label"],
+                            "valueSum": bucket["top"],
                             "reportingUnitId": space,
                             "facilityId": facility_spaces.get(space),
                             "eligibleCount": elig,
