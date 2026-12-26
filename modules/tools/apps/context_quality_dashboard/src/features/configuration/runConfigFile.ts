@@ -8,6 +8,22 @@ export type RunConfigModel = {
   /** `space:externalId:version` */
   model: string;
   links: string[];
+  /** Links whose coverage is also split by a property of the same view. Absent when the file names none. */
+  breakdowns?: RunConfigBreakdown[];
+};
+
+/**
+ * A link's coverage split by another property of its view: text by value, a number or a date by the ranges between
+ * `boundaries`. The same shape the run's `extraLinks` payload takes.
+ */
+export type RunConfigBreakdown = {
+  /** `View.property` of one of the model's links. */
+  link: string;
+  /** `View.property` of the property to split by, in the same view. */
+  by: string;
+  boundaries?: (number | string)[];
+  /** For text: how many values get a bucket of their own; the rest are grouped. */
+  top?: number;
 };
 
 export type RunConfigErrorCode =
@@ -21,6 +37,13 @@ export type RunConfigErrorCode =
   | 'links-missing'
   | 'link-format'
   | 'link-duplicate'
+  | 'breakdown-not-a-mapping'
+  | 'breakdown-key-missing'
+  | 'breakdown-link-unknown'
+  | 'breakdown-view-differs'
+  | 'breakdown-boundaries'
+  | 'breakdown-top'
+  | 'breakdown-duplicate'
   | 'unknown-section'
   | 'section-not-a-list'
   | 'rule-not-a-mapping'
@@ -95,7 +118,84 @@ function readEntry(entry: unknown, errors: RunConfigError[]): RunConfigModel | n
       links.push(link);
     }
   }
-  return errors.length === before ? { model, links } : null;
+  const breakdowns = readBreakdowns(entry.breakdowns, links, model, errors);
+  if (errors.length !== before) {
+    return null;
+  }
+  return breakdowns.length === 0 ? { model, links } : { model, links, breakdowns };
+}
+
+function isBoundaryList(value: unknown): value is (number | string)[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    return false;
+  }
+  const numbers = value.every((item) => typeof item === 'number' && Number.isFinite(item));
+  const dates = value.every((item) => typeof item === 'string' && !Number.isNaN(Date.parse(item)));
+  const times = value.map((item) => (typeof item === 'number' ? item : Date.parse(String(item))));
+  return (numbers || dates) && times.every((time, index) => index === 0 || time > (times[index - 1] ?? time));
+}
+
+function readBreakdowns(section: unknown, links: readonly string[], model: string, errors: RunConfigError[]): RunConfigBreakdown[] {
+  if (section === undefined || section === null) {
+    return [];
+  }
+  if (!Array.isArray(section)) {
+    errors.push({ code: 'section-not-a-list', subject: `breakdowns (${model})` });
+    return [];
+  }
+  const found: RunConfigBreakdown[] = [];
+  const seen = new Set<string>();
+  for (const item of section) {
+    if (!isRecord(item)) {
+      errors.push({ code: 'breakdown-not-a-mapping', subject: String(item) });
+      continue;
+    }
+    const link = typeof item.link === 'string' ? item.link.trim() : '';
+    const by = typeof item.by === 'string' ? item.by.trim() : '';
+    const subject = link === '' ? by : link;
+    if (!isLink(link) || !isLink(by)) {
+      errors.push({ code: 'breakdown-key-missing', subject: link === '' || !isLink(link) ? 'link' : `${link}: by` });
+    } else if (!links.includes(link)) {
+      errors.push({ code: 'breakdown-link-unknown', subject: link });
+    } else if (link.split('.')[0] !== by.split('.')[0]) {
+      errors.push({ code: 'breakdown-view-differs', subject: `${link} by ${by}` });
+    } else if (item.boundaries !== undefined && !isBoundaryList(item.boundaries)) {
+      errors.push({ code: 'breakdown-boundaries', subject: `${subject} by ${by}` });
+    } else if (item.top !== undefined && !(typeof item.top === 'number' && Number.isInteger(item.top) && item.top >= 1)) {
+      errors.push({ code: 'breakdown-top', subject: `${subject} by ${by}` });
+    } else if (seen.has(`${link}|${by}`)) {
+      errors.push({ code: 'breakdown-duplicate', subject: `${link} by ${by}` });
+    } else {
+      seen.add(`${link}|${by}`);
+      found.push({
+        link,
+        by,
+        ...(item.boundaries === undefined ? {} : { boundaries: [...item.boundaries] }),
+        ...(item.top === undefined ? {} : { top: item.top }),
+      });
+    }
+  }
+  return found;
+}
+
+/** A model entry as the run's payload carries it: its links, and the breakdowns of the links in `only` (all of them when omitted). */
+export function toPayloadModel(entry: RunConfigModel, only: readonly string[] = entry.links): RunConfigModel {
+  const links = entry.links.filter((link) => only.includes(link));
+  const breakdowns = (entry.breakdowns ?? [])
+    .filter((item) => links.includes(item.link))
+    .map((item) => ({ ...item, ...(item.boundaries === undefined ? {} : { boundaries: [...item.boundaries] }) }));
+  return breakdowns.length === 0 ? { model: entry.model, links: [...links] } : { model: entry.model, links: [...links], breakdowns };
+}
+
+/**
+ * The models a run of some links sends: those links, each model carrying the file's breakdowns of them. A file can list a
+ * model more than once, so the breakdowns come from every entry of the model, and only those of the selected links stay.
+ */
+export function withFileBreakdowns(selected: readonly RunConfigModel[], file: readonly RunConfigModel[] | null): RunConfigModel[] {
+  return selected.map((entry) => {
+    const breakdowns = (file ?? []).filter((candidate) => candidate.model === entry.model).flatMap((candidate) => candidate.breakdowns ?? []);
+    return toPayloadModel({ ...entry, breakdowns }, entry.links);
+  });
 }
 
 function isOperator(text: unknown): text is RunExclusionOperator {
@@ -180,8 +280,16 @@ function readModels(section: unknown, errors: RunConfigError[]): RunConfigModel[
     errors.push({ code: 'section-not-a-list', subject: 'models' });
     return [];
   }
+  const seen = new Set<string>();
   return section.flatMap((entry): RunConfigModel[] => {
     const read = readEntry(entry, errors);
+    for (const item of read?.breakdowns ?? []) {
+      const key = `${read?.model}|${item.link}|${item.by}`;
+      if (seen.has(key)) {
+        errors.push({ code: 'breakdown-duplicate', subject: `${item.link} by ${item.by}` });
+      }
+      seen.add(key);
+    }
     return read === null ? [] : [read];
   });
 }
@@ -228,5 +336,5 @@ export function exclusionRulesOfFile(file: { text: string } | null): RunExclusio
 
 /** The part of a run's payload the config file supplies. */
 export function toRunPayload(models: readonly RunConfigModel[]): { extraLinks: RunConfigModel[] } {
-  return { extraLinks: models.map((entry) => ({ model: entry.model, links: [...entry.links] })) };
+  return { extraLinks: models.map((entry) => toPayloadModel(entry)) };
 }

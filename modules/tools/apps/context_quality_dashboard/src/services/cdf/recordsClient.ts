@@ -14,6 +14,11 @@ export type RecordsQuery = {
   absent?: readonly string[];
   /** At most this many rows (default and maximum: the API page limit). A page that reaches it is `truncated`. */
   limit?: number;
+  /**
+   * Only the rows written from `fromMs` up to, not including, `toMs` (epoch milliseconds), instead of the whole window
+   * the stream is read over. A page that is full can be read in halves of its time.
+   */
+  updatedBetween?: { fromMs: number; toMs: number };
 };
 
 export type RecordsPage = {
@@ -115,11 +120,13 @@ export class HttpRecordsClient implements RecordsClient {
     // The API rejects an interval longer than the stream's maximum, so the window ends slightly in the
     // future (clock skew) and spans exactly the resolved number of days.
     const upperMs = now() + CLOCK_SKEW_MS;
+    const lowerMs = upperMs - windowDays * DAY_MS;
+    const span = query.updatedBetween;
     const body = {
-      lastUpdatedTime: {
-        gt: toIso(upperMs - windowDays * DAY_MS),
-        lt: toIso(upperMs),
-      },
+      lastUpdatedTime:
+        span === undefined
+          ? { gt: toIso(lowerMs), lt: toIso(upperMs) }
+          : { gt: toIso(Math.max(span.fromMs, lowerMs + 1) - 1), lt: toIso(Math.min(span.toMs, upperMs)) },
       sources: [
         {
           source: {

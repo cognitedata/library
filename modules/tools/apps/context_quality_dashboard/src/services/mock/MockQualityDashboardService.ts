@@ -6,6 +6,7 @@ import type {
   AlertsDto,
   AlertDto,
   ClassificationsDto,
+  ConfiguredBreakdownDto,
   ConfiguredDrilldownDto,
   ConfiguredMetricKey,
   ConfiguredMetricTrendPointDto,
@@ -496,6 +497,10 @@ export class MockQualityDashboardService implements QualityDashboardService {
   /** The demo data has no config file, so no configured metric lists instances. */
   getConfiguredDrilldown(key: ConfiguredMetricKey): Promise<ConfiguredDrilldownDto> {
     return withLatency(() => ({ key, rows: [], cutAt: null, dropped: 0 }), this.latency);
+  }
+
+  getConfiguredBreakdowns(): Promise<ConfiguredBreakdownDto[]> {
+    return withLatency(() => [], this.latency);
   }
 
   getConfiguredMetricTrends(): Promise<ConfiguredMetricTrendPointDto[]> {

@@ -167,3 +167,32 @@ describe(requestNeedsConfigFile.name, () => {
     expect(needs({ kind: 'dimension', dimensionId: 'files' })).toBe(false);
   });
 });
+
+describe('the breakdowns of a run started from the setup', () => {
+  const MODEL = 'cdf_cdm:CogniteCore:v1';
+  const FILE = [
+    { model: MODEL, links: ['A.assets'], breakdowns: [{ link: 'A.assets', by: 'A.plant' }] },
+    { model: MODEL, links: ['B.assets'], breakdowns: [{ link: 'B.assets', by: 'B.plant' }] },
+  ];
+
+  it('sends every breakdown of the file in a full run', () => {
+    const input = toRunInput({ kind: 'configured' }, FILE);
+
+    expect(input.extraLinks.flatMap((entry) => entry.breakdowns ?? [])).toEqual([
+      { link: 'A.assets', by: 'A.plant' },
+      { link: 'B.assets', by: 'B.plant' },
+    ]);
+  });
+
+  it('sends the breakdown of a link in a run of only that link, when the model has several entries in the file', () => {
+    const request: RunRequest = {
+      kind: 'selection',
+      dimensionIds: [],
+      links: [{ model: MODEL, link: 'B.assets' }],
+    };
+
+    expect(toRunInput(request, FILE).extraLinks).toEqual([
+      { model: MODEL, links: ['B.assets'], breakdowns: [{ link: 'B.assets', by: 'B.plant' }] },
+    ]);
+  });
+});
