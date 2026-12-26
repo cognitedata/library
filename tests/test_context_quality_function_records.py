@@ -89,6 +89,7 @@ def write_a_run(
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
     monkeypatch.setattr(runner, "load_extra_links", load_extra_links)
+    monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
     monkeypatch.setattr(locations, "list_locations", list_locations)
     client = RecordingClient()
     cfg = build_config(
@@ -148,6 +149,7 @@ def write_a_fanned_out_run(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, An
 
     monkeypatch.setattr(runner, "load_shard", load_shard)
     monkeypatch.setattr(runner, "load_extra_links", load_extra_links)
+    monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
     monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: build_dataset()[1])
     client = ReadingClient()
     cfg = build_config(
@@ -243,6 +245,7 @@ def write_a_batch(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     monkeypatch.setattr(runner, "load_batch", load_batch)
     monkeypatch.setattr(runner, "fetch_cross", lambda *_a, **_k: full_cross(build_dataset()[0]))
     monkeypatch.setattr(runner, "load_extra_links", load_extra_links)
+    monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
     monkeypatch.setattr(runner, "latest_datapoints", lambda _client, _data: build_dataset()[1])
     client = RecordingClient()
     cfg = build_config(
