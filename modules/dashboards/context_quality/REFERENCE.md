@@ -29,6 +29,7 @@ is:
 | `drilldown` | One entity that has a gap, capped per metric and space | `drill:` |
 | `classification` | Counts per type, class or category | `cls:` |
 | `extraLink`, `extraLinkGap` | Counts for the links of a configuration file, and the instances without the link | `xlink:`, `xgap:` |
+| `linkBreakdown` | One bucket of a link's breakdown (see "Breaking a link down"): `metricId` is the link's property, `dimensionId` is `model/View`, `subKey` the property split by, `entityLabel` the bucket and `entityId` its place in the order | `xbrk:` |
 | `location` | A location filter that can be used as a scope: its name, parent and the facilities it covers | `loc:` |
 | `exclusionRule` | One exclusion rule of the run (only when the run has rules): the rule as written (`ruleDefinition`), whether it applied or was skipped and why, where it came from (`source`: `deployment` or `file`), and for an applied rule the `kind` of entity it resolved to. It has no count; the counts are in the `exclusion` rows of the same category, `rule:<label>` | `rule:` |
 | `runPart` | What one parallel piece of a run reports to `finalize`; read only by the function | `part:` |
@@ -97,6 +98,46 @@ annotations), counts it at the lowest reporting level and appends one run to the
 instances of the view that have it set and writes them as `extraLink` rows, next to the built-in
 metrics, which do not change. The spaces of the models named in the file are added to the Core facilities, so a model whose instances
 live in spaces with no Core entity is still counted. A name the model does not have fails the run before anything is written.
+
+### Breaking a link down
+
+A model of the config file can also list `breakdowns`: the coverage of one of its links, split by the values of another
+property of the same view. The entry travels in `extraLinks` as it is written.
+
+```yaml
+models:
+  - model: my_space:MyModel:v1
+    links: [Sensor.assets]
+    breakdowns:
+      - link: Sensor.assets
+        by: Sensor.plant              # text: one bucket per value
+        top: 10                       # optional, default 20: the dashboard shows the biggest 10 and groups the rest as "Other"
+      - link: Sensor.assets
+        by: Sensor.sampleRate         # a number: the ranges between the thresholds
+        boundaries: [10, 100]         # < 10, 10 to < 100, ≥ 100
+      - link: Sensor.assets
+        by: Sensor.commissioned       # a datetime: the ranges between the dates
+        boundaries: ["2020-01-01", "2024-01-01"]
+```
+
+- `link` is one of the model's `links`; `by` is a property of the same view that holds one value (text, number or
+  timestamp), not a relation and not a list. A link can be split by several properties, but not by the same property
+  twice: a repeated link and `by` is refused.
+- Text is split by value and takes no `boundaries`. A number or a datetime needs `boundaries`, all numbers or all dates,
+  in strictly ascending order, and the run checks them against the type of the property before it reads anything. A
+  value on a boundary belongs to the range that starts there.
+- An instance with no value for `by` is counted in `(not set)`, last. Text buckets come biggest first, then `Other`.
+- The function counts every text value and writes each bucket with an identity apart from its label (`v:<value>`,
+  `r:<index>` for a range, `s:notset`); a text bucket also carries `top`. A facility that is cut into batches therefore
+  adds up exactly: the dashboard combines the batches by identity, keeps the `top` biggest values of the slice it shows,
+  and groups the rest as `Other`. A real value that reads "Other" or "(not set)" is a bucket of its own, shown as
+  "Other (value)". A facility with more than 1000 distinct values of a text property in one call fails the run and
+  names the property: split by a property with fewer values, or give boundaries.
+- A bucket has the same three counts as the link, over the same instances: those in the facilities, except the ones that
+  exclusion rules remove. The buckets of a breakdown add up to the link's own count.
+- A breakdown that does not fit fails the run before any instance is read, and the message names the property. The
+  dashboard shows each breakdown under its metric, on the page of the view.
+- A view's external id cannot be `TimeSeries`: the Data Modeling API reserves it, with `Float`, `Date` and a few other names.
 
 Anything under the payload's `config` overrides `cq/config.py`'s `DEFAULT_CONFIG`. An override replaces the default it
 names, whatever its type, and is never merged into it: `"tierByTypeCode": {}` clears the tier rules, and a mapping
@@ -448,7 +489,8 @@ A person can start the workflow from the dashboard's **Run setup** dialog (opene
 config file (a list of `space:externalId:version` models, each with `View.property` links). The dashboard passes the
 links as the execution input, `{"extraLinks": [...]}`, and the workflow hands them to the function (see "The metrics function"). The schedule
 passes `{"extraLinks": []}`, so it never measures extra links. An `exclusionRules` section of the file is passed the same
-way, as `exclusionRules` (see "Exclusion rules"); the schedule passes an empty list.
+way, as `exclusionRules` (see "Exclusion rules"); the schedule passes an empty list. A model's `breakdowns` travel with
+its links (see "Breaking a link down").
 
 The run executes as the person who started it (the dashboard opens a session from their own token), so that person
 needs, in addition to the read-only dashboard group: `workflowOrchestrationAcl` WRITE, `sessionsAcl` CREATE, and what
