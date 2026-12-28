@@ -133,8 +133,12 @@ What the wizard derives per variant (`site = oslo` shown as an example):
 |---------|--------------|----------------|--------------|---------|
 | *(none — CDM)* | `cdf_cdm` | `sp_oslo_instances` | — | — |
 | `isa_manufacturing_extension` | `dm_dom_isa_manufacturing` | `inst_oslo_isa_manufacturing` | `dm_sol_isa_manufacturing_search` | `ds_manufacturing_all` |
-| `cfihos_oil_and_gas_extension` | `dm_dom_oil_and_gas` | `inst_oslo_cfihos_oil_and_gas` | `dm_sol_oil_and_gas_search` | `ds_oil_and_gas_domain_model` |
+| `cfihos_oil_and_gas_extension` | `dm_dom_oil_and_gas` | `inst_oslo_cfihos_oil_and_gas` | `dm_sol_oil_and_gas_search` | `ds_oil_and_gas_all` |
 | `industry_domain_extension` | `dm_dom_industry` | `inst_oslo_industry_domain` | `dm_sol_industry_search` | `ds_industry_all` |
+
+**Upgrading CFIHOS:** The wizard adds `ds_oil_and_gas_all` and preserves existing dataset entries.
+Remove `ds_oil_and_gas_domain_model` from `cdf_project_foundation.dataset` in each `config.<env>.yaml`
+once the foundation groups no longer need access to the old dataset.
 
 > **Industry model specifics.** The wizard sets `instance_space` on the module (and on
 > `industry_domain_extension_search`, whose location filter reads it) and removes the

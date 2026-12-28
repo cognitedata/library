@@ -1616,15 +1616,24 @@ class TestRemoveRedundantAuthFiles:
     def test_removes_cfihos_auth_groups(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
-        for name in CFIHOS_AUTH_FILES:
-            self._make_auth_file(tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth" / name)
+        datamodels = tmp_path / "modules" / "datamodels"
+        search_consumer = datamodels / "cfihos_oil_and_gas_extension_search" / "auth" / "sol_consumer.Group.yaml"
+        self._make_auth_file(search_consumer)
+        expected = [datamodels / "cfihos_oil_and_gas_extension" / "auth" / name for name in CFIHOS_AUTH_FILES]
+        for path in expected:
+            self._make_auth_file(path)
         removed = remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
-        assert len(removed) == 2
+        assert removed == expected
+        assert all(not path.exists() for path in expected)
+        assert search_consumer.exists()
 
     _FOUNDATION_AUTH_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "auth"
-    # Each removed industry group and the foundation persona that takes over for it.
     # Every data model group the wizard deletes -> the foundation persona that replaces it.
     _DM_AUTH_REPLACED_BY: ClassVar[dict[str, str]] = {
+        "datamodels/cfihos_oil_and_gas_extension/auth/admin.Group.yaml": "admin",
+        "datamodels/cfihos_oil_and_gas_extension/auth/dom_producer.Group.yaml": "producer",
+        "datamodels/cfihos_oil_and_gas_extension/auth/ingestion.Group.yaml": "producer",
+        "datamodels/cfihos_oil_and_gas_extension/auth/operator.Group.yaml": "producer",
         "datamodels/industry_domain_extension/auth/admin.Group.yaml": "admin",
         "datamodels/industry_domain_extension/auth/dom_producer.Group.yaml": "producer",
         "datamodels/industry_domain_extension/auth/ingestion.Group.yaml": "producer",
@@ -1661,7 +1670,7 @@ class TestRemoveRedundantAuthFiles:
         }
 
     def test_foundation_personas_grant_every_capability_the_removed_groups_carried(self) -> None:
-        """The industry and ISA modules' own groups are deleted as redundant, which is
+        """The CFIHOS, industry and ISA modules' own groups are deleted as redundant, which is
         only true while the persona that replaces each one grants its ACLs with at least
         its actions, at a scope that covers the removed group's — streams for the industry
         model's Records stream, location filters for the enterprise/search location
@@ -1824,14 +1833,12 @@ class TestRemoveRedundantAuthFiles:
         search_consumer = datamodels / "industry_domain_extension_search" / "auth" / "sol_consumer.Group.yaml"
         self._make_auth_file(industry_admin)
         self._make_auth_file(search_consumer)
-        cfihos_owner = (
-            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
-        )
-        self._make_auth_file(cfihos_owner)
+        cfihos_admin = datamodels / "cfihos_oil_and_gas_extension" / "auth" / "admin.Group.yaml"
+        self._make_auth_file(cfihos_admin)
 
         removed = remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
 
-        assert removed == [cfihos_owner]
+        assert removed == [cfihos_admin]
         assert industry_admin.exists()
         assert search_consumer.exists()
 
@@ -1883,6 +1890,7 @@ class TestRemoveRedundantAuthFiles:
             "        admin_source_id: 11111111-1111-1111-1111-111111111111\n"
             "      cfihos_oil_and_gas_extension:\n"
             "        owner_source_id: 33333333-3333-3333-3333-333333333333\n"
+            "        operator_source_id: cfihos-operators\n"
         )
         overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
         _write_config_update(config, "acme-dev", overlay)
@@ -1890,6 +1898,7 @@ class TestRemoveRedundantAuthFiles:
         text = config.read_text()
         assert "admin_source_id" not in text
         assert "33333333-3333-3333-3333-333333333333" in text
+        assert "operator_source_id: cfihos-operators" in text
 
     def test_stale_source_id_keys_belong_to_a_removed_group_module(self) -> None:
         """Every variant-gated key names a module whose groups the wizard actually
@@ -1907,9 +1916,7 @@ class TestRemoveRedundantAuthFiles:
         datamodels = tmp_path / "modules" / "datamodels"
         for name in ("admin", "dom_producer", "ingestion", "operator"):
             self._make_auth_file(datamodels / "industry_domain_extension" / "auth" / f"{name}.Group.yaml")
-        self._make_auth_file(
-            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
-        )
+        self._make_auth_file(datamodels / "cfihos_oil_and_gas_extension" / "auth" / "admin.Group.yaml")
 
         listed = list_redundant_auth_files("industry_domain_extension", tmp_path)
         assert listed == remove_redundant_auth_files("industry_domain_extension", tmp_path)
@@ -1918,9 +1925,7 @@ class TestRemoveRedundantAuthFiles:
         from setup_project import list_redundant_auth_files
 
         datamodels = tmp_path / "modules" / "datamodels"
-        cfihos = (
-            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
-        )
+        cfihos = datamodels / "cfihos_oil_and_gas_extension" / "auth" / "admin.Group.yaml"
         self._make_auth_file(cfihos)
         assert list_redundant_auth_files("industry_domain_extension", tmp_path) == []
         assert list_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path) == [cfihos]
@@ -4085,10 +4090,7 @@ class TestRunCheckRedundantAuth:
 
         self._project(tmp_path, "industry_domain_extension")
         (tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension").mkdir(parents=True)
-        self._auth_file(
-            tmp_path,
-            "datamodels/cfihos_oil_and_gas_extension/auth/gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
-        )
+        self._auth_file(tmp_path, "datamodels/cfihos_oil_and_gas_extension/auth/admin.Group.yaml")
         _run_check("industry_domain_extension", tmp_path)
         assert "Redundant auth file(s) still present" not in capsys.readouterr().out
 
@@ -4120,35 +4122,27 @@ class TestStaleKeyRemoval:
 
         assert any("reservedWordPrefix" in k for k in _STALE_CTX_KEYS)
 
-    def test_stale_cfihos_keys_removed_from_config(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_stale_cfihos_keys_removed_from_config(self, tmp_path: Path, nested: bool) -> None:
         from setup_project import _write_config_update, build_overlay
 
+        personas = ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
+        model = {
+            "cfihos_oil_and_gas_extension": {
+                **{f"{key}_source_id": f"{key}-group" for key in personas},
+                "enterprise_space": "custom_schema",
+            },
+            "cfihos_oil_and_gas_extension_search": {"sol_consumer_source_id": "s1"},
+        }
+        modules = {"datamodels": model} if nested else model
         p = tmp_path / "config.dev.yaml"
-        p.write_text(
-            textwrap.dedent("""\
-            environment:
-              project: acme-dev
-            variables:
-              modules:
-                cfihos_oil_and_gas_extension:
-                  owner_source_id: abc123
-                  read_source_id: xyz789
-                  admin_source_id: a1
-                  dom_producer_source_id: d1
-                  ingestion_source_id: i1
-                  operator_source_id: o1
-                  instance_space: inst_cfihos_oil_and_gas
-                  environment: dev
-                cfihos_oil_and_gas_extension_search:
-                  sol_consumer_source_id: s1
-                  instance_space: inst_cfihos_oil_and_gas
-        """)
-        )
-        overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "", [])
-        _write_config_update(p, "acme-dev", overlay)
+        p.write_text(yaml.safe_dump({"variables": {"modules": modules}}))
+        overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "", [], repo_root=tmp_path)
+        _write_config_update(p, "example-dev", overlay)
         content = p.read_text()
+        assert "enterprise_space: custom_schema" in content
         assert "sol_consumer_source_id: s1" in content
-        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator"):
+        for key in personas:
             assert f"{key}_source_id" not in content
 
     def test_stale_industry_source_id_keys_removed_from_config(self, tmp_path: Path) -> None:

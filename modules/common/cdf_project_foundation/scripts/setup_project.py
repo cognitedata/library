@@ -122,7 +122,7 @@ def additional_schema_spaces_for_variant(variant: str) -> list[str]:
 VARIANT_DATA_MODEL_DATASET: dict[str, str | None] = {
     "cdm": None,
     "isa_manufacturing_extension": "ds_manufacturing_all",
-    "cfihos_oil_and_gas_extension": "ds_oil_and_gas_domain_model",
+    "cfihos_oil_and_gas_extension": "ds_oil_and_gas_all",
     "industry_domain_extension": "ds_industry_all",
 }
 
@@ -304,11 +304,10 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
 # harmless — the module falls back to its ``default.config.yaml`` default, which is an
 # ``${..._GROUP_SOURCE_ID}`` reference the foundation wizard never sets.
 _STALE_DM_SOURCE_ID_KEYS: dict[str, tuple[str, ...]] = {
-    "datamodels/cfihos_oil_and_gas_extension": (
-        "variables.modules.cfihos_oil_and_gas_extension.owner_source_id",
-        "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
-        "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
-        "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
+    "datamodels/cfihos_oil_and_gas_extension": tuple(
+        f"variables.modules.{prefix}cfihos_oil_and_gas_extension.{persona}_source_id"
+        for prefix in ("", "datamodels.")
+        for persona in ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
     ),
     "datamodels/industry_domain_extension": (
         "variables.modules.industry_domain_extension.admin_source_id",
