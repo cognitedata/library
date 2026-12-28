@@ -19,8 +19,10 @@ dom_producer_source_id: ${DOM_PRODUCER_GROUP_SOURCE_ID}
 ingestion_source_id: ${INGESTION_GROUP_SOURCE_ID}
 operator_source_id: ${OPERATOR_GROUP_SOURCE_ID}
 
-# Sample RAW database (owned by the cdf_{pi,sap,sharepoint}_data_dump modules; scoped on pp/wf groups)
-raw_database: cfihos_oil_and_gas
+# Sample RAW databases (owned by the cdf_{pi,sap,sharepoint}_data_dump modules; scoped on pp/wf groups)
+raw_database_sap: raw_asset_all_sap
+raw_database_pi: raw_timeseries_all_pi
+raw_database_sharepoint: raw_files_all_sharepoint
 
 # Data modeling spaces
 enterprise_space: "dm_dom_oil_and_gas"                  # Primary space for all containers, views, and data model definitions
