@@ -2050,7 +2050,7 @@ class TestRemoveRedundantDiagramAnnotation:
         for rel_path in self._DIAGRAM_ANNOTATION_FILES:
             assert not (module_dir / rel_path).exists()
 
-    def test_keeps_tr_file_all_to_file(self, tmp_path: Path) -> None:
+    def test_keeps_file_transformation(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_diagram_annotation
 
         module_dir = self._make_sharepoint_data_dump(tmp_path)
@@ -2391,7 +2391,7 @@ class TestReadExistingValues:
             },
         )
         existing = _read_existing_values(tmp_path, ("dev",), [])
-        assert "ingestion" in existing["dataset"]
+        assert "ds_ingestion_all" in existing["dataset"]
 
     def test_reads_cdf_ingestion_dataset_default_when_no_override(self, tmp_path: Path) -> None:
         from setup_project import _read_existing_values
@@ -2405,7 +2405,7 @@ class TestReadExistingValues:
             },
         )
         existing = _read_existing_values(tmp_path, ("dev",), [])
-        assert "ingestion" in existing["dataset"]
+        assert "ds_ingestion_all" in existing["dataset"]
 
     def test_skips_cdf_ingestion_dataset_when_not_installed(self, tmp_path: Path) -> None:
         from setup_project import _read_existing_values

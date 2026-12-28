@@ -1287,7 +1287,7 @@ def _read_existing_values(
         # dataset list too, or the producer group loses that access entirely.
         if (pack_root / "modules" / "common" / "cdf_ingestion").is_dir():
             ingestion_vars = modules.get("cdf_ingestion") or (modules.get("common") or {}).get("cdf_ingestion") or {}
-            ingestion_dataset = ingestion_vars.get("dataset", "ingestion")
+            ingestion_dataset = ingestion_vars.get("dataset", "ds_ingestion_all")
             if ingestion_dataset and isinstance(ingestion_dataset, str) and ingestion_dataset not in ss_datasets:
                 ss_datasets.append(ingestion_dataset)
             ingestion_spaces = ingestion_vars.get("instanceSpaces")

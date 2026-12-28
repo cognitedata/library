@@ -22,7 +22,7 @@ SELECT
   CASE
     WHEN SPNPriority IS NULL OR TRIM(SPNPriority) = '' THEN NULL
     ELSE cast(NULLIF(regexp_extract(SPNPriority, '^\\s*([0-9]+(?:\\.[0-9]+)?)', 1), '') as double)
-  END as SPNPriority,
+  END as spnPriority,
   CASE WHEN scheduledStartDateTime IS NOT NULL AND scheduledStartDateTime != '' THEN to_timestamp(scheduledStartDateTime) ELSE NULL END as scheduledStartDateTime,
   CASE WHEN scheduledFinishDateTime IS NOT NULL AND scheduledFinishDateTime != '' THEN to_timestamp(scheduledFinishDateTime) ELSE NULL END as scheduledFinishDateTime,
   CASE WHEN actualOrderStartDateTime IS NOT NULL AND actualOrderStartDateTime != '' THEN to_timestamp(actualOrderStartDateTime) ELSE NULL END as actualOrderStartDateTime,

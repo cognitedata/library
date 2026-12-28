@@ -101,5 +101,6 @@ Deploy the enterprise module **first**, then this module. The search module depe
 ## Changelog
 
 - **Breaking (AT-239):** view externalIds `Tag`, `Equipment`, … → `SearchTag`, `SearchEquipment`, …; `implements: CogniteDescribable` removed (all properties are container-mapped; `tags` is exposed as `labels` only). Data model `dm_oil_and_gas_domain_model_search` → `OilAndGasSearch_SOL`; location filter `cfihos_og_search_location_filter` → `loc_oil_and_gas_search_all`; new `consumer_oil_and_gas_sol_dev` group. Config key `search_dm_version` → `dm_search_version`; unused `enterprise_dm_version` removed.
+- **Breaking (AT-239):** search view properties follow the enterprise camelCase renames (`*_UOM` → `*Uom`, `pi_*` / `opcua_*` → `pi*` / `opcua*`, `SPN*` → `spn*`, `SearchTag` `commonLciProperties` / `functionalLocationProperties`). View display names use sentence case.
 
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.

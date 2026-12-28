@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: DrillingEquipment
-name: Drilling Equipment
+name: Drilling equipment
 description: Equipment intended to enable the drilling of holes, typically in the earth
   for oil and/or gas production.
 implements:
@@ -153,7 +153,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
     description: Length
-  length_UOM:
+  lengthUom:
     name: Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -211,7 +211,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
-  weightDry_UOM:
+  weightDryUom:
     name: Weight Dry UOM
     container:
       space: '{{enterprise_space}}'
@@ -227,7 +227,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
-  weightOperating_UOM:
+  weightOperatingUom:
     name: Weight Operating UOM
     container:
       space: '{{enterprise_space}}'
@@ -253,7 +253,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503
     description: The lowest temperature at which a functional or physical object is
       designed.
-  lowerLimitDesignTemperature_UOM:
+  lowerLimitDesignTemperatureUom:
     name: Lower Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -270,7 +270,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535
     description: The highest pressure at which a functional or physical object is
       designed for.
-  upperLimitDesignPressure_UOM:
+  upperLimitDesignPressureUom:
     name: Upper Limit Design Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -287,7 +287,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536
     description: The highest temperature at which a functional or physical object
       is designed.
-  upperLimitDesignTemperature_UOM:
+  upperLimitDesignTemperatureUom:
     name: Upper Limit Design Temperature UOM
     container:
       space: '{{enterprise_space}}'

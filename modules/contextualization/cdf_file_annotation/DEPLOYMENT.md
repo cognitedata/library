@@ -124,7 +124,7 @@ variables:
     # ...
 
     cdf_ingestion:
-      workflow: ingestion
+      workflow: wf_all_ingestion
       groupSourceId: <insert>
       ingestionClientId: ${IDP_CLIENT_ID} # Changed from ${INGESTION_CLIENT_ID}
       ingestionClientSecret: ${IDP_CLIENT_SECRET} # Changed from ${INGESTION_CLIENT_SECRET}

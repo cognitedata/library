@@ -74,7 +74,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: designPressureMax_UOM
+    name: designPressureMaxUom
     description: Design pressure max UOM, true.
   CFIHOS_40000495:
     type:
@@ -93,7 +93,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: efficiency_UOM
+    name: efficiencyUom
     description: Efficiency UOM, dimensionless ratios.
   CFIHOS_10000031:
     type:
@@ -176,7 +176,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length_UOM
+    name: lengthUom
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -215,7 +215,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter_UOM
+    name: nominalDiameterUom
     description: Nominal diameter UOM, length.
   CFIHOS_40000292:
     type:
@@ -234,7 +234,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPower_UOM
+    name: nominalPowerUom
     description: Nominal power UOM, power/heat loss/heat gain.
   CFIHOS_10000249:
     type:
@@ -276,7 +276,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerConsumption_UOM
+    name: powerConsumptionUom
     description: Power consumption UOM, group powercon.
   CFIHOS_40000329:
     type:
@@ -295,7 +295,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerFactorCos_UOM
+    name: powerFactorCosUom
     description: Power factor (cos) UOM, dimensionless ratios.
   CFIHOS_40000521:
     type:
@@ -314,7 +314,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedCurrent_UOM
+    name: ratedCurrentUom
     description: Rated current UOM, electrical - current.
   CFIHOS_10000163:
     type:
@@ -354,7 +354,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperature_UOM
+    name: traceTemperatureUom
     description: Trace temperature UOM, temperature.
   CFIHOS_40000479:
     type:
@@ -383,7 +383,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: voltageLevel_UOM
+    name: voltageLevelUom
     description: Voltage level UOM, electrical - voltage.
   CFIHOS_40000494:
     type:
@@ -402,7 +402,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry_UOM
+    name: weightDryUom
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -421,7 +421,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating_UOM
+    name: weightOperatingUom
     description: Weight (operating) UOM, mass.
   CFIHOS_40000046:
     type:
@@ -451,7 +451,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: coldSideUpperLimitDesignPressure_UOM
+    name: coldSideUpperLimitDesignPressureUom
     description: Cold side upper limit design pressure UOM, true.
   CFIHOS_40000057:
     type:
@@ -471,7 +471,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: coldSideUpperLimitOperatingTemperature_UOM
+    name: coldSideUpperLimitOperatingTemperatureUom
     description: Cold side upper limit operating temperature UOM, true.
   CFIHOS_40000132:
     type:
@@ -511,7 +511,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: hotSideUpperLimitDesignPressure_UOM
+    name: hotSideUpperLimitDesignPressureUom
     description: Hot side upper limit design pressure UOM, true.
   CFIHOS_40000168:
     type:
@@ -531,7 +531,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: hotSideUpperLimitOperatingInletTemperature_UOM
+    name: hotSideUpperLimitOperatingInletTemperatureUom
     description: Hot side upper limit operating inlet temperature UOM, true.
   CFIHOS_40000170:
     type:
@@ -551,7 +551,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: hotSideUpperLimitOperatingOutletTemperature_UOM
+    name: hotSideUpperLimitOperatingOutletTemperatureUom
     description: Hot side upper limit operating outlet temperature UOM, true.
   CFIHOS_40000169:
     type:
@@ -571,7 +571,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: hotSideUpperLimitOperatingTemperature_UOM
+    name: hotSideUpperLimitOperatingTemperatureUom
     description: Hot side upper limit operating temperature UOM, true.
   CFIHOS_40000364:
     type:
@@ -591,7 +591,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: shellSideUpperLimitOperatingInletTemperature_UOM
+    name: shellSideUpperLimitOperatingInletTemperatureUom
     description: Shell side upper limit operating inlet temperature UOM, true.
   CFIHOS_40000365:
     type:
@@ -611,7 +611,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: shellSideUpperLimitOperatingOutletTemperature_UOM
+    name: shellSideUpperLimitOperatingOutletTemperatureUom
     description: Shell side upper limit operating outlet temperature UOM, true.
   CFIHOS_40000367:
     type:
@@ -631,7 +631,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: shellUpperLimitDesignPressure_UOM
+    name: shellUpperLimitDesignPressureUom
     description: Shell upper limit design pressure UOM, true.
   CFIHOS_40000368:
     type:
@@ -651,7 +651,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: shellUpperLimitOperatingTemperature_UOM
+    name: shellUpperLimitOperatingTemperatureUom
     description: Shell upper limit operating temperature UOM, true.
   CFIHOS_40000442:
     type:
@@ -671,7 +671,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: tubeUpperLimitDesignPressure_UOM
+    name: tubeUpperLimitDesignPressureUom
     description: Tube upper limit design pressure UOM, true.
   additionalProperties:
     type:

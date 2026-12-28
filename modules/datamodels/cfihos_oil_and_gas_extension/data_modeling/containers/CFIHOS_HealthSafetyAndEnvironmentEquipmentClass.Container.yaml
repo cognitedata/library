@@ -148,7 +148,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length_UOM
+    name: lengthUom
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -187,7 +187,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter_UOM
+    name: nominalDiameterUom
     description: Nominal diameter UOM, length.
   CFIHOS_40000292:
     type:
@@ -206,7 +206,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPower_UOM
+    name: nominalPowerUom
     description: Nominal power UOM, power/heat loss/heat gain.
   CFIHOS_10000249:
     type:
@@ -248,7 +248,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerConsumption_UOM
+    name: powerConsumptionUom
     description: Power consumption UOM, group powercon.
   CFIHOS_40000329:
     type:
@@ -267,7 +267,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerFactorCos_UOM
+    name: powerFactorCosUom
     description: Power factor (cos) UOM, dimensionless ratios.
   CFIHOS_40000523:
     type:
@@ -286,7 +286,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerOutputRated_UOM
+    name: powerOutputRatedUom
     description: Power output rated UOM, group poweroutput rated.
   CFIHOS_40000521:
     type:
@@ -305,7 +305,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedCurrent_UOM
+    name: ratedCurrentUom
     description: Rated current UOM, electrical - current.
   CFIHOS_40000579:
     type:
@@ -366,7 +366,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperature_UOM
+    name: traceTemperatureUom
     description: Trace temperature UOM, temperature.
   CFIHOS_40000528:
     type:
@@ -385,7 +385,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: voltageLevel_UOM
+    name: voltageLevelUom
     description: Voltage level UOM, electrical - voltage.
   CFIHOS_40000494:
     type:
@@ -404,7 +404,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry_UOM
+    name: weightDryUom
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -423,7 +423,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating_UOM
+    name: weightOperatingUom
     description: Weight (operating) UOM, mass.
   additionalProperties:
     type:

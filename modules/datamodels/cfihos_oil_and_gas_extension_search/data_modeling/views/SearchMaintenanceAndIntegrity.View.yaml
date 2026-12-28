@@ -1,6 +1,6 @@
 space: "{{search_space}}"
 externalId: SearchMaintenanceAndIntegrity
-name: Maintenance and Integrity
+name: Maintenance and integrity
 description: Search-optimized maintenance and integrity view. Maps to enterprise
   MaintenanceAndIntegrity and Tag containers.
 version: "{{dm_search_version}}"

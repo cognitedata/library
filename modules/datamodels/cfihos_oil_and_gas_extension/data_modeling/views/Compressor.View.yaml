@@ -103,7 +103,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000535
     description: The operating pressure the equipment is designed to withstand
-  designPressureMax_UOM:
+  designPressureMaxUom:
     name: Design Pressure Max UOM
     container:
       space: '{{enterprise_space}}'
@@ -119,7 +119,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000536
     description: The maximum temperature which the equipment is designed to withstand
-  designTemperatureMax_UOM:
+  designTemperatureMaxUom:
     name: Design Temperature Max UOM
     container:
       space: '{{enterprise_space}}'
@@ -135,7 +135,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000503
     description: The minimum temperature which the equipment is designed to withstand
-  designTemperatureMin_UOM:
+  designTemperatureMinUom:
     name: Design Temperature Min UOM
     container:
       space: '{{enterprise_space}}'
@@ -202,7 +202,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000201
     description: Length
-  length_UOM:
+  lengthUom:
     name: Length UOM
     container:
       space: '{{enterprise_space}}'
@@ -244,7 +244,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
-  powerConsumption_UOM:
+  powerConsumptionUom:
     name: Power Consumption UOM
     container:
       space: '{{enterprise_space}}'
@@ -260,7 +260,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000523
     description: The rating of the power produced by an item
-  powerOutputRated_UOM:
+  powerOutputRatedUom:
     name: Power Output Rated UOM
     container:
       space: '{{enterprise_space}}'
@@ -293,7 +293,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
-  weightDry_UOM:
+  weightDryUom:
     name: Weight Dry UOM
     container:
       space: '{{enterprise_space}}'
@@ -309,7 +309,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
-  weightOperating_UOM:
+  weightOperatingUom:
     name: Weight Operating UOM
     container:
       space: '{{enterprise_space}}'
@@ -325,7 +325,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000060
     description: The compressibility (Z) factor for the process medium at inlet conditions
-  compressibilityFactorZAtInlet_UOM:
+  compressibilityFactorZAtInletUom:
     name: Compressibility Factor ZAt Inlet UOM
     container:
       space: '{{enterprise_space}}'
@@ -409,7 +409,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000550
     description: The temperature which is the lowest temperature a functional or physical
       object is designed at its outlet connection
-  lowerLimitDesignOutletTemperature_UOM:
+  lowerLimitDesignOutletTemperatureUom:
     name: Lower Limit Design Outlet Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -426,7 +426,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000219
     description: The suction pressure which is the lowest pressure at  which a functional
       or physical object is expected to operate.
-  lowerLimitOperatingSuctionPressure_UOM:
+  lowerLimitOperatingSuctionPressureUom:
     name: Lower Limit Operating Suction Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -443,7 +443,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000504
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
-  lowerLimitOperatingTemperature_UOM:
+  lowerLimitOperatingTemperatureUom:
     name: Lower Limit Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -460,7 +460,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000505
     description: A volume flow rate that is the lowest volume flow rate at which a
       functional or physical object is expected to operate.
-  lowerLimitOperatingVolumeFlowRate_UOM:
+  lowerLimitOperatingVolumeFlowRateUom:
     name: Lower Limit Operating Volume Flow Rate UOM
     container:
       space: '{{enterprise_space}}'
@@ -477,7 +477,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000253
     description: The pressure at which a functional or physical objects cooling water
       is expected to operate.
-  normalOperatingCoolingWaterPressure_UOM:
+  normalOperatingCoolingWaterPressureUom:
     name: Normal Operating Cooling Water Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -494,7 +494,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000255
     description: The dynamic viscosity at which a functional or physical object is
       expected to operate normally.
-  normalOperatingDynamicViscosity_UOM:
+  normalOperatingDynamicViscosityUom:
     name: Normal Operating Dynamic Viscosity UOM
     container:
       space: '{{enterprise_space}}'
@@ -511,7 +511,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000511
     description: An inlet pressure at which a functional or physical object is expected
       to operate normally.
-  normalOperatingInletPressure_UOM:
+  normalOperatingInletPressureUom:
     name: Normal Operating Inlet Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -528,7 +528,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000272
     description: The temperature at which a functional or physical object is expected
       to operate normally at its inlet connection.
-  normalOperatingInletTemperature_UOM:
+  normalOperatingInletTemperatureUom:
     name: Normal Operating Inlet Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -545,7 +545,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000275
     description: The mass flow rate at which a functional or physical object is expected
       to operate normally.
-  normalOperatingMassFlowRate_UOM:
+  normalOperatingMassFlowRateUom:
     name: Normal Operating Mass Flow Rate UOM
     container:
       space: '{{enterprise_space}}'
@@ -562,7 +562,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000278
     description: The pressure at which a functional or physical object is expected
       to operate normally at its outlet connection.
-  normalOperatingOutletPressure_UOM:
+  normalOperatingOutletPressureUom:
     name: Normal Operating Outlet Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -580,7 +580,7 @@ properties:
     description: The volume flow rate at which a functional or physical object is
       expected to operate normally. The volume flow rate is calculated at normal operating
       pressure and normal operating temperature.
-  normalOperatingVolumeFlowRateAtNormalOperatingPressureAndNormalOperatingTemperature_UOM:
+  normalOperatingVolumeFlowRateAtNormalOperatingPressureAndNormalOperatingTemperatureUom:
     name: Normal Operating Volume Flow Rate At Normal Operating Pressure And Normal Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -615,7 +615,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000532
     description: A pressure to which an object should be subjected to test for leakage
       and structural integrity.
-  testPressure_UOM:
+  testPressureUom:
     name: Test Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -639,7 +639,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_40000453
     description: The speed which is the highest allowed.
-  upperLimitAllowableSpeed_UOM:
+  upperLimitAllowableSpeedUom:
     name: Upper Limit Allowable Speed UOM
     container:
       space: '{{enterprise_space}}'
@@ -656,7 +656,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000455
     description: The temperature which is the highest cooling water temperature at
       which a functional or physical object is expected to operate at its inlet connection.
-  upperLimitCoolingWaterInletTemperature_UOM:
+  upperLimitCoolingWaterInletTemperatureUom:
     name: Upper Limit Cooling Water Inlet Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -673,7 +673,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000456
     description: The temperature which is the highest cooling water temperature at
       which a functional or physical object is expected to operate at its outlet connection.
-  upperLimitCoolingWaterOutletTemperature_UOM:
+  upperLimitCoolingWaterOutletTemperatureUom:
     name: Upper Limit Cooling Water Outlet Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -690,7 +690,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000572
     description: The temperature which is the highest temperature a functional or
       physical object is designed at its outlet connection
-  upperLimitDesignOutletTemperature_UOM:
+  upperLimitDesignOutletTemperatureUom:
     name: Upper Limit Design Outlet Temperature UOM
     container:
       space: '{{enterprise_space}}'
@@ -707,7 +707,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000573
     description: A volume flow rate that is the highest volume flow rate at which
       a functional or physical object is designed to operate.
-  upperLimitDesignVolumeFlowRate_UOM:
+  upperLimitDesignVolumeFlowRateUom:
     name: Upper Limit Design Volume Flow Rate UOM
     container:
       space: '{{enterprise_space}}'
@@ -724,7 +724,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000466
     description: The pressure which is the highest pressure at which a functional
       or physical object is expected to operate at its inlet connection.
-  upperLimitOperatingInletPressure_UOM:
+  upperLimitOperatingInletPressureUom:
     name: Upper Limit Operating Inlet Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -741,7 +741,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000575
     description: The pressure which is the highest pressure at which a functional
       or physical object is expected to operate at its outlet connection.
-  upperLimitOperatingOutletPressure_UOM:
+  upperLimitOperatingOutletPressureUom:
     name: Upper Limit Operating Outlet Pressure UOM
     container:
       space: '{{enterprise_space}}'
@@ -758,7 +758,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000538
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
-  upperLimitOperatingTemperature_UOM:
+  upperLimitOperatingTemperatureUom:
     name: Upper Limit Operating Temperature UOM
     container:
       space: '{{enterprise_space}}'

@@ -1,6 +1,6 @@
 space: "{{search_space}}"
 externalId: SearchWorkOrder
-name: Work Order
+name: Work order
 description: Search-optimized work order view. Maps to enterprise WorkOrder and CDM/IDM
   activity containers.
 version: "{{dm_search_version}}"
@@ -233,14 +233,14 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
-  SPNPriority:
+  spnPriority:
     name: SPN Priority
     description: SPN (Safety Priority Number) priority score for maintenance scheduling
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: SPNPriority
+    containerPropertyIdentifier: spnPriority
   scheduledStartDateTime:
     name: Scheduled Start Date Time
     description: Scheduled start date and time for the order
@@ -321,14 +321,14 @@ properties:
       externalId: WorkOrder
       type: container
     containerPropertyIdentifier: ssdCode
-  SPNCategory:
+  spnCategory:
     name: SPN Category
     description: SPN (Safety Priority Number) category classification
     container:
       space: "{{enterprise_space}}"
       externalId: WorkOrder
       type: container
-    containerPropertyIdentifier: SPNCategory
+    containerPropertyIdentifier: spnCategory
   newDueDateCounter:
     name: New Due Date Counter
     description: Number of times the due date has been changed

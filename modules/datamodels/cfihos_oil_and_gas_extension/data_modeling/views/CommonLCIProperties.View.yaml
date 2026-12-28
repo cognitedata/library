@@ -1,6 +1,6 @@
 space: '{{enterprise_space}}'
 externalId: CommonLCIProperties
-name: Common LCI Properties
+name: Common LCI properties
 description: Common lifecycle information shared across tags, including contractor, installation date, status, and purchase order details.
 implements:
 - space: cdf_cdm
@@ -24,7 +24,7 @@ properties:
         externalId: Tag
         version: '{{dm_enterprise_version}}'
         type: view
-      identifier: CommonLCIProperties
+      identifier: commonLciProperties
   area:
     name: Area
     container:
