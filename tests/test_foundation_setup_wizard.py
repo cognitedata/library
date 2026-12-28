@@ -7,20 +7,24 @@ Covers:
   - setup_project: group_name, build_foundation_vars, build_overlay,
                    _migrate_staging_to_test, _write_config_fresh,
                    _write_config_update, remove_redundant_auth_files,
-                   patch_cfihos_auth_for_missing_search, remove_synthetic_data,
+                   patch_cfihos_auth_for_missing_search, remove_dev_artifacts,
+                   _notify_data_dump_modules,
                    _read_existing_values, remove_redundant_diagram_annotation,
                    diagram_annotation_stale_paths, resolve_pack_kind,
                    resolve_pack_kind_for_check
-  - _pack_config  : detect_data_model_variant, detect_pack_kind
+  - _pack_config  : detect_data_model_variant, detect_pack_kind,
+                   list_installed_data_dump_modules
 """
 
 import re
 import sys
 import textwrap
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 import yaml
+from auth_group_support import AuthGroup, load_auth_group, missing_grants, placeholder
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "scripts"
@@ -375,16 +379,16 @@ class TestBuildFoundationVars:
 
     def test_dataset_always_present(self) -> None:
         """dataset always includes the variant's own DM-extension dataset (e.g.
-        ds_isa_manufacturing), folded in alongside any source-system datasets. An
+        ds_manufacturing_all), folded in alongside any source-system datasets. An
         empty dataset list renders as an empty idScope/datasetScope, which CDF's API
         rejects as an invalid capability — this must never happen for a variant that
         ships its own dataset."""
         from setup_project import build_foundation_vars
 
-        assert build_foundation_vars("isa_manufacturing_extension", "dev", "")["dataset"] == ["ds_isa_manufacturing"]
+        assert build_foundation_vars("isa_manufacturing_extension", "dev", "")["dataset"] == ["ds_manufacturing_all"]
         assert build_foundation_vars("isa_manufacturing_extension", "dev", "", ["ds_pi"])["dataset"] == [
             "ds_pi",
-            "ds_isa_manufacturing",
+            "ds_manufacturing_all",
         ]
 
     def test_cfihos_variant(self) -> None:
@@ -445,6 +449,28 @@ class TestBuildFoundationVars:
         vars_ = build_foundation_vars("cfihos_oil_and_gas_extension", "dev", "oslo")
         assert vars_["instanceSpace"] == "inst_oslo_cfihos_oil_and_gas"
 
+    def test_industry_variant(self) -> None:
+        from setup_project import build_foundation_vars
+
+        vars_ = build_foundation_vars("industry_domain_extension", "prod", "")
+        assert vars_["dataModelVariant"] == "industry_domain_extension"
+        assert vars_["schemaSpace"] == "dm_dom_industry"
+        assert vars_["instanceSpace"] == "inst_industry_domain"
+
+    def test_industry_variant_instance_space_derived_from_site(self) -> None:
+        from setup_project import build_foundation_vars
+
+        vars_ = build_foundation_vars("industry_domain_extension", "dev", "oslo")
+        assert vars_["instanceSpace"] == "inst_oslo_industry_domain"
+
+    def test_industry_variant_dataset_includes_dm_dataset(self) -> None:
+        """The industry domain model tags its own resources with ds_industry_all, so the
+        persona groups' dataset scope must include it — same reason as the ISA/CFIHOS
+        datasets above."""
+        from setup_project import build_foundation_vars
+
+        assert build_foundation_vars("industry_domain_extension", "dev", "")["dataset"] == ["ds_industry_all"]
+
     def test_additional_schema_spaces_present_for_every_variant(self) -> None:
         """additionalSchemaSpaces backs producer.Group.yaml's second dataModelsAcl
         entry — must always be present, regardless of variant, so the Jinja var is
@@ -461,6 +487,9 @@ class TestBuildFoundationVars:
 
         cfihos = build_foundation_vars("cfihos_oil_and_gas_extension", "dev", "")["additionalSchemaSpaces"]
         assert cfihos == ["cdf_cdm", "cdf_idm", "cdf_cdm_units", "dm_sol_oil_and_gas_search"]
+
+        industry = build_foundation_vars("industry_domain_extension", "dev", "")["additionalSchemaSpaces"]
+        assert industry == ["cdf_cdm", "cdf_idm", "cdf_cdm_units", "dm_sol_industry_search"]
 
     def test_additional_schema_spaces_rejects_unknown_variant(self) -> None:
         """Guards against a variant added to INGESTION_FOUNDATION_VARIABLES without a
@@ -494,7 +523,12 @@ class TestBuildFoundationVars:
             "producerSourceId",
             "adminSourceId",
         }
-        for variant in ("cdm", "isa_manufacturing_extension", "cfihos_oil_and_gas_extension"):
+        for variant in (
+            "cdm",
+            "isa_manufacturing_extension",
+            "cfihos_oil_and_gas_extension",
+            "industry_domain_extension",
+        ):
             vars_ = build_foundation_vars(variant, "dev", "oslo", ["ds_pi"])
             assert set(vars_.keys()) == expected_keys, f"unexpected key set for variant={variant}: {set(vars_.keys())}"
 
@@ -533,6 +567,54 @@ class TestIsaInstanceSpace:
         from setup_project import _isa_instance_space
 
         assert _isa_instance_space("") == "inst_isa_manufacturing"
+
+
+class TestVariantParity:
+    """A variant added to INGESTION_FOUNDATION_VARIABLES without an entry in every
+    other per-variant map silently falls back to another variant's spaces, views or
+    dataset instead of failing — these maps and branches must stay in step."""
+
+    def test_every_variant_is_wired_into_every_per_variant_map(self) -> None:
+        from setup_project import (
+            CONTEXTUALIZATION_VARIABLES,
+            INGESTION_FOUNDATION_VARIABLES,
+            VARIANT_DATA_MODEL_DATASET,
+            VARIANT_SEARCH_SCHEMA_SPACE,
+        )
+
+        for variant in INGESTION_FOUNDATION_VARIABLES:
+            assert variant in VARIANT_SEARCH_SCHEMA_SPACE, variant
+            assert variant in VARIANT_DATA_MODEL_DATASET, variant
+            assert variant in CONTEXTUALIZATION_VARIABLES, variant
+
+    def test_every_variant_derives_its_instance_space_from_the_site(self) -> None:
+        """Catches a variant missing from the ``elif`` chains in build_foundation_vars
+        and build_overlay: without its branch the no-site map default is written even
+        once a site has been entered."""
+        from setup_project import INGESTION_FOUNDATION_VARIABLES, build_foundation_vars, build_overlay
+
+        for variant, defaults in INGESTION_FOUNDATION_VARIABLES.items():
+            with_site = build_foundation_vars(variant, "dev", "oslo")["instanceSpace"]
+            assert with_site != defaults["instanceSpace"], variant
+            assert "oslo" in with_site, variant
+            assert (
+                build_overlay(variant, "dev", "oslo", [])["variables"]["modules"]["cdf_project_foundation"][
+                    "instanceSpace"
+                ]
+                == with_site
+            ), variant
+
+
+class TestIndustryInstanceSpace:
+    def test_uses_site_when_set(self) -> None:
+        from setup_project import _industry_instance_space
+
+        assert _industry_instance_space("oslo") == "inst_oslo_industry_domain"
+
+    def test_falls_back_to_static_placeholder_when_site_blank(self) -> None:
+        from setup_project import _industry_instance_space
+
+        assert _industry_instance_space("") == "inst_industry_domain"
 
 
 class TestBuildOverlay:
@@ -591,6 +673,20 @@ class TestBuildOverlay:
         mods = overlay["variables"]["modules"]
         assert mods["isa_manufacturing_extension_search"]["instance_space"] == "inst_oslo_isa_manufacturing"
 
+    def test_isa_data_dump_instance_space_derived_from_site(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        (tmp_path / "modules" / "sourcesystem" / "cdf_isa_data_dump").mkdir(parents=True)
+        overlay = build_overlay("isa_manufacturing_extension", "dev", "oslo", [], repo_root=tmp_path)
+        mods = overlay["variables"]["modules"]
+        assert mods["cdf_isa_data_dump"] == {"instance_space": "inst_oslo_isa_manufacturing"}
+
+    def test_isa_data_dump_absent_when_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("isa_manufacturing_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "cdf_isa_data_dump" not in overlay["variables"]["modules"]
+
     def test_cfihos_search_module_absent_when_not_installed(self, tmp_path: Path) -> None:
         from setup_project import build_overlay
 
@@ -648,6 +744,156 @@ class TestBuildOverlay:
         assert "cdf_sap_data_dump" not in mods
         assert "cdf_pi_data_dump" not in mods
         assert "cdf_sharepoint_data_dump" not in mods
+
+    def test_industry_overlay_structure(self) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("industry_domain_extension", "dev", "", [])
+        mods = overlay["variables"]["modules"]
+        assert "cdf_project_foundation" in mods
+        assert mods["industry_domain_extension"] == {"instance_space": "inst_industry_domain"}
+
+    def test_industry_overlay_instance_space_derived_from_site(self) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [])
+        mods = overlay["variables"]["modules"]
+        assert mods["industry_domain_extension"]["instance_space"] == "inst_oslo_industry_domain"
+
+    def test_industry_search_module_instance_space_derived_from_site(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        (tmp_path / "modules" / "datamodels" / "industry_domain_extension_search").mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        mods = overlay["variables"]["modules"]
+        assert mods["industry_domain_extension_search"] == {"instance_space": "inst_oslo_industry_domain"}
+
+    def test_industry_search_module_absent_when_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "industry_domain_extension_search" not in overlay["variables"]["modules"]
+
+    def test_industry_overlay_writes_no_ingestion_vars(self, tmp_path: Path) -> None:
+        """dp:industry_quickstart is not shaped like the Foundation/Demo packs: its sample
+        modules carry their own per-source workflows, so there is no shared cdf_ingestion
+        workflow for the wizard to configure."""
+        from setup_project import build_overlay
+
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
+        (tmp_path / "modules" / "common" / "cdf_ingestion").mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "cdf_ingestion" not in overlay["variables"]["modules"]
+
+    def test_industry_overlay_keeps_dumps_in_the_model_instance_space(self, tmp_path: Path) -> None:
+        """The dumps write into the model's instance space, which the wizard renames per
+        site. Left at their own default they would write outside the Search, persona and
+        model scopes — so instance_space (and only that) is propagated to each one."""
+        from setup_project import build_overlay
+
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        for module in ("cdf_sap_industry_data_dump", "cdf_pi_industry_data_dump"):
+            (sourcesystem_dir / module).mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        mods = overlay["variables"]["modules"]
+        assert mods["cdf_sap_industry_data_dump"] == {"instance_space": "inst_oslo_industry_domain"}
+        assert mods["cdf_pi_industry_data_dump"] == {"instance_space": "inst_oslo_industry_domain"}
+        assert (
+            mods["cdf_sap_industry_data_dump"]["instance_space"] == mods["industry_domain_extension"]["instance_space"]
+        )
+
+    def test_industry_overlay_skips_dumps_that_are_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import build_overlay
+
+        (tmp_path / "modules" / "sourcesystem").mkdir(parents=True)
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        assert "cdf_sap_industry_data_dump" not in overlay["variables"]["modules"]
+
+    @pytest.mark.parametrize(
+        "variant, expected_space, expected_external_id",
+        [
+            ("cdm", "cdf_cdm", "CogniteFile"),
+            ("isa_manufacturing_extension", "dm_dom_isa_manufacturing", "ISAFile"),
+            ("cfihos_oil_and_gas_extension", "dm_dom_oil_and_gas", "Files"),
+            ("industry_domain_extension", "dm_dom_industry", "Document"),
+        ],
+    )
+    def test_entity_matching_file_view_is_a_complete_tuple(
+        self, variant: str, expected_space: str, expected_external_id: str
+    ) -> None:
+        """ctx_aliases_update renders fileView from fileSchemaSpace, which is a separate
+        variable from schemaSpace. Left unset it keeps the module default (cdf_cdm), so the
+        alias update would read e.g. cdf_cdm:Document/v1 — a view that does not exist — and
+        abort the workflow before matching starts.
+        """
+        from setup_project import build_overlay
+
+        em = build_overlay(variant, "dev", "oslo", ["cdf_entity_matching"])["variables"]["modules"][
+            "cdf_entity_matching"
+        ]
+        assert (em["fileSchemaSpace"], em["fileViewExternalId"]) == (expected_space, expected_external_id)
+
+    @pytest.mark.parametrize(
+        "variant, module_dir, view_file",
+        [
+            ("isa_manufacturing_extension", "isa_manufacturing_extension", "ISAFile.View.yaml"),
+            ("cfihos_oil_and_gas_extension", "cfihos_oil_and_gas_extension", "Files.View.yaml"),
+            ("industry_domain_extension", "industry_domain_extension", "Document.View.yaml"),
+        ],
+    )
+    def test_entity_matching_file_view_exists_in_the_shipped_module(
+        self, variant: str, module_dir: str, view_file: str
+    ) -> None:
+        """The externalId the overlay points at is a view the variant's module actually
+        ships, at the version ctx_aliases_update hard-codes (v1)."""
+        from setup_project import build_overlay
+
+        em = build_overlay(variant, "dev", "oslo", ["cdf_entity_matching"])["variables"]["modules"][
+            "cdf_entity_matching"
+        ]
+        module_path = REPO_ROOT / "modules" / "datamodels" / module_dir
+        view_path = module_path / "data_modeling" / "views" / view_file
+        assert view_path.is_file()
+        lines = view_path.read_text().splitlines()
+        assert f"externalId: {em['fileViewExternalId']}" in lines
+
+        # The view's own version is a module variable; ctx_aliases_update hard-codes v1 for
+        # fileView, so that variable's default has to resolve to v1.
+        version_line = next(line for line in lines if line.startswith("version:"))
+        version_variable = version_line.split("{{")[1].split("}}")[0].strip()
+        defaults = (module_path / "default.config.yaml").read_text().splitlines()
+        assert f"{version_variable}: v1" in defaults
+
+    def test_industry_instance_space_is_in_the_foundation_instance_spaces(self) -> None:
+        """The personas replacing the industry module's own groups scope instance access to
+        {{ instanceSpaces }}, so the space written into the module has to be one of them —
+        otherwise the deployed project has no group granting access to the model at all."""
+        from setup_project import build_overlay
+
+        mods = build_overlay("industry_domain_extension", "dev", "oslo", [])["variables"]["modules"]
+        instance_space = mods["industry_domain_extension"]["instance_space"]
+        assert instance_space in mods["cdf_project_foundation"]["instanceSpaces"]
+        assert mods["industry_domain_extension_search"]["instance_space"] == instance_space
+
+    def test_industry_overlay_uses_industry_views(self) -> None:
+        from setup_project import build_overlay
+
+        overlay = build_overlay(
+            "industry_domain_extension", "dev", "oslo", ["cdf_entity_matching", "cdf_file_annotation"]
+        )
+        mods = overlay["variables"]["modules"]
+        em = mods["cdf_entity_matching"]
+        assert em["schemaSpace"] == "dm_dom_industry"
+        assert em["assetViewExternalId"] == "Tag"
+        assert em["timeseriesViewExternalId"] == "TimeSeriesData"
+        assert em["fileViewExternalId"] == "Document"
+        assert em["assetInstanceSpace"] == "inst_oslo_industry_domain"
+        fa = mods["cdf_file_annotation"]
+        assert fa["fileSchemaSpace"] == "dm_dom_industry"
+        assert fa["fileExternalId"] == "Document"
+        assert fa["targetEntityExternalId"] == "Tag"
+        assert fa["targetEntityInstanceSpace"] == "inst_oslo_industry_domain"
 
     def test_app_owner_injected_when_file_annotation_installed(self) -> None:
         from setup_project import build_overlay
@@ -976,6 +1222,48 @@ class TestSourceSystemSendNotification:
         assert result["cdf_pi_extractor"]["data_owner_send_notification"] == "true"
 
 
+class TestOperationalOwner:
+    """The operational owner is a third source-system contact, written like the other two."""
+
+    def test_operational_owner_variables_written(self) -> None:
+        from setup_project import resolve_sourcesystem_variables
+
+        result = resolve_sourcesystem_variables(
+            ["cdf_pi_extractor"],
+            "dev",
+            "oslo",
+            operational_owners={"cdf_pi_extractor": ("Ops Team", "ops@example.com")},
+        )
+        assert result["cdf_pi_extractor"]["operational_owner_name"] == "Ops Team"
+        assert result["cdf_pi_extractor"]["operational_owner_email"] == "ops@example.com"
+        assert result["cdf_pi_extractor"]["operational_owner_send_notification"] == "true"
+
+    def test_operational_owner_notification_false_without_email(self) -> None:
+        from setup_project import resolve_sourcesystem_variables
+
+        result = resolve_sourcesystem_variables(
+            ["cdf_pi_extractor"], "dev", "oslo", operational_owners={"cdf_pi_extractor": ("Ops Team", "")}
+        )
+        assert result["cdf_pi_extractor"]["operational_owner_send_notification"] == "false"
+        assert "operational_owner_email" not in result["cdf_pi_extractor"]
+
+    def test_operational_owner_not_written_when_not_passed(self) -> None:
+        from setup_project import resolve_sourcesystem_variables
+
+        result = resolve_sourcesystem_variables(["cdf_pi_extractor"], "dev", "oslo")
+        assert "operational_owner_send_notification" not in result["cdf_pi_extractor"]
+
+    def test_operational_owner_read_back_on_rerun(self, tmp_path: Path) -> None:
+        from setup_project import _read_existing_values
+
+        (tmp_path / "config.dev.yaml").write_text(
+            "variables:\n  modules:\n    cdf_pi_extractor:\n"
+            "      operational_owner_name: Ops Team\n      operational_owner_email: ops@example.com\n"
+        )
+        existing = _read_existing_values(tmp_path, ("dev",), ["cdf_pi_extractor"])
+        assert existing["operational_owners"] == {"cdf_pi_extractor": ("Ops Team", "ops@example.com")}
+
+
 class TestExtractorDataSetResources:
     """The DataSet resource must resolve from {{dataset}} — the same variable the
     extraction pipeline and the producer group already scope themselves to. A
@@ -1301,7 +1589,7 @@ class TestRemoveRedundantAuthFiles:
             / "entity.matching.processing.groups.Group.yaml"
         )
         self._make_auth_file(auth)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert len(removed) == 1
         assert not auth.exists()
 
@@ -1312,7 +1600,7 @@ class TestRemoveRedundantAuthFiles:
             tmp_path / "modules" / "contextualization" / "cdf_file_annotation" / "auth" / "file_annotation.Group.yaml"
         )
         self._make_auth_file(auth)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert any("file_annotation" in str(r) for r in removed)
         assert not auth.exists()
 
@@ -1321,7 +1609,7 @@ class TestRemoveRedundantAuthFiles:
 
         auth = tmp_path / "modules" / "tools" / "apps" / "qualitizer" / "auth" / "apps.qualitizer.Group.yaml"
         self._make_auth_file(auth)
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert len(removed) == 1
         assert not auth.exists()
 
@@ -1330,28 +1618,325 @@ class TestRemoveRedundantAuthFiles:
 
         for name in CFIHOS_AUTH_FILES:
             self._make_auth_file(tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth" / name)
-        removed = remove_redundant_auth_files(tmp_path)
-        assert len(removed) == 4
+        removed = remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
+        assert len(removed) == 2
 
-    def test_keeps_cfihos_search_auth_group(self, tmp_path: Path) -> None:
+    _FOUNDATION_AUTH_DIR = REPO_ROOT / "modules" / "common" / "cdf_project_foundation" / "auth"
+    # Each removed industry group and the foundation persona that takes over for it.
+    # Every data model group the wizard deletes -> the foundation persona that replaces it.
+    _DM_AUTH_REPLACED_BY: ClassVar[dict[str, str]] = {
+        "datamodels/industry_domain_extension/auth/admin.Group.yaml": "admin",
+        "datamodels/industry_domain_extension/auth/dom_producer.Group.yaml": "producer",
+        "datamodels/industry_domain_extension/auth/ingestion.Group.yaml": "producer",
+        "datamodels/industry_domain_extension/auth/operator.Group.yaml": "producer",
+        "datamodels/industry_domain_extension_search/auth/sol_consumer.Group.yaml": "consumer",
+        "datamodels/isa_manufacturing_extension/auth/admin.Group.yaml": "admin",
+        "datamodels/isa_manufacturing_extension/auth/dom_producer.Group.yaml": "producer",
+        "datamodels/isa_manufacturing_extension/auth/ingestion.Group.yaml": "producer",
+        "datamodels/isa_manufacturing_extension/auth/operator.Group.yaml": "producer",
+        "datamodels/isa_manufacturing_extension_search/auth/admin.Group.yaml": "admin",
+        "datamodels/isa_manufacturing_extension_search/auth/sol_consumer.Group.yaml": "consumer",
+    }
+
+    def _foundation_group(self, persona: str) -> AuthGroup:
+        return load_auth_group(self._FOUNDATION_AUTH_DIR / f"{persona}.Group.yaml")
+
+    def _resolution(self, variant: str) -> dict[str, tuple[str, ...]]:
+        """Every space placeholder in the compared groups, as the wizard resolves it for
+        a ``variant`` project at ``site=oslo``."""
+        from setup_project import additional_schema_spaces_for_variant, build_overlay
+
+        foundation = build_overlay(variant, "dev", "oslo", [])["variables"]["modules"]["cdf_project_foundation"]
+        search_spaces = tuple(
+            space for space in additional_schema_spaces_for_variant(variant) if space.startswith("dm_sol_")
+        )
+        return {
+            placeholder("schemaSpace"): (foundation["schemaSpace"],),
+            placeholder("instanceSpaces"): tuple(foundation["instanceSpaces"]),
+            placeholder("additionalSchemaSpaces"): tuple(foundation["additionalSchemaSpaces"]),
+            # Module-side variables, resolved to the same values for this project.
+            placeholder("enterprise_space"): (foundation["schemaSpace"],),
+            placeholder("instance_space"): (foundation["instanceSpace"],),
+            placeholder("search_space"): search_spaces,
+        }
+
+    def test_foundation_personas_grant_every_capability_the_removed_groups_carried(self) -> None:
+        """The industry and ISA modules' own groups are deleted as redundant, which is
+        only true while the persona that replaces each one grants its ACLs with at least
+        its actions, at a scope that covers the removed group's — streams for the industry
+        model's Records stream, location filters for the enterprise/search location
+        filters, RAW for the ISA ingestion group, and the search-solution schema space for
+        the Search UI.
+
+        Checked per persona, not across all three: an ACL that only ``admin`` has does not
+        make a consumer-level group redundant. Scopes are resolved first, so READ on the
+        industry space plus WRITE on an unrelated one cannot satisfy a requirement for
+        both on the industry space.
+        """
+        for rel_path, persona in self._DM_AUTH_REPLACED_BY.items():
+            # datamodels/<variant>[_search]/auth/<group>.Group.yaml
+            variant = rel_path.split("/")[1].removesuffix("_search")
+            resolution = self._resolution(variant)
+            removed = load_auth_group(REPO_ROOT / "modules" / rel_path)
+            missing = missing_grants(removed, self._foundation_group(persona), resolution)
+            assert not missing, f"{rel_path}: {persona} is missing {missing}"
+
+    def test_a_grant_on_the_wrong_space_does_not_count(self, tmp_path: Path) -> None:
+        """Negative control for the check above: without scope resolution, WRITE on an
+        unrelated space would satisfy a requirement for WRITE on the industry space."""
+        required = tmp_path / "required.Group.yaml"
+        required.write_text(
+            "name: needs_write_on_the_model\n"
+            "capabilities:\n"
+            "  - dataModelInstancesAcl:\n"
+            "      actions: [READ, WRITE]\n"
+            "      scope:\n"
+            "        spaceIdScope:\n"
+            "          spaceIds:\n"
+            "            - inst_oslo_industry_domain\n"
+        )
+        granted = tmp_path / "granted.Group.yaml"
+        granted.write_text(
+            "name: writes_somewhere_else\n"
+            "capabilities:\n"
+            "  - dataModelInstancesAcl:\n"
+            "      actions: [READ]\n"
+            "      scope:\n"
+            "        spaceIdScope:\n"
+            "          spaceIds:\n"
+            "            - inst_oslo_industry_domain\n"
+            "  - dataModelInstancesAcl:\n"
+            "      actions: [WRITE]\n"
+            "      scope:\n"
+            "        spaceIdScope:\n"
+            "          spaceIds:\n"
+            "            - inst_somewhere_else\n"
+        )
+        missing = missing_grants(load_auth_group(required), load_auth_group(granted), {})
+        assert missing == ["dataModelInstancesAcl WRITE @ inst_oslo_industry_domain"]
+
+        # ...and the same WRITE on the right space does count.
+        granted.write_text(granted.read_text().replace("inst_somewhere_else", "inst_oslo_industry_domain"))
+        assert missing_grants(load_auth_group(required), load_auth_group(granted), {}) == []
+
+    def test_consumer_reads_the_variant_search_schema_space(self) -> None:
+        """Deleting sol_consumer is only safe while the foundation consumer can resolve
+        the search solution model's views."""
+        from setup_project import additional_schema_spaces_for_variant
+
+        consumer = self._foundation_group("consumer")
+        assert placeholder("additionalSchemaSpaces") in consumer.space_ids_for("dataModelsAcl")
+        assert "dm_sol_industry_search" in additional_schema_spaces_for_variant("industry_domain_extension")
+
+    @pytest.mark.parametrize("persona", ["producer", "consumer"])
+    def test_personas_read_the_cdm_units_instance_space(self, persona: str) -> None:
+        """dom_producer and sol_consumer both read cdf_cdm_units instances; instanceSpaces
+        never contains it, so it has to be granted explicitly."""
+        assert "cdf_cdm_units" in self._foundation_group(persona).space_ids_for("dataModelInstancesAcl")
+
+    def test_removes_industry_auth_groups(self, tmp_path: Path) -> None:
+        """The industry model's own persona groups are covered by the foundation
+        admin/producer/consumer groups — the enterprise module's four and the search
+        module's one are all removed."""
         from setup_project import remove_redundant_auth_files
 
-        auth = (
-            tmp_path
-            / "modules"
-            / "datamodels"
-            / "cfihos_oil_and_gas_extension_search"
-            / "auth"
-            / "sol_consumer.Group.yaml"
+        datamodels = tmp_path / "modules" / "datamodels"
+        for name in ("admin", "dom_producer", "ingestion", "operator"):
+            self._make_auth_file(datamodels / "industry_domain_extension" / "auth" / f"{name}.Group.yaml")
+        self._make_auth_file(datamodels / "industry_domain_extension_search" / "auth" / "sol_consumer.Group.yaml")
+        removed = remove_redundant_auth_files("industry_domain_extension", tmp_path)
+        assert len(removed) == 5
+        assert not (datamodels / "industry_domain_extension" / "auth").exists()
+        assert not (datamodels / "industry_domain_extension_search" / "auth").exists()
+
+    def test_removes_isa_auth_groups(self, tmp_path: Path) -> None:
+        """ISA gained the same persona groups as the industry model (AT-238) but was never
+        added to TOOLS_REDUNDANT_AUTH, so a foundation project deployed six groups whose
+        sourceId is an unset ${ISA_*_GROUP_SOURCE_ID}. The search module has an admin group
+        of its own as well as sol_consumer — the industry search module has only the latter.
+        """
+        from setup_project import remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        for name in ("admin", "dom_producer", "ingestion", "operator"):
+            self._make_auth_file(datamodels / "isa_manufacturing_extension" / "auth" / f"{name}.Group.yaml")
+        for name in ("admin", "sol_consumer"):
+            self._make_auth_file(datamodels / "isa_manufacturing_extension_search" / "auth" / f"{name}.Group.yaml")
+
+        removed = remove_redundant_auth_files("isa_manufacturing_extension", tmp_path)
+
+        assert len(removed) == 6
+        assert not (datamodels / "isa_manufacturing_extension" / "auth").exists()
+        assert not (datamodels / "isa_manufacturing_extension_search" / "auth").exists()
+
+    def test_removing_isa_groups_drops_the_last_reference_to_the_dump_raw_database(self) -> None:
+        """The ISA ingestion/operator groups are the only things referencing
+        raw_manufacturing_all_isa, which is defined by sourcesystem/cdf_isa_data_dump. An
+        ISA project installed without the dump fails `cdf build` with
+        MISSING-REFERENCED-RESOURCE; removing the groups is what resolves it.
+        """
+        isa_dir = REPO_ROOT / "modules" / "datamodels" / "isa_manufacturing_extension"
+        referencing = sorted(
+            path.name
+            for path in (isa_dir / "auth").glob("*.Group.yaml")
+            if "raw_database_isa" in path.read_text(encoding="utf-8")
         )
-        self._make_auth_file(auth)
-        assert remove_redundant_auth_files(tmp_path) == []
-        assert auth.is_file()
+        assert referencing == ["ingestion.Group.yaml", "operator.Group.yaml"]
+        assert all(
+            f"datamodels/isa_manufacturing_extension/auth/{name}" in self._DM_AUTH_REPLACED_BY for name in referencing
+        )
+
+    def test_producer_grants_raw_access_the_isa_ingestion_group_scoped_to_one_database(self) -> None:
+        """ISA's ingestion group scopes rawAcl to the dump's database; the persona grants
+        it at `all` scope, so removing the group widens RAW access rather than losing it."""
+        producer = self._foundation_group("producer")
+        raw = [capability for capability in producer.capabilities if capability.acl == "rawAcl"]
+        assert raw, "producer must grant rawAcl or the ISA ingestion group cannot be removed"
+        assert {"READ"} <= {action for capability in raw for action in capability.actions}
+        assert {capability.scope_kind for capability in raw} == {"all"}
+
+    def test_consumer_reads_the_isa_search_schema_space(self) -> None:
+        """Deleting the ISA search module's sol_consumer is only safe while the foundation
+        consumer can resolve the ISA search solution model's views."""
+        from setup_project import additional_schema_spaces_for_variant
+
+        consumer = self._foundation_group("consumer")
+        assert placeholder("additionalSchemaSpaces") in consumer.space_ids_for("dataModelsAcl")
+        assert "dm_sol_isa_manufacturing_search" in additional_schema_spaces_for_variant("isa_manufacturing_extension")
+
+    def test_isa_instance_space_is_in_the_foundation_instance_spaces(self) -> None:
+        """The personas scope instance access to {{ instanceSpaces }}, so the space the
+        wizard writes into the ISA modules has to be one of them."""
+        from setup_project import build_overlay
+
+        mods = build_overlay("isa_manufacturing_extension", "dev", "oslo", [])["variables"]["modules"]
+        instance_space = mods["isa_manufacturing_extension"]["instance_space"]
+        assert instance_space in mods["cdf_project_foundation"]["instanceSpaces"]
+
+    def test_keeps_the_unselected_models_auth_groups(self, tmp_path: Path) -> None:
+        """Both models cherry-picked, CFIHOS selected: deleting the industry model's groups
+        would leave its spaces with no persona at all, since the foundation personas are
+        configured for CFIHOS."""
+        from setup_project import remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        industry_admin = datamodels / "industry_domain_extension" / "auth" / "admin.Group.yaml"
+        search_consumer = datamodels / "industry_domain_extension_search" / "auth" / "sol_consumer.Group.yaml"
+        self._make_auth_file(industry_admin)
+        self._make_auth_file(search_consumer)
+        cfihos_owner = (
+            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
+        )
+        self._make_auth_file(cfihos_owner)
+
+        removed = remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
+
+        assert removed == [cfihos_owner]
+        assert industry_admin.exists()
+        assert search_consumer.exists()
+
+    def test_keeps_the_unselected_models_source_ids(self, tmp_path: Path) -> None:
+        """The config writer must follow the same variant rule as the file cleanup: a
+        group file that is kept still needs the source ID its config entry carries.
+        Deleting the key drops the project's value back to the module default
+        (``${..._GROUP_SOURCE_ID}``), so the retained group maps to no IdP group."""
+        from setup_project import _write_config_update, build_overlay
+
+        config = tmp_path / "config.dev.yaml"
+        config.write_text(
+            "environment:\n"
+            "  name: dev\n"
+            "  project: acme-dev\n"
+            "variables:\n"
+            "  modules:\n"
+            "    industry_domain_extension:\n"
+            "      admin_source_id: 11111111-1111-1111-1111-111111111111\n"
+            "      dom_producer_source_id: 22222222-2222-2222-2222-222222222222\n"
+            "    cfihos_oil_and_gas_extension:\n"
+            "      owner_source_id: 33333333-3333-3333-3333-333333333333\n"
+            "      read_source_id: 44444444-4444-4444-4444-444444444444\n"
+        )
+        overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "oslo", [], repo_root=tmp_path)
+        _write_config_update(config, "acme-dev", overlay)
+
+        text = config.read_text()
+        # CFIHOS is the selected model: its groups are removed, so its IDs go.
+        assert "owner_source_id" not in text
+        assert "read_source_id" not in text
+        # The industry model keeps its groups, so it keeps their IDs.
+        assert "11111111-1111-1111-1111-111111111111" in text
+        assert "22222222-2222-2222-2222-222222222222" in text
+
+    def test_removes_the_selected_models_source_ids(self, tmp_path: Path) -> None:
+        """The other direction: selecting industry removes its keys and keeps CFIHOS's."""
+        from setup_project import _write_config_update, build_overlay
+
+        config = tmp_path / "config.dev.yaml"
+        config.write_text(
+            "environment:\n"
+            "  name: dev\n"
+            "  project: acme-dev\n"
+            "variables:\n"
+            "  modules:\n"
+            "    datamodels:\n"
+            "      industry_domain_extension:\n"
+            "        admin_source_id: 11111111-1111-1111-1111-111111111111\n"
+            "      cfihos_oil_and_gas_extension:\n"
+            "        owner_source_id: 33333333-3333-3333-3333-333333333333\n"
+        )
+        overlay = build_overlay("industry_domain_extension", "dev", "oslo", [], repo_root=tmp_path)
+        _write_config_update(config, "acme-dev", overlay)
+
+        text = config.read_text()
+        assert "admin_source_id" not in text
+        assert "33333333-3333-3333-3333-333333333333" in text
+
+    def test_stale_source_id_keys_belong_to_a_removed_group_module(self) -> None:
+        """Every variant-gated key names a module whose groups the wizard actually
+        removes — otherwise the key would be deleted while its group file stays."""
+        from _pack_config import TOOLS_REDUNDANT_AUTH
+        from setup_project import _STALE_DM_SOURCE_ID_KEYS
+
+        assert set(_STALE_DM_SOURCE_ID_KEYS) <= set(TOOLS_REDUNDANT_AUTH)
+
+    def test_list_is_what_remove_deletes(self, tmp_path: Path) -> None:
+        """--check and the cleanup share one enumeration, so the check cannot report a
+        project clean while the wizard would still delete files from it."""
+        from setup_project import list_redundant_auth_files, remove_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        for name in ("admin", "dom_producer", "ingestion", "operator"):
+            self._make_auth_file(datamodels / "industry_domain_extension" / "auth" / f"{name}.Group.yaml")
+        self._make_auth_file(
+            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
+        )
+
+        listed = list_redundant_auth_files("industry_domain_extension", tmp_path)
+        assert listed == remove_redundant_auth_files("industry_domain_extension", tmp_path)
+
+    def test_list_skips_the_unselected_models_groups(self, tmp_path: Path) -> None:
+        from setup_project import list_redundant_auth_files
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        cfihos = (
+            datamodels / "cfihos_oil_and_gas_extension" / "auth" / "gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml"
+        )
+        self._make_auth_file(cfihos)
+        assert list_redundant_auth_files("industry_domain_extension", tmp_path) == []
+        assert list_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path) == [cfihos]
+
+    def test_list_does_not_touch_the_files(self, tmp_path: Path) -> None:
+        from setup_project import list_redundant_auth_files
+
+        auth_file = tmp_path / "modules" / "datamodels" / "industry_domain_extension" / "auth" / "admin.Group.yaml"
+        self._make_auth_file(auth_file)
+        assert list_redundant_auth_files("industry_domain_extension", tmp_path) == [auth_file]
+        assert auth_file.exists()
 
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert removed == []
 
     def test_removes_empty_ctx_auth_dir(self, tmp_path: Path) -> None:
@@ -1359,7 +1944,7 @@ class TestRemoveRedundantAuthFiles:
 
         auth_dir = tmp_path / "modules" / "contextualization" / "cdf_entity_matching" / "auth"
         self._make_auth_file(auth_dir / "entity.matching.processing.groups.Group.yaml")
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert not auth_dir.exists()
 
     def test_leaves_non_empty_ctx_auth_dir(self, tmp_path: Path) -> None:
@@ -1368,7 +1953,7 @@ class TestRemoveRedundantAuthFiles:
         auth_dir = tmp_path / "modules" / "contextualization" / "cdf_entity_matching" / "auth"
         self._make_auth_file(auth_dir / "entity.matching.processing.groups.Group.yaml")
         self._make_auth_file(auth_dir / "other.Group.yaml")  # unrelated file stays
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert auth_dir.exists()
 
     def test_removes_empty_cfihos_auth_dir(self, tmp_path: Path) -> None:
@@ -1377,7 +1962,7 @@ class TestRemoveRedundantAuthFiles:
         auth_dir = tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension" / "auth"
         for name in CFIHOS_AUTH_FILES:
             self._make_auth_file(auth_dir / name)
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
         assert not auth_dir.exists()
 
     def test_leaves_non_empty_cfihos_auth_dir(self, tmp_path: Path) -> None:
@@ -1387,7 +1972,7 @@ class TestRemoveRedundantAuthFiles:
         for name in CFIHOS_AUTH_FILES:
             self._make_auth_file(auth_dir / name)
         self._make_auth_file(auth_dir / "other.group.yaml")  # unrelated file stays
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cfihos_oil_and_gas_extension", tmp_path)
         assert auth_dir.exists()
 
     # ── cdf_ingestion (Chunk D: redundant once cdf_project_foundation covers Demo) ──
@@ -1398,7 +1983,7 @@ class TestRemoveRedundantAuthFiles:
         ingestion_auth = tmp_path / "modules" / "common" / "cdf_ingestion" / "auth"
         self._make_auth_file(ingestion_auth / "user.Group.yaml")
         self._make_auth_file(ingestion_auth / "workflow.Group.yaml")
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert len(removed) == 2
         assert not (ingestion_auth / "user.Group.yaml").exists()
         assert not (ingestion_auth / "workflow.Group.yaml").exists()
@@ -1409,7 +1994,7 @@ class TestRemoveRedundantAuthFiles:
         ingestion_auth = tmp_path / "modules" / "common" / "cdf_ingestion" / "auth"
         self._make_auth_file(ingestion_auth / "user.Group.yaml")
         self._make_auth_file(ingestion_auth / "workflow.Group.yaml")
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert not ingestion_auth.exists()
 
     def test_leaves_non_empty_cdf_ingestion_auth_dir(self, tmp_path: Path) -> None:
@@ -1419,14 +2004,14 @@ class TestRemoveRedundantAuthFiles:
         self._make_auth_file(ingestion_auth / "user.Group.yaml")
         self._make_auth_file(ingestion_auth / "workflow.Group.yaml")
         self._make_auth_file(ingestion_auth / "other.Group.yaml")  # unrelated file stays
-        remove_redundant_auth_files(tmp_path)
+        remove_redundant_auth_files("cdm", tmp_path)
         assert ingestion_auth.exists()
 
     def test_no_op_when_cdf_ingestion_not_installed(self, tmp_path: Path) -> None:
         """Foundation-only projects never ship cdf_ingestion — must not error."""
         from setup_project import remove_redundant_auth_files
 
-        removed = remove_redundant_auth_files(tmp_path)
+        removed = remove_redundant_auth_files("cdm", tmp_path)
         assert removed == []
 
 
@@ -1588,6 +2173,49 @@ class TestPatchDataDumpUploadDataSpaces:
         assert patched == [manifest]
         assert "space: inst_oslo_cfihos_oil_and_gas" in manifest.read_text()
 
+    def test_patches_isa_data_dump_space_to_resolved_site(self, tmp_path: Path) -> None:
+        from setup_project import patch_data_dump_upload_data_spaces
+
+        manifest = self._manifest(
+            tmp_path, "cdf_isa_data_dump", "isa_file_content.Manifest.yaml", "inst_isa_manufacturing"
+        )
+        patched = patch_data_dump_upload_data_spaces("isa_manufacturing_extension", "oslo", tmp_path)
+        assert patched == [manifest]
+        assert "space: inst_oslo_isa_manufacturing" in manifest.read_text()
+
+    def test_patches_industry_data_dump_space_to_resolved_site(self, tmp_path: Path) -> None:
+        """dp:industry_quickstart's SharePoint dump ships the same literal-space manifest,
+        so it needs the same patch — otherwise its files upload to inst_location while the
+        model, Search and personas resolve to the site-derived space."""
+        from setup_project import patch_data_dump_upload_data_spaces
+
+        manifest = self._manifest(
+            tmp_path, "cdf_sharepoint_industry_data_dump", "file_content.Manifest.yaml", "inst_location"
+        )
+        patched = patch_data_dump_upload_data_spaces("industry_domain_extension", "oslo", tmp_path)
+        assert patched == [manifest]
+        assert "space: inst_oslo_industry_domain" in manifest.read_text()
+
+    def test_patches_edge_space_columns_in_the_industry_sharepoint_dump(self, tmp_path: Path) -> None:
+        """cdf_sharepoint_industry_data_dump's diagram_annotation rows were copied from the
+        CFIHOS dump and still carry its instance space in space / startNodeSpace /
+        endNodeSpace. The wizard rewrites them to the resolved industry space, the same way
+        it already does for CFIHOS."""
+        from setup_project import patch_data_dump_upload_data_spaces
+
+        upload_dir = tmp_path / "modules" / "sourcesystem" / "cdf_sharepoint_industry_data_dump" / "upload_data"
+        upload_dir.mkdir(parents=True)
+        csv_path = upload_dir / "diagram_annotation.RawRows.csv"
+        csv_path.write_text(
+            "instanceType,space,externalId,startNodeSpace,startNodeExternalId,endNodeSpace,endNodeExternalId\n"
+            "edge,inst_cfihos_oil_and_gas,edge_1,inst_cfihos_oil_and_gas,file_a.pdf,"
+            "inst_cfihos_oil_and_gas,48-FE-9189\n"
+        )
+        assert patch_data_dump_upload_data_spaces("industry_domain_extension", "oslo", tmp_path) == [csv_path]
+        rows = csv_path.read_text().splitlines()[1]
+        assert rows.count("inst_oslo_industry_domain") == 3
+        assert "inst_cfihos_oil_and_gas" not in rows
+
     def test_prefixes_file_directory_with_org_dir(self, tmp_path: Path) -> None:
         from setup_project import patch_data_dump_upload_data_spaces
 
@@ -1651,7 +2279,6 @@ class TestPatchDataDumpUploadDataSpaces:
             variant="cfihos_oil_and_gas_extension",
             site="oslo",
             pack_kind="demo",
-            keep_synthetic=True,
             env_dirty=False,
             changed_count=0,
             repo_root=tmp_path,
@@ -1703,197 +2330,468 @@ class TestPatchDataDumpUploadDataSpaces:
         assert patched == []
 
 
-class TestRemoveSyntheticData:
-    """remove_synthetic_data covers cfihos_oil_and_gas_extension and isa_manufacturing_extension."""
+class TestRemoveDevArtifacts:
+    """remove_dev_artifacts deletes development-only content from the installed data
+    model: diagram images for every variant, plus the CFIHOS model-generator toolkit.
 
-    def _cfihos_dir(self, tmp_path: Path) -> Path:
-        d = tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension"
-        d.mkdir(parents=True, exist_ok=True)
-        return d
-
-    def _make_files(self, directory: Path, *names: str) -> list[Path]:
-        directory.mkdir(parents=True, exist_ok=True)
-        files = []
-        for name in names:
-            f = directory / name
-            f.write_text("example")
-            files.append(f)
-        return files
+    It never touches sourcesystem/*_data_dump modules — those are deliberate
+    cherry-picks, and the wizard reports them instead (see TestNotifyDataDumpModules).
+    """
 
     _CFIHOS = "cfihos_oil_and_gas_extension"
     _ISA = "isa_manufacturing_extension"
+    _INDUSTRY = "industry_domain_extension"
 
-    def test_removes_upload_data(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "upload_data", "data.csv", "manifest.yaml")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 2
-        assert not (cfihos / "upload_data").exists()
-
-    def test_removes_raw(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "raw", "db.Database.yaml")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 1
-        assert not (cfihos / "raw").exists()
-
-    def test_removes_workflows(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "workflows", "example.Workflow.yaml")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 1
-        assert not (cfihos / "workflows").exists()
-
-    def test_removes_transformations(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "transformations", "populate.sql")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 1
-        assert not (cfihos / "transformations").exists()
-
-    def test_removes_all_four_dirs(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "upload_data", "a.csv")
-        self._make_files(cfihos / "raw", "b.yaml")
-        self._make_files(cfihos / "workflows", "c.yaml")
-        self._make_files(cfihos / "transformations", "d.sql")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 4
-        for d in ("upload_data", "raw", "workflows", "transformations"):
-            assert not (cfihos / d).exists()
-
-    def test_no_op_when_cfihos_not_installed(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        assert remove_synthetic_data(self._CFIHOS, tmp_path) == 0
-
-    def test_idempotent_when_dirs_already_removed(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        self._cfihos_dir(tmp_path)  # module dir exists but no synthetic dirs
-        assert remove_synthetic_data(self._CFIHOS, tmp_path) == 0
-
-    def test_does_not_touch_other_cfihos_dirs(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "data_modeling", "model.datamodel.yaml")
-        self._make_files(cfihos / "auth", "group.yaml")
-        remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert (cfihos / "data_modeling").exists()
-        assert (cfihos / "auth").exists()
-
-    def test_removes_cfihos_model_config(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        self._make_files(cfihos / "cfihos_model_config", "config.json", "schema.yaml")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 2
-        assert not (cfihos / "cfihos_model_config").exists()
-
-    def test_cdm_variant_does_not_touch_cfihos_or_isa(self, tmp_path: Path) -> None:
-        """No data model selected (variant == 'cdm') must not delete anything, even
-        if stray ISA/CFIHOS directories are still physically present."""
-        from setup_project import remove_synthetic_data
-
-        cfihos = self._cfihos_dir(tmp_path)
-        isa = self._isa_dir(tmp_path)
-        self._make_files(cfihos / "upload_data", "a.csv")
-        self._make_files(isa / "files", "sample.pdf")
-        count = remove_synthetic_data("cdm", tmp_path)
-        assert count == 0
-        assert (cfihos / "upload_data").exists()
-        assert (isa / "files").exists()
-
-    # ── ISA DM cleanup ────────────────────────────────────────────────────────
-
-    def _isa_dir(self, tmp_path: Path) -> Path:
-        d = tmp_path / "modules" / "datamodels" / "isa_manufacturing_extension"
+    def _module_dir(self, tmp_path: Path, variant: str) -> Path:
+        d = tmp_path / "modules" / "datamodels" / variant
         d.mkdir(parents=True, exist_ok=True)
         return d
 
-    def test_isa_removes_files_dir(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+    def _make_files(self, directory: Path, *names: str) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        for name in names:
+            (directory / name).write_text("example")
 
-        isa = self._isa_dir(tmp_path)
-        self._make_files(isa / "files", "sample.pdf")
-        count = remove_synthetic_data(self._ISA, tmp_path)
-        assert count == 1
-        assert not (isa / "files").exists()
+    # ── Images: removed for every variant ─────────────────────────────────────
 
-    def test_isa_removes_raw(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+    @pytest.mark.parametrize("variant", [_CFIHOS, _ISA, _INDUSTRY])
+    def test_removes_images_for_every_variant(self, tmp_path: Path, variant: str) -> None:
+        from setup_project import remove_dev_artifacts
 
-        isa = self._isa_dir(tmp_path)
-        self._make_files(isa / "raw", "db.Database.yaml")
-        count = remove_synthetic_data(self._ISA, tmp_path)
-        assert count == 1
-        assert not (isa / "raw").exists()
+        module_dir = self._module_dir(tmp_path, variant)
+        for name in ("views.png", "model.svg", "model.drawio", "explore.ipynb"):
+            (module_dir / name).write_text("artifact")
 
-    def test_isa_removes_transformations_and_workflows(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+        assert remove_dev_artifacts(variant, tmp_path) == 4
+        assert list(module_dir.iterdir()) == []
 
-        isa = self._isa_dir(tmp_path)
-        self._make_files(isa / "transformations", "tr.sql")
-        self._make_files(isa / "workflows", "wf.yaml")
-        count = remove_synthetic_data(self._ISA, tmp_path)
-        assert count == 2
-        assert not (isa / "transformations").exists()
-        assert not (isa / "workflows").exists()
+    def test_keeps_non_image_files(self, tmp_path: Path) -> None:
+        from setup_project import remove_dev_artifacts
 
-    def test_isa_no_op_when_not_installed(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+        module_dir = self._module_dir(tmp_path, self._ISA)
+        (module_dir / "README.md").write_text("docs")
+        (module_dir / "default.config.yaml").write_text("key: value")
 
-        assert remove_synthetic_data(self._ISA, tmp_path) == 0
+        assert remove_dev_artifacts(self._ISA, tmp_path) == 0
+        assert (module_dir / "README.md").exists()
+        assert (module_dir / "default.config.yaml").exists()
 
-    def test_cfihos_variant_does_not_touch_isa_dir(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+    def test_keeps_resource_directories(self, tmp_path: Path) -> None:
+        from setup_project import remove_dev_artifacts
 
-        isa = self._isa_dir(tmp_path)
-        self._make_files(isa / "files", "sample.pdf")
-        remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert (isa / "files").exists()
+        module_dir = self._module_dir(tmp_path, self._INDUSTRY)
+        self._make_files(module_dir / "data_modeling", "model.DataModel.yaml")
+        self._make_files(module_dir / "streams", "records.Stream.yaml")
+        self._make_files(module_dir / "auth", "admin.Group.yaml")
+        self._make_files(module_dir / "locations", "enterprise.LocationFilter.yaml")
 
-    # ── Image / diagram file removal ──────────────────────────────────────────
+        assert remove_dev_artifacts(self._INDUSTRY, tmp_path) == 0
+        for name in ("data_modeling", "streams", "auth", "locations"):
+            assert (module_dir / name).exists()
 
-    def test_removes_png_from_cfihos(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+    # ── CFIHOS model-generator toolkit ────────────────────────────────────────
 
-        cfihos = self._cfihos_dir(tmp_path)
-        (cfihos / "data_model_views.png").write_text("img")
-        (cfihos / "dm-workflow.png").write_text("img")
-        count = remove_synthetic_data(self._CFIHOS, tmp_path)
-        assert count == 2
-        assert not (cfihos / "data_model_views.png").exists()
-        assert not (cfihos / "dm-workflow.png").exists()
+    def test_removes_cfihos_model_config(self, tmp_path: Path) -> None:
+        from setup_project import remove_dev_artifacts
 
-    def test_removes_svg_from_isa(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+        module_dir = self._module_dir(tmp_path, self._CFIHOS)
+        self._make_files(module_dir / "cfihos_model_config", "pyproject.toml", "README.md")
+        self._make_files(module_dir / "cfihos_model_config" / "imgs", "hierarchy.png")
 
-        isa = self._isa_dir(tmp_path)
-        (isa / "diagram.svg").write_text("svg")
-        count = remove_synthetic_data(self._ISA, tmp_path)
-        assert count == 1
-        assert not (isa / "diagram.svg").exists()
+        assert remove_dev_artifacts(self._CFIHOS, tmp_path) == 3
+        assert not (module_dir / "cfihos_model_config").exists()
 
-    def test_data_modeling_dir_not_touched(self, tmp_path: Path) -> None:
-        from setup_project import remove_synthetic_data
+    def test_cfihos_model_config_only_removed_for_cfihos(self, tmp_path: Path) -> None:
+        """A stray toolkit directory under another model is not this variant's to delete."""
+        from setup_project import remove_dev_artifacts
 
-        isa = self._isa_dir(tmp_path)
-        self._make_files(isa / "data_modeling", "model.datamodel.yaml")
-        remove_synthetic_data(self._ISA, tmp_path)
-        assert (isa / "data_modeling").exists()
+        isa_dir = self._module_dir(tmp_path, self._ISA)
+        self._make_files(isa_dir / "cfihos_model_config", "pyproject.toml")
+
+        assert remove_dev_artifacts(self._ISA, tmp_path) == 0
+        assert (isa_dir / "cfihos_model_config").exists()
+
+    # ── Scope: only the selected variant, never the dumps ─────────────────────
+
+    def test_does_not_touch_other_models(self, tmp_path: Path) -> None:
+        from setup_project import remove_dev_artifacts
+
+        cfihos_dir = self._module_dir(tmp_path, self._CFIHOS)
+        isa_dir = self._module_dir(tmp_path, self._ISA)
+        (cfihos_dir / "views.png").write_text("img")
+        (isa_dir / "views.svg").write_text("img")
+
+        assert remove_dev_artifacts(self._ISA, tmp_path) == 1
+        assert (cfihos_dir / "views.png").exists()
+
+    def test_cdm_variant_removes_nothing(self, tmp_path: Path) -> None:
+        """No data model extension selected: stray model directories are left alone."""
+        from setup_project import remove_dev_artifacts
+
+        cfihos_dir = self._module_dir(tmp_path, self._CFIHOS)
+        (cfihos_dir / "views.png").write_text("img")
+        self._make_files(cfihos_dir / "cfihos_model_config", "pyproject.toml")
+
+        assert remove_dev_artifacts("cdm", tmp_path) == 0
+        assert (cfihos_dir / "views.png").exists()
+        assert (cfihos_dir / "cfihos_model_config").exists()
+
+    def test_never_touches_data_dump_modules(self, tmp_path: Path) -> None:
+        """The dump modules hold the sample data; the wizard reports them, never edits
+        them. An ISA project must leave cdf_isa_data_dump exactly as installed."""
+        from setup_project import remove_dev_artifacts
+
+        dump_dir = tmp_path / "modules" / "sourcesystem" / "cdf_isa_data_dump"
+        self._make_files(dump_dir / "upload_data", "assets.Manifest.yaml")
+        self._make_files(dump_dir / "transformations", "tr_isa.Transformation.sql")
+        (dump_dir / "isa_workflow.png").write_text("img")
+        self._module_dir(tmp_path, self._ISA)
+
+        assert remove_dev_artifacts(self._ISA, tmp_path) == 0
+        assert (dump_dir / "upload_data" / "assets.Manifest.yaml").exists()
+        assert (dump_dir / "transformations" / "tr_isa.Transformation.sql").exists()
+        assert (dump_dir / "isa_workflow.png").exists()
+
+    # ── Idempotence ───────────────────────────────────────────────────────────
+
+    def test_no_op_when_module_not_installed(self, tmp_path: Path) -> None:
+        from setup_project import remove_dev_artifacts
+
+        assert remove_dev_artifacts(self._CFIHOS, tmp_path) == 0
+
+    def test_idempotent(self, tmp_path: Path) -> None:
+        from setup_project import remove_dev_artifacts
+
+        module_dir = self._module_dir(tmp_path, self._CFIHOS)
+        (module_dir / "views.png").write_text("img")
+        self._make_files(module_dir / "cfihos_model_config", "pyproject.toml")
+
+        assert remove_dev_artifacts(self._CFIHOS, tmp_path) == 2
+        assert remove_dev_artifacts(self._CFIHOS, tmp_path) == 0
+
+    # ── Guards against the shipped modules drifting ───────────────────────────
+
+    def test_no_shipped_data_model_ships_sample_data(self) -> None:
+        """AT-238 moved ISA's sample data into sourcesystem/cdf_isa_data_dump, and the
+        CFIHOS dumps live there too, so no data model module ships ingestible content.
+
+        That premise is what lets remove_dev_artifacts stop at images and the generator
+        toolkit. If a model ever ships sample data again, this fails — decide then
+        whether the wizard removes it or only reports it.
+        """
+        sample_data_dirs = ("raw", "transformations", "workflows", "upload_data", "files")
+        offenders = [
+            f"{module_dir.name}/{name}"
+            for module_dir in sorted((REPO_ROOT / "modules" / "datamodels").iterdir())
+            if module_dir.is_dir()
+            for name in sample_data_dirs
+            if (module_dir / name).is_dir()
+        ]
+        assert offenders == []
+
+    def test_industry_module_ships_no_images(self) -> None:
+        """Nested images survive the cleanup (it globs the module root, not rglob), so
+        the industry module must not acquire any — the model it documents is the one the
+        Foundation pack installs by default."""
+        from setup_project import _DM_IMAGE_PATTERNS
+
+        module_dir = REPO_ROOT / "modules" / "datamodels" / "industry_domain_extension"
+        suffixes = {pattern.removeprefix("*") for pattern in _DM_IMAGE_PATTERNS}
+        nested = sorted(str(p.relative_to(module_dir)) for p in module_dir.rglob("*") if p.suffix in suffixes)
+        assert nested == []
+
+    def test_dev_artifact_dirs_name_known_variants(self) -> None:
+        """A typo'd key would never match a resolved variant, so it would never fire."""
+        from setup_project import _DEV_ARTIFACT_DIRS_BY_VARIANT, INGESTION_FOUNDATION_VARIABLES
+
+        assert set(_DEV_ARTIFACT_DIRS_BY_VARIANT) <= set(INGESTION_FOUNDATION_VARIABLES)
+
+    @pytest.mark.parametrize("variant", ["..", "../..", "rmdm", "isa_manufacturing_extension_search", ""])
+    def test_unknown_variant_is_a_no_op(self, tmp_path: Path, variant: str) -> None:
+        """``variant`` is joined onto a path. Only argparse choices constrain it today, so
+        the function rejects anything outside the known variants itself: '..' would
+        otherwise resolve to modules/ and glob every module's images."""
+        from setup_project import remove_dev_artifacts
+
+        datamodels = tmp_path / "modules" / "datamodels"
+        (datamodels / "rmdm").mkdir(parents=True)
+        (datamodels / "rmdm" / "views.png").write_text("img")
+        (tmp_path / "modules" / "stray.png").write_text("img")
+
+        assert remove_dev_artifacts(variant, tmp_path) == 0
+        assert (datamodels / "rmdm" / "views.png").exists()
+        assert (tmp_path / "modules" / "stray.png").exists()
+
+    def test_skips_a_directory_that_matches_an_image_pattern(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """glob() matches directories too, and unlink() raises on one. The count alone
+        does not prove the is_file() filter is doing the work — without it the OSError
+        handler would swallow the error and the count would still be 1 — so assert that
+        no warning was printed either."""
+        from setup_project import remove_dev_artifacts
+
+        module_dir = self._module_dir(tmp_path, self._ISA)
+        (module_dir / "assets.svg").mkdir()
+        (module_dir / "real.png").write_text("img")
+
+        assert remove_dev_artifacts(self._ISA, tmp_path) == 1
+        assert (module_dir / "assets.svg").is_dir()
+        assert not (module_dir / "real.png").exists()
+        assert "Could not remove" not in capsys.readouterr().out
+
+    def test_warns_and_continues_when_a_file_cannot_be_removed(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A locked or read-only file must not abort the wizard: _finalize_wizard has
+        already written config files, .env and deleted auth files by this point."""
+        from setup_project import remove_dev_artifacts
+
+        module_dir = self._module_dir(tmp_path, self._ISA)
+        (module_dir / "views.png").write_text("img")
+        (module_dir / "views.svg").write_text("img")
+        module_dir.chmod(0o500)  # read-only directory: unlink is refused, reads still work
+        try:
+            removed = remove_dev_artifacts(self._ISA, tmp_path)
+        finally:
+            module_dir.chmod(0o700)
+
+        assert removed == 0
+        out = capsys.readouterr().out
+        assert out.count("Could not remove") == 2
+        assert (module_dir / "views.png").exists()
+
+    def test_never_over_counts_a_partially_removed_directory(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """rmtree stops at the first error, leaving the tree half-deleted. Survivors
+        cannot be recounted: the cause is usually an unreadable subdirectory, which
+        rglob skips silently, so a recount would report files as removed that are still
+        on disk. The count must never exceed what actually went."""
+        from setup_project import remove_dev_artifacts
+
+        module_dir = self._module_dir(tmp_path, self._CFIHOS)
+        generator = module_dir / "cfihos_model_config"
+        self._make_files(generator, "pyproject.toml")
+        self._make_files(generator / "src", "main.py")
+        (generator / "src").chmod(0o000)
+        try:
+            removed = remove_dev_artifacts(self._CFIHOS, tmp_path)
+            survivors = sum(1 for p in generator.rglob("*") if p.is_file()) if generator.is_dir() else 0
+        finally:
+            (generator / "src").chmod(0o700)
+
+        assert "Partially removed" in capsys.readouterr().out
+        assert removed == 0, "a failed rmtree must not report files as removed"
+        assert generator.is_dir(), "the directory survives, so the summary must not imply otherwise"
+        assert survivors >= 0
+
+    def test_warns_when_a_mapped_directory_is_a_symlink(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """rmtree refuses a symlink. Reporting nothing would leave the link deployed with
+        the summary claiming a clean run."""
+        from setup_project import remove_dev_artifacts
+
+        module_dir = self._module_dir(tmp_path, self._CFIHOS)
+        real = tmp_path / "elsewhere"
+        self._make_files(real, "pyproject.toml")
+        (module_dir / "cfihos_model_config").symlink_to(real, target_is_directory=True)
+
+        assert remove_dev_artifacts(self._CFIHOS, tmp_path) == 0
+        assert "symbolic link" in capsys.readouterr().out
+        assert (real / "pyproject.toml").exists()
+
+    def test_dev_artifact_dirs_exist_in_the_shipped_modules(self) -> None:
+        """Each mapped directory is real: the entries that named directories AT-238 had
+        already deleted are exactly what this ticket removed."""
+        from setup_project import _DEV_ARTIFACT_DIRS_BY_VARIANT
+
+        for variant, dir_names in _DEV_ARTIFACT_DIRS_BY_VARIANT.items():
+            module_dir = REPO_ROOT / "modules" / "datamodels" / variant
+            assert module_dir.is_dir(), f"{variant} is mapped but not shipped"
+            for name in dir_names:
+                assert (module_dir / name).is_dir(), f"{variant}/{name} is mapped but not shipped"
+
+
+class TestListInstalledDataDumpModules:
+    """The wizard reports every installed *_data_dump module, not just the three in
+    DEMO_SOURCE_SYSTEM_MODULE_DIRS — the industry and ISA dumps are not in that tuple."""
+
+    def test_lists_every_installed_dump_sorted(self, tmp_path: Path) -> None:
+        from _pack_config import list_installed_data_dump_modules
+
+        sourcesystem = tmp_path / "modules" / "sourcesystem"
+        for name in ("cdf_sap_data_dump", "cdf_isa_data_dump", "cdf_pi_industry_data_dump"):
+            (sourcesystem / name).mkdir(parents=True)
+
+        assert list_installed_data_dump_modules(tmp_path) == [
+            "cdf_isa_data_dump",
+            "cdf_pi_industry_data_dump",
+            "cdf_sap_data_dump",
+        ]
+
+    def test_ignores_extractor_modules(self, tmp_path: Path) -> None:
+        from _pack_config import list_installed_data_dump_modules
+
+        sourcesystem = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem / "cdf_pi_extractor").mkdir(parents=True)
+        (sourcesystem / "cdf_sharepoint").mkdir(parents=True)
+
+        assert list_installed_data_dump_modules(tmp_path) == []
+
+    def test_ignores_files(self, tmp_path: Path) -> None:
+        from _pack_config import list_installed_data_dump_modules
+
+        sourcesystem = tmp_path / "modules" / "sourcesystem"
+        sourcesystem.mkdir(parents=True)
+        (sourcesystem / "notes_data_dump").write_text("not a module")
+
+        assert list_installed_data_dump_modules(tmp_path) == []
+
+    def test_empty_when_sourcesystem_missing(self, tmp_path: Path) -> None:
+        from _pack_config import list_installed_data_dump_modules
+
+        assert list_installed_data_dump_modules(tmp_path) == []
+
+    def test_covers_the_shipped_dump_modules(self) -> None:
+        """DEMO_SOURCE_SYSTEM_MODULE_DIRS lists only the three CFIHOS-shaped Demo dumps,
+        so the notice globs instead of reusing it. Exercised against the real repo, which
+        also pins that the ISA dump — the one AT-238 created — is reported."""
+        from _pack_config import DEMO_SOURCE_SYSTEM_MODULE_DIRS, list_installed_data_dump_modules
+
+        installed = list_installed_data_dump_modules(REPO_ROOT)
+        assert set(DEMO_SOURCE_SYSTEM_MODULE_DIRS) <= set(installed)
+        assert "cdf_isa_data_dump" in installed
+
+
+class TestWarnLegacySampleDataDirs:
+    """Removing the stale map means the cleanup no longer deletes the sample-data
+    directories a pre-AT-238 scaffold left in a data model module. Without this warning
+    an upgraded project would keep and deploy them silently, where the old wizard
+    removed them."""
+
+    def _module_dir(self, tmp_path: Path) -> Path:
+        d = tmp_path / "modules" / "datamodels" / "isa_manufacturing_extension"
+        d.mkdir(parents=True)
+        return d
+
+    def test_names_each_leftover_directory(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        from setup_project import _warn_legacy_sample_data_dirs
+
+        module_dir = self._module_dir(tmp_path)
+        (module_dir / "raw").mkdir()
+        (module_dir / "transformations").mkdir()
+
+        _warn_legacy_sample_data_dirs("isa_manufacturing_extension", tmp_path)
+
+        out = capsys.readouterr().out
+        assert "modules/datamodels/isa_manufacturing_extension/raw" in out
+        assert "modules/datamodels/isa_manufacturing_extension/transformations" in out
+
+    def test_does_not_delete_them(self, tmp_path: Path) -> None:
+        """Reporting only: a directory the current module does not define is not this
+        script's to remove."""
+        from setup_project import _warn_legacy_sample_data_dirs
+
+        module_dir = self._module_dir(tmp_path)
+        (module_dir / "raw").mkdir()
+        (module_dir / "raw" / "db.Database.yaml").write_text("x")
+
+        _warn_legacy_sample_data_dirs("isa_manufacturing_extension", tmp_path)
+
+        assert (module_dir / "raw" / "db.Database.yaml").exists()
+
+    def test_silent_for_a_current_module(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        from setup_project import _warn_legacy_sample_data_dirs
+
+        module_dir = self._module_dir(tmp_path)
+        (module_dir / "data_modeling").mkdir()
+        (module_dir / "auth").mkdir()
+
+        _warn_legacy_sample_data_dirs("isa_manufacturing_extension", tmp_path)
+
+        assert capsys.readouterr().out == ""
+
+    def test_silent_for_an_unknown_variant(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        from setup_project import _warn_legacy_sample_data_dirs
+
+        module_dir = self._module_dir(tmp_path)
+        (module_dir / "raw").mkdir()
+
+        _warn_legacy_sample_data_dirs("..", tmp_path)
+
+        assert capsys.readouterr().out == ""
+
+    def test_shipped_modules_trigger_no_warning(self) -> None:
+        """The premise: no shipped model carries these any more, so the warning only ever
+        fires on an old scaffold."""
+        from setup_project import _LEGACY_SAMPLE_DATA_DIRS, INGESTION_FOUNDATION_VARIABLES
+
+        for variant in INGESTION_FOUNDATION_VARIABLES:
+            module_dir = REPO_ROOT / "modules" / "datamodels" / variant
+            if not module_dir.is_dir():
+                continue
+            present = [name for name in _LEGACY_SAMPLE_DATA_DIRS if (module_dir / name).is_dir()]
+            assert present == [], f"{variant} ships {present} — the AT-237 premise no longer holds"
+
+
+class TestNotifyDataDumpModules:
+    """Replaces the synthetic-data prompt: the wizard no longer offers to delete sample
+    data it cannot reach — it says which dump modules are installed and leaves them."""
+
+    def test_names_every_installed_dump(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        from setup_project import _notify_data_dump_modules
+
+        sourcesystem = tmp_path / "modules" / "sourcesystem"
+        for name in ("cdf_isa_data_dump", "cdf_sharepoint_data_dump"):
+            (sourcesystem / name).mkdir(parents=True)
+
+        _notify_data_dump_modules(tmp_path)
+
+        listed = [line.strip() for line in capsys.readouterr().out.splitlines() if line.startswith("  - ")]
+        assert listed == [
+            "- modules/sourcesystem/cdf_isa_data_dump",
+            "- modules/sourcesystem/cdf_sharepoint_data_dump",
+        ]
+
+    def test_path_is_relative_to_the_pack_root(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        """Paths are pack-root relative, matching every other path the wizard prints: with
+        default_organization_dir set, the org directory is the root they are relative to,
+        not a prefix in the output."""
+        from setup_project import _notify_data_dump_modules
+
+        (tmp_path / "cdf.toml").write_text('[cdf]\ndefault_organization_dir = "my_org"\n')
+        (tmp_path / "my_org" / "modules" / "sourcesystem" / "cdf_sap_data_dump").mkdir(parents=True)
+
+        _notify_data_dump_modules(tmp_path)
+
+        out = capsys.readouterr().out
+        assert "  - modules/sourcesystem/cdf_sap_data_dump" in out
+        assert "my_org" not in out
+
+    def test_scopes_the_claim_to_the_cleanup(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        """Other steps do edit dump modules — remove_redundant_diagram_annotation deletes
+        from cdf_sharepoint_data_dump, and patch_data_dump_upload_data_spaces rewrites
+        manifests — so the notice must not claim the script leaves them untouched."""
+        from setup_project import _notify_data_dump_modules
+
+        (tmp_path / "modules" / "sourcesystem" / "cdf_sap_data_dump").mkdir(parents=True)
+
+        _notify_data_dump_modules(tmp_path)
+
+        out = capsys.readouterr().out
+        assert "not removed by this script's cleanup" in out
+        assert "does not modify" not in out
+
+    def test_silent_when_no_dump_installed(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        from setup_project import _notify_data_dump_modules
+
+        (tmp_path / "modules" / "sourcesystem" / "cdf_pi_extractor").mkdir(parents=True)
+
+        _notify_data_dump_modules(tmp_path)
+
+        assert capsys.readouterr().out == ""
 
 
 # ── setup_project — diagram-annotation redundancy ─────────────────────────────
@@ -2697,6 +3595,13 @@ class TestDetectDataModelVariant:
         (data_models_dir / "isa_manufacturing_extension").mkdir(parents=True)
         assert detect_data_model_variant(data_models_dir) == "isa_manufacturing_extension"
 
+    def test_industry_extension_detected(self, tmp_path: Path) -> None:
+        from _pack_config import detect_data_model_variant
+
+        data_models_dir = tmp_path / "modules" / "datamodels"
+        (data_models_dir / "industry_domain_extension").mkdir(parents=True)
+        assert detect_data_model_variant(data_models_dir) == "industry_domain_extension"
+
     def test_multiple_known_extensions_raise(self, tmp_path: Path) -> None:
         from _pack_config import detect_data_model_variant
 
@@ -2824,6 +3729,21 @@ class TestResolvePackKind:
         sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
         assert resolve_pack_kind("isa_manufacturing_extension", sourcesystem_dir) == "foundation"
 
+    def test_industry_is_always_foundation_never_prompts(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """dp:industry_quickstart's sample modules carry their own workflows and spaces
+        instead of the Demo pack's cdf_ingestion pipeline, so they are not a Demo signal
+        — an industry project must resolve to Foundation without prompting."""
+        import setup_project
+        from setup_project import resolve_pack_kind
+
+        def _fail_if_prompted() -> str:
+            raise AssertionError("must not prompt for the industry domain model")
+
+        monkeypatch.setattr(setup_project, "_prompt_pack_kind", _fail_if_prompted)
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
+        assert resolve_pack_kind("industry_domain_extension", sourcesystem_dir) == "foundation"
+
 
 class TestExitIfDemoHasNoSourceSystemModules:
     """Demo pack setup needs the data-dump modules + cdf_ingestion to populate the
@@ -2887,6 +3807,15 @@ class TestResolvePackKindForCheck:
         # Sourcesystem dir missing entirely -> would raise SystemExit for any other variant.
         sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
         assert resolve_pack_kind_for_check("isa_manufacturing_extension", sourcesystem_dir) == "foundation"
+
+    def test_industry_is_always_foundation_never_ambiguous(self, tmp_path: Path) -> None:
+        """--check must not hard-fail in CI for an industry project, which has neither
+        extractor nor Demo-pack data-dump modules installed."""
+        from setup_project import resolve_pack_kind_for_check
+
+        sourcesystem_dir = tmp_path / "modules" / "sourcesystem"
+        (sourcesystem_dir / "cdf_sap_industry_data_dump").mkdir(parents=True)
+        assert resolve_pack_kind_for_check("industry_domain_extension", sourcesystem_dir) == "foundation"
 
 
 class TestWarnIfNoEmail:
@@ -3117,15 +4046,74 @@ class TestEnvironmentValidationType:
         assert ENVIRONMENT_VALIDATION_TYPE["prod"] == "prod"
 
 
+# ── setup_project — --check auth enumeration ──────────────────────────────────
+
+
+class TestRunCheckRedundantAuth:
+    """--check must flag every redundant group file the wizard would delete, not only
+    the contextualization ones."""
+
+    def _project(self, tmp_path: Path, variant: str) -> None:
+        (tmp_path / "modules" / "datamodels" / variant).mkdir(parents=True)
+        (tmp_path / "modules" / "sourcesystem").mkdir(parents=True)
+
+    def _auth_file(self, tmp_path: Path, rel: str) -> Path:
+        path = tmp_path / "modules" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("name: group\n")
+        return path
+
+    def test_fails_on_a_leftover_group_for_the_selected_model(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        from setup_project import _run_check
+
+        self._project(tmp_path, "industry_domain_extension")
+        self._auth_file(tmp_path, "datamodels/industry_domain_extension/auth/ingestion.Group.yaml")
+        with pytest.raises(SystemExit) as excinfo:
+            _run_check("industry_domain_extension", tmp_path)
+        assert excinfo.value.code == 1
+        out = capsys.readouterr().out
+        assert "Redundant auth file(s) still present" in out
+        assert "modules/datamodels/industry_domain_extension/auth/ingestion.Group.yaml" in out
+
+    def test_passes_on_a_group_belonging_to_an_unselected_model(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The cleanup keeps that model's groups, so the check must not demand them gone."""
+        from setup_project import _run_check
+
+        self._project(tmp_path, "industry_domain_extension")
+        (tmp_path / "modules" / "datamodels" / "cfihos_oil_and_gas_extension").mkdir(parents=True)
+        self._auth_file(
+            tmp_path,
+            "datamodels/cfihos_oil_and_gas_extension/auth/gp_cdf_owner_cfihos_oil_gas_data_model.group.yaml",
+        )
+        _run_check("industry_domain_extension", tmp_path)
+        assert "Redundant auth file(s) still present" not in capsys.readouterr().out
+
+
 # ── setup_project — stale key removal ─────────────────────────────────────────
 
 
 class TestStaleKeyRemoval:
-    def test_owner_source_id_in_stale_keys(self) -> None:
-        from setup_project import _STALE_CTX_KEYS
+    def test_owner_source_id_stale_for_the_cfihos_variant_only(self) -> None:
+        """CFIHOS's source IDs are stale when CFIHOS is the selected model — its groups
+        are then removed — and must survive when another model is selected."""
+        from setup_project import _stale_config_keys
 
-        assert any("owner_source_id" in k for k in _STALE_CTX_KEYS)
-        assert any("read_source_id" in k for k in _STALE_CTX_KEYS)
+        selected = _stale_config_keys("cfihos_oil_and_gas_extension")
+        assert any("owner_source_id" in k for k in selected)
+        assert any("read_source_id" in k for k in selected)
+
+        other = _stale_config_keys("industry_domain_extension")
+        assert not any("owner_source_id" in k for k in other)
+        assert not any("read_source_id" in k for k in other)
+
+    def test_unknown_variant_removes_no_source_ids(self) -> None:
+        from setup_project import _STALE_CTX_KEYS, _stale_config_keys
+
+        assert _stale_config_keys(None) == _STALE_CTX_KEYS
 
     def test_reserved_word_prefix_in_stale_keys(self) -> None:
         from setup_project import _STALE_CTX_KEYS
@@ -3162,6 +4150,37 @@ class TestStaleKeyRemoval:
         assert "sol_consumer_source_id: s1" in content
         for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator"):
             assert f"{key}_source_id" not in content
+
+    def test_stale_industry_source_id_keys_removed_from_config(self, tmp_path: Path) -> None:
+        """The industry modules' own group source IDs reference env vars the foundation
+        wizard never sets; their auth files are removed as redundant, so the keys must go
+        too or ``cdf build`` fails on the undefined variable."""
+        from setup_project import _write_config_update, build_overlay
+
+        p = tmp_path / "config.dev.yaml"
+        p.write_text(
+            textwrap.dedent("""\
+            environment:
+              project: acme-dev
+            variables:
+              modules:
+                industry_domain_extension:
+                  admin_source_id: ${ADMIN_GROUP_SOURCE_ID}
+                  dom_producer_source_id: ${DOM_PRODUCER_GROUP_SOURCE_ID}
+                  ingestion_source_id: ${INGESTION_GROUP_SOURCE_ID}
+                  operator_source_id: ${OPERATOR_GROUP_SOURCE_ID}
+                  instance_space: inst_location
+                industry_domain_extension_search:
+                  sol_consumer_source_id: ${SOL_CONSUMER_GROUP_SOURCE_ID}
+        """)
+        )
+        overlay = build_overlay("industry_domain_extension", "dev", "", [])
+        _write_config_update(p, "acme-dev", overlay)
+        modules = yaml.safe_load(p.read_text())["variables"]["modules"]
+        assert set(modules["industry_domain_extension"]) == {"instance_space"}
+        # Its own source id is stale too; the wizard leaves the search module only the
+        # instance_space it writes (this repo has the search module installed).
+        assert set(modules["industry_domain_extension_search"]) == {"instance_space"}
 
     def test_cdf_ingestion_group_source_id_in_stale_keys(self) -> None:
         from setup_project import _STALE_CTX_KEYS
@@ -3210,7 +4229,6 @@ class TestFinalizeWizardCicdGeneration:
             variant="cdm",
             site="",
             pack_kind=pack_kind,
-            keep_synthetic=True,
             env_dirty=False,
             changed_count=0,
             repo_root=tmp_path,
@@ -3224,3 +4242,36 @@ class TestFinalizeWizardCicdGeneration:
     def test_skipped_for_demo(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         calls = self._finalize(tmp_path, monkeypatch, "demo")
         assert calls == []
+
+
+class TestFinalizeWizardDevArtifactCleanup:
+    """The removed prompt was never offered on a Demo project, so a Demo project never
+    lost its diagrams or the CFIHOS model generator. Dropping the prompt must not change
+    that: the Demo pack exists to be explored, and its module READMEs embed those images.
+    """
+
+    def _cleanup_calls(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pack_kind: str) -> list[str]:
+        import setup_project
+
+        calls: list[str] = []
+        monkeypatch.setattr(setup_project, "_run_cicd_wizard", lambda pack_root: [])
+        monkeypatch.setattr(
+            setup_project, "remove_dev_artifacts", lambda variant, repo_root: calls.append(variant) or 0
+        )
+        setup_project._finalize_wizard(
+            tmp_path,
+            (),
+            variant="cfihos_oil_and_gas_extension",
+            site="",
+            pack_kind=pack_kind,
+            env_dirty=False,
+            changed_count=0,
+            repo_root=tmp_path,
+        )
+        return calls
+
+    def test_cleans_up_on_foundation(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert self._cleanup_calls(tmp_path, monkeypatch, "foundation") == ["cfihos_oil_and_gas_extension"]
+
+    def test_leaves_the_demo_pack_alone(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert self._cleanup_calls(tmp_path, monkeypatch, "demo") == []

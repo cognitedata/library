@@ -1,0 +1,69 @@
+space: {{ enterprise_space }}
+externalId: ControlModule
+name: Control module
+description: The lowest level grouping of equipment in the physical model that can carry out basic
+  control. This term applies to both the physical equipment and the equipment entity.
+usedFor: node
+properties:
+  controlModuleId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: controlModuleId
+    description: "Unique identifier for the control module entity, conforming to ISA-88 Level 1-2 control hierarchy standards."
+  controlType:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: controlType
+    description: "Classification of the control module according to its control function type, following ISA-88 control module classifications."
+  controllerAddress:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: controllerAddress
+    description: "Address or identifier of the controller or control system where the control module is implemented."
+  equipmentModule:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: equipmentModule
+    description: "Reference to the EquipmentModule entity that contains or uses this control module."
+indexes:
+  controlModuleIdIndex:
+    properties:
+    - controlModuleId
+    cursorable: true
+    indexType: btree
+  controlTypeIndex:
+    properties:
+    - controlType
+    cursorable: true
+    indexType: btree
+  equipmentModuleIndex:
+    properties:
+    - equipmentModule
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

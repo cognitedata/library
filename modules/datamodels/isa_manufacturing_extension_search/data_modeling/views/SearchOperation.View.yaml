@@ -1,15 +1,36 @@
-space: "{{search_space}}"
-externalId: Operation
+space: "{{ search_space }}"
+externalId: SearchOperation
 name: Operation
-description: Search-optimized operation view. Maps to enterprise Operation and CogniteActivity containers.
-  algorithm necessary for the initiation, organization, and control of phases.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+description: >
+  Search-optimized operation view. Maps to the enterprise Operation and CogniteActivity containers. An
+  operation is a procedural element that groups phases and the algorithm necessary for their initiation,
+  organization, and control. [ISA-88]
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   assets:
     container:
       space: cdf_cdm
@@ -18,15 +39,14 @@ properties:
     containerPropertyIdentifier: assets
     name: Assets
     description: >
-      Collection of ISA Asset entities associated with this work order, enabling asset-centric
-      work order queries and asset activity tracking. Assets linked through this relationship
-      represent the assets that are the subject of the work order activities. This relationship
-      follows ISA-95 asset-to-activity mapping principles and enables integration between asset
-      management systems and work management systems. [ISA-95 Level 3]
+      Collection of ISA Asset entities associated with this operation, enabling asset-centric
+      operation queries and asset activity tracking. Assets linked through this relationship
+      represent the assets the operation acts on during batch execution. This relationship follows
+      ISA-95 asset-to-activity mapping principles. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: ISAAsset
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchISAAsset
+      version: "{{ dm_search_version }}"
       type: view
   equipment:
     container:
@@ -36,15 +56,14 @@ properties:
     containerPropertyIdentifier: equipment
     name: Equipment
     description: >
-      Reference to the Equipment entity that is the subject of this work order, establishing the
-      relationship between work orders and equipment. The equipment relationship enables navigation
-      from work order to equipment level, supporting equipment-centric work order queries and
-      equipment maintenance tracking. This relationship is essential for equipment maintenance,
-      repair, and operational activities. [ISA-88, ISA-95 Level 3]
+      Equipment entities used to execute this operation, establishing the relationship between
+      operations and equipment. The equipment relationship enables navigation from operation to
+      equipment level, supporting equipment-centric operation queries and equipment utilization
+      analysis during batch execution. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: Equipment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchEquipment
+      version: "{{ dm_search_version }}"
       type: view
   timeSeries:
     container:
@@ -52,21 +71,37 @@ properties:
       externalId: CogniteActivity
       type: container
     containerPropertyIdentifier: timeSeries
-    name: TimeSeries
+    name: Time series
     description: >
-      Collection of time series data associated with this work order, enabling real-time and
-      historical process data acquisition related to work order execution. Time series may include
-      sensor readings, process measurements, equipment status, and performance metrics during work
-      execution. This relationship follows ISA-95 data acquisition standards for process data and
-      enables work order performance analysis and condition monitoring. [ISA-95 Level 3]
+      Collection of time series data associated with this operation, enabling real-time and
+      historical process data acquisition related to operation execution. Time series may include
+      sensor readings, process measurements, equipment status, and performance metrics during the
+      operation. This relationship follows ISA-95 data acquisition standards for process data and
+      enables operation performance analysis and condition monitoring. [ISA-88, ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: ISATimeSeries
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchISATimeSeries
+      version: "{{ dm_search_version }}"
       type: view
+  startTime:
+    name: Start time
+    description: Actual start time of the operation. Charts uses startTime and endTime to show the operation as an event.
+    container:
+      space: cdf_cdm
+      externalId: CogniteSchedulable
+      type: container
+    containerPropertyIdentifier: startTime
+  endTime:
+    name: End time
+    description: Actual end time of the operation.
+    container:
+      space: cdf_cdm
+      externalId: CogniteSchedulable
+      type: container
+    containerPropertyIdentifier: endTime
   operationId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Operation
       type: container
     containerPropertyIdentifier: operationId
@@ -83,7 +118,7 @@ properties:
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Operation Name
+    name: Operation name
     description: >
       Human-readable name for the operation, typically describing the processing task or function
       (e.g., "Heating Operation", "Reaction Operation", "Separation Operation"). The operationName
@@ -92,11 +127,11 @@ properties:
       control system displays, batch records, and operational documentation. [ISA-88]
   unitProcedure:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Operation
       type: container
     containerPropertyIdentifier: unitProcedure
-    name: Unit Procedure
+    name: Unit procedure
     description: >
       Reference to the UnitProcedure entity that contains this operation, establishing the ISA-88
       hierarchical relationship where unit procedures contain operations. The unitProcedure
@@ -105,13 +140,13 @@ properties:
       how operations contribute to unit procedure execution and batch execution within specific units.
       [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: UnitProcedure
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchUnitProcedure
+      version: "{{ dm_search_version }}"
       type: view
   batch:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Operation
       type: container
     containerPropertyIdentifier: batch
@@ -123,17 +158,17 @@ properties:
       This relationship is essential for understanding how operations contribute to batch execution
       and enables operational-level batch data analysis. [ISA-88]
     source:
-      space: "{{search_space}}"
-      externalId: Batch
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchBatch
+      version: "{{ dm_search_version }}"
       type: view
   sequenceNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: Operation
       type: container
     containerPropertyIdentifier: sequenceNumber
-    name: Sequence Number
+    name: Sequence number
     description: >
       Numeric value indicating the order or sequence in which this operation should be executed
       within the unit procedure, following ISA-88 operation sequencing standards. The sequenceNumber
@@ -143,15 +178,15 @@ properties:
   # Reverse relationships
   phases:
     source:
-      space: "{{search_space}}"
-      externalId: Phase
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchPhase
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: Phase
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchPhase
+        version: "{{ dm_search_version }}"
         type: view
       identifier: operation
     name: Phases

@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* Testing */
+    "types": [
+      "vitest/globals",
+      "@testing-library/jest-dom",
+      "@testing-library/jest-dom/vitest",
+      "node"
+    ],
+
+    /* Path aliases (relative to this config; `baseUrl` is a hard error in TypeScript 7) */
+    "paths": {
+      "@/*": ["./src/*"],
+      "@app.json": ["./app.json"]
+    }
+  },
+  "include": ["src"],
+  "exclude": ["src/build-script.test.ts"]
+}

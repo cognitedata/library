@@ -1,0 +1,178 @@
+space: {{ enterprise_space }}
+externalId: QualityResult
+name: Quality result
+description: Quality test results and analytical data for materials and batches
+usedFor: node
+properties:
+  qualityResultId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: qualityResultId
+    description: "Unique identifier for the quality result entity, conforming to ISA-95 Level 3 quality management standards."
+  testName:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: testName
+    description: "Human-readable name for the quality test, typically describing the test type or measurement (e.g., \"pH Test\", \"Viscosity Test\", \"Purity Test\", \"Microbial Count\")."
+  testMethod:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: testMethod
+    description: "Reference to the standard test method or procedure used to perform the quality test, enabling test method traceability and compliance verification."
+  batch:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: batch
+    description: "Reference to the Batch entity that this quality result is associated with, establishing the relationship between quality results and batch execution."
+  materialLot:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: materialLot
+    description: "Reference to the MaterialLot entity that this quality result is associated with, establishing the relationship between quality results and material lots."
+  resultValue:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: resultValue
+    description: "Numeric value of the quality test result, expressed in the unit of measure specified by unitOfMeasure."
+  resultText:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: resultText
+    description: "Textual value of the quality test result, used for non-numeric test results or discrete outcomes (e.g., \"Pass\", \"Fail\", \"Acceptable\", \"Unacceptable\", \"Within Specification\")."
+  unitOfMeasure:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unitOfMeasure
+    description: "The unit of measure for the resultValue, conforming to standard unit of measure conventions (e.g., \"pH\", \"cP\", \"%\", \"CFU/mL\")."
+  specificationMin:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: specificationMin
+    description: "The minimum acceptable value for the quality test result, expressed as a numeric value in the specified unitOfMeasure."
+  specificationMax:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: specificationMax
+    description: "The maximum acceptable value for the quality test result, expressed as a numeric value in the specified unitOfMeasure."
+  testDate:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: testDate
+    description: "Date when the quality test was performed, enabling temporal analysis of quality data and test result traceability."
+  analyst:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: analyst
+    description: "Reference to the Personnel entity who performed or verified the quality test, establishing accountability and traceability for quality testing."
+  status:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: status
+    description: "Current status of the quality result according to quality management lifecycle."
+indexes:
+  qualityResultIdIndex:
+    properties:
+    - qualityResultId
+    cursorable: true
+    indexType: btree
+  testNameIndex:
+    properties:
+    - testName
+    cursorable: true
+    indexType: btree
+  statusIndex:
+    properties:
+    - status
+    cursorable: true
+    indexType: btree
+  testDateIndex:
+    properties:
+    - testDate
+    cursorable: true
+    indexType: btree
+  statusTestDateIndex:
+    properties:
+    - status
+    - testDate
+    cursorable: true
+    indexType: btree
+  batchIndex:
+    properties:
+    - batch
+    cursorable: true
+    indexType: btree
+  materialLotIndex:
+    properties:
+    - materialLot
+    cursorable: true
+    indexType: btree
+  analystIndex:
+    properties:
+    - analyst
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

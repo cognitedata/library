@@ -1,0 +1,6 @@
+- externalId: "{{ dataset_external_id }}"
+  name: "{{ dataset_name }}"
+  description: Dataset for the ISA manufacturing domain model, transformations and workflow.
+  writeProtected: false
+  metadata:
+    origin: cognite-toolkit

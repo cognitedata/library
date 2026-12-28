@@ -31,7 +31,7 @@ There is **no** search view for `AlarmEvent` — read alarms through the enterpr
 
 Search consumers need **both** `dataModelsAcl` READ on `cdf_cdm` and `dataModelInstancesAcl` READ on `{{ instance_space }}`. `{{ sol_consumer_group_name }}` already grants that pair. Security categories (`sc_*`) do not gate these instances.
 
-`consumer_industry_sol_*` is an add-on to foundation `consumer_all_*`, not a replacement.
+`consumer_industry_sol_*` is an add-on to foundation `consumer_all_*`, not a replacement — except in a `dp:foundation` project, where `setup_project.py` removes this module's `sol_consumer` group as redundant and the foundation `consumer_all_*` persona covers it. `SOL_CONSUMER_GROUP_SOURCE_ID` is then not needed.
 
 ### What each view maps
 
@@ -75,7 +75,9 @@ cdf modules add
 # select dp:models → industry_domain_extension_search
 ```
 
-`enterprise_space` and `instance_space` in `config.<env>.yaml` must match the values used by `industry_domain_extension`; the Search views map containers in that space and the location filter reads that instance space. Set `SOL_CONSUMER_GROUP_SOURCE_ID` in `.env` for `{{ sol_consumer_group_name }}`.
+Also available from **`dp:foundation`** alongside the enterprise module — see [Choosing a data model](../../common/cdf_project_foundation/README.md#choosing-a-data-model). The foundation setup wizard writes `instance_space` here to match the enterprise module.
+
+`enterprise_space` and `instance_space` in `config.<env>.yaml` must match the values used by `industry_domain_extension`; the Search views map containers in that space and the location filter reads that instance space. Set `SOL_CONSUMER_GROUP_SOURCE_ID` in `.env` for `{{ sol_consumer_group_name }}` — not needed in a `dp:foundation` project, where the wizard removes that group (see [Overview](#overview)).
 
 ### Validation
 

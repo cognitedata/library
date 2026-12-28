@@ -79,12 +79,17 @@ def handle(data: dict[str, object], function_call_info: dict[str, object], clien
         logger_instance.info(
             format_promote_config(config_instance, stage_input.extraction_pipeline_ext_id), section="START"
         )
+        deadline = start_time + timedelta(minutes=FUNCTION_TIME_BUDGET_MINUTES)
+        promote_service.delete_leftover_rejected_edges(deadline)
         # Loop up to 7 minutes; serverless functions max out at ~10 minutes.
-        while datetime.now(UTC) - start_time < timedelta(minutes=FUNCTION_TIME_BUDGET_MINUTES):
+        while datetime.now(UTC) < deadline:
             logger_instance.start_run()
             result: str | None = promote_service.run()
             if result == "Done":
                 logger_instance.info("No more candidates to process. Exiting.", section="END")
+                break
+            if result == "Blocked":
+                logger_instance.warning("CDF refuses deletes (soft-deleted instance limit). Exiting.", section="END")
                 break
             # Log batch report and pause between batches
             logger_instance.info(tracker_instance.generate_local_report(), section="START")
@@ -147,12 +152,18 @@ def run_locally(config_file: dict[str, str], log_path: str | None = None) -> Non
         logger_instance.info(
             format_promote_config(config_instance, config_file["ExtractionPipelineExtId"]), section="START"
         )
+        promote_service.delete_leftover_rejected_edges(
+            datetime.now(UTC) + timedelta(minutes=FUNCTION_TIME_BUDGET_MINUTES)
+        )
         # Loop up to 7 minutes; serverless functions max out at ~10 minutes.
         while True:
             logger_instance.start_run()
             result: str | None = promote_service.run()
             if result == "Done":
                 logger_instance.info("No more candidates to process. Exiting.", section="END")
+                break
+            if result == "Blocked":
+                logger_instance.warning("CDF refuses deletes (soft-deleted instance limit). Exiting.", section="END")
                 break
             # Log batch report and pause between batches
             logger_instance.info(tracker_instance.generate_local_report(), section="START")

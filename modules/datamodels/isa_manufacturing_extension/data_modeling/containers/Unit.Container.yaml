@@ -1,0 +1,81 @@
+space: {{ enterprise_space }}
+externalId: Unit
+name: Unit
+description: A collection of associated control modules and/or equipment modules and other process
+  equipment in which one or more major processing activities can be conducted. Units are presumed to
+  operate on only one batch at a time. Units operate relatively independently of one another. This
+  term applies to both the physical equipment and the equipment entity. Examples of major processing
+  activities are react, crystallize, and make a solution.
+usedFor: node
+properties:
+  unitId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: unitId
+    description: "Unique identifier for the unit entity, conforming to ISA-88 Equipment Model standards."
+  unitClass:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unitClass
+    description: "Classification of the unit according to its functional class or processing capability, following ISA-88 unit classifications."
+  capacity:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: capacity
+    description: "The maximum processing capacity or throughput of the unit, expressed as a numeric value."
+  capacityUnit:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: capacityUnit
+    description: "The unit of measure for the capacity value, conforming to standard unit of measure conventions (e.g., \"kg\", \"L\", \"m³/h\", \"kW\")."
+  processCell:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: processCell
+    description: "Reference to the parent ProcessCell entity that contains this unit, establishing the ISA-95 Level 4 hierarchical relationship."
+indexes:
+  unitIdIndex:
+    properties:
+    - unitId
+    cursorable: true
+    indexType: btree
+  unitClassIndex:
+    properties:
+    - unitClass
+    cursorable: true
+    indexType: btree
+  processCellIndex:
+    properties:
+    - processCell
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteAsset:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteAsset
+      type: container

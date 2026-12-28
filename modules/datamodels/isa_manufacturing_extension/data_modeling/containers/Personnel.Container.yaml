@@ -1,0 +1,58 @@
+space: {{ enterprise_space }}
+externalId: Personnel
+name: Personnel
+description: Person involved in manufacturing operations
+usedFor: node
+properties:
+  personnelId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: personnelId
+    description: "Unique identifier for the personnel entity, conforming to ISA-95 Level 3 personnel management standards."
+  role:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: role
+    description: "Classification or job role of the personnel within the manufacturing organization, following ISA-95 personnel role classifications."
+  site:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: site
+    description: "Reference to the Site entity where this personnel is primarily assigned or located, establishing the ISA-95 Level 4 hierarchical relationship."
+indexes:
+  personnelIdIndex:
+    properties:
+    - personnelId
+    cursorable: true
+    indexType: btree
+  roleIndex:
+    properties:
+    - role
+    cursorable: true
+    indexType: btree
+  siteIndex:
+    properties:
+    - site
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

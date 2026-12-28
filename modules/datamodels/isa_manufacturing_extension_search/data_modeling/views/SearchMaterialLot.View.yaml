@@ -1,23 +1,42 @@
-space: "{{search_space}}"
-externalId: MaterialLot
-name: MaterialLot
+space: "{{ search_space }}"
+externalId: SearchMaterialLot
+name: Material lot
 description: A unique amount of material having a set of common traits. Some examples of common
   traits are material source, the master recipe used to produce the material, and distinct
   physical properties.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{ dm_search_version }}"
 properties:
+  description:
+    name: Description
+    description: "CONTRACT: Description from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: description
+  tags:
+    name: Tags
+    description: "CONTRACT: Text labels from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: tags
+  aliases:
+    name: Aliases
+    description: "CONTRACT: Alternative names from CogniteDescribable."
+    container:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container
+    containerPropertyIdentifier: aliases
   name:
     container:
       space: cdf_cdm
       externalId: CogniteDescribable
       type: container
     containerPropertyIdentifier: name
-    name: Material Lot Name
+    name: Material lot name
     description: >
       Human-readable name for the material lot, typically representing the material lot's common name,
       lot number, or other identifying information. The materialLotName follows ISA-95 material lot
@@ -27,11 +46,11 @@ properties:
       to ensure consistency across the enterprise. [ISA-95 Level 3]
   materialLotId:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: MaterialLot
       type: container
     containerPropertyIdentifier: materialLotId
-    name: Material Lot ID
+    name: Material lot ID
     description: >
       Unique identifier for the material lot entity, conforming to ISA-95 Level 3 material lot
       tracking standards. A material lot represents a specific lot or batch of a material, enabling
@@ -42,11 +61,11 @@ properties:
       [ISA-95 Level 3]
   material:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: MaterialLot
       type: container
     containerPropertyIdentifier: material
-    name: Materials
+    name: Material
     description: >
       Reference to the Material entity that this lot represents, establishing the relationship
       between the material master and specific material lots. The material relationship enables
@@ -54,17 +73,17 @@ properties:
       quality requirements, and material handling procedures. This relationship is essential for
       lot-level material management and traceability. [ISA-95 Level 3]
     source:
-      space: "{{search_space}}"
-      externalId: Material
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchMaterial
+      version: "{{ dm_search_version }}"
       type: view
   lotNumber:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: MaterialLot
       type: container
     containerPropertyIdentifier: lotNumber
-    name: Lot Number
+    name: Lot number
     description: >
       Human-readable lot number or identifier assigned to the material lot, typically used for
       operational reference and displayed on material labels, certificates, and documentation.
@@ -75,11 +94,11 @@ properties:
       prevent confusion. [ISA-95 Level 3]
   manufactureDate:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: MaterialLot
       type: container
     containerPropertyIdentifier: manufactureDate
-    name: Manufacture Date
+    name: Manufacture date
     description: >
       Date when the material lot was manufactured or produced, enabling age-based material
       management and shelf-life tracking. The manufactureDate is critical for materials with
@@ -87,35 +106,35 @@ properties:
       date enables calculation of material age, remaining shelf life, and supports first-in-first-out
       (FIFO) inventory management strategies. The manufactureDate is essential for regulatory
       compliance and quality assurance in industries with material aging requirements. [ISA-95 Level 3]
-  quality_results:
+  qualityResults:
     source:
-      space: "{{search_space}}"
-      externalId: QualityResult
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchQualityResult
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: QualityResult
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchQualityResult
+        version: "{{ dm_search_version }}"
         type: view
       identifier: materialLot
-    name: Quality Results
+    name: Quality results
     description: >
       Reverse relationship collection of all QualityResult entities associated with this material lot.
       Quality results represent test results and analytical data for materials and batches, enabling
       quality analysis, compliance verification, and material release decisions. This relationship
       enables material lot-to-quality result navigation, supporting lot-level quality tracking and
-      regulatory compliance. The quality_results relationship is essential for material quality
+      regulatory compliance. The qualityResults relationship is essential for material quality
       tracking and regulatory compliance in batch manufacturing processes. [ISA-95 Level 3]
     connectionType: multi_reverse_direct_relation
   expiryDate:
     container:
-      space: "{{enterprise_space}}"
+      space: "{{ enterprise_space }}"
       externalId: MaterialLot
       type: container
     containerPropertyIdentifier: expiryDate
-    name: Expiry Date
+    name: Expiry date
     description: >
       Date when the material lot expires or becomes unsuitable for use, enabling expiration-based
       material management and quality control. The expiryDate is critical for materials with
@@ -123,20 +142,20 @@ properties:
       This date enables expiration tracking, material quarantine, and supports inventory management
       to prevent use of expired materials. The expiryDate is essential for regulatory compliance,
       quality assurance, and safety in industries with material expiration requirements. [ISA-95 Level 3]
-  productSegment:
+  productSegments:
     source:
-      space: "{{search_space}}"
-      externalId: ProductSegment
-      version: "{{search_dm_version}}"
+      space: "{{ search_space }}"
+      externalId: SearchProductSegment
+      version: "{{ dm_search_version }}"
       type: view
     through:
       source:
-        space: "{{search_space}}"
-        externalId: ProductSegment
-        version: "{{search_dm_version}}"
+        space: "{{ search_space }}"
+        externalId: SearchProductSegment
+        version: "{{ dm_search_version }}"
         type: view
       identifier: materialRequirements
-    name: Product Segments
+    name: Product segments
     description: >
       Reference to the ProductSegment entity that is associated with this material lot, establishing the
       relationship between material lots and product segments. The productSegment relationship enables

@@ -1,0 +1,5 @@
+[module]
+title = "Root Cause Analysis Application"
+id = "dp:root_cause_analysis:root_cause_analysis"
+package_id = "dp:root_cause_analysis"
+description = "Flows app that guides root cause analysis of an asset with AI agents that gather operational evidence and draft the report."

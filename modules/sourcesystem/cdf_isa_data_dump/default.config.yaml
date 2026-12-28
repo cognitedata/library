@@ -1,0 +1,13 @@
+# Shared identifiers — keep in sync with datamodels/isa_manufacturing_extension
+enterprise_space: dm_dom_isa_manufacturing
+instance_space: inst_isa_manufacturing
+enterprise_data_model_external_id: ISA_Manufacturing_DOM
+dm_enterprise_version: v1
+dataset_external_id: ds_manufacturing_all
+raw_database_isa: raw_manufacturing_all_isa
+ingestion_client_id: ${IDP_CLIENT_ID}
+ingestion_client_secret: ${IDP_CLIENT_SECRET}
+
+# Workflow — run manually after deploy (data dumps do not schedule a trigger).
+workflow_external_id: wf_isa_all_to_manufacturing
+workflow_version: v1

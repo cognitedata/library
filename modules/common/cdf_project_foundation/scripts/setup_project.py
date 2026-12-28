@@ -45,7 +45,9 @@ from _pack_config import (
     get_pack_root,
     get_sourcesystem_dir,
     list_installed_contextualization_modules,
+    list_installed_data_dump_modules,
     list_installed_demo_source_system_modules,
+    list_installed_industry_source_system_modules,
     list_installed_source_system_modules,
     load_yaml,
 )
@@ -86,6 +88,11 @@ INGESTION_FOUNDATION_VARIABLES: dict[str, dict[str, str]] = {
         "schemaSpace": "dm_dom_oil_and_gas",
         "instanceSpace": "inst_cfihos_oil_and_gas",
     },
+    "industry_domain_extension": {
+        "dataModelVariant": "industry_domain_extension",
+        "schemaSpace": "dm_dom_industry",
+        "instanceSpace": "inst_industry_domain",
+    },
 }
 
 # Producer dataModelsAcl read spaces: base CDM/IDM/units; variant search space appended below.
@@ -97,6 +104,7 @@ VARIANT_SEARCH_SCHEMA_SPACE: dict[str, str | None] = {
     "cdm": None,
     "isa_manufacturing_extension": "dm_sol_isa_manufacturing_search",
     "cfihos_oil_and_gas_extension": "dm_sol_oil_and_gas_search",
+    "industry_domain_extension": "dm_sol_industry_search",
 }
 
 
@@ -113,8 +121,9 @@ def additional_schema_spaces_for_variant(variant: str) -> list[str]:
 
 VARIANT_DATA_MODEL_DATASET: dict[str, str | None] = {
     "cdm": None,
-    "isa_manufacturing_extension": "ds_isa_manufacturing",
-    "cfihos_oil_and_gas_extension": "ds_oil_and_gas_all",
+    "isa_manufacturing_extension": "ds_manufacturing_all",
+    "cfihos_oil_and_gas_extension": "ds_oil_and_gas_domain_model",
+    "industry_domain_extension": "ds_industry_all",
 }
 
 
@@ -134,6 +143,11 @@ def datasets_for_variant(variant: str, datasets: list[str] | None) -> list[str]:
 # Per-variant overrides for contextualization modules.
 # ``None`` values are sentinels resolved to the variant's ``instanceSpace``
 # at runtime by ``resolve_contextualization_variables``.
+#
+# ``cdf_entity_matching`` needs both ``schemaSpace`` and ``fileSchemaSpace``: the alias
+# update reads its fileView from ``fileSchemaSpace`` alone (see
+# ctx_aliases_update.config.yaml), so a variant that sets only ``schemaSpace`` keeps the
+# module default ``cdf_cdm`` and resolves a view that does not exist.
 CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
     "cdm": {
         "cdf_entity_matching": {
@@ -144,6 +158,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "CogniteAsset",
             "timeseriesViewExternalId": "CogniteTimeSeries",
             "fileViewExternalId": "CogniteFile",
+            "fileSchemaSpace": "cdf_cdm",
             "targetViewExternalId": "CogniteAsset",
             "entityViewExternalId": "CogniteTimeSeries",
             "targetViewSearchProperty": "name",
@@ -169,6 +184,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "ISAAsset",
             "timeseriesViewExternalId": "ISATimeSeries",
             "fileViewExternalId": "ISAFile",
+            "fileSchemaSpace": "dm_dom_isa_manufacturing",
             "targetViewExternalId": "ISAAsset",
             "entityViewExternalId": "ISATimeSeries",
             "targetViewSearchProperty": "name",
@@ -194,6 +210,7 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "assetViewExternalId": "Tag",
             "timeseriesViewExternalId": "TimeSeriesData",
             "fileViewExternalId": "Files",
+            "fileSchemaSpace": "dm_dom_oil_and_gas",
             "targetViewExternalId": "Tag",
             "entityViewExternalId": "TimeSeriesData",
             "targetViewSearchProperty": "name",
@@ -207,6 +224,32 @@ CONTEXTUALIZATION_VARIABLES: dict[str, dict[str, dict]] = {
             "fileInstanceSpace": None,
             "fileExternalId": "Files",
             "targetEntitySchemaSpace": "dm_dom_oil_and_gas",
+            "targetEntityInstanceSpace": None,
+            "targetEntityExternalId": "Tag",
+        },
+    },
+    "industry_domain_extension": {
+        "cdf_entity_matching": {
+            "schemaSpace": "dm_dom_industry",
+            "assetInstanceSpace": None,
+            "timeseriesInstanceSpace": None,
+            "fileInstanceSpace": None,
+            "assetViewExternalId": "Tag",
+            "timeseriesViewExternalId": "TimeSeriesData",
+            "fileViewExternalId": "Document",
+            "fileSchemaSpace": "dm_dom_industry",
+            "targetViewExternalId": "Tag",
+            "entityViewExternalId": "TimeSeriesData",
+            "targetViewSearchProperty": "name",
+            "targetViewFilterValues": [],
+            "entityViewSearchProperty": "name",
+            "entityViewFilterValues": [],
+        },
+        "cdf_file_annotation": {
+            "fileSchemaSpace": "dm_dom_industry",
+            "fileInstanceSpace": None,
+            "fileExternalId": "Document",
+            "targetEntitySchemaSpace": "dm_dom_industry",
             "targetEntityInstanceSpace": None,
             "targetEntityExternalId": "Tag",
         },
@@ -229,6 +272,8 @@ _MODULE_CATEGORY_FALLBACK: dict[str, str] = {
     "isa_manufacturing_extension_search": "datamodels",
     "cfihos_oil_and_gas_extension": "datamodels",
     "cfihos_oil_and_gas_extension_search": "datamodels",
+    "industry_domain_extension": "datamodels",
+    "industry_domain_extension_search": "datamodels",
 }
 
 # Keys that are stale in an existing config when cdf_project_foundation is
@@ -245,18 +290,53 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
     "variables.modules.isa_manufacturing_extension.isaInstanceSpace",
     "variables.modules.datamodels.isa_manufacturing_extension.isaSchemaSpace",
     "variables.modules.datamodels.isa_manufacturing_extension.isaInstanceSpace",
-    # CFIHOS DM source IDs — covered by foundation persona groups.
-    *(
-        f"variables.modules.{prefix}cfihos_oil_and_gas_extension.{persona}_source_id"
-        for prefix in ("", "datamodels.")
-        for persona in ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
-    ),
     # cdf_ingestion's own group source ID (Demo pack) — only ever referenced by its
     # own auth/{user,workflow}.Group.yaml, which remove_redundant_auth_files() deletes
     # once cdf_project_foundation's persona groups are present.
     "variables.modules.cdf_ingestion.groupSourceId",
     "variables.modules.common.cdf_ingestion.groupSourceId",
 )
+
+# Data model source-ID keys that go stale only when the wizard removes that module's own
+# groups. Keyed by the same module path as TOOLS_REDUNDANT_AUTH, so one variant rule
+# (``_auth_entry_applies``) gates both: a project that cherry-picked two models keeps the
+# unselected model's groups *and* the source IDs they map to. Deleting a key is not
+# harmless — the module falls back to its ``default.config.yaml`` default, which is an
+# ``${..._GROUP_SOURCE_ID}`` reference the foundation wizard never sets.
+_STALE_DM_SOURCE_ID_KEYS: dict[str, tuple[str, ...]] = {
+    "datamodels/cfihos_oil_and_gas_extension": (
+        "variables.modules.cfihos_oil_and_gas_extension.owner_source_id",
+        "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
+        "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
+        "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
+    ),
+    "datamodels/industry_domain_extension": (
+        "variables.modules.industry_domain_extension.admin_source_id",
+        "variables.modules.industry_domain_extension.dom_producer_source_id",
+        "variables.modules.industry_domain_extension.ingestion_source_id",
+        "variables.modules.industry_domain_extension.operator_source_id",
+        "variables.modules.datamodels.industry_domain_extension.admin_source_id",
+        "variables.modules.datamodels.industry_domain_extension.dom_producer_source_id",
+        "variables.modules.datamodels.industry_domain_extension.ingestion_source_id",
+        "variables.modules.datamodels.industry_domain_extension.operator_source_id",
+    ),
+    "datamodels/industry_domain_extension_search": (
+        "variables.modules.industry_domain_extension_search.sol_consumer_source_id",
+        "variables.modules.datamodels.industry_domain_extension_search.sol_consumer_source_id",
+    ),
+    # ISA gained the same persona groups (AT-238); AT-237 removes them, so its source IDs
+    # go stale under the same rule — and only when ISA is the selected model.
+    "datamodels/isa_manufacturing_extension": tuple(
+        f"variables.modules.{prefix}isa_manufacturing_extension.{persona}_source_id"
+        for prefix in ("", "datamodels.")
+        for persona in ("admin", "dom_producer", "ingestion", "operator")
+    ),
+    "datamodels/isa_manufacturing_extension_search": tuple(
+        f"variables.modules.{prefix}isa_manufacturing_extension_search.{key}"
+        for prefix in ("", "datamodels.")
+        for key in ("search_admin_source_id", "sol_consumer_source_id")
+    ),
+}
 
 # ── Domain helpers ─────────────────────────────────────────────────────────────
 
@@ -284,6 +364,15 @@ def _cfihos_instance_space(site: str) -> str:
 def _isa_instance_space(site: str) -> str:
     """Instance space for ISA manufacturing: ``inst_{site}_isa_manufacturing``"""
     return f"inst_{site}_isa_manufacturing" if site else "inst_isa_manufacturing"
+
+
+def _industry_instance_space(site: str) -> str:
+    """Instance space for the industry domain model: ``inst_{site}_industry_domain``
+
+    The module ships ``inst_location`` as its own default; once this wizard runs, the
+    space follows the same ``inst_{site}_{domain}`` convention as the other variants.
+    """
+    return f"inst_{site}_industry_domain" if site else "inst_industry_domain"
 
 
 def _merge_ingestion_instance_spaces(existing: list[str], instance_space: str, previous_site: str) -> list[str]:
@@ -399,6 +488,7 @@ def resolve_sourcesystem_variables(
     integration_owners: dict[str, tuple[str, str]] | None = None,
     data_owners: dict[str, tuple[str, str]] | None = None,
     extractor_group_source_ids: dict[str, str] | None = None,
+    operational_owners: dict[str, tuple[str, str]] | None = None,
 ) -> dict[str, dict[str, str]]:
     result: dict[str, dict[str, str]] = {}
     for module in installed_modules:
@@ -422,6 +512,13 @@ def resolve_sourcesystem_variables(
             if email:
                 vars_["data_owner_email"] = email
             vars_["data_owner_send_notification"] = "true" if email else "false"
+        if operational_owners and module in operational_owners:
+            name, email = operational_owners[module]
+            if name:
+                vars_["operational_owner_name"] = name
+            if email:
+                vars_["operational_owner_email"] = email
+            vars_["operational_owner_send_notification"] = "true" if email else "false"
         if extractor_group_source_ids and module in extractor_group_source_ids:
             env_var = extractor_group_source_ids[module]
             vars_["extractor_group_source_id"] = f"${{{env_var}}}"
@@ -444,6 +541,8 @@ def build_foundation_vars(
         ingestion["instanceSpace"] = _isa_instance_space(site)
     elif variant == "cfihos_oil_and_gas_extension":
         ingestion["instanceSpace"] = _cfihos_instance_space(site)
+    elif variant == "industry_domain_extension":
+        ingestion["instanceSpace"] = _industry_instance_space(site)
     # Always write dataset so the key exists; empty list when no SS modules installed.
     ingestion["dataset"] = datasets_for_variant(variant, datasets)
     ingestion["additionalSchemaSpaces"] = additional_schema_spaces_for_variant(variant)
@@ -469,6 +568,7 @@ def build_overlay(
     repo_root: Path | None = None,
     previous_site: str = "",
     ingestion_instance_spaces: list[str] | None = None,
+    operational_owners: dict[str, tuple[str, str]] | None = None,
 ) -> dict:
     """Full ``variables.modules`` overlay dict to merge into a config file.
 
@@ -490,6 +590,8 @@ def build_overlay(
         instance_space = _isa_instance_space(site)
     elif variant == "cfihos_oil_and_gas_extension":
         instance_space = _cfihos_instance_space(site)
+    elif variant == "industry_domain_extension":
+        instance_space = _industry_instance_space(site)
 
     installed_ss = list_installed_source_system_modules(repo_root)
     ctx_vars = resolve_contextualization_variables(variant, instance_space, installed_ctx)
@@ -513,7 +615,13 @@ def build_overlay(
     if installed_ss:
         modules_vars.update(
             resolve_sourcesystem_variables(
-                installed_ss, env, site, integration_owners, data_owners, extractor_group_source_ids
+                installed_ss,
+                env,
+                site,
+                integration_owners,
+                data_owners,
+                extractor_group_source_ids,
+                operational_owners,
             )
         )
     # instanceSpaces for consumer group: project-level DM space + one per installed extractor.
@@ -573,6 +681,24 @@ def build_overlay(
                 "instance_space": _isa_instance_space(site),
                 "environment": env,
             }
+        if (get_sourcesystem_dir(repo_root) / "cdf_isa_data_dump").is_dir():
+            modules_vars["cdf_isa_data_dump"] = {"instance_space": _isa_instance_space(site)}
+    elif variant == "industry_domain_extension":
+        # The industry modules only need instance_space from the wizard: every other
+        # variable (spaces, data model ids, dataset) is owned by the module, and its
+        # persona groups are removed as redundant (see TOOLS_REDUNDANT_AUTH).
+        modules_vars["industry_domain_extension"] = {"instance_space": _industry_instance_space(site)}
+
+        data_models_dir = get_data_models_dir(repo_root)
+        if (data_models_dir / "industry_domain_extension_search").is_dir():
+            modules_vars["industry_domain_extension_search"] = {"instance_space": _industry_instance_space(site)}
+
+        # dp:industry_quickstart's sample modules write into the model's instance space,
+        # which has just been renamed per site — leave them on their own default and the
+        # data lands outside the model, Search and persona scopes. Only instance_space is
+        # propagated: each dump owns its workflow, and cdf_ingestion plays no part here.
+        for module in list_installed_industry_source_system_modules(repo_root):
+            modules_vars[module] = {"instance_space": _industry_instance_space(site)}
 
     return {"variables": {"modules": modules_vars}}
 
@@ -596,12 +722,21 @@ def resolve_variant(args_variant: str | None, data_models_dir: Path) -> str:
     return detect_data_model_variant(data_models_dir)
 
 
+# Variants with no Demo-pack counterpart: their sample modules are cherry-picks or
+# carry their own workflows, so installed modules never signal a Demo project.
+_ALWAYS_FOUNDATION_VARIANTS: frozenset[str] = frozenset({"isa_manufacturing_extension", "industry_domain_extension"})
+
+
 def resolve_pack_kind(variant: str, sourcesystem_dir: Path) -> Literal["foundation", "demo"]:
     """Resolve which pack (Foundation or Demo) this project is set up for.
 
-    ISA has no Demo/synthetic-data path — cdf_pi_data_dump/cdf_sap_data_dump/
-    cdf_sharepoint_data_dump are CFIHOS-shaped and write into the CFIHOS DM only —
-    so an ISA project is always Foundation, without asking.
+    ISA has no Demo pack — cdf_pi_data_dump/cdf_sap_data_dump/cdf_sharepoint_data_dump
+    are CFIHOS-shaped and write into the CFIHOS DM only, and ISA's sample data
+    (sourcesystem/cdf_isa_data_dump) is an optional cherry-pick — so an ISA project
+    is always Foundation, without asking. The industry domain model is the same case:
+    its sample modules (dp:industry_quickstart) carry their own workflows and spaces
+    rather than the Demo pack's shared cdf_ingestion pipeline, so they are not a Demo
+    signal either.
 
     Otherwise, derived from the installed sourcesystem modules (see
     ``detect_pack_kind``) — there is no override flag, since every cleanup
@@ -609,7 +744,7 @@ def resolve_pack_kind(variant: str, sourcesystem_dir: Path) -> Literal["foundati
     directories rather than from this value. When detection is ``"ambiguous"``
     (neither or both kinds present), prompt the user, defaulting to Foundation.
     """
-    if variant == "isa_manufacturing_extension":
+    if variant in _ALWAYS_FOUNDATION_VARIANTS:
         return "foundation"
     detected = detect_pack_kind(sourcesystem_dir)
     if detected == "ambiguous":
@@ -624,9 +759,10 @@ def resolve_pack_kind_for_check(variant: str, sourcesystem_dir: Path) -> Literal
     instead — same shape as ``detect_data_model_variant``'s multiple-data-models error.
     There is no override flag: a project with both extractor and data-dump modules
     installed (or neither) is a malformed module selection that must be fixed, not
-    papered over. ISA is always Foundation (see ``resolve_pack_kind``) — never ambiguous.
+    papered over. ISA and the industry domain model are always Foundation (see
+    ``resolve_pack_kind``) — never ambiguous.
     """
-    if variant == "isa_manufacturing_extension":
+    if variant in _ALWAYS_FOUNDATION_VARIANTS:
         return "foundation"
     detected = detect_pack_kind(sourcesystem_dir)
     if detected == "ambiguous":
@@ -676,6 +812,44 @@ def _write_config_fresh(path: Path, env: str, project: str, overlay: dict) -> No
     _ok(t("Created  {path.name}").format(path=path))
 
 
+def _overlay_variant(overlay: dict) -> str | None:
+    """The data model variant an overlay configures, if it says.
+
+    Read from the overlay rather than threaded through every caller, so the keys removed
+    from a config can never disagree with the variant written into that same file.
+
+    Args:
+        overlay: The overlay about to be applied.
+
+    Returns:
+        The variant, or ``None`` when the overlay does not set one.
+    """
+    variant = overlay.get("variables", {}).get("modules", {}).get("cdf_project_foundation", {}).get("dataModelVariant")
+    return variant if isinstance(variant, str) else None
+
+
+def _stale_config_keys(variant: str | None) -> tuple[str, ...]:
+    """Config keys to delete for ``variant``.
+
+    Data model source-ID keys are gated by the same rule as the group files they belong
+    to (``_auth_entry_applies``), so a cherry-picked model that keeps its groups keeps
+    their source IDs. An unknown variant deletes only the unconditional keys: never drop
+    a source ID on a guess.
+
+    Args:
+        variant: The resolved data model variant, or ``None`` if unknown.
+
+    Returns:
+        Every stale key, unconditional ones first.
+    """
+    keys = list(_STALE_CTX_KEYS)
+    if variant is not None:
+        for module_rel, module_keys in _STALE_DM_SOURCE_ID_KEYS.items():
+            if _auth_entry_applies(module_rel, variant):
+                keys.extend(module_keys)
+    return tuple(keys)
+
+
 def _write_config_update(path: Path, project: str, overlay: dict, skip_backup: bool = False) -> bool:
     """Update an existing config file in-place, preserving comments and blank lines.
 
@@ -715,7 +889,7 @@ def _write_config_update(path: Path, project: str, overlay: dict, skip_backup: b
             changed = changed or c
 
     # Remove stale standalone-module keys now covered by cdf_project_foundation.
-    for stale in _STALE_CTX_KEYS:
+    for stale in _stale_config_keys(_overlay_variant(overlay)):
         if _yaml_find_line(lines, stale) is not None:
             _yaml_delete_key(lines, stale)
             changed = True
@@ -796,41 +970,97 @@ def _rmdir_if_empty(directory: Path) -> None:
         directory.rmdir()
 
 
-def remove_redundant_auth_files(repo_root: Path | None = None) -> list[Path]:
-    """Remove auth group files covered by cdf_project_foundation.
+def _auth_entry_applies(module_rel: str, variant: str) -> bool:
+    """True when a TOOLS_REDUNDANT_AUTH entry applies to the resolved variant.
 
-    Covers contextualization modules (entity matching, file annotation) and
-    tools/apps modules (qualitizer) whose standalone auth becomes redundant
-    once the foundation persona groups are deployed. Removes each module's
-    ``auth/`` directory too once it is left empty.
+    Entries outside ``datamodels/`` always apply. A data model entry applies only to its
+    own variant — ``datamodels/<variant>`` and its ``_search`` companion.
+
+    Args:
+        module_rel: Module path relative to ``modules/``.
+        variant: The resolved data model variant.
+
+    Returns:
+        Whether the entry's auth files may be removed.
+    """
+    domain, _, module_name = module_rel.partition("/")
+    if domain != "datamodels":
+        return True
+    return module_name == variant or module_name == f"{variant}_search"
+
+
+def list_redundant_auth_files(variant: str, repo_root: Path | None = None) -> list[Path]:
+    """Every auth group file present that cdf_project_foundation's personas cover.
+
+    Read-only. ``remove_redundant_auth_files`` and ``--check`` both work from this list,
+    so the check can never call a project clean while the wizard would still delete files
+    from it.
+
+    Covers contextualization modules (entity matching, file annotation) and tools/apps and
+    data model modules whose standalone auth becomes redundant once the foundation persona
+    groups are deployed.
+
+    A data model module's groups are only redundant when the foundation personas are
+    configured for *that* model, so an entry under ``datamodels/`` is skipped unless it
+    belongs to ``variant``. Without that gate, a project that cherry-picked two models
+    would lose the unselected model's groups while no persona grants its spaces.
+
+    Args:
+        variant: The resolved data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The redundant files that exist, contextualization modules first.
     """
     modules_root = get_pack_root(repo_root) / "modules"
-    removed: list[Path] = []
+    found: list[Path] = []
 
     # Contextualization modules.
     ctx_dir = get_contextualization_dir(repo_root)
     for module_dir in list_installed_contextualization_modules(repo_root):
-        auth_dir = ctx_dir / module_dir / "auth"
         for rel_path in CONTEXTUALIZATION_REDUNDANT_AUTH[module_dir]:
             auth_file = ctx_dir / module_dir / rel_path
             if auth_file.exists():
-                auth_file.unlink()
-                removed.append(auth_file)
-                _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
-        _rmdir_if_empty(auth_dir)
+                found.append(auth_file)
 
-    # Tools / apps modules.
+    # Tools / apps / data model modules.
     for module_rel, auth_files in TOOLS_REDUNDANT_AUTH.items():
+        if not _auth_entry_applies(module_rel, variant):
+            continue
         module_dir = modules_root / module_rel
         if not module_dir.is_dir():
             continue
-        auth_dir = module_dir / "auth"
         for rel_path in auth_files:
             auth_file = module_dir / rel_path
             if auth_file.exists():
-                auth_file.unlink()
-                removed.append(auth_file)
-                _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
+                found.append(auth_file)
+
+    return found
+
+
+def remove_redundant_auth_files(variant: str, repo_root: Path | None = None) -> list[Path]:
+    """Remove the auth group files ``list_redundant_auth_files`` reports.
+
+    Removes each module's ``auth/`` directory too once it is left empty.
+
+    Args:
+        variant: The resolved data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+
+    Returns:
+        The auth files removed, in the order they were deleted.
+    """
+    modules_root = get_pack_root(repo_root) / "modules"
+    removed: list[Path] = []
+
+    for auth_file in list_redundant_auth_files(variant, repo_root):
+        auth_file.unlink()
+        removed.append(auth_file)
+        _ok(t("Removed redundant auth: {auth_file}").format(auth_file=auth_file.relative_to(modules_root)))
+
+    # Only directories this call emptied are candidates; an auth/ directory that was
+    # already empty is not this function's to delete.
+    for auth_dir in dict.fromkeys(auth_file.parent for auth_file in removed):
         _rmdir_if_empty(auth_dir)
 
     return removed
@@ -898,25 +1128,34 @@ def _patch_raw_csv_spaces(csv_path: Path, instance_space: str) -> bool:
 
 
 def patch_data_dump_upload_data_spaces(variant: str, site: str, repo_root: Path | None = None) -> list[Path]:
-    """Patch the literal CFIHOS instance space in CFIHOS data-dump ``upload_data`` files.
+    """Patch the literal instance space in CFIHOS, ISA and industry data-dump ``upload_data`` files.
 
     ``upload_data/`` files are consumed directly from the module source tree by
     ``cdf data upload`` — they are never passed through ``cdf build``, so Toolkit
     ``{{ variable }}`` substitution never applies to them. The space has to be a
     literal value, kept in sync with ``instance_space`` by this wizard instead (see
-    ``_cfihos_instance_space``). Patches ``template.space`` in ``CogniteFileContent``
+    ``_cfihos_instance_space`` / ``_isa_instance_space`` / ``_industry_instance_space``). Patches
+    ``template.space`` in ``CogniteFileContent``
     manifests and the space columns of RAW CSVs. ``fileDirectory`` is resolved from the
     directory ``cdf data upload`` runs in, so it is prefixed with the organization
     directory from ``cdf.toml`` when one is set. A ``CogniteFileContent`` manifest whose
     space cannot be located is reported with a warning.
     """
-    if variant != "cfihos_oil_and_gas_extension":
-        return []
-    instance_space = _cfihos_instance_space(site)
-    org_dir = get_org_dir_name(repo_root)
     sourcesystem_dir = get_sourcesystem_dir(repo_root)
+    if variant == "cfihos_oil_and_gas_extension":
+        instance_space = _cfihos_instance_space(site)
+        modules = list_installed_demo_source_system_modules(repo_root)
+    elif variant == "isa_manufacturing_extension":
+        instance_space = _isa_instance_space(site)
+        modules = ["cdf_isa_data_dump"]
+    elif variant == "industry_domain_extension":
+        instance_space = _industry_instance_space(site)
+        modules = list_installed_industry_source_system_modules(repo_root)
+    else:
+        return []
+    org_dir = get_org_dir_name(repo_root)
     patched: list[Path] = []
-    for module in list_installed_demo_source_system_modules(repo_root):
+    for module in modules:
         upload_dir = sourcesystem_dir / module / "upload_data"
         if not upload_dir.is_dir():
             continue
@@ -980,39 +1219,47 @@ def _migrate_staging_to_test(pack_root: Path) -> bool:
     return True
 
 
-# ── Synthetic data removal ────────────────────────────────────────────────────
+# ── Development-artifact removal ──────────────────────────────────────────────
 
-_CFIHOS_SYNTHETIC_DIRS: tuple[str, ...] = (
-    "upload_data",
-    "raw",
-    "workflows",
-    "transformations",
-    "cfihos_model_config",
-)
-
-_ISA_SYNTHETIC_DIRS: tuple[str, ...] = (
-    "files",
-    "raw",
-    "transformations",
-    "workflows",
-)
+# Development-only directories to delete from a data model module, by variant. No data
+# model ships sample data any more: ISA's moved to sourcesystem/cdf_isa_data_dump
+# (AT-238) and CFIHOS's has always lived in the *_data_dump modules, so what is left is
+# tooling and documentation. Dump modules are never touched — they are deliberate
+# cherry-picks, and the wizard reports them instead (see _notify_data_dump_modules).
+_DEV_ARTIFACT_DIRS_BY_VARIANT: dict[str, tuple[str, ...]] = {
+    # The Python toolkit that regenerates the CFIHOS model from the published standard;
+    # a deployed project needs the generated YAML, not the generator.
+    "cfihos_oil_and_gas_extension": ("cfihos_model_config",),
+}
 
 # Image/diagram files to remove from DM modules (not needed in production deployments).
 _DM_IMAGE_PATTERNS: tuple[str, ...] = ("*.png", "*.svg", "*.drawio", "*.ipynb")
 
 
-def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
-    """Delete synthetic data directories and diagram files from the *installed* data model.
+def remove_dev_artifacts(variant: str, repo_root: Path | None = None) -> int:
+    """Delete development-only content from the *installed* data model module.
 
-    - CFIHOS: upload_data/, raw/, workflows/, transformations/ + image files
-    - ISA: files/, raw/, transformations/, workflows/ + image files
+    Images in the module root are removed for *every* known variant, not only the ones
+    with a mapped directory; ``_DEV_ARTIFACT_DIRS_BY_VARIANT`` adds whole directories on
+    top (today: the CFIHOS model generator). No data model ships sample data, so nothing
+    ingestible is deleted — the ``*_data_dump`` modules that do hold sample data are left
+    untouched and reported instead. Images nested in subdirectories are also left: the
+    module root is where the diagrams live.
 
-    Only touches the extension matching ``variant`` — with ``variant == "cdm"``
-    (no extension selected) this is a no-op, even if a stray ISA/CFIHOS directory
-    happens to be present. Idempotent: does nothing if already cleaned up.
+    Only touches the module matching ``variant``, so a stray directory belonging to a
+    model the project did not select is left alone. An unrecognised ``variant`` is a
+    no-op: the name is joined onto a path, so it is checked against the known variants
+    here rather than relying on every caller to validate first. Idempotent.
+
+    A file that cannot be removed (locked, read-only, owned by another user) is reported
+    and skipped, so a partial failure does not abort the wizard after it has already
+    written config files.
 
     Returns the total number of files removed.
     """
+    if variant not in INGESTION_FOUNDATION_VARIABLES:
+        return 0
+
     data_models_dir = get_data_models_dir(repo_root)
     total = 0
 
@@ -1020,32 +1267,107 @@ def remove_synthetic_data(variant: str, repo_root: Path | None = None) -> int:
         count = 0
         for dir_name in dirs:
             target = module_dir / dir_name
-            if target.is_dir():
-                count += sum(1 for f in target.rglob("*") if f.is_file())
+            if not target.is_dir():
+                continue
+            # A symlink passes is_dir() but rmtree refuses it. Say so rather than
+            # reporting nothing: the link still deploys.
+            if target.is_symlink():
+                _warn(t("Skipped {path}: it is a symbolic link.").format(path=target))
+                continue
+            removable = sum(1 for f in target.rglob("*") if f.is_file())
+            try:
                 shutil.rmtree(target)
+            except OSError as e:
+                # rmtree deletes depth-first and raises on the first error, so the tree is
+                # left part-deleted. Counting the survivors is not reliable: the usual
+                # cause is a subdirectory that cannot be read, which rglob then silently
+                # skips, so the count would over-report files as removed. Name the path
+                # and count nothing — never claim to have deleted what is still there.
+                _warn(t("Partially removed {path} — check it by hand: {e}").format(path=target, e=e))
+                continue
+            count += removable
         return count
 
     def _remove_images(module_dir: Path) -> int:
         count = 0
         for pattern in _DM_IMAGE_PATTERNS:
-            for f in module_dir.glob(pattern):
-                f.unlink()
+            # glob matches directories too, and unlink would raise on one.
+            for f in sorted(p for p in module_dir.glob(pattern) if p.is_file()):
+                try:
+                    f.unlink()
+                except OSError as e:
+                    _warn(t("Could not remove {path}: {e}").format(path=f, e=e))
+                    continue
                 count += 1
         return count
 
-    if variant == "cfihos_oil_and_gas_extension":
-        cfihos_dir = data_models_dir / "cfihos_oil_and_gas_extension"
-        if cfihos_dir.is_dir():
-            total += _remove_dirs(cfihos_dir, _CFIHOS_SYNTHETIC_DIRS)
-            total += _remove_images(cfihos_dir)
-
-    if variant == "isa_manufacturing_extension":
-        isa_dir = data_models_dir / "isa_manufacturing_extension"
-        if isa_dir.is_dir():
-            total += _remove_dirs(isa_dir, _ISA_SYNTHETIC_DIRS)
-            total += _remove_images(isa_dir)
+    module_dir = data_models_dir / variant
+    if module_dir.is_dir():
+        total += _remove_dirs(module_dir, _DEV_ARTIFACT_DIRS_BY_VARIANT.get(variant, ()))
+        total += _remove_images(module_dir)
 
     return total
+
+
+# Sample-data directories a data model module carried before AT-238 moved ISA's content
+# into sourcesystem/cdf_isa_data_dump. No shipped model has any of these now (pinned by
+# the tests), but a project scaffolded earlier still can.
+_LEGACY_SAMPLE_DATA_DIRS: tuple[str, ...] = ("raw", "transformations", "workflows", "upload_data", "files")
+
+
+def _warn_legacy_sample_data_dirs(variant: str, repo_root: Path | None = None) -> None:
+    """Report sample-data directories left in a data model module by an older scaffold.
+
+    An earlier wizard offered to delete these from the model module. They no longer ship,
+    so the cleanup no longer looks for them — which means a project created before AT-238
+    would keep them silently and deploy synthetic RAW tables and transformations into a
+    production project. Reporting is deliberate: deleting a directory the current module
+    does not define is not this script's call to make.
+
+    Args:
+        variant: The installed data model variant.
+        repo_root: Toolkit project root; defaults to the detected one.
+    """
+    if variant not in INGESTION_FOUNDATION_VARIABLES:
+        return
+    module_dir = get_data_models_dir(repo_root) / variant
+    present = [name for name in _LEGACY_SAMPLE_DATA_DIRS if (module_dir / name).is_dir()]
+    if not present:
+        return
+    _warn(t("WARNING: {variant} still contains sample data from an older scaffold:").format(variant=variant))
+    for name in present:
+        print(f"  - {(module_dir / name).relative_to(get_pack_root(repo_root))}")
+    print(f"{t('  Current versions of this module ship none of these — delete them to keep them undeployed.')}\n")
+
+
+def _notify_data_dump_modules(repo_root: Path | None = None) -> None:
+    """Report the installed ``*_data_dump`` modules, whose sample data survives the cleanup.
+
+    These ship the sample data (RAW rows, upload manifests, transformations, workflows)
+    that the data model modules no longer carry. They are explicit cherry-picks, so
+    ``remove_dev_artifacts`` never touches them and the wizard reports them instead.
+
+    The claim is deliberately scoped to the cleanup: two other steps *do* edit dump
+    modules, and both report themselves in the same summary —
+    ``remove_redundant_diagram_annotation`` deletes the synthetic annotation pipeline
+    from ``cdf_sharepoint_data_dump``, and ``patch_data_dump_upload_data_spaces``
+    rewrites ``upload_data`` manifests to the project's instance space.
+
+    Printed in ``--check`` as well as the interactive run, so CI surfaces it too.
+
+    Args:
+        repo_root: Toolkit project root; defaults to the detected one.
+    """
+    installed = list_installed_data_dump_modules(repo_root)
+    if not installed:
+        return
+    pack_root = get_pack_root(repo_root)
+    sourcesystem_dir = get_sourcesystem_dir(repo_root)
+    print(t("Sample data modules are installed; they are not removed by this script's cleanup:"))
+    for module in installed:
+        print(f"  - {(sourcesystem_dir / module).relative_to(pack_root)}")
+    msg = t("  Remove a module's directory to leave its sample data out of the deployment.")
+    print(f"{msg}\n")
 
 
 # ── Diagram-annotation redundancy ───────────────────────────────────────────────
@@ -1255,6 +1577,7 @@ def _read_existing_values(
         "app_owner": "",
         "integration_owners": {},
         "data_owners": {},
+        "operational_owners": {},
         "ingestion_instance_spaces": [],
         "cfihos_admin_user": "",
         "cfihos_integration_owner_name": "",
@@ -1343,6 +1666,11 @@ def _read_existing_values(
                     mv.get("data_owner_name", ""),
                     mv.get("data_owner_email", ""),
                 )
+            if mv.get("operational_owner_name") or mv.get("operational_owner_email"):
+                existing["operational_owners"][module] = (
+                    mv.get("operational_owner_name", ""),
+                    mv.get("operational_owner_email", ""),
+                )
     return existing
 
 
@@ -1381,17 +1709,19 @@ def _prompt_source_system_ownership(
     installed_ss: list[str],
     existing_integration: dict[str, tuple[str, str]] | None = None,
     existing_data: dict[str, tuple[str, str]] | None = None,
-) -> tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str]]]:
-    """Prompt for integration and data owner details for installed source systems.
+    existing_operational: dict[str, tuple[str, str]] | None = None,
+) -> tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str]], dict[str, tuple[str, str]]]:
+    """Prompt for integration, data and operational owner details for installed source systems.
 
-    Pre-fills prompts from *existing_integration* / *existing_data* on re-runs.
-    Returns (integration_owners, data_owners) — each a dict of module → (name, email).
+    Pre-fills prompts from *existing_integration* / *existing_data* / *existing_operational* on re-runs.
+    Returns (integration_owners, data_owners, operational_owners) — each a dict of module → (name, email).
     """
     if not installed_ss:
-        return {}, {}
+        return {}, {}, {}
 
     ei = existing_integration or {}
     ed = existing_data or {}
+    eo = existing_operational or {}
 
     _section(t("Source System Ownership"))
     _hint(t("Installed: {modules}").format(modules=", ".join(_module_label(m) for m in installed_ss)))
@@ -1432,7 +1762,25 @@ def _prompt_source_system_ownership(
             _warn_if_no_email(f"{t('Data owner').lower()} ({_module_label(m)})", email)
             data_owners[m] = (name, email)
 
-    return integration_owners, data_owners
+    # ── Operational owner ─────────────────────────────────────────────────────
+    print()
+    operational_owners: dict[str, tuple[str, str]] = {}
+    shared_ops_default = _all_same(eo) if eo else True
+    if prompt_yes_no(t("Same operational owner for all source systems?"), default=shared_ops_default):
+        first = next(iter(eo.values()), ("", "")) if eo else ("", "")
+        name, email = _prompt_owner(f"  {t('Operational owner')}", *first)
+        _warn_if_no_email(t("Operational owner").lower(), email)
+        for m in installed_ss:
+            operational_owners[m] = (name, email)
+    else:
+        for m in installed_ss:
+            print(f"\n  {_module_label(m)}")
+            dn, de = eo.get(m, ("", ""))
+            name, email = _prompt_owner(f"    {t('Operational owner')}", dn, de)
+            _warn_if_no_email(f"{t('Operational owner').lower()} ({_module_label(m)})", email)
+            operational_owners[m] = (name, email)
+
+    return integration_owners, data_owners, operational_owners
 
 
 def _cleanup_file_annotation_module(repo_root: Path | None = None) -> None:
@@ -1720,13 +2068,6 @@ def _prompt_app_owner(installed_ctx: list[str], existing_app_owner: str) -> str:
         _warn(t("One or more addresses look invalid. Use format: name@domain.com"))
 
 
-def _prompt_synthetic_data() -> bool:
-    _section(t("Synthetic / Example Data"))
-    _hint(t("Data model modules contain synthetic data, example files, and diagram images"))
-    _hint(t("that are not needed in production deployments."))
-    return prompt_yes_no(t("Keep synthetic data, example files, and diagram images?"), default=False)
-
-
 def _prompt_pack_kind() -> Literal["foundation", "demo"]:
     """Ask which pack this project is set up for when auto-detection is ambiguous
     (both extractor and data-dump sourcesystem modules installed, or neither)."""
@@ -1822,6 +2163,7 @@ def _write_wizard_configs(
     app_owner: str,
     integration_owners: dict[str, tuple[str, str]],
     data_owners: dict[str, tuple[str, str]],
+    operational_owners: dict[str, tuple[str, str]],
     existing: dict,
     cfihos_admin_user: str,
     cfihos_integration_owner_name: str,
@@ -1849,6 +2191,7 @@ def _write_wizard_configs(
             repo_root=repo_root,
             previous_site=existing["site"],
             ingestion_instance_spaces=existing["ingestion_instance_spaces"],
+            operational_owners=operational_owners,
         )
         if write_config(path, env, project_names[env], overlay):
             changed_count += 1
@@ -1882,7 +2225,6 @@ def _finalize_wizard(
     variant: str,
     site: str,
     pack_kind: Literal["foundation", "demo"],
-    keep_synthetic: bool,
     env_dirty: bool,
     changed_count: int,
     repo_root: Path | None,
@@ -1902,17 +2244,15 @@ def _finalize_wizard(
                 path.unlink()
                 _ok(t("Deleted  {path.name}  (not in selected environments)").format(path=path))
 
-    removed = remove_redundant_auth_files(repo_root)
+    removed = remove_redundant_auth_files(variant, repo_root)
     patched = patch_cfihos_auth_for_missing_search(repo_root)
     created_cdm_space = restore_cdm_space_file(variant, repo_root)
     _cleanup_file_annotation_module(repo_root)
     diagram_annotation_removed = remove_redundant_diagram_annotation(repo_root)
 
-    synthetic_removed = 0
-    if not keep_synthetic:
-        synthetic_removed = remove_synthetic_data(variant, repo_root)
-        if synthetic_removed:
-            _ok(t("Removed {n} synthetic data file(s) from upload_data/ directories.").format(n=synthetic_removed))
+    # The Demo pack is for exploring CDF: it keeps the diagrams and the model generator,
+    # exactly as it did when the removed prompt was never offered on a Demo project.
+    dev_artifacts_removed = remove_dev_artifacts(variant, repo_root) if pack_kind != "demo" else 0
 
     patched_manifests = patch_data_dump_upload_data_spaces(variant, site, repo_root)
 
@@ -1928,8 +2268,8 @@ def _finalize_wizard(
         _ok(t("CDM instance space file created (no data model extension installed)."))
     if env_dirty:
         _ok(t(".env updated with group source IDs."))
-    if synthetic_removed:
-        _ok(t("{n} synthetic data file(s) removed.").format(n=synthetic_removed))
+    if dev_artifacts_removed:
+        _ok(t("{n} development-only file(s) removed (diagrams, model tooling).").format(n=dev_artifacts_removed))
     if patched_manifests:
         _ok(
             t(
@@ -1946,6 +2286,8 @@ def _finalize_wizard(
     if cicd_files:
         _ok(t("{n} CI/CD workflow file(s) generated.").format(n=len(cicd_files)))
     print()
+    _warn_legacy_sample_data_dirs(variant, repo_root)
+    _notify_data_dump_modules(repo_root)
     _hint(t("Next steps:"))
     _hint(t("  1. Verify group source IDs in .env match your Entra ID object IDs."))
     _hint(t("  2. Confirm environment.project names in each config.<env>.yaml file."))
@@ -1982,10 +2324,11 @@ def _run_wizard(
     project_names = _prompt_project_names(selected_envs, existing["project_names"])
     site = _prompt_site(existing["site"])
 
-    integration_owners, data_owners = _prompt_source_system_ownership(
+    integration_owners, data_owners, operational_owners = _prompt_source_system_ownership(
         installed_ss,
         existing_integration=existing["integration_owners"] or None,
         existing_data=existing["data_owners"] or None,
+        existing_operational=existing["operational_owners"] or None,
     )
 
     cfihos_admin_user = ""
@@ -2000,10 +2343,6 @@ def _run_wizard(
         site, installed_ss, repo_root
     )
     app_owner = _prompt_app_owner(installed_ctx, existing["app_owner"])
-    # No data model extension installed under "cdm" — nothing for remove_synthetic_data
-    # to clean up. Demo pack needs its synthetic data to function — always keep it,
-    # no need to ask.
-    keep_synthetic = True if variant == "cdm" or pack_kind == "demo" else _prompt_synthetic_data()
 
     env_dirty = _env_values_dirty(env_vals, original_env_vals)
     _show_wizard_review(targets, project_names, env_dirty)
@@ -2019,6 +2358,7 @@ def _run_wizard(
         app_owner=app_owner,
         integration_owners=integration_owners,
         data_owners=data_owners,
+        operational_owners=operational_owners,
         existing=existing,
         cfihos_admin_user=cfihos_admin_user,
         cfihos_integration_owner_name=cfihos_integration_owner_name,
@@ -2032,7 +2372,6 @@ def _run_wizard(
         variant=variant,
         site=site,
         pack_kind=pack_kind,
-        keep_synthetic=keep_synthetic,
         env_dirty=env_dirty,
         changed_count=changed_count,
         repo_root=repo_root,
@@ -2223,12 +2562,9 @@ def _run_check(
             if errs:
                 all_errors[path.name] = errs
 
-        ctx_dir = get_contextualization_dir(repo_root)
-        stale_auth: list[Path] = []
-        for module_dir in list_installed_contextualization_modules(repo_root):
-            for rel_path in CONTEXTUALIZATION_REDUNDANT_AUTH[module_dir]:
-                if (ctx_dir / module_dir / rel_path).exists():
-                    stale_auth.append(ctx_dir / module_dir / rel_path)
+        # Same enumeration the cleanup uses, so the check and the wizard cannot disagree
+        # about which files are redundant for this variant.
+        stale_auth = list_redundant_auth_files(variant, repo_root)
 
         missing_cdm_space = variant == "cdm" and not (get_pack_root(repo_root) / _CDM_INSTANCE_SPACE_REL_PATH).exists()
 
@@ -2253,7 +2589,7 @@ def _run_check(
         if stale_auth:
             print(t("ERROR: Redundant auth file(s) still present (covered by cdf_project_foundation):"))
             for p in stale_auth:
-                print(f"  {p.relative_to(ctx_dir.parent.parent)}")
+                print(f"  {p.relative_to(pack_root)}")
             print(f"\n  {t('Run: python scripts/setup_project.py -y')}")
             sys.exit(1)
         if missing_cdm_space:
@@ -2270,6 +2606,8 @@ def _run_check(
             print(f"\n  {t('Run: python scripts/setup_project.py -y')}")
             sys.exit(1)
         _warn_disabled_notifications(repo_root, pack_root)
+        _warn_legacy_sample_data_dirs(variant, repo_root)
+        _notify_data_dump_modules(repo_root)
         if not all_errors:
             print(t("OK: All config file(s) match variant '{variant}'. No stale auth files.").format(variant=variant))
 

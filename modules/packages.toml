@@ -15,6 +15,8 @@ modules = [
     "datamodels/isa_manufacturing_extension_search",
     "datamodels/cfihos_oil_and_gas_extension",
     "datamodels/cfihos_oil_and_gas_extension_search",
+    "datamodels/industry_domain_extension",
+    "datamodels/industry_domain_extension_search",
     "sourcesystem/cdf_pi_extractor",
     "sourcesystem/cdf_opcua_extractor",
     "sourcesystem/cdf_sap_extractor",
@@ -89,6 +91,7 @@ modules = [
     "sourcesystem/cdf_sap_industry_data_dump",
     "sourcesystem/cdf_pi_industry_data_dump",
     "sourcesystem/cdf_sharepoint_industry_data_dump",
+    "sourcesystem/cdf_isa_data_dump",
 ]
 
 [packages.models]
@@ -191,6 +194,15 @@ description = "Fusion app, config data model, summarizer function, and helper ag
 canCherryPick = false
 modules = [
     "tools/apps/operations_summarizer",
+]
+
+[packages.root_cause_analysis]
+id = "dp:root_cause_analysis"
+title = "Root Cause Analysis"
+description = "Flows app that guides root cause analysis of an asset with AI agents that gather operational evidence and draft the report."
+canCherryPick = false
+modules = [
+    "tools/apps/root_cause_analysis",
 ]
 
 [packages.custom]

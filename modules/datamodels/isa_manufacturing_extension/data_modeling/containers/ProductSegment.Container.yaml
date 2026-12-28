@@ -1,0 +1,191 @@
+space: {{ enterprise_space }}
+externalId: ProductSegment
+name: Product segment
+description: Segment of the product process and resources (ISA-95 Level 3)
+usedFor: node
+properties:
+  productSegmentId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: productSegmentId
+    description: "Unique identifier for the product segment entity, conforming to ISA-95 Level 3 product segment standards."
+  setPoints:
+    type:
+      list: true
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: setPoints
+    description: "Process set points that apply while this product segment is executed. [ISA-95 Level 3]"
+  timeRequirements:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: timeRequirements
+    description: "Expected duration required to execute this product segment. [ISA-95 Level 3]"
+  temperatureRequirements:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: temperatureRequirements
+    description: "Required process temperature for this product segment. [ISA-95 Level 3]"
+  flowRateRequirements:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: flowRateRequirements
+    description: "Required flow rate for this product segment. [ISA-95 Level 3]"
+  pressureRequirements:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: pressureRequirements
+    description: "Required process pressure for this product segment. [ISA-95 Level 3]"
+  phRequirements:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: phRequirements
+    description: "Required pH value for this product segment. [ISA-95 Level 3]"
+  validFrom:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: validFrom
+    description: "Timestamp indicating when the product segment is valid from, enabling time-based product scheduling and resource allocation."
+  compositionRequirements:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: compositionRequirements
+    description: "Required material composition for this product segment, for example the share of the main component. [ISA-95 Level 3]"
+  validTo:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: validTo
+    description: "Timestamp indicating when the product segment is valid to, enabling time-based product scheduling and resource allocation."
+  status:
+    type:
+      list: true
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: status
+    description: "Lifecycle status of the product segment, for example Draft, Approved, Active, On Hold, Completed, Cancelled or Archived. [ISA-95 Level 3]"
+  timeSeries:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: timeSeries
+    description: "Time series that record process data for this product segment. [ISA-95 Level 3]"
+  materialRequirements:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: materialRequirements
+    description: "Material lots required to execute this product segment. [ISA-95 Level 3]"
+  equipmentRequirements:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: equipmentRequirements
+    description: "Equipment required to execute this product segment. [ISA-95 Level 3]"
+  files:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: files
+    description: "Collection of document files associated with this product segment, following ISA-95 Level 3 product segment documentation standards."
+indexes:
+  productSegmentIdIndex:
+    properties:
+    - productSegmentId
+    cursorable: true
+    indexType: btree
+  validFromIndex:
+    properties:
+    - validFrom
+    cursorable: true
+    indexType: btree
+  validToIndex:
+    properties:
+    - validTo
+    cursorable: true
+    indexType: btree
+  timeSeriesIndex:
+    properties:
+    - timeSeries
+    cursorable: false
+    indexType: btree
+  materialRequirementsIndex:
+    properties:
+    - materialRequirements
+    cursorable: false
+    indexType: btree
+  equipmentRequirementsIndex:
+    properties:
+    - equipmentRequirements
+    cursorable: false
+    indexType: btree
+  filesIndex:
+    properties:
+    - files
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

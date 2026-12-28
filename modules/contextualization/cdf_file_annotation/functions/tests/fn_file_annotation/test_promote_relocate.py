@@ -340,8 +340,11 @@ def test_prepare_ambiguous_rejects_when_all_candidates_are_self_references() -> 
         ],
     )
 
-    assert apply is None
     assert delete_id == EdgeId("patterns", "pattern:file:PID-1:assetlink:abc")
+    # In-place reject update, used only if CDF refuses the delete.
+    assert apply is not None
+    assert apply.sources is not None
+    assert (apply.sources[0].properties or {}).get("status") == "Rejected"
     assert raw_row is not None
     assert raw_row.columns.get("status") == "Rejected"
     assert "PromoteAttempted" in (raw_row.columns.get("tags") or [])

@@ -1,0 +1,6 @@
+kind: RawRows
+type: rawTable
+table:
+  dbName: raw_manufacturing_all_isa
+  tableName: isa_quality_result
+key: key

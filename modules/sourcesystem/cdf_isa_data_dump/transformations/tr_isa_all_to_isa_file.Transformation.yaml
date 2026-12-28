@@ -1,0 +1,17 @@
+externalId: tr_isa_all_to_isa_file
+name: ISA file to ISA file
+destination:
+  dataModel:
+    space: {{ enterprise_space }}
+    externalId: {{ enterprise_data_model_external_id }}
+    version: {{ dm_enterprise_version }}
+    destinationType: ISAFile
+  instanceSpace: {{ instance_space }}
+  type: instances
+dataSetExternalId: {{ dataset_external_id }}
+ignoreNullFields: true  # the file upload writes name and mimeType to the same nodes
+isPublic: true
+conflictMode: upsert
+authentication:
+  clientId: '{{ ingestion_client_id }}'
+  clientSecret: '{{ ingestion_client_secret }}'

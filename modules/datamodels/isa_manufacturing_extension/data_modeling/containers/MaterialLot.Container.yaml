@@ -1,0 +1,88 @@
+space: {{ enterprise_space }}
+externalId: MaterialLot
+name: Material lot
+description: A unique amount of material having a set of common traits. Some examples of common
+  traits are material source, the master recipe used to produce the material, and distinct
+  physical properties.
+usedFor: node
+properties:
+  materialLotId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: materialLotId
+    description: "Unique identifier for the material lot entity, conforming to ISA-95 Level 3 material lot tracking standards."
+  material:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: material
+    description: "Reference to the Material entity that this lot represents, establishing the relationship between the material master and specific material lots."
+  lotNumber:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: lotNumber
+    description: "Human-readable lot number or identifier assigned to the material lot, typically used for operational reference and displayed on material labels, certificates, and documentation."
+  manufactureDate:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: manufactureDate
+    description: "Date when the material lot was manufactured or produced, enabling age-based material management and shelf-life tracking."
+  expiryDate:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: expiryDate
+    description: "Date when the material lot expires or becomes unsuitable for use, enabling expiration-based material management and quality control."
+indexes:
+  materialLotIdIndex:
+    properties:
+    - materialLotId
+    cursorable: true
+    indexType: btree
+  lotNumberIndex:
+    properties:
+    - lotNumber
+    cursorable: true
+    indexType: btree
+  materialIndex:
+    properties:
+    - material
+    cursorable: true
+    indexType: btree
+  manufactureDateIndex:
+    properties:
+    - manufactureDate
+    cursorable: true
+    indexType: btree
+  expiryDateIndex:
+    properties:
+    - expiryDate
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

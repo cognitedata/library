@@ -1,0 +1,157 @@
+space: {{ enterprise_space }}
+externalId: ProductRequest
+name: Product request
+description: Request to produce specific quantities of products (ISA-95 Level 3)
+usedFor: node
+properties:
+  productRequestId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: productRequestId
+    description: "Unique identifier for the product request entity, conforming to ISA-95 Level 3 product request standards."
+  requestNumber:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: requestNumber
+    description: "Human-readable request number or identifier assigned to the product request, typically used for operational reference and displayed on product planning documents, labels, and reports."
+  priority:
+    type:
+      list: false
+      type: int32
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: priority
+    description: "Priority level or ranking assigned to the product request, indicating its relative importance for product planning and resource allocation."
+  dueDate:
+    type:
+      list: false
+      type: timestamp
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: dueDate
+    description: "Target completion date for the product request, enabling due-date-based product planning and request fulfillment tracking."
+  quantityRequested:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: quantityRequested
+    description: "The quantity of product to be produced by this product request, expressed as a numeric value."
+  quantityUnit:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: quantityUnit
+    description: "The unit of measure for the quantityRequested value, conforming to standard unit of measure conventions (e.g., \"kg\", \"L\", \"pieces\", \"m³\")."
+  requestStatus:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: requestStatus
+    description: "Current status of the product request according to ISA-95 Level 3 request lifecycle."
+  unit:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unit
+    description: "Reference to the Unit entity that will be used to produce the product requested, establishing the physical location context for the request."
+  files:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: files
+    description: "Collection of document files associated with this product request, following ISA-95 Level 3 product request documentation standards."
+  workOrders:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: workOrders
+    description: "Relationship collection of all WorkOrder entities that are executed on this product request."
+indexes:
+  productRequestIdIndex:
+    properties:
+    - productRequestId
+    cursorable: true
+    indexType: btree
+  requestNumberIndex:
+    properties:
+    - requestNumber
+    cursorable: true
+    indexType: btree
+  requestStatusIndex:
+    properties:
+    - requestStatus
+    cursorable: true
+    indexType: btree
+  priorityIndex:
+    properties:
+    - priority
+    cursorable: true
+    indexType: btree
+  dueDateIndex:
+    properties:
+    - dueDate
+    cursorable: true
+    indexType: btree
+  statusDueDateIndex:
+    properties:
+    - requestStatus
+    - dueDate
+    cursorable: true
+    indexType: btree
+  unitIndex:
+    properties:
+    - unit
+    cursorable: false
+    indexType: btree
+  filesIndex:
+    properties:
+    - files
+    cursorable: false
+    indexType: btree
+  workOrdersIndex:
+    properties:
+    - workOrders
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteDescribable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteDescribable
+      type: container

@@ -1,0 +1,410 @@
+workflowExternalId: {{ workflow_external_id }}
+version: '{{ workflow_version }}'
+workflowDefinition:
+  description: 'Full load of ISA sample RAW: build the ISA asset tree, then overlays and dependent entities'
+  tasks:
+    - externalId: 't_isatree'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_isa_asset'
+          concurrencyPolicy: fail
+      name: 'Build ISA Asset Tree'
+      description: Create ISAAsset nodes and hierarchy from RAW
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+    - externalId: 't_enterprise'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_enterprise'
+          concurrencyPolicy: fail
+      name: 'Enterprise overlay'
+      description: Upsert Enterprise view fields
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_isatree'
+    - externalId: 't_site'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_site'
+          concurrencyPolicy: fail
+      name: 'Site overlay'
+      description: Upsert Site view fields
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_isatree'
+    - externalId: 't_area'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_area'
+          concurrencyPolicy: fail
+      name: 'Area overlay'
+      description: Upsert Area view fields
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_isatree'
+    - externalId: 't_process_cell'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_process_cell'
+          concurrencyPolicy: fail
+      name: 'ProcessCell overlay'
+      description: Upsert ProcessCell view fields
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_isatree'
+    - externalId: 't_unit'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_unit'
+          concurrencyPolicy: fail
+      name: 'Unit overlay'
+      description: Upsert Unit view fields
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_isatree'
+    - externalId: 't_equipment_module'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_equipment_module'
+          concurrencyPolicy: fail
+      name: 'EquipmentModule overlay'
+      description: Upsert EquipmentModule view fields
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_isatree'
+    # Personnel
+    - externalId: 't_personnel'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_personnel'
+          concurrencyPolicy: fail
+      name: 'Personnel'
+      description: Create Personnel nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_site'
+    # Control Module
+    - externalId: 't_control_module'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_control_module'
+          concurrencyPolicy: fail
+      name: 'Control Module'
+      description: Create Control Module nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_equipment_module'
+    # Control Module Asset Overlay
+    - externalId: 't_control_module_asset'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_isa_asset_control_module'
+          concurrencyPolicy: fail
+      name: 'Control Module Asset Overlay'
+      description: Create Control Module Asset nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_control_module'
+    # Files - Transformation
+    - externalId: 't_files'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_isa_file'
+          concurrencyPolicy: fail
+      name: 'Files'
+      description: Create Files nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_enterprise'
+        - externalId: 't_site'
+        - externalId: 't_area'
+        - externalId: 't_process_cell'
+        - externalId: 't_unit'
+        - externalId: 't_equipment_module'
+    # Equipment
+    - externalId: 't_equipment'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_equipment'
+          concurrencyPolicy: fail
+      name: 'Equipment'
+      description: Create Equipment nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_files'
+    # EquipmentModule - Equipment Relationship
+    - externalId: 't_equipment_module_equipment'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_equipment_module_equipment'
+          concurrencyPolicy: fail
+      name: 'EquipmentModule - Equipment Relationship'
+      description: Create EquipmentModule - Equipment relationship
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_equipment_module'
+        - externalId: 't_equipment'
+    # Work Order
+    - externalId: 't_work_order'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_work_order'
+          concurrencyPolicy: fail
+      name: 'Work Order'
+      description: Create Work Order nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_equipment'
+        - externalId: 't_personnel'
+    # TimeSeries
+    - externalId: 't_timeseries'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_isa_timeseries'
+          concurrencyPolicy: fail
+      name: 'TimeSeries'
+      description: Create TimeSeries nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_equipment'
+    # Relationship between Work Order and TimeSeries
+    - externalId: 't_work_order_timeseries'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_work_order_timeseries'
+          concurrencyPolicy: fail
+      name: 'Work Order - TimeSeries Relationship'
+      description: Create Work Order - TimeSeries relationship
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_work_order'
+        - externalId: 't_timeseries'
+    # Recipe
+    - externalId: 't_recipe'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_recipe'
+          concurrencyPolicy: fail
+      name: 'Recipe'
+      description: Create Recipe nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+    # Batch
+    - externalId: 't_batch'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_batch'
+          concurrencyPolicy: fail
+      name: 'Batch'
+      description: Create Batch nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_recipe'
+        - externalId: 't_work_order'
+        - externalId: 't_site'
+    # Material
+    - externalId: 't_material'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_material'
+          concurrencyPolicy: fail
+      name: 'Material'
+      description: Create Material nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_batch'
+    # MaterialLot
+    - externalId: 't_material_lot'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_material_lot'
+          concurrencyPolicy: fail
+      name: 'MaterialLot'
+      description: Create MaterialLot nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_material'
+    # QualityResult
+    - externalId: 't_quality_result'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_quality_result'
+          concurrencyPolicy: fail
+      name: 'QualityResult'
+      description: Create QualityResult nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_material_lot'
+    # ProductRequest
+    - externalId: 't_product_request'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_product_request'
+          concurrencyPolicy: fail
+      name: 'ProductRequest'
+      description: Create ProductRequest nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_work_order'
+    # Procedure
+    - externalId: 't_procedure'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_procedure'
+          concurrencyPolicy: fail
+      name: 'Procedure'
+      description: Create Procedure nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_batch'
+    # ProductSegment
+    - externalId: 't_product_segment'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_product_segment'
+          concurrencyPolicy: fail
+      name: 'ProductSegment'
+      description: Create ProductSegment nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_material_lot'
+    # ProductDefinition
+    - externalId: 't_product_definition'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_product_definition'
+          concurrencyPolicy: fail
+      name: 'ProductDefinition'
+      description: Create ProductDefinition nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_product_segment'
+    # ProcessParameter
+    - externalId: 't_process_parameter'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_process_parameter'
+          concurrencyPolicy: fail
+      name: 'ProcessParameter'
+      description: Create ProcessParameter nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_product_segment'
+    # UnitProcedure
+    - externalId: 't_unit_procedure'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_unit_procedure'
+          concurrencyPolicy: fail
+      name: 'UnitProcedure'
+      description: Create UnitProcedure nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_procedure'
+    # Operation
+    - externalId: 't_operation'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_operation'
+          concurrencyPolicy: fail
+      name: 'Operation'
+      description: Create Operation nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_unit_procedure'
+    # Phase
+    - externalId: 't_phase'
+      type: 'transformation'
+      parameters:
+        transformation:
+          externalId: 'tr_isa_all_to_phase'
+          concurrencyPolicy: fail
+      name: 'Phase'
+      description: Create Phase nodes
+      retries: 3
+      timeout: 3600
+      onFailure: 'abortWorkflow'
+      dependsOn:
+        - externalId: 't_operation'

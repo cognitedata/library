@@ -1,0 +1,118 @@
+space: dm_sol_rca_app
+externalId: RCAConfig
+name: RCA config
+description: Read model for the Root Cause Analysis config node. One node per CDF project.
+version: "{{ rca_config_version }}"
+properties:
+  schemaVersion:
+    name: Schema version
+    description: Content shape version of this config node. Starts at 1. The app rejects a version it does not support.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: schemaVersion
+  name:
+    name: Name
+    description: Human-readable label for this config node, shown in Fusion.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: name
+  description:
+    name: Description
+    description: Short explanation of this config node, shown in Fusion.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: description
+  dataModel:
+    name: Data model
+    description: View references the app reads (asset, equipment, file, fileCategory, timeSeries, notification, workOrder, and diagramAnnotation).
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: dataModel
+  viewMappings:
+    name: View mappings
+    description: Per view, property names for display labels, descriptions, canvas cards, previews, asset relations, intake search, and intake selection.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: viewMappings
+  agents:
+    name: Agents
+    description: External ids of the data retrieval and RCA analysis agents, API versions, message cap, and the Ask Atlas resource server uri.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: agents
+  canvas:
+    name: Canvas
+    description: Industrial Canvas schema space, instance space, and canvas, item, and annotation views.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: canvas
+  solutionTag:
+    name: Solution tag
+    description: View, instance space, external id, and name of the solution tag attached to canvases the app creates.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: solutionTag
+  fusion:
+    name: Fusion
+    description: Fusion host suffix, search and canvas workspaces, and optional fallback organization when the app is not opened from Fusion.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: fusion
+  cluster:
+    name: Cluster
+    description: API host suffix used to derive the cluster id from the session base URL.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: cluster
+  llm:
+    name: LLM
+    description: Optional model override and per-task token/temperature parameters for chat completions.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: llm
+  conventions:
+    name: Conventions
+    description: Customer naming heuristics such as related-entity id prefixes and incident file-category codes and name pattern.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: conventions
+  limits:
+    name: Limits
+    description: Record caps, search limits, batch sizes, page limits, stale times, and preview windows.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: limits
+  prompts:
+    name: Prompts
+    description: Instruction text, JSON schemas, and tool descriptions for the LLM prompts. Placeholders are filled at runtime.
+    container:
+      space: dm_sol_rca_app
+      externalId: RCAConfig
+      type: container
+    containerPropertyIdentifier: prompts

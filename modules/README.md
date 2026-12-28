@@ -41,7 +41,8 @@ modules/
 │   ├── cdf_files_extractor/     # Foundation: file-source extraction pipeline config
 │   ├── cdf_pi_data_dump/        # Demo: synthetic PI-shaped sample data
 │   ├── cdf_sap_data_dump/       # Demo: synthetic SAP-shaped sample data
-│   └── cdf_sharepoint_data_dump/ # Demo: synthetic SharePoint-shaped sample data
+│   ├── cdf_sharepoint_data_dump/ # Demo: synthetic SharePoint-shaped sample data
+│   └── cdf_isa_data_dump/       # Demo: synthetic ISA-95/ISA-88 sample data for isa_manufacturing_extension
 │
 ├── dashboards/                  # Contextualization Quality Dashboard backend
 │   └── context_quality/         # dp:context_quality
@@ -51,7 +52,8 @@ modules/
 │       ├── operations_summarizer/   # dp:operations_summarizer
 │       ├── qualitizer/
 │       ├── work_package_generator/  # dp:work_package_generator
-│       └── context_quality_dashboard/ # Contextualization Quality Dashboard app (dp:context_quality)
+│       ├── context_quality_dashboard/ # Contextualization Quality Dashboard app (dp:context_quality)
+│       └── root_cause_analysis/       # Root Cause Analysis Flows app (dp:root_cause_analysis)
 │
 └── custom/
     └── my_module/               # Empty template (see custom/README.md)
@@ -63,7 +65,7 @@ These are the packs exposed in the Toolkit menu (from `packages.toml`):
 
 | Package ID | Title | Folder roots |
 |------------|-------|----------------|
-| `dp:foundation` | Foundation Deployment Pack | `datamodels/*` (ISA, CFIHOS), `sourcesystem/*_extractor`, `common/cdf_project_foundation`, `contextualization/cdf_file_annotation`, `contextualization/cdf_entity_matching`, `tools/apps/qualitizer` |
+| `dp:foundation` | Foundation Deployment Pack | `datamodels/*` (ISA, CFIHOS, industry-neutral), `sourcesystem/*_extractor`, `common/cdf_project_foundation`, `contextualization/cdf_file_annotation`, `contextualization/cdf_entity_matching`, `tools/apps/qualitizer` |
 | `dp:quickstart` | Foundation Deployment Pack Demo | `common/cdf_ingestion`, `common/cdf_project_foundation`, `contextualization/cdf_file_annotation`, `contextualization/cdf_entity_matching`, `sourcesystem/*_data_dump`, `datamodels/cfihos_oil_and_gas_extension*` |
 | `dp:industry_quickstart` | Industry Domain Deployment Pack Demo | `common/cdf_project_foundation`, `datamodels/industry_domain_extension*`, `sourcesystem/*_industry_data_dump` (each with its own workflow) |
 | `dp:contextualization` | Contextualization | `contextualization/` |
@@ -78,6 +80,7 @@ These are the packs exposed in the Toolkit menu (from `packages.toml`):
 | `dp:operations_summarizer` | Operations Summarizer | `tools/apps/operations_summarizer` |
 | `dp:work_package_generator` | Work Package Generator | `tools/apps/work_package_generator` |
 | `tool` | Tools and Accelerators | `tools/apps/qualitizer` |
+| `dp:root_cause_analysis` | Root Cause Analysis | `tools/apps/root_cause_analysis` |
 | `dp:emptymodule` | Empty Module | `custom/my_module` |
 
 Some modules appear in more than one pack (for example `contextualization/cdf_file_annotation` is in `dp:foundation`, `dp:quickstart`, and `dp:contextualization`). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how `package_id` relates to multi-pack membership.

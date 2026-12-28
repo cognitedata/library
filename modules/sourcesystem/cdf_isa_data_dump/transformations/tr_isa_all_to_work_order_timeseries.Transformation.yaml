@@ -1,0 +1,17 @@
+externalId: tr_isa_all_to_work_order_timeseries
+name: ISA time series to work order
+destination:
+  dataModel:
+    space: {{ enterprise_space }}
+    externalId: {{ enterprise_data_model_external_id }}
+    version: {{ dm_enterprise_version }}
+    destinationType: WorkOrder
+  instanceSpace: {{ instance_space }}
+  type: instances
+dataSetExternalId: {{ dataset_external_id }}
+ignoreNullFields: true  # other transformations write to the same nodes
+isPublic: true
+conflictMode: upsert
+authentication:
+  clientId: '{{ ingestion_client_id }}'
+  clientSecret: '{{ ingestion_client_secret }}'

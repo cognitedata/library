@@ -1,0 +1,122 @@
+/*
+ * Accent theme — remaps Aura semantic tokens to the fixed Fjord (blue) ramp.
+ *
+ * Inactive tabs (Button variant="secondary") use a subtle ramp tint via color-mix
+ * so backgrounds stay close to the page surface instead of full decorative saturation.
+ */
+
+@theme inline {
+	--color-primary: var(--primary-background);
+	--color-primary-foreground: var(--foreground-on-primary);
+}
+
+/* Investigation stepper progress — dark-to-light gradient along the Fjord ramp */
+html:root {
+	--workflow-progress-start: var(--primary-background);
+	--workflow-progress-end: var(--ring);
+	--workflow-step-current-background: color-mix(
+		in srgb,
+		var(--primary-background) 18%,
+		var(--background)
+	);
+	--workflow-step-unreachable-background: color-mix(
+		in srgb,
+		var(--muted-background) 28%,
+		var(--background)
+	);
+	--workflow-step-unreachable-foreground: color-mix(
+		in srgb,
+		var(--muted-foreground) 52%,
+		var(--background)
+	);
+	--app-header-foreground: var(--mountain-white);
+	--app-header-muted-foreground: color-mix(
+		in srgb,
+		var(--mountain-white) 68%,
+		transparent
+	);
+	--app-header-border: color-mix(
+		in srgb,
+		var(--mountain-white) 14%,
+		transparent
+	);
+	--app-header-hover-background: color-mix(
+		in srgb,
+		var(--mountain-white) 12%,
+		transparent
+	);
+	--app-header-gradient: linear-gradient(
+		135deg,
+		color-mix(
+				in srgb,
+				var(--app-header-background) 72%,
+				var(--primary-background)
+			)
+			0%,
+		var(--app-header-background) 42%,
+		color-mix(in srgb, var(--app-header-background) 78%, black) 100%
+	);
+}
+
+/* Secondary buttons: subtle ramp fill + primary border for clearer edges */
+@layer components {
+	.app-header {
+		background-color: var(--app-header-background);
+		background-image: var(--app-header-gradient);
+	}
+
+	[data-slot="button"].bg-secondary-background:not(:disabled) {
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--primary-background);
+	}
+}
+
+/* Fjord ramp, light / dark */
+html:root {
+	--link-foreground: var(--fjord-550);
+	--primary-background: var(--fjord-700);
+	--primary-background-hover: var(--fjord-600);
+	--foreground-on-primary: var(--mountain-white);
+	--ring: var(--fjord-400);
+	--ring-muted: var(--fjord-200);
+	--border-active: var(--fjord-700);
+	--active-background: var(--fjord-800);
+	--active-background-hover: var(--fjord-700);
+	--secondary-background: color-mix(
+		in srgb,
+		var(--fjord-100) 22%,
+		var(--background)
+	);
+	--secondary-background-hover: color-mix(
+		in srgb,
+		var(--fjord-100) 34%,
+		var(--background)
+	);
+	--secondary-foreground: var(--mountain-700);
+	--app-header-background: var(--fjord-800);
+}
+
+html.dark:root {
+	--link-foreground: var(--fjord-450);
+	--primary-background: var(--fjord-500);
+	--primary-background-hover: var(--fjord-400);
+	--foreground-on-primary: var(--fjord-950);
+	--ring: var(--fjord-550);
+	--ring-muted: var(--fjord-800);
+	--border-active: var(--fjord-400);
+	--active-background: var(--fjord-300);
+	--active-background-hover: var(--fjord-200);
+	--secondary-background: color-mix(
+		in srgb,
+		var(--fjord-700) 28%,
+		var(--background)
+	);
+	--secondary-background-hover: color-mix(
+		in srgb,
+		var(--fjord-600) 38%,
+		var(--background)
+	);
+	--secondary-foreground: var(--mountain-200);
+	--app-header-background: var(--fjord-700);
+}

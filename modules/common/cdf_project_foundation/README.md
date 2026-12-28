@@ -17,7 +17,7 @@ This module provides the **project-level foundation** shared by two deployment p
 |---|---|---|
 | **Use for** | Real customer projects, no synthetic data | Exploring CDF / showcasing end-to-end ingestion + contextualization |
 | **Source systems** | `*_extractor` modules (`cdf_pi_extractor`, `cdf_sap_extractor`, …) | `*_data_dump` modules (`cdf_pi_data_dump`, `cdf_sap_data_dump`, `cdf_sharepoint_data_dump`) |
-| **Data model** | Choose CDM / ISA / CFIHOS | Always CFIHOS (`cfihos_oil_and_gas_extension`) |
+| **Data model** | Choose CDM / ISA / CFIHOS / industry-neutral — see [Choosing a data model](#choosing-a-data-model) | Always CFIHOS (`cfihos_oil_and_gas_extension`) |
 | **Ingestion orchestration** | Each extractor module owns its own extraction pipeline config | `common/cdf_ingestion` (shared workflow driving all the CFIHOS transformations) |
 
 Both packs include this module (`cdf_project_foundation`) for the persona access groups and the setup wizard. The wizard **auto-detects which pack you're running** from the sourcesystem modules you selected in Step 2 — you don't need to tell it which pack you're on. See [Which pack am I on?](#which-pack-am-i-on) below for how detection works.
@@ -73,8 +73,8 @@ The Foundation pack's module selector presents all available modules individuall
 
 **Data model** — optional, select **at most one** core variant:
 
-> ⚠️ **Select only one data model variant.** Selecting both will break auto-detection
-> and require the `--variant` flag on every script run. If you select **none**, the
+> ⚠️ **Select only one data model variant.** Selecting more than one breaks auto-detection
+> and requires the `--variant` flag on every script run. If you select **none**, the
 > pack automatically configures itself against the base Cognite Data Model
 > (CogniteCore, space `cdf_cdm`) — no extra module required, and the setup wizard
 > will not error. Since there's no extension module to create the instance space,
@@ -89,6 +89,7 @@ The Foundation pack's module selector presents all available modules individuall
 | *(none selected)* | Falls back to the base Cognite Data Model (CogniteCore) — `CogniteAsset` / `CogniteTimeSeries` / `CogniteFile` in space `cdf_cdm`. |
 | [`isa_manufacturing_extension`](../../datamodels/isa_manufacturing_extension/README.md) | ISA-95 enterprise data model for manufacturing assets (assets, equipment, functional locations, time series). |
 | [`cfihos_oil_and_gas_extension`](../../datamodels/cfihos_oil_and_gas_extension/README.md) | CFIHOS enterprise data model for oil & gas assets. |
+| [`industry_domain_extension`](../../datamodels/industry_domain_extension/README.md) | Industry-neutral enterprise data model for asset-heavy industries (process, manufacturing, utilities, energy, mining, infrastructure) — a single `Tag` asset hub, work-management views and an `AlarmEvent` record stream. |
 
 **Data model — solution extensions** — optional, select alongside the matching enterprise variant:
 
@@ -96,6 +97,66 @@ The Foundation pack's module selector presents all available modules individuall
 |--------|-------------|
 | [`isa_manufacturing_extension_search`](../../datamodels/isa_manufacturing_extension_search/README.md) | Search-optimised solution views on top of the ISA manufacturing enterprise model. **Only select alongside `isa_manufacturing_extension`.** |
 | [`cfihos_oil_and_gas_extension_search`](../../datamodels/cfihos_oil_and_gas_extension_search/README.md) | Search-optimised solution views on top of the CFIHOS enterprise model. **Only select alongside `cfihos_oil_and_gas_extension`.** |
+| [`industry_domain_extension_search`](../../datamodels/industry_domain_extension_search/README.md) | Search-optimised solution views on top of the industry-neutral enterprise model. **Only select alongside `industry_domain_extension`.** |
+
+#### Choosing a data model
+
+All four options are production-ready; pick the one whose vocabulary matches the
+customer's assets and the industry standard they already work with. The choice is not
+locked in forever, but migrating instances between enterprise models after ingestion has
+started is real work — decide before Step 3.
+
+| Choose | When | Enterprise model |
+|--------|------|------------------|
+| **No extension (CDM)** | The customer has no industry-standard vocabulary to honour, or this is a first pilot where the base `CogniteAsset` / `CogniteTimeSeries` / `CogniteFile` types are enough. Nothing stops you adding an extension later. | Cognite Core, space `cdf_cdm` |
+| **`isa_manufacturing_extension`** | Discrete and process **manufacturing** customers who model along ISA-95 (enterprise → site → area → work centre), especially where production lines and equipment hierarchies drive the use cases. | ISA-95, space `dm_dom_isa_manufacturing` |
+| **`cfihos_oil_and_gas_extension`** | **Oil & gas** customers who already exchange engineering data in CFIHOS — the model follows the CFIHOS tag / equipment / document classes, so handover data maps across with little translation. | CFIHOS, space `dm_dom_oil_and_gas` |
+| **`industry_domain_extension`** | Asset-heavy customers in **any other** industry — process, utilities, energy, mining, infrastructure — or a manufacturing/O&G customer who is *not* committed to ISA-95 or CFIHOS. One `Tag` asset hub, work-management views (`WorkOrder` / `Notification` / `WorkOrderOperation`) shaped for InField, and an `AlarmEvent` record stream for high-volume alarms. | Industry-neutral, space `dm_dom_industry` |
+
+Rules of thumb:
+
+- **Follow the standard the customer already uses.** If they hand you CFIHOS deliverables
+  or talk in ISA-95 levels, take the matching model — the mapping work you avoid is worth
+  more than any feature difference between the models.
+- **Otherwise take `industry_domain_extension`.** It is the industry-neutral default and
+  the only one of the three extensions that ships work management and an alarm Records stream.
+- **Take the matching `*_search` module too** unless you have a reason not to. The search
+  solution model is what the Cognite Search UI reads; without it, users browse the
+  enterprise model directly.
+- **Only the extension changes.** Personas, contextualization, extractors and CI/CD are
+  identical across all four — the wizard resolves spaces, dataset and contextualization
+  views from whichever one you installed.
+
+What the wizard derives per variant (`site = oslo` shown as an example):
+
+| Variant | Schema space | Instance space | Search space | Dataset |
+|---------|--------------|----------------|--------------|---------|
+| *(none — CDM)* | `cdf_cdm` | `sp_oslo_instances` | — | — |
+| `isa_manufacturing_extension` | `dm_dom_isa_manufacturing` | `inst_oslo_isa_manufacturing` | `dm_sol_isa_manufacturing_search` | `ds_manufacturing_all` |
+| `cfihos_oil_and_gas_extension` | `dm_dom_oil_and_gas` | `inst_oslo_cfihos_oil_and_gas` | `dm_sol_oil_and_gas_search` | `ds_oil_and_gas_domain_model` |
+| `industry_domain_extension` | `dm_dom_industry` | `inst_oslo_industry_domain` | `dm_sol_industry_search` | `ds_industry_all` |
+
+> **Industry model specifics.** The wizard sets `instance_space` on the module (and on
+> `industry_domain_extension_search`, whose location filter reads it) and removes the
+> module's own `admin` / `dom_producer` / `ingestion` / `operator` groups — and the search
+> module's `sol_consumer` group — because the foundation personas cover every capability
+> they carry: `streamsAcl` / `streamRecordsAcl` for the `AlarmEvent` stream,
+> `locationFiltersAcl` for the enterprise and search location filters, `dm_sol_industry_search`
+> via `{{ additionalSchemaSpaces }}` for the Search UI, and `cdf_cdm_units` instances. No
+> `*_SOURCE_ID` env vars are needed for the removed groups. The module ships no sample data
+> or diagram images, so the wizard's cleanup has nothing to remove from it.
+>
+> This is a consolidation, not an equivalence: five groups become three personas, and
+> `producer_*` is broader than the `ingestion` and `operator` groups it replaces (project-wide
+> RAW and functions write, instance `WRITE_PROPERTIES`). Map the IdP groups behind the removed
+> ones by **who** they were for: the human groups (`admin_industry_all_*`,
+> `producer_industry_dom_*`) fold into `admin_all_*` / `producer_all_*`, while
+> `producer_industry_pp_*` (`ingestion`) and `producer_industry_wf_*` (`operator`) are
+> service-principal groups with no human members — transformations, functions and workflows run
+> on the Toolkit service principal in test and prod, and an extractor's service principal gets
+> its own `producer_ep_<source>_*` group in that source system module. Do not add a service
+> principal to `producer_all_*`, and do not keep the module's pipeline groups to work around the
+> wider scope — see [Access Groups](#access-groups).
 
 **Source system modules** — select any combination:
 
@@ -203,6 +264,8 @@ Other options:
 ```bash
 python modules/common/cdf_project_foundation/scripts/setup_project.py -y --variant isa_manufacturing_extension
 
+python modules/common/cdf_project_foundation/scripts/setup_project.py -y --variant industry_domain_extension
+
 python modules/common/cdf_project_foundation/scripts/setup_project.py -y --variant cdm
 
 python modules/common/cdf_project_foundation/scripts/setup_project.py --check   # CI drift check
@@ -308,12 +371,42 @@ Three CDF groups are deployed, each bound to an Entra ID security group via its 
 
 | Group | Name (example) | Persona | Capability scope |
 |-------|---------------|---------|-----------------|
-| `consumer.Group.yaml` | `consumer_all_dev` / `consumer_oslo_all_prod` | Read-only | READ on data models / instances / timeseries / files / transformations, scoped to `{{ dataset }}` / `{{ instanceSpaces }}` / `{{ schemaSpace }}` — `instanceSpaces` includes the project-level DM space plus one per installed extractor |
+| `consumer.Group.yaml` | `consumer_all_dev` / `consumer_oslo_all_prod` | Read-only | READ on data models / instances / timeseries / files / transformations, scoped to `{{ dataset }}` / `{{ instanceSpaces }}` / `{{ schemaSpace }}` — `instanceSpaces` includes the project-level DM space plus one per installed extractor. Also READ on `{{ additionalSchemaSpaces }}` (so the Search UI can resolve the variant's search-solution views) and on `cdf_cdm_units` instances |
 | `producer.Group.yaml` | `producer_all_dev` / `producer_oslo_all_prod` | Read/write | Consumer rights plus WRITE to instances / timeseries / files / RAW, run transformations, workflow orchestration, sessions CREATE, plus `functionsAcl` and `entitymatchingAcl` and read access to `{{ additionalSchemaSpaces }}` (base CDM/IDM + the installed variant's search-solution space) |
 | `admin.Group.yaml` | `admin_all_dev` / `admin_all_prod` | Admin | Full capabilities including `groups:write`, projects, datasets, data models, transformations, workflows, extraction pipelines |
 
 All three groups also have `appHostingAcl` scoped to the Fusion apps the pack ships, `qualitizer` and
 `context-quality-dashboard`: READ and RUN for consumers, READ, WRITE and RUN for producers and admins.
+
+They also carry `streamsAcl` and `streamRecordsAcl` for data models that ship a Records stream (the
+industry domain model's alarm stream): records are scoped to `{{ instanceSpaces }}` — READ for
+consumers and admins, READ and WRITE for producers — while `streamsAcl` has no space scope, so it is
+granted project-wide (READ, plus CREATE and DELETE for admins).
+
+All three also carry `locationFiltersAcl` (READ; READ and WRITE for admins), scoped to **all**.
+
+> **Why `all`, and what it does and does not grant.** `idScope` *is* supported for this ACL — the
+> data model modules' own groups use it — so the scope is deliberately wide, not a Toolkit
+> limitation. Narrowing it needs a wizard-written variable: the filter external IDs differ per
+> variant, CFIHOS does not expose its filter IDs as module variables, and the CDM variant installs
+> no location filter at all (an empty `idScope` is not a valid alternative). Until that variable
+> exists, every persona can **list and read the definitions** of all location filters in the
+> project, including ones belonging to other solutions. It grants no access to the data behind
+> them — instances, time series and files stay governed by the space and dataset scopes above.
+> Narrowing this is tracked separately; do not widen any other ACL on the same reasoning.
+
+These capabilities — streams, location filters, the search-solution schema space and the
+`cdf_cdm_units` instance space — replace the ones in the data model module's own groups, which the
+wizard removes as redundant. `tests/test_foundation_setup_wizard.py` asserts that every ACL in a
+removed group is granted by at least one persona here.
+
+Map the IdP groups behind those removed groups by **who** they were for, not one-to-one. The human
+groups (`admin_industry_all_*`, `producer_industry_dom_*`) fold into `admin_all_*` /
+`producer_all_*`. The pipeline groups (`producer_industry_pp_*`, `producer_industry_wf_*`) are
+service-principal groups, not human ones: transformations, functions and workflows run on the
+Toolkit service principal in test and prod, and an extractor's service principal gets its own
+`producer_ep_<source>_*` group in that source system module (SOP Project setup, Step 3c; SOP Data
+onboarding, Step 6). Do not add a service principal to `producer_all_*` — it is a human persona.
 
 The wizard stores group source IDs in `.env` as `CONSUMER_SOURCE_ID`, `PRODUCER_SOURCE_ID`, `ADMIN_SOURCE_ID` and the config files reference them via `${…}`. These are Entra ID object IDs, **not secrets**.
 
@@ -369,14 +462,17 @@ interactively.
 2. Prompts for which environments to set up (all three, dev only, dev+prod, or custom).
 3. Asks for the CDF project name for each selected environment (pre-filled on re-run).
 4. Asks for an required site / location name — used as access-group suffix and source system location.
-5. Prompts for source system integration owner and data owner contacts (shared or per-module).
+5. Prompts for source system integration owner, data owner and operational owner contacts (shared or per-module).
    - For the CFIHOS data model: prompts for **data model owner** name and email (renamed from "integration owner" to reflect its purpose).
 6. Prompts for group source IDs (Entra ID object IDs) and writes them to `.env`.
 7. Asks for the Streamlit ApplicationOwner email if `cdf_file_annotation` is installed.
 8. Shows a review summary then confirms before writing anything.
 9. Creates new config files or updates existing ones in-place (preserving comments).
-10. Removes redundant auth files from contextualization, tools, and (Demo pack) `cdf_ingestion` modules covered by the foundation.
-11. If both `cdf_sharepoint_data_dump` and `cdf_file_annotation` are installed, removes the synthetic annotation inputs, transformations and three matching tasks from `wf_all_ingestion`. Cleanup and `--check` recognize both generations of standalone annotation files. The SharePoint file task stays. See [SharePoint setup](../../sourcesystem/cdf_sharepoint_data_dump/README.md#overview).
+10. Removes redundant auth files from contextualization, tools, data model (CFIHOS, industry) and (Demo pack) `cdf_ingestion` modules covered by the foundation personas.
+    - Deletes the data model module's development-only files without asking — the diagram images in the module root (nested images are left), plus the CFIHOS model-generator toolkit (`cfihos_model_config/`). No data model ships sample data, so nothing ingestible is removed. Skipped only on the CFIHOS Demo pack (`dp:quickstart`), which is meant to be explored; ISA and the industry model are always resolved as Foundation (see [Which pack am I on?](#which-pack-am-i-on)), so an `dp:industry_quickstart` or ISA-plus-dump project *is* cleaned. Note the module READMEs embed those diagrams, so they render with broken images afterwards, and `cfihos_model_config/` is a `uv` workspace member — delete it in a clone of this repo and `uv sync` fails until you restore it.
+    - Warns, without deleting, if the data model module still holds sample-data directories (`raw/`, `transformations/`, `workflows/`, `upload_data/`, `files/`) from a scaffold created before that content moved into the `*_data_dump` modules.
+    - Lists any installed `sourcesystem/*_data_dump` modules. These hold the sample data, and installing one is a deliberate choice, so the cleanup above never removes it — remove the module's directory to keep its data out of the deployment. Two *other* steps do edit dump modules, each reported in the same summary: step 11 below, and the `upload_data` manifest rewrite that keeps the sample data's instance space in sync with the project's.
+11. Removes the synthetic diagram-annotation pipeline if both `cdf_sharepoint_data_dump` and `cdf_file_annotation` are installed — see [Demo pack: synthetic diagram-annotation cleanup](#demo-pack-synthetic-diagram-annotation-cleanup).
 12. Offers to generate GitHub Actions or Azure DevOps CI/CD workflows (recommended — this includes a `setup_project.py --check` step before every `cdf build`, so a project with stale config fails with an actionable message instead of a raw Toolkit build error).
 
 | Env key | Maps to | Config file |
@@ -393,18 +489,22 @@ interactively.
 # default.config.yaml — key variables (populated by the wizard)
 site: ""                                   # optional site segment for group names
 dataset: []                                # auto-populated from installed source system modules
-schemaSpace: "dm_dom_isa_manufacturing"    # ISA default; CFIHOS uses dm_dom_oil_and_gas
+schemaSpace: "dm_dom_isa_manufacturing"    # ISA default; CFIHOS uses dm_dom_oil_and_gas,
+                                           # industry_domain_extension uses dm_dom_industry
 # instanceSpace is site-derived once a site is entered: inst_{site}_isa_manufacturing
-# (CFIHOS: inst_{site}_cfihos_oil_and_gas). Falls back to the domain-only default
-# (shown here) before a site has been set, same convention as the CDM sp_{site}_instances fallback.
-instanceSpace: "inst_isa_manufacturing"    # ISA default; CFIHOS uses inst_cfihos_oil_and_gas
+# (CFIHOS: inst_{site}_cfihos_oil_and_gas, industry: inst_{site}_industry_domain). Falls back
+# to the domain-only default (shown here) before a site has been set, same convention as the
+# CDM sp_{site}_instances fallback.
+instanceSpace: "inst_isa_manufacturing"    # ISA default; CFIHOS uses inst_cfihos_oil_and_gas,
+                                           # industry_domain_extension uses inst_industry_domain
 instanceSpaces: ["inst_isa_manufacturing"] # project-level space + per-extractor spaces (computed by wizard)
 dataModelVariant: isa_manufacturing_extension
 
 # Read-only producer.Group.yaml scope, in addition to schemaSpace. Base CDM/IDM spaces
 # are always included; the installed variant's own search-solution space is appended
 # (cfihos_oil_and_gas_extension -> dm_sol_oil_and_gas_search,
-#  isa_manufacturing_extension -> dm_sol_isa_manufacturing_search, cdm -> none extra).
+#  isa_manufacturing_extension -> dm_sol_isa_manufacturing_search,
+#  industry_domain_extension -> dm_sol_industry_search, cdm -> none extra).
 # Computed per env by setup_project.py; static default here is CDM-only.
 additionalSchemaSpaces: ["cdf_cdm", "cdf_idm", "cdf_cdm_units"]
 

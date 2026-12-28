@@ -1,0 +1,44 @@
+space: {{ enterprise_space }}
+externalId: Enterprise
+name: Enterprise
+description: An organization that coordinates the operation of one or more sites.
+usedFor: node
+properties:
+  enterpriseId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: enterpriseId
+    description: "Unique identifier for the enterprise entity, representing the top-level organizational entity in the ISA-95 hierarchy."
+  enterpriseType:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: enterpriseType
+    description: "Classification or categorization of the enterprise according to its business type, industry sector, or organizational structure."
+indexes:
+  enterpriseIdIndex:
+    properties:
+    - enterpriseId
+    cursorable: true
+    indexType: btree
+  enterpriseTypeIndex:
+    properties:
+    - enterpriseType
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteAsset:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteAsset
+      type: container

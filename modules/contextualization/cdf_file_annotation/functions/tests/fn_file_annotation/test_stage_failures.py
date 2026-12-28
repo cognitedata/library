@@ -1,6 +1,7 @@
 """A caught stage error fails the CDF call after the extraction pipeline run is recorded."""
 
 import sys
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -112,6 +113,24 @@ def test_promote_defaults_to_info_and_records_a_successful_pipeline_run(monkeypa
 
     assert seen["level"] == "INFO"
     assert result["status"] == "success"
+    service.delete_leftover_rejected_edges.assert_called_once()
+    assert isinstance(service.delete_leftover_rejected_edges.call_args.args[0], datetime)
+    pipeline.upload_extraction_pipeline.assert_called_once_with(status="success")
+
+
+def test_promote_stops_after_one_batch_when_deletes_are_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
+    import stages.promote as promote_stage
+
+    pipeline = _patch_common(monkeypatch, promote_stage, "format_promote_config")
+    monkeypatch.setattr(promote_stage, "create_entity_search_service", lambda *args, **kwargs: MagicMock())
+    monkeypatch.setattr(promote_stage, "create_promote_cache_service", lambda *args, **kwargs: MagicMock())
+    service = MagicMock()
+    service.run.return_value = "Blocked"
+    monkeypatch.setattr(promote_stage, "GeneralPromoteService", lambda *args, **kwargs: service)
+
+    promote_stage.handle({"ExtractionPipelineExtId": "ep_file_annotation"}, {}, MagicMock())
+
+    service.run.assert_called_once()
     pipeline.upload_extraction_pipeline.assert_called_once_with(status="success")
 
 

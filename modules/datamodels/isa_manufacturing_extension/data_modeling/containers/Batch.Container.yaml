@@ -1,0 +1,139 @@
+space: {{ enterprise_space }}
+externalId: Batch
+name: Batch
+description: 1) The material that is being produced or that has been produced by a single execution
+  of a batch process. 2) An entity that represents the production of a material at any point in the
+  process. Batch means both the material made by and during the process and also an entity that
+  represents the production of that material. Batch is used as an abstract contraction of the words
+  "the production of a batch."
+usedFor: node
+properties:
+  batchId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: batchId
+    description: "Unique identifier for the batch entity, conforming to ISA-88 Batch Control standard."
+  batchNumber:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: batchNumber
+    description: "Human-readable batch number or identifier assigned to the batch, typically used for operational reference and displayed on batch records, labels, and documentation."
+  batchSize:
+    type:
+      list: false
+      type: float64
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: batchSize
+    description: "The quantity or volume of product produced by this batch, expressed as a numeric value."
+  batchSizeUnit:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: batchSizeUnit
+    description: "The unit of measure for the batchSize value, conforming to standard unit of measure conventions (e.g., \"kg\", \"L\", \"pieces\", \"m³\")."
+  batchState:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: batchState
+    description: "Current state of the batch execution according to ISA-88 state models."
+  recipe:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: recipe
+    description: "Reference to the Recipe entity that defines the manufacturing process steps and parameters used to execute this batch."
+  material:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: material
+    description: "The material produced by this batch."
+  workOrders:
+    type:
+      list: true
+      type: direct
+      maxListSize: 100
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: workOrders
+    description: "Work orders this batch is executed under, linking ISA-88 batch execution to ISA-95 Level 3 work management. [ISA-88, ISA-95 Level 3]"
+  site:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: site
+    description: "Reference to the Site entity where this batch was executed, establishing the physical location context for the batch."
+indexes:
+  batchIdIndex:
+    properties:
+    - batchId
+    cursorable: true
+    indexType: btree
+  batchNumberIndex:
+    properties:
+    - batchNumber
+    cursorable: true
+    indexType: btree
+  batchStateIndex:
+    properties:
+    - batchState
+    cursorable: true
+    indexType: btree
+  recipeIndex:
+    properties:
+    - recipe
+    cursorable: true
+    indexType: btree
+  materialIndex:
+    properties:
+    - material
+    cursorable: true
+    indexType: btree
+  siteIndex:
+    properties:
+    - site
+    cursorable: true
+    indexType: btree
+  workOrdersIndex:
+    properties:
+    - workOrders
+    cursorable: false
+    indexType: btree
+constraints:
+  requiresCogniteSchedulable:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteSchedulable
+      type: container

@@ -1,0 +1,3 @@
+space: inst_rca_app_config
+name: RCA app config
+description: Instance space for the Root Cause Analysis config node. Keep this space out of scoped write grants.

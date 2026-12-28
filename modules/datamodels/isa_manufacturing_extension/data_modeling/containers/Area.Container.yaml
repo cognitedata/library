@@ -1,0 +1,60 @@
+space: {{ enterprise_space }}
+externalId: Area
+name: Area
+description: A component of a batch manufacturing site that is identified by physical, geographical,
+  or logical segmentation within the site. An area may contain process cells, units, equipment modules,
+  and control modules.
+usedFor: node
+properties:
+  areaId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: false
+    autoIncrement: false
+    name: areaId
+    description: "Unique identifier for the area entity, conforming to ISA-95 Level 4 hierarchy standards."
+  areaType:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: areaType
+    description: "Classification or categorization of the area according to its primary function or operational characteristics."
+  site:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: site
+    description: "Reference to the parent Site entity that contains this area, establishing the ISA-95 Level 4 hierarchical relationship."
+indexes:
+  areaIdIndex:
+    properties:
+    - areaId
+    cursorable: true
+    indexType: btree
+  areaTypeIndex:
+    properties:
+    - areaType
+    cursorable: true
+    indexType: btree
+  siteIndex:
+    properties:
+    - site
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteAsset:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteAsset
+      type: container

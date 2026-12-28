@@ -1,0 +1,53 @@
+space: {{ enterprise_space }}
+externalId: Equipment
+name: Equipment
+description: Physical equipment used in manufacturing processes (ISA-88 Equipment Model)
+usedFor: node
+properties:
+  equipmentId:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: equipmentId
+    description: "Unique identifier for the equipment entity, conforming to ISA-88 Equipment Model standards."
+  unit:
+    type:
+      list: false
+      type: direct
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: unit
+    description: "Reference to the Unit entity that contains or utilizes this equipment, establishing the ISA-88 Equipment Model hierarchical relationship."
+  model:
+    type:
+      list: false
+      collation: ucs_basic
+      type: text
+    immutable: false
+    nullable: true
+    autoIncrement: false
+    name: model
+    description: "Equipment model designation or part number assigned by the manufacturer, following ISA-88 equipment attribute standards."
+indexes:
+  equipmentIdIndex:
+    properties:
+    - equipmentId
+    cursorable: true
+    indexType: btree
+  unitIndex:
+    properties:
+    - unit
+    cursorable: true
+    indexType: btree
+constraints:
+  requiresCogniteEquipment:
+    constraintType: requires
+    require:
+      space: cdf_cdm
+      externalId: CogniteEquipment
+      type: container
