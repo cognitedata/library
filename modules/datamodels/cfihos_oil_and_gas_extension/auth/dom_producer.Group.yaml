@@ -1,0 +1,23 @@
+name: "{{dom_producer_group_name}}"
+sourceId: "{{dom_producer_source_id}}"
+capabilities:
+  - dataModelsAcl:
+      actions: [READ]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{enterprise_space}}"
+            - cdf_cdm
+            - cdf_idm
+  - dataModelInstancesAcl:
+      actions: [READ, WRITE, WRITE_PROPERTIES]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{instance_space}}"
+  - locationFiltersAcl:
+      actions: [READ]
+      scope:
+        idScope:
+          ids:
+            - "{{enterprise_location_filter_external_id}}"

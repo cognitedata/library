@@ -3,25 +3,38 @@ dataset_external_id: ds_oil_and_gas_domain_model       # CDF dataset external ID
 dataset_name: "Oil and Gas Domain Model"                # Display name for the dataset in CDF
 write_protected: false                                  # Whether the dataset is write-protected
 governed: false                                         # Whether the dataset is governed (access control via data policies)
-
-# Access control / group configuration
-admin_user: "admin.user@firm.com"                       # Admin user email used in owner and read groups
+admin_user: "admin.user@firm.com"                       # Admin user email (used in dataset metadata)
 integrationOwnerEmail: "integration.owner@firm.com"     # Email of the integration owner (used in dataset metadata)
 integrationOwnerName: "Integration Owner"               # Name of the integration owner (used in dataset metadata)
-owner_source_id: ${OWNER_GROUP_SOURCE_ID}              # Source ID for the owner security group
-read_source_id: ${READ_GROUP_SOURCE_ID}                # Source ID for the read security group
+
+# Access groups — persona-led; environment token only here (override per config.<env>.yaml)
+# admin + DOM producer + pipeline pp/wf. Additive to foundation admin_all_* / producer_all_* / consumer_all_*.
+# setup_project.py removes these groups when cdf_project_foundation persona groups are deployed.
+admin_group_name: admin_oil_and_gas_all_dev
+dom_producer_group_name: producer_oil_and_gas_dom_dev
+ingestion_group_name: producer_oil_and_gas_pp_dev
+operator_group_name: producer_oil_and_gas_wf_dev
+admin_source_id: ${ADMIN_GROUP_SOURCE_ID}
+dom_producer_source_id: ${DOM_PRODUCER_GROUP_SOURCE_ID}
+ingestion_source_id: ${INGESTION_GROUP_SOURCE_ID}
+operator_source_id: ${OPERATOR_GROUP_SOURCE_ID}
+
+# Sample RAW database (owned by the cdf_{pi,sap,sharepoint}_data_dump modules; scoped on pp/wf groups)
+raw_database: cfihos_oil_and_gas
 
 # Data modeling spaces
 enterprise_space: "dm_dom_oil_and_gas"                  # Primary space for all containers, views, and data model definitions
-instance_space: "inst_cfihos_oil_and_gas"
-search_space: dm_sol_oil_and_gas_search                         # Space where node/edge instances are stored (shared with the search solution module)
+instance_space: "inst_cfihos_oil_and_gas"               # Space where node/edge instances are stored (shared with the search solution module)
+search_space: dm_sol_oil_and_gas_search                 # Search solution schema space (owned by cfihos_oil_and_gas_extension_search)
 
-# Data model versioning (enterprise model only — search has its own search_dm_version)
+# Data model identifiers (enterprise model only — search has its own search_dm_version)
+enterprise_data_model_external_id: OilAndGas_DOM
+enterprise_data_model_name: Oil and Gas DOM
 dm_enterprise_version: v1
 
-# Data model identifiers
-data_model_external_id: dm_oil_and_gas_domain_model                # External ID for the domain data model
-data_model_name: "Oil and Gas Domain Model"                        # Display name for the domain data model
+# Location filter
+enterprise_location_filter_external_id: loc_oil_and_gas_all
+enterprise_location_filter_name: Oil and gas all locations
 
 # Workflow versioning
 workflow_version: 'v1'                                   # Version of the data workflow definition

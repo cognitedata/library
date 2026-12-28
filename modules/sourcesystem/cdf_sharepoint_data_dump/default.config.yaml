@@ -1,7 +1,7 @@
 space: dm_dom_oil_and_gas
 instance_space: inst_cfihos_oil_and_gas
 dm_version: v1
-data_model_external_id: dm_oil_and_gas_domain_model
+data_model_external_id: OilAndGas_DOM
 dataset_external_id: ds_oil_and_gas_domain_model
 workflow_external_id: wf_diagram_annotation
 workflow_version: v1

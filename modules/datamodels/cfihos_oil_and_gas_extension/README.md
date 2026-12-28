@@ -154,10 +154,12 @@ cfihos_oil_and_gas_extension/
 ├── data_modeling/
 │   ├── containers/              # Container definitions (properties, indexes, constraints)
 │   ├── views/                   # View definitions (implements, properties, relations)
-│   └── dm_dom_oil_and_gas.DataModel.yaml  # Enterprise data model
+│   ├── enterprise.DataModel.yaml  # Enterprise data model (OilAndGas_DOM)
+│   ├── enterprise.Space.yaml    # Schema space
+│   └── instance.Space.yaml      # Instance space
 ├── data_sets/                   # Dataset configuration
-├── auth/                        # Security group definitions (owner, read)
-├── locations/                   # Location filter configuration
+├── auth/                        # Persona groups (admin, dom_producer, ingestion, operator)
+├── locations/                   # Location filter (loc_oil_and_gas_all)
 └── cfihos_model_config/         # CFIHOS code generator (see below)
 ```
 
@@ -270,6 +272,17 @@ Configuration variables are defined in `default.config.yaml` and can be overridd
 
 Deploy this enterprise module **before** the companion search module — the search module depends on the containers defined here.
 
+### Access groups
+
+Persona-led groups, additive to the foundation `admin_all_*` / `producer_all_*` / `consumer_all_*` groups. Set the source IDs per environment; `setup_project.py` removes these groups when `cdf_project_foundation` persona groups are deployed.
+
+| Group (default name) | File | Grants |
+|----------------------|------|--------|
+| `admin_oil_and_gas_all_dev` | `auth/admin.Group.yaml` | Schema WRITE on enterprise + search spaces, dataset OWNER, location filter WRITE |
+| `producer_oil_and_gas_dom_dev` | `auth/dom_producer.Group.yaml` | Instance WRITE in `instance_space`; schema READ |
+| `producer_oil_and_gas_pp_dev` | `auth/ingestion.Group.yaml` | Run dump transformations and workflows: RAW READ, instance WRITE |
+| `producer_oil_and_gas_wf_dev` | `auth/operator.Group.yaml` | Trigger and monitor dump workflows; no instance or schema WRITE |
+
 ## Versioning policy
 
 - `dm_enterprise_version` in `default.config.yaml` is the enterprise model version. Bump only on breaking enterprise view changes.
@@ -288,6 +301,9 @@ Maintain this list. Update in the same PR that bumps `dm_enterprise_version`. Un
 When deprecating an enterprise view, mark it in the view `description` with `[DEPRECATED — replaced by …]` and keep it deployed for a minimum 90-day window.
 
 ## Changelog
+
+- **Breaking (AT-239):** data model `dm_oil_and_gas_domain_model` → `OilAndGas_DOM`; location filter `cfihos_og_edm_location_filter` → `loc_oil_and_gas_all`; groups `gp_cdf_owner_*` / `gp_cdf_read_*` → persona groups `admin_oil_and_gas_all_dev`, `producer_oil_and_gas_{dom,pp,wf}_dev`. Config keys `data_model_external_id` / `data_model_name` → `enterprise_data_model_external_id` / `enterprise_data_model_name`; `owner_source_id` / `read_source_id` → `{admin,dom_producer,ingestion,operator}_source_id`.
+- **Breaking (AT-239):** config keys `space` → `enterprise_space`, `dm_version` → `dm_enterprise_version`.
 
 - Toolkit 0.9: `cdf data upload dir` examples pass `--cdf-project <project>`; the Neat reference is replaced by the built-in `cdf build` rules; Toolkit >= 0.9 required for the sample-data upload.
 - Toolkit 0.9: `cdf deploy` no longer takes `--env`; examples now run `cdf build -c config.<env>.yaml` before `cdf deploy`.

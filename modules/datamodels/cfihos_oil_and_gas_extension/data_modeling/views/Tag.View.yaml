@@ -395,7 +395,8 @@ properties:
       externalId: Tag
       type: container
     containerPropertyIdentifier: classSpecific
-    description: Direct relation to class-specific equipment properties.
+    description: Direct relation to class-specific equipment properties. Polymorphic (no source) — the target is
+      any CFIHOS equipment class view.
   children:
     source:
       space: '{{enterprise_space}}'

@@ -1,0 +1,36 @@
+name: "{{admin_group_name}}"
+sourceId: "{{admin_source_id}}"
+capabilities:
+  # setup_project.py drops the search_space line below when the search module is not installed
+  - dataModelsAcl:
+      actions: [READ, WRITE]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{enterprise_space}}"
+            - "{{search_space}}"
+  - dataModelsAcl:
+      actions: [READ]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - cdf_cdm
+            - cdf_idm
+  - dataModelInstancesAcl:
+      actions: [READ]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{instance_space}}"
+  - datasetsAcl:
+      actions: [OWNER, READ, WRITE]
+      scope:
+        idScope:
+          ids:
+            - "{{dataset_external_id}}"
+  - locationFiltersAcl:
+      actions: [READ, WRITE]
+      scope:
+        idScope:
+          ids:
+            - "{{enterprise_location_filter_external_id}}"

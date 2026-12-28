@@ -246,10 +246,11 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
     "variables.modules.datamodels.isa_manufacturing_extension.isaSchemaSpace",
     "variables.modules.datamodels.isa_manufacturing_extension.isaInstanceSpace",
     # CFIHOS DM source IDs — covered by foundation persona groups.
-    "variables.modules.cfihos_oil_and_gas_extension.owner_source_id",
-    "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
-    "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
-    "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
+    *(
+        f"variables.modules.{prefix}cfihos_oil_and_gas_extension.{persona}_source_id"
+        for prefix in ("", "datamodels.")
+        for persona in ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
+    ),
     # cdf_ingestion's own group source ID (Demo pack) — only ever referenced by its
     # own auth/{user,workflow}.Group.yaml, which remove_redundant_auth_files() deletes
     # once cdf_project_foundation's persona groups are present.
