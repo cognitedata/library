@@ -87,8 +87,9 @@ The module creates `alarm_stream_external_id` (default `opcua_all_alarm_record`)
 cannot switch streams. If you already ingest alarms, a new stream will not contain your existing records.
 
 Toolkit checks `streamsAcl` READ, CREATE and DELETE for stream deployment. Reserve these permissions for
-the deployment administrator. Readers need `streamRecordsAcl` READ in the record space and `dataModelsAcl`
-READ in the schema space.
+the deployment administrator. Record writers (the `dom_producer` group) get `streamsAcl` READ and `streamRecordsAcl` READ, WRITE in the
+instance space. Readers need `streamRecordsAcl` READ in the record space and `dataModelsAcl` READ in the
+schema space.
 
 ## Key design decisions
 
