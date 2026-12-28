@@ -396,13 +396,13 @@ class TestBuildFoundationVars:
 
     def test_cfihos_variant_dataset_includes_dm_dataset(self) -> None:
         """Demo DP always uses this variant — cfihos_oil_and_gas_extension's own
-        ds_oil_and_gas_domain_model dataset (which every Demo DP data-dump module's
+        ds_oil_and_gas_all dataset (which every Demo DP data-dump module's
         transformations/RAW tables are tagged with) must be in the persona groups'
         dataset scope, or producer/consumer/admin have no access to those resources."""
         from setup_project import build_foundation_vars
 
         vars_ = build_foundation_vars("cfihos_oil_and_gas_extension", "dev", "")
-        assert vars_["dataset"] == ["ds_oil_and_gas_domain_model"]
+        assert vars_["dataset"] == ["ds_oil_and_gas_all"]
 
     def test_cdm_variant_dataset_has_no_dm_extension_dataset(self) -> None:
         """cdm ships no DM extension module, so there is no extra dataset to fold in —
@@ -415,8 +415,8 @@ class TestBuildFoundationVars:
     def test_datasets_for_variant_does_not_duplicate(self) -> None:
         from setup_project import datasets_for_variant
 
-        result = datasets_for_variant("cfihos_oil_and_gas_extension", ["ds_oil_and_gas_domain_model", "ds_pi"])
-        assert result == ["ds_oil_and_gas_domain_model", "ds_pi"]
+        result = datasets_for_variant("cfihos_oil_and_gas_extension", ["ds_oil_and_gas_all", "ds_pi"])
+        assert result == ["ds_oil_and_gas_all", "ds_pi"]
 
     def test_cdm_variant_contains_required_keys(self) -> None:
         from setup_project import build_foundation_vars
@@ -861,7 +861,7 @@ class TestModuleDataset:
             repo_root=tmp_path,
         )
         pf = overlay["variables"]["modules"]["cdf_project_foundation"]
-        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_domain_model"]
+        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_all"]
 
     def test_wizard_path_keeps_foundation_custom_dataset(self, tmp_path: Path) -> None:
         """The wizard reads via _read_existing_values then writes via build_overlay.
@@ -902,7 +902,7 @@ class TestModuleDataset:
         assert pf["dataset"] == ["ds_pi_oslo", "ds_files_archive"]
 
     def test_wizard_path_does_not_duplicate_variant_dataset(self, tmp_path: Path) -> None:
-        """ds_oil_and_gas_domain_model is already on the foundation list and is
+        """ds_oil_and_gas_all is already on the foundation list and is
         also folded in by datasets_for_variant — the round-trip must not double it."""
         from setup_project import _read_existing_values, build_overlay
 
@@ -914,7 +914,7 @@ class TestModuleDataset:
                         "modules": {
                             "cdf_project_foundation": {
                                 "site": "oslo",
-                                "dataset": ["ds_custom_ingestion", "ds_oil_and_gas_domain_model"],
+                                "dataset": ["ds_custom_ingestion", "ds_oil_and_gas_all"],
                             },
                         }
                     },
@@ -933,7 +933,7 @@ class TestModuleDataset:
             repo_root=tmp_path,
         )
         pf = overlay["variables"]["modules"]["cdf_project_foundation"]
-        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_domain_model"]
+        assert pf["dataset"] == ["ds_custom_ingestion", "ds_oil_and_gas_all"]
 
 
 class TestSourceSystemSendNotification:
@@ -1333,7 +1333,7 @@ class TestRemoveRedundantAuthFiles:
         removed = remove_redundant_auth_files(tmp_path)
         assert len(removed) == 4
 
-    def test_removes_cfihos_search_auth_group(self, tmp_path: Path) -> None:
+    def test_keeps_cfihos_search_auth_group(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
 
         auth = (
@@ -1345,7 +1345,8 @@ class TestRemoveRedundantAuthFiles:
             / "sol_consumer.Group.yaml"
         )
         self._make_auth_file(auth)
-        assert remove_redundant_auth_files(tmp_path) == [auth]
+        assert remove_redundant_auth_files(tmp_path) == []
+        assert auth.is_file()
 
     def test_idempotent_when_files_already_removed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_auth_files
@@ -1913,9 +1914,19 @@ class TestRemoveRedundantDiagramAnnotation:
         "transformations/tr_sharepoint_all_to_oil_and_gas_file_tag_connection.Transformation.sql",
         "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.yaml",
         "transformations/tr_sharepoint_all_to_oil_and_gas_file_equipment_connection.Transformation.sql",
+        # Projects installed before orchestration moved to cdf_ingestion can still contain these files.
         "workflows/wf_sharepoint_all_to_oil_and_gas.Workflow.yaml",
         "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowVersion.yaml",
         "workflows/wf_sharepoint_all_to_oil_and_gas.WorkflowTrigger.yaml",
+        "workflows/wf_diagram_annotation.Workflow.yaml",
+        "workflows/wf_diagram_annotation.WorkflowVersion.yaml",
+        "workflows/wf_diagram_annotation.WorkflowTrigger.yaml",
+        "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.yaml",
+        "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.sql",
+        "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.yaml",
+        "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.sql",
+        "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.yaml",
+        "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.sql",
     )
 
     _WORKFLOW_YAML: str = """\
@@ -2025,6 +2036,23 @@ class TestRemoveRedundantDiagramAnnotation:
         config_path.write_text(textwrap.dedent(self._CONFIG_YAML))
         return workflow_path, config_path
 
+    def test_sharepoint_dump_leaves_orchestration_to_ingestion(self) -> None:
+        """The wizard only needs to patch the shared workflow, never a second SharePoint workflow."""
+        modules = REPO_ROOT / "modules"
+        sharepoint = modules / "sourcesystem" / "cdf_sharepoint_data_dump"
+        assert sharepoint.is_dir()
+        assert not list((sharepoint / "workflows").glob("*.Workflow*.yaml"))
+        ingestion = modules / "common" / "cdf_ingestion"
+        workflow = (ingestion / "workflows" / "v1.WorkflowVersion.yaml").read_text(encoding="utf-8")
+        targets = re.findall(r"transformation:\s+externalId:\s*\{\{\s*(\w+)\s*\}\}", workflow)
+        for variable in (
+            "fileTransformationExternalId",
+            "diagramAnnotationTransformationExternalId",
+            "fileTagConnectionTransformationExternalId",
+            "fileEquipmentConnectionTransformationExternalId",
+        ):
+            assert targets.count(variable) == 1
+
     def test_no_op_when_file_annotation_not_installed(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_diagram_annotation
 
@@ -2057,6 +2085,18 @@ class TestRemoveRedundantDiagramAnnotation:
         self._make_file_annotation(tmp_path)
         remove_redundant_diagram_annotation(tmp_path)
         assert (module_dir / "transformations" / "tr_sharepoint_all_to_oil_and_gas_file.Transformation.yaml").exists()
+
+    def test_cleanup_rejects_paths_outside_project(self, tmp_path: Path) -> None:
+        from setup_project import remove_redundant_diagram_annotation
+
+        project = tmp_path / "project"
+        project.mkdir()
+        (project / "cdf.toml").write_text('[cdf]\ndefault_organization_dir = "../other"\n', encoding="utf-8")
+        module_dir = self._make_sharepoint_data_dump(tmp_path / "other")
+        self._make_file_annotation(tmp_path / "other")
+        with pytest.raises(ValueError, match="outside the project"):
+            remove_redundant_diagram_annotation(project)
+        assert all((module_dir / name).exists() for name in self._DIAGRAM_ANNOTATION_FILES)
 
     def test_removes_ingestion_workflow_tasks(self, tmp_path: Path) -> None:
         from setup_project import remove_redundant_diagram_annotation
@@ -2198,6 +2238,19 @@ class TestReplicateConfigFromExisting:
         content = result.read_text()
         # Variables section from source should be preserved
         assert "site: oslo" in content
+
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_search_group_uses_target_environment_on_replication(self, tmp_path: Path, nested: bool) -> None:
+        from setup_project import _replicate_config_from_existing
+
+        search = {"cfihos_oil_and_gas_extension_search": {"sol_consumer_source_id": "dev-readers"}}
+        modules = {"datamodels": search} if nested else search
+        source = tmp_path / "config.dev.yaml"
+        source.write_text(yaml.safe_dump({"variables": {"modules": modules}}), encoding="utf-8")
+        result = _replicate_config_from_existing(tmp_path, "prod", "example-prod")
+        assert result is not None
+        assert "${SOL_CONSUMER_GROUP_SOURCE_ID}" in result.read_text(encoding="utf-8")
+        assert "dev-readers" in source.read_text(encoding="utf-8")
 
     def test_no_source_returns_none(self, tmp_path: Path) -> None:
         from setup_project import _replicate_config_from_existing
@@ -3106,7 +3159,8 @@ class TestStaleKeyRemoval:
         overlay = build_overlay("cfihos_oil_and_gas_extension", "dev", "", [])
         _write_config_update(p, "acme-dev", overlay)
         content = p.read_text()
-        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator", "sol_consumer"):
+        assert "sol_consumer_source_id: s1" in content
+        for key in ("owner", "read", "admin", "dom_producer", "ingestion", "operator"):
             assert f"{key}_source_id" not in content
 
     def test_cdf_ingestion_group_source_id_in_stale_keys(self) -> None:

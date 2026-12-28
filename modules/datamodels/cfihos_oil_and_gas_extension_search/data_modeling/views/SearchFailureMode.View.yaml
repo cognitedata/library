@@ -26,7 +26,7 @@ properties:
       type: container
     containerPropertyIdentifier: code
   mainAssets:
-    name: Main Assets
+    name: Main assets
     description: Main asset identifiers associated with this failure mode
     container:
       space: "{{enterprise_space}}"
@@ -50,7 +50,7 @@ properties:
       type: container
     containerPropertyIdentifier: standard
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     description: Additional properties stored as JSON
     container:
       space: "{{enterprise_space}}"

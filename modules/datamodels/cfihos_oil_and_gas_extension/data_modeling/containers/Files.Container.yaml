@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: Files
-name: Files
+name: File
 description: CFIHOS file container merging Document and RevisionFile properties, aligned with CogniteFile standard
 usedFor: node
 properties:
@@ -10,262 +10,300 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mainAsset
+    name: Main asset
+    description: Main asset reference
   area:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: area
+    name: Area
+    description: Area code
   facility:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: facility
+    name: Facility
+    description: Facility code
   system:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: system
+    name: System
+    description: System code
   documentTypeCode:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentTypeCode
+    name: Document type code
+    description: Document type code
   documentClassId:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentClassId
+    name: Document class ID
+    description: Document class identifier
   documentClassName:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentClassName
+    name: Document class name
+    description: Document class name
   documentNumber:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentNumber
+    name: Document number
+    description: Document number
   disciplineCode:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: disciplineCode
+    name: Discipline code
+    description: Discipline code
   disciplineCodeDesc:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: disciplineCodeDesc
+    name: Discipline code desc
+    description: Discipline code description
   documentHasMarkup:
     type:
       list: false
       type: boolean
     autoIncrement: false
-    name: documentHasMarkup
+    name: Document has markup
+    description: Whether the document has markup
   documentSource:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentSource
+    name: Document source
+    description: Source of the document
   documentStorage:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentStorage
+    name: Document storage
+    description: Storage location of the document
   documentTitle:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentTitle
+    name: Document title
+    description: Title of the document
   equipmentPackage:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: equipmentPackage
+    name: Equipment package
+    description: Equipment package reference
   issueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: issueDate
+    name: Issue date
+    description: Issue date
   originatingContractor:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: originatingContractor
+    name: Originating contractor
+    description: Originating contractor
   project:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: project
+    name: Project
+    description: Project reference
   purchaseOrderNumber:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: purchaseOrderNumber
+    name: Purchase order number
+    description: Purchase order number
   remarks:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: remarks
+    name: Remarks
+    description: Remarks
   useProjectStatus:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: useProjectStatus
+    name: Use project status
+    description: Use project status
   vendorDocumentNumber:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: vendorDocumentNumber
+    name: Vendor document number
+    description: Vendor document number
   workflowStatus:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: workflowStatus
+    name: Workflow status
+    description: Workflow status
   workingSetId:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: workingSetId
+    name: Working set ID
+    description: Working set identifier
   referenceDocumentNumber:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: referenceDocumentNumber
+    name: Reference document number
+    description: Reference to another document
   supersededByDocument:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: supersededByDocument
+    name: Superseded by document
+    description: Document that supersedes this one
   currentRevision:
     type:
       list: false
       type: boolean
     autoIncrement: false
-    name: currentRevision
+    name: Current revision
+    description: Current revision
   revisionFiles:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: revisionFiles
+    name: Revision files
+    description: Revision files for the document, as text (may hold a delimited list)
   site:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: site
+    name: Site
+    description: Site code
   documentRevision:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentRevision
+    name: Document revision
+    description: Document revision code
   documentRevisionRemark:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: documentRevisionRemark
+    name: Document revision remark
+    description: Document revision remark
   createSvgFile:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: createSvgFile
+    name: Create SVG file
+    description: Create SVG file flag
   updatedDate:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: updatedDate
+    name: Updated date
+    description: Updated date
   annotatedDate:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: annotatedDate
+    name: Annotated date
+    description: Annotated date
   extension:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: extension
+    name: Extension
+    description: File extension
   state:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: state
+    name: State
+    description: File state
   subject:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: subject
+    name: Subject
+    description: Subject
   additionalProperties:
     type:
       list: false
       type: json
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
+    description: Additional properties as JSON
 constraints:
   filePresent:
     constraintType: requires

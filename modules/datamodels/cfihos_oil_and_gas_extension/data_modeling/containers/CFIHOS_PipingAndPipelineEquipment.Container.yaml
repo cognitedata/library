@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_PipingAndPipelineEquipment
+name: Piping and pipeline equipment
 description: A physical object used in or in connection with a piping system.
 properties:
   CFIHOS_40000111:
@@ -10,7 +11,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: approvalAuthority
+    name: Approval authority
     description: The name of the nationally accredited approval body that has issued
       the examination certificate for the physical object.
   CFIHOS_40000009:
@@ -21,7 +22,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: atexCategory
+    name: ATEX category
     description: Specifies in which category the physical object is divided in accordance
       with the directive 94/9/EC.
   CFIHOS_40000010:
@@ -32,7 +33,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: atexExplosiveAtmosphere
+    name: ATEX explosive atmosphere
     description: Specifies in which explosive atmosphere the physical object is divided
       in accordance with the directive 94/9/EC.
   CFIHOS_40000011:
@@ -43,7 +44,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: atexGroup
+    name: ATEX group
     description: Specifies in which group the physical object is divided in accordance
       with the directive 94/9/EC.
   CFIHOS_40000105:
@@ -53,7 +54,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: calculationLength
+    name: Calculation length
     description: 'The length over which the pressure-loss calculation has been carried
       out (ref. BAR_LOSS_CALC). Typical if the pressure-loss calculation has been
       done pr. 100 m, then the value here shall be 100. Unit: meter [m].'
@@ -65,7 +66,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: calculationLengthUom
+    name: Calculation length UOM
     description: Calculation length UOM, length.
   CFIHOS_40000060:
     type:
@@ -75,7 +76,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: compressibilityFactorZ
+    name: Compressibility factor Z
     description: The factor to which something can be compressed
   CFIHOS_40000491:
     type:
@@ -84,7 +85,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: corrosionAllowance
+    name: Corrosion allowance
     description: A code indicating the thickness of material allowed to be removed
       through corrosion without compromising the design safety of the equipment item
   CFIHOS_40000491_UOM:
@@ -95,7 +96,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: corrosionAllowanceUom
+    name: Corrosion allowance UOM
     description: Corrosion allowance UOM, length.
   CFIHOS_40000259:
     type:
@@ -104,7 +105,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityGas
+    name: Density gas
     description: The mass per unit volume of a gas
   CFIHOS_40000259_UOM:
     type:
@@ -114,7 +115,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityGasUom
+    name: Density gas UOM
     description: Density (gas) UOM, density.
   CFIHOS_40000273:
     type:
@@ -123,7 +124,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityLiquid
+    name: Density liquid
     description: The mass per unit volume of a liquid
   CFIHOS_40000273_UOM:
     type:
@@ -133,7 +134,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityLiquidUom
+    name: Density liquid UOM
     description: Density (liquid) UOM, density.
   CFIHOS_40000546:
     type:
@@ -142,7 +143,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityMedium
+    name: Density medium
     description: Density Medium
   CFIHOS_40000546_UOM:
     type:
@@ -152,7 +153,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityMediumUom
+    name: Density medium UOM
     description: Density medium UOM, density.
   CFIHOS_10000177:
     type:
@@ -162,7 +163,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: description
+    name: Description
     description: Functional description of the tag
   CFIHOS_40000535:
     type:
@@ -171,7 +172,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure
+    name: Upper limit design pressure
     description: The highest pressure at which a functional or physical object is
       designed for.
   CFIHOS_40000535_UOM:
@@ -182,7 +183,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressureUom
+    name: Upper limit design pressure UOM
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -191,7 +192,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature
+    name: Upper limit design temperature
     description: The highest temperature at which a functional or physical object
       is designed.
   CFIHOS_40000536_UOM:
@@ -202,7 +203,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperatureUom
+    name: Upper limit design temperature UOM
     description: Upper limit design temperature UOM, temperature.
   CFIHOS_40000503:
     type:
@@ -211,7 +212,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature
+    name: Lower limit design temperature
     description: The lowest temperature at which a functional or physical object is
       designed.
   CFIHOS_40000503_UOM:
@@ -222,7 +223,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperatureUom
+    name: Lower limit design temperature UOM
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_40000495:
     type:
@@ -231,7 +232,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: efficiency
+    name: Efficiency
     description: the ratio of the output to the input of any system
   CFIHOS_40000495_UOM:
     type:
@@ -241,7 +242,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: efficiencyUom
+    name: Efficiency UOM
     description: Efficiency UOM, dimensionless ratios.
   CFIHOS_10000031:
     type:
@@ -251,7 +252,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: equipmentIdentifier
+    name: Equipment identifier
     description: Equipment Identifier
   CFIHOS_40000109:
     type:
@@ -261,7 +262,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: exCertificateNumber
+    name: Ex certificate number
     description: The examination certificate number for the physical object issued
       by a notified body.
   CFIHOS_40000108:
@@ -272,7 +273,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtection
+    name: Explosion protection
     description: Specifies the identification of electrical equipment's explosion
       protection and type of ignition protection in accordance to a known standard.
   CFIHOS_40000289:
@@ -282,7 +283,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: flowTemperature
+    name: Flow temperature
     description: Flow Temperature
   CFIHOS_40000289_UOM:
     type:
@@ -292,7 +293,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: flowTemperatureUom
+    name: Flow temperature UOM
     description: Flow temperature UOM, temperature.
   CFIHOS_40000110:
     type:
@@ -302,7 +303,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionGasGroup
+    name: Explosion protection gas group
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   CFIHOS_40000113:
@@ -313,7 +314,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionZone
+    name: Explosion protection zone
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   CFIHOS_40000158:
@@ -324,7 +325,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: hotOilFlushing
+    name: Hot oil flushing
     description: 'Hot oil flushing. Values: Y = Rated for hot oil flushing. N = Not
       rated for hot oil flushing.'
   CFIHOS_40000598:
@@ -335,7 +336,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: iOType
+    name: IO type
     description: The type of input / output
   CFIHOS_40000177:
     type:
@@ -345,7 +346,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: insulationClass
+    name: Insulation class
     description: The class to which insulation is rated
   CFIHOS_40000499:
     type:
@@ -354,7 +355,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: insulationThickness
+    name: Insulation thickness
     description: The thickness of insulation installed on equipment and lines for
       Heat Conservation or Personal Protection
   CFIHOS_40000499_UOM:
@@ -365,7 +366,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: insulationThicknessUom
+    name: Insulation thickness UOM
     description: Insulation thickness UOM, length.
   CFIHOS_40000173:
     type:
@@ -375,7 +376,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ipRating
+    name: IP rating
     description: IP rating
   CFIHOS_40000201:
     type:
@@ -384,7 +385,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length
+    name: Length
     description: Length
   CFIHOS_40000201_UOM:
     type:
@@ -394,7 +395,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lengthUom
+    name: Length UOM
     description: Length UOM, length.
   CFIHOS_40000615:
     type:
@@ -404,7 +405,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: serviceCode
+    name: Service code
     description: A code that indicates a type of product for that an item is intended
       to be used.
   CFIHOS_10000158:
@@ -415,7 +416,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: manufacturer
+    name: Manufacturer
     description: The original equipment manufacturer of a tagged item
   CFIHOS_10000159:
     type:
@@ -425,7 +426,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: modelNumber
+    name: Model number
     description: Model identification of the item
   CFIHOS_40000457:
     type:
@@ -434,7 +435,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: momentumRhov2
+    name: Momentum rhov2
     description: rhov2 is a measure of the fluids momentum and is used in calculating
       stresses and loadings on vessel nozzles
   CFIHOS_40000457_UOM:
@@ -445,7 +446,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: momentumRhov2Uom
+    name: Momentum rhov2 UOM
     description: Momentum (rhov2) UOM, momentum.
   CFIHOS_40000250:
     type:
@@ -455,7 +456,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nonDestructiveTestingMethods
+    name: Non destructive testing methods
     description: Specify the non destructive group of methods of checking the structural
       quality of the functional or physical object.
   CFIHOS_40000509:
@@ -465,7 +466,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter
+    name: Nominal diameter
     description: Something is of a diameter that it is not rated (?)
   CFIHOS_40000509_UOM:
     type:
@@ -475,7 +476,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameterUom
+    name: Nominal diameter UOM
     description: Nominal diameter UOM, length.
   CFIHOS_40000292:
     type:
@@ -484,7 +485,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPower
+    name: Nominal power
     description: Nominal Power
   CFIHOS_40000292_UOM:
     type:
@@ -494,7 +495,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPowerUom
+    name: Nominal power UOM
     description: Nominal power UOM, power/heat loss/heat gain.
   CFIHOS_40000512:
     type:
@@ -503,7 +504,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingPressure
+    name: Normal operating pressure
     description: A pressure at which a functional or physical object is expected to
       operate normally.
   CFIHOS_40000512_UOM:
@@ -514,7 +515,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingPressureUom
+    name: Normal operating pressure UOM
     description: Normal operating pressure UOM, pressure.
   CFIHOS_40000538:
     type:
@@ -523,7 +524,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingTemperature
+    name: Upper limit operating temperature
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
   CFIHOS_40000538_UOM:
@@ -534,7 +535,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingTemperatureUom
+    name: Upper limit operating temperature UOM
     description: Upper limit operating temperature UOM, temperature.
   CFIHOS_40000504:
     type:
@@ -543,7 +544,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingTemperature
+    name: Lower limit operating temperature
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
   CFIHOS_40000504_UOM:
@@ -554,7 +555,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingTemperatureUom
+    name: Lower limit operating temperature UOM
     description: Lower limit operating temperature UOM, temperature.
   CFIHOS_10000249:
     type:
@@ -564,7 +565,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: partNumber
+    name: Part number
     description: Part number for basic model, the part number shall not show the configured
       equipment (NEW IN REVISION 2)
   CFIHOS_40000320:
@@ -575,7 +576,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pressureEquipmentCategory
+    name: Pressure equipment category
     description: The pressure equipment category according to the pressure equipment
       directive 97/23/EC.
   CFIHOS_40000133:
@@ -586,7 +587,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: phase
+    name: Phase
     description: Identified the fluid phase passing through the equipment
   CFIHOS_40000488:
     type:
@@ -596,7 +597,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pipingClass
+    name: Piping class
     description: A specification defined by specified circumstances in which piping
       components may be applied.
   CFIHOS_40000523:
@@ -606,7 +607,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerOutputRated
+    name: Power output rated
     description: The rating of the power produced by an item
   CFIHOS_40000523_UOM:
     type:
@@ -616,7 +617,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerOutputRatedUom
+    name: Power output rated UOM
     description: Power output rated UOM, group poweroutput rated.
   CFIHOS_40000513:
     type:
@@ -625,7 +626,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pressureLoss
+    name: Pressure loss
     description: 'Allowed pressure-loss in the line over the length stated in CALC_LENGTH.
       Unit: Bar gauge [BarG].'
   CFIHOS_40000513_UOM:
@@ -636,7 +637,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pressureLossUom
+    name: Pressure loss UOM
     description: Pressure loss UOM, pressure.
   CFIHOS_40000579:
     type:
@@ -646,7 +647,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: safetyIntegrityLevelEquipment
+    name: Safety integrity level equipment
     description: 'Safety Integrity Level - ref. relevant discipline requirements.
       Typical: 0 : NA (not applicable) 1 : SIL 1 2 : SIL 2 3 : SIL 3'
   CFIHOS_10000163:
@@ -657,7 +658,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: serialNumber
+    name: Serial number
     description: Serial number of the item
   CFIHOS_40000581:
     type:
@@ -666,7 +667,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPoint
+    name: Set point
     description: The level at which an instrument is set - eg PSVs, bursting discs,
       regulators, etc
   CFIHOS_40000582:
@@ -676,7 +677,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointHigh
+    name: Set point high
     description: The trip or alarm High set point
   CFIHOS_40000582_UOM:
     type:
@@ -686,7 +687,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointHighUom
+    name: Set point high UOM
     description: Set point high UOM, group setpoint.
   CFIHOS_40000583:
     type:
@@ -695,7 +696,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointLow
+    name: Set point low
     description: The trip or alarm Low set point
   CFIHOS_40000583_UOM:
     type:
@@ -705,7 +706,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointLowUom
+    name: Set point low UOM
     description: Set point low UOM, group setpoint.
   CFIHOS_40000581_UOM:
     type:
@@ -715,7 +716,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointUom
+    name: Set point UOM
     description: Set point UOM, group setpoint.
   CFIHOS_40000371:
     type:
@@ -725,7 +726,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: signalType
+    name: Signal type
     description: The method a signal is transmitted
   CFIHOS_40000372:
     type:
@@ -735,7 +736,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: sourService
+    name: Sour service
     description: 'Sour service. Values: Y = Rated for sour service. N = Not rated
       for sour service.'
   CFIHOS_40000112:
@@ -746,7 +747,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionTemperatureClass
+    name: Explosion protection temperature class
     description: Specify the temperature classification of the physical object in
       accordance with CENELEC EN50014
   CFIHOS_40000412:
@@ -757,7 +758,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testMedium
+    name: Test medium
     description: The medium that was used to test the pressure of a line
   CFIHOS_40000532:
     type:
@@ -766,7 +767,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testPressure
+    name: Test pressure
     description: The pressure to which a line is tested
   CFIHOS_40000532_UOM:
     type:
@@ -776,7 +777,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testPressureUom
+    name: Test pressure UOM
     description: Test pressure UOM, pressure.
   CFIHOS_40000211:
     type:
@@ -785,7 +786,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingHeatTracingTemperature
+    name: Lower limit operating heat tracing temperature
     description: The temperature which is the lowest heat tracing temperature at which
       a functional or physical object is expected to operate.
   CFIHOS_40000211_UOM:
@@ -796,7 +797,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingHeatTracingTemperatureUom
+    name: Lower limit operating heat tracing temperature UOM
     description: Lower limit operating heat tracing temperature UOM, temperature.
   CFIHOS_40000247:
     type:
@@ -806,7 +807,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: valveSize
+    name: Valve size
     description: Valve connection and bore size
   CFIHOS_40000479:
     type:
@@ -816,7 +817,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: valveType
+    name: Valve type
     description: The type of valve, for example, ball, butterfly, gate, etc
   CFIHOS_40000510:
     type:
@@ -825,7 +826,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: velocity
+    name: Velocity
     description: The speed at which something travels
   CFIHOS_40000510_UOM:
     type:
@@ -835,7 +836,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: velocityUom
+    name: Velocity UOM
     description: Velocity UOM, velocity.
   CFIHOS_40000260:
     type:
@@ -844,7 +845,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: viscosityGas
+    name: Viscosity gas
     description: The "thickness" of a gas or its ability to flow
   CFIHOS_40000260_UOM:
     type:
@@ -854,7 +855,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: viscosityGasUom
+    name: Viscosity gas UOM
     description: Viscosity (gas) UOM, viscosity - dynamic.
   CFIHOS_40000274:
     type:
@@ -863,7 +864,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: viscosityLiquid
+    name: Viscosity liquid
     description: The "thickness" of a liquid or its ability to flow
   CFIHOS_40000274_UOM:
     type:
@@ -873,7 +874,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: viscosityLiquidUom
+    name: Viscosity liquid UOM
     description: Viscosity (liquid) UOM, viscosity - dynamic.
   CFIHOS_40000540:
     type:
@@ -882,7 +883,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: wallThickness
+    name: Wall thickness
     description: Wall Thickness
   CFIHOS_40000540_UOM:
     type:
@@ -892,7 +893,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: wallThicknessUom
+    name: Wall thickness UOM
     description: Wall thickness UOM, length.
   CFIHOS_40000494:
     type:
@@ -901,7 +902,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: dryWeight
+    name: Dry weight
     description: A weight of an object excluding any operating or process fluids.
   CFIHOS_40000494_UOM:
     type:
@@ -911,7 +912,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: dryWeightUom
+    name: Dry weight UOM
     description: Dry weight UOM, mass / weight.
   CFIHOS_40000516:
     type:
@@ -920,7 +921,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating
+    name: Weight operating
     description: The weight of the equipment in use
   CFIHOS_40000516_UOM:
     type:
@@ -930,7 +931,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperatingUom
+    name: Weight operating UOM
     description: Weight (operating) UOM, mass.
   CFIHOS_40000132:
     type:
@@ -940,7 +941,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: fluidName
+    name: Fluid name
     description: The name of the product in liquid or gas phase.
   additionalProperties:
     type:
@@ -949,10 +950,10 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties for the CFIHOS class piping and pipeline equipment
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag

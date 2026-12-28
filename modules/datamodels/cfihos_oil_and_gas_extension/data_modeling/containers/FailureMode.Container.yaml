@@ -1,14 +1,16 @@
 space: '{{enterprise_space}}'
 externalId: FailureMode
-name: FailureMode
+name: Failure mode
 description: The manner in which failure occurs, used with one or more equipment classes.
 properties:
   assets:
     type:
       list: true
       type: direct
+      maxListSize: 100
     autoIncrement: false
-    name: assets
+    name: Assets
+    description: A list of tags the failure mode is related to.
   code:
     type:
       list: false
@@ -17,7 +19,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: code
+    name: Code
     description: The code of the failure mode according to ISO 14224
   mainAssets:
     type:
@@ -27,7 +29,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: mainAssets
+    name: Main assets
+    description: Main asset identifiers associated with this failure mode
   facilities:
     type:
       list: true
@@ -36,7 +39,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: facilities
+    name: Facilities
+    description: Facility codes where this failure mode has been observed
   standard:
     type:
       list: false
@@ -45,7 +49,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: standard
+    name: Standard
+    description: Standard the failure mode is defined in (e.g. ISO 14224)
   additionalProperties:
     type:
       list: false
@@ -53,7 +58,8 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
+    description: Additional properties stored as JSON
 constraints:
   describablePresent:
     constraintType: requires
@@ -62,6 +68,12 @@ constraints:
       externalId: CogniteDescribable
       type: container
 indexes:
+  assets:
+    indexType: btree
+    properties:
+      - assets
+    bySpace: false
+    cursorable: false
   code:
     indexType: btree
     properties:

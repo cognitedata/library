@@ -3,12 +3,5 @@ enterprise_space: dm_dom_oil_and_gas
 instance_space: inst_cfihos_oil_and_gas
 enterprise_data_model_external_id: OilAndGas_DOM
 dm_enterprise_version: v1
-dataset_external_id: ds_oil_and_gas_domain_model
+dataset_external_id: ds_oil_and_gas_all
 raw_database_sharepoint: raw_files_all_sharepoint
-
-# Workflow — default schedule fires only on 29 February (leap years); run manually after deploy.
-workflow_external_id: wf_sharepoint_all_to_oil_and_gas
-workflow_version: v1
-run_workflow_schedule: "0 0 29 2 *"
-client_id: ${IDP_CLIENT_ID}
-client_secret: ${IDP_CLIENT_SECRET}

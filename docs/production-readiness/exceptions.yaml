@@ -14,12 +14,13 @@ exceptions: []
 deviations:
   - item: CFIHOS property identifiers kept as CFIHOS codes (Naming conventions)
     reason: >-
-      18 CFIHOS_* containers plus Tag carry about 1,000 properties named with CFIHOS codes
-      (e.g. CFIHOS_40000111, camelCase name approvalAuthority). The codes come from the CFIHOS
-      standard and the generator, so they are kept rather than renamed.
+      17 CFIHOS_* containers plus Tag carry 907 properties named with CFIHOS codes
+      (e.g. CFIHOS_40000111, camelCase name approvalAuthority), including 277 CFIHOS_<code>_UOM
+      unit-of-measure companions. The codes come from the CFIHOS standard and the generator, so
+      they are kept rather than renamed.
     covers: NC-04
-    reviewed_by:
-    reviewed_on:
+    reviewed_by: Jan Inge Bergseth
+    reviewed_on: 2026-12-15
   - item: SharePoint file instance IDs keep the file_ prefix (Naming conventions)
     reason: >-
       tr_sharepoint_all_to_oil_and_gas_file and the cdf_sharepoint_data_dump sample data
@@ -27,5 +28,14 @@ deviations:
       instance IDs as file_<file name>. File IDs may follow the source system, and the prefix keeps
       file nodes apart from tag and equipment nodes in the shared instance space, so it is kept.
     covers: NC-06
-    reviewed_by:
-    reviewed_on:
+    reviewed_by: Jan Inge Bergseth
+    reviewed_on: 2026-12-15
+  - item: SAP and PI sample instance IDs keep type prefixes (Naming conventions)
+    reason: >-
+      The cdf_sap_data_dump and cdf_pi_data_dump sample data (71 rows in 6 *.RawRows.csv files) build
+      instance IDs with type prefixes: EQ- (equipment), WO- (work order), OP- (work order operation),
+      NOT- (notification), FM- (failure mode) and TS- (time series). The prefix keeps node types apart
+      in the shared instance space, so it is kept, as for the SharePoint file_ prefix.
+    covers: NC-06
+    reviewed_by: Jan Inge Bergseth
+    reviewed_on: 2026-12-16

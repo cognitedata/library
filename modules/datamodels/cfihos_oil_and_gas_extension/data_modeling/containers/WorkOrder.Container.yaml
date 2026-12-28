@@ -1,6 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: WorkOrder
-name: WorkOrder
+name: Work order
 description: WorkOrder container aligned with CogniteMaintenanceOrder standard
 usedFor: node
 properties:
@@ -10,283 +10,326 @@ properties:
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: order
+    name: Order
+    description: SAP work order number (maps to name/sourceId)
   routingNo:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: routingNo
+    name: Routing no
+    description: SAP routing number
   locationId:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: locationId
+    name: Location ID
+    description: Location identifier
   objectListNo:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: objectListNo
+    name: Object list no
+    description: SAP object list number
   dueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: dueDate
+    name: Due date
+    description: Due date for the work order
   newDueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: newDueDate
+    name: New due date
+    description: Revised due date after rescheduling
   resourceType:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: resourceType
+    name: Resource type
+    description: Resource type code for work assignment
   mainWctr:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mainWctr
+    name: Main wctr
+    description: Main work center responsible for the order
   headerNotification:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: headerNotification
+    name: Header notification
+    description: SAP header notification number linked to this order
   mainOrder:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: mainOrder
+    name: Main order
+    description: Parent order number if this is a sub-order
   totalPlannedWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: totalPlannedWork
+    name: Total planned work
+    description: Total planned work hours across all operations
   totalActualWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: totalActualWork
+    name: Total actual work
+    description: Total actual work hours recorded across all operations
   remainingWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: remainingWork
+    name: Remaining work
+    description: Remaining work hours across all operations
   planningPlant:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: planningPlant
+    name: Planning plant
+    description: Planning plant
   maintPlant:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: maintPlant
+    name: Maint plant
+    description: Maintenance plant
   maintActivityType:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: maintActivityType
+    name: Maint activity type
+    description: SAP maintenance activity type code (e.g. PM01, PM02)
   typeDescription:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: typeDescription
+    name: Type description
+    description: Human-readable description of the maintenance activity type
   systemStatusCode:
     type:
       list: true
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemStatusCode
+    name: System status code
+    description: SAP system status codes (e.g. REL, TECO, CLSD)
   systemStatusCodeDesc:
     type:
       list: true
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemStatusCodeDesc
+    name: System status code desc
+    description: Human-readable descriptions of the system status codes
   spnPriority:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: spnPriority
+    name: SPN priority
+    description: SPN priority score for maintenance scheduling
   scheduledStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: scheduledStartDateTime
+    name: Scheduled start date time
+    description: Scheduled start date and time for the order
   scheduledFinishDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: scheduledFinishDateTime
+    name: Scheduled finish date time
+    description: Scheduled finish date and time for the order
   actualOrderStartDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: actualOrderStartDateTime
+    name: Actual order start date time
+    description: Actual start date and time of the order
   actualOrderFinishDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: actualOrderFinishDateTime
+    name: Actual order finish date time
+    description: Actual finish date and time of the order
   createdDateTime:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: createdDateTime
+    name: Created date time
+    description: Date and time the work order was created in SAP
   plannerGroup:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: plannerGroup
+    name: Planner group
+    description: Planner group
   plannerGroupDesc:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: plannerGroupDesc
+    name: Planner group desc
+    description: Human-readable description of the planner group
   reschedulingCounter:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: reschedulingCounter
+    name: Rescheduling counter
+    description: Number of times the order has been rescheduled
   revision:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: revision
+    name: Revision
+    description: Revision level
   systemCondition:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemCondition
+    name: System condition
+    description: System condition code for the work order
   systemConditionDesc:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: systemConditionDesc
+    name: System condition desc
+    description: Human-readable description of the system condition
   ssdCode:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: ssdCode
+    name: SSD code
+    description: Safe Shutdown code for the work order
   spnCategory:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: spnCategory
+    name: SPN category
+    description: SPN category classification
   newDueDateCounter:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: newDueDateCounter
+    name: New due date counter
+    description: Number of times the due date has been changed
   actualDueDate:
     type:
       list: false
       type: timestamp
     autoIncrement: false
-    name: actualDueDate
+    name: Actual due date
+    description: Actual due date after all rescheduling
   wctrID:
     type:
       list: false
       type: int32
     autoIncrement: false
-    name: wctrID
+    name: Wctr ID
+    description: Work center numeric identifier
   objectNo:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: objectNo
+    name: Object no
+    description: SAP object number
   maintenanceProcessingPhase:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: maintenanceProcessingPhase
+    name: Maintenance processing phase
+    description: Current processing phase of the maintenance order
   priorityType:
     type:
       list: false
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: priorityType
+    name: Priority type
+    description: Priority type classification code
   userStatusCode:
     type:
       list: true
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: userStatusCode
+    name: User status code
+    description: User-defined status codes
   userStatusCodeDesc:
     type:
       list: true
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: userStatusCodeDesc
+    name: User status code desc
+    description: Human-readable descriptions of the user status codes
   totalRemainingWork:
     type:
       list: false
       type: float64
     autoIncrement: false
-    name: totalRemainingWork
+    name: Total remaining work
+    description: Total remaining work hours for the order
   notSystemStatus:
     type:
       list: true
       collation: ucs_basic
       type: text
     autoIncrement: false
-    name: notSystemStatus
+    name: Not system status
+    description: SAP system status codes the work order must not have (status exclusion filter)
 constraints:
   activityPresent:
     constraintType: requires

@@ -15,6 +15,16 @@ capabilities:
         spaceIdScope:
           spaceIds:
             - "{{instance_space}}"
+  - streamsAcl:
+      actions: [READ]
+      scope:
+        all: {}
+  - streamRecordsAcl:
+      actions: [READ, WRITE]
+      scope:
+        spaceIdScope:
+          spaceIds:
+            - "{{instance_space}}"
   - locationFiltersAcl:
       actions: [READ]
       scope:

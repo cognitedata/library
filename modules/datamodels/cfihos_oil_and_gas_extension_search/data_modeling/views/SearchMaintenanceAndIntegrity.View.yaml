@@ -22,7 +22,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     description: The main Tag number of a system that child Tags are related
     container:
       space: "{{enterprise_space}}"
@@ -38,7 +38,7 @@ properties:
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
   flocInspCritCost:
-    name: Floc Insp Crit Cost
+    name: Floc insp crit cost
     description: Inspection criticality rating for cost impact
     container:
       space: "{{enterprise_space}}"
@@ -46,7 +46,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocInspCritCost
   flocCriticalityCombined:
-    name: Floc Criticality Combined
+    name: Floc criticality combined
     description: Combined criticality rating across all dimensions
     container:
       space: "{{enterprise_space}}"
@@ -54,7 +54,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCriticalityCombined
   flocInspCritSafety:
-    name: Floc Insp Crit Safety
+    name: Floc insp crit safety
     description: Inspection criticality rating for safety impact
     container:
       space: "{{enterprise_space}}"
@@ -62,7 +62,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocInspCritSafety
   flocInspCritEnvironment:
-    name: Floc Insp Crit Environment
+    name: Floc insp crit environment
     description: Inspection criticality rating for environmental impact
     container:
       space: "{{enterprise_space}}"
@@ -70,7 +70,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocInspCritEnvironment
   flocInspCritCombined:
-    name: Floc Insp Crit Combined
+    name: Floc insp crit combined
     description: Combined inspection criticality rating across all dimensions
     container:
       space: "{{enterprise_space}}"
@@ -78,7 +78,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocInspCritCombined
   flocDisciplineType:
-    name: Floc Discipline Type
+    name: Floc discipline type
     description: Maintenance discipline type code
     container:
       space: "{{enterprise_space}}"
@@ -86,7 +86,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocDisciplineType
   flocCriticalitySafety:
-    name: Floc Criticality Safety
+    name: Floc criticality safety
     description: Safety criticality rating for this location
     container:
       space: "{{enterprise_space}}"
@@ -94,7 +94,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCriticalitySafety
   flocCriticalityEnvironment:
-    name: Floc Criticality Environment
+    name: Floc criticality environment
     description: Environmental criticality rating for this location
     container:
       space: "{{enterprise_space}}"
@@ -102,7 +102,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCriticalityEnvironment
   flocCriticalityCost:
-    name: Floc Criticality Cost
+    name: Floc criticality cost
     description: Cost criticality rating for this location
     container:
       space: "{{enterprise_space}}"
@@ -110,7 +110,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCriticalityCost
   flocCriticalityProduction:
-    name: Floc Criticality Production
+    name: Floc criticality production
     description: Production criticality rating for this location
     container:
       space: "{{enterprise_space}}"
@@ -118,7 +118,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCriticalityProduction
   flocBarrierArea:
-    name: Floc Barrier Area
+    name: Floc barrier area
     description: Barrier area classification code for safety barrier management
     container:
       space: "{{enterprise_space}}"
@@ -126,7 +126,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocBarrierArea
   flocLocationDesc:
-    name: Floc Location Desc
+    name: Floc location desc
     description: Free-text description of the physical location
     container:
       space: "{{enterprise_space}}"
@@ -134,7 +134,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocLocationDesc
   flocBarrierElementPrimary:
-    name: Floc Barrier Element Primary
+    name: Floc barrier element primary
     description: Primary barrier element classification for safety barrier management
     container:
       space: "{{enterprise_space}}"
@@ -142,7 +142,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocBarrierElementPrimary
   flocMainFunctionDesc:
-    name: Floc Main Function Desc
+    name: Floc main function desc
     description: Description of the main function performed at this location
     container:
       space: "{{enterprise_space}}"
@@ -150,7 +150,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocMainFunctionDesc
   flocItemRedundancy:
-    name: Floc Item Redundancy
+    name: Floc item redundancy
     description: Redundancy indicator for equipment at this location
     container:
       space: "{{enterprise_space}}"
@@ -158,7 +158,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocItemRedundancy
   flocRcmFrequency:
-    name: Floc Rcm Frequency
+    name: Floc RCM frequency
     description: RCM failure frequency rating
     container:
       space: "{{enterprise_space}}"
@@ -166,7 +166,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmFrequency
   flocSubFunctionCode:
-    name: Floc Sub Function Code
+    name: Floc sub function code
     description: Sub-function code within the functional hierarchy
     container:
       space: "{{enterprise_space}}"
@@ -174,7 +174,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocSubFunctionCode
   flocSubFunctionDesc:
-    name: Floc Sub Function Desc
+    name: Floc sub function desc
     description: Description of the sub-function
     container:
       space: "{{enterprise_space}}"
@@ -182,7 +182,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocSubFunctionDesc
   flocWbs:
-    name: Floc Wbs
+    name: Floc WBS
     description: Work Breakdown Structure (WBS) element code
     container:
       space: "{{enterprise_space}}"
@@ -190,7 +190,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocWbs
   flocGroupDesc:
-    name: Floc Group Desc
+    name: Floc group desc
     description: Description of the functional group this location belongs to
     container:
       space: "{{enterprise_space}}"
@@ -198,7 +198,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocGroupDesc
   flocGroupId:
-    name: Floc Group Id
+    name: Floc group ID
     description: Identifier for the functional group this location belongs to
     container:
       space: "{{enterprise_space}}"
@@ -206,7 +206,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocGroupId
   flocSystemId:
-    name: Floc System Id
+    name: Floc system ID
     description: System identifier within the plant hierarchy
     container:
       space: "{{enterprise_space}}"
@@ -214,7 +214,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocSystemId
   flocRcmConsequenceCost:
-    name: Floc Rcm Consequence Cost
+    name: Floc RCM consequence cost
     description: RCM consequence rating for cost impact
     container:
       space: "{{enterprise_space}}"
@@ -222,7 +222,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmConsequenceCost
   flocRcmConsequenceEnvironment:
-    name: Floc Rcm Consequence Environment
+    name: Floc RCM consequence environment
     description: RCM consequence rating for environmental impact
     container:
       space: "{{enterprise_space}}"
@@ -230,7 +230,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmConsequenceEnvironment
   flocRcmConsequenceProduction:
-    name: Floc Rcm Consequence Production
+    name: Floc RCM consequence production
     description: RCM consequence rating for production impact
     container:
       space: "{{enterprise_space}}"
@@ -238,7 +238,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmConsequenceProduction
   flocRcmConsequenceSafety:
-    name: Floc Rcm Consequence Safety
+    name: Floc RCM consequence safety
     description: RCM consequence rating for safety impact
     container:
       space: "{{enterprise_space}}"
@@ -246,7 +246,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmConsequenceSafety
   flocRcmConsequenceMax:
-    name: Floc Rcm Consequence Max
+    name: Floc RCM consequence max
     description: Maximum RCM consequence rating across all dimensions
     container:
       space: "{{enterprise_space}}"
@@ -254,7 +254,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmConsequenceMax
   flocRcmCriticality:
-    name: Floc Rcm Criticality
+    name: Floc RCM criticality
     description: Overall RCM criticality rating combining frequency and consequence
     container:
       space: "{{enterprise_space}}"
@@ -262,7 +262,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocRcmCriticality
   flocCatalogProfile:
-    name: Floc Catalog Profile
+    name: Floc catalog profile
     description: Maintenance catalog profile code for damage/cause cataloging
     container:
       space: "{{enterprise_space}}"
@@ -270,7 +270,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCatalogProfile
   flocCatalogProfileDesc:
-    name: Floc Catalog Profile Desc
+    name: Floc catalog profile desc
     description: Description of the maintenance catalog profile
     container:
       space: "{{enterprise_space}}"
@@ -278,7 +278,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCatalogProfileDesc
   flocDiscipline:
-    name: Floc Discipline
+    name: Floc discipline
     description: Engineering discipline responsible for this location
     container:
       space: "{{enterprise_space}}"
@@ -286,7 +286,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocDiscipline
   flocMainWorkCenter:
-    name: Floc Main Work Center
+    name: Floc main work center
     description: Primary work center responsible for maintenance at this location
     container:
       space: "{{enterprise_space}}"
@@ -294,7 +294,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocMainWorkCenter
   flocMainWorkCenterDesc:
-    name: Floc Main Work Center Desc
+    name: Floc main work center desc
     description: Description of the main work center
     container:
       space: "{{enterprise_space}}"
@@ -302,7 +302,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocMainWorkCenterDesc
   flocObjectTypeDesc:
-    name: Floc Object Type Desc
+    name: Floc object type desc
     description: Description of the object type classification
     container:
       space: "{{enterprise_space}}"
@@ -310,7 +310,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocObjectTypeDesc
   flocObjectType:
-    name: Floc Object Type
+    name: Floc object type
     description: Object type classification code
     container:
       space: "{{enterprise_space}}"
@@ -318,7 +318,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocObjectType
   flocAbcIndicator:
-    name: Floc Abc Indicator
+    name: Floc ABC indicator
     description: ABC indicator for maintenance prioritization (A=high, B=medium, C=low)
     container:
       space: "{{enterprise_space}}"
@@ -326,7 +326,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocAbcIndicator
   flocSystemDesc:
-    name: Floc System Desc
+    name: Floc system desc
     description: Description of the plant system this location belongs to
     container:
       space: "{{enterprise_space}}"
@@ -334,7 +334,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocSystemDesc
   flocLocation:
-    name: Floc Location
+    name: Floc location
     description: Physical location code within the plant
     container:
       space: "{{enterprise_space}}"
@@ -342,7 +342,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocLocation
   flocUserStatus:
-    name: Floc User Status
+    name: Floc user status
     description: User-defined status of the functional location
     container:
       space: "{{enterprise_space}}"
@@ -358,7 +358,7 @@ properties:
       type: container
     containerPropertyIdentifier: ingestionDT
   flocCategory:
-    name: Floc Category
+    name: Floc category
     description: Category classification of the functional location
     container:
       space: "{{enterprise_space}}"
@@ -366,7 +366,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCategory
   flocCreatedDate:
-    name: Floc Created Date
+    name: Floc created date
     description: Date when the functional location was created in the source system
     container:
       space: "{{enterprise_space}}"
@@ -374,7 +374,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocCreatedDate
   flocChangedDateTimeUTC:
-    name: Floc Changed Date Time UTC
+    name: Floc changed date time UTC
     description: UTC timestamp of the last change in the source system
     container:
       space: "{{enterprise_space}}"
@@ -382,7 +382,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocChangedDateTimeUTC
   flocFunctionalLocation:
-    name: Floc Functional Location
+    name: Floc functional location
     description: Functional location identifier code from the source system
     container:
       space: "{{enterprise_space}}"
@@ -390,7 +390,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocFunctionalLocation
   flocFunctionalLocationDesc:
-    name: Floc Functional Location Desc
+    name: Floc functional location desc
     description: Full text description of the functional location
     container:
       space: "{{enterprise_space}}"
@@ -398,7 +398,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocFunctionalLocationDesc
   flocMainAsset:
-    name: Floc Main Asset
+    name: Floc main asset
     description: Main asset tag number associated with this functional location
     container:
       space: "{{enterprise_space}}"
@@ -406,7 +406,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocMainAsset
   flocMaintenancePlant:
-    name: Floc Maintenance Plant
+    name: Floc maintenance plant
     description: Maintenance plant code where this location is managed
     container:
       space: "{{enterprise_space}}"
@@ -414,7 +414,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocMaintenancePlant
   flocMaintenancePlantDesc:
-    name: Floc Maintenance Plant Desc
+    name: Floc maintenance plant desc
     description: Description of the maintenance plant
     container:
       space: "{{enterprise_space}}"
@@ -422,7 +422,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocMaintenancePlantDesc
   flocObjectNumber:
-    name: Floc Object Number
+    name: Floc object number
     description: Internal object number from the source system
     container:
       space: "{{enterprise_space}}"
@@ -430,7 +430,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocObjectNumber
   flocPlannerGroup:
-    name: Floc Planner Group
+    name: Floc planner group
     description: Planner group responsible for scheduling maintenance
     container:
       space: "{{enterprise_space}}"
@@ -438,7 +438,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocPlannerGroup
   flocPlannerGroupDesc:
-    name: Floc Planner Group Desc
+    name: Floc planner group desc
     description: Description of the planner group
     container:
       space: "{{enterprise_space}}"
@@ -446,7 +446,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocPlannerGroupDesc
   flocPlanningPlant:
-    name: Floc Planning Plant
+    name: Floc planning plant
     description: Planning plant code for maintenance planning
     container:
       space: "{{enterprise_space}}"
@@ -454,7 +454,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocPlanningPlant
   flocPlanningPlantDesc:
-    name: Floc Planning Plant Desc
+    name: Floc planning plant desc
     description: Description of the planning plant
     container:
       space: "{{enterprise_space}}"
@@ -462,7 +462,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocPlanningPlantDesc
   flocSuperiorFunctionalLocation:
-    name: Floc Superior Functional Location
+    name: Floc superior functional location
     description: Identifier of the parent functional location in the hierarchy
     container:
       space: "{{enterprise_space}}"
@@ -470,7 +470,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocSuperiorFunctionalLocation
   flocSystemStatus:
-    name: Floc System Status
+    name: Floc system status
     description: System status of the functional location
     container:
       space: "{{enterprise_space}}"
@@ -478,7 +478,7 @@ properties:
       type: container
     containerPropertyIdentifier: flocSystemStatus
   superiorFuncLocationTagDesc:
-    name: Superior Func Location Tag Desc
+    name: Superior func location tag desc
     description: Tag description of the superior functional location
     container:
       space: "{{enterprise_space}}"
@@ -486,7 +486,7 @@ properties:
       type: container
     containerPropertyIdentifier: superiorFuncLocationTagDesc
   isDeleted:
-    name: Is Deleted
+    name: Is deleted
     description: Indicates whether the functional location has been deleted from the source.
     container:
       space: "{{enterprise_space}}"
@@ -494,7 +494,7 @@ properties:
       type: container
     containerPropertyIdentifier: isDeleted
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     description: Overflow properties stored as JSON for rarely-queried fields
     container:
       space: "{{enterprise_space}}"

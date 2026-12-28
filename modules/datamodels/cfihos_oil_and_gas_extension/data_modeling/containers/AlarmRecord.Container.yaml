@@ -1,7 +1,7 @@
 space: "{{enterprise_space}}"
 externalId: AlarmRecord
 usedFor: record
-name: AlarmRecord
+name: Alarm record
 description: Alarm record properties including source node, severity, and state information.
 properties:
   sourceNode:
@@ -9,345 +9,305 @@ properties:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: sourceNode
+    name: Source node
+    description: Node ID of the source object that raised the alarm (for example OPC UA SourceNode)
   subConditionName:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: subConditionName
+    name: Sub condition name
+    description: Name of the active sub-condition, for alarms with several sub-states
   id:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: id
+    name: ID
+    description: Unique identifier of the alarm event (for example OPC UA EventId)
   version:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: version
+    name: Version
+    description: Version of the alarm event, used to tell updates to the same event apart
   type:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: type
+    name: Type
+    description: Alarm type, for example limit, discrete or off-normal
   processSection:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: processSection
+    name: Process section
+    description: Process section or area of the plant the alarm belongs to
   qualityText:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: qualityText
+    name: Quality text
+    description: Text form of the quality code
   actorId:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: actorId
+    name: Actor ID
+    description: Identifier of the user or system that acted on the alarm, such as an operator acknowledging it
   priorityLevel:
     type:
       list: false
       type: int32
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: priorityLevel
+    name: Priority level
+    description: Priority level of the alarm in the alarm system
   class:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: class
+    name: Class
+    description: Alarm class, for example process, safety or system
   changeMask:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: changeMask
+    name: Change mask
+    description: Code for what changed in this event (state, acknowledgement, shelving and so on)
   eventCategoryName:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: eventCategoryName
+    name: Event category name
+    description: Name of the event category
   emitter:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: emitter
+    name: Emitter
+    description: System or extractor that emitted the alarm event
   contextAlgorithm:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: contextAlgorithm
+    name: Context algorithm
+    description: Algorithm used to link the alarm to a tag
   time:
     type:
       list: false
       type: timestamp
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: time
+    name: Time
+    description: Time the alarm event occurred at the source
   eventType:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: eventType
+    name: Event type
+    description: Event type of the alarm (for example OPC UA EventType)
   shelfExpireTime:
     type:
       list: false
       type: timestamp
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: shelfExpireTime
+    name: Shelf expire time
+    description: Time the alarm shelving expires and the alarm is shown again
   eventCategory:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: eventCategory
+    name: Event category
+    description: Code of the event category
   sourceName:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: sourceName
+    name: Source name
+    description: Name of the source object that raised the alarm (for example OPC UA SourceName)
   contextAgent:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: contextAgent
+    name: Context agent
+    description: Agent or service that linked the alarm to a tag
   contextConfidenceScore:
     type:
       list: false
       type: float64
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: contextConfidenceScore
+    name: Context confidence score
+    description: Confidence score of the link between the alarm and the tag
   shelved:
     type:
       list: false
       type: boolean
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: shelved
+    name: Shelved
+    description: True if an operator has shelved (temporarily suppressed) the alarm
   shelvingMode:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: shelvingMode
+    name: Shelving mode
+    description: Shelving mode, for example one-shot or timed
   hidden:
     type:
       list: false
       type: boolean
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: hidden
+    name: Hidden
+    description: True if the alarm is hidden from the operator display
   newState:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: newState
+    name: New state
+    description: Code of the alarm state after this event
   severity:
     type:
       list: false
       type: int32
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: severity
+    name: Severity
+    description: Severity of the alarm; 1 (lowest) to 1000 (highest) when the source follows OPC
   message:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: message
+    name: Message
+    description: Alarm message shown to the operator
   activeTime:
     type:
       list: false
       type: timestamp
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: activeTime
+    name: Active time
+    description: Time the alarm became active
   shelvingReason:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: shelvingReason
+    name: Shelving reason
+    description: Reason the operator gave for shelving the alarm
   alarmState:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: alarmState
+    name: Alarm state
+    description: Current alarm state, for example active, acknowledged or cleared
   alarmChange:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: alarmChange
+    name: Alarm change
+    description: Description of the alarm state change in this event
   newStateText:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: newStateText
+    name: New state text
+    description: Text form of the alarm state after this event
   changeMaskText:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: changeMaskText
+    name: Change mask text
+    description: Text form of the change mask
   eventCounter:
     type:
       list: false
       type: int64
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: eventCounter
+    name: Event counter
+    description: Sequence number of the event from the alarm source
   quality:
     type:
       list: false
       type: int32
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: quality
+    name: Quality
+    description: Quality code of the value that raised the alarm, as reported by the source
   blockedRepetitive:
     type:
       list: false
       type: boolean
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: blockedRepetitive
+    name: Blocked repetitive
+    description: True if the alarm is blocked because it repeats too often (chattering)
   conditionName:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: conditionName
+    name: Condition name
+    description: Name of the alarm condition (for example OPC UA ConditionName)
   objectDescription:
     type:
       list: false
       collation: ucs_basic
       type: text
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: objectDescription
+    name: Object description
+    description: Description of the source object that raised the alarm
   ackRequired:
     type:
       list: false
       type: boolean
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: ackRequired
+    name: Ack required
+    description: True if the operator must acknowledge the alarm
   tag:
     type:
       list: false
       type: direct
-    immutable: false
     nullable: true
-    autoIncrement: false
-    name: tag
+    name: Tag
+    description: Tag the alarm is linked to

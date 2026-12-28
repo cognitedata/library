@@ -35,7 +35,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
@@ -51,7 +51,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000157
     description: System code as per the used standard
   approvalAuthority:
-    name: Approval Authority
+    name: Approval authority
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -60,7 +60,7 @@ properties:
     description: The name of the nationally accredited approval body that has issued
       the examination certificate for the physical object.
   atexCategory:
-    name: ATEX Category
+    name: ATEX category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -69,7 +69,7 @@ properties:
     description: Specifies in which category the physical object is divided in accordance
       with the directive 94/9/EC.
   atexExplosiveAtmosphere:
-    name: ATEX Explosive Atmosphere
+    name: ATEX explosive atmosphere
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -78,7 +78,7 @@ properties:
     description: Specifies in which explosive atmosphere the physical object is divided
       in accordance with the directive 94/9/EC.
   atexGroup:
-    name: ATEX Group
+    name: ATEX group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -95,7 +95,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000177
     description: Functional description of the tag
   equipmentIdentifier:
-    name: Equipment Identifier
+    name: Equipment identifier
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -103,7 +103,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000031
     description: Equipment Identifier
   exCertificateNumber:
-    name: Ex Certificate Number
+    name: Ex certificate number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -112,7 +112,7 @@ properties:
     description: The examination certificate number for the physical object issued
       by a notified body.
   explosionProtection:
-    name: Explosion Protection
+    name: Explosion protection
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -121,7 +121,7 @@ properties:
     description: Specifies the identification of electrical equipment's explosion
       protection and type of ignition protection in accordance to a known standard.
   gasGroup:
-    name: Gas Group
+    name: Gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -130,7 +130,7 @@ properties:
     description: Specifies the gas group classification of the physical object in
       accordance to a known standard.
   hazardousAreaClassificationArea:
-    name: Hazardous Area Classification Area
+    name: Hazardous area classification area
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -138,7 +138,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000113
     description: Hazardous area zone of the area where the equipment is installed.
   ipRating:
-    name: Ip Rating
+    name: IP rating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -170,7 +170,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000158
     description: The original equipment manufacturer of a tagged item
   modelNumber:
-    name: Model Number
+    name: Model number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -178,7 +178,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000159
     description: Model identification of the item
   nominalDiameter:
-    name: Nominal Diameter
+    name: Nominal diameter
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -186,7 +186,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
   nominalDiameterUom:
-    name: Nominal Diameter UOM
+    name: Nominal diameter UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -194,7 +194,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000509_UOM
     description: Nominal diameter UOM, length.
   partNumber:
-    name: Part Number
+    name: Part number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -203,7 +203,7 @@ properties:
     description: Part number for basic model, the part number shall not show the configured
       equipment (NEW IN REVISION 2)
   serialNumber:
-    name: Serial Number
+    name: Serial number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -211,7 +211,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000163
     description: Serial number of the item
   setPoint:
-    name: Set Point
+    name: Set point
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -220,7 +220,7 @@ properties:
     description: The level at which an instrument is set - eg PSVs, bursting discs,
       regulators, etc
   setPointUom:
-    name: Set Point UOM
+    name: Set point UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -228,7 +228,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000581_UOM
     description: Set point UOM, group setpoint.
   temperatureClass:
-    name: Temperature Class
+    name: Temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -237,7 +237,7 @@ properties:
     description: Specifies the temperature classification of the physical object in
       accordance to a known standard.
   traceTemperature:
-    name: Trace Temperature
+    name: Trace temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -245,7 +245,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
   traceTemperatureUom:
-    name: Trace Temperature UOM
+    name: Trace temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -253,7 +253,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211_UOM
     description: Trace temperature UOM, temperature.
   voltageLevel:
-    name: Voltage Level
+    name: Voltage level
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -261,7 +261,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528
     description: The voltage level of a cable
   voltageLevelUom:
-    name: Voltage Level UOM
+    name: Voltage level UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -269,7 +269,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528_UOM
     description: Voltage level UOM, electrical - voltage.
   weightDry:
-    name: Weight Dry
+    name: Weight dry
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -277,7 +277,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
   weightDryUom:
-    name: Weight Dry UOM
+    name: Weight dry UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -285,7 +285,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494_UOM
     description: Weight (dry) UOM, mass.
   weightOperating:
-    name: Weight Operating
+    name: Weight operating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -293,7 +293,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
   weightOperatingUom:
-    name: Weight Operating UOM
+    name: Weight operating UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -301,7 +301,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516_UOM
     description: Weight (operating) UOM, mass.
   fluidName:
-    name: Fluid Name
+    name: Fluid name
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -309,7 +309,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000132
     description: The name of the product in liquid or gas phase.
   fluidPhase:
-    name: Fluid Phase
+    name: Fluid phase
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -317,7 +317,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000133
     description: Specify if the fluid is in liquid, gas or both phases.
   lowerLimitDesignTemperature:
-    name: Lower Limit Design Temperature
+    name: Lower limit design temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -326,7 +326,7 @@ properties:
     description: The lowest temperature at which a functional or physical object is
       designed.
   lowerLimitDesignTemperatureUom:
-    name: Lower Limit Design Temperature UOM
+    name: Lower limit design temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -334,7 +334,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503_UOM
     description: Lower limit design temperature UOM, temperature.
   normalOperatingPressure:
-    name: Normal Operating Pressure
+    name: Normal operating pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -343,7 +343,7 @@ properties:
     description: A pressure at which a functional or physical object is expected to
       operate normally.
   normalOperatingPressureUom:
-    name: Normal Operating Pressure UOM
+    name: Normal operating pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -351,7 +351,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000512_UOM
     description: Normal operating pressure UOM, pressure.
   upperLimitDesignPressure:
-    name: Upper Limit Design Pressure
+    name: Upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -360,7 +360,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   upperLimitDesignPressureUom:
-    name: Upper Limit Design Pressure UOM
+    name: Upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -368,7 +368,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535_UOM
     description: Upper limit design pressure UOM, pressure.
   upperLimitDesignTemperature:
-    name: Upper Limit Design Temperature
+    name: Upper limit design temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -377,7 +377,7 @@ properties:
     description: The highest temperature at which a functional or physical object
       is designed.
   upperLimitDesignTemperatureUom:
-    name: Upper Limit Design Temperature UOM
+    name: Upper limit design temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass
@@ -385,7 +385,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536_UOM
     description: Upper limit design temperature UOM, temperature.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_SubseaEquipmentClass

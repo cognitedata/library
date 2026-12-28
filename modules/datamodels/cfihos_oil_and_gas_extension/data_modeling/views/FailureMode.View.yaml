@@ -45,7 +45,7 @@ properties:
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: code
-    name: code
+    name: Code
     description: The code of the failure mode according to ISO 14224
   labels:
     name: Labels
@@ -61,7 +61,7 @@ properties:
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: mainAssets
-    name: mainAssets
+    name: Main assets
     description: Main asset identifiers associated with this failure mode
   facilities:
     container:
@@ -69,7 +69,7 @@ properties:
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: facilities
-    name: facilities
+    name: Facilities
     description: Facility codes where this failure mode has been observed
   standard:
     container:
@@ -77,7 +77,7 @@ properties:
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: standard
-    name: standard
+    name: Standard
     description: Standard the failure mode is defined in (e.g. ISO 14224)
   additionalProperties:
     container:
@@ -85,7 +85,7 @@ properties:
       externalId: FailureMode
       type: container
     containerPropertyIdentifier: additionalProperties
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties stored as JSON
   name:
     name: Name

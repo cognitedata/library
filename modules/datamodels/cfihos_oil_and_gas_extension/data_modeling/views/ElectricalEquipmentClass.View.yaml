@@ -35,7 +35,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
@@ -51,7 +51,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000157
     description: System code as per the used standard
   approvalAuthority:
-    name: Approval Authority
+    name: Approval authority
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -60,7 +60,7 @@ properties:
     description: The name of the nationally accredited approval body that has issued
       the examination certificate for the physical object.
   atexCategory:
-    name: ATEX Category
+    name: ATEX category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -69,7 +69,7 @@ properties:
     description: Specifies in which category the physical object is divided in accordance
       with the directive 94/9/EC.
   atexExplosiveAtmosphere:
-    name: ATEX Explosive Atmosphere
+    name: ATEX explosive atmosphere
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -78,7 +78,7 @@ properties:
     description: Specifies in which explosive atmosphere the physical object is divided
       in accordance with the directive 94/9/EC.
   atexGroup:
-    name: ATEX Group
+    name: ATEX group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -87,7 +87,7 @@ properties:
     description: Specifies in which group the physical object is divided in accordance
       with the directive 94/9/EC.
   cableType:
-    name: Cable Type
+    name: Cable type
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -95,7 +95,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000033
     description: Cable type
   crossSectionalArea:
-    name: Cross Sectional Area
+    name: Cross sectional area
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -103,7 +103,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000032
     description: A cross section of the cable installed
   crossSectionalAreaUom:
-    name: Cross Sectional Area UOM
+    name: Cross sectional area UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -135,7 +135,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000495_UOM
     description: Efficiency UOM, dimensionless ratios.
   equipmentIdentifier:
-    name: Equipment Identifier
+    name: Equipment identifier
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -143,7 +143,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000031
     description: Equipment Identifier
   exCertificateNumber:
-    name: Ex Certificate Number
+    name: Ex certificate number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -152,7 +152,7 @@ properties:
     description: The examination certificate number for the physical object issued
       by a notified body.
   explosionProtection:
-    name: Explosion Protection
+    name: Explosion protection
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -161,7 +161,7 @@ properties:
     description: Specifies the identification of electrical equipment's explosion
       protection and type of ignition protection in accordance to a known standard.
   gasGroup:
-    name: Gas Group
+    name: Gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -170,7 +170,7 @@ properties:
     description: Specifies the gas group classification of the physical object in
       accordance to a known standard.
   hazardousAreaClassificationArea:
-    name: Hazardous Area Classification Area
+    name: Hazardous area classification area
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -178,7 +178,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000113
     description: Hazardous area zone of the area where the equipment is installed.
   iOType:
-    name: I OType
+    name: IO type
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -186,7 +186,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000598
     description: The type of input / output
   ipRating:
-    name: Ip Rating
+    name: IP rating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -218,7 +218,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000158
     description: The original equipment manufacturer of a tagged item
   modelNumber:
-    name: Model Number
+    name: Model number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -226,7 +226,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000159
     description: Model identification of the item
   nominalDiameter:
-    name: Nominal Diameter
+    name: Nominal diameter
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -234,7 +234,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000509
     description: Something is of a diameter that it is not rated (?)
   nominalDiameterUom:
-    name: Nominal Diameter UOM
+    name: Nominal diameter UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -242,7 +242,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000509_UOM
     description: Nominal diameter UOM, length.
   nominalPower:
-    name: Nominal Power
+    name: Nominal power
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -250,7 +250,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000292
     description: Nominal Power
   nominalPowerUom:
-    name: Nominal Power UOM
+    name: Nominal power UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -258,7 +258,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000292_UOM
     description: Nominal power UOM, power/heat loss/heat gain.
   partNumber:
-    name: Part Number
+    name: Part number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -267,7 +267,7 @@ properties:
     description: Part number for basic model, the part number shall not show the configured
       equipment (NEW IN REVISION 2)
   pedCategory:
-    name: Ped Category
+    name: PED category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -276,7 +276,7 @@ properties:
     description: PED category. Applicable for installations that require conformity
       with Pressure Equipment Directive
   powerConsumption:
-    name: Power Consumption
+    name: Power consumption
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -285,7 +285,7 @@ properties:
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
   powerConsumptionUom:
-    name: Power Consumption UOM
+    name: Power consumption UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -293,7 +293,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602_UOM
     description: Power consumption UOM, group powercon.
   powerFactorCos:
-    name: Power Factor Cos
+    name: Power factor cos
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -301,7 +301,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000329
     description: The equipments electrical load Power Factor (Cos)
   powerFactorCosUom:
-    name: Power Factor Cos UOM
+    name: Power factor cos UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -309,7 +309,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000329_UOM
     description: Power factor (cos) UOM, dimensionless ratios.
   powerOutputRated:
-    name: Power Output Rated
+    name: Power output rated
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -317,7 +317,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000523
     description: The rating of the power produced by an item
   powerOutputRatedUom:
-    name: Power Output Rated UOM
+    name: Power output rated UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -325,7 +325,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000523_UOM
     description: Power output rated UOM, group poweroutput rated.
   ratedCurrent:
-    name: Rated Current
+    name: Rated current
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -333,7 +333,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000521
     description: Rated current
   ratedCurrentUom:
-    name: Rated Current UOM
+    name: Rated current UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -341,7 +341,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000521_UOM
     description: Rated current UOM, electrical - current.
   safetyIntegrityLevelEquipment:
-    name: Safety Integrity Level Equipment
+    name: Safety integrity level equipment
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -350,7 +350,7 @@ properties:
     description: 'Safety Integrity Level - ref. relevant discipline requirements.
       Typical: 0 : NA (not applicable) 1 : SIL 1 2 : SIL 2 3 : SIL 3'
   serialNumber:
-    name: Serial Number
+    name: Serial number
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -358,7 +358,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000163
     description: Serial number of the item
   setPoint:
-    name: Set Point
+    name: Set point
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -367,7 +367,7 @@ properties:
     description: The level at which an instrument is set - eg PSVs, bursting discs,
       regulators, etc
   setPointHigh:
-    name: Set Point High
+    name: Set point high
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -375,7 +375,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000582
     description: The trip or alarm High set point
   setPointHighUom:
-    name: Set Point High UOM
+    name: Set point high UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -383,7 +383,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000582_UOM
     description: Set point high UOM, group setpoint.
   setPointLow:
-    name: Set Point Low
+    name: Set point low
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -391,7 +391,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000583
     description: The trip or alarm Low set point
   setPointLowUom:
-    name: Set Point Low UOM
+    name: Set point low UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -399,7 +399,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000583_UOM
     description: Set point low UOM, group setpoint.
   setPointUom:
-    name: Set Point UOM
+    name: Set point UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -407,7 +407,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000581_UOM
     description: Set point UOM, group setpoint.
   signalType:
-    name: Signal Type
+    name: Signal type
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -415,7 +415,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000371
     description: The method a signal is transmitted
   temperatureClass:
-    name: Temperature Class
+    name: Temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -424,7 +424,7 @@ properties:
     description: Specifies the temperature classification of the physical object in
       accordance to a known standard.
   testMedium:
-    name: Test Medium
+    name: Test medium
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -432,7 +432,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000412
     description: The medium that was used to test the pressure of a line
   testPressure:
-    name: Test Pressure
+    name: Test pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -440,7 +440,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000532
     description: The pressure to which a line is tested
   testPressureUom:
-    name: Test Pressure UOM
+    name: Test pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -448,7 +448,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000532_UOM
     description: Test pressure UOM, pressure.
   traceTemperature:
-    name: Trace Temperature
+    name: Trace temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -456,7 +456,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211
     description: The temperature at which trace heating is set or required
   traceTemperatureUom:
-    name: Trace Temperature UOM
+    name: Trace temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -464,7 +464,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000211_UOM
     description: Trace temperature UOM, temperature.
   valveType:
-    name: Valve Type
+    name: Valve type
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -472,7 +472,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000479
     description: The type of valve, for example, ball, butterfly, gate, etc
   voltageLevel:
-    name: Voltage Level
+    name: Voltage level
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -480,7 +480,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528
     description: The voltage level of a cable
   voltageLevelUom:
-    name: Voltage Level UOM
+    name: Voltage level UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -488,7 +488,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528_UOM
     description: Voltage level UOM, electrical - voltage.
   weightDry:
-    name: Weight Dry
+    name: Weight dry
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -496,7 +496,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494
     description: The weight of the equipment without any contents
   weightDryUom:
-    name: Weight Dry UOM
+    name: Weight dry UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -504,7 +504,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000494_UOM
     description: Weight (dry) UOM, mass.
   weightOperating:
-    name: Weight Operating
+    name: Weight operating
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -512,7 +512,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516
     description: The weight of the equipment in use
   weightOperatingUom:
-    name: Weight Operating UOM
+    name: Weight operating UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -520,7 +520,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000516_UOM
     description: Weight (operating) UOM, mass.
   explosionProtectionGasGroup:
-    name: Explosion Protection Gas Group
+    name: Explosion protection gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -529,7 +529,7 @@ properties:
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   explosionProtectionTemperatureClass:
-    name: Explosion Protection Temperature Class
+    name: Explosion protection temperature class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -538,7 +538,7 @@ properties:
     description: Specify the temperature classification of the physical object in
       accordance with CENELEC EN50014
   explosionProtectionZone:
-    name: Explosion Protection Zone
+    name: Explosion protection zone
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -547,7 +547,7 @@ properties:
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   ingressProtection:
-    name: Ingress Protection
+    name: Ingress protection
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -556,7 +556,7 @@ properties:
     description: Specify the degree of ingress protection for the physical object
       in accordance with IEC/EN 50629 or NEMA, UL and CSA type rating.
   lowerLimitDesignTemperature:
-    name: Lower Limit Design Temperature
+    name: Lower limit design temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -565,7 +565,7 @@ properties:
     description: The lowest temperature at which a functional or physical object is
       designed.
   lowerLimitDesignTemperatureUom:
-    name: Lower Limit Design Temperature UOM
+    name: Lower limit design temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -573,7 +573,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503_UOM
     description: Lower limit design temperature UOM, temperature.
   lowerLimitOperatingTemperature:
-    name: Lower Limit Operating Temperature
+    name: Lower limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -582,7 +582,7 @@ properties:
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
   lowerLimitOperatingTemperatureUom:
-    name: Lower Limit Operating Temperature UOM
+    name: Lower limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -590,7 +590,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000504_UOM
     description: Lower limit operating temperature UOM, temperature.
   normalOperatingPowerConsumption:
-    name: Normal Operating Power Consumption
+    name: Normal operating power consumption
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -598,7 +598,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602
     description: A power consumption at normal working conditions.
   normalOperatingPowerConsumptionUom:
-    name: Normal Operating Power Consumption UOM
+    name: Normal operating power consumption UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -606,7 +606,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000602_UOM
     description: Normal operating power consumption UOM, power.
   normalOutputPower:
-    name: Normal Output Power
+    name: Normal output power
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -615,7 +615,7 @@ properties:
     description: The power which is the power a functional or physical object deliver
       normally.
   normalOutputPowerUom:
-    name: Normal Output Power UOM
+    name: Normal output power UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -623,7 +623,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000292_UOM
     description: Normal output power UOM, power.
   ratedOutputPower:
-    name: Rated Output Power
+    name: Rated output power
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -632,7 +632,7 @@ properties:
     description: A power that is the power a motor has been designed to deliver under
       specified conditions.
   ratedOutputPowerUom:
-    name: Rated Output Power UOM
+    name: Rated output power UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -640,7 +640,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000523_UOM
     description: Rated output power UOM, power.
   ratedPowerFactorLagging:
-    name: Rated Power Factor Lagging
+    name: Rated power factor lagging
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -649,7 +649,7 @@ properties:
     description: Dimensionless number between 0 and 1. Cos F = P/S. Where P = upper
       limit power consumption and S = apparent Power.
   ratedPowerFactorLaggingUom:
-    name: Rated Power Factor Lagging UOM
+    name: Rated power factor lagging UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -657,7 +657,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000329_UOM
     description: Rated power factor (lagging) UOM, ratio.
   ratedVoltage:
-    name: Rated Voltage
+    name: Rated voltage
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -666,7 +666,7 @@ properties:
     description: A voltage that is the voltage between lines at the terminals of the
       machine at rated output
   ratedVoltageUom:
-    name: Rated Voltage UOM
+    name: Rated voltage UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -674,7 +674,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000528_UOM
     description: Rated voltage UOM, electrical tension / voltage.
   thermalInsulationClass:
-    name: Thermal Insulation Class
+    name: Thermal insulation class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -682,7 +682,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000177
     description: The class of electrical insulation used by a  physical object.
   upperLimitDesignPressure:
-    name: Upper Limit Design Pressure
+    name: Upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -691,7 +691,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   upperLimitDesignPressureUom:
-    name: Upper Limit Design Pressure UOM
+    name: Upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -699,7 +699,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535_UOM
     description: Upper limit design pressure UOM, pressure.
   upperLimitDesignTemperature:
-    name: Upper Limit Design Temperature
+    name: Upper limit design temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -708,7 +708,7 @@ properties:
     description: The highest temperature at which a functional or physical object
       is designed.
   upperLimitDesignTemperatureUom:
-    name: Upper Limit Design Temperature UOM
+    name: Upper limit design temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -716,7 +716,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536_UOM
     description: Upper limit design temperature UOM, temperature.
   upperLimitOperatingTemperature:
-    name: Upper Limit Operating Temperature
+    name: Upper limit operating temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -725,7 +725,7 @@ properties:
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
   upperLimitOperatingTemperatureUom:
-    name: Upper Limit Operating Temperature UOM
+    name: Upper limit operating temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass
@@ -733,7 +733,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000538_UOM
     description: Upper limit operating temperature UOM, temperature.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_ElectricalEquipmentClass

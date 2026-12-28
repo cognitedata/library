@@ -35,7 +35,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
@@ -51,7 +51,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000157
     description: System code as per the used standard
   explosionProtectionGasGroup:
-    name: Explosion Protection Gas Group
+    name: Explosion protection gas group
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -60,7 +60,7 @@ properties:
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   explosionProtectionZone:
-    name: Explosion Protection Zone
+    name: Explosion protection zone
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -69,7 +69,7 @@ properties:
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   lowerLimitDesignTemperature:
-    name: Lower Limit Design Temperature
+    name: Lower limit design temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -78,7 +78,7 @@ properties:
     description: The lowest temperature at which a functional or physical object is
       designed.
   lowerLimitDesignTemperatureUom:
-    name: Lower Limit Design Temperature UOM
+    name: Lower limit design temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -86,7 +86,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000503_UOM
     description: Lower limit design temperature UOM, temperature.
   pressureEquipmentCategory:
-    name: Pressure Equipment Category
+    name: Pressure equipment category
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -95,7 +95,7 @@ properties:
     description: The pressure equipment category according to the pressure equipment
       directive 97/23/EC.
   upperLimitDesignPressure:
-    name: Upper Limit Design Pressure
+    name: Upper limit design pressure
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -104,7 +104,7 @@ properties:
     description: The highest pressure at which a functional or physical object is
       designed for.
   upperLimitDesignPressureUom:
-    name: Upper Limit Design Pressure UOM
+    name: Upper limit design pressure UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -112,7 +112,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000535_UOM
     description: Upper limit design pressure UOM, pressure.
   upperLimitDesignTemperature:
-    name: Upper Limit Design Temperature
+    name: Upper limit design temperature
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -121,7 +121,7 @@ properties:
     description: The highest temperature at which a functional or physical object
       is designed.
   upperLimitDesignTemperatureUom:
-    name: Upper Limit Design Temperature UOM
+    name: Upper limit design temperature UOM
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool
@@ -129,7 +129,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000536_UOM
     description: Upper limit design temperature UOM, temperature.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Tool

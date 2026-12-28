@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Pump
+name: Pump
 description: A physical object that adds or removes mechanical energy to a fluid,
   either constantly or periodically.
 properties:
@@ -11,7 +12,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: fluidName
+    name: Fluid name
     description: The name of the product in liquid or gas phase.
   CFIHOS_40000111:
     type:
@@ -21,7 +22,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: approvalAuthority
+    name: Approval authority
     description: The name of the nationally accredited approval body that has issued
       the examination certificate for the physical object.
   CFIHOS_40000009:
@@ -32,7 +33,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: atexCategory
+    name: ATEX category
     description: Specifies in which category the physical object is divided in accordance
       with the directive 94/9/EC.
   CFIHOS_40000010:
@@ -43,7 +44,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: atexExplosiveAtmosphere
+    name: ATEX explosive atmosphere
     description: Specifies in which explosive atmosphere the physical object is divided
       in accordance with the directive 94/9/EC.
   CFIHOS_40000011:
@@ -54,7 +55,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: atexGroup
+    name: ATEX group
     description: Specifies in which group the physical object is divided in accordance
       with the directive 94/9/EC.
   CFIHOS_40000535:
@@ -64,7 +65,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressure
+    name: Upper limit design pressure
     description: The highest pressure at which a functional or physical object is
       designed for.
   CFIHOS_40000535_UOM:
@@ -75,7 +76,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignPressureUom
+    name: Upper limit design pressure UOM
     description: Upper limit design pressure UOM, pressure.
   CFIHOS_40000536:
     type:
@@ -84,7 +85,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperature
+    name: Upper limit design temperature
     description: The highest temperature at which a functional or physical object
       is designed.
   CFIHOS_40000536_UOM:
@@ -95,7 +96,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitDesignTemperatureUom
+    name: Upper limit design temperature UOM
     description: Upper limit design temperature UOM, temperature.
   CFIHOS_40000503:
     type:
@@ -104,7 +105,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperature
+    name: Lower limit design temperature
     description: The lowest temperature at which a functional or physical object is
       designed.
   CFIHOS_40000503_UOM:
@@ -115,7 +116,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignTemperatureUom
+    name: Lower limit design temperature UOM
     description: Lower limit design temperature UOM, temperature.
   CFIHOS_10000031:
     type:
@@ -125,7 +126,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: equipmentIdentifier
+    name: Equipment identifier
     description: Equipment Identifier
   CFIHOS_40000109:
     type:
@@ -135,7 +136,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: exCertificateNumber
+    name: Ex certificate number
     description: The examination certificate number for the physical object issued
       by a notified body.
   CFIHOS_40000108:
@@ -146,7 +147,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtection
+    name: Explosion protection
     description: Specifies the identification of electrical equipment's explosion
       protection and type of ignition protection in accordance to a known standard.
   CFIHOS_40000110:
@@ -157,7 +158,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionGasGroup
+    name: Explosion protection gas group
     description: Specify the gas group classification of the physical object in accordance
       with IEC/EN 60079-20
   CFIHOS_40000113:
@@ -168,7 +169,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionZone
+    name: Explosion protection zone
     description: Specify the hazardous zone in which the functional or physical object
       is expected to operate.
   CFIHOS_40000201:
@@ -178,7 +179,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: length
+    name: Length
     description: Length
   CFIHOS_40000201_UOM:
     type:
@@ -188,7 +189,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lengthUom
+    name: Length UOM
     description: Length UOM, length.
   CFIHOS_10000158:
     type:
@@ -198,7 +199,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: manufacturer
+    name: Manufacturer
     description: The original equipment manufacturer of a tagged item
   CFIHOS_10000159:
     type:
@@ -208,7 +209,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: modelNumber
+    name: Model number
     description: Model identification of the item
   CFIHOS_40000509:
     type:
@@ -217,7 +218,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameter
+    name: Nominal diameter
     description: Something is of a diameter that it is not rated (?)
   CFIHOS_40000509_UOM:
     type:
@@ -227,7 +228,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalDiameterUom
+    name: Nominal diameter UOM
     description: Nominal diameter UOM, length.
   CFIHOS_40000292:
     type:
@@ -236,7 +237,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPower
+    name: Nominal power
     description: Nominal Power
   CFIHOS_40000292_UOM:
     type:
@@ -246,7 +247,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: nominalPowerUom
+    name: Nominal power UOM
     description: Nominal power UOM, power/heat loss/heat gain.
   CFIHOS_40000512:
     type:
@@ -255,7 +256,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: operatingPressureNormal
+    name: Operating pressure normal
     description: Operatin pressure normal
   CFIHOS_40000512_UOM:
     type:
@@ -265,7 +266,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: operatingPressureNormalUom
+    name: Operating pressure normal UOM
     description: Operating pressure normal UOM, true.
   CFIHOS_10000249:
     type:
@@ -275,7 +276,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: partNumber
+    name: Part number
     description: Part number for basic model, the part number shall not show the configured
       equipment (NEW IN REVISION 2)
   CFIHOS_40000320:
@@ -286,7 +287,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pedCategory
+    name: PED category
     description: PED category. Applicable for installations that require conformity
       with Pressure Equipment Directive
   CFIHOS_40000602:
@@ -296,7 +297,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerConsumption
+    name: Power consumption
     description: the electrical energy over time that must be supplied to an electrical
       appliance to maintain its operation
   CFIHOS_40000602_UOM:
@@ -307,7 +308,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerConsumptionUom
+    name: Power consumption UOM
     description: Power consumption UOM, true.
   CFIHOS_40000523:
     type:
@@ -316,7 +317,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerOutputRated
+    name: Power output rated
     description: The rating of the power produced by an item
   CFIHOS_40000523_UOM:
     type:
@@ -326,7 +327,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: powerOutputRatedUom
+    name: Power output rated UOM
     description: Power output rated UOM, true.
   CFIHOS_10000163:
     type:
@@ -336,7 +337,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: serialNumber
+    name: Serial number
     description: Serial number of the item
   CFIHOS_40000581:
     type:
@@ -345,7 +346,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPoint
+    name: Set point
     description: The level at which an instrument is set - eg PSVs, bursting discs,
       regulators, etc
   CFIHOS_40000581_UOM:
@@ -356,7 +357,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: setPointUom
+    name: Set point UOM
     description: Set point UOM, group setpoint.
   CFIHOS_40000112:
     type:
@@ -366,7 +367,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: explosionProtectionTemperatureClass
+    name: Explosion protection temperature class
     description: Specify the temperature classification of the physical object in
       accordance with CENELEC EN50014
   CFIHOS_40000211:
@@ -376,7 +377,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperature
+    name: Trace temperature
     description: The temperature at which trace heating is set or required
   CFIHOS_40000211_UOM:
     type:
@@ -386,7 +387,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: traceTemperatureUom
+    name: Trace temperature UOM
     description: Trace temperature UOM, temperature.
   CFIHOS_40000494:
     type:
@@ -395,7 +396,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDry
+    name: Weight dry
     description: The weight of the equipment without any contents
   CFIHOS_40000494_UOM:
     type:
@@ -405,7 +406,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightDryUom
+    name: Weight dry UOM
     description: Weight (dry) UOM, mass.
   CFIHOS_40000516:
     type:
@@ -414,7 +415,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperating
+    name: Weight operating
     description: The weight of the equipment in use
   CFIHOS_40000516_UOM:
     type:
@@ -424,7 +425,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: weightOperatingUom
+    name: Weight operating UOM
     description: Weight (operating) UOM, mass.
   CFIHOS_40000066:
     type:
@@ -433,7 +434,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: corrosiveLiquid
+    name: Corrosive liquid
     description: Specify if the liquid contains corrosive agents.
   CFIHOS_40000546:
     type:
@@ -442,7 +443,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: density
+    name: Density
     description: The mass per unit volume of an object or a fluid
   CFIHOS_40000546_UOM:
     type:
@@ -452,7 +453,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: densityUom
+    name: Density UOM
     description: Density UOM, density.
   CFIHOS_40000487:
     type:
@@ -462,7 +463,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: designSpecification
+    name: Design specification
     description: A specification according to which an item is intended to be designed
   CFIHOS_40000087:
     type:
@@ -472,7 +473,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: driverType
+    name: Driver type
     description: A general description of the device that produces the mechanical
       or electrical power that runs the equipment. For example diesel engine, electric
       motor, gas turbine etc.
@@ -483,7 +484,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: erosiveLiquid
+    name: Erosive liquid
     description: Specify if the liquid contains erosive agents.
   CFIHOS_40000172:
     type:
@@ -492,7 +493,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: immersed
+    name: Immersed
     description: Specify if the functional or physical object can be immersed or not.
   CFIHOS_40000205:
     type:
@@ -502,7 +503,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: liquidName
+    name: Liquid name
     description: The name of the product in liquid phase.
   CFIHOS_40000551:
     type:
@@ -511,7 +512,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignPressure
+    name: Lower limit design pressure
     description: The lowest pressure at which a functional or physical object is designed.
   CFIHOS_40000551_UOM:
     type:
@@ -521,7 +522,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitDesignPressureUom
+    name: Lower limit design pressure UOM
     description: Lower limit design pressure UOM, true.
   CFIHOS_40000207:
     type:
@@ -530,7 +531,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingDischargePressure
+    name: Lower limit operating discharge pressure
     description: The discharge pressure which is the lowest pressure at which a functional
       or physical object is expected to operate
   CFIHOS_40000207_UOM:
@@ -541,7 +542,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingDischargePressureUom
+    name: Lower limit operating discharge pressure UOM
     description: Lower limit operating discharge pressure UOM, true.
   CFIHOS_40000556:
     type:
@@ -550,7 +551,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingPressure
+    name: Lower limit operating pressure
     description: A pressure which is the lowest pressure at which a functional or
       physical object is expected to operate.
   CFIHOS_40000556_UOM:
@@ -561,7 +562,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingPressureUom
+    name: Lower limit operating pressure UOM
     description: Lower limit operating pressure UOM, true.
   CFIHOS_40000219:
     type:
@@ -570,7 +571,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingSuctionPressure
+    name: Lower limit operating suction pressure
     description: The suction pressure which is the lowest pressure at  which a functional
       or physical object is expected to operate.
   CFIHOS_40000219_UOM:
@@ -581,7 +582,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingSuctionPressureUom
+    name: Lower limit operating suction pressure UOM
     description: Lower limit operating suction pressure UOM, true.
   CFIHOS_40000504:
     type:
@@ -590,7 +591,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingTemperature
+    name: Lower limit operating temperature
     description: A temperature that is the lowest temperature at which a functional
       or physical object is expected to operate.
   CFIHOS_40000504_UOM:
@@ -601,7 +602,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingTemperatureUom
+    name: Lower limit operating temperature UOM
     description: Lower limit operating temperature UOM, temperature.
   CFIHOS_40000505:
     type:
@@ -610,7 +611,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingVolumeFlowRate
+    name: Lower limit operating volume flow rate
     description: A volume flow rate that is the lowest volume flow rate at which a
       functional or physical object is expected to operate.
   CFIHOS_40000505_UOM:
@@ -621,7 +622,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: lowerLimitOperatingVolumeFlowRateUom
+    name: Lower limit operating volume flow rate UOM
     description: Lower limit operating volume flow rate UOM, true.
   CFIHOS_40000254:
     type:
@@ -630,7 +631,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingDifferentialPressure
+    name: Normal operating differential pressure
     description: The differential pressure  at which a functional or physical object
       is expected to operate normally.
   CFIHOS_40000254_UOM:
@@ -641,7 +642,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingDifferentialPressureUom
+    name: Normal operating differential pressure UOM
     description: Normal operating differential pressure UOM, true.
   CFIHOS_40000272:
     type:
@@ -650,7 +651,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingInletTemperature
+    name: Normal operating inlet temperature
     description: The temperature at which a functional or physical object is expected
       to operate normally at its inlet connection.
   CFIHOS_40000272_UOM:
@@ -661,7 +662,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingInletTemperatureUom
+    name: Normal operating inlet temperature UOM
     description: Normal operating inlet temperature UOM, true.
   CFIHOS_40000274:
     type:
@@ -670,7 +671,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingLiquidDynamicViscosity
+    name: Normal operating liquid dynamic viscosity
     description: The dynamic viscosity of the fluid in liquid phase at which a functional
       or physical object is expected to operate normally.
   CFIHOS_40000274_UOM:
@@ -681,7 +682,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingLiquidDynamicViscosityUom
+    name: Normal operating liquid dynamic viscosity UOM
     description: Normal operating liquid dynamic viscosity UOM, dynamic viscosity.
   CFIHOS_40000514:
     type:
@@ -690,7 +691,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingTemperature
+    name: Normal operating temperature
     description: A temperature at which a functional or physical object is expected
       to operate normally.
   CFIHOS_40000514_UOM:
@@ -701,7 +702,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingTemperatureUom
+    name: Normal operating temperature UOM
     description: Normal operating temperature UOM, true.
   CFIHOS_40000558:
     type:
@@ -710,7 +711,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingVolumeFlowRate
+    name: Normal operating volume flow rate
     description: The volume flow rate at which a functional or physical object is
       expected to operate normally.
   CFIHOS_40000558_UOM:
@@ -721,7 +722,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalOperatingVolumeFlowRateUom
+    name: Normal operating volume flow rate UOM
     description: Normal operating volume flow rate UOM, true.
   CFIHOS_40000293:
     type:
@@ -730,7 +731,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalVolumeFlowRate
+    name: Normal volume flow rate
     description: A volume flow rate a functional or physical object is designed to
       deliver under normal conditions.
   CFIHOS_40000293_UOM:
@@ -741,7 +742,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: normalVolumeFlowRateUom
+    name: Normal volume flow rate UOM
     description: Normal volume flow rate UOM, true.
   CFIHOS_40000309:
     type:
@@ -751,7 +752,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: operationContinuousIntermittent
+    name: Operation continuous intermittent
     description: Specifies if the equipment is working continuously or in an intermittent
       way.
   CFIHOS_40000310:
@@ -762,7 +763,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: operationSingleParallel
+    name: Operation single parallel
     description: Specifies if the equipment is working alone or with similar equipment
       in parallel.
   CFIHOS_40000561:
@@ -773,7 +774,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: orientation
+    name: Orientation
     description: The mount position of an equipment such as horizontal, vertical or
       submerged
   CFIHOS_40000312:
@@ -784,7 +785,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: outletFlangeRating
+    name: Outlet flange rating
     description: Is a possessed aspect being a design pressure of a flange.
   CFIHOS_40000637:
     type:
@@ -794,7 +795,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pumpType
+    name: Pump type
     description: The pump type selected on a pump's specification sheet
   CFIHOS_40000333:
     type:
@@ -803,7 +804,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedVolumeFlowRate
+    name: Rated volume flow rate
     description: A volume flow rate a functional or physical object is designed to
       deliver at specified conditions.
   CFIHOS_40000333_UOM:
@@ -814,7 +815,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: ratedVolumeFlowRateUom
+    name: Rated volume flow rate UOM
     description: Rated volume flow rate UOM, true.
   CFIHOS_40000412:
     type:
@@ -824,7 +825,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testMedium
+    name: Test medium
     description: The medium used for testing purpose.
   CFIHOS_40000532:
     type:
@@ -833,7 +834,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testPressure
+    name: Test pressure
     description: A pressure to which an object should be subjected to test for leakage
       and structural integrity.
   CFIHOS_40000532_UOM:
@@ -844,7 +845,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: testPressureUom
+    name: Test pressure UOM
     description: Test pressure UOM, pressure.
   CFIHOS_40000177:
     type:
@@ -854,7 +855,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: thermalInsulationClass
+    name: Thermal insulation class
     description: The class of electrical insulation used by a  physical object.
   CFIHOS_40000461:
     type:
@@ -863,7 +864,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingDifferentialPressure
+    name: Upper limit operating differential pressure
     description: The differential pressure which is the highest differential pressure
       at which a functional or physical object is expected to operate.
   CFIHOS_40000461_UOM:
@@ -874,7 +875,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingDifferentialPressureUom
+    name: Upper limit operating differential pressure UOM
     description: Upper limit operating differential pressure UOM, true.
   CFIHOS_40000462:
     type:
@@ -883,7 +884,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingDischargePressure
+    name: Upper limit operating discharge pressure
     description: The discharge pressure which is the highest pressure at which a functional
       or physical object is expected to operate.
   CFIHOS_40000462_UOM:
@@ -894,7 +895,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingDischargePressureUom
+    name: Upper limit operating discharge pressure UOM
     description: Upper limit operating discharge pressure UOM, true.
   CFIHOS_40000537:
     type:
@@ -903,7 +904,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingPressure
+    name: Upper limit operating pressure
     description: A pressure which is the highest pressure at which a functional or
       physical object is expected to operate.
   CFIHOS_40000537_UOM:
@@ -914,7 +915,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingPressureUom
+    name: Upper limit operating pressure UOM
     description: Upper limit operating pressure UOM, true.
   CFIHOS_40000476:
     type:
@@ -923,7 +924,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingSuctionPressure
+    name: Upper limit operating suction pressure
     description: The pressure which is the highest pressure at which a functional
       or physical object is expected to operate at its inlet connection.
   CFIHOS_40000476_UOM:
@@ -934,7 +935,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingSuctionPressureUom
+    name: Upper limit operating suction pressure UOM
     description: Upper limit operating suction pressure UOM, true.
   CFIHOS_40000538:
     type:
@@ -943,7 +944,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingTemperature
+    name: Upper limit operating temperature
     description: A temperature that is the highest temperature at which a functional
       or physical object is expected to operate.
   CFIHOS_40000538_UOM:
@@ -954,7 +955,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingTemperatureUom
+    name: Upper limit operating temperature UOM
     description: Upper limit operating temperature UOM, temperature.
   CFIHOS_40000577:
     type:
@@ -963,7 +964,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingVolumeFlowRate
+    name: Upper limit operating volume flow rate
     description: A volume flow rate that is the highest volume flow rate at which
       a functional or physical object is expected to operate.
   CFIHOS_40000577_UOM:
@@ -974,7 +975,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: upperLimitOperatingVolumeFlowRateUom
+    name: Upper limit operating volume flow rate UOM
     description: Upper limit operating volume flow rate UOM, true.
   additionalProperties:
     type:
@@ -983,10 +984,10 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties for the CFIHOS class pump
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag

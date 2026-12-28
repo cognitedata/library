@@ -35,7 +35,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
       space: '{{enterprise_space}}'
       externalId: Tag
@@ -59,7 +59,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_10000177
     description: Functional description of the tag
   fireSafe:
-    name: Fire Safe
+    name: Fire safe
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure
@@ -68,7 +68,7 @@ properties:
     description: The standard and classification of the fire rated equipment including
       valves, firewalls, doors, windows
   thermalInsulationClass:
-    name: Thermal Insulation Class
+    name: Thermal insulation class
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure
@@ -76,7 +76,7 @@ properties:
     containerPropertyIdentifier: CFIHOS_40000177
     description: The class of electrical insulation used by a  physical object.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
       space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure

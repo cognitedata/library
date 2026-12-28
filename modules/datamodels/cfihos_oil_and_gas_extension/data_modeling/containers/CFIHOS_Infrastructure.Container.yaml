@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: CFIHOS_Infrastructure
+name: Infrastructure
 description: A basic physical and organizational structure or facilities (e.g. buildings
   and roads) needed for the operation of a site.
 properties:
@@ -11,7 +12,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: description
+    name: Description
     description: Functional description of the tag
   CFIHOS_40000585:
     type:
@@ -20,7 +21,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: fireSafe
+    name: Fire safe
     description: The standard and classification of the fire rated equipment including
       valves, firewalls, doors, windows
   CFIHOS_40000177:
@@ -31,7 +32,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: thermalInsulationClass
+    name: Thermal insulation class
     description: The class of electrical insulation used by a  physical object.
   additionalProperties:
     type:
@@ -40,10 +41,10 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: additionalProperties
+    name: Additional properties
     description: Additional properties for the CFIHOS class infrastructure
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag

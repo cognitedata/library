@@ -1,5 +1,6 @@
 space: "{{enterprise_space}}"
 externalId: FunctionalLocation
+name: Functional location
 description: A hierarchical location in the plant structure where equipment is installed and maintained. FunctionalLocationProperties are typically sourced from ERP or maintenance systems such as SAP or IFS.
 properties:
   flocInspCritCost:
@@ -10,6 +11,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Inspection criticality for cost dimension at this functional location.
   flocCriticalityCombined:
     type:
       list: false
@@ -18,6 +20,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Combined criticality score aggregated across dimensions for this location.
   flocInspCritSafety:
     type:
       list: false
@@ -26,6 +29,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Inspection criticality for safety at this functional location.
   flocInspCritEnvironment:
     type:
       list: false
@@ -34,6 +38,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Inspection criticality for environment at this functional location.
   flocInspCritCombined:
     type:
       list: false
@@ -42,6 +47,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Combined inspection criticality across applicable dimensions.
   flocDisciplineType:
     type:
       list: false
@@ -50,6 +56,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Discipline type classification for maintenance at this location.
   flocCriticalitySafety:
     type:
       list: false
@@ -58,6 +65,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Criticality rating for safety impact at this functional location.
   flocCriticalityEnvironment:
     type:
       list: false
@@ -66,6 +74,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Criticality rating for environmental impact at this functional location.
   flocCriticalityCost:
     type:
       list: false
@@ -74,6 +83,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Criticality rating for cost impact at this functional location.
   flocCriticalityProduction:
     type:
       list: false
@@ -82,6 +92,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Criticality rating for production impact at this functional location.
   flocBarrierArea:
     type:
       list: false
@@ -90,6 +101,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Barrier area identifier for process safety at this location.
   flocLocationDesc:
     type:
       list: false
@@ -98,6 +110,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Free-text description of this functional location.
   flocBarrierElementPrimary:
     type:
       list: false
@@ -106,6 +119,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Primary barrier element associated with this functional location.
   flocMainFunctionDesc:
     type:
       list: false
@@ -114,6 +128,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the main technical function at this location.
   flocItemRedundancy:
     type:
       list: false
@@ -122,6 +137,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Redundancy classification for equipment or function at this location.
   flocRcmFrequency:
     type:
       list: false
@@ -130,6 +146,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Reliability-centered maintenance (RCM) review or task frequency hint.
   flocSubFunctionCode:
     type:
       list: false
@@ -138,6 +155,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Code for a sub-function within the main function at this location.
   flocSubFunctionDesc:
     type:
       list: false
@@ -146,6 +164,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the sub-function at this functional location.
   flocWbs:
     type:
       list: false
@@ -154,6 +173,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Work breakdown structure (WBS) reference linked to this location.
   flocGroupDesc:
     type:
       list: false
@@ -162,6 +182,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the location group this functional location belongs to.
   flocGroupId:
     type:
       list: false
@@ -170,6 +191,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Identifier of the location group in the source system.
   flocSystemId:
     type:
       list: false
@@ -178,6 +200,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Technical or logical system identifier for this functional location.
   flocRcmConsequenceCost:
     type:
       list: false
@@ -186,6 +209,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: RCM consequence rating for cost if failure occurs at this location.
   flocRcmConsequenceEnvironment:
     type:
       list: false
@@ -194,6 +218,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: RCM consequence rating for environment if failure occurs at this location.
   flocRcmConsequenceProduction:
     type:
       list: false
@@ -202,6 +227,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: RCM consequence rating for production if failure occurs at this location.
   flocRcmConsequenceSafety:
     type:
       list: false
@@ -210,6 +236,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: RCM consequence rating for safety if failure occurs at this location.
   flocRcmConsequenceMax:
     type:
       list: false
@@ -218,6 +245,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Maximum RCM consequence across evaluated dimensions for this location.
   flocRcmCriticality:
     type:
       list: false
@@ -226,6 +254,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Overall RCM criticality classification for this functional location.
   flocCatalogProfile:
     type:
       list: false
@@ -234,6 +263,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Catalog profile code defining task lists or classes for this location.
   flocCatalogProfileDesc:
     type:
       list: false
@@ -242,6 +272,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the catalog profile applied to this functional location.
   flocDiscipline:
     type:
       list: false
@@ -250,6 +281,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Engineering or maintenance discipline responsible for this location.
   flocMainWorkCenter:
     type:
       list: false
@@ -258,6 +290,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Code of the main work center performing work at this location.
   flocMainWorkCenterDesc:
     type:
       list: false
@@ -266,6 +299,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the main work center for this functional location.
   flocObjectTypeDesc:
     type:
       list: false
@@ -274,6 +308,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the object type in the source maintenance system.
   flocObjectType:
     type:
       list: false
@@ -282,6 +317,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Object type code for this functional location in the source system.
   flocAbcIndicator:
     type:
       list: false
@@ -290,6 +326,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: ABC classification indicator for spare parts or maintenance priority at this location.
   flocSystemDesc:
     type:
       list: false
@@ -298,6 +335,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the technical system this functional location belongs to.
   flocLocation:
     type:
       list: false
@@ -306,6 +344,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Short code or label for this functional location in the source hierarchy.
   flocUserStatus:
     type:
       list: false
@@ -314,6 +353,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: User-defined or business status of this functional location in the source system.
   ingestionDT:
     type:
       list: false
@@ -322,6 +362,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Timestamp or text from the source indicating when this record was ingested or last staged.
   flocCategory:
     type:
       list: false
@@ -330,6 +371,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Category or class of functional location (e.g. plant section type) from the source.
   flocCreatedDate:
     type:
       list: false
@@ -338,6 +380,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Creation date of the functional location record in the source system.
   flocChangedDateTimeUTC:
     type:
       list: false
@@ -346,6 +389,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Last change timestamp (UTC) for this functional location in the source system.
   flocFunctionalLocation:
     type:
       list: false
@@ -354,6 +398,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Canonical functional location identifier or code from the source (e.g. SAP FL).
   flocFunctionalLocationDesc:
     type:
       list: false
@@ -362,6 +407,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Long name or description of the functional location from the source system.
   flocMainAsset:
     type:
       list: false
@@ -370,6 +416,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Identifier or label of the main technical object or asset tied to this location in the source.
   flocMaintenancePlant:
     type:
       list: false
@@ -378,6 +425,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Maintenance plant code responsible for work at this functional location.
   flocMaintenancePlantDesc:
     type:
       list: false
@@ -386,6 +434,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the maintenance plant for this functional location.
   flocObjectNumber:
     type:
       list: false
@@ -394,6 +443,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Object or equipment number in the source system linked to this location.
   flocPlannerGroup:
     type:
       list: false
@@ -402,6 +452,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Planner group code for maintenance planning at this location.
   flocPlannerGroupDesc:
     type:
       list: false
@@ -410,6 +461,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the planner group for this functional location.
   flocPlanningPlant:
     type:
       list: false
@@ -418,6 +470,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Planning plant code used for maintenance orders tied to this location.
   flocPlanningPlantDesc:
     type:
       list: false
@@ -426,6 +479,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the planning plant for this functional location.
   flocSuperiorFunctionalLocation:
     type:
       list: false
@@ -434,6 +488,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Identifier of the parent or superior functional location in the source hierarchy.
   flocSystemStatus:
     type:
       list: false
@@ -442,6 +497,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: System status profile for this functional location (e.g. active, inactive) from the source.
   superiorFuncLocationTagDesc:
     type:
       list: false
@@ -450,6 +506,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description text for the superior functional location or linked tag from the source.
   isDeleted:
     type:
       list: false
@@ -457,6 +514,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Indicates whether the functional location has been deleted from the source.
   additionalProperties:
     type:
       list: false
@@ -464,8 +522,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Additional source-specific attributes stored as JSON for this functional location.
 constraints:
-  sp_ops_domain_model_Tag:
+  tagPresent:
     require:
       space: "{{enterprise_space}}"
       externalId: Tag
