@@ -6,53 +6,53 @@ description: >
   containers in the cfihos_oil_and_gas_extension module without inheriting enterprise
   views, so this model can evolve independently. Reverse direct relations live here
   rather than on the enterprise model.
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 views:
 - space: "{{search_space}}"
-  externalId: Tag
-  version: "{{search_dm_version}}"
+  externalId: SearchTag
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: Equipment
-  version: "{{search_dm_version}}"
+  externalId: SearchEquipment
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: TimeSeriesData
-  version: "{{search_dm_version}}"
+  externalId: SearchTimeSeriesData
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: Files
-  version: "{{search_dm_version}}"
+  externalId: SearchFiles
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: WorkOrder
-  version: "{{search_dm_version}}"
+  externalId: SearchWorkOrder
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: WorkOrderOperation
-  version: "{{search_dm_version}}"
+  externalId: SearchWorkOrderOperation
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: Notification
-  version: "{{search_dm_version}}"
+  externalId: SearchNotification
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: FailureMode
-  version: "{{search_dm_version}}"
+  externalId: SearchFailureMode
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: FunctionalLocation
-  version: "{{search_dm_version}}"
+  externalId: SearchFunctionalLocation
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: FunctionalLocationProperties
-  version: "{{search_dm_version}}"
+  externalId: SearchFunctionalLocationProperties
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: MaintenanceAndIntegrity
-  version: "{{search_dm_version}}"
+  externalId: SearchMaintenanceAndIntegrity
+  version: "{{dm_search_version}}"
   type: view
 - space: "{{search_space}}"
-  externalId: CommonLCIProperties
-  version: "{{search_dm_version}}"
+  externalId: SearchCommonLCIProperties
+  version: "{{dm_search_version}}"
   type: view
