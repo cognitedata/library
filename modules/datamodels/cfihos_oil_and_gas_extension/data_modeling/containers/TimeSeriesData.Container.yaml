@@ -1,5 +1,6 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: TimeSeriesData
+name: Time series data
 description: References linking time series to assets, merging PI and OPC UA sources.
 usedFor: node
 properties:
@@ -11,6 +12,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Name of the asset the time series is related to.
   assetDescription:
     type:
       list: false
@@ -19,6 +21,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Description of the asset linked to the time series
   facility:
     type:
       list: false
@@ -27,6 +30,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
+    description: Facility code where the time series originates
   timeSeriesType:
     type:
       type: enum
@@ -40,7 +44,7 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: timeSeriesType
+    name: Time series type
     description: Type of the time series.
   additionalProperties:
     type:
@@ -49,31 +53,35 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-  pi_archiving:
+    description: Additional properties stored as JSON
+  piArchiving:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_archiving
-  pi_compDev:
+    name: PI archiving
+    description: PI archiving enabled flag.
+  piCompDev:
     type:
       list: false
       type: float32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDev
-  pi_compDevPercent:
+    name: PI comp dev
+    description: PI compression deviation threshold
+  piCompDevPercent:
     type:
       list: false
       type: float32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDevPercent
-  pi_compDevPercent_UOM:
+    name: PI comp dev percent
+    description: PI compression deviation as percentage
+  piCompDevPercentUom:
     type:
       list: false
       collation: ucs_basic
@@ -81,8 +89,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDevPercent_UOM
-  pi_compDev_UOM:
+    name: PI comp dev percent UOM
+    description: Unit of measure for compression deviation percentage
+  piCompDevUom:
     type:
       list: false
       collation: ucs_basic
@@ -90,16 +99,18 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compDev_UOM
-  pi_compMax:
+    name: PI comp dev UOM
+    description: Unit of measure for compression deviation
+  piCompMax:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMax
-  pi_compMax_UOM:
+    name: PI comp max
+    description: PI maximum compression time, in the unit given by piCompMaxUom
+  piCompMaxUom:
     type:
       list: false
       collation: ucs_basic
@@ -107,16 +118,18 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMax_UOM
-  pi_compMin:
+    name: PI comp max UOM
+    description: Unit of measure for maximum compression time
+  piCompMin:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMin
-  pi_compMin_UOM:
+    name: PI comp min
+    description: PI minimum compression time, in the unit given by piCompMinUom
+  piCompMinUom:
     type:
       list: false
       collation: ucs_basic
@@ -124,16 +137,18 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compMin_UOM
-  pi_compressing:
+    name: PI comp min UOM
+    description: Unit of measure for minimum compression time
+  piCompressing:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_compressing
-  pi_digitalSet:
+    name: PI compressing
+    description: PI compression enabled flag.
+  piDigitalSet:
     type:
       list: false
       collation: ucs_basic
@@ -141,8 +156,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_digitalSet
-  pi_exDesc:
+    name: PI digital set
+    description: PI digital state set name for discrete tags
+  piExDesc:
     type:
       list: false
       collation: ucs_basic
@@ -150,24 +166,27 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_exDesc
-  pi_excDev:
+    name: PI ex desc
+    description: PI extended descriptor text
+  piExcDev:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDev
-  pi_excDevPercent:
+    name: PI exc dev
+    description: PI exception deviation threshold
+  piExcDevPercent:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDevPercent
-  pi_excDevPercent_UOM:
+    name: PI exc dev percent
+    description: PI exception deviation as percentage
+  piExcDevPercentUom:
     type:
       list: false
       collation: ucs_basic
@@ -175,8 +194,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDevPercent_UOM
-  pi_excDev_UOM:
+    name: PI exc dev percent UOM
+    description: Unit of measure for exception deviation percentage
+  piExcDevUom:
     type:
       list: false
       collation: ucs_basic
@@ -184,16 +204,18 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excDev_UOM
-  pi_excMax:
+    name: PI exc dev UOM
+    description: Unit of measure for exception deviation
+  piExcMax:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMax
-  pi_excMax_UOM:
+    name: PI exc max
+    description: PI maximum exception time, in the unit given by piExcMaxUom
+  piExcMaxUom:
     type:
       list: false
       collation: ucs_basic
@@ -201,16 +223,18 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMax_UOM
-  pi_excMin:
+    name: PI exc max UOM
+    description: Unit of measure for maximum exception time
+  piExcMin:
     type:
       list: false
       type: int32
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMin
-  pi_excMin_UOM:
+    name: PI exc min
+    description: PI minimum exception time, in the unit given by piExcMinUom
+  piExcMinUom:
     type:
       list: false
       collation: ucs_basic
@@ -218,8 +242,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_excMin_UOM
-  pi_pointId:
+    name: PI exc min UOM
+    description: Unit of measure for minimum exception time
+  piPointId:
     type:
       list: false
       collation: ucs_basic
@@ -227,8 +252,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_pointId
-  pi_pointSource:
+    name: PI point ID
+    description: PI point identifier
+  piPointSource:
     type:
       list: false
       collation: ucs_basic
@@ -236,8 +262,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_pointSource
-  pi_pointType:
+    name: PI point source
+    description: PI point source character identifying the data collector
+  piPointType:
     type:
       list: false
       collation: ucs_basic
@@ -245,8 +272,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_pointType
-  pi_ptClassId:
+    name: PI point type
+    description: PI point type (e.g. float32, digital, string)
+  piPtClassId:
     type:
       list: false
       collation: ucs_basic
@@ -254,8 +282,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_ptClassId
-  pi_ptClassName:
+    name: PI pt class ID
+    description: PI point class identifier
+  piPtClassName:
     type:
       list: false
       collation: ucs_basic
@@ -263,8 +292,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_ptClassName
-  pi_ptClassRev:
+    name: PI pt class name
+    description: PI point class name
+  piPtClassRev:
     type:
       list: false
       collation: ucs_basic
@@ -272,8 +302,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_ptClassRev
-  pi_recNo:
+    name: PI pt class rev
+    description: PI point class revision number
+  piRecNo:
     type:
       list: false
       collation: ucs_basic
@@ -281,16 +312,18 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_recNo
-  pi_shutdown:
+    name: PI rec no
+    description: PI record number
+  piShutdown:
     type:
       list: false
       type: boolean
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_shutdown
-  pi_sourceTag:
+    name: PI shutdown
+    description: PI shutdown flag.
+  piSourceTag:
     type:
       list: false
       collation: ucs_basic
@@ -298,8 +331,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_sourceTag
-  pi_tag:
+    name: PI source tag
+    description: Original source tag name from PI
+  piTag:
     type:
       list: false
       collation: ucs_basic
@@ -307,8 +341,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_tag
-  pi_typicalValue:
+    name: PI tag
+    description: PI tag name
+  piTypicalValue:
     type:
       list: false
       collation: ucs_basic
@@ -316,8 +351,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: pi_typicalValue
-  opcua_definition:
+    name: PI typical value
+    description: Typical expected value for the tag
+  opcuaDefinition:
     type:
       list: false
       collation: ucs_basic
@@ -325,8 +361,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_definition
-  opcua_euRange:
+    name: OPC UA definition
+    description: OPC UA node definition
+  opcuaEuRange:
     type:
       list: false
       collation: ucs_basic
@@ -334,8 +371,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_euRange
-  opcua_terminal:
+    name: OPC UA EU range
+    description: OPC UA engineering unit range (low-high)
+  opcuaTerminal:
     type:
       list: false
       collation: ucs_basic
@@ -343,8 +381,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_terminal
-  opcua_typeDefinition:
+    name: OPC UA terminal
+    description: OPC UA terminal identifier
+  opcuaTypeDefinition:
     type:
       list: false
       collation: ucs_basic
@@ -352,8 +391,9 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_typeDefinition
-  opcua_dataType:
+    name: OPC UA type definition
+    description: OPC UA type definition node
+  opcuaDataType:
     type:
       list: false
       collation: ucs_basic
@@ -361,9 +401,10 @@ properties:
     immutable: false
     nullable: true
     autoIncrement: false
-    name: opcua_dataType
+    name: OPC UA data type
+    description: OPC UA data type (e.g. Double, Float, Boolean)
 constraints:
-  cdf_cdm_CogniteTimeSeries:
+  timeSeriesPresent:
     require:
       space: cdf_cdm
       externalId: CogniteTimeSeries
@@ -382,33 +423,33 @@ indexes:
       - timeSeriesType
     bySpace: false
     cursorable: false
-  pi_sourceTag:
+  piSourceTag:
     indexType: btree
     properties:
-      - pi_sourceTag
+      - piSourceTag
     bySpace: false
     cursorable: true
-  pi_pointSource:
+  piPointSource:
     indexType: btree
     properties:
-      - pi_pointSource
+      - piPointSource
     bySpace: false
     cursorable: false
-  pi_pointType:
+  piPointType:
     indexType: btree
     properties:
-      - pi_pointType
+      - piPointType
     bySpace: false
     cursorable: false
-  pi_tag:
+  piTag:
     indexType: btree
     properties:
-      - pi_tag
+      - piTag
     bySpace: false
     cursorable: false
-  opcua_dataType:
+  opcuaDataType:
     indexType: btree
     properties:
-      - opcua_dataType
+      - opcuaDataType
     bySpace: false
     cursorable: false

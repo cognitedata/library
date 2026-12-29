@@ -168,7 +168,7 @@ invalid”, “use reverse_direct_relation”, “limit=-1 bad”, “add loggin
    YAML syntax errors or demand quoting solely for standard YAML parsers.
    **Sample-dump `upload_data/*.Manifest.yaml` files** intentionally hardcode
    defaults that match `default.config.yaml` (e.g. `db_industry_sample`,
-   `inst_location`) — same pattern as CFIHOS dumps (`cfihos_oil_and_gas`).
+   `inst_location`) — same pattern as the CFIHOS SharePoint file manifest (`inst_cfihos_oil_and_gas`).
    Those manifests are consumed by dump-upload tooling and are **not** the
    same Toolkit-substituted resource YAML. **Do NOT** demand
    `{{ raw_database_* }}` / `{{ instance_space }}` inside Manifest.yaml

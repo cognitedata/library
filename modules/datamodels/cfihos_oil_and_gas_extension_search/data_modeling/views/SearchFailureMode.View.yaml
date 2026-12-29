@@ -1,13 +1,8 @@
 space: "{{search_space}}"
-externalId: FailureMode
-name: Failure Mode
+externalId: SearchFailureMode
+name: Failure mode
 description: Search-optimized failure mode view. Maps to enterprise FailureMode container.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   assets:
     name: Tags
@@ -19,8 +14,8 @@ properties:
     containerPropertyIdentifier: assets
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   code:
     name: Code
@@ -31,7 +26,7 @@ properties:
       type: container
     containerPropertyIdentifier: code
   mainAssets:
-    name: Main Assets
+    name: Main assets
     description: Main asset identifiers associated with this failure mode
     container:
       space: "{{enterprise_space}}"
@@ -55,7 +50,7 @@ properties:
       type: container
     containerPropertyIdentifier: standard
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     description: Additional properties stored as JSON
     container:
       space: "{{enterprise_space}}"
@@ -100,13 +95,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: Notification
-      version: "{{search_dm_version}}"
+      externalId: SearchNotification
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: Notification
-        version: "{{search_dm_version}}"
+        externalId: SearchNotification
+        version: "{{dm_search_version}}"
         type: view
       identifier: failureMode

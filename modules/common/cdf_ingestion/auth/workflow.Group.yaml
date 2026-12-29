@@ -1,4 +1,4 @@
-name: gp_{{ workflow }}
+name: {{ workflowGroupName }}
 sourceId: {{ groupSourceId }}
 metadata:
   origin: cognite-toolkit
@@ -41,7 +41,9 @@ capabilities:
       scope:
         tableScope:
           dbsToTables:
-            {{ rawDatabase }}: []
+            {{ rawDatabaseSap }}: []
+            {{ rawDatabasePi }}: []
+            {{ rawDatabaseSharepoint }}: []
   - dataModelInstancesAcl:
       actions:
         - READ

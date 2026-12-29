@@ -3,9 +3,9 @@ version: v1
 workflowDefinition:
   tasks:
     # Contextualization tasks (the corresponding population tasks are covered by the
-    # CFIHOS wave tasks below — tr_tag_all_to_tag, tr_equipment_all_to_equipment,
-    # tr_work_order_all_to_work_order, tr_work_order_operation_all_to_work_order_operation,
-    # and tr_work_order_operation_all_to_work_order_operation_connection are each invoked
+    # CFIHOS wave tasks below — tr_sap_all_to_oil_and_gas_tag, tr_sap_all_to_oil_and_gas_equipment,
+    # tr_sap_all_to_oil_and_gas_work_order, tr_sap_all_to_oil_and_gas_work_order_operation,
+    # and tr_sap_all_to_oil_and_gas_work_order_operation_connection are each invoked
     # exactly once, by their CFIHOS wave task, to avoid two tasks racing to run the same
     # transformation concurrently).
     - externalId: {{ maintenanceOrderToAssetTransformationExternalId }}
@@ -471,7 +471,7 @@ workflowDefinition:
           externalId: {{ tagFunctionalLocationPropertiesConnectionTransformationExternalId }}
           concurrencyPolicy: fail
       name: 'Tag to functional location properties connection'
-      description: Connect Tag.FunctionalLocationProperties to FunctionalLocationProperties nodes by externalId
+      description: Connect Tag.functionalLocationProperties to FunctionalLocationProperties nodes by externalId
       retries: 3
       timeout: 3600
       onFailure: 'skipTask'
@@ -486,7 +486,7 @@ workflowDefinition:
           externalId: {{ equipmentToAssetTransformationExternalId }}
           concurrencyPolicy: fail
       name: 'Tag to common LCI properties connection'
-      description: Connect Tag.CommonLCIProperties to CommonLCIProperties nodes by externalId
+      description: Connect Tag.commonLciProperties to CommonLCIProperties nodes by externalId
       retries: 3
       timeout: 3600
       onFailure: 'skipTask'

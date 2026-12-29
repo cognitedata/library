@@ -1,4 +1,4 @@
-space: '{{space}}'
+space: '{{enterprise_space}}'
 externalId: Infrastructure
 name: Infrastructure
 description: A basic physical and organizational structure or facilities (e.g. buildings
@@ -8,7 +8,7 @@ implements:
   externalId: CogniteDescribable
   version: v1
   type: view
-version: '{{dm_version}}'
+version: '{{dm_enterprise_version}}'
 properties:
   labels:
     name: Labels
@@ -21,7 +21,7 @@ properties:
   area:
     name: Area
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000001
@@ -29,15 +29,15 @@ properties:
   facility:
     name: Facility
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000005
     description: The facility code of a tagged object
   parentTag:
-    name: Parent Tag
+    name: Parent tag
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000178
@@ -45,7 +45,7 @@ properties:
   system:
     name: System
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: Tag
       type: container
     containerPropertyIdentifier: CFIHOS_10000157
@@ -53,32 +53,32 @@ properties:
   description:
     name: Description
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure
       type: container
     containerPropertyIdentifier: CFIHOS_10000177
     description: Functional description of the tag
   fireSafe:
-    name: Fire Safe
+    name: Fire safe
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure
       type: container
     containerPropertyIdentifier: CFIHOS_40000585
     description: The standard and classification of the fire rated equipment including
       valves, firewalls, doors, windows
   thermalInsulationClass:
-    name: Thermal Insulation Class
+    name: Thermal insulation class
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure
       type: container
     containerPropertyIdentifier: CFIHOS_40000177
     description: The class of electrical insulation used by a  physical object.
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     container:
-      space: '{{space}}'
+      space: '{{enterprise_space}}'
       externalId: CFIHOS_Infrastructure
       type: container
     containerPropertyIdentifier: additionalProperties

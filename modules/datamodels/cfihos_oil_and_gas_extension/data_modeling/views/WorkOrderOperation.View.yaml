@@ -1,6 +1,6 @@
-space: "{{space}}"
+space: "{{enterprise_space}}"
 externalId: WorkOrderOperation
-name: Work Order Operation
+name: Work order operation
 description: A specific part of the work included in a maintenance order. Maps SAP work
   order operations to the Cognite Operation standard.
 implements:
@@ -8,7 +8,7 @@ implements:
     externalId: CogniteOperation
     version: v1
     type: view
-version: "{{dm_version}}"
+version: "{{dm_enterprise_version}}"
 properties:
   assets:
     name: Tags
@@ -19,9 +19,9 @@ properties:
       type: container
     containerPropertyIdentifier: assets
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   maintenanceOrder:
     name: Work order
@@ -32,9 +32,9 @@ properties:
       type: container
     containerPropertyIdentifier: maintenanceOrder
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrder
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   mainAsset:
     name: Main tag
@@ -45,9 +45,9 @@ properties:
       type: container
     containerPropertyIdentifier: mainAsset
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Tag
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   timeSeries:
     name: Time series
@@ -58,9 +58,9 @@ properties:
       type: container
     containerPropertyIdentifier: timeSeries
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: TimeSeriesData
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   equipment:
     name: Equipment
@@ -71,22 +71,22 @@ properties:
       type: container
     containerPropertyIdentifier: equipment
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: Equipment
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   functionalLocation:
-    name: Functional Location
+    name: Functional location
     description: The functional location the operation is related to.
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: functionalLocation
     source:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: FunctionalLocation
-      version: "{{dm_version}}"
+      version: "{{dm_enterprise_version}}"
       type: view
   labels:
     name: Labels
@@ -97,346 +97,346 @@ properties:
     containerPropertyIdentifier: tags
     description: Text based labels for generic use, limited to 1000
   routingNo:
-    name: routingNo
+    name: Routing no
     description: SAP routing number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: routingNo
   operationCounter:
-    name: operationCounter
+    name: Operation counter
     description: SAP operation counter
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operationCounter
   opWctr:
-    name: opWctr
+    name: Op wctr
     description: Operation work center
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: opWctr
   plannedWork:
-    name: plannedWork
+    name: Planned work
     description: Planned work hours
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: plannedWork
   actualWork:
-    name: actualWork
+    name: Actual work
     description: Actual work hours
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualWork
   remainingWork:
-    name: remainingWork
+    name: Remaining work
     description: Remaining work hours
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: remainingWork
   operation:
-    name: operation
+    name: Operation
     description: SAP operation identifier
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operation
   opWctrPlant:
-    name: opWctrPlant
+    name: Op wctr plant
     description: Plant of the operation work center
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: opWctrPlant
   wctrDesc:
-    name: wctrDesc
+    name: Wctr desc
     description: Work center description
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: wctrDesc
   wctrDiscipline:
-    name: wctrDiscipline
+    name: Wctr discipline
     description: Discipline of the work center (e.g. mechanical, electrical)
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: wctrDiscipline
   longText:
-    name: longText
+    name: Long text
     description: Detailed operation description text
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: longText
   totalCapacity:
-    name: totalCapacity
+    name: Total capacity
     description: Total capacity required for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: totalCapacity
-  totalCapacity_UOM:
-    name: totalCapacity_UOM
+  totalCapacityUom:
+    name: Total capacity UOM
     description: Unit of measure for total capacity
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: totalCapacity_UOM
+    containerPropertyIdentifier: totalCapacityUom
   capacity:
-    name: capacity
+    name: Capacity
     description: Capacity value for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: capacity
   operatingTime:
-    name: operatingTime
+    name: Operating time
     description: Operating time for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operatingTime
-  operatingTime_UOM:
-    name: operatingTime_UOM
+  operatingTimeUom:
+    name: Operating time UOM
     description: Unit of measure for operating time
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: operatingTime_UOM
-  plannedWork_UOM:
-    name: plannedWork_UOM
+    containerPropertyIdentifier: operatingTimeUom
+  plannedWorkUom:
+    name: Planned work UOM
     description: Unit of measure for planned work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: plannedWork_UOM
+    containerPropertyIdentifier: plannedWorkUom
   plannedPersons:
-    name: plannedPersons
+    name: Planned persons
     description: Number of persons planned for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: plannedPersons
   duration:
-    name: duration
+    name: Duration
     description: Planned duration of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: duration
-  duration_UOM:
-    name: duration_UOM
+  durationUom:
+    name: Duration UOM
     description: Unit of measure for duration
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: duration_UOM
-  actualWork_UOM:
-    name: actualWork_UOM
+    containerPropertyIdentifier: durationUom
+  actualWorkUom:
+    name: Actual work UOM
     description: Unit of measure for actual work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
-    containerPropertyIdentifier: actualWork_UOM
+    containerPropertyIdentifier: actualWorkUom
   criticalWork:
-    name: criticalWork
+    name: Critical work
     description: Indicates if the operation involves critical work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: criticalWork
   remoteFirst:
-    name: remoteFirst
+    name: Remote first
     description: Indicates if remote preparation is required before on-site work
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: remoteFirst
   workAboveSeas:
-    name: workAboveSeas
-    description: Indicates if the operation involves work above sea level
+    name: Work above seas
+    description: Indicates if the operation involves work over the sea, such as overboard work offshore
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: workAboveSeas
   ssdCode:
-    name: ssdCode
+    name: SSD code
     description: Safe Shutdown code for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: ssdCode
   operationalConsequence:
-    name: operationalConsequence
+    name: Operational consequence
     description: Operational consequence classification for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operationalConsequence
   systemCondition:
-    name: systemCondition
+    name: System condition
     description: System condition code required for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: systemCondition
   barrierCharacteristic:
-    name: barrierCharacteristic
+    name: Barrier characteristic
     description: Safety barrier characteristic for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: barrierCharacteristic
   earliestStartDateTime:
-    name: earliestStartDateTime
+    name: Earliest start date time
     description: Earliest possible start date and time
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: earliestStartDateTime
   earliestEndDateTime:
-    name: earliestEndDateTime
+    name: Earliest end date time
     description: Earliest possible end date and time
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: earliestEndDateTime
   actualStartDateTime:
-    name: actualStartDateTime
+    name: Actual start date time
     description: Actual start date and time of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualStartDateTime
   actualEndDateTime:
-    name: actualEndDateTime
+    name: Actual end date time
     description: Actual end date and time of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: actualEndDateTime
   mustStartOn:
-    name: mustStartOn
+    name: Must start on
     description: Mandatory start constraint for scheduling
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: mustStartOn
   mustEndOn:
-    name: mustEndOn
+    name: Must end on
     description: Mandatory end constraint for scheduling
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: mustEndOn
   subOperation:
-    name: subOperation
+    name: Sub operation
     description: Sub-operation identifier within the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: subOperation
   wctrID:
-    name: wctrID
+    name: Wctr ID
     description: Work center numeric identifier
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: wctrID
   forecastWork:
-    name: forecastWork
+    name: Forecast work
     description: Forecasted work hours for the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: forecastWork
   systemStatusCode:
-    name: systemStatusCode
+    name: System status code
     description: SAP system status codes (e.g. REL, TECO, CLSD)
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: systemStatusCode
   systemStatusCodeDesc:
-    name: systemStatusCodeDesc
+    name: System status code desc
     description: Human-readable descriptions of the system status codes
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: systemStatusCodeDesc
   userStatusCode:
-    name: userStatusCode
+    name: User status code
     description: User-defined status codes
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: userStatusCode
   userStatusCodeDesc:
-    name: userStatusCodeDesc
+    name: User status code desc
     description: Human-readable descriptions of the user status codes
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: userStatusCodeDesc
   operationDesc:
-    name: operationDesc
+    name: Operation desc
     description: Short description of the operation
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: operationDesc
   objectNo:
-    name: objectNo
+    name: Object no
     description: SAP object number
     container:
-      space: "{{space}}"
+      space: "{{enterprise_space}}"
       externalId: WorkOrderOperation
       type: container
     containerPropertyIdentifier: objectNo
@@ -481,7 +481,7 @@ properties:
     containerPropertyIdentifier: sourceId
     description: Identifier from the source system
   sourceContext:
-    name: Source Context
+    name: Source context
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -502,7 +502,7 @@ properties:
       version: v1
       type: view
   sourceCreatedTime:
-    name: Source Created Time
+    name: Source created time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -510,7 +510,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedTime
     description: When the instance was created in the source system
   sourceUpdatedTime:
-    name: Source Updated Time
+    name: Source updated time
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -518,7 +518,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedTime
     description: When the instance was last updated in the source system
   sourceCreatedUser:
-    name: Source Created User
+    name: Source created user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -526,7 +526,7 @@ properties:
     containerPropertyIdentifier: sourceCreatedUser
     description: User identifier from the source system on who created the source data
   sourceUpdatedUser:
-    name: Source Updated User
+    name: Source updated user
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -534,7 +534,7 @@ properties:
     containerPropertyIdentifier: sourceUpdatedUser
     description: User identifier from the source system on who last updated the source data
   startTime:
-    name: Start Time
+    name: Start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -542,7 +542,7 @@ properties:
     containerPropertyIdentifier: startTime
     description: The actual start time of the activity
   endTime:
-    name: End Time
+    name: End time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -550,7 +550,7 @@ properties:
     containerPropertyIdentifier: endTime
     description: The actual end time of the activity
   scheduledStartTime:
-    name: Scheduled Start Time
+    name: Scheduled start time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable
@@ -558,7 +558,7 @@ properties:
     containerPropertyIdentifier: scheduledStartTime
     description: The planned start time of the activity
   scheduledEndTime:
-    name: Scheduled End Time
+    name: Scheduled end time
     container:
       space: cdf_cdm
       externalId: CogniteSchedulable

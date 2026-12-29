@@ -133,8 +133,12 @@ What the wizard derives per variant (`site = oslo` shown as an example):
 |---------|--------------|----------------|--------------|---------|
 | *(none — CDM)* | `cdf_cdm` | `sp_oslo_instances` | — | — |
 | `isa_manufacturing_extension` | `dm_dom_isa_manufacturing` | `inst_oslo_isa_manufacturing` | `dm_sol_isa_manufacturing_search` | `ds_manufacturing_all` |
-| `cfihos_oil_and_gas_extension` | `dm_dom_oil_and_gas` | `inst_oslo_cfihos_oil_and_gas` | `dm_sol_oil_and_gas_search` | `ds_oil_and_gas_domain_model` |
+| `cfihos_oil_and_gas_extension` | `dm_dom_oil_and_gas` | `inst_oslo_cfihos_oil_and_gas` | `dm_sol_oil_and_gas_search` | `ds_oil_and_gas_all` |
 | `industry_domain_extension` | `dm_dom_industry` | `inst_oslo_industry_domain` | `dm_sol_industry_search` | `ds_industry_all` |
+
+**Upgrading CFIHOS:** The wizard adds `ds_oil_and_gas_all` and preserves existing dataset entries.
+Remove `ds_oil_and_gas_domain_model` from `cdf_project_foundation.dataset` in each `config.<env>.yaml`
+once the foundation groups no longer need access to the old dataset.
 
 > **Industry model specifics.** The wizard sets `instance_space` on the module (and on
 > `industry_domain_extension_search`, whose location filter reads it) and removes the
@@ -409,6 +413,11 @@ Toolkit service principal in test and prod, and an extractor's service principal
 onboarding, Step 6). Do not add a service principal to `producer_all_*` — it is a human persona.
 
 The wizard stores group source IDs in `.env` as `CONSUMER_SOURCE_ID`, `PRODUCER_SOURCE_ID`, `ADMIN_SOURCE_ID` and the config files reference them via `${…}`. These are Entra ID object IDs, **not secrets**.
+
+For [CFIHOS Search](../../datamodels/cfihos_oil_and_gas_extension_search/README.md#access-group), the wizard
+keeps the separate Search consumer group and its source ID. Set `SOL_CONSUMER_GROUP_SOURCE_ID` in `.env`
+and in each deployment environment or Azure variable group. The foundation consumer alone cannot read
+the Search schema and location filter.
 
 > **Service-principal / per-extractor groups**: This module ships only the three core persona groups. Add a producer group for each extractor service principal in the `auth/` folder of that source system module, as set out in SOP Data onboarding, Step 6.
 

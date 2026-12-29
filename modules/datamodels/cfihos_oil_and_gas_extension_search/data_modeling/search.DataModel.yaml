@@ -1,0 +1,58 @@
+space: "{{search_space}}"
+externalId: "{{search_data_model_external_id}}"
+name: "{{search_data_model_name}}"
+description: >
+  Search-optimized solution data model for oil and gas operations. Maps to enterprise
+  containers in the cfihos_oil_and_gas_extension module without inheriting enterprise
+  views, so this model can evolve independently. Reverse direct relations live here
+  rather than on the enterprise model.
+version: "{{dm_search_version}}"
+views:
+- space: "{{search_space}}"
+  externalId: SearchTag
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchEquipment
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchTimeSeriesData
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchFiles
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchWorkOrder
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchWorkOrderOperation
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchNotification
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchFailureMode
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchFunctionalLocation
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchFunctionalLocationProperties
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchMaintenanceAndIntegrity
+  version: "{{dm_search_version}}"
+  type: view
+- space: "{{search_space}}"
+  externalId: SearchCommonLCIProperties
+  version: "{{dm_search_version}}"
+  type: view

@@ -1,0 +1,14 @@
+externalId: tr_sap_all_to_oil_and_gas_mechanical_equipment_class
+name: Oil and gas mechanical equipment class from SAP
+destination:
+  dataModel:
+    space: '{{ enterprise_space }}'
+    externalId: '{{ enterprise_data_model_external_id }}'
+    version: '{{ dm_enterprise_version }}'
+    destinationType: MechanicalEquipmentClass
+  instanceSpace: '{{ instance_space }}'
+  type: instances
+dataSetExternalId: '{{ dataset_external_id }}'
+ignoreNullFields: true
+isPublic: true
+conflictMode: upsert

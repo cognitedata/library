@@ -160,6 +160,9 @@ environment:
     assert provider_env not in dry_run
     assert provider_env in deploy_dev
     assert provider_env in deploy_prod
+    search_source = "SOL_CONSUMER_GROUP_SOURCE_ID: ${{ vars.SOL_CONSUMER_GROUP_SOURCE_ID }}"
+    assert search_source in deploy_dev
+    assert search_source in deploy_prod
 
     cicd_docs = (tmp_path / "docs" / "FOUNDATION_CICD.md").read_text(encoding="utf-8")
     # Readers must learn which steps need repository admin before they hit a permission error.

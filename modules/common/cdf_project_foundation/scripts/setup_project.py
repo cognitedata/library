@@ -122,7 +122,7 @@ def additional_schema_spaces_for_variant(variant: str) -> list[str]:
 VARIANT_DATA_MODEL_DATASET: dict[str, str | None] = {
     "cdm": None,
     "isa_manufacturing_extension": "ds_manufacturing_all",
-    "cfihos_oil_and_gas_extension": "ds_oil_and_gas_domain_model",
+    "cfihos_oil_and_gas_extension": "ds_oil_and_gas_all",
     "industry_domain_extension": "ds_industry_all",
 }
 
@@ -304,11 +304,10 @@ _STALE_CTX_KEYS: tuple[str, ...] = (
 # harmless — the module falls back to its ``default.config.yaml`` default, which is an
 # ``${..._GROUP_SOURCE_ID}`` reference the foundation wizard never sets.
 _STALE_DM_SOURCE_ID_KEYS: dict[str, tuple[str, ...]] = {
-    "datamodels/cfihos_oil_and_gas_extension": (
-        "variables.modules.cfihos_oil_and_gas_extension.owner_source_id",
-        "variables.modules.cfihos_oil_and_gas_extension.read_source_id",
-        "variables.modules.datamodels.cfihos_oil_and_gas_extension.owner_source_id",
-        "variables.modules.datamodels.cfihos_oil_and_gas_extension.read_source_id",
+    "datamodels/cfihos_oil_and_gas_extension": tuple(
+        f"variables.modules.{prefix}cfihos_oil_and_gas_extension.{persona}_source_id"
+        for prefix in ("", "datamodels.")
+        for persona in ("owner", "read", "admin", "dom_producer", "ingestion", "operator")
     ),
     "datamodels/industry_domain_extension": (
         "variables.modules.industry_domain_extension.admin_source_id",
@@ -936,6 +935,10 @@ def _replicate_config_from_existing(pack_root: Path, env: str, project: str) -> 
     _yaml_set_value(lines, "environment.name", env)
     _yaml_set_value(lines, "environment.validation-type", ENVIRONMENT_VALIDATION_TYPE.get(env, "dev"))
     _yaml_set_value(lines, "environment.project", project)
+    # A copied config must not grant the source environment's readers access to the new one.
+    for prefix in ("", "datamodels."):
+        key = f"variables.modules.{prefix}cfihos_oil_and_gas_extension_search.sol_consumer_source_id"
+        _yaml_set_value(lines, key, "${SOL_CONSUMER_GROUP_SOURCE_ID}")
     dest.write_text("".join(lines), encoding="utf-8")
     return dest
 
@@ -1368,13 +1371,9 @@ def _notify_data_dump_modules(repo_root: Path | None = None) -> None:
 
 # ── Diagram-annotation redundancy ───────────────────────────────────────────────
 #
-# cdf_sharepoint_data_dump ships a standalone synthetic diagram-annotation pipeline
-# (RAW rows + transformations + its own workflow) that produces CogniteDiagramAnnotation
-# edges without needing cdf_file_annotation at all. It stays fully supported and
-# deployable on its own. It only becomes redundant when cdf_file_annotation (the real
-# annotation pipeline) is *also* installed in the same project — at that point both
-# pipelines would write competing annotation edges, so the wizard removes the synthetic
-# one from this project's copy only. The library module itself is never touched.
+# cdf_ingestion runs the synthetic annotation transformations from cdf_sharepoint_data_dump.
+# When cdf_file_annotation is also installed, remove the synthetic inputs, transformations
+# and shared workflow tasks from the project copy to avoid competing annotation edges.
 
 _DIAGRAM_ANNOTATION_MODULE = "cdf_sharepoint_data_dump"
 _FILE_ANNOTATION_MODULE = "cdf_file_annotation"
@@ -1383,15 +1382,18 @@ _DIAGRAM_ANNOTATION_FILES: tuple[str, ...] = (
     "raw/diagram_annotation.Table.yaml",
     "upload_data/diagram_annotation.Manifest.yaml",
     "upload_data/diagram_annotation.RawRows.csv",
-    "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.yaml",
-    "transformations/tr_diagram_annotation_all_to_cognite_diagram_annotation.Transformation.sql",
-    "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.yaml",
-    "transformations/tr_diagram_annotation_all_to_file_tag_connection.Transformation.sql",
-    "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.yaml",
-    "transformations/tr_diagram_annotation_all_to_file_equipment_connection.Transformation.sql",
-    "workflows/wf_diagram_annotation.Workflow.yaml",
-    "workflows/wf_diagram_annotation.WorkflowVersion.yaml",
-    "workflows/wf_diagram_annotation.WorkflowTrigger.yaml",
+    # Both naming generations can coexist in upgraded project copies. Never match the file ingestion task.
+    *(
+        f"transformations/{prefix}_{target}.Transformation.{extension}"
+        for prefix in ("tr_sharepoint_all_to_oil_and_gas", "tr_diagram_annotation_all_to")
+        for target in ("cognite_diagram_annotation", "file_tag_connection", "file_equipment_connection")
+        for extension in ("yaml", "sql")
+    ),
+    *(
+        f"workflows/{workflow}.{kind}.yaml"
+        for workflow in ("wf_sharepoint_all_to_oil_and_gas", "wf_diagram_annotation")
+        for kind in ("Workflow", "WorkflowVersion", "WorkflowTrigger")
+    ),
 )
 
 # cdf_ingestion task/config vars driving the 3 synthetic-annotation transformations
@@ -1479,8 +1481,7 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
     cdf_sharepoint_data_dump, and the 3 corresponding tasks/vars from cdf_ingestion,
     but only when cdf_file_annotation (the real pipeline) is also installed.
 
-    No-op otherwise — the synthetic pipeline remains fully supported standalone, and
-    nothing is ever deleted from the library module itself. Idempotent.
+    No-op otherwise. Idempotent; never modifies the library module itself.
     """
     removed: list[Path] = []
     if not diagram_annotation_is_redundant(repo_root):
@@ -1488,14 +1489,21 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
 
     modules_root = get_pack_root(repo_root) / "modules"
     module_dir = get_sourcesystem_dir(repo_root) / _DIAGRAM_ANNOTATION_MODULE
-    for rel_path in _DIAGRAM_ANNOTATION_FILES:
-        f = module_dir / rel_path
+    annotation_files = [module_dir / name for name in _DIAGRAM_ANNOTATION_FILES]
+    workflow_path = _ingestion_workflow_path(repo_root)
+    config_path = _ingestion_config_path(repo_root)
+    # Check every target before deleting anything, including paths through linked directories.
+    project = (repo_root or REPO_ROOT).resolve()
+    for target in (*annotation_files, workflow_path, config_path):
+        if not target.resolve().is_relative_to(project):
+            raise ValueError(f"Refusing to modify a path outside the project: {target}")
+
+    for f in annotation_files:
         if f.exists():
             f.unlink()
             removed.append(f)
             _ok(t("Removed redundant diagram-annotation file: {f}").format(f=f.relative_to(modules_root)))
 
-    workflow_path = _ingestion_workflow_path(repo_root)
     if workflow_path.exists():
         lines = workflow_path.read_text(encoding="utf-8").splitlines(keepends=True)
         task_count = _remove_ingestion_diagram_annotation_tasks(lines)
@@ -1504,7 +1512,6 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
             removed.append(workflow_path)
             _ok(t("Removed {n} redundant diagram-annotation task(s) from cdf_ingestion workflow.").format(n=task_count))
 
-    config_path = _ingestion_config_path(repo_root)
     if config_path.exists():
         lines = config_path.read_text(encoding="utf-8").splitlines(keepends=True)
         changed = [_yaml_delete_key(lines, var) for var in _INGESTION_DIAGRAM_ANNOTATION_TASK_VARS]
@@ -1517,14 +1524,17 @@ def remove_redundant_diagram_annotation(repo_root: Path | None = None) -> list[P
 
 # ── Data model auth patching ──────────────────────────────────────────────────
 
+_CFIHOS_SEARCH_AUTH_RE = re.compile(r"\{\{\s*(search_space|search_location_filter_external_id)\s*\}\}")
+
 
 def patch_cfihos_auth_for_missing_search(repo_root: Path | None = None) -> list[Path]:
-    """Remove ``{{search_space}}`` from cfihos auth files when the search module is absent.
+    """Remove search-module references from cfihos auth files when the search module is absent.
 
     The ``cfihos_oil_and_gas_extension`` auth files include ``{{search_space}}`` in
-    the ``dataModelsAcl`` scope.  When ``cfihos_oil_and_gas_extension_search`` is not
-    installed that variable is undefined, which causes Toolkit to fail.  This function
-    strips the offending list item from every auth YAML under the extension's auth/
+    the ``dataModelsAcl`` scope and ``{{search_location_filter_external_id}}`` in the
+    ``locationFiltersAcl`` scope.  When ``cfihos_oil_and_gas_extension_search`` is not
+    installed the search space and location filter do not exist.  This function
+    strips those list items from every auth YAML under the extension's auth/
     directory when the search module directory does not exist.
 
     Returns the list of files actually modified.
@@ -1541,13 +1551,12 @@ def patch_cfihos_auth_for_missing_search(repo_root: Path | None = None) -> list[
     patched: list[Path] = []
     for auth_file in sorted(cfihos_auth_dir.glob("*.yaml")):
         original = auth_file.read_text(encoding="utf-8")
-        # Remove any line that contains only the {{search_space}} list item.
-        new_lines = [line for line in original.splitlines(keepends=True) if "{{search_space}}" not in line]
+        new_lines = [line for line in original.splitlines(keepends=True) if not _CFIHOS_SEARCH_AUTH_RE.search(line)]
         if len(new_lines) < len(original.splitlines()):
             auth_file.write_text("".join(new_lines), encoding="utf-8")
             patched.append(auth_file)
             rel_auth_file = auth_file.relative_to(data_models_dir.parent)
-            _ok(t("Removed {{search_space}} from: {auth_file}").format(auth_file=rel_auth_file))
+            _ok(t("Removed search module references from: {auth_file}").format(auth_file=rel_auth_file))
     return patched
 
 
@@ -1606,7 +1615,7 @@ def _read_existing_values(
         # dataset list too, or the producer group loses that access entirely.
         if (pack_root / "modules" / "common" / "cdf_ingestion").is_dir():
             ingestion_vars = modules.get("cdf_ingestion") or (modules.get("common") or {}).get("cdf_ingestion") or {}
-            ingestion_dataset = ingestion_vars.get("dataset", "ingestion")
+            ingestion_dataset = ingestion_vars.get("dataset", "ds_ingestion_all")
             if ingestion_dataset and isinstance(ingestion_dataset, str) and ingestion_dataset not in ss_datasets:
                 ss_datasets.append(ingestion_dataset)
             ingestion_spaces = ingestion_vars.get("instanceSpaces")

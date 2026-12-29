@@ -49,6 +49,7 @@ Each `-toolkit-config` group needs these **variables**:
 - `ADMIN_SOURCE_ID`
 - `CONSUMER_SOURCE_ID`
 - `PRODUCER_SOURCE_ID`
+- `SOL_CONSUMER_GROUP_SOURCE_ID` (only for CFIHOS Search; use the Search readers' group ID)
 
 Each `-toolkit-credentials` group needs only this **secret** (mark it secret in the Library UI):
 

@@ -1,14 +1,9 @@
 space: "{{search_space}}"
-externalId: TimeSeriesData
-name: Time Series Data
+externalId: SearchTimeSeriesData
+name: Time series data
 description: Search-optimized time series view merging PI and OPC UA properties. Maps
   to enterprise TimeSeriesData and CogniteTimeSeries containers.
-implements:
-- space: cdf_cdm
-  externalId: CogniteDescribable
-  version: v1
-  type: view
-version: "{{search_dm_version}}"
+version: "{{dm_search_version}}"
 properties:
   assets:
     name: Tags
@@ -20,8 +15,8 @@ properties:
     containerPropertyIdentifier: assets
     source:
       space: "{{search_space}}"
-      externalId: Tag
-      version: "{{search_dm_version}}"
+      externalId: SearchTag
+      version: "{{dm_search_version}}"
       type: view
   equipment:
     name: Equipment
@@ -33,8 +28,8 @@ properties:
     containerPropertyIdentifier: equipment
     source:
       space: "{{search_space}}"
-      externalId: Equipment
-      version: "{{search_dm_version}}"
+      externalId: SearchEquipment
+      version: "{{dm_search_version}}"
       type: view
   timeSeriesType:
     name: Time series type
@@ -45,7 +40,7 @@ properties:
       type: container
     containerPropertyIdentifier: timeSeriesType
   assetName:
-    name: Asset Name
+    name: Asset name
     description: Name of the asset the time series is related to.
     container:
       space: "{{enterprise_space}}"
@@ -61,7 +56,7 @@ properties:
       type: container
     containerPropertyIdentifier: facility
   assetDescription:
-    name: Asset Description
+    name: Asset description
     description: Description of the asset linked to the time series
     container:
       space: "{{enterprise_space}}"
@@ -69,301 +64,301 @@ properties:
       type: container
     containerPropertyIdentifier: assetDescription
   additionalProperties:
-    name: Additional Properties
+    name: Additional properties
     description: Additional properties stored as JSON
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
     containerPropertyIdentifier: additionalProperties
-  pi_archiving:
-    name: PI Archiving
+  piArchiving:
+    name: PI archiving
     description: PI archiving enabled flag.
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_archiving
-  pi_compDev:
-    name: PI Compression Deviation
+    containerPropertyIdentifier: piArchiving
+  piCompDev:
+    name: PI compression deviation
     description: PI compression deviation threshold
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compDev
-  pi_compDevPercent:
-    name: PI Compression Deviation Percent
+    containerPropertyIdentifier: piCompDev
+  piCompDevPercent:
+    name: PI compression deviation percent
     description: PI compression deviation as percentage
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compDevPercent
-  pi_compDevPercent_UOM:
-    name: PI Compression Deviation Percent UOM
+    containerPropertyIdentifier: piCompDevPercent
+  piCompDevPercentUom:
+    name: PI compression deviation percent UOM
     description: Unit of measure for compression deviation percentage
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compDevPercent_UOM
-  pi_compDev_UOM:
-    name: PI Compression Deviation UOM
+    containerPropertyIdentifier: piCompDevPercentUom
+  piCompDevUom:
+    name: PI compression deviation UOM
     description: Unit of measure for compression deviation
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compDev_UOM
-  pi_compMax:
-    name: PI Compression Max
-    description: PI maximum compression time in seconds
+    containerPropertyIdentifier: piCompDevUom
+  piCompMax:
+    name: PI compression max
+    description: PI maximum compression time, in the unit given by piCompMaxUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compMax
-  pi_compMax_UOM:
-    name: PI Compression Max UOM
+    containerPropertyIdentifier: piCompMax
+  piCompMaxUom:
+    name: PI compression max UOM
     description: Unit of measure for maximum compression time
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compMax_UOM
-  pi_compMin:
-    name: PI Compression Min
-    description: PI minimum compression time in seconds
+    containerPropertyIdentifier: piCompMaxUom
+  piCompMin:
+    name: PI compression min
+    description: PI minimum compression time, in the unit given by piCompMinUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compMin
-  pi_compMin_UOM:
-    name: PI Compression Min UOM
+    containerPropertyIdentifier: piCompMin
+  piCompMinUom:
+    name: PI compression min UOM
     description: Unit of measure for minimum compression time
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compMin_UOM
-  pi_compressing:
-    name: PI Compressing
+    containerPropertyIdentifier: piCompMinUom
+  piCompressing:
+    name: PI compressing
     description: PI compression enabled flag.
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_compressing
-  pi_digitalSet:
-    name: PI Digital Set
+    containerPropertyIdentifier: piCompressing
+  piDigitalSet:
+    name: PI digital set
     description: PI digital state set name for discrete tags
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_digitalSet
-  pi_exDesc:
-    name: PI Exception Description
+    containerPropertyIdentifier: piDigitalSet
+  piExDesc:
+    name: PI exception description
     description: PI extended descriptor text
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_exDesc
-  pi_excDev:
-    name: PI Exception Deviation
+    containerPropertyIdentifier: piExDesc
+  piExcDev:
+    name: PI exception deviation
     description: PI exception deviation threshold
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excDev
-  pi_excDevPercent:
-    name: PI Exception Deviation Percent
+    containerPropertyIdentifier: piExcDev
+  piExcDevPercent:
+    name: PI exception deviation percent
     description: PI exception deviation as percentage
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excDevPercent
-  pi_excDevPercent_UOM:
-    name: PI Exception Deviation Percent UOM
+    containerPropertyIdentifier: piExcDevPercent
+  piExcDevPercentUom:
+    name: PI exception deviation percent UOM
     description: Unit of measure for exception deviation percentage
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excDevPercent_UOM
-  pi_excDev_UOM:
-    name: PI Exception Deviation UOM
+    containerPropertyIdentifier: piExcDevPercentUom
+  piExcDevUom:
+    name: PI exception deviation UOM
     description: Unit of measure for exception deviation
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excDev_UOM
-  pi_excMax:
-    name: PI Exception Max
-    description: PI maximum exception time in seconds
+    containerPropertyIdentifier: piExcDevUom
+  piExcMax:
+    name: PI exception max
+    description: PI maximum exception time, in the unit given by piExcMaxUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excMax
-  pi_excMax_UOM:
-    name: PI Exception Max UOM
+    containerPropertyIdentifier: piExcMax
+  piExcMaxUom:
+    name: PI exception max UOM
     description: Unit of measure for maximum exception time
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excMax_UOM
-  pi_excMin:
-    name: PI Exception Min
-    description: PI minimum exception time in seconds
+    containerPropertyIdentifier: piExcMaxUom
+  piExcMin:
+    name: PI exception min
+    description: PI minimum exception time, in the unit given by piExcMinUom
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excMin
-  pi_excMin_UOM:
-    name: PI Exception Min UOM
+    containerPropertyIdentifier: piExcMin
+  piExcMinUom:
+    name: PI exception min UOM
     description: Unit of measure for minimum exception time
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_excMin_UOM
-  pi_pointId:
-    name: PI Point ID
+    containerPropertyIdentifier: piExcMinUom
+  piPointId:
+    name: PI point ID
     description: PI point numeric identifier
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_pointId
-  pi_pointSource:
-    name: PI Point Source
+    containerPropertyIdentifier: piPointId
+  piPointSource:
+    name: PI point source
     description: PI point source character identifying the data collector
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_pointSource
-  pi_pointType:
-    name: PI Point Type
+    containerPropertyIdentifier: piPointSource
+  piPointType:
+    name: PI point type
     description: PI point type (e.g. float32, digital, string)
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_pointType
-  pi_ptClassId:
-    name: PI Point Class ID
+    containerPropertyIdentifier: piPointType
+  piPtClassId:
+    name: PI point class ID
     description: PI point class identifier
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_ptClassId
-  pi_ptClassName:
-    name: PI Point Class Name
+    containerPropertyIdentifier: piPtClassId
+  piPtClassName:
+    name: PI point class name
     description: PI point class name
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_ptClassName
-  pi_ptClassRev:
-    name: PI Point Class Revision
+    containerPropertyIdentifier: piPtClassName
+  piPtClassRev:
+    name: PI point class revision
     description: PI point class revision number
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_ptClassRev
-  pi_recNo:
-    name: PI Record Number
+    containerPropertyIdentifier: piPtClassRev
+  piRecNo:
+    name: PI record number
     description: PI record number
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_recNo
-  pi_shutdown:
-    name: PI Shutdown
+    containerPropertyIdentifier: piRecNo
+  piShutdown:
+    name: PI shutdown
     description: PI shutdown flag.
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_shutdown
-  pi_sourceTag:
-    name: PI Source Tag
+    containerPropertyIdentifier: piShutdown
+  piSourceTag:
+    name: PI source tag
     description: Original source tag name from PI
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_sourceTag
-  pi_tag:
-    name: PI Tag
+    containerPropertyIdentifier: piSourceTag
+  piTag:
+    name: PI tag
     description: PI tag name
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_tag
-  pi_typicalValue:
-    name: PI Typical Value
+    containerPropertyIdentifier: piTag
+  piTypicalValue:
+    name: PI typical value
     description: Typical expected value for the tag
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: pi_typicalValue
-  opcua_definition:
-    name: OPC UA Definition
+    containerPropertyIdentifier: piTypicalValue
+  opcuaDefinition:
+    name: OPC UA definition
     description: OPC UA node definition
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: opcua_definition
-  opcua_euRange:
-    name: OPC UA Engineering Unit Range
+    containerPropertyIdentifier: opcuaDefinition
+  opcuaEuRange:
+    name: OPC UA engineering unit range
     description: OPC UA engineering unit range (low-high)
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: opcua_euRange
-  opcua_terminal:
-    name: OPC UA Terminal
+    containerPropertyIdentifier: opcuaEuRange
+  opcuaTerminal:
+    name: OPC UA terminal
     description: OPC UA terminal identifier
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: opcua_terminal
-  opcua_typeDefinition:
-    name: OPC UA Type Definition
+    containerPropertyIdentifier: opcuaTerminal
+  opcuaTypeDefinition:
+    name: OPC UA type definition
     description: OPC UA type definition node
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: opcua_typeDefinition
-  opcua_dataType:
-    name: OPC UA Data Type
+    containerPropertyIdentifier: opcuaTypeDefinition
+  opcuaDataType:
+    name: OPC UA data type
     description: OPC UA data type (e.g. Double, Float, Boolean)
     container:
       space: "{{enterprise_space}}"
       externalId: TimeSeriesData
       type: container
-    containerPropertyIdentifier: opcua_dataType
+    containerPropertyIdentifier: opcuaDataType
   name:
     name: Name
     container:
@@ -397,7 +392,7 @@ properties:
     containerPropertyIdentifier: aliases
     description: Alternative names for the node
   sourceId:
-    name: Source Id
+    name: Source ID
     container:
       space: cdf_cdm
       externalId: CogniteSourceable
@@ -418,19 +413,19 @@ properties:
       version: v1
       type: view
   activities:
-    name: Work Orders
+    name: Work orders
     description: An automatically updated list of activities the time series is related to.
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrder
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrder
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrder
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrder
+        version: "{{dm_search_version}}"
         type: view
       identifier: timeSeries
   operations:
@@ -439,13 +434,13 @@ properties:
     connectionType: multi_reverse_direct_relation
     source:
       space: "{{search_space}}"
-      externalId: WorkOrderOperation
-      version: "{{search_dm_version}}"
+      externalId: SearchWorkOrderOperation
+      version: "{{dm_search_version}}"
       type: view
     through:
       source:
         space: "{{search_space}}"
-        externalId: WorkOrderOperation
-        version: "{{search_dm_version}}"
+        externalId: SearchWorkOrderOperation
+        version: "{{dm_search_version}}"
         type: view
       identifier: timeSeries

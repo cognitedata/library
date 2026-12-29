@@ -61,7 +61,7 @@ class Property(BaseModel):
         if not pat.fullmatch(id_):
             raise ValidationError(f"Invalid id: {id_}")
 
-        id_ = id_ + "_UOM" if self.clean_name.endswith("_UOM") else id_
+        id_ = id_ + "_UOM" if self.name.endswith("_U_O_M") else id_
 
         return id_
 
@@ -96,7 +96,7 @@ class Property(BaseModel):
         if not pat.fullmatch(name):
             raise ValidationError(f"Invalid name: {name}")
 
-        name = name.replace("UOM", "_UOM")  # special case for UOM in names
+        name = name.replace("UOM", "Uom")  # special case for UOM in names
         return name
 
 

@@ -30,8 +30,9 @@ and the `*-toolkit-credentials` environments exist, CI/CD is already set up. You
 repeat steps 1–4: open pull requests following the branching model below, and the workflows
 validate and deploy them.
 
-Re-run the generator only when you add or remove a `config.<env>.yaml`, or upgrade the Toolkit
-version (see [Regenerate workflows](#regenerate-workflows)).
+For CFIHOS Search, check that each deploy job passes `SOL_CONSUMER_GROUP_SOURCE_ID` from the
+GitHub Environment. If missing, [regenerate the workflows](#regenerate-workflows) or add the
+mapping to the existing jobs, including production.
 
 ## Branching model
 
@@ -61,6 +62,7 @@ Each environment needs these **variables**:
 - `ADMIN_SOURCE_ID`
 - `CONSUMER_SOURCE_ID`
 - `PRODUCER_SOURCE_ID`
+- `SOL_CONSUMER_GROUP_SOURCE_ID` (only for CFIHOS Search; use the Search readers' group ID)
 
 And this **secret**:
 
@@ -117,7 +119,7 @@ from packs skips this step.
 
 ## Regenerate workflows
 
-Regenerate when you add or remove a `config.<env>.yaml` or upgrade the Toolkit version:
+Regenerate when you add or remove a `config.<env>.yaml`, upgrade the Toolkit version or need new deploy variables:
 
 ```bash
 python modules/common/cdf_project_foundation/scripts/generate_actions.py --force
