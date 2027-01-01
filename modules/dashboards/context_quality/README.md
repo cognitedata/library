@@ -157,6 +157,91 @@ A run is done when its last task, `finalize`, succeeds. Only then does the dashb
 shown and the previous one stays current. Then deploy the
 [dashboard app](../../tools/apps/context_quality_dashboard/README.md) and give your users the dashboard group.
 
+### Step 6 (optional): Measure your own links and rules
+
+A **run config file** tells a run which links of your data model to measure, and which entities to leave out. You
+upload it on the dashboard's Configuration page, then choose what a run uses in **Run setup**. The daily schedule never
+uses it. The file has two sections: `models` (a `space:externalId:version` model with the `View.property` links to
+count; each must be a direct relation) and `exclusionRules` (see [`REFERENCE.md`](REFERENCE.md#exclusion-rules)). How a
+run uses it is in [`REFERENCE.md`](REFERENCE.md#running-with-a-config-file).
+
+There is one complete example for each data model of the Foundation Deployment Pack in [`examples/`](examples/). Start
+from the one that matches your model and change the rules to your own:
+
+| Data model | Example file | Model | Add to `metricsSourceSpaces` |
+|---|---|---|---|
+| Cognite Core Data Model (Foundation with no data model module selected) | [`run-config.cdm.yaml`](examples/run-config.cdm.yaml) | `cdf_cdm:CogniteCore:v1` | the project's instance spaces (see below) |
+| ISA Manufacturing (`isa_manufacturing_extension`) | [`run-config.isa.yaml`](examples/run-config.isa.yaml) | `dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1` | the project's instance spaces (see below) |
+| CFIHOS Oil and Gas (`cfihos_oil_and_gas_extension`) | [`run-config.cfihos.yaml`](examples/run-config.cfihos.yaml) | `dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1` | the project's instance spaces (see below) |
+
+Which instance spaces to add depends on how the project was set up. A project set up with the Foundation wizard has its
+own names (`inst_{site}_isa_manufacturing`, `inst_{site}_cfihos_oil_and_gas`, `sp_{site}_instances`, and one space per
+extractor), so do not type them: use the list `variables.modules.cdf_project_foundation.instanceSpaces` in
+`config.<env>.yaml`, which the wizard wrote. `inst_isa_manufacturing` and `inst_cfihos_oil_and_gas` are the data model
+modules' defaults, for a project that was not set up with the wizard.
+
+The model line is the module's default. If you changed the model's space, external id or version when you deployed it,
+change it in the file too. Excerpts of each example, to show the shape:
+
+```yaml
+# run-config.cdm.yaml
+models:
+  - model: cdf_cdm:CogniteCore:v1
+    links:
+      - CogniteAsset.parent
+      - CogniteEquipment.equipmentType
+exclusionRules:
+  - label: Test assets
+    appliesTo: assets
+    field: name
+    operator: startsWith
+    value: TEST-
+```
+
+```yaml
+# run-config.isa.yaml
+models:
+  - model: dm_dom_isa_manufacturing:ISA_Manufacturing_DOM:v1
+    links:
+      - ISAAsset.parent
+      - Equipment.asset
+exclusionRules:
+  - label: Cancelled and draft work orders
+    appliesTo: WorkOrder
+    field: workStatus
+    operator: in
+    value: [Cancelled, Draft]
+```
+
+```yaml
+# run-config.cfihos.yaml
+models:
+  - model: dm_dom_oil_and_gas:dm_oil_and_gas_domain_model:v1
+    links:
+      - Tag.parent
+      - WorkOrder.mainAsset
+exclusionRules:
+  - label: Completed notifications
+    appliesTo: Notification
+    field: systemStatusCode
+    operator: includes
+    value: NOCO
+```
+
+> **Notes**
+> - A link must be a **direct relation**. A property that only lists what points at the view (for example
+>   `Equipment.timeSeries` in ISA and CFIHOS) is a reverse relation and cannot be measured.
+> - A rule can name a view of the file in `appliesTo` (`WorkOrder` above) only when a link of the file names that view.
+> - A rule on a built-in kind (`assets`, `timeSeries`, ...) takes entities out of that kind's own measurement. It changes
+>   the counts of a link only when the link's view is that kind's Core view (`CogniteAsset`, `CogniteEquipment`,
+>   `CogniteTimeSeries`, `CogniteFile`: the CogniteCore example). For any other view, such as ISA's or CFIHOS's, name the
+>   view in `appliesTo`, and write one rule for the kind and one for the view to cover both.
+> - The values in the examples (`TECO`, `NOCO`, the `sim_` prefix, the dates) show the shape. Use your own.
+> - `cdf build` lists the files in `examples/` as "orphan YAML files". They are not deployed; the warning is harmless.
+> - The run reads the model's views as the person who starts it, not as the function's group, which can read only
+>   `cdf_cdm`, `cdf_idm` and the module's schema space. That person needs `dataModelsAcl` read on the model's space
+>   (`dm_dom_isa_manufacturing` or `dm_dom_oil_and_gas`) as well as the access in Step 5.
+
 ## Module Structure
 
 ```
@@ -164,6 +249,7 @@ context_quality/
 ├── auth/                  # function group and dashboard-users group
 ├── data_modeling/         # spaces, container, view
 ├── data_sets/
+├── examples/              # run config files, one for each data model of the Foundation pack
 ├── functions/
 │   ├── context_quality.Function.yaml
 │   └── fn_context_quality_metrics/   # handler.py, cq/, tests

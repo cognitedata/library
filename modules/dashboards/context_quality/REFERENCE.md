@@ -444,6 +444,9 @@ earlier export of it replaces them, so a smaller `ROWS_PER_FILE` leaves no file 
 
 ### Running with a config file
 
+Complete example files, one for each data model of the Foundation Deployment Pack (CogniteCore, ISA Manufacturing and
+CFIHOS Oil and Gas), are in [`examples/`](examples/). See the backend README, Step 6.
+
 A person can start the workflow from the dashboard's **Run setup** dialog (opened by its run buttons) with an uploaded
 config file (a list of `space:externalId:version` models, each with `View.property` links). The dashboard passes the
 links as the execution input, `{"extraLinks": [...]}`, and the workflow hands them to the function (see "The metrics function"). The schedule
