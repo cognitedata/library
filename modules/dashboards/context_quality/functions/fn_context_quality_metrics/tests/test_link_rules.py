@@ -372,6 +372,7 @@ def canned(monkeypatch: pytest.MonkeyPatch, core_loader_takes_fields: bool) -> L
         return nodes
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
+    monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
     monkeypatch.setattr(rule_run, "core_catalog", lambda _client: {"equipment": {}})
     monkeypatch.setattr(rule_run, "link_views", lambda _client, _links: (CATALOG, {}))
     monkeypatch.setattr(

@@ -14,6 +14,7 @@ from cognite.client.exceptions import CogniteAPIError
 from cq import export, locations, measure, resilience, writer
 from cq.availability import encode_warnings, extra_link_truncation_warnings, no_source_warnings
 from cq.batching import Leaf, batch_filter, split_leaves
+from cq.breakdowns import Breakdown, break_down, parse_breakdowns
 from cq.config import DEFAULT_CONFIG, require_resources
 from cq.discovery import discover_facility_spaces
 from cq.exclusion_rules import ParsedRules
@@ -108,8 +109,18 @@ def _run_with(client: CogniteClient, cfg: RunConfig, rules: ParsedRules | None) 
     return compute_run(client, cfg, rules, needed_fields(rules))
 
 
+def _split_by(specs: list[Breakdown]) -> dict[str, list[Breakdown]]:
+    """The keyword for `load_extra_links`: a run without breakdowns makes exactly the call it always made."""
+    return {"breakdowns": specs} if specs else {}
+
+
 def extra_link_rows(
-    client: CogniteClient, links: list[ExtraLink], data: LoadedData, cfg: RunConfig, rules: ParsedRules | None = None
+    client: CogniteClient,
+    links: list[ExtraLink],
+    data: LoadedData,
+    cfg: RunConfig,
+    rules: ParsedRules | None = None,
+    breakdowns: list[Breakdown] | None = None,
 ) -> tuple[list[Row], list[dict[str, Any]]]:
     """The rows for the payload's extra links: the counts per facility, then the instances without the link.
 
@@ -120,15 +131,16 @@ def extra_link_rows(
         return [], []
     fields = needed_fields(rules) if rules is not None else {}
     if any("/" in target for target in fields):  # a rule needs more of the file's views than their properties
-        nodes = load_extra_links(client, links, fields=fields)
+        nodes = load_extra_links(client, links, fields=fields, **_split_by(breakdowns or []))
     else:
-        nodes = load_extra_links(client, links)
+        nodes = load_extra_links(client, links, **_split_by(breakdowns or []))
     excluded = excluded_link_nodes(links, nodes, rules)
     facilities = extra_facility_spaces(nodes, data["facility_spaces"], cfg)
     gaps = find_gaps(links, nodes, facilities, excluded)
     rows = writer.extra_link_rows(count_links(links, nodes, facilities, None, excluded), facilities)
     rows += writer.extra_link_gap_rows(gaps, facilities, cfg["drilldownCap"])
     rows += writer.exclusion_rows(link_exclusion_counts(facilities, excluded))
+    rows += writer.breakdown_rows(break_down(breakdowns or [], nodes, facilities, excluded), facilities)
     return rows, extra_link_truncation_warnings(gaps, cfg["drilldownCap"])
 
 
@@ -146,10 +158,13 @@ def compute_metrics(client: CogniteClient, cfg: RunConfig, payload: dict[str, An
     links = parse_extra_links(payload.get("extraLinks"))
     if parse_scope(payload.get("scope"), links_given=bool(links)).partial:
         raise ValueError("compute_metrics measures every dimension in one call. Use plan for a run of some of them.")
+    breakdowns = parse_breakdowns(payload.get("extraLinks"))
+    if links:  # a wrong name or boundary fails here, before the Core entities are read
+        validate_extra_links(client, links, **_split_by(breakdowns))
     rules = effective_rules(client, cfg, payload)
     data, result = _run_with(client, cfg, rules)
     main_rows = build_rows(result, cfg)
-    link_rows, link_warnings = extra_link_rows(client, links, data, cfg, rules)
+    link_rows, link_warnings = extra_link_rows(client, links, data, cfg, rules, breakdowns)
     main_rows += link_rows
     found, location_warnings = locations.read(client, data["facility_spaces"])
     main_rows += writer.location_rows(found)
@@ -256,7 +271,8 @@ def plan(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]) -> dict
             "Nothing was written, so the previous run stays current."
         )
     plan_deadline = time.monotonic() + PLAN_SPLIT_SECONDS
-    view_ids = validate_extra_links(client, links) if links else {}
+    breakdowns = parse_breakdowns(payload.get("extraLinks")) if scope.configured else []
+    view_ids = validate_extra_links(client, links, **_split_by(breakdowns)) if links else {}
     link_counts = count_extra_link_instances(client, view_ids)
     per_space: dict[str, int] = defaultdict(int)
     for by_space in link_counts.values():
@@ -490,16 +506,18 @@ def compute_shard(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
         if links and extra_spaces:
             phase("reading the configured views")
             custom = _custom_view_fields(fields)
+            breakdowns = parse_breakdowns(payload.get("extraLinks"))
             if custom:
-                nodes = load_extra_links(client, links, list(extra_spaces), fields=custom)
+                nodes = load_extra_links(client, links, list(extra_spaces), fields=custom, **_split_by(breakdowns))
             else:
-                nodes = load_extra_links(client, links, list(extra_spaces))
+                nodes = load_extra_links(client, links, list(extra_spaces), **_split_by(breakdowns))
             excluded = excluded_link_nodes(links, nodes, rules)
             gaps = find_gaps(links, nodes, extra_spaces, excluded)
             # the plan writes the rows of a view that is empty everywhere, so nothing is filled in here
             main_rows += writer.extra_link_rows(count_links(links, nodes, extra_spaces, set(), excluded), extra_spaces)
             main_rows += writer.extra_link_gap_rows(gaps, extra_spaces, cfg["drilldownCap"])
             main_rows += writer.exclusion_rows(link_exclusion_counts(extra_spaces, excluded))
+            main_rows += writer.breakdown_rows(break_down(breakdowns, nodes, extra_spaces, excluded), extra_spaces)
             warnings = [*warnings, *extra_link_truncation_warnings(gaps, cfg["drilldownCap"])]
             listed += export.item_rows([], gaps)
         return main_rows, warnings, listed
@@ -570,18 +588,20 @@ def compute_batch(client: CogniteClient, cfg: RunConfig, payload: dict[str, Any]
         links = parse_extra_links(payload.get("extraLinks"))
         for model, view in views:
             of_view = [link for link in links if link["model"] == model and link["view"] == view]
+            split = [b for b in parse_breakdowns(payload.get("extraLinks")) if (b["model"], b["view"]) == (model, view)]
             phase(f"reading the configured view {view}")
             custom = _custom_view_fields(fields)
             if custom:
-                nodes = load_extra_links(client, of_view, [space], flt, fields=custom)
+                nodes = load_extra_links(client, of_view, [space], flt, fields=custom, **_split_by(split))
             else:
-                nodes = load_extra_links(client, of_view, [space], flt)
+                nodes = load_extra_links(client, of_view, [space], flt, **_split_by(split))
             excluded = excluded_link_nodes(of_view, nodes, rules)
             gaps = find_gaps(of_view, nodes, {space: facility}, excluded)
             main_rows += writer.extra_link_rows(
                 count_links(of_view, nodes, {space: facility}, set(), excluded), {space: facility}
             )
             main_rows += writer.exclusion_rows(link_exclusion_counts({space: facility}, excluded))
+            main_rows += writer.breakdown_rows(break_down(split, nodes, {space: facility}, excluded), {space: facility})
             main_rows += writer.extra_link_gap_rows(gaps, {space: facility}, counted["drilldownCap"])  # type: ignore[arg-type]
             warnings = [*warnings, *extra_link_truncation_warnings(gaps, counted["drilldownCap"])]  # type: ignore[arg-type]
             listed += export.item_rows([], gaps)

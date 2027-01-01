@@ -30,6 +30,7 @@ def canned_run(monkeypatch: pytest.MonkeyPatch) -> None:
         return data, compute(data, cfg, latest, now=now)
 
     monkeypatch.setattr(runner, "compute_run", compute_run)
+    monkeypatch.setattr(runner, "validate_extra_links", lambda *_a, **_k: {})
 
 
 def records(client: RecordingClient) -> list[dict[str, Any]]:
